@@ -8,6 +8,7 @@ import {
   takeAttempt,
   type TooManyRequests,
 } from '../rate-limit';
+import type { SignInBlocks } from '../sign-in-blocks';
 import type { AdminRole, AdminStore, AdminUser, SecretVault } from './admin-access';
 
 /** How long an emailed code lives. */
@@ -16,10 +17,22 @@ const CODE_LIFETIME_MS = 10 * 60 * 1000;
 const SESSION_IDLE_MS = 8 * 60 * 60 * 1000;
 /** …and this long after it began, used or not. */
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
-/** Failed attempts on a code or a TOTP an email takes before it is blocked. */
+/**
+ * Failed attempts on a code or a TOTP an email takes from one IP address
+ * before it is blocked there…
+ */
 const ATTEMPTS = 3;
+/**
+ * …and from every IP address together before it is blocked everywhere: one
+ * address alone never keeps the owner out (#2731).
+ */
+const EMAIL_ATTEMPTS = 10;
 const BLOCK_SECONDS = 15 * 60;
 const RECOVERY_CODES = 10;
+/** Ten letters of 31 each, about 50 bits of the system's randomness a code. */
+const RECOVERY_CODE_LENGTH = 10;
+/** The letters of a recovery code: no 0, 1, i, l or o to misread. */
+const RECOVERY_LETTERS = '23456789abcdefghjkmnpqrstuvwxyz';
 const TOTP_STEP_SECONDS = 30;
 /** Sign-in codes sent to one email in an hour. */
 const CODES_PER_EMAIL = { requests: 10, windowSeconds: 60 * 60 } as const;
@@ -54,6 +67,12 @@ export type CodeAccepted =
       readonly recoveryCodes: readonly string[];
     };
 
+/** A key the failed attempts of a sign-in count under, and how many it takes. */
+interface AttemptKey {
+  readonly key: string;
+  readonly attempts: number;
+}
+
 /** The second factor of a sign-in. */
 export type SecondFactor =
   | { readonly kind: 'totp'; readonly totp: string }
@@ -65,7 +84,16 @@ export interface SignedInAdmin {
   readonly role: AdminRole;
 }
 
-export type AdminSignedIn = { readonly ok: true; readonly token: string } & SignedInAdmin;
+export type AdminSignedIn = {
+  readonly ok: true;
+  readonly token: string;
+  /**
+   * New random recovery codes given to an Admin user whose codes were still
+   * the ones derived from the TOTP secret, answered at each sign-in until
+   * `recoveryCodesSaved`, so a lost answer loses no code.
+   */
+  readonly recoveryCodes?: readonly string[];
+} & SignedInAdmin;
 
 /** One of an Admin user's sessions, as «Мої сесії» lists it. */
 export interface AdminSessionView {
@@ -82,10 +110,18 @@ export interface AdminSignIn {
    * and per email; tells nothing of whether one exists or a limit refused it.
    */
   requestCode(email: string, ip: string): Promise<void>;
-  /** Checks the emailed code without spending it, and answers what comes next. */
-  verifyCode(email: string, code: string): Promise<CodeAccepted | SignInRefused>;
+  /**
+   * Checks the emailed code from the IP address without spending it, and
+   * answers what comes next.
+   */
+  verifyCode(email: string, code: string, ip: string): Promise<CodeAccepted | SignInRefused>;
   /** Spends the code and the second factor, and begins a session. */
-  signIn(email: string, code: string, factor: SecondFactor): Promise<AdminSignedIn | SignInRefused>;
+  signIn(
+    email: string,
+    code: string,
+    factor: SecondFactor,
+    ip: string,
+  ): Promise<AdminSignedIn | SignInRefused>;
   /** The Admin user of a session's token, while the session lasts; it counts as a use. */
   sessionOf(token: string): Promise<SignedInAdmin | undefined>;
   /** The sessions of the token's Admin user. */
@@ -98,6 +134,8 @@ export interface AdminSignIn {
   confirmTotp(email: string, totp: string): Promise<{ readonly ok: true } | AttemptRefused>;
   /** Ends every session of the token's Admin user, and of no one else. */
   signOutEverywhere(token: string): Promise<void>;
+  /** «Коди збережено»: the token's Admin user's new recovery codes are shown no more. */
+  recoveryCodesSaved(token: string): Promise<void>;
 }
 
 const normalized = (email: string) => email.trim().toLowerCase();
@@ -109,6 +147,7 @@ export function createAdminSignIn({
   hash,
   mailer,
   rateLimits,
+  signInBlocks,
   hmacSha1,
   vault,
   codeEmail,
@@ -121,6 +160,8 @@ export function createAdminSignIn({
   hash: (secret: string) => string;
   mailer: Mailer;
   rateLimits: RateLimits;
+  /** Tells the owner when the sign-in limits refuse more than an hour should hold. */
+  signInBlocks: SignInBlocks;
   /** HMAC-SHA1 of the message under the key, the hash of the TOTP. */
   hmacSha1: HmacSha1;
   /** Seals the TOTP secrets the store keeps. */
@@ -132,12 +173,16 @@ export function createAdminSignIn({
 }): AdminSignIn {
   const letters = (length: number, alphabet = LETTERS) =>
     Array.from({ length }, () => alphabet.charAt(random.int(alphabet.length))).join('');
-  const failuresKey = (email: string) => `adminSignIn:${email}`;
+  /** The failures of a sign-in counted from the IP address, then from every one. */
+  const failureKeysOf = (email: string, ip: string): readonly AttemptKey[] => [
+    { key: `adminSignIn:${email} ${ipSubject(ip)}`, attempts: ATTEMPTS },
+    { key: `adminSignIn:${email}`, attempts: EMAIL_ATTEMPTS },
+  ];
   const confirmsKey = (email: string) => `adminTotpConfirm:${email}`;
   const codeHashOf = (email: string, code: string) => hash(`${email}:${code.trim()}`);
 
-  const attemptLimit = () => ({
-    attempts: ATTEMPTS,
+  const attemptLimit = (attempts = ATTEMPTS) => ({
+    attempts,
     blockSeconds: BLOCK_SECONDS,
     now: clock.now(),
   });
@@ -167,40 +212,119 @@ export function createAdminSignIn({
     return step !== undefined && (await store.spendTotpStep(user.id, step));
   }
 
+  /** Ten new recovery codes from the system's randomness, none of them made from the TOTP secret. */
+  const newRecoveryCodes = () =>
+    Array.from({ length: RECOVERY_CODES }, () => letters(RECOVERY_CODE_LENGTH, RECOVERY_LETTERS));
+
   /**
-   * The pending TOTP secret the user enrols with: the one already pending, so
-   * a repeated request answers the QR and recovery codes just shown; else a
-   * new one, set unless a request beside it set its own first.
+   * The pending TOTP secret the user enrols with, and new recovery codes kept
+   * by hash: the secret already pending, so a repeated request answers the
+   * QR just shown, with codes in place of those shown before; else a new
+   * secret, set unless a request beside it set its own first.
    */
-  async function pendingSecret(user: AdminUser): Promise<string> {
-    const kept = totpSecretOf(user);
-    if (user.totp.state === 'pending' && kept !== undefined) return kept;
-    const secret = letters(32, BASE32);
-    const replacing = user.totp.state === 'none' ? null : user.totp.sealedSecret;
-    const hashes = recoveryCodesOf(hmacSha1, secret).map((recovery) => hash(recovery));
-    if (await store.setPendingTotp(user.id, replacing, vault.seal(secret), hashes)) return secret;
-    const now = await store.adminUserByEmail(user.email);
-    const theirs = now === undefined ? undefined : totpSecretOf(now);
-    if (now?.totp.state !== 'pending' || theirs === undefined) {
-      throw new Error('The pending TOTP changed under the enrolment and is not pending');
+  async function enrolment(
+    given: AdminUser,
+  ): Promise<{ secret: string; recoveryCodes: readonly string[] }> {
+    let user = given;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (user.totp.state === 'on') {
+        throw new Error('The TOTP turned on under the enrolment');
+      }
+      const recoveryCodes = newRecoveryCodes();
+      const hashes = recoveryCodes.map((recovery) => hash(recovery));
+      const kept = totpSecretOf(user);
+      if (user.totp.state === 'pending' && kept !== undefined) {
+        if (
+          await store.setPendingTotp(
+            user.id,
+            user.totp.sealedSecret,
+            user.totp.sealedSecret,
+            hashes,
+          )
+        ) {
+          return { secret: kept, recoveryCodes };
+        }
+      } else {
+        const secret = letters(32, BASE32);
+        const replacing = user.totp.state === 'none' ? null : user.totp.sealedSecret;
+        if (await store.setPendingTotp(user.id, replacing, vault.seal(secret), hashes)) {
+          return { secret, recoveryCodes };
+        }
+      }
+      const now = await store.adminUserByEmail(user.email);
+      if (now === undefined) throw new Error('The Admin user went away under the enrolment');
+      user = now;
     }
-    return theirs;
-  }
-
-  /** Answers the refusal a wrong attempt, already taken, earns. */
-  async function failed(email: string, key = failuresKey(email)): Promise<AttemptRefused> {
-    const result = await attemptFailed(rateLimits, key, attemptLimit());
-    return 'attemptsLeft' in result
-      ? { ok: false, reason: 'wrong-code', attemptsLeft: result.attemptsLeft }
-      : result;
+    throw new Error('The pending TOTP kept changing under the enrolment');
   }
 
   /**
-   * The user whose emailed code is right, with an attempt taken that a right
-   * sign-in clears or gives back; a refusal when it isn't or the email is blocked.
+   * The recovery codes a sign-in shows: the unsaved ones again, or new random
+   * ones in place of the derived ones, kept sealed until saved; none when
+   * they are saved or the TOTP changed.
    */
-  async function withCode(email: string, code: string): Promise<AdminUser | AttemptRefused> {
-    const blocked = await takeAttempt(rateLimits, failuresKey(email), attemptLimit());
+  async function codesToShow(user: AdminUser): Promise<readonly string[] | undefined> {
+    if (user.totp.state !== 'on') return undefined;
+    const { recoveryCodes: kept, sealedSecret } = user.totp;
+    if (kept.kind === 'random') return undefined;
+    const unsaved = kept.kind === 'unsaved' ? vault.open(kept.sealedCodes) : undefined;
+    if (unsaved !== undefined) return unsaved.split(' ');
+    const recoveryCodes = newRecoveryCodes();
+    const hashes = recoveryCodes.map((recovery) => hash(recovery));
+    const sealed = vault.seal(recoveryCodes.join(' '));
+    const replaced = await store.replaceRecoveryCodes(user.id, sealedSecret, hashes, sealed);
+    return replaced ? recoveryCodes : undefined;
+  }
+
+  /** Takes an attempt under each key, or answers the first block; a block gives back the ones taken. */
+  async function takeAttempts(keys: readonly AttemptKey[]): Promise<TooManyRequests | undefined> {
+    for (const [index, { key, attempts }] of keys.entries()) {
+      const blocked = await takeAttempt(rateLimits, key, attemptLimit(attempts));
+      if (blocked !== undefined) {
+        await giveBack(keys.slice(0, index));
+        await signInBlocks.refused('admin');
+        return blocked;
+      }
+    }
+    return undefined;
+  }
+
+  async function giveBack(keys: readonly AttemptKey[]): Promise<void> {
+    for (const { key } of keys) await giveBackAttempt(rateLimits, key);
+  }
+
+  async function clear(keys: readonly AttemptKey[]): Promise<void> {
+    for (const { key } of keys) await clearFailures(rateLimits, key);
+  }
+
+  /**
+   * Answers the refusal a wrong attempt, already taken under each key, earns:
+   * the first block it starts, else the fewest attempts left.
+   */
+  async function failed(keys: readonly AttemptKey[]): Promise<AttemptRefused> {
+    let attemptsLeft = Infinity;
+    for (const { key, attempts } of keys) {
+      const result = await attemptFailed(rateLimits, key, attemptLimit(attempts));
+      if (!('attemptsLeft' in result)) {
+        await signInBlocks.refused('admin');
+        return result;
+      }
+      attemptsLeft = Math.min(attemptsLeft, result.attemptsLeft);
+    }
+    return { ok: false, reason: 'wrong-code', attemptsLeft };
+  }
+
+  /**
+   * The user whose emailed code is right, with an attempt taken under each
+   * key that a right sign-in clears or gives back; a refusal when it isn't or
+   * the email is blocked.
+   */
+  async function withCode(
+    email: string,
+    code: string,
+    keys: readonly AttemptKey[],
+  ): Promise<AdminUser | AttemptRefused> {
+    const blocked = await takeAttempts(keys);
     if (blocked !== undefined) return blocked;
     const [user, kept] = await Promise.all([
       store.adminUserByEmail(email),
@@ -211,7 +335,7 @@ export function createAdminSignIn({
       kept !== undefined &&
       kept.expiresAt > clock.now() &&
       kept.codeHash === codeHashOf(email, code);
-    return right ? user : failed(email);
+    return right ? user : failed(keys);
   }
 
   async function sessionRow(token: string) {
@@ -236,7 +360,10 @@ export function createAdminSignIn({
           CODE_REQUESTS_PER_IP,
           clock.now(),
         )) ?? (await countRequest(rateLimits, `adminCodes:${email}`, CODES_PER_EMAIL, clock.now()));
-      if (refused !== undefined) return;
+      if (refused !== undefined) {
+        await signInBlocks.refused('admin');
+        return;
+      }
       const user = await store.adminUserByEmail(email);
       if (user === undefined) return;
       const code = letters(6, '0123456789');
@@ -250,16 +377,16 @@ export function createAdminSignIn({
       mailer.send({ to: email, ...codeEmail(code) }).catch(onCodeNotSent);
     },
 
-    async verifyCode(given, code) {
+    async verifyCode(given, code, ip) {
       const email = normalized(given);
-      const user = await withCode(email, code);
+      const keys = failureKeysOf(email, ip);
+      const user = await withCode(email, code, keys);
       if ('ok' in user) return user;
       // The code is checked, not spent: its attempt is not one of the failures.
-      await giveBackAttempt(rateLimits, failuresKey(email));
+      await giveBack(keys);
       if (totpUnreadable(user)) return unreadable;
       if (user.totp.state === 'on') return { ok: true, next: 'totp' };
-      const secret = await pendingSecret(user);
-      const recoveryCodes = recoveryCodesOf(hmacSha1, secret);
+      const { secret, recoveryCodes } = await enrolment(user);
       const label = encodeURIComponent(`SLOVO admin:${email}`);
       return {
         ok: true,
@@ -270,12 +397,13 @@ export function createAdminSignIn({
       };
     },
 
-    async signIn(given, code, factor) {
+    async signIn(given, code, factor, ip) {
       const email = normalized(given);
-      const user = await withCode(email, code);
+      const keys = failureKeysOf(email, ip);
+      const user = await withCode(email, code, keys);
       if ('ok' in user) return user;
       if (totpUnreadable(user)) {
-        await giveBackAttempt(rateLimits, failuresKey(email));
+        await giveBack(keys);
         return unreadable;
       }
       const now = clock.now();
@@ -283,11 +411,13 @@ export function createAdminSignIn({
         factor.kind === 'totp'
           ? await spendTotp(user, factor.totp, now)
           : user.totp.state === 'on' &&
+            user.totp.recoveryCodes.kind !== 'derived' &&
             (await store.spendRecoveryCode(user.id, hash(factor.recoveryCode.trim()), now));
-      if (!passed) return failed(email);
-      await clearFailures(rateLimits, failuresKey(email));
+      if (!passed) return failed(keys);
+      await clear(keys);
       await store.deleteSignInCode(email);
       if (user.totp.state === 'pending') await store.confirmTotp(user.id, now);
+      const recoveryCodes = await codesToShow(user);
       const token = letters(40);
       await store.addAdminSession({
         tokenHash: hash(token),
@@ -295,7 +425,13 @@ export function createAdminSignIn({
         createdAt: now,
         expiresAt: new Date(now.getTime() + SESSION_LIFETIME_MS),
       });
-      return { ok: true, token, email: user.email, role: user.role };
+      return {
+        ok: true,
+        token,
+        email: user.email,
+        role: user.role,
+        ...(recoveryCodes === undefined ? {} : { recoveryCodes }),
+      };
     },
 
     async sessionOf(token) {
@@ -327,20 +463,25 @@ export function createAdminSignIn({
 
     async confirmTotp(given, totp) {
       const email = normalized(given);
-      const key = confirmsKey(email);
-      const blocked = await takeAttempt(rateLimits, key, attemptLimit());
+      const keys = [{ key: confirmsKey(email), attempts: ATTEMPTS }];
+      const blocked = await takeAttempts(keys);
       if (blocked !== undefined) return blocked;
       const user = await store.adminUserByEmail(email);
       if (user === undefined || !(await spendTotp(user, totp, clock.now()))) {
-        return failed(email, key);
+        return failed(keys);
       }
-      await clearFailures(rateLimits, key);
+      await clear(keys);
       return { ok: true };
     },
 
     async signOutEverywhere(token) {
       const row = await sessionRow(token);
       if (row !== undefined) await store.deleteAdminSessionsOf(row.user.id);
+    },
+
+    async recoveryCodesSaved(token) {
+      const row = await sessionRow(token);
+      if (row !== undefined) await store.recoveryCodesSaved(row.user.id);
     },
   };
 }
@@ -367,20 +508,6 @@ function hotp(hmacSha1: HmacSha1, secret: string, counter: number): string {
   const binary =
     new DataView(mac.buffer, mac.byteOffset, mac.byteLength).getUint32(offset) & 0x7fffffff;
   return (binary % 1_000_000).toString().padStart(6, '0');
-}
-
-/**
- * The recovery codes of a TOTP secret: ten letters of its HMAC each, so the
- * pending secret answers the same codes again; the store keeps their hashes.
- */
-function recoveryCodesOf(hmacSha1: HmacSha1, secret: string): string[] {
-  const alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
-  const key = base32Bytes(secret);
-  return Array.from({ length: RECOVERY_CODES }, (_, index) => {
-    const message = Uint8Array.from(`recovery:${String(index)}`, (letter) => letter.charCodeAt(0));
-    const mac = hmacSha1(key, message).slice(0, 10);
-    return Array.from(mac, (byte) => alphabet.charAt(byte % alphabet.length)).join('');
-  });
 }
 
 const stepOf = (at: Date) => Math.floor(at.getTime() / 1000 / TOTP_STEP_SECONDS);

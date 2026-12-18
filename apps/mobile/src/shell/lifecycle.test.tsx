@@ -26,6 +26,13 @@ import { opened, packWithMedia, switchedTo, testShell } from './test-support';
 
 const clock = { now: () => new Date('2026-10-18T09:00:00.000Z'), timeZone: () => 'Europe/Kyiv' };
 
+/**
+ * The user state of an install past its onboarding: a reopen waits while the
+ * onboarding is open, so these reopens run at once.
+ */
+const pastOnboarding = () =>
+  seedUserState({ installed: true, onboardingFinished: '2026-10-01T09:00:00.000Z' }, { clock });
+
 const schedule: Schedule = (run, delay) => {
   const timer = setTimeout(run, delay);
   return () => {
@@ -63,7 +70,7 @@ function recorded<T>(name: string, opening: Opening<T>, events: string[]): Openi
 async function app() {
   const server = createFakeBackend({ clock });
   // This install has run before, so the Account keeps the Session it finds.
-  const userState = await seedUserState({ installed: true }, { clock });
+  const userState = await pastOnboarding();
   const account = await openAccount({
     backend: server.backend,
     edition,
@@ -154,6 +161,7 @@ describe('the lifecycle', () => {
   it('logs a Widget Snapshot write that throws after a remote switch changed and the composition reopened', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const base = testShell({
+      userState: opened(await pastOnboarding()),
       remoteSwitches: opened({
         ...(await switchedTo(edition).opened()),
         ask: () => Promise.resolve(true),
@@ -202,6 +210,7 @@ describe('the lifecycle', () => {
     let changed: () => void = () => undefined;
     const stub = await switchedTo(edition).opened();
     const base = testShell({
+      userState: opened(await pastOnboarding()),
       remoteSwitches: opened({
         ...stub,
         start(onChange: () => void) {

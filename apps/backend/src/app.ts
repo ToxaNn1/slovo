@@ -79,7 +79,7 @@ export function createApp(dependencies: AppDependencies) {
       context: { logger, requestId, reporter, headers: request.headers, ip },
     });
 
-  for (const path of ['/v1/admin/*', '/v1/editions/:editionId/records']) {
+  for (const path of ['/v1/admin/*', '/v1/account/*', '/v1/editions/:editionId/records']) {
     app.use(path, ...privateApiHeaders);
   }
 

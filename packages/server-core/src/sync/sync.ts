@@ -2,7 +2,7 @@ import { fitsSyncRecord, SYNC_BATCH_SIZE } from '@slovo/contracts';
 
 import type { Session } from '../account/accounts';
 import type { EditionRegistry, NotServing } from '../edition/edition-registry';
-import type { Clock, Json, RateLimits, RecordChange, UserRecords } from '../ports';
+import type { Clock, Json, RateLimits, RecordChange, RecordsKept, UserRecords } from '../ports';
 import { countRequest, type TooManyRequests } from '../rate-limit';
 
 /**
@@ -19,6 +19,15 @@ const SYNC_LIMITS = {
    * the deletions of years don't fill the database (ADR 0205).
    */
   tombstonesPerEdition: 20_000,
+  /**
+   * The most bytes of values an Account keeps in every Edition together, each
+   * value as Postgres writes its JSON, so many Accounts can't fill the
+   * database (#2733): 20 MB. A reader's records are a few dozen bytes each (a
+   * Word known, a favourite, a setting), so even 20 000 of them in each of a
+   * few Editions take a few MB; 20 MB is an average of 1 KB for each of the
+   * 20 000 records an Edition keeps.
+   */
+  bytesPerAccount: 20 * 1024 * 1024,
   /**
    * Sync requests of one Session, pushes and pulls together. A reader on a
    * card every 5 s syncs after each one, a pull and a push (the Core's
@@ -40,6 +49,16 @@ interface TooLarge {
 interface TooManyRecords {
   readonly ok: false;
   readonly reason: 'too-many-records';
+}
+
+/**
+ * What a push that would take the bytes of the Account's values over their
+ * limit gets. A push that takes none more is kept even over it, so a device
+ * can always shrink or delete what it keeps.
+ */
+interface TooManyBytes {
+  readonly ok: false;
+  readonly reason: 'too-many-bytes';
 }
 
 /** A change of a record as a device pushes it and a pull answers it. */
@@ -81,13 +100,17 @@ export interface Sync {
    * record, also for the other changes of its push, and a change that
    * replaces a record kept adds none, so it is kept even at the limit. The
    * tombstones stay for the other devices, the latest
-   * `tombstonesPerEdition` of them (ADR 0205).
+   * `tombstonesPerEdition` of them (ADR 0205). A push that would take the
+   * bytes of the Account's values in every Edition over theirs is refused
+   * too, unless it takes none more.
    */
   push(
     session: Session,
     editionId: string,
     changes: readonly SyncChange[],
-  ): Promise<{ readonly ok: true } | NotServing | TooManyRequests | TooLarge | TooManyRecords>;
+  ): Promise<
+    { readonly ok: true } | NotServing | TooManyRequests | TooLarge | TooManyRecords | TooManyBytes
+  >;
   /**
    * The records kept after the cursor, from the first without one, in the
    * order they were kept: at most `limit`, and at most a page of
@@ -117,6 +140,14 @@ function latestOfEachKey(changes: readonly SyncChange[]): SyncChange[] {
 
 const tooLarge: TooLarge = { ok: false, reason: 'too-large' };
 const tooManyRecords: TooManyRecords = { ok: false, reason: 'too-many-records' };
+const tooManyBytes: TooManyBytes = { ok: false, reason: 'too-many-bytes' };
+
+/** The refusal of a push that would keep that much, if any. */
+function overTheLimits({ records, bytes }: RecordsKept): TooManyRecords | TooManyBytes | undefined {
+  if (records > SYNC_LIMITS.recordsPerEdition) return tooManyRecords;
+  if (bytes.after > SYNC_LIMITS.bytesPerAccount && bytes.after > bytes.before) return tooManyBytes;
+  return undefined;
+}
 
 export function createSync({
   editions,
@@ -156,7 +187,7 @@ export function createSync({
         session.account.id,
         editionId,
         kept,
-        (count) => (count > SYNC_LIMITS.recordsPerEdition ? tooManyRecords : undefined),
+        overTheLimits,
         SYNC_LIMITS.tombstonesPerEdition,
       );
       return refused ?? { ok: true };

@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { HalftoneGround } from '../primitives/HalftoneGround';
@@ -16,7 +16,6 @@ import {
   OnboardingStepSkipRow,
 } from './OnboardingStepParts';
 import { useOnboardingStepEntrance } from './use-onboarding-step-entrance';
-import { useOnboardingStepIntro } from './use-onboarding-step-intro';
 import { useOnboardingStepRoom } from './use-onboarding-step-room';
 
 export { LaterButton } from './OnboardingStepLaterButton';
@@ -25,16 +24,14 @@ export { LaterButton } from './OnboardingStepLaterButton';
  * One step of the onboarding over the whole screen, as the design draws it:
  * the red halftone top cut by a wedge, with the step's shout word, the
  * on-red Mascot and «Пропустити»; under it the step dots, the step's content
- * and its buttons. The step slides in from the side and its shout word flies
- * in from the left; with Reduce Motion both only fade in where they are.
+ * and its buttons. On a ground that stands from the first frame, the step's
+ * art and content slide in from the side and its shout word flies in from the left; with Reduce Motion both only fade in where they are.
  * VoiceOver starts a step at its dots, which say its number. A `framed`
  * step's content never scrolls: it takes the whole room under the red top,
  * kept at its shortest, for a card in its fixed frame that scrolls inside
- * itself. An `intro` step (the first Word's) opens on its red top over the
- * whole screen, its dots under it; after its shout word has flown in and
- * held, or at a tap, the red gives way up to a band with «Пропустити» and
- * the content rises after its edge, its framed card in the room the Feed
- * gives a card, the buttons last. With Reduce Motion it opens at once.
+ * itself. An `intro` step (the first Word's) opens at once under a red band
+ * with «Пропустити», no art, its framed card in the room the Feed gives a
+ * card: the red over the whole screen that gave way to it jerked (owner, 15.12).
  */
 export function OnboardingStep({
   step,
@@ -71,27 +68,17 @@ export function OnboardingStep({
 }) {
   const { colors } = useTokens();
   const room = useOnboardingStepRoom({ framed, intro: introStep });
-  const { top, bottom, width, hero, cover, inline } = room;
+  const { top, bottom, width, hero, band, inline } = room;
   const entrance = useOnboardingStepEntrance({ step, intro: introStep });
-  const intro = useOnboardingStepIntro({
-    intro: introStep,
-    known: entrance.known,
-    travel: cover.travel,
-  });
 
   const body = (
-    <OnboardingStepBody
-      step={step}
-      total={total}
-      dots={entrance.dots}
-      reveal={introStep ? intro.reveal : undefined}
-    >
+    <OnboardingStepBody step={step} total={total} dots={entrance.dots} reveal={undefined}>
       {children}
     </OnboardingStepBody>
   );
   const art = (
     <OnboardingStepArt
-      at={introStep ? { ...cover, top: cover.artTop } : hero}
+      at={hero}
       shout={shout}
       mascot={mascot}
       flyIn={entrance.flyIn}
@@ -103,8 +90,8 @@ export function OnboardingStep({
     <OnboardingStepFooter
       bottom={bottom}
       short={room.short}
-      underCover={intro.underCover}
-      buttons={introStep && intro.buttons}
+      underCover={{}}
+      buttons={false}
       onHeight={room.setFooterHeight}
     >
       {footer}
@@ -115,53 +102,30 @@ export function OnboardingStep({
     return (
       <Animated.View
         testID={testID}
-        style={[
-          styles.step,
-          styles.clipped,
-          entrance.slide,
-          { backgroundColor: colors.background },
-        ]}
+        style={[styles.step, entrance.slide, { backgroundColor: colors.background }]}
       >
-        {/* The band the red leaves at the top, which the red itself draws. */}
-        <View style={{ height: cover.band }} />
-        <Animated.View
-          testID="onboarding-content"
-          {...intro.underCover}
-          style={[contentStyles.content, contentStyles.framed, intro.follow]}
-        >
+        {/* The room of the red band, which lies over the step. */}
+        <View style={{ height: band.height }} />
+        <View testID="onboarding-content" style={[contentStyles.content, contentStyles.framed]}>
           {body}
-        </Animated.View>
+        </View>
         {footerBar}
-        <Animated.View
-          testID="onboarding-hero"
-          style={[styles.hero, styles.cover, { height: cover.cover }, intro.coverStyle]}
-        >
+        <View testID="onboarding-hero" style={[styles.hero, styles.cover, { height: band.height }]}>
           <HalftoneGround
             id="onboarding-top"
             width={width}
-            height={cover.cover}
-            points={cover.points}
+            height={band.height}
+            points={band.points}
           />
-          {art}
-        </Animated.View>
-        {/* A tap anywhere while the red covers the screen opens the step at once. */}
-        {!intro.opened && (
-          <Pressable
-            testID="onboarding-intro"
-            accessible={false}
-            onPress={intro.giveWayNow}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
+        </View>
         <View style={styles.cover}>{skipRow}</View>
       </Animated.View>
     );
 
   return (
-    <Animated.View
-      testID={testID}
-      style={[styles.step, entrance.slide, { backgroundColor: colors.background }]}
-    >
+    // The ground and the red top stand opaque from the first frame and only what is on them
+    // slides in: a step coming in from clear let the Feed behind blink through (owner, 15.12).
+    <View testID={testID} style={[styles.step, { backgroundColor: colors.background }]}>
       <View testID="onboarding-hero" style={[styles.hero, { height: hero.height }]}>
         <HalftoneGround
           id="onboarding-top"
@@ -169,19 +133,26 @@ export function OnboardingStep({
           height={hero.height}
           points={wedges.cut}
         />
-        {art}
+        <Animated.View style={[StyleSheet.absoluteFill, entrance.slide]} pointerEvents="none">
+          {art}
+        </Animated.View>
         {skipRow}
       </View>
-      <OnboardingStepContent
-        framed={framed}
-        inline={inline}
-        footerBar={footerBar}
-        onHeight={room.setContent}
+      <Animated.View
+        testID={testID === undefined ? undefined : `${testID}-sliding`}
+        style={[styles.step, entrance.slide]}
       >
-        {body}
-      </OnboardingStepContent>
-      {!inline && footerBar}
-    </Animated.View>
+        <OnboardingStepContent
+          framed={framed}
+          inline={inline}
+          footerBar={footerBar}
+          onHeight={room.setContent}
+        >
+          {body}
+        </OnboardingStepContent>
+        {!inline && footerBar}
+      </Animated.View>
+    </View>
   );
 }
 
@@ -192,9 +163,7 @@ export const stepStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   step: { flex: 1 },
-  // The intro's content waits under the screen's bottom edge.
-  clipped: { overflow: 'hidden' },
   hero: { overflow: 'hidden' },
-  // The intro's red and «Пропустити» lie over the step.
+  // The intro's red band and «Пропустити» lie over the step.
   cover: { position: 'absolute', left: 0, right: 0, top: 0 },
 });

@@ -40,8 +40,8 @@ export function signInProcedures({ signIn }: { readonly signIn: AdminSignIn }) {
       return { sent: true as const };
     }),
 
-    verifyCode: os.verifyCode.handler(async ({ input, errors }) => {
-      const result = await signIn.verifyCode(input.email, input.code);
+    verifyCode: os.verifyCode.handler(async ({ context, input, errors }) => {
+      const result = await signIn.verifyCode(input.email, input.code, context.ip);
       if (!result.ok) refused(result, errors);
       return result.next === 'totp'
         ? { next: 'totp' as const }
@@ -54,10 +54,14 @@ export function signInProcedures({ signIn }: { readonly signIn: AdminSignIn }) {
     }),
 
     signIn: os.signIn.handler(async ({ context, input, errors }) => {
-      const result = await signIn.signIn(input.email, input.code, input.factor);
+      const result = await signIn.signIn(input.email, input.code, input.factor, context.ip);
       if (!result.ok) refused(result, errors);
       context.resHeaders?.append('set-cookie', cookie(result.token, COOKIE_MAX_AGE_SECONDS));
-      return { email: result.email, role: result.role };
+      return {
+        email: result.email,
+        role: result.role,
+        ...(result.recoveryCodes === undefined ? {} : { recoveryCodes: [...result.recoveryCodes] }),
+      };
     }),
 
     me: os.me.handler(({ context }) => {
@@ -89,6 +93,11 @@ export function signInProcedures({ signIn }: { readonly signIn: AdminSignIn }) {
       await signIn.signOutEverywhere(caller.token);
       context.resHeaders?.append('set-cookie', cookie('', 0));
       return { signedOut: true as const };
+    }),
+
+    recoveryCodesSaved: os.recoveryCodesSaved.handler(async ({ context }) => {
+      await signIn.recoveryCodesSaved(personOf(context.caller).token);
+      return { saved: true as const };
     }),
   };
 }

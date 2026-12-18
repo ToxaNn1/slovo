@@ -958,4 +958,14 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Читача з регіоном ЄЕЗ або без регіону запитують в онбордингу, чи ділитися анонімною статистикою; доти нічого не надсилається.',
     group: 'analytics',
   },
+  /**
+   * The system request for a rating in the App Store (seo-004): after a solved
+   * Daily Crossword or on the fifth Active Day of a Streak; never on the day of
+   * the first launch, never after an error, at most once in 120 days.
+   */
+  storeReview: {
+    name: 'Запит оцінки',
+    line: 'Після розвʼязаного кросворду дня або на 5-й день поспіль застосунок просить оцінити його в App Store.',
+    group: 'progress',
+  },
 });

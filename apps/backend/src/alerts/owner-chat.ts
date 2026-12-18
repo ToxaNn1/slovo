@@ -44,12 +44,18 @@ export function alertText(alert: Alert): string {
       return '🚨 Бекенд не відповідає на перевірку здоровʼя.';
     case 'batch-size':
       return `📦 Велика пачка у черзі ${alert.editionId}: ${n(alert.records)} записів (поріг ${n(alert.threshold)}).`;
+    case 'new-accounts':
+      return `👥 За добу з’явилося ${n(alert.accounts)} нових акаунтів (поріг ${n(alert.threshold)}). Можливо, реєструються масово, наприклад з однієї поштової адреси.`;
+    case 'database-size':
+      return `🗄️ База займає ${n(alert.megabytes)} МБ (поріг ${n(alert.threshold)} МБ). Подивіться, що в ній росте.`;
     case 'service-limit':
       return `🟡 ${alert.service}: ліміт «${alert.usage.name}» використано на ${n(Math.floor((alert.usage.used / alert.usage.limit) * 100))} % — ${n(alert.usage.used)} з ${n(alert.usage.limit)} ${alert.usage.unit} за ${alert.period}.`;
     case 'recordings-stalled':
       return `🎙️ Озвучка ${alert.editionId} зупинилась: ${n(alert.runs)} запуски поспіль ${alert.cause === 'time-limit' ? 'не встигли записати все до ліміту часу' : 'не записали жодного слова'}. Знову спробує після зміни контенту або нового деплою.`;
     case 'checks-failed':
       return `🛠️ Перевірки сповіщень не спрацювали: ${alert.checks.join(', ')}. Поки вони не працюють, про ці проблеми сповіщень не буде. Пишу про це раз на день, тож перевірок, які впадуть сьогодні пізніше, тут немає.`;
+    case 'sign-in-blocks':
+      return `🔒 Вхід ${alert.of === 'admin' ? 'в адмінку' : 'читачів'}: понад ${n(alert.threshold)} відмов лімітів за годину. Схоже, хтось підбирає коди або не дає людям увійти; подробиці в «Безпеці».`;
     case 'run-failed':
       return alert.kept
         ? '🛠️ Запуск перевірок сповіщень упав. Сповіщення, які він устиг зберегти, надійдуть після наступного вдалого запуску, якщо він буде впродовж доби; решти перевірок цього разу не було. Про такі падіння пишу раз на день.'

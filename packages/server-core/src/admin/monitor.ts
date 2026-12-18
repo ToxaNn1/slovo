@@ -2,7 +2,14 @@ import { nearLimit } from '@slovo/contracts/admin-api';
 
 import type { CiRunStore, Clock, PostHogPort, SentryReader } from '../ports';
 import type { ServiceUsage } from '../services/service-usage';
-import type { Alert, AlertSettings, AlertStore, Digest, OwnerChat } from './alerts';
+import {
+  GROWTH_THRESHOLDS,
+  type Alert,
+  type AlertSettings,
+  type AlertStore,
+  type Digest,
+  type OwnerChat,
+} from './alerts';
 
 /** Whether the backend answers its health check. */
 export interface HealthProbe {
@@ -21,6 +28,14 @@ export interface OpenBatches {
   open(): Promise<readonly OpenBatch[]>;
 }
 
+/** How the backend grows, for the alerts of a flood of Accounts or a full database (#2733). */
+export interface Growth {
+  /** How many Accounts were made since the time. */
+  newAccounts(since: Date): Promise<number>;
+  /** The database's size in bytes. */
+  databaseBytes(): Promise<number>;
+}
+
 /** One Cron run: the alert checks, the digest after 09:00 Kyiv, then the messages. */
 export interface Monitor {
   run(): Promise<void>;
@@ -29,6 +44,7 @@ export interface Monitor {
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+const MEGABYTE = 1024 * 1024;
 /** The digest goes out from 09:00 Kyiv, once a Kyiv day. */
 const DIGEST_MINUTES = 9 * 60;
 /**
@@ -72,6 +88,7 @@ export function createMonitor({
   health,
   batches,
   usage,
+  growth,
   editionIds,
   clock,
   logFailure,
@@ -86,6 +103,7 @@ export function createMonitor({
   batches: OpenBatches;
   /** The usage of the Services with a usage port. */
   usage: Pick<ServiceUsage, 'all'>;
+  growth: Growth;
   /** The Editions served: activity is summed over them. */
   editionIds: readonly string[];
   clock: Clock;
@@ -205,6 +223,32 @@ export function createMonitor({
                 ],
               ],
         ),
+      'new-accounts': async () => {
+        const accounts = await growth.newAccounts(new Date(now.getTime() - DAY));
+        return accounts > GROWTH_THRESHOLDS.newAccounts
+          ? [
+              [
+                { kind: 'new-accounts', accounts, threshold: GROWTH_THRESHOLDS.newAccounts },
+                `new-accounts:${day}`,
+              ],
+            ]
+          : [];
+      },
+      'database-size': async () => {
+        const megabytes = (await growth.databaseBytes()) / MEGABYTE;
+        return megabytes > GROWTH_THRESHOLDS.databaseMegabytes
+          ? [
+              [
+                {
+                  kind: 'database-size',
+                  megabytes: Math.ceil(megabytes),
+                  threshold: GROWTH_THRESHOLDS.databaseMegabytes,
+                },
+                `database-size:${day}`,
+              ],
+            ]
+          : [];
+      },
       'service-limit': async () => {
         if (now.getUTCMinutes() >= USAGE_RUN_MINUTES) return [];
         const period = now.toISOString().slice(0, 7);

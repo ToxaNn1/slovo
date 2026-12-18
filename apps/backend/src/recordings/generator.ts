@@ -42,6 +42,16 @@ const ResultsSchema = z.array(
  */
 const GENERATOR_THREADS = 2;
 
+/** The named variables of the environment that are set. */
+function pick(environment: NodeJS.ProcessEnv, names: readonly string[]): Record<string, string> {
+  return Object.fromEntries(
+    names.flatMap((name) => {
+      const value = environment[name];
+      return value === undefined ? [] : [[name, value]];
+    }),
+  );
+}
+
 /**
  * Runs the script to its end or its time limit, passing on each line it
  * prints as it prints it; whether the time limit killed it, or why it failed.
@@ -54,8 +64,9 @@ function runScript(
   const threads = String(GENERATOR_THREADS);
   const child = spawn(program, args, {
     stdio: ['ignore', 'pipe', 'pipe'],
+    // Only what the interpreter runs on: the server's secrets stay with the server.
     env: {
-      ...process.env,
+      ...pick(process.env, ['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL']),
       OMP_NUM_THREADS: threads,
       MKL_NUM_THREADS: threads,
       OPENBLAS_NUM_THREADS: threads,

@@ -565,9 +565,9 @@ describe('the spend guards', () => {
 });
 
 describe('the style prompt', () => {
-  it('holds the copywriter agent’s voice word for word', () => {
+  it('holds the copywriter skill’s voice word for word', () => {
     const agent = readFileSync(
-      fileURLToPath(new URL('../../../../../.claude/agents/copywriter.md', import.meta.url)),
+      fileURLToPath(new URL('../../../../../.claude/skills/copywriter/SKILL.md', import.meta.url)),
       'utf8',
     );
     const voice = agent.split('## The voice')[1]?.split('\n## ')[0] ?? '';

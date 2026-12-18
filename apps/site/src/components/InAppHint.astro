@@ -1,0 +1,31 @@
+---
+/**
+ * TikTok opens links in its own browser, which never hands an App Store link
+ * over to the App Store: the badge does nothing there. In that browser alone
+ * (Base.astro marks <html> with `data-inapp`) a bar on top tells the reader
+ * how to reach Safari.
+ */
+---
+
+<div
+  class="sticky top-0 z-50 hidden items-center gap-3 bg-coal px-4 py-3 text-cream shadow-[0_4px_0_var(--coal-edge)] [[data-inapp]_&]:flex"
+  role="note"
+>
+  <p class="m-0 flex-1 text-[15px] leading-[1.35] font-semibold text-pretty">
+    {'App Store не відкривається з TikTok. Натисни '}
+    <b class="whitespace-nowrap">{'⋯ угорі праворуч'}</b>
+    {' і вибери '}
+    <b class="whitespace-nowrap">{'«Відкрити в браузері»'}</b>
+    {'.'}
+  </p>
+  <svg aria-hidden="true" viewBox="0 0 24 24" class="size-7 shrink-0 self-start text-red">
+    <path
+      d="M7 17 17 7M9 7h8v8"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    ></path>
+  </svg>
+</div>

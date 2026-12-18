@@ -12,15 +12,18 @@ import {
   runTold,
   systemClock,
   thresholdsOf,
+  type Growth,
   type HealthProbe,
   type OpenBatches,
 } from '@slovo/server-core';
+import { count, gte, sql } from 'drizzle-orm';
 
 import { cleanUpSignInCodes } from '../account/authenticator';
 import { createPostHogClient, unavailablePostHog } from '../analytics/posthog-client';
 import { CronConfigSchema, readConfig } from '../config';
 import { createContentQueue } from '../content/content-queue';
-import { createDatabase } from '../database/database';
+import { createDatabase, type Database } from '../database/database';
+import { accounts } from '../database/schema';
 import { readEditions } from '../edition/edition-folders';
 import { createLogger } from '../logger';
 import { r2MediaStore } from '../media/media-store';
@@ -35,17 +38,44 @@ import { ownerChatOf } from './owner-chat';
 /** How long the health check may take before the backend counts as down. */
 const HEALTH_TIMEOUT_MS = 10_000;
 
-/** Whether the health URL answers 2xx; with no URL, the backend counts as up. */
-export function createHealthProbe(url: string | undefined, fetchWith = fetch): HealthProbe {
+/**
+ * How many times the health check asks before the backend counts as down, and
+ * the pause between asks: a few seconds of bad network from the Cron container
+ * (15.12: the probe's request reached the proxy only after its 10 s timeout)
+ * is no outage worth a message to the owner.
+ */
+const HEALTH_ATTEMPTS = 3;
+const HEALTH_RETRY_PAUSE_MS = 5_000;
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Whether the health URL answers 2xx on any of a few attempts; with no URL,
+ * the backend counts as up.
+ */
+export function createHealthProbe(
+  url: string | undefined,
+  fetchWith: (input: string, init: RequestInit) => Promise<Response> = fetch,
+  wait: (ms: number) => Promise<void> = pause,
+): HealthProbe {
+  async function answers(target: string): Promise<boolean> {
+    try {
+      const response = await fetchWith(target, {
+        signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
   return {
     async up() {
       if (url === undefined) return true;
-      try {
-        const response = await fetchWith(url, { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
-        return response.ok;
-      } catch {
-        return false;
+      for (let attempt = 1; attempt <= HEALTH_ATTEMPTS; attempt += 1) {
+        if (await answers(url)) return true;
+        if (attempt < HEALTH_ATTEMPTS) await wait(HEALTH_RETRY_PAUSE_MS);
       }
+      return false;
     },
   };
 }
@@ -62,6 +92,25 @@ export function openBatchesOf(
         editionId,
         records: added + changed,
       }));
+    },
+  };
+}
+
+/** How the database grows: the Accounts made and its size. */
+export function growthOf({ db }: Database): Growth {
+  return {
+    async newAccounts(since) {
+      const [made] = await db
+        .select({ accounts: count() })
+        .from(accounts)
+        .where(gte(accounts.createdAt, since));
+      return made?.accounts ?? 0;
+    },
+    async databaseBytes() {
+      const [size] = await db
+        .execute<{ bytes: string }>(sql`select pg_database_size(current_database()) as bytes`)
+        .then(({ rows }) => rows);
+      return Number(size?.bytes ?? 0);
     },
   };
 }
@@ -93,6 +142,7 @@ async function main(): Promise<number> {
         ports: usagePortsOf(config, { clock, logger, services: createServiceStore(database) }),
         clock,
       }),
+      growth: growthOf(database),
       editionIds: readEditions(config.EDITIONS_DIR).map(({ config: edition }) => edition.id),
       clock,
       logFailure,

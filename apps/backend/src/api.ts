@@ -1,4 +1,5 @@
 import { OpenAPIHandler } from '@orpc/openapi/fetch';
+import type { ApiDocs } from './app-dependencies';
 import type { LandingVisitsReader } from './analytics/web-analytics';
 import type { Illustrations } from './content/illustrations';
 import { OpenAPIReferencePlugin } from '@orpc/openapi/plugins';
@@ -85,6 +86,7 @@ interface ApiContext extends ResponseHeadersPluginContext, FailureContext {
  * else is a bare `500 { code: "INTERNAL" }`.
  */
 export function createApiHandler({
+  apiDocs,
   accounts,
   admin,
   adminAnalytics,
@@ -113,6 +115,8 @@ export function createApiHandler({
   studioAdmin,
   sync,
 }: {
+  /** What /docs/openapi.json describes. */
+  apiDocs: ApiDocs;
   accounts: Accounts;
   admin: AdminAccess;
   adminAnalytics: AdminAnalytics;
@@ -214,6 +218,11 @@ export function createApiHandler({
         specPath: '/docs/openapi.json',
         docsTitle: apiDescriptionOptions.specGenerateOptions.info.title,
         ...apiDescriptionOptions,
+        specGenerateOptions: {
+          ...apiDescriptionOptions.specGenerateOptions,
+          // The admin's procedures are no one else's to read.
+          filter: ({ path }) => apiDocs === 'full' || path[0] !== 'admin',
+        },
         renderDocsHtml: docsHtml,
       }),
     ],

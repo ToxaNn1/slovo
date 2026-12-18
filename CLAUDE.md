@@ -58,6 +58,10 @@ Single-context: `CONTEXT.md` is the glossary (skills that say `GLOSSARY.md` mean
 - Every Entry's text is the Edition's own and nothing is written to the content database before the owner's yes on a «БУЛО / СТАЛО» or a candidate list: ADR 0146 holds the rules per kind.
 - A Word's `rarity` starts from the Zipf of its Lemma in `wordfreq` (`uk`) on bands of our collection: ≥ 2.5 → 1, 1.93–2.5 → 2, 1.48–1.93 → 3, above 0 → 4, absent → 5; `archaic` or `dialectal` adds 1 (at most 5). The editor may move it ±1 with a reason in the report. Never leave an absent Word on 5 blindly: if an ordinary speaker knows it (дзвонар, худорлявий), lower it 1–2 steps and say why.
 
+## Deprecated: Студія Рупора
+
+The Studio (`apps/studio`, `apps/studio-render`, `packages/studio-scenes` and the Studio parts of `apps/backend`) is deprecated and postponed until the owner says otherwise (owner, 16.12). Keep its code as it is: don't delete it, don't change, fix, refactor, upgrade or test it, don't run, deploy or render with it, and don't point to it in plans, reports or new code. Leave it out of affected runs where you choose the scope, and touch it only when a repo-wide change breaks its build. The Studio Telegram group is separate and stays in use.
+
 ## Language
 
 Write everything in the repo in English: code, comments, tests, docs, commit messages, PR text. Ukrainian appears only as Edition content and UI strings.

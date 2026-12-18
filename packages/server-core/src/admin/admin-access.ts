@@ -23,7 +23,22 @@ export type AdminRole = 'owner' | 'admin';
 export type AdminTotp =
   | { readonly state: 'none' }
   | { readonly state: 'pending'; readonly sealedSecret: string }
-  | { readonly state: 'on'; readonly sealedSecret: string };
+  | {
+      readonly state: 'on';
+      readonly sealedSecret: string;
+      /**
+       * The recovery codes in force: `random` ones drawn at enrolment or
+       * saved by the Admin user; `unsaved` random ones that replaced the
+       * derived ones, sealed in full until the Admin user says they are
+       * saved; or the `derived` ones made from the TOTP secret before #2737,
+       * which no longer sign in and give way to random ones at the next
+       * sign-in.
+       */
+      readonly recoveryCodes:
+        | { readonly kind: 'random' }
+        | { readonly kind: 'unsaved'; readonly sealedCodes: string }
+        | { readonly kind: 'derived' };
+    };
 
 /** Seals a secret the store keeps, and opens it again. */
 export interface SecretVault {
@@ -69,6 +84,20 @@ export interface AdminStore {
     sealedSecret: string,
     recoveryCodeHashes: readonly string[],
   ): Promise<boolean>;
+  /**
+   * Sets new random recovery codes by hash in place of all the user's codes,
+   * kept sealed in full as unsaved until `recoveryCodesSaved`, while the
+   * user's sealed secret is still `sealedSecret`; `false`, setting nothing,
+   * when it is not.
+   */
+  replaceRecoveryCodes(
+    adminUserId: string,
+    sealedSecret: string,
+    recoveryCodeHashes: readonly string[],
+    sealedCodes: string,
+  ): Promise<boolean>;
+  /** Forgets the sealed copy of the user's unsaved recovery codes: they are saved. */
+  recoveryCodesSaved(adminUserId: string): Promise<void>;
   /** Turns the pending TOTP on: it has signed in once. */
   confirmTotp(adminUserId: string, at: Date): Promise<void>;
   /**

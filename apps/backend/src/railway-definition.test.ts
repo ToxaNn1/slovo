@@ -63,7 +63,7 @@ describe('the Railway project file', () => {
     expect(Object.keys(variables).filter((name) => name.startsWith('R2_'))).toEqual([]);
   });
 
-  it('keeps the Deployment: the backend awake, its three Cron services and studio-render', async () => {
+  it('keeps the Deployment: the backend awake, its four Cron services and studio-render', async () => {
     const services = servicesOf(await projectIn('production'));
 
     expect([...services.keys()]).toEqual([
@@ -71,6 +71,7 @@ describe('the Railway project file', () => {
       'alerts',
       'quote-check',
       'recordings',
+      'backup',
       'studio-render',
     ]);
     expect(services.get('backend')?.deploy?.sleepApplication).toBeUndefined();
@@ -132,5 +133,19 @@ describe('the Railway project file', () => {
     expect(recordings?.deploy?.limitOverride).toEqual({
       containers: { cpu: 2, memoryBytes: 5 * 1024 ** 3 },
     });
+  });
+
+  it('backs the database up once a day from its own image, into a bucket of its own', async () => {
+    const backup = servicesOf(await projectIn('production')).get('backup');
+
+    expect(backup?.deploy?.cronSchedule).toBe('30 1 * * *');
+    expect(JSON.stringify(backup?.build)).toContain('backup.Dockerfile');
+    for (const name of [
+      'BACKUP_R2_BUCKET',
+      'BACKUP_R2_ACCESS_KEY_ID',
+      'BACKUP_R2_SECRET_ACCESS_KEY',
+    ])
+      expect(backup?.variables?.[name]).toEqual({ type: 'preserve' });
+    expect(backup?.variables?.['R2_BUCKET']).toBeUndefined();
   });
 });

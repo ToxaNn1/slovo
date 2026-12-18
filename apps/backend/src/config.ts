@@ -55,7 +55,9 @@ function refineVaultKey(
 /** Every variable the server reads at start. `.env.example` lists them. */
 const ServerVariablesSchema = z.object({
   // `production` on a host: the server then refuses to send to Mailpit.
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Unset, development, except on Railway, which must name it (#2731): a
+  // forgotten variable never turns the production checks off.
+  NODE_ENV: z.enum(['development', 'test', 'production']).optional(),
   // `staging` on the Staging Deployment (ADR 0168): no Analytics, no Media
   // Store write, Sentry environment `staging`. Unset, the Deployment.
   DEPLOYMENT: emptyAsUnset(z.enum(['production', 'staging']).default('production')),
@@ -228,7 +230,10 @@ const ServerVariablesSchema = z.object({
   // «Студія» Anthropic API key; the shared Telegram group the bot posts to
   // (TELEGRAM_BOT_TOKEN's bot); the `studio-render` service and its shared
   // secret, both or neither (neither: every Render is made in the browser);
-  // and the studio's host, studio.slovoapp.org unless set.
+  // and the studio's host, studio.slovoapp.org unless set. STUDIO_ENABLED
+  // switches it on or off with its variables set; unset, it is off in
+  // production (the studio is postponed) and on elsewhere.
+  STUDIO_ENABLED: unsetWhenEmpty(z.enum(['true', 'false'])),
   STUDIO_PASSWORD_HASH: unsetWhenEmpty(
     z.string().regex(STUDIO_HASH_PATTERN, 'must be a hash of pnpm --filter backend studio:hash'),
   ),
@@ -279,16 +284,25 @@ function refineStudio(variables: StudioVariables, context: z.RefinementCtx): voi
   }
 }
 
+/** Whether the studio is mounted: as STUDIO_ENABLED says, else everywhere but production. */
+function studioEnabled(
+  STUDIO_ENABLED: 'true' | 'false' | undefined,
+  NODE_ENV: string | undefined,
+): boolean {
+  return STUDIO_ENABLED === undefined ? NODE_ENV !== 'production' : STUDIO_ENABLED === 'true';
+}
+
 /** The studio's settings, or none while it is off. */
 function studioOf({
+  enabled,
   STUDIO_PASSWORD_HASH,
   STUDIO_ANTHROPIC_API_KEY,
   STUDIO_TELEGRAM_GROUP_ID,
   STUDIO_RENDER_URL,
   STUDIO_RENDER_SECRET,
   STUDIO_HOST,
-}: StudioVariables & { STUDIO_HOST: string }) {
-  if (STUDIO_PASSWORD_HASH === undefined || STUDIO_ANTHROPIC_API_KEY === undefined)
+}: StudioVariables & { enabled: boolean; STUDIO_HOST: string }) {
+  if (!enabled || STUDIO_PASSWORD_HASH === undefined || STUDIO_ANTHROPIC_API_KEY === undefined)
     return undefined;
   return {
     host: STUDIO_HOST,
@@ -352,7 +366,10 @@ const STAGING_REFUSED_VARIABLES = [
 ] as const;
 
 /** Names each R2 variable that is unset when production needs it, or when another one is set. */
-function refineR2(variables: R2Variables & { NODE_ENV: string }, context: z.RefinementCtx): void {
+function refineR2(
+  variables: R2Variables & { NODE_ENV?: string | undefined },
+  context: z.RefinementCtx,
+): void {
   const unset = R2_VARIABLES.filter((name) => variables[name] === undefined);
   const production = variables.NODE_ENV === 'production';
   if (!production && unset.length === R2_VARIABLES.length) return;
@@ -457,6 +474,22 @@ function mailOf({
 }
 
 /**
+ * Whether the server runs on Railway, which sets these variables on every
+ * Deployment; `local` is RAILWAY_DEPLOYMENT_ID's own default off it.
+ */
+function onRailway(variables: {
+  RAILWAY_DEPLOYMENT_ID: string;
+  RAILWAY_PROJECT_ID?: string | undefined;
+  RAILWAY_ENVIRONMENT_ID?: string | undefined;
+}): boolean {
+  return (
+    variables.RAILWAY_DEPLOYMENT_ID !== 'local' ||
+    variables.RAILWAY_PROJECT_ID !== undefined ||
+    variables.RAILWAY_ENVIRONMENT_ID !== undefined
+  );
+}
+
+/**
  * The environment the server reads at start, with the mail settings gathered
  * into the transport of the mail client.
  */
@@ -476,6 +509,18 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
         message: 'must be 1 or more in production',
       });
     }
+    // Without the edge secret a Cloudflare Worker of any zone can reach the
+    // backend through Cloudflare and name the client of its choosing (#2731).
+    if (variables.TRUSTED_PROXY_HOPS === 2 && variables.EDGE_SECRET === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['EDGE_SECRET'],
+        message: 'must be set in production with TRUSTED_PROXY_HOPS=2',
+      });
+    }
+  }
+  if (variables.NODE_ENV === undefined && onRailway(variables)) {
+    context.addIssue({ code: 'custom', path: ['NODE_ENV'], message: 'must be set on Railway' });
   }
   if (variables.EDGE_SECRET !== undefined && variables.TRUSTED_PROXY_HOPS !== 2) {
     context.addIssue({
@@ -503,7 +548,7 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
   refineR2(variables, context);
 }).transform(
   ({
-    NODE_ENV: _environment,
+    NODE_ENV,
     ZEPTOMAIL_API_URL,
     ZEPTOMAIL_TOKEN,
     MAILPIT_URL,
@@ -524,6 +569,7 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
     APPLE_TEAM_ID,
     APPLE_KEY_ID,
     APPLE_PRIVATE_KEY,
+    STUDIO_ENABLED,
     STUDIO_PASSWORD_HASH,
     STUDIO_ANTHROPIC_API_KEY,
     STUDIO_TELEGRAM_GROUP_ID,
@@ -533,7 +579,10 @@ export const ServerConfigSchema = ServerVariablesSchema.superRefine((variables, 
     ...rest
   }) => ({
     ...rest,
+    // A production server describes no admin procedure at /docs/openapi.json.
+    apiDocs: NODE_ENV === 'production' ? ('public' as const) : ('full' as const),
     studio: studioOf({
+      enabled: studioEnabled(STUDIO_ENABLED, NODE_ENV),
       STUDIO_PASSWORD_HASH,
       STUDIO_ANTHROPIC_API_KEY,
       STUDIO_TELEGRAM_GROUP_ID,

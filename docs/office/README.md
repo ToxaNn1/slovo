@@ -1,20 +1,20 @@
 # The SLOVO Office
 
-The Office is a team of seven AI agents that grows SLOVO the way a mid-size company would. The owner decides; the agents prepare, do the internal work and report.
+The Office is eight roles that grows SLOVO the way a mid-size company would. The owner decides; the agents prepare, do the internal work and report.
 
 ## Goals
 
 By 28.02.2027:
 
-1. At least 2 000 followers in one social network (TikTok is the main one, Instagram the reserve).
+1. At least 2 000 followers in one social network (TikTok is the main one, Instagram the reserve). Met in TikTok: 4 183 on 13.12.2026.
 2. At least 10 000 App Store downloads. Checkpoint: 5 000 by 15.01.2027, about 1 100 a week.
 3. Crash-free users at or above 99.5 % in Sentry.
 
-SLOVO is free and stays free (owner, 03.12): no text anywhere mentions a price, premium, a subscription or paid features. The App Store release is 15.12.2026. Growth is organic first. A $200 a month reserve exists: when downloads stay under 70 % of the plan two weeks in a row, the Marketer files the card «Вмикаємо бюджет» with the channel, the forecast and the check. The owner decides.
+SLOVO is free and stays free (owner, 03.12): no text anywhere mentions a price, premium, a subscription or paid features. 1.0 is live in the App Store since 15.12.2026: https://apps.apple.com/app/id6839821318. Growth is organic first. A $200 a month reserve exists: when downloads stay under 70 % of the plan two weeks in a row, the Marketer files the card «Вмикаємо бюджет» with the channel, the forecast and the check. The owner decides.
 
 ## The team
 
-| Agent file   | Card `agent` | Owns                                                                 |
+| Skill/agent  | Card `agent` | Owns                                                                 |
 | ------------ | ------------ | -------------------------------------------------------------------- |
 | `ceo`        | `ceo`        | The master plan, the morning standup, task hand-out, the three KPIs  |
 | `cto`        | `cto`        | Stability, bugs, dependencies, staging, release, docs matching code  |
@@ -31,10 +31,9 @@ A missing role is proposed as a card. Nobody adds a role alone.
 
 ## Running an agent
 
-The definitions live in `.claude/agents/`. Start one in a thread of its own:
+Seven roles are skills in `.claude/skills/<name>/SKILL.md`: `ceo`, `cto`, `seo`, `marketer`, `copywriter`, `smm`, `community`. A session loads a role when the task needs it (`/copywriter <task>` or «як копірайтер: …») and can load several in turn, so one session keeps the whole conversation and one voice; nothing is lost in a hand-over between agents.
 
-- In T3 Code or Claude Code: `Запусти агента cto: <task>`.
-- From a terminal: `claude --agent cto "<task>"`.
+`security` stays a subagent in `.claude/agents/`: its review must not see the conclusions it checks. Start it in a thread of its own (`Запусти агента security: <task>`, or `claude --agent security "<task>"` from a terminal). Other subagents only for independent work that runs in parallel.
 
 The morning standup is the CEO run described in `docs/office/standup.md`. It runs every day at 08:30 Europe/Kyiv as the cloud scheduled task «SLOVO Office: ранкова планірка».
 

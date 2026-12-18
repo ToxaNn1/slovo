@@ -57,6 +57,7 @@ const ADMISSION = {
   sessions: read(PEOPLE),
   signOut: write(PEOPLE),
   signOutEverywhere: write(PEOPLE),
+  recoveryCodesSaved: write(PEOPLE),
 
   // Безпека (ADR 0088): a Власник only.
   actions: read(OWNER),
