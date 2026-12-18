@@ -1,16 +1,15 @@
 import {
   type Generation,
+  GENERATION_ROUTES,
   type GenerationRequest,
   type Reading,
   READINGS_PER_GENERATION,
-  GenerationSchema,
   type Reference,
   ReferenceSchema,
   type Rewrite,
   type Scenario,
   SCENARIOS_PER_GENERATION,
   type Spend,
-  SpendSchema,
   STUDIO_WRITE_HEADER,
   type WordHit,
   WordHitSchema,
@@ -18,6 +17,8 @@ import {
 
 import { type AnswerSchema, parseAnswer } from '../../answer';
 
+import { serve, servedInProcess } from '../../served-in-process';
+import { type StudioAsked, studioClient } from '../../studio-client';
 import { sampleReading } from './sample-scenario';
 
 /** A reference file the browser sends before the Generation: an image, or a video's frames. */
@@ -49,26 +50,13 @@ export interface GenerationApi {
 }
 
 const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1' } } as const;
-const json = { ...write.headers, 'content-type': 'application/json' };
 
-/** The server's words in an error body, when it sent any. */
-function messageOf(body: unknown): string | null {
-  if (typeof body !== 'object' || body === null || !('message' in body)) return null;
-  return typeof body.message === 'string' ? body.message : null;
-}
-
-async function readResult(response: Response, what: string): Promise<GenerationResult> {
-  if (response.ok) {
-    return {
-      kind: 'ready',
-      generation: parseAnswer(GenerationSchema, await response.json(), what),
-    };
-  }
-  const body: unknown = await response.json().catch(() => undefined);
-  const message = messageOf(body) ?? `${what}: ${String(response.status)}`;
-  if (response.status === 429) return { kind: 'refused', message };
-  if (response.status === 502) return { kind: 'failed', message };
-  throw new Error(`${what}: ${String(response.status)}`);
+/** A call to Claude as the owner reads it: a cap's refusal (429) or the model's failure (502). */
+function resultOf(asked: StudioAsked<Generation>, what: string): GenerationResult {
+  if (asked.kind === 'ok') return { kind: 'ready', generation: asked.value };
+  if (asked.status === 429) return { kind: 'refused', message: asked.message };
+  if (asked.status === 502) return { kind: 'failed', message: asked.message };
+  throw new Error(`${what}: ${String(asked.status)}`);
 }
 
 async function readJson<T>(response: Response, what: string, schema: AnswerSchema<T>): Promise<T> {
@@ -78,18 +66,14 @@ async function readJson<T>(response: Response, what: string, schema: AnswerSchem
 
 /** The Generation calls over HTTP, under `/api` on the studio's own host. */
 export function httpGenerationApi(fetcher: typeof fetch = fetch): GenerationApi {
-  const scenarioPath = (id: string, index: number) =>
-    `/api/generations/${encodeURIComponent(id)}/scenarios/${String(index)}`;
+  const client = studioClient(fetcher);
   return {
     async words(q) {
       const path = `/api/words?q=${encodeURIComponent(q)}`;
       const response = await fetcher(path, { credentials: 'same-origin' });
       return readJson(response, 'GET /api/words', WordHitSchema.array());
     },
-    async spend() {
-      const response = await fetcher('/api/spend', { credentials: 'same-origin' });
-      return readJson(response, 'GET /api/spend', SpendSchema);
-    },
+    spend: () => client.call(GENERATION_ROUTES.spend, { params: {}, body: undefined }),
     async uploadReference(upload) {
       const body = new FormData();
       body.set('kind', upload.kind);
@@ -103,34 +87,22 @@ export function httpGenerationApi(fetcher: typeof fetch = fetch): GenerationApi 
       return readJson(response, 'POST /api/references', ReferenceSchema);
     },
     async generate(request) {
-      const response = await fetcher('/api/generations', {
-        ...write,
-        method: 'POST',
-        headers: json,
-        body: JSON.stringify(request),
-      });
-      return readResult(response, 'POST /api/generations');
+      const route = GENERATION_ROUTES.generate;
+      return resultOf(
+        await client.ask(route, { params: {}, body: request }),
+        'POST /api/generations',
+      );
     },
     async rewrite(id, index, rewrite) {
-      const path = `${scenarioPath(id, index)}/rewrite`;
-      const response = await fetcher(path, {
-        ...write,
-        method: 'POST',
-        headers: json,
-        body: JSON.stringify(rewrite),
-      });
-      return readResult(response, `POST ${path}`);
+      const params = { id, index: String(index) };
+      const asked = await client.ask(GENERATION_ROUTES.rewrite, { params, body: rewrite });
+      return resultOf(asked, 'POST /api/generations/:id/scenarios/:index/rewrite');
     },
-    async saveScenario(id, index, edited) {
-      const path = scenarioPath(id, index);
-      const response = await fetcher(path, {
-        ...write,
-        method: 'PUT',
-        headers: json,
-        body: JSON.stringify(edited),
-      });
-      return readJson(response, `PUT ${path}`, GenerationSchema);
-    },
+    saveScenario: (id, index, edited) =>
+      client.call(GENERATION_ROUTES.saveScenario, {
+        params: { id, index: String(index) },
+        body: edited,
+      }),
   };
 }
 
@@ -192,13 +164,75 @@ export function fakeGenerationApi({
   /** A stored Generation about a Word: only its Scenarios are rewritten or edited. */
   const stored = (id: string) => {
     const found = generations.get(id);
-    if (found?.kind !== 'word') throw new Error(`no Generation about a Word ${id}`);
-    return found;
+    return found?.kind === 'word' ? found : undefined;
   };
   const keep = (generation: Generation) => {
     generations.set(generation.id, generation);
     return generation;
   };
+  const refused = (message: string) =>
+    ({ kind: 'refused', status: 429, refusal: { code: 'CAP', message } }) as const;
+  const served = httpGenerationApi(
+    servedInProcess([
+      serve(GENERATION_ROUTES.spend, () => ({ kind: 'answer', answer: current })),
+      serve(GENERATION_ROUTES.generate, ({ body: request }) => {
+        log.requests.push(request);
+        if (refuse !== undefined) return refused(refuse);
+        charge();
+        const fields = {
+          id: nextId(),
+          createdAt: now(),
+          request,
+          status: 'ready',
+          error: null,
+          costUsd,
+        } as const;
+        const generation = keep(
+          request.subject.kind === 'idea'
+            ? {
+                kind: 'idea',
+                ...fields,
+                readings: Array.from({ length: READINGS_PER_GENERATION }, (_, at) =>
+                  read(request, at),
+                ),
+              }
+            : {
+                kind: 'word',
+                ...fields,
+                scenarios: Array.from({ length: SCENARIOS_PER_GENERATION }, (_, at) =>
+                  write(request, at),
+                ),
+              },
+        );
+        return { kind: 'answer', answer: generation };
+      }),
+      serve(GENERATION_ROUTES.rewrite, ({ params, body: { instruction } }) => {
+        const scenario = Number(params.index);
+        log.rewrites.push({ generationId: params.id, scenario, instruction });
+        if (refuse !== undefined) return refused(refuse);
+        const found = stored(params.id);
+        if (found === undefined) return { kind: 'not-found' };
+        charge();
+        const rewritten = { ...write(found.request, scenario), title: instruction };
+        const generation = keep({
+          ...found,
+          costUsd: found.costUsd + costUsd,
+          scenarios: found.scenarios.map((kept, at) => (at === scenario ? rewritten : kept)),
+        });
+        return { kind: 'answer', answer: generation };
+      }),
+      serve(GENERATION_ROUTES.saveScenario, ({ params, body: edited }) => {
+        const scenario = Number(params.index);
+        const found = stored(params.id);
+        if (found === undefined) return { kind: 'not-found' };
+        const generation = keep({
+          ...found,
+          scenarios: found.scenarios.map((kept, at) => (at === scenario ? edited : kept)),
+        });
+        return { kind: 'answer', answer: generation };
+      }),
+    ]),
+  );
   return {
     ...log,
     words: (q) =>
@@ -209,7 +243,6 @@ export function fakeGenerationApi({
               hit.lemma.toLocaleLowerCase('uk').startsWith(q.toLocaleLowerCase('uk')),
             ),
       ),
-    spend: () => Promise.resolve(current),
     uploadReference(upload) {
       log.uploads.push(upload);
       const id = nextId();
@@ -219,58 +252,9 @@ export function fakeGenerationApi({
           : { kind: 'video', id, name: upload.name, frames: upload.frames.length },
       );
     },
-    generate(request) {
-      log.requests.push(request);
-      if (refuse !== undefined) return Promise.resolve({ kind: 'refused', message: refuse });
-      charge();
-      const fields = {
-        id: nextId(),
-        createdAt: now(),
-        request,
-        status: 'ready',
-        error: null,
-        costUsd,
-      } as const;
-      const generation = keep(
-        request.subject.kind === 'idea'
-          ? {
-              kind: 'idea',
-              ...fields,
-              readings: Array.from({ length: READINGS_PER_GENERATION }, (_, at) =>
-                read(request, at),
-              ),
-            }
-          : {
-              kind: 'word',
-              ...fields,
-              scenarios: Array.from({ length: SCENARIOS_PER_GENERATION }, (_, at) =>
-                write(request, at),
-              ),
-            },
-      );
-      return Promise.resolve({ kind: 'ready', generation });
-    },
-    rewrite(generationId, scenario, { instruction }) {
-      log.rewrites.push({ generationId, scenario, instruction });
-      if (refuse !== undefined) return Promise.resolve({ kind: 'refused', message: refuse });
-      charge();
-      const found = stored(generationId);
-      const rewritten = { ...write(found.request, scenario), title: instruction };
-      const generation = keep({
-        ...found,
-        costUsd: found.costUsd + costUsd,
-        scenarios: found.scenarios.map((kept, at) => (at === scenario ? rewritten : kept)),
-      });
-      return Promise.resolve({ kind: 'ready', generation });
-    },
-    saveScenario(generationId, scenario, edited) {
-      const found = stored(generationId);
-      return Promise.resolve(
-        keep({
-          ...found,
-          scenarios: found.scenarios.map((kept, at) => (at === scenario ? edited : kept)),
-        }),
-      );
-    },
+    spend: () => served.spend(),
+    generate: (request) => served.generate(request),
+    rewrite: (id, index, rewrite) => served.rewrite(id, index, rewrite),
+    saveScenario: (id, index, edited) => served.saveScenario(id, index, edited),
   };
 }

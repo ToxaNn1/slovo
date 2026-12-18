@@ -6,7 +6,15 @@
  */
 import { z } from 'zod';
 
-import { SignInSchema, StudioSessionSchema } from './studio';
+import {
+  GenerationRequestSchema,
+  GenerationSchema,
+  RewriteSchema,
+  ScenarioSchema,
+  SignInSchema,
+  SpendSchema,
+  StudioSessionSchema,
+} from './studio';
 import {
   PostItemSchema,
   PostListSchema,
@@ -176,5 +184,58 @@ export const SESSION_ROUTES = {
     answer: StudioSessionSchema,
     status: 200,
     refusable: false,
+  }),
+} as const;
+
+/**
+ * A Generation and its editor. A refusal of `generate` and `rewrite` is a
+ * spent cap (429) or the model's failure (502), whose body also holds the
+ * Generation as stored.
+ */
+export const GENERATION_ROUTES = {
+  /** This month's spend and today's Generations against their caps. */
+  spend: studioRoute({
+    method: 'GET',
+    path: '/spend',
+    body: NO_BODY,
+    answer: SpendSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** Asks Claude for the Generation's Scenarios, or an idea's Readings. */
+  generate: studioRoute({
+    method: 'POST',
+    path: '/generations',
+    body: GenerationRequestSchema,
+    answer: GenerationSchema,
+    status: 201,
+    refusable: true,
+  }),
+  /** One Generation as stored. */
+  read: studioRoute({
+    method: 'GET',
+    path: '/generations/:id',
+    body: NO_BODY,
+    answer: GenerationSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** The owner's own edit of one Scenario: stored as it is, no model called. */
+  saveScenario: studioRoute({
+    method: 'PUT',
+    path: '/generations/:id/scenarios/:index',
+    body: ScenarioSchema,
+    answer: GenerationSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** «Попросити Claude»: rewrites one Scenario by the owner's instruction. */
+  rewrite: studioRoute({
+    method: 'POST',
+    path: '/generations/:id/scenarios/:index/rewrite',
+    body: RewriteSchema,
+    answer: GenerationSchema,
+    status: 200,
+    refusable: true,
   }),
 } as const;
