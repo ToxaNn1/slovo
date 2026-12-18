@@ -31,6 +31,10 @@ Each state is built from the declared user-state records of the Core (`changesOf
 
 A development build shows «Тестовий профіль» at the bottom of Settings (owner, 20.11). Its three rows, «Чистий», «Тиждень» and «Пів року», load the `clean`, `week` and `half-year` states at once and reload the app. They are for a guest alone: while signed in the screen offers nothing, and the loader refuses, so no profile reaches the Account through Sync. Every profile turns «Ділитися анонімною статистикою» off, keeps the installed marker and drops pending Sync changes, so it sends nothing. A production bundle holds neither the row nor the screen (`apps/mobile/src/user-state/test-state-bundle.test.ts`). Code: `apps/mobile/src/settings/test-profile-screen.tsx`, `apps/mobile/src/app/settings/test-profile.tsx`.
 
+## A test error for crash reports
+
+`slovo://dev/sentry-test` in a development build sends a handled test error to Sentry through the app's log (`logError`); `slovo://dev/sentry-test?unhandled` throws one that nothing catches, from a timer, so the crash path is tried too. Start Metro with `EXPO_PUBLIC_SENTRY_DSN` set; the reports land in the `development` environment. A production bundle holds neither the link nor its module (`apps/mobile/src/user-state/test-state-bundle.test.ts`). Code: `apps/mobile/src/diagnostics/test-error-link.ts`.
+
 ## Shifting the day
 
 `?day=` on a test state link moves the device clock's local day before the state is built, keeping the time of day, so a day-bound screen (the Weekly Recap on a Monday) shows on any day (#1859):

@@ -76,6 +76,25 @@ describe('the test state link (spec #1551)', () => {
   }, 60_000);
 });
 
+/** What of the test error link the transformed links module holds. */
+function testErrorLinkIn({ dependencies, output }: Transformed): string[] {
+  const code = output.map(({ data }) => data.code).join('\n');
+  return [
+    ...dependencies.map(({ name }) => name).filter((name) => name.includes('test-error-link')),
+    ...(['test-error-link', 'sentry-test'].some((text) => code.includes(text)) ? ['code'] : []),
+  ];
+}
+
+describe('the test error link', () => {
+  it('is in a development bundle', async () => {
+    expect(testErrorLinkIn(await transformed(true))).toContain('@/diagnostics/test-error-link');
+  }, 60_000);
+
+  it('is not in a production bundle', async () => {
+    expect(testErrorLinkIn(await transformed(false))).toEqual([]);
+  }, 60_000);
+});
+
 /** The device clock, which a test state link's `?day=` shifts (#1859). */
 const DEVICE_CLOCK = 'src/device/device-clock.ts';
 

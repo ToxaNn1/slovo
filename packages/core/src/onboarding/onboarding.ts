@@ -229,6 +229,7 @@ export async function openOnboarding({
   backend,
   notifications,
   consent,
+  reportError,
 }: {
   edition: Pick<
     Edition,
@@ -250,6 +251,8 @@ export async function openOnboarding({
   notifications: Pick<Notifications, 'chooseOnboardingTime'>;
   /** The Statistics consent of this device (ADR 0210); without it, no one is asked. */
   consent?: StatisticsConsent | undefined;
+  /** Where the error of a step viewed that failed to be kept goes. */
+  reportError: (error: unknown) => void;
 }): Promise<Onboarding> {
   const subscribers = createSubscribers();
   const finished = await userState.read(onboardingFinished);
@@ -317,11 +320,12 @@ export async function openOnboarding({
 
   /**
    * Counts `step` as viewed, once per time it comes on screen: a reopen of the
-   * composition on the step last viewed sends nothing. A failure is lost, never thrown.
+   * composition on the step last viewed sends nothing. A failure is never thrown:
+   * one to send is lost, one to keep the step is reported.
    */
   async function viewed(step: OnboardingStep): Promise<void> {
     analytics.track('onboardingStepViewed', { step: step.kind }).catch(() => undefined);
-    await userState.write(onboardingStepViewed.change(step.kind)).catch(() => undefined);
+    await userState.write(onboardingStepViewed.change(step.kind)).catch(reportError);
   }
 
   // The welcome is always the first step: no switch leaves it out.

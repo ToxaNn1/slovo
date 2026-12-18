@@ -1,14 +1,14 @@
 import {
+  adminApiContract,
   SERVICE_KINDS,
   type RailwaySpendPart,
-  ServiceRefusalSchema,
   type Service,
   type ServiceCosts,
 } from '@slovo/contracts/admin-api';
 import { useId, useState, type SubmitEvent } from 'react';
 
 import { adminApi } from '../../api';
-import { refusalData } from '../../session';
+import { refusalText } from '../../refusal';
 import { useAdminWrite } from '../admin-write';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { Button } from '../ui/button';
@@ -32,16 +32,12 @@ const dayOf = (iso: string) =>
     timeZone: 'UTC',
   });
 
-function refusalOf(error: unknown): string {
-  switch (ServiceRefusalSchema.safeParse(refusalData(error)).data?.refusal) {
-    case 'name-taken':
-      return 'Сервіс з такою назвою вже є.';
-    case 'unknown':
-      return 'Цього сервісу вже немає.';
-    case undefined:
-      return 'Не вдалося. Спробуйте ще раз.';
-  }
-}
+/** What the Власник reads of a refused Service write: `add` declares the errors of `editMoney`. */
+const refusalOf = (error: unknown): string =>
+  refusalText(adminApiContract.services.editMoney, error, {
+    CONFLICT: ({ refusal }) =>
+      refusal === 'name-taken' ? 'Сервіс з такою назвою вже є.' : 'Цього сервісу вже немає.',
+  });
 
 /** The money fields as the Власник types them, before they parse. */
 interface MoneyDraft {

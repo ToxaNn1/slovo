@@ -1,4 +1,5 @@
 import type { RecordKind } from '@slovo/content-rules';
+import type { PrefixedRecordKind } from '@slovo/contracts';
 import type { Edition } from '@slovo/server-core';
 
 import { actionLog, contentDrafts, type ContentAuthor } from '../database/schema';
@@ -236,7 +237,7 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
       reason,
     }: {
       editionId: string;
-      kind: Exclude<RecordKind, 'crosswordDay'>;
+      kind: PrefixedRecordKind;
       id: string;
       batchId: string;
       reason: string;

@@ -1,4 +1,5 @@
 import {
+  adminApiContract,
   SignInBlockedSchema,
   WrongCodeSchema,
   type AdminApiOutputs,
@@ -6,6 +7,9 @@ import {
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 
 import { adminApi } from './api';
+import { codeOf, refusalData, refusalOf } from './refusal';
+
+export { codeOf, refusalData };
 
 /** The signed-in Admin user. */
 export type SignedInAdmin = AdminApiOutputs['me'];
@@ -30,7 +34,7 @@ function useMe() {
       try {
         return await adminApi.me();
       } catch (error) {
-        if (codeOf(error) === 'UNAUTHORIZED') return null;
+        if (refusalOf(adminApiContract.me, error)?.code === 'UNAUTHORIZED') return null;
         throw error;
       }
     },
@@ -71,21 +75,6 @@ export function useSession(): Session {
  */
 export function useSignedInAdmin(): SignedInAdmin | null | undefined {
   return useMe().data;
-}
-
-/** The error code of an admin API refusal, such as `UNAUTHORIZED`. */
-export function codeOf(error: unknown): string | undefined {
-  return typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    typeof error.code === 'string'
-    ? error.code
-    : undefined;
-}
-
-/** The data of a refusal, or undefined when the error carries none. */
-export function refusalData(error: unknown): unknown {
-  return typeof error === 'object' && error !== null && 'data' in error ? error.data : undefined;
 }
 
 /** What the owner reads of a refused sign-in step. */

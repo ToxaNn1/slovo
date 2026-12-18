@@ -1,4 +1,4 @@
-import type { CounterEvent } from '@slovo/contracts';
+import { ENTRY_KINDS, type CounterEvent } from '@slovo/contracts';
 import type { AnalyticsPeriod, CounterStore } from '@slovo/server-core';
 import {
   and,
@@ -17,7 +17,7 @@ import {
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { Logger } from 'pino';
 
-import { ENTRY_KINDS, TABLES } from '../content/content-records';
+import { TABLES } from '../content/content-records';
 import { labelOf } from '../content/content-write';
 import type { Database } from '../database/database';
 import {

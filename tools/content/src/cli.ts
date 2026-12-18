@@ -18,6 +18,7 @@
  *   pnpm content import --edition <id> [--snapshot <file>] [--override]   (the Edition folder, or a saved snapshot, into the backend's Postgres)
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
  *   pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
+ *   pnpm content word-depth <review.json> --edition <id> [--apply] [--description <text>]
  *   pnpm content write-pools [ids] | --all --kind word|idiom --edition <id> [--snapshot <file>] [--batch <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
  *   pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos <shares>] [--rarity <shares>] [--rounds 2] [--letters <letters>] [--exclude <list file>]...
  *   pnpm content dedupe words --edition <id> [--apply]
@@ -120,6 +121,7 @@ import { counts, have } from './have';
 import { readDraftFiles } from './input';
 import { rewriteSummary, rewriteWords } from './rewrite';
 import { verifyEntries, type VerifyTargets } from './verify';
+import { applyWordDepth } from './word-depth';
 import { writeDistractorsCommand, writerOn } from './write-distractors';
 import {
   poolEntriesForAll,
@@ -152,6 +154,7 @@ const USAGE = [
   '       pnpm content write-pools [ids] | --all --kind word|idiom --edition <id> [--snapshot <file>] [--batch <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
   '       pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2] [--letters <letters>] [--exclude <list file>]...',
   '       pnpm content dedupe words --edition <id> [--apply]',
+  '       pnpm content word-depth <review.json> --edition <id> [--apply] [--description <text>]',
 ].join('\n');
 
 const terminal: Io = {
@@ -308,6 +311,23 @@ async function main(): Promise<number> {
         terminal.problem(line);
       },
     });
+  }
+  if (command === 'word-depth' && rest.length === 1 && rest[0] !== undefined) {
+    const api = apiFromEnv((line) => {
+      terminal.problem(line);
+    });
+    return api === undefined
+      ? 1
+      : applyWordDepth(
+          api,
+          {
+            editionId,
+            file: resolve(process.env['INIT_CWD'] ?? process.cwd(), rest[0]),
+            apply: values.apply === true,
+            description: values.description,
+          },
+          terminal,
+        );
   }
   if (command === 'dedupe' && rest.length === 1 && rest[0] === 'words') {
     const api = apiFromEnv((line) => {

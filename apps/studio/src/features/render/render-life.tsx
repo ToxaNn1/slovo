@@ -87,8 +87,9 @@ const eta = (seconds: number) =>
 
 /**
  * Follows a page's Render: polls it every `pollMs` while it is queued,
- * rendering or its group post is on its way, and calls it late once it is
- * older than BROWSER_FALLBACK_AFTER_SECONDS by `now`.
+ * rendering or its group post is on its way, and calls it late once the
+ * owner has waited BROWSER_FALLBACK_AFTER_SECONDS since the request by `now`,
+ * queued or rendering (the server's own limit counts from the start).
  */
 export function useRender<R extends RenderLike>({
   now,
@@ -115,7 +116,8 @@ export function useRender<R extends RenderLike>({
       inProgress(q.state.data?.state) || groupPending(q.state.data?.state) ? pollMs : false,
   });
   const render = query.data;
-  // Checked again on every poll (dataUpdatedAt changes each time).
+  // The owner's wait, from the request; checked again on every poll
+  // (dataUpdatedAt changes each time).
   const late =
     render !== undefined &&
     query.dataUpdatedAt > 0 &&

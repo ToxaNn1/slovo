@@ -189,6 +189,20 @@ test('a Render late past 5 minutes offers the browser beside its progress', asyn
   expect(screen.getByText('Рендеримо: 40 % · ще < 1 хв')).toBeTruthy();
 });
 
+test('a Render still queued past 5 minutes since the request is late too', async () => {
+  let clock = START;
+  const { user } = setup({
+    states: [{ status: 'queued', position: 3, etaSeconds: 600 }],
+    now: () => clock,
+  });
+  await make(user);
+  expect(screen.queryByRole('button', { name: 'Зробити в браузері' })).toBeNull();
+  clock += 6 * 60 * 1000;
+  expect(
+    await screen.findByText('Сервер затримується понад 5 хв. Можна зробити відео в браузері.'),
+  ).toBeTruthy();
+});
+
 test('a forgotten Render leaves the page as before the request', async () => {
   const { user } = setup({ states: [doneWith('sent')] });
   await make(user);

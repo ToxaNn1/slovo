@@ -1,5 +1,6 @@
 import type { AnalyticsContentUse, MarkCounts } from '@slovo/contracts/admin-api';
 
+import { countWord, type CountForms } from '../count';
 import { CONTENT_KINDS } from './content-editor/kinds';
 import { BarList } from './bar-list';
 
@@ -21,18 +22,10 @@ const SHARE_CARD_NAMES: Readonly<Record<string, string>> = {
   dailyCrossword: 'Кросворд дня',
 };
 
-const LETTERS: Readonly<Record<Intl.LDMLPluralRule, string>> = {
-  zero: 'літер',
-  one: 'літера',
-  two: 'літери',
-  few: 'літери',
-  many: 'літер',
-  other: 'літери',
-};
-const plural = new Intl.PluralRules('uk-UA');
+const LETTERS: CountForms = { one: 'літера', few: 'літери', many: 'літер', other: 'літери' };
 
 /** A query length the Ukrainian way: «1 літера», «3 літери», «12 літер». */
-const lettersOf = (key: string) => `${key} ${LETTERS[plural.select(Number(key))]}`;
+const lettersOf = (key: string) => `${key} ${countWord(Number(key), LETTERS)}`;
 
 const entryKindOf = (key: string) => ENTRY_KIND_NAMES.get(key);
 

@@ -18,13 +18,7 @@ import { knowledgeReads } from './knowledge-reads';
 import { knowledgeStateOf, sameKnowledgeState, type KnowledgeState } from './knowledge-state';
 
 export type { ReviewXp } from './kept-knowledge-marks';
-export type {
-  ConfirmedCounts,
-  KnowledgeState,
-  KnownCounts,
-  LearningEntry,
-  ShownKnowledge,
-} from './knowledge-state';
+export type { KnowledgeState, KnownCounts, LearningEntry } from './knowledge-state';
 
 /**
  * The Knowledge Marks of every Entry, read from the user state

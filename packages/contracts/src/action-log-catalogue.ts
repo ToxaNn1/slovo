@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import { CONTENT_RECORD_KINDS, type ContentRecordKind } from './record-kinds';
+
+/** The kinds of record the content writes write, from the record-kind registry. */
+export { CONTENT_RECORD_KINDS, type ContentRecordKind } from './record-kinds';
+
 /**
  * The catalogue of the Action log keys (ADR 0209): every `what` a writer
  * writes, with the shape of the `before` and `after` it writes under that key.
@@ -8,18 +13,6 @@ import { z } from 'zod';
  * row is kept for years, so a field added later never hides it, and a row
  * whose side no longer fits still reads, as plain text (ADR 0088).
  */
-
-/** The kinds of record the content writes write, one table each (ADR 0090). */
-export const CONTENT_RECORD_KINDS = [
-  'word',
-  'correction',
-  'idiom',
-  'synonymRow',
-  'tip',
-  'curatedCollection',
-  'crosswordDay',
-] as const;
-export type ContentRecordKind = (typeof CONTENT_RECORD_KINDS)[number];
 
 /** What a content row did to its record: a write, a check, a flag, or a Word sent to every voice. */
 export const CONTENT_ACTION_OPS = [
