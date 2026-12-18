@@ -6,6 +6,7 @@ import type { Database } from '../database/database';
 import { studioModelCalls } from '../database/schema';
 import { NO_USAGE, addUsage, costUsd, paidUsage } from './generation/pricing';
 import type { SpendRefusal, StudioLimits } from './limits/studio-limits';
+import { GUARD_OF, type ModelCallKind } from './model-calls';
 import type { ScenarioAsk, StudioPorts, TokenUsage } from './studio-ports';
 
 /** The owner's words for a model call that did not answer. */
@@ -17,11 +18,14 @@ const REFUSALS: Record<SpendRefusal, string> = {
   MONTHLY_BUDGET: 'Бюджет місяця вичерпано: нові генерації стануть доступні наступного місяця.',
 };
 
-/** Whose model calls a step makes, as `studio_model_calls` logs them. */
-export type ModelCallOf =
-  | { readonly kind: 'generation' | 'rewrite'; readonly generationId: string }
-  | { readonly kind: 'freestyle'; readonly freestyleId: string }
-  | { readonly kind: 'post-pick' };
+/** Whose model calls of each kind are, as `studio_model_calls` logs them; a pick is no one's. */
+interface CallOwners {
+  readonly generation: { readonly generationId: string };
+  readonly rewrite: { readonly generationId: string };
+  readonly freestyle: { readonly freestyleId: string };
+  readonly 'post-pick': undefined;
+  readonly caption: { readonly freestyleId: string };
+}
 
 /** A reply read: the value it holds, or its problem and the ask that repairs it. */
 export type Read<T> =
@@ -68,10 +72,13 @@ export interface Spent {
  * keep of the answer; the steps guard the spend, log the calls and decide
  * how the step ends when something breaks.
  */
-export interface PaidStep<Owner, Worked, Ended> {
+export interface PaidStep<Owner, Worked, Ended, Kind extends ModelCallKind = ModelCallKind> {
+  /** The kind of its calls, whose guard it begins past. */
+  readonly kind: Kind;
   /** Past the spend guard: stores or claims the row; undefined when another call took it. */
   readonly begin: (now: Date) => Promise<Owner | undefined>;
-  readonly calls: (owner: Owner) => ModelCallOf;
+  /** Whose its calls are, as they are logged. */
+  readonly calls: (owner: Owner) => CallOwners[Kind];
   readonly work: (owner: Owner, model: StepModel) => Promise<Worked>;
   /** Keeps what the work came to, with what its calls cost; they are logged by now. */
   readonly end: (owner: Owner, worked: Worked, spent: Spent) => Promise<Ended>;
@@ -100,9 +107,9 @@ export function createModelSteps({ database, clock, writer, limits }: ModelStepD
   const running = new Set<Promise<void>>();
 
   async function begin<Owner>(
-    step: Pick<PaidStep<Owner, never, never>, 'begin'>,
+    step: Pick<PaidStep<Owner, never, never>, 'kind' | 'begin'>,
   ): Promise<NotBegun | { readonly kind: 'begun'; readonly owner: Owner; readonly now: Date }> {
-    const refused = await limits.admitModelCall();
+    const refused = await limits.admitModelCall(GUARD_OF[step.kind]);
     const now = clock.now();
     if (refused !== undefined) {
       return { kind: 'refused', refusal: { code: refused, message: REFUSALS[refused] } };
@@ -112,8 +119,8 @@ export function createModelSteps({ database, clock, writer, limits }: ModelStepD
   }
 
   /** The work, its calls logged, then the end. */
-  async function finish<Owner, Worked, Ended>(
-    step: PaidStep<Owner, Worked, Ended>,
+  async function finish<Owner, Worked, Ended, Kind extends ModelCallKind>(
+    step: PaidStep<Owner, Worked, Ended, Kind>,
     owner: Owner,
     now: Date,
   ): Promise<Ended> {
@@ -165,6 +172,7 @@ export function createModelSteps({ database, clock, writer, limits }: ModelStepD
       spent = { usage: addUsage(spent.usage, usage), costUsd: spent.costUsd + cost };
       await database.db.insert(studioModelCalls).values({
         at: now,
+        kind: step.kind,
         ...of,
         inputTokens: usage.input,
         outputTokens: usage.output,
@@ -178,8 +186,8 @@ export function createModelSteps({ database, clock, writer, limits }: ModelStepD
 
   return {
     /** A step the request waits for; whatever breaks fails the request. */
-    async inRequest<Owner, Worked, Ended>(
-      step: PaidStep<Owner, Worked, Ended>,
+    async inRequest<Owner, Worked, Ended, Kind extends ModelCallKind>(
+      step: PaidStep<Owner, Worked, Ended, Kind>,
     ): Promise<
       NotBegun | { readonly kind: 'ended'; readonly owner: Owner; readonly ended: Ended }
     > {
@@ -198,8 +206,8 @@ export function createModelSteps({ database, clock, writer, limits }: ModelStepD
      * its row; whatever breaks unexpectedly ends it as `crashed` says, never
      * left `generating`.
      */
-    async inBackground<Owner, Worked>(
-      step: PaidStep<Owner, Worked, unknown>,
+    async inBackground<Owner, Worked, Kind extends ModelCallKind>(
+      step: PaidStep<Owner, Worked, unknown, Kind>,
       crashed: (owner: Owner) => Promise<unknown>,
     ): Promise<NotBegun | { readonly kind: 'begun'; readonly owner: Owner }> {
       const begun = await begin(step);
@@ -208,7 +216,12 @@ export function createModelSteps({ database, clock, writer, limits }: ModelStepD
       const work = finish(step, owner, now).then(
         () => undefined,
         async (cause: unknown) => {
-          console.error('a model step in the background failed', step.calls(owner), cause);
+          console.error(
+            'a model step in the background failed',
+            step.kind,
+            step.calls(owner),
+            cause,
+          );
           await crashed(owner).catch(() => undefined);
         },
       );

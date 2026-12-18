@@ -27,14 +27,7 @@ export type { RoundBlank } from './typed-form';
 export type { GivenAnswer, RoundAnswer } from './answer-forms';
 export type { GridCell, GridCellState } from './pairs-form';
 export { answerBanner, answerBannerDelay } from './move-on';
-export {
-  answerOutcome,
-  askedOutcome,
-  gameEndOutcome,
-  type AnswerOutcome,
-  type GameOutcome,
-  type WinOutcome,
-} from './answer-outcome';
+export { answerOutcome, askedOutcome, gameEndOutcome, type GameOutcome } from './answer-outcome';
 export type { GameTime, PlayedRound, PlayingGame, ReportableRound, Round } from './round-machine';
 export { GAME_LIVES } from './game-start';
 export {
@@ -42,7 +35,6 @@ export {
   type CurrentGame,
   type GameEnd,
   type GameModeOffer,
-  type GameOver,
   type GameState,
   type OfferedBest,
 } from './game-state';
