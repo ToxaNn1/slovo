@@ -1,0 +1,74 @@
+import {
+  isRefusalStatus,
+  type ParamsOf,
+  STUDIO_WRITE_HEADER,
+  StudioRefusalSchema,
+  type StudioRoute,
+  studioPath,
+} from '@slovo/contracts/studio';
+
+import { parseAnswer } from './answer';
+
+/** What a call of a route sends: its path's params and its body. */
+export interface StudioInput<Path extends string, Body> {
+  readonly params: ParamsOf<Path>;
+  readonly body: Body;
+}
+
+/** What a route the owner reads refusals of gives back. */
+export type StudioResult<T> = { kind: 'ok'; value: T } | { kind: 'failed'; message: string };
+
+/** A route as its errors name it: `POST /api/posts/:id/group`. */
+const whatOf = (route: { readonly method: string; readonly path: string }) =>
+  `${route.method} /api${route.path}`;
+
+/**
+ * The studio's one client of its declared routes (ADR 0219): the path, the
+ * method, the write header and the body from the declaration, the answer read
+ * by its schema where it enters the page.
+ */
+export function studioClient(fetcher: typeof fetch) {
+  function send<Path extends string, Body>(
+    route: StudioRoute<Path, Body, unknown, boolean>,
+    { params, body }: StudioInput<Path, Body>,
+  ): Promise<Response> {
+    const json = body === undefined ? {} : { 'content-type': 'application/json' };
+    return fetcher(studioPath(route.path, params), {
+      method: route.method,
+      credentials: 'same-origin',
+      ...(route.method === 'GET' ? {} : { headers: { [STUDIO_WRITE_HEADER]: '1', ...json } }),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  }
+
+  return {
+    /** The answer; anything else throws. */
+    async call<Path extends string, Body, Answer>(
+      route: StudioRoute<Path, Body, Answer, boolean>,
+      input: StudioInput<Path, Body>,
+    ): Promise<Answer> {
+      const response = await send(route, input);
+      const what = whatOf(route);
+      if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
+      return parseAnswer(route.answer, await response.json(), what);
+    },
+
+    /** The answer, or a refusal with the server's words for the owner; anything else throws. */
+    async attempt<Path extends string, Body, Answer>(
+      route: StudioRoute<Path, Body, Answer, true>,
+      input: StudioInput<Path, Body>,
+    ): Promise<StudioResult<Answer>> {
+      const response = await send(route, input);
+      const what = whatOf(route);
+      if (response.ok) {
+        return { kind: 'ok', value: parseAnswer(route.answer, await response.json(), what) };
+      }
+      if (!isRefusalStatus(response.status)) throw new Error(`${what}: ${String(response.status)}`);
+      const refusal = StudioRefusalSchema.safeParse(await response.json().catch(() => undefined));
+      return {
+        kind: 'failed',
+        message: refusal.success ? refusal.data.message : `${what}: ${String(response.status)}`,
+      };
+    },
+  };
+}

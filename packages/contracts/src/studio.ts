@@ -18,6 +18,7 @@ import {
 
 export * from './studio-freestyle';
 export * from './studio-post';
+export * from './studio-routes';
 
 /** Рупор's moods a scene can show in its corner; '' is a scene without him. */
 export const MASCOT_MOODS = [
