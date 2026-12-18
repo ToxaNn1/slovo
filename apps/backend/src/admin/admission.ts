@@ -145,8 +145,6 @@ const ADMISSION = {
     batches: { callers: BATCH_READERS, access: 'read' },
     // A returned Draft stays readable for the Агент to redo (ADR 0220).
     batchRecords: read(WRITERS),
-    review: write(PEOPLE),
-    rollback: write(PEOPLE),
     publishBatch: write(PEOPLE),
     rejectBatch: write(PEOPLE),
     // An Агент withdraws Drafts from its own held Batch alone (the procedure checks it).

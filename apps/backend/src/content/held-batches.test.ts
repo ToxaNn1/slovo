@@ -137,7 +137,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     expect(again).toMatchObject({ status: 'held', id: created.id });
   });
 
-  it('lists a held Batch with its state, description, counts and limit, and its Drafts with the live fields', async () => {
+  it('lists a held Batch with its description, counts and limit, and its Drafts with the live fields', async () => {
     const { client, agent, owner } = await heldBackend();
     const { batchId, created, first } = await heldBatch(client, agent);
 
@@ -146,7 +146,6 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
       expect.objectContaining({
         id: batchId,
         author: 'claude-content',
-        state: 'held',
         description: 'Нові слова про ремесла',
         added: 1,
         changed: 2,

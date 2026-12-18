@@ -75,8 +75,8 @@ export function wordCopies(batches: readonly QueuedBatch[]): Copy[] {
 
 /** The held Batches of the Edition, oldest first, with their held Word drafts that create a Word. */
 async function heldBatches(api: ApiClient, editionId: string): Promise<QueuedBatch[]> {
-  const { batches } = await api.admin.contentQueue.batches({ editionId });
-  const held = batches.filter(({ state }) => state === 'held');
+  // The Content queue lists the held Batches alone (ADR 0220).
+  const { batches: held } = await api.admin.contentQueue.batches({ editionId });
   const read: QueuedBatch[] = [];
   // A few at once: hundreds of Batches, each one read.
   for (let start = 0; start < held.length; start += 8) {
