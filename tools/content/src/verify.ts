@@ -22,12 +22,14 @@ import {
 import {
   ID_PREFIX,
   parseRecord,
+  quotedOf,
   quoteOf,
   quoteOnPage,
   squash,
   withoutFinalPeriod,
   type AuthoredRecord,
 } from '@slovo/content-rules';
+import { ENTRY_KINDS } from '@slovo/contracts';
 import type { PoliteClient } from '@slovo/sourcing';
 
 import { readDraftFiles } from './input';
@@ -56,8 +58,6 @@ export interface VerifyRequest {
 export type Outcome = 'ok' | 'miss' | 'llm' | 'fetch-failed' | 'unverified';
 const OUTCOMES: readonly Outcome[] = ['ok', 'miss', 'llm', 'fetch-failed', 'unverified'];
 const FAILING: ReadonlySet<Outcome> = new Set(['miss', 'llm', 'fetch-failed']);
-/** The kinds a draft can be: those with a quoted field. */
-const DRAFT_KINDS = ['word', 'correction', 'idiom', 'synonymRow', 'tip'] as const;
 
 /** An Entry as `verify` sees it: the one quoted field, and every field a book is checked for. */
 interface Quoted {
@@ -108,48 +108,19 @@ export async function verifyEntries(request: VerifyRequest): Promise<number> {
 /** The Entries of the content, each with its quoted field. */
 function quotedEntries(content: AuthoredContent): Quoted[] {
   return [
-    ...content.words.map((authored) => quotedOf({ kind: 'word', ...authored })),
-    ...content.corrections.map((authored) => quotedOf({ kind: 'correction', ...authored })),
-    ...content.idioms.map((authored) => quotedOf({ kind: 'idiom', ...authored })),
-    ...content.synonymRows.map((authored) => quotedOf({ kind: 'synonymRow', ...authored })),
-    ...content.tips.map((authored) => quotedOf({ kind: 'tip', ...authored })),
+    ...content.words.map((authored) => quotedEntryOf({ kind: 'word', ...authored })),
+    ...content.corrections.map((authored) => quotedEntryOf({ kind: 'correction', ...authored })),
+    ...content.idioms.map((authored) => quotedEntryOf({ kind: 'idiom', ...authored })),
+    ...content.synonymRows.map((authored) => quotedEntryOf({ kind: 'synonymRow', ...authored })),
+    ...content.tips.map((authored) => quotedEntryOf({ kind: 'tip', ...authored })),
   ].filter((entry) => entry !== undefined);
 }
 
-/** The quoted field per kind, and for a Tip every field it quotes from its book. */
-function quotedOf(record: AuthoredRecord): Quoted | undefined {
-  if (record.kind === 'crosswordDay' || record.kind === 'curatedCollection') return undefined;
-  const { file, entry } = record;
-  const quoted = (
-    text: string,
-    bookFields: readonly (readonly [string, string | undefined])[] = [['quote', text]],
-  ): Quoted => ({
-    id: entry.id,
-    file,
-    url: entry.sources[0]?.url,
-    text,
-    bookFields: bookFields.filter((field): field is [string, string] => field[1] !== undefined),
-  });
-  switch (record.kind) {
-    case 'word':
-    case 'idiom':
-      return quoted(record.entry.primaryDefinition);
-    case 'correction':
-      return quoted(record.entry.explanation);
-    case 'synonymRow':
-      return quoted(record.entry.meaning);
-    case 'tip': {
-      const tip = record.entry;
-      return quoted(tip.explanation, [
-        ['title', tip.title],
-        ['nonStandardForm', tip.nonStandardForm],
-        ['standardForm', tip.standardForm],
-        ['explanation', tip.explanation],
-        ['example', tip.example?.text],
-        ['rightAnswer', tip.gameQuestion.rightAnswer],
-      ]);
-    }
-  }
+/** An Entry with what it quotes, located by its id and file. */
+function quotedEntryOf(record: AuthoredRecord): Quoted | undefined {
+  const quoted = quotedOf(record);
+  if (quoted === undefined || record.kind === 'crosswordDay') return undefined;
+  return { id: record.entry.id, file: record.file, ...quoted };
 }
 
 type Selection = { ok: true; entries: Quoted[] } | { ok: false; error: string };
@@ -197,7 +168,7 @@ function drafts(path: string, cwd: string): Selection {
   for (const { draft, file } of read.drafts) {
     const shown = relative(cwd, file);
     const id = typeof draft['id'] === 'string' ? draft['id'] : '';
-    const kind = DRAFT_KINDS.find((candidate) => id.startsWith(ID_PREFIX[candidate]));
+    const kind = ENTRY_KINDS.find((candidate) => id.startsWith(ID_PREFIX[candidate]));
     if (kind === undefined) {
       problems.push(`${shown}: The draft's id names no kind of Entry`);
       continue;
@@ -207,7 +178,7 @@ function drafts(path: string, cwd: string): Selection {
       problems.push(...parsed.refusals.map((refusal) => `${shown}: ${refusal.message}`));
       continue;
     }
-    const quoted = quotedOf(parsed.record);
+    const quoted = quotedEntryOf(parsed.record);
     if (quoted !== undefined) entries.push(quoted);
   }
   if (problems.length > 0) return { ok: false, error: problems.join('\n') };

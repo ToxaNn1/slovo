@@ -12,6 +12,7 @@ import { cachedHrinchenko } from './hrinchenko';
 import { randomFromSeed, sourceLemmas } from './lemma-candidates';
 import {
   loadHeadwords,
+  loadPlugIndex,
   loadSumArticles,
   loadSumHeadwords,
   loadWiktionaryLabels,
@@ -32,6 +33,10 @@ export interface ConveyorSourceOptions {
   readonly clock: Clock;
   readonly minIntervalMs: number;
   readonly log: (message: string) => void;
+  /** ГРАК asked once per drafted Lemma (ADR 0235): on by default. */
+  readonly grac?: 'on' | 'off';
+  /** The PluG index, built once into the cache (ADR 0235): on by default. */
+  readonly plug?: 'on' | 'off';
 }
 
 export interface LemmaPick {
@@ -77,6 +82,7 @@ export async function conveyorSources(options: ConveyorSourceOptions): Promise<C
   const labelled = await loadWiktionaryLabels(sources);
   const sumHeadwords = await loadSumHeadwords(sources);
   const sumArticle = await loadSumArticles(sources);
+  const plug = options.plug === 'off' ? undefined : await loadPlugIndex(sources);
   const client = new PoliteClient(
     options.fetch,
     options.clock,
@@ -139,6 +145,8 @@ export async function conveyorSources(options: ConveyorSourceOptions): Promise<C
         zipf,
         sumArticle,
         aspectOf,
+        grac: options.grac ?? 'on',
+        ...(plug === undefined ? {} : { plug }),
       });
     },
   };

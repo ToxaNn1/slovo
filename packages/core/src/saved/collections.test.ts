@@ -6,6 +6,7 @@ import {
   openComposition,
   type Clock,
   type Composition,
+  type DeletedCollection,
   type Random,
 } from '../index';
 import { SEEN_DWELL_MS } from '../feed/feed';
@@ -46,6 +47,10 @@ async function run({
 /** The names of the Collections, newest first. */
 const namesOf = ({ collections }: Composition) =>
   collections.list.map((collection) => collection.name);
+
+/** Undoes the delete in the composition `app`, the one open when the toast's undo is tapped. */
+const restoreIn = (app: Composition, deleted: DeletedCollection | undefined) =>
+  deleted === undefined ? Promise.resolve(undefined) : app.collections.restore(deleted);
 
 /** Creates a Collection that must be accepted. */
 async function create({ collections }: Composition, name: string, entryId?: string) {
@@ -705,7 +710,7 @@ describe('Collections', () => {
       // The toast shows once the Collection's screen has slid away, and its undo stays live 3.9 s.
       time.advance(1_000 + 3_900);
 
-      expect((await deleted?.restore())?.id).toBe(id);
+      expect((await restoreIn(app, deleted))?.id).toBe(id);
     });
 
     it('brings back the same Collection: id, name, time, source, Entries and their order', async () => {
@@ -726,7 +731,7 @@ describe('Collections', () => {
 
       const deleted = await app.collections.delete(copy.id);
       time.advance(COLLECTION_UNDO_MS - 1);
-      const restored = await deleted?.restore();
+      const restored = await restoreIn(app, deleted);
 
       expect(restored).toEqual(list.find((collection) => collection.id === copy.id));
       expect(app.collections.list).toEqual(list);
@@ -766,7 +771,7 @@ describe('Collections', () => {
       });
       writes.length = 0;
 
-      await deleted?.restore();
+      await restoreIn(app, deleted);
 
       expect(told).toBe(1);
       expect(writes).toEqual([3]);
@@ -780,7 +785,7 @@ describe('Collections', () => {
       const deleted = await app.collections.delete(id);
       time.advance(COLLECTION_UNDO_MS);
 
-      expect(await deleted?.restore()).toBeUndefined();
+      expect(await restoreIn(app, deleted)).toBeUndefined();
       expect(app.collections.list).toEqual([]);
       expect([...records.keys()].filter((key) => key.startsWith('collection'))).toEqual([]);
     });
@@ -790,9 +795,9 @@ describe('Collections', () => {
       const { id } = await create(app, 'Once', 'w_one');
       const deleted = await app.collections.delete(id);
 
-      expect((await deleted?.restore())?.id).toBe(id);
+      expect((await restoreIn(app, deleted))?.id).toBe(id);
       await app.collections.delete(id);
-      expect(await deleted?.restore()).toBeUndefined();
+      expect(await restoreIn(app, deleted)).toBeUndefined();
       expect(app.collections.list).toEqual([]);
     });
 
@@ -802,8 +807,25 @@ describe('Collections', () => {
       const deleted = await app.collections.delete(id);
       const other = await create(app, 'taken');
 
-      expect(await deleted?.restore()).toBeUndefined();
+      expect(await restoreIn(app, deleted)).toBeUndefined();
       expect(app.collections.list).toEqual([other]);
+    });
+
+    it('brings it back in the composition open now when a reopen came in the undo time', async () => {
+      const time = fakeClock();
+      const records = new Map<string, string>();
+      const first = await run({ records, clock: time.clock });
+      const { id } = await create(first, 'Reopened', 'w_one');
+      const deleted = await first.collections.delete(id);
+      // An outside change (a sync pull, a Patch) reopens the composition in the toast's seconds.
+      await first.close();
+      const now = await run({ records, clock: time.clock });
+      time.advance(1_000);
+
+      expect((await restoreIn(now, deleted))?.id).toBe(id);
+      expect(namesOf(now)).toEqual(['Reopened']);
+      expect(now.collections.has(id, 'w_one')).toBe(true);
+      expect(namesOf(await run({ records, clock: time.clock }))).toEqual(['Reopened']);
     });
 
     it('is nothing for a Collection that does not exist', async () => {

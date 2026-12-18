@@ -1,6 +1,7 @@
 import type { EntryKind, MixPlace } from '@slovo/contracts';
 import {
   kindsShown,
+  countersShownOf,
   statisticsGoverned,
   type Edition,
   type FeatureSwitch,
@@ -104,8 +105,8 @@ export function shownOf({
 }): Shown {
   const on = (feature: FeatureSwitch) => edition.isFeatureEnabled(feature);
   const knowledge = on('knowledge');
-  // «Без лічильників» hides every counter.
-  const noCounters = settings.noCounters;
+  // «Без лічильників» hides every counter: the Core answers where each shows.
+  const counters = countersShownOf({ edition, noCounters: settings.noCounters });
   return {
     tabs: allTabs.filter(
       (tab) => (tab !== 'game' || on('game')) && (tab !== 'mix' || on('mixTab')),
@@ -115,18 +116,18 @@ export function shownOf({
     shareCountersSetting: statisticsGoverned(edition),
     stats: on('statistics')
       ? {
-          streak: !settings.noCounters,
+          streak: counters.statisticsStreak,
           knowledge: knowledge ? kindsShown({ edition, mix }) : 'none',
         }
       : undefined,
-    xpBar: on('xpLog') && !noCounters,
-    celebrations: on('xpLog') && !noCounters,
-    levelLadder: on('levelLadder') && !noCounters,
-    breakCard: on('breakCard') && !noCounters,
-    streakFreezeCard: on('streakFreezeCard') && !noCounters,
-    badgeCounts: !noCounters,
-    todayPending: !noCounters,
-    progressShareCards: on('progressShareCards') && !noCounters,
+    xpBar: counters.xpBar,
+    celebrations: counters.celebrations,
+    levelLadder: counters.levelLadder,
+    breakCard: counters.breakCard,
+    streakFreezeCard: counters.streakFreezeCard,
+    badgeCounts: counters.badgeCounts,
+    todayPending: counters.todayPending,
+    progressShareCards: counters.progressShareCards,
     questionnaire:
       on('questionnaire') || on('rarityTest') || on('interestsQuestion')
         ? {

@@ -2,6 +2,7 @@ import type { RecordKind } from '@slovo/content-rules';
 import type { BuildError, SnapshotSource } from '@slovo/language-pack';
 import { readEditionWithSnapshot } from '@slovo/language-pack';
 import type { Clock, EditionRegistry } from '@slovo/server-core';
+import { byRecordKind, CONTENT_RECORD_KINDS, eachRecordKind, ENTRY_KINDS } from '@slovo/contracts';
 import type { ContentSnapshot } from '@slovo/contracts/api';
 import { and, eq, inArray } from 'drizzle-orm';
 
@@ -19,10 +20,8 @@ import {
   quoteChecks,
 } from '../database/schema';
 import {
-  ENTRY_KINDS,
   holdContentVersion,
   needsNewRecordingOf,
-  RECORD_KINDS,
   restoredAppearance,
   retireUnheld,
   TABLES,
@@ -122,7 +121,7 @@ export function createSnapshotImport({
       // A record an override imports again goes one version on from the one it
       // had, so a form opened before the import is still stale after it.
       const versionsOf = new Map<RecordKind, ReadonlyMap<string, number>>();
-      for (const kind of RECORD_KINDS) {
+      for (const kind of CONTENT_RECORD_KINDS) {
         const table = TABLES[kind];
         const rows = await tx
           .select({ id: table.id, recordVersion: table.recordVersion })
@@ -183,15 +182,14 @@ export function createSnapshotImport({
         fields,
         retired: fields.retired ?? false,
       }));
-      const importedIds: Readonly<Record<RecordKind, readonly string[]>> = {
-        word: content.words.map(({ id }) => id),
-        idiom: content.idioms.map(({ id }) => id),
-        correction: content.corrections.map(({ id }) => id),
-        tip: content.tips.map(({ id }) => id),
-        synonymRow: content.synonymRows.map(({ id }) => id),
-        curatedCollection: (content.curatedCollections ?? []).map(({ id }) => id),
-        crosswordDay: crosswordDays.map(({ id }) => id),
-      };
+      const lists = byRecordKind({
+        ...content,
+        curatedCollections: content.curatedCollections ?? [],
+        crosswordDays,
+      });
+      const importedIds = eachRecordKind((kind) =>
+        lists[kind].map(({ id }: { readonly id: string }) => id),
+      );
       // Retire, never delete (ADR 0090): an Entry the snapshot no longer holds
       // is retired one version on, so a device's Patch retires it too. A
       // Curated Collection or Crossword Day the snapshot no longer holds stays
@@ -199,7 +197,7 @@ export function createSnapshotImport({
       for (const kind of ENTRY_KINDS) {
         await retireUnheld(tx, kind, importedIds[kind], common);
       }
-      for (const kind of RECORD_KINDS) {
+      for (const kind of CONTENT_RECORD_KINDS) {
         const table = TABLES[kind];
         const ids = importedIds[kind];
         if (ids.length === 0) continue;

@@ -117,10 +117,14 @@ export function crossReferencePrefilter(sumArticle: SumArticle): Prefilter {
   };
 }
 
-/** The kind of page a request asks for: goroh's section, else the host. */
+/** The host of the ГРАК concordance (ADR 0235). */
+const GRAC_HOST = 'sketch.uacorpus.org';
+
+/** The kind of page a request asks for: goroh's section, «ГРАК», else the host. */
 function pageKind(url: string): string {
   try {
     const { host, pathname } = new URL(url);
+    if (host === GRAC_HOST) return 'ГРАК';
     if (host !== 'goroh.pp.ua') return host;
     return `goroh ${decodeURIComponent(pathname.split('/')[1] ?? '')}`;
   } catch {
@@ -663,6 +667,7 @@ class Lanes {
         folder: this.draftsDir(chunk),
         config: this.ports.edition.config,
         model: this.limited.model,
+        today: new Date(this.ports.clock.now()),
       });
       if (!result.ok) return { kind: 'stop', reason: 'tool', message: result.problems.join('; ') };
       const limit = this.limited.hit();
@@ -780,6 +785,7 @@ class Lanes {
         config: edition.config,
         model: this.limited.model,
         gate: report,
+        today: new Date(this.ports.clock.now()),
       });
       if (!fixed.ok) return { kind: 'stop', reason: 'tool', message: fixed.problems.join('; ') };
       const limit = this.limited.hit();

@@ -35,6 +35,7 @@ export async function openDayParts({
     random,
     analytics,
     subjects: { eligibility, dayStarted, opened, dayTurned, returned },
+    reportError,
   },
   starterWords,
   entries,
@@ -62,6 +63,7 @@ export async function openDayParts({
     history,
     rows,
     isFirstCycle: () => cycle.isFirst(),
+    reportError,
   });
   const readerName = await openReaderName({ userState });
   const activeDays = await openActiveDays({ edition, userState, clock, xpLog, analytics });

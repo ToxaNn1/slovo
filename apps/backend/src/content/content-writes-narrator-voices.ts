@@ -2,8 +2,8 @@ import type { Clock, EditionRegistry } from '@slovo/server-core';
 import { and, eq, sql } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
-import { actionLog, contentWords, wordsInAllVoices } from '../database/schema';
-import { holdContentVersion } from './content-records';
+import { contentWords, wordsInAllVoices } from '../database/schema';
+import { createEditionContentChange } from './content-change';
 
 /**
  * An Admin user puts a live Word on the Edition's list of Words in all
@@ -19,17 +19,12 @@ export function createAddOtherVoices({
   clock: Clock;
   editions: EditionRegistry;
 }) {
-  const { db } = database;
+  const changeEditionContent = createEditionContentChange({ database, clock, editions });
   return async function addOtherVoices(
     email: string,
     { editionId, id }: { editionId: string; id: string },
   ) {
-    const edition = editions.find(editionId);
-    if (edition === undefined) return { ok: false, reason: 'not-found' } as const;
-    return db.transaction(async (tx) => {
-      if ((await holdContentVersion(tx, editionId)) === undefined) {
-        return { ok: false, reason: 'not-imported' } as const;
-      }
+    return changeEditionContent(editionId, async ({ tx, edition, now, log }) => {
       const [word] = await tx
         .select({
           retired: contentWords.retired,
@@ -44,20 +39,16 @@ export function createAddOtherVoices({
       }
       const added = await tx
         .insert(wordsInAllVoices)
-        .values({ editionId, wordId: id, addedAt: clock.now() })
+        .values({ editionId, wordId: id, addedAt: now })
         .onConflictDoNothing()
         .returning({ wordId: wordsInAllVoices.wordId });
       if (added.length === 0) return { ok: false, reason: 'listed' } as const;
-      await tx.insert(actionLog).values({
+      await log({
         who: { kind: 'admin-user', email },
-        at: clock.now(),
         what: 'content.word.allVoices',
         before: null,
         // The Word's Lemma names the row in the Action log, as a content write's snapshot does.
         after: { id, recordVersion: word.recordVersion, fields: { lemma: word.lemma } },
-        reason: null,
-        editionId,
-        batchId: null,
       });
       return { ok: true, id } as const;
     });

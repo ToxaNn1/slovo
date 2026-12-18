@@ -7,7 +7,7 @@ import { deflateRawSync, gzipSync } from 'node:zlib';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { loadHeadwords, loadSumHeadwords, loadWiktionaryLabels } from './lemma-sources';
-import { headwordList } from './morfologik';
+import { formLemmas, headwordList } from './morfologik';
 import { readWordfreq, zipfOf } from './wordfreq';
 import { readZipEntry } from './zip';
 
@@ -102,6 +102,37 @@ describe('headwordList', () => {
 
   it('refuses a file that is no CFSA2 automaton', () => {
     expect(() => headwordList(utf8('PK\u0003\u0004'))).toThrow(/CFSA2/);
+  });
+});
+
+describe('formLemmas', () => {
+  const dict = cfsa2(
+    [
+      entry('мжичка', 0, '', 'noun:inanim:f:v_naz'),
+      entry('мжички', 1, Uint8Array.of(0xb0), 'noun:inanim:f:v_rod'),
+      entry('мжички', 1, Uint8Array.of(0xb0), 'noun:inanim:p:v_naz'),
+      entry('бриньчу', 255, 'бринькати', 'verb:imperf:pres:s:1'),
+      entry('бринькати', 0, '', 'verb:imperf:inf'),
+      entry('ой', 0, '', 'intj'),
+    ],
+    [0x2b],
+  );
+
+  it('maps each form the caller keeps to the Lemmas of nouns, verbs, adjectives and adverbs it belongs to', () => {
+    const forms = formLemmas(dict, {
+      form: (form) => form !== 'бринькати',
+      lemma: () => true,
+    });
+    expect(Object.fromEntries(forms)).toEqual({
+      мжичка: ['мжичка'],
+      мжички: ['мжичка'],
+      бриньчу: ['бринькати'],
+    });
+  });
+
+  it('leaves out the Lemmas the caller does not keep', () => {
+    const forms = formLemmas(dict, { form: () => true, lemma: (lemma) => lemma === 'мжичка' });
+    expect([...forms.keys()].sort()).toEqual(['мжичка', 'мжички']);
   });
 });
 

@@ -6,7 +6,7 @@ import { Slot } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
-import HomeScreen from '../app/index';
+import HomeScreen from '../app/(home)/index';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { screenSettled } from '../use-open-screen';

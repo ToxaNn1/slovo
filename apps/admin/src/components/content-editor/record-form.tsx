@@ -1,8 +1,9 @@
+import { adminApiContract } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { z } from 'zod';
 
 import { adminApi } from '../../api';
+import { refusalOf } from '../../refusal';
 import { refusalText } from '../../session';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
 import { Button } from '../ui/button';
@@ -51,19 +52,6 @@ export interface DraftRecord {
 type Saves =
   | { readonly record: FormRecord; readonly onWritten: (written: Written) => void }
   | { readonly record: DraftRecord; readonly onWritten?: never };
-
-export const RefusedSchema = z.object({
-  code: z.literal('REFUSED'),
-  data: z.object({
-    refusals: z.array(
-      z.object({ rule: z.string(), field: z.string().optional(), message: z.string() }),
-    ),
-  }),
-});
-const StaleSchema = z.object({
-  code: z.literal('STALE'),
-  data: z.object({ currentVersion: z.number() }),
-});
 
 /** The record's current version, read after a STALE answer. */
 interface Stale {
@@ -163,11 +151,12 @@ export function RecordForm({
   };
 
   const refused = async (error: unknown) => {
-    const refusal = RefusedSchema.safeParse(error);
-    if (refusal.success) {
+    // `create` and `editDraft` declare the REFUSED of `edit`, which alone is also STALE.
+    const refusal = refusalOf(adminApiContract.content.edit, error);
+    if (refusal?.code === 'REFUSED') {
       const at: Record<string, string> = {};
       const general: string[] = [];
-      for (const { rule, field, message } of refusal.data.data.refusals) {
+      for (const { rule, field, message } of refusal.data.refusals) {
         const text = ruleText(rule, message);
         if (field !== undefined && editor.fields.some((known) => known.name === field)) {
           at[field] = text;
@@ -179,7 +168,7 @@ export function RecordForm({
       setErrors(general);
       return;
     }
-    if (StaleSchema.safeParse(error).success && record.at === 'edit') {
+    if (refusal?.code === 'STALE' && record.at === 'edit') {
       try {
         const current = await adminApi.content.record({ editionId, kind, id: record.id });
         setStale({ fields: current.fields, recordVersion: current.recordVersion });

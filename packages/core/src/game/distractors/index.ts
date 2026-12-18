@@ -13,7 +13,6 @@ export {
   pickDistractors,
   PICKY_READS,
   ROUND_OPTIONS,
-  type KeyedOptions,
   type PickedOptions,
 } from './pick';
 export { holdsRootOf, lengthsFit, looksAlike, nearlySame, sharesRoot } from './kinship';

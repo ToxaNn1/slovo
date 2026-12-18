@@ -37,7 +37,7 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
   ) {
     const chosen = new Set(ticked.map(({ kind, id }) => `${kind} ${id}`));
     const result = await db.transaction(async (tx) => {
-      const locked = await lockedBatch(tx, batchId, true);
+      const locked = await lockedBatch(tx, batchId);
       const edition = editions.find(locked?.batch.editionId ?? '');
       if (locked === undefined || edition === undefined) return { ok: false } as const;
       const { batch, contentVersion } = locked;
@@ -104,7 +104,7 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
   /** Returns every Draft of a held Batch to the Агент and ends it. */
   async function rejectBatch(email: string, batchId: string, reason: string) {
     return db.transaction(async (tx) => {
-      const locked = await lockedBatch(tx, batchId, true);
+      const locked = await lockedBatch(tx, batchId);
       if (locked === undefined || editions.find(locked.batch.editionId) === undefined) {
         return { ok: false } as const;
       }
@@ -138,7 +138,7 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
   ) {
     const chosen = new Set(named.map(({ kind, id }) => `${kind} ${id}`));
     return db.transaction(async (tx) => {
-      const locked = await lockedBatch(tx, batchId, true);
+      const locked = await lockedBatch(tx, batchId);
       if (
         locked === undefined ||
         editions.find(locked.batch.editionId) === undefined ||
@@ -185,7 +185,7 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
   ): Promise<{ ok: true } | WriteRefusal> {
     try {
       return await db.transaction(async (tx): Promise<{ ok: true } | WriteRefusal> => {
-        const locked = await lockedBatch(tx, batchId, true);
+        const locked = await lockedBatch(tx, batchId);
         const edition = editions.find(locked?.batch.editionId ?? '');
         if (locked === undefined || edition === undefined)
           return { ok: false, reason: 'not-found' };

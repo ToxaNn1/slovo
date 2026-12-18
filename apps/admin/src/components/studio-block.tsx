@@ -1,9 +1,10 @@
+import { adminApiContract } from '@slovo/contracts/admin-api';
 import type { AdminStudioAction } from '@slovo/contracts/studio';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 
 import { adminApi } from '../api';
-import { codeOf } from '../session';
+import { FAILED_TEXT, refusalOf } from '../refusal';
 import { useAdminWrite } from './admin-write';
 import { ConfirmDialog } from './confirm-dialog';
 import { Button } from './ui/button';
@@ -25,7 +26,7 @@ interface Pending {
   readonly done: string;
 }
 
-const refusalOf = () => 'Не вдалося. Спробуйте ще раз.';
+const failedText = () => FAILED_TEXT;
 const devices = (count: number) => {
   const tens = count % 100;
   const ones = count % 10;
@@ -52,7 +53,7 @@ export function StudioBlock() {
   const [password, setPassword] = useState('');
 
   const studio = state.data?.studio;
-  const off = state.isError && codeOf(state.error) === 'NOT_FOUND';
+  const off = refusalOf(adminApiContract.studio, state.error)?.code === 'NOT_FOUND';
 
   function onPassword(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -190,7 +191,7 @@ export function StudioBlock() {
           onClose={() => {
             setPending(null);
           }}
-          refusalText={refusalOf}
+          refusalText={failedText}
         />
       )}
     </section>
