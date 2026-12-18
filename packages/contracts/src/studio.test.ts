@@ -16,7 +16,7 @@ import {
   SCENARIOS_PER_GENERATION,
   SignInSchema,
   SIZES,
-} from './studio';
+} from './studio-index';
 
 const scenario = {
   title: 'Лабардан',

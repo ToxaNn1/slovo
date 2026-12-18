@@ -234,8 +234,6 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
   switch (query.kind) {
     case 'snapshotStreak':
       return newestSnapshotBy(P.streak);
-    case 'snapshotLevel':
-      return newestSnapshotBy(P.level);
     case 'snapshotFavorites':
       return newestSnapshotBy(P.favorites);
     case 'snapshotCollections':

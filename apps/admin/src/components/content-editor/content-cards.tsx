@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 
+import { countWord } from '../../count';
 import { adminApi } from '../../api';
 import { cssGradient, Donut, Gauge, type Gradient, Meter } from '../charts';
 import { CONTENT_KINDS } from './kinds';
@@ -10,13 +11,14 @@ const CARD =
 
 const number = (value: number) => value.toLocaleString('uk-UA');
 
-const PLURAL = new Intl.PluralRules('uk-UA');
-
 /** «1 слово чекає», «3 слова чекають», «5 слів чекають» запису. */
 function awaiting(count: number): string {
-  const form = PLURAL.select(count);
-  if (form === 'one') return `${number(count)} слово чекає запису`;
-  return `${number(count)} ${form === 'few' ? 'слова' : 'слів'} чекають запису`;
+  const awaits = countWord(count, {
+    one: 'слово чекає',
+    few: 'слова чекають',
+    many: 'слів чекають',
+  });
+  return `${number(count)} ${awaits} запису`;
 }
 
 /** The dots of the Category chips, in turn. */

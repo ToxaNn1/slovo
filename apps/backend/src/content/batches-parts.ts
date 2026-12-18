@@ -107,10 +107,14 @@ export interface BatchDependencies {
   readonly writes: RecordWrites;
 }
 
-/** A Batch takes writes until it ends: published, rejected, reviewed or rolled back. */
+/** A Batch takes writes until it ends: published or rejected. */
 export const open = isNull(contentBatches.reviewedAt);
-/** The Batches in the Content queue: an Агент's, still open (ADR 0090, 0220). */
-export const queued = and(like(contentBatches.changedBy, 'agent:%'), open);
+/** The Batches in the Content queue: an Агент's, held and still open (ADR 0090, 0220). */
+export const queued = and(
+  like(contentBatches.changedBy, 'agent:%'),
+  eq(contentBatches.held, true),
+  open,
+);
 
 export const authorOf = (writer: Writer): ContentAuthor =>
   writer.kind === 'agent' ? `agent:${writer.name}` : `admin:${writer.email}`;
@@ -143,7 +147,7 @@ export function draftChange(draft: {
     : { op: 'edit', id: draft.id, recordVersion: draft.baseVersion ?? 1, fields: draft.fields };
 }
 
-/** Makes a Batch: the one insert of its row, for a write, an import or a rollback. */
+/** Makes a Batch: the one insert of its row, for a write or an import. */
 export async function newBatch(
   tx: Pick<Database['db'], 'insert'>,
   values: typeof contentBatches.$inferInsert,
@@ -184,11 +188,10 @@ export async function ownBatch(tx: Tx, writer: Writer, editionId: string, batchI
 }
 
 /**
- * The Content queue's open Batch by id, locked: the Edition's content
- * version first, then the row, in a write's order. A held Batch is
- * published or rejected; one published before ADR 0220 is reviewed or rolled back.
+ * The Content queue's held Batch by id, locked: the Edition's content
+ * version first, then the row, in a write's order, to publish or reject it.
  */
-export async function lockedBatch(tx: Tx, batchId: string, held: boolean) {
+export async function lockedBatch(tx: Tx, batchId: string) {
   const [found] = await tx
     .select({ editionId: contentBatches.editionId })
     .from(contentBatches)
@@ -199,7 +202,7 @@ export async function lockedBatch(tx: Tx, batchId: string, held: boolean) {
   const [batch] = await tx
     .select()
     .from(contentBatches)
-    .where(and(eq(contentBatches.id, batchId), eq(contentBatches.held, held), queued))
+    .where(and(eq(contentBatches.id, batchId), queued))
     .for('update');
   return batch === undefined ? undefined : { batch, contentVersion };
 }

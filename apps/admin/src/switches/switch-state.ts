@@ -5,9 +5,9 @@ import {
   type FeatureSwitches,
   type Rule,
 } from '@slovo/contracts';
-import { SwitchRefusalSchema } from '@slovo/contracts/admin-api';
+import { adminApiContract } from '@slovo/contracts/admin-api';
 
-import { refusalData } from '../session';
+import { refusalOf } from '../refusal';
 
 /** What the admin API answers of an Edition's switches. */
 export interface EditionSwitchesAnswer {
@@ -116,7 +116,9 @@ export function withEveryone(
 
 /** What the admin reads of a refused write of the switches. */
 export function switchRefusalText(error: unknown): string {
-  const refused = SwitchRefusalSchema.safeParse(refusalData(error)).data;
+  // Every write of the switches declares the errors of `setRules`.
+  const refusal = refusalOf(adminApiContract.setRules, error);
+  const refused = refusal?.code === 'BAD_REQUEST' ? refusal.data : undefined;
   const feature = refused?.feature ?? '';
   switch (refused?.refusal) {
     case 'dependency-off': {

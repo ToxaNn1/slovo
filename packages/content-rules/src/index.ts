@@ -32,6 +32,7 @@ export {
   plainText,
   quoteOf,
   quoteOnPage,
+  quotedOf,
   quotedTextOf,
   readArticleBlocks,
   squash,
@@ -39,6 +40,7 @@ export {
   withoutHomonymIndexes,
   type ArticleBlock,
   type QuoteOutcome,
+  type Quoted,
   type QuotedRecord,
   type SourcePage,
 } from './quote-check';

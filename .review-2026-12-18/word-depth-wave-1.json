@@ -1,0 +1,3002 @@
+[
+  {
+    "id": "w_1axks9",
+    "lemma": "гончарство",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Ремесло, у якому з глини роблять на крузі посуд і випалюють його в печі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 1; primary 85 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_mj6bu0",
+    "lemma": "каменяр",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Робітник, що добуває в карʼєрі чи обтісує брили граніту й вапняку.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 1; primary 89 → short 66 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_q3ppz7",
+    "lemma": "лірник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Мандрівний співець, що співає думи й псальми під колісний інструмент.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 1; primary 115 → short 69 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_babapn",
+    "lemma": "незламний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Такий міцний, що не розбити й не погнути; про людину — стійкий духом.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 1; primary 92 → short 69 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_u07qhh",
+    "lemma": "пупок",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Ямка посередині живота, слід від звʼязку дитини з матірʼю до народження.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 1; primary 110 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_6chmjm",
+    "lemma": "роздратування",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Досада й нетерпіння людини, якій щось набридло; готовність спалахнути.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 1; primary 85 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_x5mchv",
+    "lemma": "сироватка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Кислувата рідина, що лишається від скислого молока після відціджування.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 1; primary 93 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_r8p9c7",
+    "lemma": "хвіртка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Невеликі дверцята в паркані чи воротах, щоб заходити пішки.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 1; primary 82 → short 59 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_f55gkl",
+    "lemma": "іконостас",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Стіна зі святих образів у храмі, що відділяє вівтар від решти церкви.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 1; primary 83 → short 69 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_5excdz",
+    "lemma": "архієрейський",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний з єпископом, архієпископом чи митрополитом.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 83 → short 54 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_w7it3y",
+    "lemma": "байкар",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Письменник, що складає короткі повчальні оповідки, де діють звірі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 85 → short 66 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_yrmwwx",
+    "lemma": "винність",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Відповідальність за скоєний проступок; гризоти сумління через нього.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 85 → short 68 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_wqyxqu",
+    "lemma": "воєводський",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний з давнім начальником війська чи правителем краю та його краєм.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 94 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_pieuhl",
+    "lemma": "городина",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Овочі й зелень, які вирощують на грядках: капуста, огірки, морква.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 84 → short 66 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_rhkuqu",
+    "lemma": "гортанний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний з горлом, де твориться голос; про звук — глибокий, хрипкуватий.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 118 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_zqaaa2",
+    "lemma": "грудний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Який стосується тулуба між шиєю й животом; про голос — глибокий, низький.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 99 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_31ox8e",
+    "lemma": "гірчак",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Бурʼян полів із терпким неприємним соком і рожевими квітками.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 92 → short 61 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_kwa6tx",
+    "lemma": "дворовий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Який живе чи стоїть біля хати; також кріпак-слуга при панському домі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 104 → short 69 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_dc30pe",
+    "lemma": "донощик",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Той, хто таємно видає владі чи начальству чужі слова й учинки.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 86 → short 62 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_hgmzsq",
+    "lemma": "друкар",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Фахівець, що відбиває на папері текст книжок, газет та інших видань.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 82 → short 68 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_szkwmk",
+    "lemma": "жертовник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Камʼяний стіл чи місце, де в давнину приносили богам тварин і дари.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 87 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_bl1akg",
+    "lemma": "задихатися",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Важко й часто хапати ротом повітря від утоми, хвилювання чи задухи.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 87 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_a4h42u",
+    "lemma": "калиновий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний із кущем з білим цвітом і гіркими червоними ягодами.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 106 → short 63 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_39l5bo",
+    "lemma": "кальвінізм",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Протестантська течія з Женеви, що вчить про наперед визначену Богом долю.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 103 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_wpdzdp",
+    "lemma": "качиний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний зі свійською водоплавною птицею, що крякає.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 82 → short 54 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_opk1e3",
+    "lemma": "колісник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Майстер, що робить і лагодить деревʼяні колеса для возів.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 85 → short 57 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_fgcq3f",
+    "lemma": "коралі",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Червоне намисто з морських поліпів, давня окраса українського вбрання.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 97 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_0qignb",
+    "lemma": "коропець",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Невеликий одомашнений сазан, ставкова риба; пестливо про таку рибу.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 86 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_046x9s",
+    "lemma": "косар",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Людина, що зрізає траву на сіно чи збіжжя довгим лезом на держаку.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 82 → short 66 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_kniboo",
+    "lemma": "ламатися",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Відмовлятися для годиться, коли просять; вередувати, набивати собі ціну.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 99 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ksm1yr",
+    "lemma": "мовчун",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Людина, що зазвичай тримає язик за зубами й не любить багато говорити.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 91 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_gn2hkk",
+    "lemma": "мінералогія",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Наука про природні кристалічні речовини земної кори та їхні властивості.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 100 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_z564rm",
+    "lemma": "обжинки",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Свято кінця жнив, коли з останніх колосків плели святковий вінок.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 100 → short 65 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_c37tpc",
+    "lemma": "паралелепіпед",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Обʼємна фігура з шести граней-чотирикутників із попарно рівнобіжними боками.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 94 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_owfhf6",
+    "lemma": "передзвін",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Почергове бамкання кількох церковних дзвонів; таке мелодійне дзеленчання.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 99 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_4vvhjc",
+    "lemma": "перламутровий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Зроблений із блискучого шару черепашок або мінливо-блискучий, як він.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 82 → short 69 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_nt617o",
+    "lemma": "прядка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Домашній пристрій із колесом, на якому скручують волокно в нитку.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 90 → short 65 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_jzif4w",
+    "lemma": "розтруб",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Лійкоподібне розширення на кінці труби, ріжка чи шланга; річ такої форми.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 116 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ikth2t",
+    "lemma": "словотвір",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Творення нових слів від наявних; розділ мовознавства, що це вивчає.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 85 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_fgisjc",
+    "lemma": "служник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Той, хто працює в чужому домі й виконує доручення господаря; челядник.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 81 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_up8qhl",
+    "lemma": "хрещатий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Який має форму двох смуг, що перетинаються навхрест, або частини такої форми.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 89 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_o9yeyz",
+    "lemma": "чубатий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "З довгим чи густим волоссям над чолом; про птаха — з пірʼяним гребінцем.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 87 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_rbdr4k",
+    "lemma": "ієрарх",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Священнослужитель найвищого сану, голова церкви: єпископ чи митрополит.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 2; primary 91 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ynxhli",
+    "lemma": "амністувати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Звільняти засуджених від кари чи помʼякшувати її державним актом.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 95 → short 65 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_cz4w26",
+    "lemma": "антинейтрино",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Частинка без заряду й майже без маси, що вилітає з електроном при розпаді.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 112 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_lpkdy5",
+    "lemma": "багатослівʼя",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Звичка говорити чи писати довго там, де можна коротше; велемовність.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 86 → short 68 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_7jzcxe",
+    "lemma": "бадилля",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Стебла й листя рослин, зелені чи сухі, особливо картоплі, буряків.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 95 → short 66 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_x29253",
+    "lemma": "барабанити",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Вибивати дріб паличками на ударному інструменті; також часто й гучно стукати.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 89 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_1qijeb",
+    "lemma": "безрукавка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Одяг без рукавів, що закриває лише тулуб; його вдягають поверх сорочки.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 85 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_hwxvam",
+    "lemma": "борошняний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний із меленим зерном: зроблений з нього чи вкритий ним.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 87 → short 63 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_n7zmk7",
+    "lemma": "буквоїд",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Формаліст, що чіпляється до дрібниць і дослівного тексту правил, а не до суті.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 81 → short 78 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_4de6di",
+    "lemma": "більмо",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Світла непрозора пляма на рогівці, через яку людина погано бачить.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 81 → short 66 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_54gikd",
+    "lemma": "вʼючний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Призначений для вантажу, який везуть у торбах на спині тварини.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 87 → short 63 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_g9xh6f",
+    "lemma": "великокняжий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Який стосується верховного правителя давньоруських земель, його влади й двору.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 104 → short 78 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ibt80c",
+    "lemma": "водовоз",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Той, хто розвозить питну воду, найчастіше бочкою на підводі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 81 → short 60 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_fjngmf",
+    "lemma": "вощина",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Основа стільника, виліплена бджолами; також неочищена бджолина маса для свічок.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 98 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_7quxjd",
+    "lemma": "вухань",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Жартівливо про людину з великими органами слуху, що стирчать на всі боки.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 85 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_rvujzf",
+    "lemma": "гусляр",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Музика, що грає на старовинному щипковому інструменті й співає під нього.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 118 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_0g4j1v",
+    "lemma": "гірчичник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Аркуш паперу з пекучим порошком, який при застуді кладуть на шкіру.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 99 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_29n3jr",
+    "lemma": "деблокувати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Звільняти з оточення, облоги чи завалу; знімати заборону чи замкнення.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 86 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_a4mcky",
+    "lemma": "доричний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний із давньогрецьким племенем, що заселило Пелопоннес, та його краєм.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 94 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_xfleg3",
+    "lemma": "дуріти",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Пустувати, витворяти казна-що; втрачати глузд, поводитися нерозважливо.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 83 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_056p5p",
+    "lemma": "елегійний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Сповнений тихого смутку й роздумів, як сумовитий ліричний вірш.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 96 → short 63 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_b4xwrb",
+    "lemma": "закувати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Почати: про зозулю — подавати голос, про коваля — бити молотом по металу.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 97 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_7bqzh2",
+    "lemma": "класицистичний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний зі стилем XVII—XVIII століть, що наслідував античні взірці.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 82 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_m20lex",
+    "lemma": "княжити",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Правити землею як її верховний володар у середньовічній державі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 87 → short 64 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_qyu24f",
+    "lemma": "конка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Міська рейкова дорога XIX століття з вагонами, які тягли коні.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 100 → short 62 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_izk4s8",
+    "lemma": "крупник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Густа страва з пшона, гречки чи іншого зерна, середня між юшкою й кашею.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 95 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_kn5maa",
+    "lemma": "кулішівка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Український правопис, який уклав автор «Чорної ради» в середині XIX століття.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 83 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_on1x0e",
+    "lemma": "льонок",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Бурʼян із вузьким листям і жовтими квітками зі шпорцем.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 111 → short 55 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_vrk91k",
+    "lemma": "маскхалат",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Камуфляжний одяг, який вояк вдягає поверх однострою, щоб злитися з місцевістю.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 87 → short 78 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_utlb6g",
+    "lemma": "медовар",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Майстер, що готує давній хмільний напій із бджолиного продукту, води й прянощів.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 81 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_pevvwd",
+    "lemma": "миловар",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Майстер, що варить із жиру й лугу брусочки, які миють від бруду.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 86 → short 64 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_bir4ct",
+    "lemma": "мірка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Розміри, зняті з людини чи речі; також посудина, якою відмірюють сипке.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 97 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_x7s3sj",
+    "lemma": "опеньок",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Їстівний гриб із тонкою ніжкою, що росте купками на зрізаних стовбурах і пнях.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 88 → short 78 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ap5z5g",
+    "lemma": "очеретянка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Невеликий бурий співочий птах із заростів очерету й чагарників біля води.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 85 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_rdxtbh",
+    "lemma": "папужка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Пестливо про невеликого яскравого птаха, що повторює людські слова.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 86 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_wxobxx",
+    "lemma": "папірник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Майстер чи робітник, що виготовляє аркуші для письма й друку.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 110 → short 61 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_f16768",
+    "lemma": "першодрукар",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Той, хто першим почав видавати книжки верстатом у якомусь краї чи якоюсь мовою.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 91 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_nnofob",
+    "lemma": "писарчук",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Молодий підручний у конторі; зневажливо — дрібний службовець.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 85 → short 61 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_fuzoxn",
+    "lemma": "побратимство",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Давній звичай, за яким двоє друзів урочисто ріднилися, ніби кровні брати.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 84 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_4pa2gq",
+    "lemma": "поневірятися",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Мучитися в злиднях і приниженнях, часто блукаючи по чужих людях.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 82 → short 64 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_8scy4j",
+    "lemma": "присосок",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Орган, яким тварина чи рослина-паразит щільно чіпляється до чогось.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 90 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_8kq35c",
+    "lemma": "пухирник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Водяна рослина, що ловить дрібних тваринок пастками-міхурцями на листі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 82 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_pcydvs",
+    "lemma": "пухівка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Болотяна трава, чиє насіння вкрите білими шовковистими волосками.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 82 → short 65 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_pohvnx",
+    "lemma": "підпрограма",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Окрема частина коду, яку викликають з різних місць основного алгоритму.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 90 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_428ymx",
+    "lemma": "ремісництво",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Виготовлення речей власними руками на продаж як постійне заняття.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 82 → short 65 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_n8vuzz",
+    "lemma": "римувати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Добирати співзвучні закінчення рядків, складати вірші з такими співзвуччями.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 90 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_z6vqcd",
+    "lemma": "розкоп",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Ділянка, де археологи шар за шаром знімають ґрунт до давніх решток.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 85 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_curon9",
+    "lemma": "святці",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Церковна книга, де за днями року записано храмові дні й угодників.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 86 → short 66 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_89s5pe",
+    "lemma": "солеварня",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Підприємство, де кухонну приправу випарюють на вогні з мінералізованої води.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 92 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_9ae1up",
+    "lemma": "спіритичний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний із вірою, що з духами померлих можна спілкуватися на сеансах.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 86 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_dthmc7",
+    "lemma": "травостій",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Уся рослинність луки, пасовища чи сінокосу, її густота й склад.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 81 → short 63 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_soq7qb",
+    "lemma": "удільний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Який стосується земель, що молодший князь діставав від великого князя.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 86 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_t2ijzg",
+    "lemma": "шахівниця",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Квадратна дошка з 64 світлих і темних клітинок для гри королем і ферзем.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 3; primary 107 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_fo4t75",
+    "lemma": "аспід",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Отруйна змія з родини кобри, що живе переважно в теплих краях.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 88 → short 62 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_is30of",
+    "lemma": "баронство",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Західноєвропейський дворянський титул, нижчий за графський; земля такого пана.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 101 → short 78 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_yr089a",
+    "lemma": "бомбардувальний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Призначений для скидання бомб з літака або повʼязаний з такими ударами.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 85 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_f1obw2",
+    "lemma": "ботвина",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Стебла й листя городніх коренеплодів, як-от буряка, моркви чи картоплі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 89 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_r8wgfu",
+    "lemma": "брикун",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Тварина, що любить хвицатися; жартівливо — неслухняна, норовлива людина.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 93 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_2kk58k",
+    "lemma": "білогвардієць",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Учасник армій, що в 1917–1922 роках воювали проти більшовиків за старий лад.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 90 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_zelyw4",
+    "lemma": "вербиця",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Молоде деревце з гнучким гіллям і вузьким листям біля води; пестливо про нього.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 111 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_jals9f",
+    "lemma": "вишник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Садок чи поросль дерев із кислуватими темно-червоними кісточковими плодами.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 89 → short 75 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_5e504w",
+    "lemma": "водоскид",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Споруда на греблі чи каналі, якою спускають зайве, щоб не перелилося через край.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 85 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_1o4wxs",
+    "lemma": "вохристий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Із природною жовтою чи червонуватою фарбою з глини; жовтувато-бурий.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 102 → short 68 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_t00349",
+    "lemma": "віяти",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Легко дути, ледь колихати повітря; також чистити зерно від полови на вітрі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 94 → short 75 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ljuqnc",
+    "lemma": "галерний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Який стосується давнього довгого веслового корабля, де гребли раби й каторжники.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 87 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_yvp47r",
+    "lemma": "годинникарство",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Ремесло й виробництво, що роблять і лагодять прилади для вимірювання часу.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 86 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_muwbwx",
+    "lemma": "губитель",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Книжно: той, хто нищить і занапащає когось чи щось, доводить до загибелі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 81 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_kc1thh",
+    "lemma": "дереворіз",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Гравюра на липовій чи грушевій дошці й техніка її виготовлення; ксилографія.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_6zh646",
+    "lemma": "добродієчка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Пестливе шанобливе звертання до жінки; також ласкаво про щедру, милосердну.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 75 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_oti7ye",
+    "lemma": "етюдник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Плоска скринька чи папка, у якій художник носить ескізи, фарби й пензлі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 82 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_dnplue",
+    "lemma": "жовклий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Який утратив свіжість і став кольору соломи чи воску від часу чи хвороби.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_iweut0",
+    "lemma": "жовточеревий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "З лимонно-жовтим животом; так кажуть про птахів, змій та інших тварин.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 88 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ncxcw9",
+    "lemma": "заговини",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Останній день перед постом, коли ще можна їсти мʼясо, сало й молочне.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 88 → short 69 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_2au9jn",
+    "lemma": "зброярня",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Приміщення, де роблять або зберігають рушниці, шаблі, гармати.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 94 → short 62 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_p0tj80",
+    "lemma": "зозулин",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Який належить сірому лісовому птахові, що підкидає яйця в чужі гнізда.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 90 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_0j5js3",
+    "lemma": "кадити",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Розмахувати на богослужінні посудинкою на ланцюжках, поширюючи дим ладану.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 84 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_skxd9g",
+    "lemma": "копитняк",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Тіньолюбна лісова трава з округлим листям, схожим на кінський слід.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 81 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_2kz81y",
+    "lemma": "копичити",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Складати сіно чи снопи в невеликі стоги; також нагромаджувати щось у купу.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 85 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_d9p2it",
+    "lemma": "кордебалет",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Гурт танцюристів балету, що виконують спільні масові танці, а не сольні.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 84 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_k44hi1",
+    "lemma": "коровайниця",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Жінка, що за весільним звичаєм пече великий оздоблений хліб і співає пісень.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 97 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_jdwore",
+    "lemma": "кульбабка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Пестливо про жовту польову квітку, чиє пухнасте насіння розлітається від подуву.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 94 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_bs39rc",
+    "lemma": "ланцетолистий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "З вузьким видовженим загостреним листям, схожим на лезо хірургічного ножика.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 89 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_7n7s8i",
+    "lemma": "ластовеня",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Пташеня перелітного птаха з роздвоєним хвостом, що ліпить гнізда під стріхами.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 89 → short 78 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ek254l",
+    "lemma": "лірництво",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Мистецтво мандрівних співців, що грали на колісному інструменті й співали думи.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 101 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_7d142p",
+    "lemma": "мурашва",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Безліч дрібних комах, що снують великою сімʼєю; також про метушливу юрбу.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 95 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_cxr6st",
+    "lemma": "мідниця",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Широкий неглибокий таз із червонуватого металу для вмивання, прання чи варення.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 92 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_cstm16",
+    "lemma": "накомарник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Сітка над ліжком чи на голову, що захищає від кусючих комах.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 81 → short 60 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_34asht",
+    "lemma": "народоправство",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Устрій, за якого владу в громаді чи державі мають самі громадяни; демократія.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 82 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_3hi1mz",
+    "lemma": "недогарок",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Обвуглений залишок чогось недопаленого: шматок дерева, свічки, цигарки.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_z4ajw7",
+    "lemma": "обживатися",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Призвичаюватися до нового місця чи умов і поступово почуватися там як удома.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 81 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_tuq0xb",
+    "lemma": "обплутувати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Густо обвивати нитками, дротом чи павутинням; переносно — вводити в оману.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 95 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_q6n263",
+    "lemma": "однополчанин",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Той, хто служить чи служив у тому самому військовому підрозділі, що й хтось.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 88 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_zb3ord",
+    "lemma": "оленярство",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Галузь господарства, що розводить рогатих тварин тундри на мʼясо й шкури.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 86 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_om4r5y",
+    "lemma": "паровик",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Котел, де під тиском кипить вода, щоб рухати машини; двигун від такого котла.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 97 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_0sr9lu",
+    "lemma": "перемелювати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Розтирати на борошно все чи багато зерна; подрібнювати щось на однорідну масу.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 87 → short 78 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ofwafs",
+    "lemma": "печерник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Чернець-самітник, що живе й молиться в підземній порожнині чи в скелі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 97 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_02n1uy",
+    "lemma": "політикан",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Безпринципний діяч, що заради власної вигоди готовий на будь-які інтриги.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 96 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_m0qlsq",
+    "lemma": "праник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Гладенький деревʼяний валок, яким колись вибивали білизну, полощучи на річці.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 86 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_zi0ka2",
+    "lemma": "прилисток",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Невеликий виріст біля основи черешка в багатьох рослин, схожий на пластинку.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_tl1qa2",
+    "lemma": "проконсул",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "У Стародавньому Римі — намісник провінції з владою найвищого урядовця.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 89 → short 70 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_eb7fyh",
+    "lemma": "проскурка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Невеликий круглий хлібець із квасного тіста, який освячують і роздають у церкві.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 94 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_t0xewl",
+    "lemma": "підгоряти",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Трохи чорніти з одного боку від жару чи приставати до дна посуду при варінні.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_on80am",
+    "lemma": "підгруздок",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Їстівний гриб із білим лійкуватим капелюшком, якого здебільшого солять.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 89 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ikymvc",
+    "lemma": "підпіччя",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Ніша під лежанкою в сільській хаті, де тримали дрова, начиння чи птицю.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 82 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_11t86j",
+    "lemma": "решетувати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Просіювати зерно чи борошно крізь сито з великими дірками, очищаючи від сміття.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_pg3xqf",
+    "lemma": "свинота",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Зневажливо про нечепурну чи нечемну людину; також кабани й льохи, усе стадо.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_w3cm15",
+    "lemma": "силомір",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Прилад, що показує, наскільки потужно щось тягнуть, тиснуть чи бʼють.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 81 → short 69 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_igwolx",
+    "lemma": "сильвініт",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Рожева чи червонувата порода з камʼяної й калійної солі, сировина для добрив.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 86 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_q77sbw",
+    "lemma": "склодув",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Майстер, що подихом через трубку формує з розплавленої маси пляшки й вази.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 88 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_o9hyk5",
+    "lemma": "солончак",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Ґрунт, насичений розчинними мінералами, на якому біліє наліт і мало що росте.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 94 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_b0xijp",
+    "lemma": "столярувати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Робити з дерева меблі, двері, вікна; працювати майстром тонкої деревної роботи.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 81 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_t1ckw8",
+    "lemma": "стрільниця",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Вузький отвір у мурі фортеці чи вежі, крізь який оборонці вели вогонь по ворогу.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 82 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_tvicyf",
+    "lemma": "схимник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Чернець, що прийняв найсуворіший ступінь чернецтва з особливими обітницями.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 75 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_k8whgq",
+    "lemma": "танцмейстер",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Учитель хореографії або той, хто ставить хореографічні номери в театрі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 83 → short 71 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_9yy7s8",
+    "lemma": "теребити",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Очищати квасолю чи кукурудзу від лушпиння; також перебирати щось пальцями.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 99 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_jpicu1",
+    "lemma": "трактирник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Господар придорожнього заїзду, де подорожні їли й ночували; корчмар.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 91 → short 68 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_0tt4td",
+    "lemma": "флібустьєрство",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Морський розбій карибських піратів XVII століття; переносно — зухвала сваволя.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 92 → short 78 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_dspxj8",
+    "lemma": "хмелярство",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Вирощування витких рослин, чиї шишки йдуть на пиво, як галузь господарства.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 87 → short 75 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_0oxgt6",
+    "lemma": "часомір",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Прилад, що показує, котра година, чи відлічує хвилини: годинник, клепсидра.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 104 → short 75 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_m2qkl2",
+    "lemma": "чашолисток",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Один із зелених листочків зовнішньої оболонки квітки під пелюстками.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 81 → short 68 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_3a4661",
+    "lemma": "чмихати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Переривчасто й глухо випускати повітря носом; також стримано сміятися носом.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 97 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_th5vnz",
+    "lemma": "ягіддя",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Дрібні соковиті лісові й садові плоди разом, як одне ціле.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 86 → short 58 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_zzlx9m",
+    "lemma": "іродів",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Який належить юдейському цареві, що звелів винищити немовлят у Вифлеємі.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 97 → short 72 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_nc3qpv",
+    "lemma": "іудин",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Як в учня, що зрадив Христа за тридцять срібняків; зрадницький, підступний.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 82 → short 75 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_tkpq80",
+    "lemma": "їжачитися",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Настовбурчуватися шерстю чи пірʼям; про людину — ставати насторожено колючою.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 4; primary 82 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_r406kt",
+    "lemma": "арготизм",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Слово чи вираз із таємної говірки вузької групи, що потрапив у загальну мову.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 83 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_n046wq",
+    "lemma": "бакенник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Робітник, що доглядав плавучі знаки фарватеру на річці й запалював на них вогні.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 82 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_aexgl8",
+    "lemma": "банкомет",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "У картярській грі той, хто тримає ставки проти всіх і роздає карти іншим.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 81 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_bc4re3",
+    "lemma": "викрешувати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Висікати іскри чи вогонь, ударяючи кресалом об кремінь або залізом об камінь.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 87 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_86yvcf",
+    "lemma": "волоття",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Пухнасте суцвіття-мітелка на верхівках злаків, очерету; такі мітелки разом.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 83 → short 75 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_acks7v",
+    "lemma": "воскобійня",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Майстерня, де зі старих стільників витоплювали речовину для свічок.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 91 → short 67 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_t74rmv",
+    "lemma": "воскуватий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Схожий кольором чи блиском на бджолину речовину для свічок; блідо-жовтий.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 91 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_txm7yv",
+    "lemma": "відкурликати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Скінчити протяжно кричати; найчастіше про журавлів, що відлетіли чи замовкли.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 97 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_yxfn0o",
+    "lemma": "вільшняк",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Гайок із дерев із темною корою й червонуватою деревиною на вологих місцях.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 85 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_kg2y8h",
+    "lemma": "віспяний",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Повʼязаний із заразною хворобою, що лишає рябі сліди на шкірі; позначений ними.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 96 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ciqdn9",
+    "lemma": "дореготатися",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Так довго й нестримно сміятися, що аж накликати на себе неприємність.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 89 → short 69 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_cb2r5v",
+    "lemma": "дочумакуватися",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Возячи на волах сіль і рибу з Криму, дійти до злиднів; жартома — до лиха.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 97 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_3bcl7n",
+    "lemma": "дощаник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Велике плоскодонне річкове судно з тесу для перевезення людей і вантажів.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 81 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ms0q26",
+    "lemma": "дубильня",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Майстерня, де сирі шкури вичиняють у розчинах із деревної кори; чинбарня.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 84 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_tg47i5",
+    "lemma": "дігтярство",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Давнє ремесло: добування темної смолистої рідини з березової кори випалюванням.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 91 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_tf9zz0",
+    "lemma": "катехизувати",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Навчати основ християнської віри за її стислим викладом у питаннях і відповідях.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 93 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_ki35mk",
+    "lemma": "корпія",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Пух із ниток старого полотна, який колись клали на рани замість вати.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 84 → short 69 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_1uwmm2",
+    "lemma": "котолуп",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Той, хто ловить свійських муркотунів і здирає з них шкуру; у лайці — пройдисвіт.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 90 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_zocgig",
+    "lemma": "кропильниця",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Посудина зі свяченою водою, у яку вмочують віничок, щоб бризкати на людей.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 96 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_q07uau",
+    "lemma": "лютняр",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Музика, що грає на старовинному щипковому інструменті з грушоподібним корпусом.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 105 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_g4n4c0",
+    "lemma": "медогонка",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Пристрій, що обертанням викручує солодкий бджолиний продукт зі стільників.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 92 → short 74 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_s7j3kh",
+    "lemma": "мідник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Майстер, що робить і лагодить посуд та інші речі з червонуватого ковкого металу.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 88 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_qo4q2c",
+    "lemma": "наложництво",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Звичай, за яким чоловік тримає при собі жінок для любові, не одружуючись.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 90 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_y6s751",
+    "lemma": "нововірець",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Той, хто недавно навернувся до якоїсь віри чи пристав до іншої церкви або секти.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 83 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_oiygq8",
+    "lemma": "обозник",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Військовий тилової валки возів, що перевозить харчі, зброю та інше майно.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 87 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_vj57uc",
+    "lemma": "обстрижчини",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Родинне свято, коли однорічній дитині вперше обтинають волосся.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 86 → short 63 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_tnomwr",
+    "lemma": "оплодень",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Оболонка насіння, що виростає із завʼязі квітки: шкірка, мʼякуш чи шкаралупа.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 97 → short 77 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_enyt39",
+    "lemma": "оранда",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Сільська корчма, яку пан віддавав у користування за плату, де продавали горілку.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 89 → short 80 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_y66i9y",
+    "lemma": "панва",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Верства землевласників і багатіїв; у мові селян слово звучало зневажливо.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 93 → short 73 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_myarwl",
+    "lemma": "порохівня",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Склад вибухової суміші для стрільби; також майстерня чи завод, що її робили.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 91 → short 76 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_a475vp",
+    "lemma": "поїжджанин",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Гість, що разом із молодим їде у весільному кортежі по наречену.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 81 → short 64 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_2vj9g5",
+    "lemma": "пречистий",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Цілком непорочний, без жодної плямки; урочисто — про святе, зокрема Богородицю.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 84 → short 79 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_v7uf8a",
+    "lemma": "примова",
+    "field": "shortDefinition",
+    "before": null,
+    "after": "Чарівний вислів, що його шепочуть під час обряду чи ворожіння; також приказка.",
+    "source": "primaryDefinition (власне перефразування)",
+    "note": "rarity 5; primary 102 → short 78 знаків",
+    "approved": false
+  },
+  {
+    "id": "w_kzn84s",
+    "lemma": "барвінок",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через польську мову з латинської, де так само звали цю рослину.",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_ucf7lm",
+    "lemma": "бузина",
+    "field": "etymology",
+    "before": null,
+    "after": "Давнє прасловʼянське слово; від того самого кореня походить і назва бузку.",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_2901nq",
+    "lemma": "вентиль",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з німецької мови, а туди прийшло із середньовічної латини, де слово означало «заслінка» і повʼязане з назвою вітру.",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_r9pc7n",
+    "lemma": "жолудь",
+    "field": "etymology",
+    "before": null,
+    "after": "Давнє прасловʼянське слово, споріднене з латинською назвою жолудя.",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_1iq56r",
+    "lemma": "жупан",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через польську мову з італійської, де так звали каптан; далі слово сягає арабської назви верхнього одягу.",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_3rjwtl",
+    "lemma": "коломийка",
+    "field": "etymology",
+    "before": null,
+    "after": "Названа за містом Коломия на Покутті, де ці пісеньки були особливо поширені.",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_abtfk0",
+    "lemma": "кріпак",
+    "field": "etymology",
+    "before": null,
+    "after": "Утворене від «кріпити», «кріпкий»: кріпака закон міцно привʼязував, «прикріпляв» до панської землі.",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_9bnz3b",
+    "lemma": "куліш",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з угорської мови, де подібне слово означає «просо».",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_73e642",
+    "lemma": "мандрувати",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через польську мову з німецької, де дієслово зі схожим звучанням означає «ходити, блукати».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_y45wyn",
+    "lemma": "муляр",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через польську мову з німецької, де так звуть того, хто будує мури; корінь той самий, що в слові «мур».",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_009orq",
+    "lemma": "обруч",
+    "field": "etymology",
+    "before": null,
+    "after": "Давнє прасловʼянське слово, утворене від «рука»: обруч ніби обіймає предмет.",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_8syqv5",
+    "lemma": "папороть",
+    "field": "etymology",
+    "before": null,
+    "after": "Давнє прасловʼянське слово, споріднене з «перо»: розсічене листя рослини схоже на пірʼя.",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_lwifhs",
+    "lemma": "пугач",
+    "field": "etymology",
+    "before": null,
+    "after": "Звуконаслідувальне слово: так передають глухий крик цього птаха — «пу-гу».",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_rff7eu",
+    "lemma": "сапфір",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло з грецької мови, а туди, найпевніше, із семітських мов.",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_epoyi1",
+    "lemma": "смерека",
+    "field": "etymology",
+    "before": null,
+    "after": "Давнє слово карпатських говірок прасловʼянського походження; у сусідніх словʼянських мовах споріднені слова називають ялину.",
+    "source": "ЕСУМ",
+    "note": "впевненість: середня; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_vcd7ha",
+    "lemma": "терен",
+    "field": "etymology",
+    "before": null,
+    "after": "Давнє прасловʼянське слово, яке первісно означало «колючка, шип».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_f5y09p",
+    "lemma": "шило",
+    "field": "etymology",
+    "before": null,
+    "after": "Давнє прасловʼянське слово, утворене від дієслова «шити».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_rkll4d",
+    "lemma": "череда",
+    "field": "etymology",
+    "before": null,
+    "after": "Давнє прасловʼянське слово; споріднені слова в германських мовах теж означають «стадо».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_ofdum9",
+    "lemma": "абрикоса",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через нідерландську та інші європейські мови з арабської, а туди з грецької й латини, де слово означало «ранній, рано достиглий».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_p82kyh",
+    "lemma": "адʼюнкт",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з латинської мови, де слово означало «приєднаний, помічник».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_pe0xx7",
+    "lemma": "акробатика",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, яким звали канатохідця, буквально — «той, хто ходить навшпиньки».",
+    "source": "СІС; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_lf8gbs",
+    "lemma": "альбедо",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з пізньої латини, де слово означало «білизна, білість».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_ydc3ie",
+    "lemma": "альбумін",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського слова, що означало «яєчний білок».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_zv36iy",
+    "lemma": "амарант",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова зі значенням «що не вʼяне».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_ttk15o",
+    "lemma": "амбар",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через тюркські мови з перської, де слово означало «склад, комора».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_16ogaj",
+    "lemma": "амбіція",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з латинської мови, де слово спершу означало обхід виборців, домагання посади.",
+    "source": "СІС; ЕСУМ",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_95ts9s",
+    "lemma": "ампутувати",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського дієслова зі значенням «обрізати навколо».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_am7f9u",
+    "lemma": "аннали",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинської назви «річні книги», утвореної від слова «рік».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_bbfj3x",
+    "lemma": "антиквар",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з латинської мови, де слово повʼязане з прикметником «старовинний».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_xahq0a",
+    "lemma": "аншлюс",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з німецької мови, де слово означає «приєднання».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_duoqx9",
+    "lemma": "асфіксія",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, що означало «відсутність пульсу».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_2ivinx",
+    "lemma": "атропін",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинської назви беладони, яку дали на честь Атропи — тієї з мойр, що перетинала нитку життя.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_5ys7ml",
+    "lemma": "аудитор",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з латинської мови, де слово означало «слухач».",
+    "source": "СІС; ЕСУМ",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_u2do3o",
+    "lemma": "афазія",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, що означало «німота, нездатність говорити».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_4oshzx",
+    "lemma": "афродизіак",
+    "field": "etymology",
+    "before": null,
+    "after": "Від імені Афродіти, давньогрецької богині кохання.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_gf9g21",
+    "lemma": "баркас",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через нідерландську мову з іспанської, де слово утворене від назви човна.",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_uakf1f",
+    "lemma": "берил",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецької назви цього каменя, яка, найпевніше, прийшла з мов Індії.",
+    "source": "СІС; Фасмер",
+    "note": "впевненість: середня; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_2as2x5",
+    "lemma": "бліцкриг",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з німецької мови, де слово складене з «блискавка» і «війна».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_qwhtoo",
+    "lemma": "боян",
+    "field": "etymology",
+    "before": null,
+    "after": "Від імені Бояна, віщого співця, якого згадує «Слово о полку Ігоревім».",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_orjthj",
+    "lemma": "брандмауер",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з німецької мови, де слово складене з «пожежа» і «мур».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_tg6qwl",
+    "lemma": "брахман",
+    "field": "etymology",
+    "before": null,
+    "after": "Від санскритського слова, утвореного від назви священної молитви й світової основи.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_83iyh0",
+    "lemma": "варан",
+    "field": "etymology",
+    "before": null,
+    "after": "Від арабської назви ящірки, через латинську наукову назву тварини.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_kxrv2x",
+    "lemma": "вербувати",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через польську мову з німецької, де дієслово означає «набирати, домагатися».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_613q8r",
+    "lemma": "гегемонія",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, що означало «провід, верховенство».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_jkfn27",
+    "lemma": "гетьманщина",
+    "field": "etymology",
+    "before": null,
+    "after": "Від слова «гетьман», яке прийшло через польську мову, найпевніше, з чеської, а туди з німецької, де схоже слово означало «старший, начальник».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: середня; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_6om1a9",
+    "lemma": "голгофа",
+    "field": "etymology",
+    "before": null,
+    "after": "Від назви пагорба під Єрусалимом; слово прийшло через грецьку з арамейської, де воно означало «череп».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_hpitfv",
+    "lemma": "гіпокамп",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, що означало «морський коник»: вигином ця частина мозку нагадує його.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_r3dybn",
+    "lemma": "дека",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з німецької мови, де слово означає «покришка, покриття».",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_b9topw",
+    "lemma": "диптих",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, що означало «складений удвоє».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_fnnkaa",
+    "lemma": "дискретний",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського слова, що означало «відокремлений, розділений».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_pwlbp0",
+    "lemma": "едикт",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського слова, що означало «оголошення, розпорядження».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_0u8jwj",
+    "lemma": "експромт",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського слова, що означало «готовий, швидкий».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_f5sz86",
+    "lemma": "емболія",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, що означало «вкидання, вставляння».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_3dhere",
+    "lemma": "ендемічний",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, що означало «місцевий, тутешній».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_kr4nsl",
+    "lemma": "жовнір",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через польську мову з німецької, де слово повʼязане з назвою вояцької платні.",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_3tqg37",
+    "lemma": "каганат",
+    "field": "etymology",
+    "before": null,
+    "after": "Від тюркського титулу «каган», яким звали верховного володаря.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_0tw0gj",
+    "lemma": "каденція",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з італійської мови, де слово означає «спад, завершення»; його корінь — латинське дієслово «падати».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_uw5sz1",
+    "lemma": "каліграфія",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецьких слів «краса» і «пишу».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_30hjk9",
+    "lemma": "камергер",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з німецької мови, де слово означає «пан покоїв».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_7q16rj",
+    "lemma": "карбункул",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського слова, що означало «вуглинка»: запалення горить, мов жарина.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_7whnsb",
+    "lemma": "катавасія",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецької назви церковного піснеспіву, буквально «сходження»: на ньому хори сходилися з обох боків на середину храму, звідси й «плутанина».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_ja6km1",
+    "lemma": "квінта",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського слова, що означає «пʼята».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_rue8g9",
+    "lemma": "конвент",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського слова, що означало «збори, зібрання».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_bqhmi5",
+    "lemma": "консисторія",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського слова, що означало «місце зібрання».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_q43nz3",
+    "lemma": "корунд",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через європейські мови з тамільської мови Південної Індії.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_qsnoy3",
+    "lemma": "креси",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з польської мови, де слово означає «межі, окраїни».",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_twf9r1",
+    "lemma": "кулан",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з тюркських мов, де так само звуть цю тварину.",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_ihmzwy",
+    "lemma": "кутя",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з грецької мови, де схоже слово означало «боби, зерна».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: середня; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_qlp48y",
+    "lemma": "левіт",
+    "field": "etymology",
+    "before": null,
+    "after": "Від імені Левія, одного з синів Якова, чиє коліно за Біблією служило в храмі.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_f7zvrt",
+    "lemma": "летальний",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинського слова, що означало «смертельний».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_lu543l",
+    "lemma": "ліана",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з французької мови, де слово, імовірно, повʼязане з дієсловом «вʼязати».",
+    "source": "СІС",
+    "note": "впевненість: середня; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_i2nirj",
+    "lemma": "мамба",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з мов Південної Африки, зокрема з мови зулу.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_s6gptu",
+    "lemma": "манчестер",
+    "field": "etymology",
+    "before": null,
+    "after": "Від назви англійського міста Манчестер, відомого своїми ткацькими фабриками.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_slg3wc",
+    "lemma": "марсала",
+    "field": "etymology",
+    "before": null,
+    "after": "Від назви міста Марсала на Сицилії, де роблять це вино.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_7vomsf",
+    "lemma": "мартиролог",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецьких слів «мученик» (буквально «свідок») і «слово».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_2ojg53",
+    "lemma": "мускус",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через латинську й грецьку з перської мови, а туди, найпевніше, із санскриту.",
+    "source": "СІС; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_68r12b",
+    "lemma": "мімоза",
+    "field": "etymology",
+    "before": null,
+    "after": "Від латинської наукової назви, повʼязаної зі словом «мім»: листки рослини, коли їх торкнутися, згортаються, ніби мім удає щось рухом.",
+    "source": "СІС",
+    "note": "впевненість: середня; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_5cvo9r",
+    "lemma": "міньйон",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з французької мови, де слово означає «милий, маленький».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_yry29r",
+    "lemma": "мінер",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з французької мови, де слово повʼязане з назвою підкопу під мури.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_n19p80",
+    "lemma": "нойон",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з монгольської мови, де слово означає «князь, пан».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_dcmq81",
+    "lemma": "одеон",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, утвореного від «пісня».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_0uehb9",
+    "lemma": "паліндром",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецького слова, що означало «той, що біжить назад».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_x8xrzo",
+    "lemma": "парапет",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з італійської мови, де слово означає «те, що захищає груди».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_xoslp2",
+    "lemma": "перун",
+    "field": "etymology",
+    "before": null,
+    "after": "Давнє прасловʼянське імʼя, повʼязане з дієсловом «бити, ударяти».",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_p0vq9p",
+    "lemma": "піке",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з французької мови, де слово повʼязане з дієсловом «колоти» і «кидатися вниз».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_to3hob",
+    "lemma": "піке",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з французької мови, де слово означає «простьобаний».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_z8jtke",
+    "lemma": "сатир",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецької назви цих лісових духів.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_4ilvou",
+    "lemma": "стрептокок",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецьких слів «вигнутий, сплетений» і «зерно».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_a4gp4c",
+    "lemma": "тамбур",
+    "field": "etymology",
+    "before": null,
+    "after": "Від французького слова, що означає «барабан»: тканину для такої вишивки натягають на круглі пʼяльця, як шкіру на барабан.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_i28ltn",
+    "lemma": "трунок",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через польську мову з німецької, де слово означає «напій, ковток».",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_bcuyud",
+    "lemma": "трієра",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецької назви корабля, утвореної від «три» і «веслувати».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_pwptxq",
+    "lemma": "феод",
+    "field": "etymology",
+    "before": null,
+    "after": "Від середньовічного латинського слова германського походження, що означало «володіння, лен».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_oszgha",
+    "lemma": "францисканець",
+    "field": "etymology",
+    "before": null,
+    "after": "Від імені святого Франциска з Ассізі, що заснував цей орден.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_z83wft",
+    "lemma": "фірман",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з перської мови, де слово означає «наказ».",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_lklgry",
+    "lemma": "хандра",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецької назви хвороби, яку повʼязували з підреберʼям і вважали причиною тяжкої нудьги.",
+    "source": "ЕСУМ; Фасмер",
+    "note": "впевненість: середня; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_tlfqb1",
+    "lemma": "цикламен",
+    "field": "etymology",
+    "before": null,
+    "after": "Від грецької назви рослини, утвореної від слова «коло»: її бульба кругла.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_l14ivi",
+    "lemma": "шале",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з французької мови, де слово означає гірську хатину.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_v6c3q3",
+    "lemma": "шпаргалка",
+    "field": "etymology",
+    "before": null,
+    "after": "Від польського слова, що означає «старий непотрібний папірець».",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_c1gd7g",
+    "lemma": "ібіс",
+    "field": "etymology",
+    "before": null,
+    "after": "Прийшло через грецьку й латинську мови з давньоєгипетської.",
+    "source": "СІС",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_10z67p",
+    "lemma": "імпреза",
+    "field": "etymology",
+    "before": null,
+    "after": "Запозичено з польської мови, а туди з італійської, де слово означає «починання, задум».",
+    "source": "ЕСУМ",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  }
+]

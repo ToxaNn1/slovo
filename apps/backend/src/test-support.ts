@@ -1107,9 +1107,9 @@ export function png(width: number, height: number, length = 2_000, seed = 0): Bu
 }
 
 /**
- * The batch an Агент opened, made one opened before ADR 0220, whose writes
- * publish at once: for the tests of the write checks, of what a publish does
- * and of the review and rollback of such a batch.
+ * The batch an Агент opened, made to publish its writes at once as an Admin
+ * user's does: for the tests of the write checks and of what a publish does,
+ * written with an Агент token.
  */
 export async function publishedAtOnce(
   { db }: Database,
