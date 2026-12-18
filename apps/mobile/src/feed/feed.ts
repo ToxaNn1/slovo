@@ -47,10 +47,10 @@ export interface FeedState {
 /**
  * The Feed of the session's Core composition, on the pager that shows it.
  * `place`, the Reader's Place, decides which page the pager shows: the hook
- * only tells it what the renderer knows, the Feed and whether it is in
- * sight, the pages the reader turns to, and the pager drawn after an ask or
- * a change of the Feed's cards. Out of focus the Feed waits in a hidden
- * Activity, and back in sight its effects tell the place again.
+ * only tells it what the renderer knows, the pager laid out and drawn with
+ * the Feed's cards and whether it is in sight, the pager gone, and the pages
+ * the reader turns to. Out of focus the Feed waits in a hidden Activity,
+ * and back in sight its effects tell the place again.
  */
 export function useFeed(
   pager: RefObject<VerticalPagerHandle | null>,
@@ -119,14 +119,22 @@ export function useFeed(
     void keep('the Weekly Recap brought back', feed.restoreWeeklyRecap());
   }, [feed]);
 
-  // The Feed of a composition a reopen replaced is closed by then, so its
-  // cleanup keeps nothing, and the new Feed opens on the reader's card.
+  // Each draw tells the place the pager laid out, before the screen is
+  // painted, so a Feed that comes into sight for a landing, such as from the
+  // Dashboard's «Ще про слово →», opens on the Word of the Day card, never on
+  // the card the reader left with a jump to it after; then the pager drawn.
+  // The place keeps the order and tells each change once, so a return from
+  // the hidden Activity over the same cards wakes none of its listeners (app
+  // pass 06.12). An ask of the place, a turn or a landing, draws again.
+  useSyncExternalStore(place.subscribe, place.drawAsked);
+  useLayoutEffect(() => {
+    place.laidOut({ feed, pager: pager.current }, clock);
+  });
   useEffect(() => {
-    place.see(feed, inSight);
-    return () => {
-      place.see(feed, false);
-    };
-  }, [place, feed, inSight]);
+    place.drawn({ feed, cards, pager: pager.current, inSight });
+  });
+  // Out of focus the Feed waits in a hidden Activity, out of sight.
+  useEffect(() => place.left, [place]);
   // The card in front of the reader, a new one the Feed got ready after it,
   // and a Narrator Voice the reader chose download the media of the Words
   // ahead (ADR 0099).
@@ -146,29 +154,6 @@ export function useFeed(
     prefetch();
     return place.subscribe(prefetch);
   }, [place, feed, shell, voice]);
-  const turnAsked = useSyncExternalStore(place.subscribe, place.askedTurn);
-  useEffect(() => {
-    place.takeTurn(pager.current);
-  }, [place, pager, turnAsked]);
-  // The cards the place last heard of. Back in sight from the hidden Activity
-  // the effects mount again over the same cards, on the page the pager kept, so
-  // the place hears nothing new and wakes none of its listeners (app pass 06.12).
-  const cardsTold = useRef<{ readonly place: ReaderPlace; readonly cards: typeof cards }>(
-    undefined,
-  );
-  useEffect(() => {
-    if (cardsTold.current?.place === place && cardsTold.current.cards === cards) return;
-    cardsTold.current = { place, cards };
-    place.cardsChanged(pager.current);
-  }, [place, feed, cards, pager]);
-  // Before the screen is painted, and before the effects that tell the place
-  // of the Feed: a Feed that comes into sight for a landing, such as from the
-  // Dashboard's «Ще про слово →», opens on the Word of the Day card, never on
-  // the card the reader left with a jump to it after.
-  const landingAsked = useSyncExternalStore(place.landing.subscribe, place.landing.asked);
-  useLayoutEffect(() => {
-    place.land(feed, pager.current, clock);
-  }, [place, feed, pager, clock, cards, landingAsked]);
 
   return {
     cards,
