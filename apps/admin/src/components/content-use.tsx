@@ -1,15 +1,10 @@
 import type { AnalyticsContentUse, MarkCounts } from '@slovo/contracts/admin-api';
 
-import { CONTENT_KINDS } from './content-editor/kinds';
+import { kindEditorOf } from './content-editor/kinds';
 import { BarList } from './bar-list';
 
 const GRID = 'grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5';
 const THIRD = 'col-span-12 min-[760px]:col-span-6 min-[1100px]:col-span-4';
-
-/** Each Entry kind by the name the content editor gives it. */
-const ENTRY_KIND_NAMES = new Map<string, string>(
-  CONTENT_KINDS.map(({ kind, name }) => [kind, name]),
-);
 
 /** Each Share Card kind (ADR 0068) by its Ukrainian name. */
 const SHARE_CARD_NAMES: Readonly<Record<string, string>> = {
@@ -34,7 +29,7 @@ const plural = new Intl.PluralRules('uk-UA');
 /** A query length the Ukrainian way: «1 літера», «3 літери», «12 літер». */
 const lettersOf = (key: string) => `${key} ${LETTERS[plural.select(Number(key))]}`;
 
-const entryKindOf = (key: string) => ENTRY_KIND_NAMES.get(key);
+const entryKindOf = (key: string) => kindEditorOf(key)?.name;
 
 /** A card of Known against Unknown marks: one bar of all the marks per key, the split under it. */
 function Marks({

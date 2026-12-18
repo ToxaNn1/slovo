@@ -6,7 +6,7 @@ import { gameModeName } from '../../account-records';
 import { adminApi } from '../../api';
 import { cn } from '../../lib/utils';
 import { ConfirmDialog, type PendingWrite } from '../confirm-dialog';
-import { CONTENT_KINDS, categoryOptionsOf } from '../content-editor/kinds';
+import { categoryOptionsOf, kindFieldsOf } from '../content-editor/kinds';
 import { readableField } from '../content-review/readable';
 import { useAdminWrite } from '../admin-write';
 import { Button } from '../ui/button';
@@ -286,7 +286,7 @@ function ReportedEntry({ report }: { report: Report }) {
     );
   }
   const categories = categoryOptionsOf(card.data);
-  const fields = CONTENT_KINDS.find((editor) => editor.kind === entry.kind)?.fields ?? [];
+  const fields = kindFieldsOf(entry.kind);
   return (
     <article
       aria-label={`Запис ${report.entryId}`}

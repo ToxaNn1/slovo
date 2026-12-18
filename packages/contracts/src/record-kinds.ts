@@ -1,4 +1,11 @@
+import type { Correction } from './correction';
+import type { CrosswordDay } from './crossword';
+import type { CuratedCollection } from './curated-collection';
 import type { EntryKind } from './entry';
+import type { Idiom } from './idiom';
+import type { SynonymRow } from './synonym-row';
+import type { Tip } from './tip';
+import type { Word } from './word';
 import { ID_PREFIX } from './shared';
 
 /**
@@ -92,6 +99,17 @@ export const RECORD_KIND = {
     lineField: undefined,
   },
 } as const satisfies Readonly<Record<ContentRecordKind, RecordKindTraits>>;
+
+/** The record of each kind, as its contract's schema gives it. */
+export interface ContentRecordOf {
+  readonly word: Word;
+  readonly correction: Correction;
+  readonly idiom: Idiom;
+  readonly synonymRow: SynonymRow;
+  readonly tip: Tip;
+  readonly curatedCollection: CuratedCollection;
+  readonly crosswordDay: CrosswordDay;
+}
 
 /** The kinds of record that are Entries, in the order of every kind. */
 export const ENTRY_KINDS = [

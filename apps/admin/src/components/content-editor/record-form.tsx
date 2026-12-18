@@ -122,7 +122,7 @@ export function RecordForm({
 
   /** The record's fields as the form holds them over `onto`, or undefined when one can't be read. */
   const read = (onto: Fields): Fields | undefined => {
-    const edited = new Set(editor.fields.map((field) => field.name));
+    const edited = new Set<string>(editor.fields.map((field) => field.name));
     const next: Fields = Object.fromEntries(
       Object.entries(onto).filter(([name]) => !edited.has(name)),
     );

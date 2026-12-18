@@ -9,7 +9,7 @@ import { Pager } from '../pager';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Skeleton } from '../ui/skeleton';
-import { type CategoryOptions, CONTENT_KINDS, type FormValue, isList, type Option } from './kinds';
+import { type CategoryOptions, type FormValue, isList, kindNameOf, type Option } from './kinds';
 
 /** A record as the records procedure lists it. */
 type ContentRecordSummary = AdminApiOutputs['content']['records']['records'][number];
@@ -21,8 +21,7 @@ const INPUT = 'silk-field';
 const SMALL_BUTTON =
   'rounded-lg px-2 py-1 text-sm text-muted-foreground hover:text-foreground disabled:opacity-40';
 
-const kindName = (kind: EntryKind) =>
-  CONTENT_KINDS.find((editor) => editor.kind === kind)?.name ?? kind;
+const kindName = (kind: EntryKind) => kindNameOf(kind);
 
 /** The kind of Entry an id names by its prefix, if any. */
 const kindOfId = (id: string) => ENTRY_KINDS.find((kind) => id.startsWith(ID_PREFIX[kind]));
