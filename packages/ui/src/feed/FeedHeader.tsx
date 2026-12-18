@@ -5,6 +5,7 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { feedHeader, space, splashMotion, typeStyle, roleTextSize } from '../tokens';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /**
  * The Feed's and the Dashboard's header: the mark alone (the splash's red
@@ -79,17 +80,17 @@ export function FeedHeader({
         </View>
       )}
       <View style={styles.end}>
-        <Text
+        <WholeWordsText
           {...roleTextSize('headerDate')}
           testID="feed-today"
           // At the largest text sizes the date shrinks, so the wordmark keeps its gap and the
           // streak badge stays inside the screen.
-          numberOfLines={1}
-          adjustsFontSizeToFit
+          lines={1}
           style={[typeStyle('headerDate', tokens), styles.today, { color: colors.muted }]}
-        >
-          {today}
-        </Text>
+          leastScale={0.7}
+          text={today}
+          typeRole="headerDate"
+        />
         {streak}
       </View>
     </View>

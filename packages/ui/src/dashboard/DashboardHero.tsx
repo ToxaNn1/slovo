@@ -449,15 +449,15 @@ function HeroButton({
       faceStyle={[styles.buttonFace, { paddingHorizontal }]}
       testID={testID}
     >
-      <Text
+      <WholeWordsText
         {...voice}
         {...roleTextSize(role)}
-        numberOfLines={1}
-        adjustsFontSizeToFit
+        lines={1}
         style={[typeStyle(role, tokens), { color: cream }]}
-      >
-        {label}
-      </Text>
+        leastScale={0.7}
+        text={label}
+        typeRole={role}
+      />
     </PressedTile>
   );
 }

@@ -6,6 +6,7 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { space, typeStyle, withAlpha, wordCardControls, wordHero, roleTextSize } from '../tokens';
 import { capitalised } from './capitalised';
 import { useOnAccent } from './on-accent';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /**
  * The chip naming an Entry's Category on its card, filled where the chips of
@@ -30,14 +31,14 @@ export function CategoryChip({ testID, name }: { testID: string; name: string })
       {...voice}
       style={[styles.chip, { backgroundColor: fill, borderRadius: radii.chip }]}
     >
-      <Text
+      <WholeWordsText
         {...roleTextSize('categoryChip')}
-        numberOfLines={1}
-        adjustsFontSizeToFit
+        lines={1}
         style={[typeStyle('categoryChip', tokens), { color: onAccent ? key.ink : colors.ink }]}
-      >
-        {capitalised(name, voice.accessibilityLanguage)}
-      </Text>
+        leastScale={0.7}
+        text={capitalised(name, voice.accessibilityLanguage)}
+        typeRole="categoryChip"
+      />
     </View>
   );
 }

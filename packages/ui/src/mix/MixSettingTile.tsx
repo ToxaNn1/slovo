@@ -4,6 +4,7 @@ import { PressedTile } from '../primitives/PressedTile';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { mixScreenDrawing, typeStyle, roleTextSize } from '../tokens';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 const { tile, bar } = mixScreenDrawing;
 
@@ -46,16 +47,16 @@ export function MixSettingTile({
       accessibilityLabel={accessibilityLabel}
       faceStyle={styles.face}
     >
-      <Text
+      <WholeWordsText
         {...roleTextSize('mixSettingLabel')}
         {...voice}
         // A name is one word, «ПИТАННЯ»: on a 375 pt tile it shrinks rather than break inside (#2257).
-        numberOfLines={1}
-        adjustsFontSizeToFit
+        lines={1}
         style={[typeStyle('mixSettingLabel', tokens), { color: colors.ink }]}
-      >
-        {label}
-      </Text>
+        leastScale={0.7}
+        text={label}
+        typeRole="mixSettingLabel"
+      />
       <View style={styles.bars}>
         {bars.map(({ height, lit }, at) => (
           <View
@@ -71,17 +72,17 @@ export function MixSettingTile({
           />
         ))}
       </View>
-      <Text
+      <WholeWordsText
         {...roleTextSize('mixSettingValue')}
         {...voice}
         testID={`${testID}-value`}
         // A value is one word, «Помірно»: it shrinks to the tile rather than lose its end.
-        numberOfLines={1}
-        adjustsFontSizeToFit
+        lines={1}
         style={[typeStyle('mixSettingValue', tokens), { color: colors.ink }]}
-      >
-        {value}
-      </Text>
+        leastScale={0.7}
+        text={value}
+        typeRole="mixSettingValue"
+      />
     </PressedTile>
   );
 }

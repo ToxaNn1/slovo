@@ -17,6 +17,7 @@ import {
   typeStyle,
   useEdition,
   useTokens,
+  WholeWordsText,
 } from '@slovo/ui';
 import {
   AppleAuthenticationButton,
@@ -428,16 +429,16 @@ function SignedIn({
         <Text {...voice} style={[typeStyle('meta', tokens), { color: colors.muted }]}>
           {strings.signedInAs}
         </Text>
-        {/* One line, shrunk to fit: an address broke mid-word, «…@gm / ail.com» (owner, 07.12). */}
-        <Text
+        {/* One line, shrunk to fit: an address broke mid-word, «…@gm / ail.com» (owner, 07.12).
+            Measured, not the native shrink: iOS ignores its least scale and drew it at a few points. */}
+        <WholeWordsText
           testID="account-signed-in-email"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
+          text={state.email}
+          typeRole="heading"
+          lines={1}
+          leastScale={0.5}
           style={[typeStyle('heading', tokens), { color: colors.ink }]}
-        >
-          {state.email}
-        </Text>
+        />
         <SyncStatusLine />
       </View>
       <View testID="account-actions" style={styles.actions}>

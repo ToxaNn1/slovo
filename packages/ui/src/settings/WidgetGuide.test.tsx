@@ -60,20 +60,24 @@ describe('WidgetGuide', () => {
 
     // The drawing is a picture VoiceOver skips, so its texts are hidden ones.
     const hidden = { includeHiddenElements: true };
-    const [small, medium, ...more] = screen.getAllByText('word', hidden);
-    expect(more).toHaveLength(0);
+    const small = screen.getByTestId('guide-drawing-small-word', hidden);
+    const medium = screen.getByTestId('guide-drawing-medium-word', hidden);
     expect(small).toHaveStyle({ fontSize: typeRoles.widgetSmallLemma.size });
     expect(medium).toHaveStyle({ fontSize: typeRoles.widgetLemma.size });
-    const modes = screen.getAllByText('ALL WORDS', hidden);
-    expect(modes).toHaveLength(2);
+    const modes = ['small', 'medium'].map((size) =>
+      screen.getByTestId(`guide-drawing-${size}-mode`, hidden),
+    );
+    for (const mode of modes) expect(mode).toHaveTextContent('ALL WORDS');
     for (const mode of modes) expect(mode).toHaveStyle({ fontSize: typeRoles.widgetMode.size });
   });
 
-  it('shrinks a long Word to fit its line, as the widget does, instead of cutting it', async () => {
+  it('measures a long Word to fit its line, as the widget does, never by the native shrink iOS lets run to a few points', async () => {
     await renderGuide();
 
-    for (const word of screen.getAllByText('word', { includeHiddenElements: true })) {
-      expect(word.props).toMatchObject({ adjustsFontSizeToFit: true, minimumFontScale: 0.4 });
+    for (const size of ['small', 'medium']) {
+      const word = screen.getByTestId(`guide-drawing-${size}-word`, { includeHiddenElements: true });
+      expect(word.props['adjustsFontSizeToFit']).toBeFalsy();
+      expect(word.props['numberOfLines']).toBe(1);
     }
   });
 

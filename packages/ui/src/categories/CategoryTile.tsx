@@ -156,16 +156,16 @@ export function CategoryTile({
           style={[typeStyle(box.name, tokens), { color: look.text }]}
         />
         {count !== undefined && (
-          <Text
+          <WholeWordsText
             {...roleTextSize('categoryCount')}
             {...voice}
             testID={`${testID}-count`}
-            numberOfLines={1}
-            adjustsFontSizeToFit
+            lines={1}
             style={[styles.count, typeStyle('categoryCount', tokens), { color: look.text }]}
-          >
-            {count}
-          </Text>
+            leastScale={0.7}
+            text={count}
+            typeRole="categoryCount"
+          />
         )}
       </PressedTile>
     </View>

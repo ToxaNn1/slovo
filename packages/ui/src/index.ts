@@ -126,6 +126,7 @@ export { CollectionNameSheet } from './saved/CollectionNameSheet';
 export { CollectionSheet } from './saved/CollectionSheet';
 export { BottomSheet, SheetScrollView } from './primitives/BottomSheet';
 export { SheetTitle } from './primitives/SheetParts';
+export { WholeWordsText } from './primitives/WholeWordsText';
 export { NameSheet } from './primitives/NameSheet';
 export { TitledSheet } from './primitives/TitledSheet';
 export { Mascot } from './primitives/Mascot';

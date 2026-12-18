@@ -6,6 +6,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { actionTile, cornerTile, pressedFade, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile, type TileTone } from './PressedTile';
+import { WholeWordsText } from './WholeWordsText';
 
 /**
  * How an action row draws its actions: raised `tiles` with a label under
@@ -181,15 +182,15 @@ export function ActionTile({
         // The check of a filed bookmark is cut in the face's ink, so it shows on the filled bookmark.
         innerColor: mark === 'filed' ? colors.ink : color,
       })}
-      <Text
+      <WholeWordsText
         {...roleTextSize('actionLabel')}
         {...voice}
-        numberOfLines={1}
-        adjustsFontSizeToFit
+        lines={1}
         style={[typeStyle('actionLabel', tokens), { color }]}
-      >
-        {label}
-      </Text>
+        leastScale={0.7}
+        text={label}
+        typeRole="actionLabel"
+      />
     </PressedTile>
   );
 }

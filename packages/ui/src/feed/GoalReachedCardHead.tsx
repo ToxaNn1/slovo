@@ -11,6 +11,7 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { goalReachedCard as card, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { PLATES, useRise, useTitleEntrance, useWordEntrance } from './use-goal-reached-entrance';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 const { enter } = card;
 
@@ -67,15 +68,15 @@ export function GoalReachedCardHead({
         </View>
       </Animated.View>
       <Animated.View testID="goal-reached-title" style={[styles.title, titleStyle]}>
-        <Text
+        <WholeWordsText
           {...roleTextSize('goalReachedTitle')}
           accessibilityRole="header"
-          numberOfLines={2}
-          adjustsFontSizeToFit
+          lines={2}
           style={[typeStyle('goalReachedTitle', tokens), { color: ink }]}
-        >
-          {title}
-        </Text>
+          leastScale={0.7}
+          text={title}
+          typeRole="goalReachedTitle"
+        />
       </Animated.View>
       <Animated.View style={[styles.text, messageStyle]}>
         <Text

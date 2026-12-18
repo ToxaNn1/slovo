@@ -30,6 +30,7 @@ import { GameReview } from './GameReview';
 import { FlyIn } from './FlyIn';
 import { useCountUp } from './useCountUp';
 import { useOutcomeFeedback } from './useGameFeedback';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /** The huge «ФІНІШ» on the red panel (board 06): the result title's face, over twice its size. */
 const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
@@ -188,19 +189,19 @@ export function GameEndPoster({
       banner={
         <View style={styles.banner}>
           <FlyIn testID="game-end-finish">
-            <Text
+            <WholeWordsText
               {...roleTextSize('posterResultTitle')}
               {...voice}
-              numberOfLines={1}
-              adjustsFontSizeToFit
+              lines={1}
               style={[
                 typeStyle('posterResultTitle', tokens),
                 { fontSize: finishSize, lineHeight: finishSize },
                 { color: keyInk },
               ]}
-            >
-              {upper(finish.title)}
-            </Text>
+              leastScale={0.7}
+              text={upper(finish.title)}
+              typeRole="posterResultTitle"
+            />
           </FlyIn>
         </View>
       }

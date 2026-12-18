@@ -31,6 +31,7 @@ import {
 import { useTextScale } from '../text-scale';
 import { ease } from './round-motion';
 import { useTraceDrag, type TraceFollow, type TraceHit } from './useTraceDrag';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /** A trace that spelled no Word: its letters show in ink and the chips shake; a new `key` plays it again. */
 export interface WheelMiss {
@@ -308,21 +309,20 @@ export function LetterWheel({
         </Animated.View>
         {trace.length === 0 && (
           <View style={[styles.help, { height: helpLine }]}>
-            <Text
+            <WholeWordsText
               testID={help.testID}
               {...voice}
-              numberOfLines={HELP_LINES}
-              adjustsFontSizeToFit
-              minimumFontScale={HELP_SHRINK}
+              lines={HELP_LINES}
+              leastScale={HELP_SHRINK}
               {...roleTextSize('hint')}
               style={[
                 typeStyle('hint', tokens),
                 styles.helpText,
                 { color: help.tone === 'ink' ? colors.ink : colors.muted },
               ]}
-            >
-              {help.text}
-            </Text>
+              text={help.text}
+              typeRole="hint"
+            />
           </View>
         )}
       </View>

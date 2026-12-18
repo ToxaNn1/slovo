@@ -18,6 +18,7 @@ import {
   type Wedge,
   roleTextSize,
 } from '../tokens';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /** The outline of each Badge family shape; `circle` is drawn as a circle. */
 const outlines: Record<Exclude<BadgeShape, 'circle'>, Wedge> = {
@@ -258,18 +259,18 @@ export function BadgeMark({
         <Checker size={size} lead={colors.accent} other={keyInk} testID={part('checker')} />
       ) : (
         <View style={[styles.symbol, { width: size, height: size }]}>
-          <Text
+          <WholeWordsText
             {...roleTextSize('badgeSymbol')}
             testID={part('symbol')}
-            numberOfLines={1}
-            adjustsFontSizeToFit
+            lines={1}
             style={[
               typeStyle('badgeSymbol', tokens),
               { color: paint.symbol, ...roleAt('badgeSymbol', symbolSize) },
             ]}
-          >
-            {symbol}
-          </Text>
+            leastScale={0.7}
+            text={symbol}
+            typeRole="badgeSymbol"
+          />
         </View>
       )}
       {state.isNew && (

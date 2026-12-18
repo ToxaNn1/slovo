@@ -31,6 +31,7 @@ import {
   type SplashStop,
   roleTextSize,
 } from '../tokens';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 export interface SplashOverlayProps {
   /** The app's name, whose letters pop up. */
@@ -191,19 +192,19 @@ export function SplashOverlay({ wordmark, tagline, onShown, onDone }: SplashOver
         <Logo progress={progress} fit={fit} />
         <LetterRow chars={letterChars} progress={progress} fit={fit} />
         <Animated.View style={[styles.row, { top: fit.y(taglineMotion.top) }, taglineStyle]}>
-          <Text
+          <WholeWordsText
             {...roleTextSize('splashTagline')}
             {...voice}
-            numberOfLines={1}
-            adjustsFontSizeToFit
+            lines={1}
             style={[
               typeStyle('splashTagline', tokens),
               roleAt('splashTagline', taglineSize),
               { color: colors.tagline },
             ]}
-          >
-            {tagline}
-          </Text>
+            leastScale={0.7}
+            text={tagline}
+            typeRole="splashTagline"
+          />
         </Animated.View>
         {mascotShown && <MascotJump progress={progress} fit={fit} />}
       </Animated.View>

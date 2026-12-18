@@ -32,6 +32,7 @@ import {
 import { BadgeMark } from './BadgeMark';
 import { StampHalftone } from './StampHalftone';
 import { bezier, REDUCED_FADE } from '../primitives/timing';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /** The stamp runs once, after a short wait (XBadges «Штамп»). */
 const FRAMES = {
@@ -169,15 +170,15 @@ export function BadgeStamp({
   const content = (
     <>
       {kicker !== undefined && (
-        <Text
+        <WholeWordsText
           {...roleTextSize('shout')}
           {...voice}
-          adjustsFontSizeToFit
-          numberOfLines={1}
+          lines={1}
           style={[typeStyle('shout', tokens), styles.kicker, { color: key.background }]}
-        >
-          {kicker}
-        </Text>
+          leastScale={0.7}
+          text={kicker}
+          typeRole="shout"
+        />
       )}
       <View
         style={[

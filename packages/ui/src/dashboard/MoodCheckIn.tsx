@@ -10,6 +10,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { dashboard, moodTile, typeStyle, roleTextSize } from '../tokens';
 import { BlockTitle } from './BlockTitle';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 /**
  * The Mood check-in of the Dashboard, from the board: «Як
@@ -125,15 +126,15 @@ function MoodTile({
           height={moodTile.mark.height}
         />
         {/* The tile keeps its height: the name is capped and shrinks to its line (#2257). */}
-        <Text
+        <WholeWordsText
           {...roleTextSize('moodName')}
           {...voice}
-          numberOfLines={1}
-          adjustsFontSizeToFit
+          lines={1}
           style={[typeStyle('moodName', tokens), styles.name, { color: ink }]}
-        >
-          {mood.name}
-        </Text>
+          leastScale={0.7}
+          text={mood.name}
+          typeRole="moodName"
+        />
       </PressedTile>
     </View>
   );

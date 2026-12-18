@@ -18,6 +18,7 @@ import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { levelCard, motion, STACK_AT_FONT_SCALE, typeStyle, roleTextSize } from '../tokens';
 import { useTextScale } from '../text-scale';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -130,17 +131,17 @@ export function LevelCard({
         </View>
       </View>
       <View style={[styles.lines, stacked && styles.stackedLines]}>
-        <Text
+        <WholeWordsText
           {...roleTextSize('levelName')}
           {...voice}
           testID={testID === undefined ? undefined : `${testID}-name`}
           // A Level name is one word: it shrinks to the line rather than break mid-word.
-          numberOfLines={1}
-          adjustsFontSizeToFit
+          lines={1}
           style={[typeStyle('levelName', tokens), { color: colors.ink }]}
-        >
-          {name}
-        </Text>
+          leastScale={0.7}
+          text={name}
+          typeRole="levelName"
+        />
         {lines.map((line, index) => (
           <Text
             {...voice}

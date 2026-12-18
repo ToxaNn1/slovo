@@ -86,16 +86,16 @@ export function BadgeFamilies({
                   typeRole="badgeFamilyName"
                   style={[typeStyle('badgeFamilyName', tokens), { color: colors.ink }]}
                 />
-                <Text
+                <WholeWordsText
                   {...roleTextSize('progressCount')}
                   testID={`${id}-count`}
                   {...voice}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
+                  lines={1}
                   style={[typeStyle('progressCount', tokens), { color: colors.muted }]}
-                >
-                  {count(words.count, size)}
-                </Text>
+                  leastScale={0.7}
+                  text={count(words.count, size)}
+                  typeRole="progressCount"
+                />
               </View>
             </View>
             <Text

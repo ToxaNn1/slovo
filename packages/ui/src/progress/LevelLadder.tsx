@@ -119,15 +119,15 @@ export function LevelLadder({
                 {String(rung.first)}
               </Text>
             </View>
-            <Text
+            <WholeWordsText
               {...roleTextSize('ladderName')}
               {...voice}
-              numberOfLines={1}
-              adjustsFontSizeToFit
+              lines={1}
               style={[typeStyle('ladderName', tokens), { color: text }]}
-            >
-              {rung.name}
-            </Text>
+              leastScale={0.7}
+              text={rung.name}
+              typeRole="ladderName"
+            />
             {/* The card keeps its width: at a large text size these stop growing, and a word
                 still too wide for the card shrinks rather than break. */}
             <WholeWordsText

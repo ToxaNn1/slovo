@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { guideStep, space, typeStyle, widgetDrawing, withAlpha, roleTextSize } from '../tokens';
 import { InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
@@ -128,31 +129,32 @@ export function SampleWidget({
       ]}
     >
       <View style={lock ? undefined : [styles.sticker, { backgroundColor: colors.accent }]}>
-        {/* Two lines, shrunk to 0.7 at most, as the widget itself draws it (app pass 07.12, B-23). */}
-        <Text
+        {/* Two lines, shrunk to 0.7 at most, as the widget itself draws it (app pass 07.12, B-23):
+            measured, as iOS ignores the native shrink's least scale. */}
+        <WholeWordsText
           {...roleTextSize('widgetMode')}
-          numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
+          testID={testID === undefined ? undefined : `${testID}-mode`}
+          text={mode}
+          typeRole="widgetMode"
+          lines={2}
+          leastScale={0.7}
           style={[
             typeStyle('widgetMode', tokens),
             { color: lock ? colors.muted : colors.onAccent },
           ]}
-        >
-          {mode}
-        </Text>
+        />
       </View>
       <View style={styles.widgetWord}>
-        <Text
+        <WholeWordsText
           {...roleTextSize(lemmaRole)}
+          testID={testID === undefined ? undefined : `${testID}-word`}
           // As the widget draws it: a single Word shrinks on one line, words wrap between them, none is cut.
-          numberOfLines={lemma.includes(' ') ? 3 : 1}
-          adjustsFontSizeToFit
-          minimumFontScale={WIDGET_LEMMA_MIN_SCALE}
+          text={lemma}
+          typeRole={lemmaRole}
+          lines={3}
+          leastScale={WIDGET_LEMMA_MIN_SCALE}
           style={[typeStyle(lemmaRole, tokens), { color: colors.ink }]}
-        >
-          {lemma}
-        </Text>
+        />
         {!lock && <View style={[styles.bar, { backgroundColor: colors.accent }]} />}
         {wide && (
           <Text
@@ -202,7 +204,13 @@ function WidgetDrawing({
     >
       <InvertedTokens>
         <View style={styles.topRow}>
-          <SampleWidget size="small" mode={mode} lemma={lemma} definition={definition} />
+          <SampleWidget
+            testID={testID === undefined ? undefined : `${testID}-small`}
+            size="small"
+            mode={mode}
+            lemma={lemma}
+            definition={definition}
+          />
           <View style={styles.icons}>
             {Array.from({ length: widgetDrawing.iconRows }, (_, row) => (
               <View key={row} style={styles.iconRow}>
@@ -212,7 +220,13 @@ function WidgetDrawing({
             ))}
           </View>
         </View>
-        <SampleWidget size="medium" mode={mode} lemma={lemma} definition={definition} />
+        <SampleWidget
+          testID={testID === undefined ? undefined : `${testID}-medium`}
+          size="medium"
+          mode={mode}
+          lemma={lemma}
+          definition={definition}
+        />
       </InvertedTokens>
       <Text
         {...roleTextSize('widgetSub')}
