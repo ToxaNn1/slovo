@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { adminApi } from '../../api';
 import { ConfirmDialog } from '../confirm-dialog';
 import { Button } from '../ui/button';
-import { refusalOf } from './recordings-cell';
+import { voicesRefusalText } from './recordings-cell';
 
 type ListedRecord = AdminApiOutputs['content']['records']['records'][number];
 
@@ -47,7 +47,7 @@ const batchRefusalText = (error: unknown) =>
     ? `Не додано ${String(error.failed.length)} з ${String(error.of)}. ${error.failed
         .map(({ label, why }) => `${label}: ${why}`)
         .join('; ')}`
-    : refusalOf(error);
+    : voicesRefusalText(error);
 
 /**
  * «Додати інші голоси» for the picked Words of one page at one confirmation:
@@ -86,7 +86,7 @@ export function OtherVoicesBatch({
       try {
         await adminApi.content.addOtherVoices({ editionId, id });
       } catch (error) {
-        failed.push({ label, why: refusalOf(error) });
+        failed.push({ label, why: voicesRefusalText(error) });
         left.add(id);
       }
     }

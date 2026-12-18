@@ -3,6 +3,7 @@ import {
   ANONYMOUS_READERS_PAGE_SIZE,
   AccessRefusalSchema,
   ACTION_PAGE_SIZE,
+  adminApiContract,
   type AdminApiOutputs,
   type AlertThresholdKey,
   COUNTER_LIMITS,
@@ -33,7 +34,8 @@ import { StudioBlock } from '../components/studio-block';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Loading, Skeleton, SkeletonBody } from '../components/ui/skeleton';
-import { codeOf, refusalData, useSignedInAdmin } from '../session';
+import { refusalText } from '../refusal';
+import { useSignedInAdmin } from '../session';
 import { DEFAULT_PERIOD, PERIOD_LABELS } from '../filters';
 import { formatMoment } from '../format';
 import { NO_DATA } from '../components/no-data';
@@ -116,13 +118,12 @@ const count = (value: number, forms: Readonly<Record<'one' | 'few' | 'many', str
 };
 
 /** What the Власник reads of a refused write. */
-function refusalOf(error: unknown): string {
-  if (codeOf(error) === 'PRECONDITION_FAILED') {
-    return 'Це останній Власник: спершу зробіть Власником когось іншого.';
-  }
-  const refused = AccessRefusalSchema.safeParse(refusalData(error)).data;
-  return refused === undefined ? 'Не вдалося. Спробуйте ще раз.' : REFUSALS[refused.refusal];
-}
+const refusalOf = (error: unknown): string =>
+  // `setRole` declares the most: every other Безпека write declares these or fewer.
+  refusalText(adminApiContract.setRole, error, {
+    PRECONDITION_FAILED: 'Це останній Власник: спершу зробіть Власником когось іншого.',
+    CONFLICT: ({ refusal }) => REFUSALS[refusal],
+  });
 
 /** Who wrote a row of the Action log. */
 function authorOf(who: Action['who']): string {
