@@ -613,6 +613,25 @@ export const TelegramConfigSchema = ServerVariablesSchema.pick({
 
 export type TelegramConfig = z.infer<typeof TelegramConfigSchema>;
 
+/** What a Cron command tells its failed run with: Sentry and the owner's Telegram bot. */
+export const CommandFailureConfigSchema = ServerVariablesSchema.pick({
+  SENTRY_DSN: true,
+  DEPLOYMENT: true,
+  TELEGRAM_BOT_TOKEN: true,
+  TELEGRAM_CHAT_ID: true,
+});
+
+export type CommandFailureConfig = z.infer<typeof CommandFailureConfigSchema>;
+
+/** The environment the Quote check service's `pnpm quote-check` reads. */
+export const QuoteCheckConfigSchema = ServerVariablesSchema.pick({
+  DATABASE_URL: true,
+  SENTRY_DSN: true,
+  DEPLOYMENT: true,
+  TELEGRAM_BOT_TOKEN: true,
+  TELEGRAM_CHAT_ID: true,
+});
+
 /** The environment the Cron service's `pnpm cron` reads. */
 export const CronConfigSchema = ServerVariablesSchema.pick({
   DATABASE_URL: true,
@@ -624,6 +643,9 @@ export const CronConfigSchema = ServerVariablesSchema.pick({
   SENTRY_ORG: true,
   SENTRY_APP_PROJECT: true,
   SENTRY_BACKEND_PROJECT: true,
+  // A failed run is reported to Sentry.
+  SENTRY_DSN: true,
+  DEPLOYMENT: true,
   TELEGRAM_BOT_TOKEN: true,
   TELEGRAM_CHAT_ID: true,
   BACKEND_HEALTH_URL: true,
@@ -682,6 +704,9 @@ export const RecordingsConfigSchema = ServerVariablesSchema.pick({
   RAILWAY_DEPLOYMENT_ID: true,
   TELEGRAM_BOT_TOKEN: true,
   TELEGRAM_CHAT_ID: true,
+  // A failed run is reported to Sentry.
+  SENTRY_DSN: true,
+  DEPLOYMENT: true,
 })
   .superRefine(refineR2)
   .transform(({ R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, ...rest }) => ({
