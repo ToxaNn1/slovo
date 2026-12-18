@@ -15,17 +15,11 @@ import {
   contentIds,
   contentSynonymRows,
   contentTips,
-  contentVersions,
   contentWords,
   quoteChecks,
 } from '../database/schema';
-import {
-  holdContentVersion,
-  needsNewRecordingOf,
-  restoredAppearance,
-  retireUnheld,
-  TABLES,
-} from './content-records';
+import { createContentImport } from './content-change';
+import { needsNewRecordingOf, restoredAppearance, retireUnheld, TABLES } from './content-records';
 import { newBatch } from './batches';
 
 /** How many records of each kind an import wrote. */
@@ -68,7 +62,7 @@ export function createSnapshotImport({
   clock: Clock;
   editions: EditionRegistry;
 }) {
-  const { db } = database;
+  const importContent = createContentImport({ database });
 
   /**
    * Imports a content snapshot, as the backend answers it, through the shared
@@ -112,9 +106,7 @@ export function createSnapshotImport({
     override: boolean,
     now: Date,
   ): Promise<ImportResult> {
-    return db.transaction(async (tx) => {
-      // Under the Edition's write lock, as every other content write.
-      const held = await holdContentVersion(tx, editionId);
+    return importContent(editionId, now, async ({ tx, held, publish }) => {
       if (held !== undefined && !override)
         return { ok: false, reason: 'already-imported' } as const;
       const contentVersion = held === undefined ? content.contentVersion : held + 1;
@@ -231,13 +223,7 @@ export function createSnapshotImport({
         registry.map((id) => ({ editionId, id, registeredAt: now })),
         (rows) => tx.insert(contentIds).values(rows).onConflictDoNothing(),
       );
-      await tx
-        .insert(contentVersions)
-        .values({ editionId, contentVersion, importedAt: now, updatedAt: now })
-        .onConflictDoUpdate({
-          target: contentVersions.editionId,
-          set: { contentVersion, updatedAt: now },
-        });
+      publish(contentVersion);
       return {
         ok: true,
         contentVersion,

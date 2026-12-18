@@ -9,7 +9,8 @@ import {
   type ContentAuthor,
   type DraftOutcome,
 } from '../database/schema';
-import { holdContentVersion, type WriteOp } from './content-records';
+import type { WriteOp } from './content-records';
+import { createEditionContentChange, type ContentChange } from './content-change';
 import type { ContentWrite, StoredRecord, Writer } from './content-write';
 
 /** A transaction of the content database. */
@@ -47,16 +48,8 @@ export interface RecordWrites {
       readonly now: Date;
     },
   ): Promise<{ readonly id: string; readonly fields: Record<string, unknown> }>;
-  /** Saves writes as the Edition's next content version. */
-  publication(
-    tx: Tx,
-    at: {
-      readonly edition: Edition;
-      readonly editionId: string;
-      readonly contentVersion: number;
-      readonly now: Date;
-    },
-  ): Promise<Publication>;
+  /** Saves writes as the Edition's next content version, inside its content change. */
+  publication(change: ContentChange & { readonly edition: Edition }): Promise<Publication>;
 }
 
 /** The writes of one content version, saved one by one. */
@@ -81,7 +74,7 @@ export interface Publication {
    * Publishes the content version when a write was saved; `keep` once the
    * transaction commits keeps the Edition's records at it.
    */
-  end(): Promise<{ readonly contentVersion: number; readonly keep: () => void }>;
+  end(): { readonly contentVersion: number; readonly keep: () => void };
 }
 
 /** What a write held as a Draft answers: the version it will publish at, the content version it left. */
@@ -165,13 +158,8 @@ export function kindsOf(drafts: readonly { readonly kind: RecordKind }[]) {
   return [...new Set(drafts.map(({ kind }) => kind))];
 }
 
-/**
- * The writer's own open Batch of the Edition, with the Edition's content
- * version held: a Batch that ended takes no more writes.
- */
+/** The writer's own open Batch of the Edition: a Batch that ended takes no more writes. */
 export async function ownBatch(tx: Tx, writer: Writer, editionId: string, batchId: string) {
-  const contentVersion = await holdContentVersion(tx, editionId);
-  if (contentVersion === undefined) return { ok: false, reason: 'not-imported' } as const;
   const [batch] = await tx
     .select({ held: contentBatches.held })
     .from(contentBatches)
@@ -184,27 +172,47 @@ export async function ownBatch(tx: Tx, writer: Writer, editionId: string, batchI
       ),
     );
   if (batch === undefined) return { ok: false, reason: 'not-found' } as const;
-  return { ok: true, held: batch.held, contentVersion } as const;
+  return { ok: true, held: batch.held } as const;
 }
 
+/** A held Batch that is not in the Content queue, or whose Edition is not imported or not served. */
+const missing = { ok: false, reason: 'not-found' } as const;
+
 /**
- * The Content queue's held Batch by id, locked: the Edition's content
- * version first, then the row, in a write's order, to publish or reject it.
+ * Runs a change on the Content queue's held Batch by id, inside its
+ * Edition's content change: the Edition's content version is held first,
+ * then the Batch row is locked, in a write's order, to publish or reject it.
  */
-export async function lockedBatch(tx: Tx, batchId: string) {
-  const [found] = await tx
-    .select({ editionId: contentBatches.editionId })
-    .from(contentBatches)
-    .where(eq(contentBatches.id, batchId));
-  if (found === undefined) return undefined;
-  const contentVersion = await holdContentVersion(tx, found.editionId);
-  if (contentVersion === undefined) return undefined;
-  const [batch] = await tx
-    .select()
-    .from(contentBatches)
-    .where(and(eq(contentBatches.id, batchId), queued))
-    .for('update');
-  return batch === undefined ? undefined : { batch, contentVersion };
+export function createHeldBatchChange({
+  database,
+  clock,
+  editions,
+}: Pick<BatchDependencies, 'database' | 'clock' | 'editions'>) {
+  const changeEditionContent = createEditionContentChange({ database, clock, editions });
+  return async function changeHeldBatch<R>(
+    batchId: string,
+    change: (
+      change: ContentChange & {
+        readonly edition: Edition;
+        readonly batch: typeof contentBatches.$inferSelect;
+      },
+    ) => Promise<R>,
+  ): Promise<R | typeof missing> {
+    const [found] = await database.db
+      .select({ editionId: contentBatches.editionId })
+      .from(contentBatches)
+      .where(eq(contentBatches.id, batchId));
+    if (found === undefined) return missing;
+    const changed = await changeEditionContent(found.editionId, async (each) => {
+      const [batch] = await each.tx
+        .select()
+        .from(contentBatches)
+        .where(and(eq(contentBatches.id, batchId), queued))
+        .for('update');
+      return batch === undefined ? { missing } : { result: await change({ ...each, batch }) };
+    });
+    return 'result' in changed ? changed.result : missing;
+  };
 }
 
 /** Ends a Batch: what became of its Drafts, if it held any. */

@@ -2,8 +2,8 @@ import type { RecordKind } from '@slovo/content-rules';
 import type { PrefixedRecordKind } from '@slovo/contracts';
 import type { Edition } from '@slovo/server-core';
 
-import { actionLog, contentDrafts, type ContentAuthor } from '../database/schema';
-import { holdContentVersion } from './content-records';
+import { contentDrafts, type ContentAuthor } from '../database/schema';
+import { createEditionContentChange } from './content-change';
 import {
   Refused,
   staleAt,
@@ -31,7 +31,7 @@ import {
  * a flag on a record.
  */
 export function createBatchWrites({ database, clock, editions, writes }: BatchDependencies) {
-  const { db } = database;
+  const changeEditionContent = createEditionContentChange({ database, clock, editions });
 
   /** Opens a Batch for the writer: an Агент's writes wait for the owner (ADR 0220). */
   async function openBatch(
@@ -39,15 +39,11 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
     editionId: string,
     description?: string,
   ): Promise<{ ok: true; batchId: string } | WriteRefusal> {
-    if (editions.find(editionId) === undefined) return { ok: false, reason: 'not-found' };
-    return db.transaction(async (tx) => {
-      if ((await holdContentVersion(tx, editionId)) === undefined) {
-        return { ok: false, reason: 'not-imported' } as const;
-      }
+    return changeEditionContent(editionId, async ({ tx, now }) => {
       const batchId = await newBatch(tx, {
         editionId,
         changedBy: authorOf(writer),
-        createdAt: clock.now(),
+        createdAt: now,
         held: writer.kind === 'agent',
         description: description ?? null,
       });
@@ -69,6 +65,7 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
       change,
       contentVersion,
       changedBy,
+      now,
     }: {
       edition: Edition;
       editionId: string;
@@ -77,9 +74,9 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
       change: ContentWrite;
       contentVersion: number;
       changedBy: ContentAuthor;
+      now: Date;
     },
   ): Promise<Held> {
-    const now = clock.now();
     const drafts = await heldDrafts(tx, batchId);
     const draft =
       change.op === 'create'
@@ -160,13 +157,11 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
       change: ContentWrite;
     },
   ): Promise<WriteResult> {
-    const edition = editions.find(editionId);
-    if (edition === undefined) return { ok: false, reason: 'not-found' };
     try {
-      const result = await db.transaction(async (tx) => {
+      const result = await changeEditionContent(editionId, async (each) => {
+        const { tx, edition, contentVersion, now } = each;
         const batch = await ownBatch(tx, writer, editionId, batchId);
         if (!batch.ok) return batch;
-        const { contentVersion } = batch;
         const changedBy = authorOf(writer);
         if (batch.held) {
           const held = await holdDraft(tx, {
@@ -177,6 +172,7 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
             change,
             contentVersion,
             changedBy,
+            now,
           });
           return { ok: true, written: { status: 'held', ...held }, keep: undefined } as const;
         }
@@ -186,13 +182,7 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
           if (current === undefined) return { ok: false, reason: 'not-found' } as const;
           if (current.recordVersion !== change.recordVersion) return staleAt(current.recordVersion);
         }
-        const now = clock.now();
-        const publication = await writes.publication(tx, {
-          edition,
-          editionId,
-          contentVersion,
-          now,
-        });
+        const publication = await writes.publication(each);
         const saved = await publication.save({
           kind,
           change,
@@ -203,7 +193,7 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
           who: whoOf(writer),
           reason: reason ?? null,
         });
-        const published = await publication.end();
+        const published = publication.end();
         return {
           ok: true,
           written: {
@@ -243,25 +233,25 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
       reason: string;
     },
   ): Promise<{ ok: true } | WriteRefusal> {
-    if (editions.find(editionId) === undefined) return { ok: false, reason: 'not-found' };
-    return db.transaction(async (tx): Promise<{ ok: true } | WriteRefusal> => {
-      const batch = await ownBatch(tx, writer, editionId, batchId);
-      if (!batch.ok) return batch;
-      if ((await writes.live(tx, editionId, kind, id)) === undefined) {
-        return { ok: false, reason: 'not-found' };
-      }
-      await tx.insert(actionLog).values({
-        who: whoOf(writer),
-        at: clock.now(),
-        what: `content.${kind}.flag`,
-        before: null,
-        after: { id },
-        reason,
-        editionId,
-        batchId,
-      });
-      return { ok: true };
-    });
+    return changeEditionContent(
+      editionId,
+      async ({ tx, log }): Promise<{ ok: true } | WriteRefusal> => {
+        const batch = await ownBatch(tx, writer, editionId, batchId);
+        if (!batch.ok) return batch;
+        if ((await writes.live(tx, editionId, kind, id)) === undefined) {
+          return { ok: false, reason: 'not-found' };
+        }
+        await log({
+          who: whoOf(writer),
+          what: `content.${kind}.flag`,
+          before: null,
+          after: { id },
+          reason,
+          batchId,
+        });
+        return { ok: true };
+      },
+    );
   }
 
   return { openBatch, write, flag };

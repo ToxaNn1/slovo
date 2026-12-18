@@ -81,6 +81,22 @@ export async function publishContentVersion(
     .where(eq(contentVersions.editionId, editionId));
 }
 
+/** Publishes `contentVersion` as the Edition's imported content, its first import or a later one. */
+export async function importContentVersion(
+  tx: Transaction,
+  editionId: string,
+  contentVersion: number,
+  now: Date,
+): Promise<void> {
+  await tx
+    .insert(contentVersions)
+    .values({ editionId, contentVersion, importedAt: now, updatedAt: now })
+    .onConflictDoUpdate({
+      target: contentVersions.editionId,
+      set: { contentVersion, updatedAt: now },
+    });
+}
+
 /** A Lemma as it is read aloud: ' and ’ read as the apostrophe ʼ (U+02BC). */
 const spokenLemma = (lemma: string): string => lemma.replace(/['’]/g, 'ʼ');
 
