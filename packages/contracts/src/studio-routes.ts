@@ -7,6 +7,9 @@
 import { z } from 'zod';
 
 import {
+  FreestyleItemSchema,
+  FreestyleListSchema,
+  FreestyleRenderSchema,
   GenerationRequestSchema,
   GenerationSchema,
   HistoryPageSchema,
@@ -17,11 +20,17 @@ import {
   RewriteSchema,
   ScenarioSchema,
   SignInSchema,
+  SIZES,
   SpendSchema,
   StudioSessionSchema,
   WordHitSchema,
   WordSearchSchema,
 } from './studio';
+import {
+  FreestyleErrorReportSchema,
+  FreestyleNoteSchema,
+  FreestyleRequestSchema,
+} from './studio-freestyle';
 import {
   PostItemSchema,
   PostListSchema,
@@ -37,10 +46,11 @@ export type StudioRefusal = z.infer<typeof StudioRefusalSchema>;
 
 /**
  * The statuses of a refusal the owner reads on a route that has them: a
- * request the server cannot do (422), a spent limit (429), a model or a
- * renderer that failed (502) and a part not set up (503).
+ * step spent for good (409), a request the server cannot do (422), a spent
+ * limit (429), a model or a renderer that failed (502) and a part not set
+ * up (503).
  */
-export const REFUSAL_STATUSES = [422, 429, 502, 503] as const;
+export const REFUSAL_STATUSES = [409, 422, 429, 502, 503] as const;
 export type RefusalStatus = (typeof REFUSAL_STATUSES)[number];
 
 export const isRefusalStatus = (status: number): status is RefusalStatus =>
@@ -67,8 +77,8 @@ export interface StudioRoute<Path extends string, Body, Answer, Refusable extend
   /** `NO_BODY` for a route that takes none; a GET's body is its query string. */
   readonly body: z.ZodType<Body>;
   readonly answer: z.ZodType<Answer>;
-  /** The status of the answer. */
-  readonly status: 200 | 201;
+  /** The status of the answer: 202 for a step that began and ends later. */
+  readonly status: 200 | 201 | 202;
   /** Whether the owner reads its refusals of `REFUSAL_STATUSES`. */
   readonly refusable: Refusable;
 }
@@ -339,6 +349,100 @@ export const OVERLAY_ROUTES = {
     path: '/overlays/renders/:id',
     body: NO_BODY,
     answer: OverlayRenderSchema,
+    status: 200,
+    refusable: false,
+  }),
+} as const;
+
+/** The size a free-style video's Render is asked in. */
+export const FreestyleSizeSchema = z.strictObject({ size: z.enum(SIZES) });
+
+/**
+ * «Нове відео в довільному стилі». A call to Claude answers at once with the
+ * video `generating`; its refusals are a spent cap (429) and a repair spent
+ * for good (409). The Render's request answers 201, or 200 when that Render
+ * already exists, so its handler is the route's own; the browser's video is
+ * an upload and goes with the binary routes.
+ */
+export const FREESTYLE_ROUTES = {
+  /** The latest free-style videos. */
+  list: studioRoute({
+    method: 'GET',
+    path: '/freestyle',
+    body: NO_BODY,
+    answer: FreestyleListSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** One video as it stands. */
+  read: studioRoute({
+    method: 'GET',
+    path: '/freestyle/:id',
+    body: NO_BODY,
+    answer: FreestyleItemSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** A prompt becomes a video Claude writes. */
+  create: studioRoute({
+    method: 'POST',
+    path: '/freestyle',
+    body: FreestyleRequestSchema,
+    answer: FreestyleItemSchema,
+    status: 201,
+    refusable: true,
+  }),
+  /** A Scenario's video: the free-style pipeline, the Scenario its prompt. */
+  scenarioVideo: studioRoute({
+    method: 'POST',
+    path: '/generations/:id/scenarios/:index/video',
+    body: z.object({}).optional(),
+    answer: FreestyleItemSchema,
+    status: 201,
+    refusable: true,
+  }),
+  /** A note rewrites the video. */
+  rewrite: studioRoute({
+    method: 'POST',
+    path: '/freestyle/:id/rewrite',
+    body: FreestyleNoteSchema,
+    answer: FreestyleItemSchema,
+    status: 202,
+    refusable: true,
+  }),
+  /** A runtime error the Player met gets one repair. */
+  repair: studioRoute({
+    method: 'POST',
+    path: '/freestyle/:id/repair',
+    body: FreestyleErrorReportSchema,
+    answer: FreestyleItemSchema,
+    status: 202,
+    refusable: true,
+  }),
+  /** Rates the video: вдале or невдале, with a reason. */
+  rate: studioRoute({
+    method: 'POST',
+    path: '/freestyle/:id/rating',
+    body: RatingSchema,
+    answer: FreestyleItemSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** Queues a server Render in one size: 201, or 200 when that Render already exists. */
+  requestRender: studioRoute({
+    method: 'POST',
+    path: '/freestyle/:id/renders',
+    body: FreestyleSizeSchema,
+    answer: FreestyleRenderSchema,
+    status: 201,
+    refusable: false,
+  }),
+  /** A free-style Render as it stands now. */
+  render: studioRoute({
+    method: 'GET',
+    path: '/freestyle/renders/:id',
+    body: NO_BODY,
+    answer: FreestyleRenderSchema,
     status: 200,
     refusable: false,
   }),

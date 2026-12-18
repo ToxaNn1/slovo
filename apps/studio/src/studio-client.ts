@@ -21,7 +21,8 @@ export type StudioResult<T> = { kind: 'ok'; value: T } | { kind: 'failed'; messa
 
 /** The answer, or a refusal with its status and the server's words for the owner. */
 export type StudioAsked<T> =
-  { kind: 'ok'; value: T } | { kind: 'refused'; status: RefusalStatus; message: string };
+  | { kind: 'ok'; value: T }
+  | { kind: 'refused'; status: RefusalStatus; message: string; body: unknown };
 
 /** A route as its errors name it: `POST /api/posts/:id/group`. */
 const whatOf = (route: { readonly method: string; readonly path: string }) =>
@@ -96,11 +97,13 @@ export function studioClient(fetcher: typeof fetch) {
       }
       const { status } = response;
       if (!isRefusalStatus(status)) throw new Error(`${what}: ${String(status)}`);
-      const refusal = StudioRefusalSchema.safeParse(await response.json().catch(() => undefined));
+      const body: unknown = await response.json().catch(() => undefined);
+      const refusal = StudioRefusalSchema.safeParse(body);
       return {
         kind: 'refused',
         status,
         message: refusal.success ? refusal.data.message : `${what}: ${String(status)}`,
+        body,
       };
     },
 
