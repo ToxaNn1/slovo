@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef } from 'react';
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
 
+import { countText, countWord, type CountForms } from '../count';
 import { controlName, featureName, pickModeName, screenName } from '../analytics-names';
 import { adminApi } from '../api';
 import { formatReadTime } from '../format';
@@ -67,18 +68,12 @@ const duration = (seconds: number) =>
 const minutes = (value: number) =>
   new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 }).format(value);
 
-const plural = new Intl.PluralRules('uk-UA');
-const ENTRY_FORMS: Readonly<Record<string, string>> = {
-  one: 'запис',
-  few: 'записи',
-  many: 'записів',
-  other: 'запису',
-};
+const ENTRY_FORMS: CountForms = { one: 'запис', few: 'записи', many: 'записів', other: 'запису' };
 
 /** An average count of Entries to a tenth, with its Ukrainian form: «4 записи», «5,8 запису». */
 const entries = (value: number) => {
   const shown = Math.round(value * 10) / 10;
-  return `${minutes(shown)} ${ENTRY_FORMS[plural.select(shown)] ?? 'запису'}`;
+  return `${minutes(shown)} ${countWord(shown, ENTRY_FORMS)}`;
 };
 
 /** The rest of a Game Mode's numbers, past how many Games were started. */
@@ -750,21 +745,10 @@ function OnboardingTab() {
   );
 }
 
-const PLURAL = new Intl.PluralRules('uk-UA');
-const WORDS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
-  one: 'слово',
-  few: 'слова',
-};
-const ANSWERS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
-  one: 'відповідь',
-  few: 'відповіді',
-};
-
 /** A Daily Goal as the Власник reads it: «Без цілі» or «25 слів». */
 function goalName(key: string): string {
   if (key === 'none') return 'Без цілі';
-  const words = WORDS[PLURAL.select(Number(key))] ?? 'слів';
-  return `${key} ${words}`;
+  return `${key} ${countWord(Number(key), { one: 'слово', few: 'слова', many: 'слів' })}`;
 }
 
 const MARKS: Readonly<Record<string, string>> = { known: 'Знаю', unknown: 'Не знаю' };
@@ -777,14 +761,9 @@ function quickQuestionsLine({
   answered: number;
   rightPercent: number;
 }) {
-  const answers = ANSWERS[PLURAL.select(answered)] ?? 'відповідей';
-  return `${String(answered)} ${answers} · правильних ${String(rightPercent)} %`;
+  const answers = countText(answered, { one: 'відповідь', few: 'відповіді', many: 'відповідей' });
+  return `${answers} · правильних ${String(rightPercent)} %`;
 }
-
-const SOLVES: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
-  one: 'розв’язок',
-  few: 'розв’язки',
-};
 
 /** The middle half of the Daily Crossword's Solve times: «Половина розв’язків — від 1 хв 32 с до 4 хв 0 с · 24 розв’язки». */
 function crosswordSpreadLine({
@@ -796,8 +775,8 @@ function crosswordSpreadLine({
   lowerSeconds: number;
   upperSeconds: number;
 }) {
-  const word = SOLVES[PLURAL.select(solves)] ?? 'розв’язків';
-  return `Половина розв’язків — від ${duration(lowerSeconds)} до ${duration(upperSeconds)} · ${String(solves)} ${word}`;
+  const count = countText(solves, { one: 'розв’язок', few: 'розв’язки', many: 'розв’язків' });
+  return `Половина розв’язків — від ${duration(lowerSeconds)} до ${duration(upperSeconds)} · ${count}`;
 }
 
 const pad = (hour: number) => String(hour).padStart(2, '0');

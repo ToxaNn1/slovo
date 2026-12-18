@@ -1,5 +1,6 @@
 import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 
+import { countText } from '../count';
 import { cssGradient, Donut, GRADIENTS, Stack, type Gradient } from './charts';
 import { NoData } from './no-data';
 import { Panel } from './panel';
@@ -25,10 +26,8 @@ const BUCKETS = { morning: 'Зранку', midday: 'Вдень', evening: 'Ув�
 const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.round((part / whole) * 100);
 
-const RECORDS = new Intl.PluralRules('uk-UA');
-const TIMES: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = { one: 'раз', few: 'рази' };
 /** A count of times with its Ukrainian form: «1 раз», «3 рази», «5 разів». */
-const times = (count: number) => `${String(count)} ${TIMES[RECORDS.select(count)] ?? 'разів'}`;
+const times = (count: number) => countText(count, { one: 'раз', few: 'рази', many: 'разів' });
 
 /** An answer as the reader picked it, from the Editions' own options; an id they no longer offer as it is. */
 function answerLabel(cards: readonly EditionCard[], question: string, answer: string): string {

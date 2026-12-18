@@ -14,6 +14,7 @@ import { createFileRoute, Link, useSearch } from '@tanstack/react-router';
 import { useState, type ReactNode, type SubmitEvent } from 'react';
 import type { z } from 'zod';
 
+import { countText } from '../count';
 import { signInMethodsText } from '../account-records';
 import { changeOf, ROLE_LABELS, THRESHOLD_LABELS, whatOf } from '../action-texts';
 import { adminApi } from '../api';
@@ -109,11 +110,6 @@ const cellClass = 'bg-row px-3 py-3 first:rounded-l-[14px] last:rounded-r-[14px]
 /** A row of the Action log: one line of 12px text, cut where its fixed column ends. */
 const logCellClass =
   'truncate bg-row px-3 py-2.5 text-xs first:rounded-l-[14px] last:rounded-r-[14px]';
-const words = new Intl.PluralRules('uk-UA');
-const count = (value: number, forms: Readonly<Record<'one' | 'few' | 'many', string>>) => {
-  const form = words.select(value);
-  return `${String(value)} ${form === 'one' ? forms.one : form === 'few' ? forms.few : forms.many}`;
-};
 
 /** What the Власник reads of a refused write. */
 function refusalOf(error: unknown): string {
@@ -278,7 +274,7 @@ function Summary() {
         figure={people.isPending ? 'loading' : people.data?.people.length}
         percent={100}
         gradient="sky"
-        note={`${count(owners, { one: 'Власник', few: 'Власники', many: 'Власників' })} · ${count(everyone.length - owners, { one: 'Адмін', few: 'Адміни', many: 'Адмінів' })}`}
+        note={`${countText(owners, { one: 'Власник', few: 'Власники', many: 'Власників' })} · ${countText(everyone.length - owners, { one: 'Адмін', few: 'Адміни', many: 'Адмінів' })}`}
       />
       <Tile
         title="Токени Агентів"
