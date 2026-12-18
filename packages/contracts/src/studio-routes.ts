@@ -10,6 +10,7 @@ import {
   GenerationRequestSchema,
   GenerationSchema,
   HistoryPageSchema,
+  MusicTrackSchema,
   RatingSchema,
   RewriteSchema,
   ScenarioSchema,
@@ -281,6 +282,22 @@ export const LIBRARY_ROUTES = {
     path: '/generations/:id/ratings/:scenario',
     body: RatingSchema,
     answer: RatingSchema,
+    status: 200,
+    refusable: false,
+  }),
+} as const;
+
+/**
+ * The shared music library. An upload is a form and goes with the binary
+ * routes; removing a track answers 204 and the studio does not call it.
+ */
+export const MUSIC_ROUTES = {
+  /** The shared music library, newest first. */
+  list: studioRoute({
+    method: 'GET',
+    path: '/music',
+    body: NO_BODY,
+    answer: MusicTrackSchema.array(),
     status: 200,
     refusable: false,
   }),

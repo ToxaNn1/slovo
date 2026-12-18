@@ -1,10 +1,11 @@
-import { LIBRARY_ROUTES, MUSIC_BYTES } from '@slovo/contracts/studio';
+import { LIBRARY_ROUTES, MUSIC_BYTES, MUSIC_ROUTES } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 
 import type { Database } from '../../database/database';
 import type { StudioFiles } from '../studio-ports';
+import { studioRoute } from '../studio-route';
 import { type HistoryRenders, historyPage, readCursor } from './history';
 import { addTrack, deleteTrack, listTracks } from './music';
 import { rateScenario } from './ratings';
@@ -60,7 +61,14 @@ export function studioLibraryApi({ database, clock, files, renders }: LibraryDep
       });
       return rated ? c.json(rating.data) : c.json(NOT_FOUND, 404);
     })
-    .get('/music', async (c) => c.json(await listTracks(database)))
+    .on(
+      MUSIC_ROUTES.list.method,
+      MUSIC_ROUTES.list.path,
+      studioRoute(MUSIC_ROUTES.list, async () => ({
+        kind: 'answer',
+        answer: await listTracks(database),
+      })),
+    )
     .post(
       '/music',
       bodyLimit({

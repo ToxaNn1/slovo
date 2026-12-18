@@ -3,10 +3,13 @@ import {
   MUSIC_MIMES,
   type MusicTrack,
   MusicTrackSchema,
+  MUSIC_ROUTES,
   STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
 
-import { parseAnswer, StudioUpdatedError } from '../../answer';
+import { parseAnswer } from '../../answer';
+import { serve, servedInProcess } from '../../served-in-process';
+import { studioClient } from '../../studio-client';
 
 export type MusicMime = (typeof MUSIC_MIMES)[number];
 
@@ -55,14 +58,9 @@ const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1
 
 /** The music calls over HTTP, under `/api` on the studio's own host. */
 export function httpMusicApi(fetcher: typeof fetch = fetch): MusicApi {
+  const client = studioClient(fetcher);
   return {
-    async tracks() {
-      const response = await fetcher('/api/music', { credentials: 'same-origin' });
-      if (!response.ok) throw new Error(`GET /api/music: ${String(response.status)}`);
-      const tracks: unknown = await response.json();
-      if (!Array.isArray(tracks)) throw new StudioUpdatedError('GET /api/music', tracks);
-      return tracks.map((track) => parseAnswer(MusicTrackSchema, track, 'GET /api/music'));
-    },
+    tracks: () => client.call(MUSIC_ROUTES.list, { params: {}, body: undefined }),
     async uploadTrack({ file, name, mime, seconds }) {
       const body = new FormData();
       body.set('file', new Blob([file], { type: mime }), name);
@@ -77,8 +75,11 @@ export function httpMusicApi(fetcher: typeof fetch = fetch): MusicApi {
 /** An in-memory music library, for tests and a backend-less look. */
 export function fakeMusicApi({ tracks = [] }: { tracks?: MusicTrack[] } = {}): MusicApi {
   const library = [...tracks];
+  const served = httpMusicApi(
+    servedInProcess([serve(MUSIC_ROUTES.list, () => ({ kind: 'answer', answer: [...library] }))]),
+  );
   return {
-    tracks: () => Promise.resolve([...library]),
+    tracks: () => served.tracks(),
     uploadTrack({ file, name, mime, seconds }) {
       const track: MusicTrack = { id: crypto.randomUUID(), name, mime, bytes: file.size, seconds };
       library.unshift(track);
