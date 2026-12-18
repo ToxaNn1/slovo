@@ -231,16 +231,16 @@ test('a record retired here comes back into use from «Назад»', async () =
     word('w_a1', 'обруч', 'Зігнута кільцем смуга.'),
     word('w_a2', 'жупан', 'Старовинний одяг.'),
   );
-  const rollbacks: unknown[] = [];
+  const restores: unknown[] = [];
   server.use(
     override('content.record', () => ({
       ...FIXTURES.content.record,
-      retired: rollbacks.length === 0,
+      fields: { ...FIXTURES.content.record.fields, retired: true },
+      retired: restores.length === 0,
     })),
-    override('contentQueue.rollback', async ({ request, params }) => {
-      const body: unknown = await request.json();
-      rollbacks.push({ batchId: params['batchId'], body });
-      return FIXTURES.contentQueue.rollback;
+    override('content.edit', async ({ request, params }) => {
+      restores.push({ id: params['id'], body: await request.json() });
+      return FIXTURES.content.edit;
     }),
   );
   const user = userEvent.setup();
@@ -256,8 +256,16 @@ test('a record retired here comes back into use from «Назад»', async () =
   await user.click(screen.getByRole('button', { name: 'Повернути в ужиток' }));
 
   await waitFor(() => {
-    expect(rollbacks).toEqual([
-      { batchId: FIXTURES.content.openBatch.batchId, body: { reason: 'Повернуто з перегляду' } },
+    expect(restores).toMatchObject([
+      {
+        id: 'w_a1',
+        body: {
+          batchId: FIXTURES.content.openBatch.batchId,
+          recordVersion: FIXTURES.content.record.recordVersion,
+          fields: { retired: false },
+          reason: 'Повернуто з перегляду',
+        },
+      },
     ]);
   });
   expect(await screen.findByText('Уже переглянуто: повернуто в ужиток')).toBeTruthy();
@@ -277,17 +285,18 @@ test('a Curated Collection retires and comes back into use as any record', async
   };
   const { retires } = unchecked(collection);
   const kinds: unknown[] = [];
-  const rollbacks: unknown[] = [];
+  const restores: unknown[] = [];
   server.use(
     override('content.retire', async ({ request, params }) => {
       kinds.push(params['kind']);
       retires.push(await request.json());
       return FIXTURES.content.retire;
     }),
-    override('content.record', () => ({ ...collection, retired: rollbacks.length === 0 })),
-    override('contentQueue.rollback', async ({ request }) => {
-      rollbacks.push(await request.json());
-      return FIXTURES.contentQueue.rollback;
+    override('content.record', () => ({ ...collection, retired: restores.length === 0 })),
+    override('content.edit', async ({ request, params }) => {
+      restores.push(await request.json());
+      kinds.push(params['kind']);
+      return FIXTURES.content.edit;
     }),
   );
   const user = userEvent.setup();
@@ -308,8 +317,15 @@ test('a Curated Collection retires and comes back into use as any record', async
   await user.click(screen.getByRole('button', { name: 'Повернути в ужиток' }));
 
   await waitFor(() => {
-    expect(rollbacks).toEqual([{ reason: 'Повернуто з перегляду' }]);
+    expect(kinds).toEqual(['curatedCollection', 'curatedCollection']);
   });
+  expect(restores).toEqual([
+    expect.objectContaining({
+      recordVersion: 2,
+      fields: { ...collection.fields, retired: false },
+      reason: 'Повернуто з перегляду',
+    }),
+  ]);
   expect(await screen.findByText('Уже переглянуто: повернуто в ужиток')).toBeTruthy();
 });
 

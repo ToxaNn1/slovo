@@ -371,16 +371,14 @@ export function createAdminAnalytics({
 
     snapshots: (scope) =>
       guarded(async (rows) => {
-        const [streak, level, favorites, collections, known] = await Promise.all([
+        const [streak, favorites, collections, known] = await Promise.all([
           rows({ kind: 'snapshotStreak', ...scope }),
-          rows({ kind: 'snapshotLevel', ...scope }),
           rows({ kind: 'snapshotFavorites', ...scope }),
           rows({ kind: 'snapshotCollections', ...scope }),
           rows({ kind: 'snapshotKnown', ...scope }),
         ]);
         return {
           streak: bandsOf(SNAPSHOT_BANDS.streak, streak),
-          level: bandsOf(SNAPSHOT_BANDS.level, level),
           favorites: bandsOf(SNAPSHOT_BANDS.favorites, favorites),
           collections: bandsOf(SNAPSHOT_BANDS.collections, collections),
           known: bandsOf(SNAPSHOT_BANDS.known, known),
