@@ -26,7 +26,7 @@ import { createRoundPlanner, createStartPlanner } from './round-plan';
 export type { RoundBlank } from './typed-form';
 export type { GivenAnswer, RoundAnswer } from './answer-forms';
 export type { GridCell, GridCellState } from './pairs-form';
-export { answerBanner, answerBannerDelay } from './move-on';
+export { answerBanner, type AnswerBanner } from './move-on';
 export { answerOutcome, askedOutcome, gameEndOutcome, type GameOutcome } from './answer-outcome';
 export type { GameTime, PlayedRound, PlayingGame, ReportableRound, Round } from './round-machine';
 export { GAME_LIVES } from './game-start';
@@ -102,6 +102,15 @@ export interface Game {
    * passed or with no move on to come.
    */
   waitFor(done: Promise<unknown>): void;
+  /**
+   * Holds the Game while something shows over it, such as «Вийти з гри?» or
+   * the sheet of «Погане питання?»: the clock of a timed Game stops and an
+   * answered Round moves on by itself no sooner than the call it returns
+   * releases it, which runs the clock again as `resume` would. Each hold
+   * counts until its own release; a second release of one changes nothing.
+   * «Далі» still moves the Game on at once.
+   */
+  hold(): () => void;
   /** Drops the Game in play or just over, so the mode screen shows again. It never writes the best result. */
   leave(): void;
   /**
@@ -113,8 +122,8 @@ export interface Game {
   /**
    * Runs the clock of a paused timed Game again, as the app comes back from
    * the background, from the play time it had left. Nothing changes in
-   * another Game, one whose clock runs or one whose answered Round shows:
-   * its clock runs again as it moves on.
+   * another Game, one whose clock runs, one held, or one whose answered
+   * Round shows: its clock runs again as it moves on.
    */
   resume(): Promise<void>;
 }
@@ -276,6 +285,25 @@ export async function openGame({
     },
     waitFor(done) {
       moveOn.waitFor(done);
+    },
+    hold() {
+      const holdsMoveOn = moveOn.hold();
+      let holdsClock: (() => void) | undefined;
+      // In turn with the moves, as a pause is, so no move writes over the stopped clock.
+      void inTurn(() => {
+        holdsClock = time.hold();
+        return Promise.resolve();
+      });
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        void inTurn(() => {
+          holdsClock?.();
+          holdsMoveOn();
+          return Promise.resolve();
+        });
+      };
     },
     leave() {
       moves.leave();

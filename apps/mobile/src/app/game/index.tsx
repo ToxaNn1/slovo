@@ -33,7 +33,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { editionStrings } from '@/edition/edition';
 import { useOpenScreen } from '@/use-open-screen';
 import { useDailyCrosswordCard } from '@/game/daily-crossword';
-import { useGameActions, useGameState, usePauseInBackground, useTimeLeft } from '@/game/game';
+import {
+  useGameActions,
+  useGameState,
+  useHoldGame,
+  usePauseInBackground,
+  useTimeLeft,
+} from '@/game/game';
 import { useRoundReport } from '@/game/round-report';
 import {
   chosenGameMode,
@@ -76,11 +82,12 @@ function Game() {
   const actions = useGameActions();
   const inEffect = useEditionInEffect();
   const { colors } = useTokens();
-  // «Вийти з гри?» stops a timed Game's clock while it asks (QA 10.12).
+  // «Вийти з гри?» holds the Game while it asks: a timed Game's clock stops (QA 10.12).
   const [exitAsked, setExitAsked] = useState(false);
-  const report = useRoundReport(actions.waitFor);
-  // «Погане питання?» stops it too while its sheet is open.
-  usePauseInBackground(exitAsked || report.reporting);
+  // «Погане питання?» holds it too while its sheet is open, so its Round waits for it to close.
+  const report = useRoundReport(actions.hold);
+  usePauseInBackground();
+  useHoldGame(exitAsked);
   const { current } = state;
   const end = current?.end;
 
