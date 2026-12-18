@@ -1,9 +1,11 @@
+import { adminApiContract } from '@slovo/contracts/admin-api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { adminApi } from '../../api';
 import { KindTabs } from '../content-editor/kind-tabs';
-import { codeOf, refusalData, refusalText } from '../../session';
+import { refusalOf } from '../../refusal';
+import { refusalText } from '../../session';
 import { ConfirmDialog } from '../confirm-dialog';
 import { CONTENT_KINDS, categoryOptionsOf, type KindEditor } from '../content-editor/kinds';
 import { RecordForm } from '../content-editor/record-form';
@@ -424,10 +426,9 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
 
 /** A refused «Позначити перевіреними всі»: the count changed since the dialog named it. */
 function checkAllRefusal(error: unknown): string {
-  if (codeOf(error) !== 'CHANGED') return refusalText(error);
-  const data = refusalData(error);
-  const total =
-    typeof data === 'object' && data !== null && 'total' in data ? String(data.total) : '?';
+  const refusal = refusalOf(adminApiContract.content.checkAll, error);
+  if (refusal?.code !== 'CHANGED') return refusalText(error);
+  const total = String(refusal.data.total);
   return `Записи змінилися, неперевірених тепер ${total}. Скасуйте й натисніть кнопку знову.`;
 }
 
