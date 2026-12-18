@@ -1,20 +1,22 @@
 import { ALERT_THRESHOLD_DEFAULTS } from '@slovo/server-core';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
-import type { Database } from '../database/database';
-import { contentBatches, contentDrafts } from '../database/schema';
-import { queued, type BatchDependencies } from './batches-parts';
-import { createHeldBatches } from './batches-drafts';
-import { createBatchRecords } from './batches-records';
-import { createBatchWrites } from './batches-write';
+import type { Database } from '../../database/database';
+import { contentBatches, contentDrafts } from '../../database/schema';
+import { queued, type BatchDependencies } from './parts';
+import { createHeldBatches } from './held';
+import { createBatchRecords } from './records';
+import { createBatchWrites } from './writes';
 
+// The Batch module: this file is its only interface; its other files are its own.
 export {
   newBatch,
+  type BatchState,
   type Draft,
   type Held,
   type Publication,
   type RecordWrites,
-} from './batches-parts';
+} from './parts';
 
 /**
  * The held Batches of the Content queue, oldest first, with their counts:

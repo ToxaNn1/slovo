@@ -2,20 +2,19 @@ import type { RecordKind } from '@slovo/content-rules';
 import type { Actor, Clock, Edition, EditionRegistry } from '@slovo/server-core';
 import { and, asc, eq, inArray, isNull, like } from 'drizzle-orm';
 
-import type { Database } from '../database/database';
+import type { Database } from '../../database/database';
 import {
   contentBatches,
   contentDrafts,
   type ContentAuthor,
   type DraftOutcome,
-} from '../database/schema';
-import type { WriteOp } from './content-records';
-import { createEditionContentChange, type ContentChange } from './content-change';
-import type { ContentWrite, StoredRecord, Writer } from './content-write';
+} from '../../database/schema';
+import type { WriteOp } from '../content-records';
+import { createEditionContentChange, type ContentChange } from '../content-change';
+import type { ContentWrite, StoredRecord, Writer } from '../content-write';
 
 /** A transaction of the content database. */
 export type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
-export type LoggedFields = Readonly<Record<string, unknown>>;
 /** A Draft of a held Batch, as its row keeps it. */
 export type Draft = typeof contentDrafts.$inferSelect;
 
@@ -100,13 +99,26 @@ export interface BatchDependencies {
   readonly writes: RecordWrites;
 }
 
-/** A Batch takes writes until it ends: published or rejected. */
-export const open = isNull(contentBatches.reviewedAt);
-/** The Batches in the Content queue: an Агент's, held and still open (ADR 0090, 0220). */
+/**
+ * Where a Batch is in its life (ADR 0090, 0220): an Admin user's or an
+ * import's publishes each write at once; an Агент's holds its writes as
+ * Drafts in the Content queue until the owner publishes or rejects them; a
+ * Batch that ended takes no more writes.
+ */
+export type BatchState = 'publishing' | 'holding' | 'ended';
+
+/** The state of a Batch by its row. */
+export const stateOf = ({
+  held,
+  reviewedAt,
+}: Pick<typeof contentBatches.$inferSelect, 'held' | 'reviewedAt'>): BatchState =>
+  reviewedAt !== null ? 'ended' : held ? 'holding' : 'publishing';
+
+/** The Batches in the Content queue: an Агент's, still `holding` (ADR 0090, 0220). */
 export const queued = and(
   like(contentBatches.changedBy, 'agent:%'),
   eq(contentBatches.held, true),
-  open,
+  isNull(contentBatches.reviewedAt),
 );
 
 export const authorOf = (writer: Writer): ContentAuthor =>
@@ -153,26 +165,21 @@ export async function newBatch(
   return batch.id;
 }
 
-/** The kinds the Drafts are of, each once. */
-export function kindsOf(drafts: readonly { readonly kind: RecordKind }[]) {
-  return [...new Set(drafts.map(({ kind }) => kind))];
-}
-
-/** The writer's own open Batch of the Edition: a Batch that ended takes no more writes. */
+/** The state of the writer's own Batch of the Edition: one that ended takes no more writes. */
 export async function ownBatch(tx: Tx, writer: Writer, editionId: string, batchId: string) {
   const [batch] = await tx
-    .select({ held: contentBatches.held })
+    .select({ held: contentBatches.held, reviewedAt: contentBatches.reviewedAt })
     .from(contentBatches)
     .where(
       and(
         eq(contentBatches.id, batchId),
         eq(contentBatches.editionId, editionId),
         eq(contentBatches.changedBy, authorOf(writer)),
-        open,
       ),
     );
-  if (batch === undefined) return { ok: false, reason: 'not-found' } as const;
-  return { ok: true, held: batch.held } as const;
+  const state = batch === undefined ? 'ended' : stateOf(batch);
+  if (state === 'ended') return { ok: false, reason: 'not-found' } as const;
+  return { ok: true, state } as const;
 }
 
 /** A held Batch that is not in the Content queue, or whose Edition is not imported or not served. */

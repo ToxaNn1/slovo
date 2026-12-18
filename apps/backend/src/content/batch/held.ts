@@ -1,9 +1,9 @@
 import type { RecordKind } from '@slovo/content-rules';
 import type { Actor } from '@slovo/server-core';
 
-import { contentDrafts } from '../database/schema';
-import { toJson } from './content-records';
-import { Refused, staleAt, type WriteRefusal, type Writer } from './content-write';
+import { contentDrafts } from '../../database/schema';
+import { toJson } from '../content-records';
+import { Refused, staleAt, type WriteRefusal, type Writer } from '../content-write';
 import {
   adminActor,
   authorOf,
@@ -14,7 +14,7 @@ import {
   createHeldBatchChange,
   whoOf,
   type BatchDependencies,
-} from './batches-parts';
+} from './parts';
 
 /**
  * The owner's hand on a held Batch in the Content queue (ADR 0220):

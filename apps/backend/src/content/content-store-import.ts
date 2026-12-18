@@ -20,7 +20,7 @@ import {
 } from '../database/schema';
 import { createContentImport } from './content-change';
 import { needsNewRecordingOf, restoredAppearance, retireUnheld, TABLES } from './content-records';
-import { newBatch } from './batches';
+import { newBatch } from './batch';
 
 /** How many records of each kind an import wrote. */
 export interface ImportCounts {

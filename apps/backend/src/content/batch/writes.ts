@@ -2,8 +2,8 @@ import type { RecordKind } from '@slovo/content-rules';
 import type { PrefixedRecordKind } from '@slovo/contracts';
 import type { Edition } from '@slovo/server-core';
 
-import { contentDrafts, type ContentAuthor } from '../database/schema';
-import { createEditionContentChange } from './content-change';
+import { contentDrafts, type ContentAuthor } from '../../database/schema';
+import { createEditionContentChange } from '../content-change';
 import {
   Refused,
   staleAt,
@@ -12,7 +12,7 @@ import {
   type Writer,
   type WriteRefusal,
   type WriteResult,
-} from './content-write';
+} from '../content-write';
 import {
   authorOf,
   draftKey,
@@ -23,7 +23,7 @@ import {
   type BatchDependencies,
   type Held,
   type Tx,
-} from './batches-parts';
+} from './parts';
 
 /**
  * A writer's own Batch: opening it, and each write into it, held as a Draft
@@ -163,7 +163,7 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
         const batch = await ownBatch(tx, writer, editionId, batchId);
         if (!batch.ok) return batch;
         const changedBy = authorOf(writer);
-        if (batch.held) {
+        if (batch.state === 'holding') {
           const held = await holdDraft(tx, {
             edition,
             editionId,

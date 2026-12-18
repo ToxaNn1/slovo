@@ -3,7 +3,7 @@ import type { PrefixedRecordKind } from '@slovo/contracts';
 import { editionDateOf, type Clock, type Edition, type Random } from '@slovo/server-core';
 
 import { contentIds } from '../database/schema';
-import type { RecordWrites } from './batches';
+import type { RecordWrites } from './batch';
 import { saveRecord, writeLogged } from './content-records';
 import { Refused, type ContentWrite, type StoredRecord } from './content-write';
 import { datedRefusal, replacedByRefusal } from './content-writes-refusals';
