@@ -22,7 +22,7 @@ import { useComposition } from '../composition';
 import { useFavorite } from '../saved/favorites';
 import { useKnowledgeMark } from '../knowledge/marks';
 import { useHide } from '../mix/hiding';
-import { keep } from '../keep';
+import { useSendMistakeReport } from '../mistake-report-send';
 import { sessionShareFormat, shareCardFileName } from '../share/share-card';
 import { useShell, type ShareCard } from '../shell-value';
 import { useEditionInEffect } from '../edition/remote-switches';
@@ -294,17 +294,12 @@ function EntryShareSheet({
 /**
  * The «Повідомити про помилку» item of an Entry's «⋯» sheet, and the sheet
  * it opens: there only while Mistake Reports are on in effect.
- * «Надіслати» closes the sheet, thanks the reader at once («Дякуємо! Ми
- * перевіримо.», offline too) and hands the report to the Core's queue, which
- * sends it now or later; if the Core then says the daily limit is spent, or
- * keeps no report, a toast in its place says so.
+ * «Надіслати» closes the sheet and sends the report (`useSendMistakeReport`).
  */
 function useMistakeReportAction(entryId: string): OpenedAction | undefined {
   const [open, setOpen] = useState(false);
-  const showToast = useUndoToast();
-  const { mistakeReports } = useShell();
-  const shown = useEditionInEffect().isFeatureEnabled('mistakeReports');
-  if (!shown) return undefined;
+  const send = useSendMistakeReport();
+  if (send === undefined) return undefined;
   const close = () => {
     setOpen(false);
   };
@@ -317,17 +312,8 @@ function useMistakeReportAction(entryId: string): OpenedAction | undefined {
         visible={open}
         onClose={close}
         onSend={({ type, comment }) => {
-          const toasts = editionStrings.mistakeReport;
           close();
-          showToast({ message: toasts.sent });
-          // One that could not be kept answers nothing, and the toast says it failed.
-          void keep(
-            'the Mistake Report',
-            mistakeReports.opened().then((reports) => reports.report({ entryId, type, comment })),
-          ).then((answer) => {
-            if (answer === 'too-many-requests') showToast({ message: toasts.tooMany });
-            else if (answer !== 'thanked') showToast({ message: toasts.failed });
-          });
+          send({ entryId, type, comment });
         }}
       />
     ),
