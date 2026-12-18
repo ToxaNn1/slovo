@@ -33,8 +33,15 @@ export const LEMMA_STAGES = [
 ] as const;
 export type LemmaStage = (typeof LEMMA_STAGES)[number];
 
+/** The model step's passes: the obvious check of a pick, the rewrite, the sense check and the fix rounds. */
+export const MODEL_PASSES = ['obvious', 'rewrite', 'sense', 'fix'] as const;
+export type ModelPass = (typeof MODEL_PASSES)[number];
+
 const at = z.string();
 const chunk = z.int().positive();
+const count = z.int().nonnegative();
+/** Milliseconds; 0 on a line of a run written before the metrics (#2662). */
+const ms = count.default(0);
 
 const StateLineSchema = z.discriminatedUnion('kind', [
   /** The run's first line: what it was started with. */
@@ -60,8 +67,55 @@ const StateLineSchema = z.discriminatedUnion('kind', [
     reason: z.string(),
     at,
   }),
-  /** A chunk that reached a stage. */
-  z.object({ kind: z.literal('stage'), chunk, stage: z.enum(CHUNK_STAGES), at }),
+  /** A chunk that reached a stage, with the wall time the session that finished it spent on it. */
+  z.object({ kind: z.literal('stage'), chunk, stage: z.enum(CHUNK_STAGES), ms, at }),
+  /** What `source:words` made of a chunk's list: drafts ready and not, and Lemmas with none. */
+  z.object({
+    kind: z.literal('sourcing'),
+    chunk,
+    lemmas: count,
+    ready: count,
+    incomplete: count,
+    failed: count,
+    at,
+  }),
+  /** The polite client's requests of one fetching stage of a chunk. */
+  z.object({
+    kind: z.literal('requests'),
+    chunk,
+    stage: z.enum(['source', 'verify']),
+    network: count,
+    cached: count,
+    backoffs: count,
+    at,
+  }),
+  /** The model calls of one pass on a chunk and the tokens they were paid for. */
+  z.object({
+    kind: z.literal('usage'),
+    chunk,
+    pass: z.enum(MODEL_PASSES),
+    calls: count,
+    input: count,
+    output: count,
+    cacheRead: count,
+    cacheWrite: count,
+    at,
+  }),
+  /**
+   * The verdicts of one gate of a chunk: round 0 is `verify` on the sourced
+   * drafts, round n the n-th gate of the rewritten ones. `flags` counts the
+   * fix flags and drop reasons by `<verdict>: <reason kind>`.
+   */
+  z.object({
+    kind: z.literal('verdicts'),
+    chunk,
+    round: count,
+    pass: count,
+    fix: count,
+    drop: count,
+    flags: z.record(z.string(), count),
+    at,
+  }),
   /** A fix round of a chunk's model step that is done. */
   z.object({ kind: z.literal('round'), chunk, round: z.int().positive(), at }),
   /** A chunk's held Batch, opened before its first record is written. */
@@ -84,6 +138,8 @@ const StateLineSchema = z.discriminatedUnion('kind', [
     requests: z.record(z.string(), z.int().nonnegative()),
     /** The run's drops so far by stage and reason, as `runMetrics` counts them. */
     dropped: z.record(z.string(), z.int().nonnegative()),
+    /** The session's wall time, from its start to this line. */
+    ms,
     at,
   }),
   /** The run's last line: it reached its target or ran out of candidates. */
@@ -236,12 +292,6 @@ export function pickedLemmas(reviewDir: string): Set<string> {
   return lemmas;
 }
 
-/** A run's cost: its requests over every session and its drops by `<stage>: <reason>`. */
-export interface RunMetrics {
-  readonly requests: Readonly<Record<string, number>>;
-  readonly dropped: Readonly<Record<string, number>>;
-}
-
 /**
  * A drop's reason without what names one Lemma: cut before the first quote
  * or bracket or `; `, ids and numbers left out, so drops of one kind count together.
@@ -254,17 +304,6 @@ export function reasonKind(reason: string): string {
       .replace(/(?<![\p{L}\d-])\d+/gu, 'N')
       .replace(/[\s:;,.]+$/u, '') ?? reason
   );
-}
-
-/** The run's requests summed over its `metrics` lines, its drops counted from the summary. */
-export function runMetrics(runDir: string): RunMetrics {
-  const requests: Record<string, number> = {};
-  for (const line of readState(runDir)) {
-    if (line.kind !== 'metrics') continue;
-    for (const [kind, count] of Object.entries(line.requests))
-      requests[kind] = (requests[kind] ?? 0) + count;
-  }
-  return { requests, dropped: dropCounts(runSummary(runDir).dropped) };
 }
 
 /** Drops by `<stage>: <reason kind>`. */

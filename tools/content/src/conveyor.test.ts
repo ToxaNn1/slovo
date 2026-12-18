@@ -782,8 +782,8 @@ describe('the Word conveyor', () => {
     );
 
     const metrics = runMetrics(join(reviewDir, RUN));
-    expect(metrics).toEqual({
-      requests: { 'goroh Тлумачення': 3 },
+    expect(metrics).toMatchObject({
+      requestsByPage: { 'goroh Тлумачення': 3 },
       dropped: {
         'rewrite: no Category of the Edition fits it': 1,
         'source: no-entry: СУМ-11 has no article': 1,
@@ -1050,5 +1050,299 @@ describe('the Word conveyor', () => {
     const result = await conveyWords(request(ports({ api, pick: fakePicker().picker })));
 
     expect(result).toMatchObject({ outcome: 'done', reason: 'no-candidates', held: 0 });
+  });
+});
+
+const MINUTE = 60_000;
+
+/** A clock the fakes move on: the sourcer, the model and the backend take time only when told to. */
+function testClock() {
+  let now = NOW;
+  return {
+    clock: {
+      now: () => now,
+      sleep: (ms: number) => {
+        now += ms;
+        return Promise.resolve();
+      },
+    },
+    advance: (ms: number) => {
+      now += ms;
+    },
+  };
+}
+
+/** A sourcing run that takes `minutes` and asks the network `network` times and backs off `backoffs` times per Lemma. */
+function costly(
+  sourcer: Sourcer,
+  advance: (ms: number) => void,
+  { minutes, network, backoffs }: { minutes: number; network: number; backoffs: number },
+): Sourcer {
+  return async (input) => {
+    advance(minutes * MINUTE);
+    const result = await sourcer(input);
+    if (!result.ok) return result;
+    const lemmas = result.report.lemmas.length;
+    return {
+      ...result,
+      report: {
+        ...result.report,
+        requests: {
+          network: network * lemmas,
+          cached: 1,
+          backoffs: backoffs * lemmas,
+          unreachable: {},
+        },
+      },
+    };
+  };
+}
+
+/** The model, one minute per call. */
+function slowModel(model: Model, advance: (ms: number) => void): Model {
+  return {
+    complete(call) {
+      advance(MINUTE);
+      return model.complete(call);
+    },
+  };
+}
+
+/** Tokens of `count` calls of the fake model. */
+function tokens(count: number) {
+  return {
+    calls: count,
+    input: USAGE.input * count,
+    output: USAGE.output * count,
+    cacheRead: USAGE.cacheRead * count,
+    cacheWrite: USAGE.cacheWrite * count,
+  };
+}
+
+/** The fake model's calls by the pass that made them. */
+function passes(calls: readonly ModelCall[]) {
+  const obvious = calls.filter(({ system }) => system === OBVIOUS_SYSTEM).length;
+  const sense = calls.filter(({ system }) => system === SENSE_SYSTEM).length;
+  return { obvious, sense, rewrite: rewrites(calls).length };
+}
+
+describe('the Word conveyor’s run metrics', () => {
+  it('counts each stage, its requests, tokens and time, and the run’s yield and rates', async () => {
+    const tick = testClock();
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'молот', 'обух', 'кліщі']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready', обух: 'ready' });
+    const writer = fakeModel();
+
+    const result = await conveyWords(
+      request(
+        ports({
+          api,
+          clock: tick.clock,
+          pick: picker,
+          source: costly(sourcer, tick.advance, { minutes: 20, network: 11, backoffs: 1 }),
+          model: slowModel(writer.model, tick.advance),
+        }),
+        { chunk: 4 },
+      ),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 2 });
+    const made = passes(writer.calls);
+    expect(made.obvious).toBeGreaterThan(0);
+    expect(made.rewrite).toBe(3);
+    expect(made.sense).toBeGreaterThan(0);
+    const calls = made.obvious + made.rewrite + made.sense;
+    const metrics = runMetrics(join(reviewDir, RUN));
+    const chunk = {
+      picked: 4,
+      prefilter: 0,
+      obvious: 0,
+      sourced: { lemmas: 4, ready: 3, incomplete: 0, failed: 1 },
+      // 11 per Lemma from source:words, and verify's three pages.
+      requests: { network: 47, cached: 1, backoffs: 4 },
+      model: {
+        obvious: tokens(made.obvious),
+        rewrite: tokens(made.rewrite),
+        sense: tokens(made.sense),
+        fix: tokens(0),
+      },
+      verdicts: {
+        sourced: { pass: 3, fix: 0, drop: 0, flags: {} },
+        rewritten: { pass: 2, fix: 0, drop: 0, flags: {} },
+      },
+      fixRounds: 0,
+      held: 2,
+      dropped: {
+        'rewrite: no Category of the Edition fits it': 1,
+        'source: no-entry: СУМ-11 has no article': 1,
+      },
+      stageMs: {
+        picked: made.obvious * MINUTE,
+        sourced: 20 * MINUTE,
+        verified: 0,
+        rewritten: made.rewrite * MINUTE,
+        gated: made.sense * MINUTE,
+        added: 0,
+      },
+    };
+    expect(metrics).toMatchObject({
+      run: RUN,
+      editionId: 'uk',
+      target: 2,
+      ended: 'target',
+      ...chunk,
+      chunks: { '1': chunk },
+      wallMs: (20 + calls) * MINUTE,
+      rates: {
+        yieldPercent: 50,
+        readyPercent: 75,
+        requestsPerReady: 15.7,
+        requestsPerHeld: 23.5,
+        tokensPerHeld: (calls * 1020) / 2,
+        fixRoundsPerDraft: 0,
+        heldPerHour: Math.round((2 / ((20 + calls) / 60)) * 10) / 10,
+      },
+    });
+  });
+
+  it('prints one line per chunk: picked → ready → held, requests, tokens and minutes', async () => {
+    const tick = testClock();
+    const { api } = fakeBackend();
+    const { picker } = fakePicker(['ковадло', 'кліщі'], ['молот', 'обценьки']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const writer = fakeModel();
+    const lines: string[] = [];
+
+    await conveyWords(
+      request(
+        ports({
+          api,
+          clock: tick.clock,
+          pick: picker,
+          source: costly(sourcer, tick.advance, { minutes: 9, network: 30, backoffs: 0 }),
+          model: writer.model,
+          log: (line) => lines.push(line),
+        }),
+        { chunk: 2 },
+      ),
+    );
+
+    const summaries = lines.filter((line) => line.includes(' held, '));
+    // The fake clock is one for both lanes: chunk 1's model step also counts chunk 2's sourcing.
+    expect(summaries).toEqual([
+      expect.stringMatching(/^chunk 1: 2 → 1 ready → 1 held, 61 req, \d+(\.\d)?k tok, \d+ min$/u),
+      expect.stringMatching(/^chunk 2: 2 → 1 ready → 1 held, 61 req, \d+(\.\d)?k tok, 9 min$/u),
+    ]);
+  });
+
+  it('writes metrics.json in the run folder and one history.tsv row per finished run', async () => {
+    const first = fakeBackend();
+    await conveyWords(
+      request(
+        ports({
+          api: first.api,
+          pick: fakePicker(['ковадло', 'кліщі']).picker,
+          source: fakeSourcer({ ковадло: 'ready' }).sourcer,
+        }),
+        { target: 1, chunk: 2 },
+      ),
+    );
+    const later = testClock();
+    later.advance(60 * MINUTE);
+    await conveyWords(
+      request(
+        ports({
+          api: fakeBackend().api,
+          clock: later.clock,
+          pick: fakePicker(['молот']).picker,
+          source: fakeSourcer({ молот: 'ready' }).sourcer,
+        }),
+        { target: 1, chunk: 1 },
+      ),
+    );
+
+    const saved: unknown = JSON.parse(readFileSync(join(reviewDir, RUN, 'metrics.json'), 'utf8'));
+    expect(saved).toEqual(runMetrics(join(reviewDir, RUN)));
+    const [header, ...rows] = readFileSync(join(reviewDir, 'history.tsv'), 'utf8')
+      .split('\n')
+      .filter((row) => row !== '')
+      .map((row) => row.split('\t'));
+    expect(header?.slice(0, 4)).toEqual(['run', 'edition', 'target', 'ended']);
+    expect(rows.map((row) => row.slice(0, 4))).toEqual([
+      [RUN, 'uk', '1', 'target'],
+      ['20261210-2230', 'uk', '1', 'target'],
+    ]);
+    expect(rows.every((row) => row.length === header?.length)).toBe(true);
+    const column = (name: string) => header?.indexOf(name) ?? -1;
+    expect(rows.map((row) => [row[column('picked')], row[column('held')]])).toEqual([
+      ['2', '1'],
+      ['1', '1'],
+    ]);
+  });
+
+  it('writes no history row for a run that stopped', async () => {
+    const { api } = fakeBackend({ create: () => new Error('connection reset') });
+
+    const result = await conveyWords(
+      request(
+        ports({
+          api,
+          pick: fakePicker(['ковадло']).picker,
+          source: fakeSourcer({ ковадло: 'ready' }).sourcer,
+        }),
+        { target: 1, chunk: 1 },
+      ),
+    );
+
+    expect(result).toMatchObject({ outcome: 'stopped' });
+    expect(existsSync(join(reviewDir, RUN, 'metrics.json'))).toBe(true);
+    expect(existsSync(join(reviewDir, 'history.tsv'))).toBe(false);
+  });
+
+  it('counts nothing twice when a stopped run resumes', async () => {
+    const tick = testClock();
+    const first = fakeBackend({
+      // The server keeps the second record, then the answer is lost.
+      create: (_input, count) => (count === 2 ? new Error('connection reset') : undefined),
+    });
+    const { picker } = fakePicker(['ковадло', 'молот', 'кліщі']);
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const writer = fakeModel();
+    const session = () =>
+      conveyWords(
+        request(
+          ports({
+            api: first.api,
+            clock: tick.clock,
+            pick: picker,
+            source: costly(sourcer, tick.advance, { minutes: 10, network: 11, backoffs: 0 }),
+            model: writer.model,
+          }),
+        ),
+      );
+
+    expect(await session()).toMatchObject({ outcome: 'stopped', held: 1 });
+    tick.advance(30 * MINUTE);
+    expect(await session()).toMatchObject({ outcome: 'done', held: 2 });
+
+    const made = passes(writer.calls);
+    expect(runMetrics(join(reviewDir, RUN))).toMatchObject({
+      picked: 3,
+      sourced: { lemmas: 3, ready: 2, incomplete: 0, failed: 1 },
+      requests: { network: 35, cached: 1, backoffs: 0 },
+      model: {
+        obvious: tokens(made.obvious),
+        rewrite: tokens(made.rewrite),
+        sense: tokens(made.sense),
+      },
+      verdicts: { sourced: { pass: 2 }, rewritten: { pass: 2 } },
+      held: 2,
+      stageMs: { sourced: 10 * MINUTE },
+      // The two sessions, not the half hour between them.
+      wallMs: 10 * MINUTE,
+    });
+    const rows = readFileSync(join(reviewDir, 'history.tsv'), 'utf8').trimEnd().split('\n');
+    expect(rows).toHaveLength(2);
   });
 });
