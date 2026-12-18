@@ -2,6 +2,7 @@ import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { countText } from '../../count';
 import { adminApi } from '../../api';
 import { ConfirmDialog } from '../confirm-dialog';
 import { Button } from '../ui/button';
@@ -20,17 +21,12 @@ export function takesOtherVoices(record: ListedRecord): boolean {
   );
 }
 
-const plural = new Intl.PluralRules('uk');
-
 /** «до N слова / слів». */
-const ofWords = (count: number) =>
-  `${String(count)} ${plural.select(count) === 'one' ? 'слова' : 'слів'}`;
+const ofWords = (count: number) => countText(count, { one: 'слова', few: 'слів', many: 'слів' });
 
 /** «N запис / записи / записів». */
-function recordings(count: number): string {
-  const form = plural.select(count);
-  return `${String(count)} ${form === 'one' ? 'запис' : form === 'few' ? 'записи' : 'записів'}`;
-}
+const recordings = (count: number) =>
+  countText(count, { one: 'запис', few: 'записи', many: 'записів' });
 
 /** The Words a batch did not add, each with what the admin reads of its refusal. */
 class BatchRefusal extends Error {
