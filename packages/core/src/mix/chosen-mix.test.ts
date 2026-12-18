@@ -392,6 +392,32 @@ describe('the other choices on «Теми»', () => {
     expect(app.mix.state.correctionCategories.categoryIds).toEqual(['work', 'shop']);
   });
 
+  it('show a Category of Corrections chosen out at once, before the Mix keeps it', async () => {
+    const { app, writes } = await open();
+    writes.holding = true;
+
+    const change = app.chosenMix.chooseCorrectionCategory('work', false);
+
+    expect(app.chosenMix.screen.correctionCategories?.map(({ place }) => place)).toEqual([
+      'out',
+      'last',
+    ]);
+    expect(app.mix.state.correctionCategories.categoryIds).toEqual(['work', 'shop']);
+    await letWritesLand(writes, [change], () => {
+      expect(app.mix.state.correctionCategories.categoryIds).toEqual(['shop']);
+    });
+    expect(app.chosenMix.categoryPlace('correction', 'work')).toBe('out');
+  });
+
+  it('show a Category of Corrections as it was when its change cannot be kept', async () => {
+    const { app, writes } = await open();
+    writes.failing = true;
+
+    await expect(app.chosenMix.chooseCorrectionCategory('work', false)).rejects.toThrow();
+
+    expect(app.chosenMix.categoryPlace('correction', 'work')).toBe('in');
+  });
+
   it('set how often the Quick Question comes', async () => {
     const { app } = await open();
 
@@ -399,6 +425,48 @@ describe('the other choices on «Теми»', () => {
 
     expect(app.chosenMix.screen.quickQuestionEvery).toBe(20);
     expect(app.mix.state.quickQuestionEvery).toBe(20);
+  });
+});
+
+describe('a Category toggled on its own screen', () => {
+  it('stands at once as chosen, and a Category of Words waits for the taps to settle', async () => {
+    const time = fakeSchedule();
+    const { app } = await open({ schedule: time.schedule });
+
+    void app.chosenMix.chooseCategory('word', 'mind', false);
+
+    expect(app.chosenMix.categoryPlace('word', 'mind')).toBe('out');
+    expect(app.mix.state.categoryIds).toContain('mind');
+    expect(time.delays()).toEqual([600]);
+    await time.pass();
+    expect(app.mix.state.categoryIds).toEqual(['body', 'home']);
+    expect(app.chosenMix.categoryPlace('word', 'mind')).toBe('out');
+  });
+
+  it('shows the one Category left in as the last before the Mix keeps the taps', async () => {
+    const time = fakeSchedule();
+    const { app } = await open({ inMix: ['body', 'mind'], schedule: time.schedule });
+
+    void app.chosenMix.chooseCategory('word', 'body', false);
+
+    expect(app.chosenMix.categoryPlace('word', 'mind')).toBe('last');
+    expect(app.mix.state.lastCategoryId).toBeUndefined();
+  });
+
+  it('puts a Category of Corrections out through the same call', async () => {
+    const { app } = await open();
+
+    await app.chosenMix.chooseCategory('correction', 'work', false);
+
+    expect(app.mix.state.correctionCategories.categoryIds).toEqual(['shop']);
+    expect(app.chosenMix.categoryPlace('correction', 'shop')).toBe('last');
+  });
+
+  it('has no place for a Category the list does not have', async () => {
+    const { app } = await open();
+
+    expect(app.chosenMix.categoryPlace('word', 'work')).toBeUndefined();
+    expect(app.chosenMix.categoryPlace('correction', 'nowhere')).toBeUndefined();
   });
 });
 
