@@ -567,7 +567,9 @@ describe('the sentences a Round of «Англіцизми» offers when few Dist
     ukrainian('c_chill', 'чилити', 'відпочивати', ['Ми чилимо.', 'Ми любимо **відпочивати**.']),
   ];
 
-  it('puts the main equivalent as written in the frame for the right one too, so all four stand alike', () => {
+  // «Вона отримала пропозиція»: a form as written dropped in a sentence that inflects it reads
+  // wrong, so the four stand bare under the sentence, as «Обери правильне» offers them.
+  it('offers the main equivalents as written bare, never in a sentence that needs another form', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const round = anglicismMode.buildRound({
         answer: google,
@@ -582,12 +584,10 @@ describe('the sentences a Round of «Англіцизми» offers when few Dist
       });
       if (round?.form !== 'pick') throw new Error('No pick Round');
 
-      expect(round.options[round.correct]).toEqual({
-        text: 'Я довго шукати цей рецепт.',
-        stressedVowels: [],
-        highlight: { start: 8, end: 14 },
-      });
-      expect(round.options.map(replacementOf).sort()).toEqual(
+      expect(round.prompt).toBe('Я довго гуглив цей рецепт.');
+      expect(round.highlight).toEqual({ start: 8, end: 14 });
+      expect(round.options[round.correct]).toEqual({ text: 'шукати', stressedVowels: [] });
+      expect(round.options.map(({ text }) => text).sort()).toEqual(
         ['відпочивати', 'користуватися', 'впроваджувати', 'шукати'].sort(),
       );
       expect(round.sheet.answer.text).toBe('шукати');

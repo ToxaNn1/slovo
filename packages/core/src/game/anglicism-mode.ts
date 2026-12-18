@@ -2,6 +2,7 @@ import type { Correction } from '@slovo/contracts';
 
 import type { AskableEntry } from '../entries/entries';
 import { correctionMode, standardSentenceOf } from './correction-mode';
+import type { TextComparison } from '../text/text-comparison';
 import type { GameMode, RoundContent, RoundOption, TextRange } from './game-mode';
 
 const isAnglicism = (entry: AskableEntry): entry is Correction =>
@@ -32,13 +33,20 @@ function replacedIn(sentence: string, form: TextRange, { text }: RoundOption): R
  * A Round whose options are sentences, when it marks its anglicism: each
  * option the editor's standard sentence with the option in place of its
  * standard form, so all options share one frame and no neighbour of the form
- * is left unagreed; the right one in the form the sentence needs is the
- * editor's sentence as written, in its dictionary form (see `correctionMode`)
- * it stands in the frame alike the Distractors. A standard
- * form marked in parts has no one place to put a Distractor: there each
- * option takes the anglicism's place in the «people often say» sentence.
+ * is left unagreed; the right one is the editor's sentence as written. That
+ * holds only while the right option is the form the sentence marks, so the
+ * Distractors took that form too: when too few did and all four stand in
+ * their dictionary form (see `correctionOptions`), a form dropped in the
+ * frame would read wrong («отримала пропозиція»), so the options stay bare
+ * under the «people often say» sentence. A standard form marked in parts has
+ * no one place to put a Distractor: there each option takes the anglicism's
+ * place in the «people often say» sentence.
  */
-function asSentences(round: RoundContent, answer: Correction): RoundContent {
+function asSentences(
+  round: RoundContent,
+  answer: Correction,
+  comparison: TextComparison,
+): RoundContent {
   const { highlight } = round;
   if (round.form !== 'pick' || highlight === undefined) return round;
   const standard = standardSentenceOf(answer);
@@ -46,6 +54,16 @@ function asSentences(round: RoundContent, answer: Correction): RoundContent {
     standard.range !== undefined && standard.parts === 1
       ? { sentence: standard.text, range: standard.range }
       : undefined;
+  const right = round.options[round.correct]?.text ?? '';
+  if (
+    frame !== undefined &&
+    !comparison.same(
+      right,
+      frame.sentence.slice(frame.range.start, frame.range.end),
+      'typedAnswer',
+    )
+  )
+    return round;
   return {
     ...round,
     options: round.options.map((option) =>
@@ -62,8 +80,9 @@ function asSentences(round: RoundContent, answer: Correction): RoundContent {
  * `anglicism` only. Its Rounds ask about anglicisms alone and their three
  * Distractors are the main standard equivalents of other anglicisms, so it
  * can't start with fewer than 15 eligible anglicisms. Each option is a
- * sentence (see `asSentences`): the editor's standard example sentence with
- * the option in place of the standard form, opening with a capital where the form did; each tells the
+ * sentence (see `asSentences`) while all four take the form it needs: the editor's standard
+ * example sentence with the option in place of the standard form, opening with a capital where
+ * the form did; each tells the
  * range of its replacement (spec #1880); its sheet still names the right
  * standard form alone.
  */
@@ -80,6 +99,6 @@ export const anglicismMode: GameMode = {
       ...input,
       eligible: input.eligible.filter(isAnglicism),
     });
-    return round === undefined ? undefined : asSentences(round, answer);
+    return round === undefined ? undefined : asSentences(round, answer, input.comparison);
   },
 };
