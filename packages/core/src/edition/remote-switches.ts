@@ -3,6 +3,7 @@ import { FeatureSwitchesSchema, type FeatureSwitch, type FeatureSwitches } from 
 import { answerOf } from '../backend';
 import { createSubscribers } from '../in-turn';
 import type { Backend, Clock, Random, Schedule } from '../ports';
+import { leaveUnhandled } from '../report-error';
 import { withRetries } from '../retry';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
@@ -96,6 +97,7 @@ export async function openRemoteSwitches<E extends Pick<Edition, 'id'>>({
   schedule,
   random,
   clock,
+  reportError = leaveUnhandled,
 }: {
   edition: E;
   /** The Edition's own Feature Switch states, which hold where no Rule matches. */
@@ -109,6 +111,11 @@ export async function openRemoteSwitches<E extends Pick<Edition, 'id'>>({
   /** What the waits between tries are jittered by. */
   random: Random;
   clock: Clock;
+  /**
+   * Where the error of an answer that failed to be kept goes; without it, the
+   * error is left unhandled, which the app's crash reports take.
+   */
+  reportError?: (error: unknown) => void;
 }): Promise<RemoteSwitches<E>> {
   const record = userStateRecords.remoteSwitches;
   const subscribers = createSubscribers();
@@ -166,11 +173,11 @@ export async function openRemoteSwitches<E extends Pick<Edition, 'id'>>({
           minimumsBefore !== undefined &&
           JSON.stringify(fresh.minimums) === JSON.stringify(minimumsBefore);
         kept = sameMinimums ? { ...fresh, minimums: minimumsBefore } : fresh;
-        // Kept for the next launch; one that fails to be kept is asked again then.
-        await userState.write(record.change(kept)).catch(() => undefined);
+        // Kept for the next launch; one that fails to be kept is reported and asked again then.
+        await userState.write(record.change(kept)).catch(reportError);
       } else if (reply.ok && kept !== undefined && reply.clockOffsetMs !== kept.clockOffsetMs) {
         kept = { ...kept, clockOffsetMs: reply.clockOffsetMs };
-        await userState.write(record.change(kept)).catch(() => undefined);
+        await userState.write(record.change(kept)).catch(reportError);
       }
     } catch {
       // Silent: the app keeps the switches it has.

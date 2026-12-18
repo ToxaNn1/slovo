@@ -57,7 +57,7 @@ function costOf(levels: Levels, level: number): number {
 }
 
 /** The Edition's name for the Level: one per five levels, the last kept for every level above. */
-export function nameOf(levels: Levels, level: number): string {
+function nameOf(levels: Levels, level: number): string {
   return levels.names[nameIndexOf(levels, level)] ?? '';
 }
 
