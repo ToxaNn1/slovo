@@ -77,14 +77,39 @@ export function OrderedChips({
   const line = answer?.chosen ?? tapped;
   const judged: Judged = answer === undefined ? undefined : answer.right ? 'right' : 'wrong';
   const { colors, radii } = useTokens();
+  const { strings, voice } = useEdition();
   /** Words in a line, which take board 07 g6's look. */
   const words = kind === 'word';
   const places = chips.length;
+  /** The chip shown at a place of the line: a wrong answer may show the right one there. */
+  const shownAt = (index: number, place: number): string =>
+    (judged === 'wrong' && showsRight ? answer?.expected[index] : chips[place]) ?? '';
+  const marksAt = (index: number) => fixed.filter(({ at }) => at === index).map(({ text }) => text);
+  /**
+   * Once judged, VoiceOver reads the line whole, as it shows, and then whether
+   * it is right or the reader's choice, rather than chip by chip.
+   */
+  const judgedLine =
+    judged === undefined
+      ? undefined
+      : {
+          accessible: true,
+          accessibilityLabel: `${[
+            ...line.flatMap((place, index) => [...marksAt(index), shownAt(index, place)]),
+            ...(line.length === places ? marksAt(places) : []),
+          ].join(words ? ' ' : '')}, ${
+            judged === 'right' || showsRight
+              ? strings.game.round.correct
+              : strings.game.round.chosen
+          }`,
+          ...voice,
+        };
 
   return (
     <View testID="chips" style={styles.chips}>
       <View
         testID="chips-line"
+        {...judgedLine}
         style={[
           styles.line,
           words && [
@@ -111,10 +136,7 @@ export function OrderedChips({
                 <LineChip
                   key={place}
                   index={index}
-                  text={
-                    (judged === 'wrong' && showsRight ? answer?.expected[index] : chips[place]) ??
-                    ''
-                  }
+                  text={shownAt(index, place)}
                   kind={kind}
                   judged={judged}
                   onInk={words}

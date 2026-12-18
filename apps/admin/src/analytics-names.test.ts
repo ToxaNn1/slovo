@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { FEATURE_SWITCHES } from '@slovo/contracts';
+import { ANALYTICS_EVENT, FEATURE_SWITCHES } from '@slovo/contracts';
 import { expect, test } from 'vitest';
 
 import { controlName, eventName, featureName, screenName } from './analytics-names';
@@ -75,6 +75,13 @@ test('an event has a Ukrainian name, an unknown one none', () => {
   expect(eventName('screenViewed')).toBe('Перегляд екрана');
   expect(eventName('sessionStarted')).toBe('Початок сесії');
   expect(eventName('$pageview')).toBeUndefined();
+  expect(eventName('toString')).toBeUndefined();
+});
+
+test('every event of the Analytics catalogue has its own Ukrainian name', () => {
+  const names = Object.keys(ANALYTICS_EVENT).map((event) => eventName(event));
+  expect(names.filter((name) => name === undefined)).toEqual([]);
+  expect(new Set(names).size).toBe(names.length);
 });
 
 test('an unknown screen has no name', () => {

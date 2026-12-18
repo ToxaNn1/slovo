@@ -35,6 +35,7 @@ import { renderStress } from '../entries/stress';
 import { notificationBody } from './notification-text';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
+import { readCountersShown } from '../settings/counters-shown';
 import type { WordOfTheDay } from '../feed/word-of-the-day';
 import type { ActiveDays } from '../progress/active-days';
 import { deriveStreak } from '../progress/streak';
@@ -381,7 +382,7 @@ export function createNotificationPlanner({
    * a counter.
    */
   async function eveningSilent(): Promise<boolean> {
-    return (await userState.read(userStateRecords.noCounters)) === true;
+    return !(await readCountersShown({ edition, userState })).eveningNotifications;
   }
 
   /**

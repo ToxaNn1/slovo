@@ -11,6 +11,7 @@ import {
   type QuotedRecord,
   type SourcePage,
 } from '@slovo/content-rules';
+import { ENTRY_KINDS } from '@slovo/contracts';
 import type { Clock } from '@slovo/server-core';
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 
@@ -26,7 +27,7 @@ import {
   quoteChecks,
   sourcingCache,
 } from '../database/schema';
-import { ENTRY_KINDS, TABLES } from './content-records';
+import { TABLES } from './content-records';
 
 /** The sourcing port: fetches a source page. */
 export interface SourcePages {

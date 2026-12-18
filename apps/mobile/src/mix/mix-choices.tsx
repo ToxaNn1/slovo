@@ -36,6 +36,7 @@ import {
   useTextScale,
 } from '@slovo/ui';
 import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
+import { usePathname } from 'expo-router';
 import { memo, useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -499,11 +500,13 @@ function CategoryGroups({ model }: { model: MixScreen }) {
     [choose],
   );
   const openScreen = useOpenScreen();
+  // A Category opens on the stack «Мій Мікс» is on, the tab «Мікс» or Settings, so the way back leads to it.
+  const stack = usePathname().startsWith('/settings') ? '/settings' : '/mix';
   const onOpen = useCallback(
     (categoryId: string) => {
-      openScreen(`/category/${categoryId}`);
+      openScreen(`${stack}/category/${categoryId}`);
     },
-    [openScreen],
+    [openScreen, stack],
   );
   /** Each Category as chosen on screen, kept by the Mix or not yet, where the Chosen Mix says it stands. */
   const chips = model.categories.map(({ category: { id, displayName }, place }) => ({

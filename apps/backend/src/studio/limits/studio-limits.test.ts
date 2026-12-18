@@ -148,15 +148,24 @@ describe('admitting a model call', () => {
     const messenger = createFakeMessenger();
     const s = limitsAt('2026-11-29T10:00:00Z', messenger);
     await s.db.db.insert(studioSettings).values({ id: 1, dailyGenerations: 1 });
-    expect(await s.limits.admitModelCall()).toBeUndefined();
+    expect(await s.limits.admitModelCall('day-and-month')).toBeUndefined();
     await s.called('post-pick', 0.01);
-    expect(await s.limits.admitModelCall()).toBe('DAILY_LIMIT');
-    expect(await s.limits.admitModelCall()).toBe('DAILY_LIMIT');
+    expect(await s.limits.admitModelCall('day-and-month')).toBe('DAILY_LIMIT');
+    expect(await s.limits.admitModelCall('day-and-month')).toBe('DAILY_LIMIT');
     expect(messenger.ownerMessages).toEqual([
       'Студія: ліміт дня вичерпано — 1 з 1 генерацій. Завтра лічильник почнеться знову.',
     ]);
     s.moveTo('2026-11-29T22:00:00Z'); // midnight in Kyiv
-    expect(await s.limits.admitModelCall()).toBeUndefined();
+    expect(await s.limits.admitModelCall('day-and-month')).toBeUndefined();
+  });
+
+  it('admits a call the month alone guards past the day cap, not past the month budget', async () => {
+    const s = limitsAt('2026-11-29T10:00:00Z');
+    await s.db.db.insert(studioSettings).values({ id: 1, dailyGenerations: 1, monthlyUsd: 0.05 });
+    await s.called('post-pick', 0.01);
+    expect(await s.limits.admitModelCall('month')).toBeUndefined();
+    await s.called('post-pick', 0.05);
+    expect(await s.limits.admitModelCall('month')).toBe('MONTHLY_BUDGET');
   });
 
   it('refuses past the month budget and tells the owner once that Kyiv month', async () => {
@@ -164,14 +173,14 @@ describe('admitting a model call', () => {
     const s = limitsAt('2026-11-02T10:00:00Z', messenger);
     await s.db.db.insert(studioSettings).values({ id: 1, monthlyUsd: 0.05 });
     await s.called('post-pick', 0.06);
-    expect(await s.limits.admitModelCall()).toBe('MONTHLY_BUDGET');
+    expect(await s.limits.admitModelCall('day-and-month')).toBe('MONTHLY_BUDGET');
     s.moveTo('2026-11-20T10:00:00Z');
-    expect(await s.limits.admitModelCall()).toBe('MONTHLY_BUDGET');
+    expect(await s.limits.admitModelCall('day-and-month')).toBe('MONTHLY_BUDGET');
     expect(messenger.ownerMessages).toEqual([
       'Студія: бюджет місяця вичерпано — $0.06 з $0.05. Нові генерації стануть доступні наступного місяця або коли ти піднімеш ліміт в адмінці.',
     ]);
     s.moveTo('2026-11-30T22:00:00Z'); // the 1st of December in Kyiv
-    expect(await s.limits.admitModelCall()).toBeUndefined();
+    expect(await s.limits.admitModelCall('day-and-month')).toBeUndefined();
   });
 });
 

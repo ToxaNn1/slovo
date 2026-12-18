@@ -7,7 +7,7 @@ import {
   readingFreestyle,
   readReadings,
   READINGS_PER_GENERATION,
-} from './studio';
+} from './studio-index';
 
 const reading = {
   title: 'Кіт, що вчить сусіда',

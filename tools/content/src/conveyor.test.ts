@@ -368,7 +368,6 @@ function fakeBackend(
                   editionId: 'uk',
                   author: 'cloud-content',
                   createdAt: '2026-12-10T21:00:00.000Z',
-                  state: 'held',
                   description: 'conveyor other chunk 1',
                   added: options.queued.length,
                   changed: 0,
@@ -793,6 +792,23 @@ describe('the Word conveyor', () => {
     expect(lines).toContain(
       'Dropped: 2 (rewrite: no Category of the Edition fits it 1; source: no-entry: СУМ-11 has no article 1)',
     );
+  });
+
+  it('counts a ГРАК concordance as «ГРАК», beside the goroh pages (ADR 0235)', async () => {
+    const counted = countRequests(() => Promise.resolve({ status: 200, body: '{}' }));
+
+    await counted.fetch(
+      'https://sketch.uacorpus.org/bonito/run.cgi/concordance?corpname=grac19a&format=json',
+      { timeoutMs: 1 },
+    );
+    await counted.fetch(
+      'https://goroh.pp.ua/%D0%A2%D0%BB%D1%83%D0%BC%D0%B0%D1%87%D0%B5%D0%BD%D0%BD%D1%8F/x',
+      {
+        timeoutMs: 1,
+      },
+    );
+
+    expect(counted.counts()).toEqual({ ГРАК: 1, 'goroh Тлумачення': 1 });
   });
 
   it('stops the fix rounds when a round changes no draft', async () => {

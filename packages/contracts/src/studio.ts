@@ -16,9 +16,6 @@ import {
   type FreestyleRequest,
 } from './studio-freestyle';
 
-export * from './studio-freestyle';
-export * from './studio-post';
-
 /** Рупор's moods a scene can show in its corner; '' is a scene without him. */
 export const MASCOT_MOODS = [
   '',
@@ -511,10 +508,17 @@ export const FreestyleListSchema = z.strictObject({ items: z.array(FreestyleItem
 
 /**
  * A render takes at most this long on the server, `studio-render` and the
- * backend both; past this the browser renders.
+ * backend both, counted from when it started rendering (`startedAt`); past
+ * this the attempt fails.
  */
 export const RENDER_MAX_SECONDS = 10 * 60;
-/** The studio offers the browser render for a Render waiting this long: below `RENDER_MAX_SECONDS`. */
+/**
+ * The studio offers the browser render for a Render the owner has waited
+ * this long, counted from the request (`createdAt`), queue included: a
+ * Render stuck in the queue never starts, so the server's clock would never
+ * offer it. Below `RENDER_MAX_SECONDS`, and `createdAt` is never after
+ * `startedAt`, so the offer always comes before the server gives up.
+ */
 export const BROWSER_FALLBACK_AFTER_SECONDS = 5 * 60;
 
 // ─── «Наш логотип на відео» (#2255) ─────────────────────────────────────────

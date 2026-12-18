@@ -9,7 +9,7 @@ import { testStrings } from '../test-strings';
 
 type ChipsAnswer = Extract<RoundAnswer, { form: 'chips' }>;
 
-const strings = testStrings({});
+const strings = testStrings({ game: { round: { correct: 'right', chosen: 'your choice' } } });
 
 /** «obrok» as shuffled letters, and the letters in the right order. */
 const LETTERS = ['k', 'o', 'r', 'b', 'o'] as const;
@@ -238,6 +238,36 @@ describe('OrderedChips', () => {
     expect(screen.getByRole('button', { name: 'k' })).toBeEnabled();
     expect(screen.getByTestId('chips-line-0')).toHaveAccessibleName('o');
     expect(screen.getAllByRole('button', { name: 'o' })).toHaveLength(2);
+  });
+
+  it('reads a judged line whole for VoiceOver, then right or the choice made', async () => {
+    await renderChips();
+    expect(screen.getByTestId('chips-line')).not.toHaveAccessibleName();
+
+    await tap(4, 3, 2, 1, 0);
+    expect(screen.getByTestId('chips-line')).toHaveAccessibleName('obrok, right');
+  });
+
+  it('reads a wrong line as the choice made, its apostrophe in place', async () => {
+    await renderChips({
+      chips: ['t', 'y', 'p', 'a'],
+      expected: ['p', 'y', 'a', 't'],
+      fixed: [{ at: 1, text: "'" }],
+    });
+
+    await tap(2, 3, 1, 0);
+    expect(screen.getByTestId('chips-line')).toHaveAccessibleName("p'ayt, your choice");
+  });
+
+  it('reads a judged line of words with spaces', async () => {
+    await renderChips({
+      chips: ['tail', 'the', 'wag', 'dog'],
+      expected: ['the', 'tail', 'wag', 'dog'],
+      kind: 'word',
+    });
+
+    await tap(1, 0, 2, 3);
+    expect(screen.getByTestId('chips-line')).toHaveAccessibleName('the tail wag dog, right');
   });
 
   it('keeps an apostrophe in its place in the line, after the chips before it, and never a chip', async () => {

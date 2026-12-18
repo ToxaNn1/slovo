@@ -1,11 +1,4 @@
-import {
-  STUDIO_WRITE_HEADER,
-  type SignIn,
-  type StudioSession,
-  StudioSessionSchema,
-} from '@slovo/contracts/studio';
-
-import { parseAnswer } from './answer';
+import { SESSION_ROUTES, type SignIn, type StudioSession } from '@slovo/contracts/studio';
 
 import {
   fakeGenerationApi,
@@ -22,6 +15,7 @@ import { fakeHistoryApi, type HistoryApi, httpHistoryApi } from './features/hist
 import { fakeMusicApi, httpMusicApi, type MusicApi } from './features/music/music-api';
 import { fakeOverlayApi, httpOverlayApi, type OverlayApi } from './features/overlay/overlay-api';
 import { fakePostApi, httpPostApi, type PostApi } from './features/post/post-api';
+import { studioClient } from './studio-client';
 
 /** The owner's session: who may use the studio. */
 export interface SessionApi {
@@ -57,26 +51,17 @@ export function httpStudioApi(fetcher: typeof fetch = fetch): StudioApi {
 }
 
 function httpSessionApi(fetcher: typeof fetch): SessionApi {
+  const client = studioClient(fetcher);
   return {
     async session() {
-      const response = await fetcher('/api/session', { credentials: 'same-origin' });
-      if (response.status === 401) return null;
-      if (!response.ok) throw new Error(`GET /api/session: ${String(response.status)}`);
-      return parseAnswer(StudioSessionSchema, await response.json(), 'GET /api/session');
+      const session = await client.authorized(SESSION_ROUTES.read, { params: {}, body: undefined });
+      return session === 'unauthorized' ? null : session;
     },
     async signIn(input) {
-      const response = await fetcher('/api/session', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'content-type': 'application/json', [STUDIO_WRITE_HEADER]: '1' },
-        body: JSON.stringify(input),
-      });
-      if (response.status === 401) return { kind: 'wrong-password' };
-      if (!response.ok) throw new Error(`POST /api/session: ${String(response.status)}`);
-      return {
-        kind: 'signed-in',
-        session: parseAnswer(StudioSessionSchema, await response.json(), 'POST /api/session'),
-      };
+      const session = await client.authorized(SESSION_ROUTES.signIn, { params: {}, body: input });
+      return session === 'unauthorized'
+        ? { kind: 'wrong-password' }
+        : { kind: 'signed-in', session };
     },
   };
 }

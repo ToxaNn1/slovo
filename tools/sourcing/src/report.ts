@@ -1,4 +1,4 @@
-import type { DraftOutcome, Flag, ReviewReport } from './review-report';
+import type { DraftOutcome, DraftUsage, Flag, ReviewReport } from './review-report';
 
 /**
  * How well the run paid off, one metric per line: lines read, ready drafts,
@@ -55,7 +55,7 @@ export function formatReviewReport(report: ReviewReport): string {
   lines.push('', '## Ready drafts', '');
   for (const { id, summary } of drafts.filter((draft) => draft.ready)) {
     lines.push(
-      `- \`${id}\` | ${summary.text} | ${summary.group} | Examples: ${String(summary.examples)} | ${summary.definition.slice(0, DEFINITION_START)}`,
+      `- \`${id}\` | ${summary.text} | ${summary.group} | Examples: ${String(summary.examples)} | ${summary.definition.slice(0, DEFINITION_START)}${summary.evidence === undefined ? '' : ` | ${summary.evidence}`}`,
     );
   }
   lines.push('', '## Run metrics', '', ...runMetrics(report).map((metric) => `- ${metric}`));
@@ -67,9 +67,21 @@ function formatDraft(draft: DraftOutcome): string[] {
   const status = draft.ready ? 'ready for review' : 'incomplete';
   return [
     `- \`${draft.file}\` from ${draft.headword}: ${status}`,
+    ...(draft.usage === undefined ? [] : [`  - usage: ${formatUsage(draft.usage)}`]),
     ...draft.issues.map((issue) => `  - schema: ${issue}`),
     ...draft.flags.map((flag) => `  ${formatFlag(flag)}`),
   ];
+}
+
+function formatUsage({ grac, plug }: DraftUsage): string {
+  return [
+    grac === undefined
+      ? 'ГРАК —'
+      : `ГРАК ${String(grac.hits)} (${String(grac.perMillion)} per million)`,
+    plug === undefined
+      ? 'PluG —'
+      : `PluG ${String(plug.count)}, ${String(plug.sentences.length)} sentence(s)`,
+  ].join(', ');
 }
 
 function formatFlag({ kind, message }: Flag): string {

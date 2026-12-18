@@ -1,5 +1,6 @@
 import type { AdminApiOutputs, AnalyticsOnboardingChoices } from '@slovo/contracts/admin-api';
 
+import { countText } from '../count';
 import { settingName, settingValueName, stepName } from '../onboarding-names';
 import { BarList } from './bar-list';
 import { cssGradient } from './charts';
@@ -8,14 +9,9 @@ import { Panel } from './panel';
 
 type EditionCard = AdminApiOutputs['editionCard'];
 
-const plural = new Intl.PluralRules('uk-UA');
-
 /** «1 відповідь», «2 відповіді», «5 відповідей». */
-function answersText(count: number): string {
-  const form = plural.select(count);
-  const word = form === 'one' ? 'відповідь' : form === 'few' ? 'відповіді' : 'відповідей';
-  return `${String(count)} ${word}`;
-}
+const answersText = (count: number) =>
+  countText(count, { one: 'відповідь', few: 'відповіді', many: 'відповідей' });
 
 /** A key none names, as it came, muted in code type. */
 const Raw = ({ text }: { readonly text: string }) => (

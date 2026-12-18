@@ -2,6 +2,7 @@ import type { Account } from '../account/account';
 import type { Edition } from '../edition/edition';
 import { createSubscribers } from '../in-turn';
 import type { Backend, Clock, Random, Schedule } from '../ports';
+import { leaveUnhandled } from '../report-error';
 import { withRetries } from '../retry';
 import type { TrackedUserState } from '../user-state/tracked-user-state';
 import { userStateRecords } from '../user-state-schema';
@@ -85,6 +86,7 @@ export async function openSync({
   clock,
   schedule,
   random,
+  reportError = leaveUnhandled,
 }: {
   userState: TrackedUserState;
   backend: Pick<Backend, 'sync'>;
@@ -96,6 +98,11 @@ export async function openSync({
   schedule: Schedule;
   /** What the waits between tries are jittered by. */
   random: Random;
+  /**
+   * Where the error of a sync time that failed to be kept goes; without it,
+   * the error is left unhandled, which the app's crash reports take.
+   */
+  reportError?: (error: unknown) => void;
 }): Promise<Sync> {
   const exchange = createSyncExchange({ userState, backend, editionId: edition.id });
   const subscribers = createSubscribers();
@@ -200,8 +207,8 @@ export async function openSync({
       return;
     }
     const syncedAt = clock.now();
-    // Kept for the next launch; one that fails to be kept shows the one before then.
-    await userState.write(syncSyncedAt.change(syncedAt.toISOString())).catch(() => undefined);
+    // Kept for the next launch; one that fails to be kept is reported and shows the one before then.
+    await userState.write(syncSyncedAt.change(syncedAt.toISOString())).catch(reportError);
     // A Session that ended meanwhile cleared the snapshot, and its time is forgotten next.
     change(
       session === endedSessions

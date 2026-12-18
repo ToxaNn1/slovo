@@ -7,7 +7,9 @@
  *   Category from the Edition's list, never one that needs a Word History,
  *   and rewrites the Definitions, the etymology and one own Example (ADR
  *   0146). Examples by public-domain authors stay as quoted; `sources` becomes
- *   «Власна лексикографічна редакція».
+ *   «Власна лексикографічна редакція». The draft's corpus usage beside it
+ *   (`usage/<id>.json`, ADR 0235) gives ГРАК lines as a basis never quoted
+ *   and PluG sentences by public-domain authors the model may quote.
  * - Pass 2+, the fix: on each draft a rewritten `gate.json` marks `fix`, the
  *   model gets the gate's flags, with the options the games showed, and may
  *   change only the fields those flags name.
@@ -16,8 +18,8 @@
  * breaks it, or if the draft it makes is no Word; a refused or failed answer
  * leaves the draft file as it was. The tokens of every call are reported.
  */
-import { writeFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
 import {
   AspectSchema,
@@ -29,7 +31,7 @@ import {
 import { z } from 'zod';
 
 import type { Model } from './backends';
-import { PUBLIC_DOMAIN_NAMES } from './examples';
+import { isPublicDomain, PUBLIC_DOMAIN_NAMES } from './examples';
 import { firstJsonObject, type TokenUsage } from './blind-check';
 import type { GateReport } from './gate';
 import { readDraftFiles, type Draft } from './input';
@@ -150,6 +152,8 @@ export interface RewriteRequest {
    * one, every draft not yet in the Edition's own words is rewritten.
    */
   readonly gate?: GateReport | undefined;
+  /** The day of the run: a PluG author's public domain is counted from its year. */
+  readonly today: Date;
 }
 
 const NO_USAGE: TokenUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
@@ -260,14 +264,93 @@ function categoryLines(config: EditionConfig): string[] {
   );
 }
 
+/** A draft's corpus usage as `source:words` writes it beside the draft (ADR 0235). */
+const CorpusUsage = z.object({
+  grac: z
+    .object({ hits: z.int().nonnegative(), perMillion: z.number(), lines: z.array(z.string()) })
+    .optional(),
+  plug: z
+    .object({
+      count: z.int().nonnegative(),
+      sentences: z.array(
+        z.object({
+          author: z.string().min(1),
+          work: z.string(),
+          year: z.int().optional(),
+          text: z.string().min(1),
+        }),
+      ),
+    })
+    .optional(),
+});
+
+/** What the writer takes from the corpora: ГРАК lines to read, PluG sentences it may quote. */
+interface Corpora {
+  readonly grac?: { readonly hits: number; readonly lines: readonly string[] };
+  /** Only the sentences by public-domain authors, in the order the prompt numbers them. */
+  readonly quotable: readonly {
+    readonly author: string;
+    readonly work: string;
+    readonly year?: number | undefined;
+    readonly text: string;
+  }[];
+}
+
+const NO_CORPORA: Corpora = { quotable: [] };
+
+/** The usage file beside a draft, `<drafts>/../usage/<file>`; none is no usage. */
+function corporaOf(file: string, today: Date): Corpora | { readonly broken: string } {
+  const path = join(dirname(dirname(file)), 'usage', basename(file));
+  if (!existsSync(path)) return NO_CORPORA;
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    return { broken: error instanceof Error ? error.message : String(error) };
+  }
+  const parsed = CorpusUsage.safeParse(json);
+  if (!parsed.success) return { broken: issues(parsed.error) };
+  const { grac, plug } = parsed.data;
+  const year = today.getUTCFullYear();
+  return {
+    ...(grac === undefined ? {} : { grac }),
+    quotable: (plug?.sentences ?? []).filter(({ author }) => isPublicDomain(author, year)),
+  };
+}
+
+/** The prompt's lines of the corpora: ГРАК as a basis, PluG numbered for `plugExamples`. */
+function corpusLines({ grac, quotable }: Corpora): string[] {
+  return [
+    ...(grac === undefined || grac.lines.length === 0
+      ? []
+      : [
+          '',
+          `Рядки корпусу ГРАК (вжито ${String(grac.hits)} разів; лема в […]) — лише основа для значення й звичного контексту, не цитуй їх і не переказуй близько до тексту:`,
+          ...grac.lines.map((line) => `- ${line}`),
+        ]),
+    ...(quotable.length === 0
+      ? []
+      : [
+          '',
+          'Речення з PluG авторів у суспільному надбанні: доречне можна взяти прикладом дослівно — назви його номер у plugExamples (разом з keptExamples і ownExamples усього 2 або 3 приклади):',
+          ...quotable.map(
+            ({ text, author, work, year }, index) =>
+              `${String(index)}. «${text}» — ${author}, «${work}»${year === undefined ? '' : `, ${String(year)}`}`,
+          ),
+        ]),
+  ];
+}
+
 function rewritePrompt(
   draft: Record<string, unknown>,
   given: string | undefined,
   config: EditionConfig,
+  corpora: Corpora,
 ) {
   return [
     'Чернетка Слова (JSON зі словника):',
     JSON.stringify(draft, null, 2),
+    ...corpusLines(corpora),
     '',
     given === undefined
       ? 'Категорії колекції (обери одну або "none"):'
@@ -288,6 +371,7 @@ function rewriteSchema(config: EditionConfig): Record<string, unknown> {
       primaryDefinition: text,
       extraDefinitions: { type: 'array', items: text },
       keptExamples: { type: 'array', items: { type: 'integer' } },
+      plugExamples: { type: 'array', items: { type: 'integer' } },
       ownExamples: { type: 'array', items: text, minItems: 1, maxItems: 2 },
       etymology: { anyOf: [text, { type: 'null' }] },
     },
@@ -296,6 +380,7 @@ function rewriteSchema(config: EditionConfig): Record<string, unknown> {
       'primaryDefinition',
       'extraDefinitions',
       'keptExamples',
+      'plugExamples',
       'ownExamples',
       'etymology',
     ],
@@ -308,12 +393,16 @@ const RewriteAnswer = z.object({
   primaryDefinition: z.string().trim().min(1),
   extraDefinitions: z.array(z.string().trim().min(1)),
   keptExamples: z.array(z.int().nonnegative()),
+  plugExamples: z.array(z.int().nonnegative()).default([]),
   ownExamples: z.array(z.string().trim().min(1)).min(1).max(2),
   etymology: z.string().trim().min(1).nullable(),
 });
 
 /** Pass 1 on one draft. */
-async function rewrite(draft: Draft, { config, model }: RewriteRequest): Promise<RewriteOutcome> {
+async function rewrite(
+  draft: Draft,
+  { config, model, today }: RewriteRequest,
+): Promise<RewriteOutcome> {
   const names = { file: basename(draft.file), lemma: lemmaOf(draft.draft) };
   const sourced = SourcedDraft.safeParse(draft.draft);
   if (!sourced.success) {
@@ -324,8 +413,21 @@ async function rewrite(draft: Draft, { config, model }: RewriteRequest): Promise
       reason: `not a Word draft: ${issues(sourced.error)}`,
     };
   }
+  const corpora = corporaOf(draft.file, today);
+  if ('broken' in corpora) {
+    return {
+      ...names,
+      usage: NO_USAGE,
+      outcome: 'refused',
+      reason: `the usage file breaks its schema: ${corpora.broken}`,
+    };
+  }
   const given = sourced.data.categoryId;
-  const called = await ask(model, rewritePrompt(draft.draft, given, config), rewriteSchema(config));
+  const called = await ask(
+    model,
+    rewritePrompt(draft.draft, given, config, corpora),
+    rewriteSchema(config),
+  );
   if (!called.ok) return { ...names, usage: NO_USAGE, outcome: 'refused', reason: called.reason };
   const { usage } = called;
   const parsed = RewriteAnswer.safeParse(called.answer);
@@ -355,6 +457,18 @@ async function rewrite(draft: Draft, { config, model }: RewriteRequest): Promise
       reason: 'keptExamples names an Example with no author to quote',
     };
   }
+  const fromPlug = answer.plugExamples.map((index) => corpora.quotable[index]);
+  const plugQuotes = fromPlug.flatMap((sentence) =>
+    sentence === undefined ? [] : [{ text: nfc(sentence.text), author: sentence.author }],
+  );
+  if (plugQuotes.length !== fromPlug.length) {
+    return {
+      ...names,
+      usage,
+      outcome: 'refused',
+      reason: 'plugExamples names a PluG sentence the prompt did not offer',
+    };
+  }
   const { extraDefinitions: _extra, etymology: _etymology, ...rest } = draft.draft;
   const next: Record<string, unknown> = {
     ...rest,
@@ -362,7 +476,11 @@ async function rewrite(draft: Draft, { config, model }: RewriteRequest): Promise
     ...(answer.extraDefinitions.length === 0
       ? {}
       : { extraDefinitions: answer.extraDefinitions.map(nfc) }),
-    examples: [...quoted, ...answer.ownExamples.map((text) => ({ text: nfc(text) }))],
+    examples: [
+      ...quoted,
+      ...plugQuotes,
+      ...answer.ownExamples.map((text) => ({ text: nfc(text) })),
+    ],
     ...(answer.etymology === null ? {} : { etymology: nfc(answer.etymology) }),
     categoryId,
     sources: [{ title: OWN_SOURCE }],

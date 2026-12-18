@@ -10,15 +10,16 @@ import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 
-import HomeScreen from '../app/index';
-import CategoriesScreen from '../app/categories';
-import CategoryScreen from '../app/category/[categoryId]';
+import HomeScreen from '../app/(home)/index';
+import CategoriesScreen from '../app/(home)/categories';
+import CategoryScreen from '../app/(home)/category/[categoryId]';
 import CorrectionCategoriesScreen from '../app/correction-categories';
 import CorrectionCategoryScreen from '../app/correction-category/[categoryId]';
 import CorrectionTypeScreen from '../app/correction-type/[type]';
-import CuratedCollectionScreen from '../app/curated-collection/[collectionId]';
+import CuratedCollectionScreen from '../app/(home)/curated-collection/[collectionId]';
 import FeedScreen from '../app/feed';
 import EntryFromSearchScreen from '../app/search/[entryId]';
+import PreviousWordScreen from '../app/(home)/word/[entryId]';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { screenSettled } from '../use-open-screen';
@@ -183,6 +184,7 @@ async function openApp() {
       index: HomeScreen,
       feed: FeedScreen,
       'search/[entryId]': EntryFromSearchScreen,
+      'word/[entryId]': PreviousWordScreen,
       'correction-type/[type]': CorrectionTypeScreen,
       'curated-collection/[collectionId]': CuratedCollectionScreen,
       categories: CategoriesScreen,

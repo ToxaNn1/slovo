@@ -1,4 +1,4 @@
-import type { Word } from '@slovo/contracts';
+import type { SynonymRow, Word } from '@slovo/contracts';
 import { getCollection } from 'astro:content';
 
 import { sitePath } from './site-path';
@@ -39,6 +39,19 @@ async function readSiteWords(): Promise<SiteWords> {
     return wordPagePath(slug);
   };
   return { words, slugs, pathOf, alphabetical: alphabetical(words) };
+}
+
+let rows: Promise<SynonymRow[]> | undefined;
+
+/**
+ * The live Synonym Rows, read once per build like the Words, so every Word
+ * page shares one list and the index built over it.
+ */
+export function siteSynonymRows(): Promise<SynonymRow[]> {
+  const read = async () => (await getCollection('synonymRows')).map((entry) => entry.data);
+  if (import.meta.env.DEV) return read();
+  rows ??= read();
+  return rows;
 }
 
 /** The address of a Word page by its slug. */

@@ -69,6 +69,25 @@ interface SimilarIndex {
   byCategory: ReadonlyMap<string, readonly number[]>;
 }
 
+/** The texts of every Synonym Row each text stands in, built once per list of Rows, which every Word page shares. */
+const rowKins = new WeakMap<readonly RowTexts[], ReadonlyMap<string, readonly string[]>>();
+
+function rowKinOf(rows: readonly RowTexts[]): ReadonlyMap<string, readonly string[]> {
+  const known = rowKins.get(rows);
+  if (known !== undefined) return known;
+  const kin = new Map<string, string[]>();
+  for (const row of rows) {
+    const texts = [row.dominant, ...row.members].map(({ text }) => plain(text));
+    for (const text of new Set(texts)) {
+      const list = kin.get(text);
+      if (list === undefined) kin.set(text, [...texts]);
+      else list.push(...texts);
+    }
+  }
+  rowKins.set(rows, kin);
+  return kin;
+}
+
 /** Built once per list of Words, which every Word page shares, so a page costs no pass over them all. */
 const similarIndexes = new WeakMap<readonly Similar[], SimilarIndex>();
 
@@ -109,12 +128,7 @@ export function similarWords<T extends Similar>(
 ): T[] {
   const lemma = plain(word.lemma);
   const named = new Set([...word.synonyms, ...word.antonyms].map(plain));
-  const rowKin = new Set(
-    rows
-      .map((row) => [row.dominant, ...row.members].map(({ text }) => plain(text)))
-      .filter((texts) => texts.includes(lemma))
-      .flat(),
-  );
+  const rowKin = rowKinOf(rows).get(lemma) ?? [];
   const index = similarIndex(words);
   const at = (positions: readonly number[] | undefined) =>
     (positions ?? []).flatMap((position) => words[position] ?? []);

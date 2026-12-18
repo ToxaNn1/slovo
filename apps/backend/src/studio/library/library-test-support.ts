@@ -6,6 +6,7 @@ import { createDatabase, type Database } from '../../database/database';
 import { studioGenerations, studioRenders } from '../../database/schema';
 import { importedDatabases, silentLogger } from '../../test-support';
 import { createStudioLimits } from '../limits/studio-limits';
+import { createModelSteps } from '../model-step';
 import { createRenderPost } from '../render/render-post';
 import { createRenderQueue } from '../render/render-queue';
 import { createFakeStudioPorts, memoryStudioFiles } from '../studio-fakes';
@@ -47,9 +48,8 @@ export async function libraryBackend(start = '2026-11-01T10:00:00.000Z') {
     callbackUrl: 'https://studio.test/api/render-callback',
     post: createRenderPost({
       database,
-      clock,
       ports,
-      limits,
+      steps: createModelSteps({ database, clock, writer: ports.writer, limits }),
       studioUrl: (path) => `https://studio.test${path}`,
     }),
     freestyleRuntime: 'runtime-a',

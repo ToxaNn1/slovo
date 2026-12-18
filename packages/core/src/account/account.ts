@@ -26,7 +26,7 @@ import { signInCode } from './sign-in-code';
 import { signOut } from './sign-out';
 import { openUntoldSignOuts } from './untold-sign-outs';
 
-export type { Account, AccountProblem, AccountRequest, AccountState } from './account-state';
+export type { Account, AccountState } from './account-state';
 
 /**
  * Opens the Account from the Session the device keeps, apart from the Core

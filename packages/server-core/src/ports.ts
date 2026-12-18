@@ -459,15 +459,11 @@ export type AnalyticsQuery =
   | (AnalyticsScope & {
       /**
        * The readers, by PostHog's person, by each number of their newest weekly
-       * snapshot in the period (key: the number): the Streak, the Level, the
+       * snapshot in the period (key: the number): the Streak and the
        * Favorites, Collections and Known counts.
        */
       readonly kind:
-        | 'snapshotStreak'
-        | 'snapshotLevel'
-        | 'snapshotFavorites'
-        | 'snapshotCollections'
-        | 'snapshotKnown';
+        'snapshotStreak' | 'snapshotFavorites' | 'snapshotCollections' | 'snapshotKnown';
     })
   | (AnalyticsScope & {
       /** The openings of the app (events, not people) by entry point (key: `icon`, `widget` …). */
