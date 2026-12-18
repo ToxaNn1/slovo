@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
+
 import { implement } from '@orpc/server';
-import { apiContract, PATCH_FORMAT } from '@slovo/contracts/api';
+import { apiContract, PATCH_FORMAT, type Patch } from '@slovo/contracts/api';
 import type { EditionRegistry } from '@slovo/server-core';
 
 import { namesEtag } from '../etag';
@@ -12,6 +14,17 @@ import type { ContentStore } from './content-store';
  * within that minute, with no purge (ADR 0099).
  */
 const PATCH_CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
+
+/** A short digest of the lists of Categories a Patch carries, for its ETag. */
+function categoriesDigest({
+  categories,
+  correctionCategories,
+}: Pick<Patch, 'categories' | 'correctionCategories'>): string {
+  return createHash('sha256')
+    .update(JSON.stringify({ categories, correctionCategories }))
+    .digest('hex')
+    .slice(0, 12);
+}
 
 /** The content procedures of the contract, over the Editions and the content tables. */
 export function contentProcedures(
@@ -48,8 +61,10 @@ export function contentProcedures(
       if (!read.ok) throw errors.NOT_FOUND();
       const { patch } = read;
       // The answer to any version the device holds brings it to this one, so
-      // the ETag names the content version reached and the format.
-      const etag = `"${editionId}.${String(patch.contentVersion)}.p${String(PATCH_FORMAT)}"`;
+      // the ETag names the content version reached, the format and the lists
+      // of Categories: a change to them reaches a device at the current
+      // content version too (#2685).
+      const etag = `"${editionId}.${String(patch.contentVersion)}.p${String(PATCH_FORMAT)}.c${categoriesDigest(patch)}"`;
       const headers = { etag, 'cache-control': PATCH_CACHE_CONTROL };
       if (namesEtag(input.headers?.['if-none-match'], etag)) {
         return { status: 304 as const, headers };

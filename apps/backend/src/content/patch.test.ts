@@ -80,6 +80,9 @@ const NO_RECORDS = {
   synonymRows: [],
   curatedCollections: [],
   crosswordDays: [],
+  // Every Patch carries the Edition's whole lists of Categories (#2685).
+  categories: ukrainianFolder.config.categories,
+  correctionCategories: ukrainianFolder.config.correctionCategories,
 };
 
 const WORD_ID = 'w_009orq';
@@ -163,6 +166,26 @@ describe('the Patch read API', () => {
     expect(patchIn(next).words).toEqual([edited]);
   });
 
+  it('brings the Categories once to a device at the current version that holds a Patch from before them (#2685)', async () => {
+    const { client } = await contentBackend();
+    const { contentVersion } = await snapshotOf(client);
+    // The ETag a backend before the Categories gave the same content version.
+    const before = `"uk.${String(contentVersion)}.p${String(PATCH_FORMAT)}"`;
+
+    const answer = await patchOf(client, contentVersion, before);
+    expect(patchIn(answer)).toEqual({
+      editionId: 'uk',
+      since: contentVersion,
+      contentVersion,
+      patchFormat: PATCH_FORMAT,
+      ...NO_RECORDS,
+    });
+    expect(answer.headers.etag).not.toBe(before);
+    await expect(patchOf(client, contentVersion, answer.headers.etag)).resolves.toMatchObject({
+      status: 304,
+    });
+  });
+
   it('lets the CDN keep a Patch for a minute while the device revalidates it, the 304 included', async () => {
     const { client } = await contentBackend();
     const { contentVersion } = await snapshotOf(client);
@@ -205,6 +228,8 @@ describe('the Patch read API', () => {
       patchFormat: PATCH_FORMAT,
       mediaBase,
       ...kinds,
+      categories: NO_RECORDS.categories,
+      correctionCategories: NO_RECORDS.correctionCategories,
     });
   });
 
