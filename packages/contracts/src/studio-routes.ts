@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 
+import { SignInSchema, StudioSessionSchema } from './studio';
 import {
   PostItemSchema,
   PostListSchema,
@@ -45,7 +46,7 @@ export const NO_BODY = z.unknown().transform(() => undefined);
 
 /** One route of the Studio's API. */
 export interface StudioRoute<Path extends string, Body, Answer, Refusable extends boolean> {
-  readonly method: 'GET' | 'POST';
+  readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   /** Under `/api`, with `:params`. */
   readonly path: Path;
   /** `NO_BODY` for a route that takes none. */
@@ -147,6 +148,32 @@ export const POST_ROUTES = {
     path: '/posts/:id/group',
     body: NO_BODY,
     answer: PostItemSchema,
+    status: 200,
+    refusable: false,
+  }),
+} as const;
+
+/**
+ * The owner's session. A 401 is part of the answer here: no session, or a
+ * wrong password. The backend's door serves them, so it reads the body by
+ * the declaration but answers in its own words (`studio-auth-routes.ts`).
+ */
+export const SESSION_ROUTES = {
+  /** The session the browser holds. */
+  read: studioRoute({
+    method: 'GET',
+    path: '/session',
+    body: NO_BODY,
+    answer: StudioSessionSchema,
+    status: 200,
+    refusable: false,
+  }),
+  /** Signs in with the owner's password and sets the session cookie. */
+  signIn: studioRoute({
+    method: 'POST',
+    path: '/session',
+    body: SignInSchema,
+    answer: StudioSessionSchema,
     status: 200,
     refusable: false,
   }),

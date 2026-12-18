@@ -10,7 +10,7 @@
     "./api": "./src/api.ts",
     "./api-description": "./src/api-description.ts",
     "./api/test-support": "./src/api/test-support.ts",
-    "./studio": "./src/studio.ts"
+    "./studio": "./src/studio-index.ts"
   },
   "scripts": {
     "describe-api": "tsx src/api/describe-command.ts",

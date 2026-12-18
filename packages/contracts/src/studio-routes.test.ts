@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasParams, matchStudioPath, POST_ROUTES, studioPath } from './studio';
+import { hasParams, matchStudioPath, POST_ROUTES, studioPath } from './studio-index';
 
 describe("a Studio route's path", () => {
   it('is filled in under /api, its params encoded', () => {

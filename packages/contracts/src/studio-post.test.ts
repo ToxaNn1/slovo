@@ -7,7 +7,7 @@ import {
   PostWordDraftSchema,
   PostWordSchema,
   WordPostCarouselSchema,
-} from './studio';
+} from './studio-index';
 
 const word = {
   word: 'нехлюй',

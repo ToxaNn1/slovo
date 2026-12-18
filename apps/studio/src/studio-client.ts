@@ -53,6 +53,18 @@ export function studioClient(fetcher: typeof fetch) {
       return parseAnswer(route.answer, await response.json(), what);
     },
 
+    /** The answer, or `unauthorized` on a 401 (no session, a wrong password); anything else throws. */
+    async authorized<Path extends string, Body, Answer>(
+      route: StudioRoute<Path, Body, Answer, boolean>,
+      input: StudioInput<Path, Body>,
+    ): Promise<Answer | 'unauthorized'> {
+      const response = await send(route, input);
+      const what = whatOf(route);
+      if (response.status === 401) return 'unauthorized';
+      if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
+      return parseAnswer(route.answer, await response.json(), what);
+    },
+
     /** The answer, or a refusal with the server's words for the owner; anything else throws. */
     async attempt<Path extends string, Body, Answer>(
       route: StudioRoute<Path, Body, Answer, true>,
