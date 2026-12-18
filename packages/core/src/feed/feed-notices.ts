@@ -19,6 +19,8 @@ import type { TextComparison } from '../text/text-comparison';
 import { seededRandomOf } from '../game/seeded-random';
 import { inGames, ofGames } from '../entries/in-games';
 import type { UserState } from '../user-state/user-state';
+import { createSubscribers } from '../in-turn';
+import { readCountersShown, type CountersShown } from '../settings/counters-shown';
 import { userStateRecords } from '../user-state-schema';
 import {
   noticesOf,
@@ -76,9 +78,15 @@ export interface FeedNoticeQueue {
   /** Sends the meaning `option` picked in the quiz of `yesterday` to Analytics as `pickAnswered` (ticket #2617). */
   quizAnswered(yesterday: YesterdayContent, option: number): void;
   /**
-   * Whether `content`, got ready before, no longer comes: the Daily Goal
-   * question once the reader chose a Daily Goal elsewhere, as in Settings.
+   * `content`, got ready before, as it stands now, the same object while
+   * nothing changed: a level milestone with the reader's Level once it rose,
+   * «Ціль дня виконано!» naming only the Words History still holds, and it
+   * and the first-week card with the Streak as the counters show it. None
+   * once it no longer comes: the Daily Goal question once the reader chose a
+   * Daily Goal elsewhere, as in Settings.
    */
+  renewed(content: FeedNoticeContent): FeedNoticeContent | undefined;
+  /** Whether `content`, got ready before, is no longer as `renewed` gives it: changed, or gone. */
   stale(content: FeedNoticeContent): boolean;
   /** Calls `listener` after each change that may leave a Feed Notice stale. Returns the call that stops it. */
   subscribeStale(listener: () => void): () => void;
@@ -162,9 +170,9 @@ export function openFeedNotices({
   clock: Clock;
   entries: Entries;
   hiddenEntries: Pick<HiddenEntries, 'has'>;
-  history: Pick<History, 'list'>;
+  history: Pick<History, 'list' | 'subscribe'>;
   xpLog: Pick<XpLog, 'state' | 'reachedOn' | 'subscribe'>;
-  activeDays: Pick<ActiveDays, 'days' | 'streak'>;
+  activeDays: Pick<ActiveDays, 'days' | 'streak' | 'subscribe'>;
   /** The Weekly Recap, read only when asked: it opens after the Feed. */
   weeklyRecap: () => Pick<WeeklyRecap, 'of'>;
   signedIn: (() => boolean) | undefined;
@@ -178,6 +186,34 @@ export function openFeedNotices({
   analytics?: Pick<Analytics, 'track'>;
 }): FeedNoticeQueue {
   const on = (feature: FeatureSwitch) => edition.isFeatureEnabled(feature);
+
+  /**
+   * Where the counters show, as last read: each `nextFor` reads it before
+   * making the Feed Notices, and a change of «Без лічильників» reads it again,
+   * so the Feed Notices it made follow it.
+   */
+  let counters: CountersShown | undefined;
+  const countersChanged = createSubscribers();
+  const readCounters = async () => {
+    counters = await readCountersShown({ edition, userState });
+    return counters;
+  };
+  userState.watch((written) => {
+    if (!written.has(noCounters.key)) return;
+    readCounters().then(
+      () => {
+        countersChanged.tell();
+      },
+      () => undefined,
+    );
+  });
+
+  /** The Streak a Feed Notice names, while the counters show it. */
+  const streakShown = () =>
+    counters?.statisticsStreak === true ? activeDays.streak.streak : undefined;
+  /** The Streak the first-week card of `firstWeekDay` names: only the seventh names one. */
+  const firstWeekStreak = (firstWeekDay: FirstWeekDay) =>
+    firstWeekDay === FIRST_WEEK_DAYS ? streakShown() : undefined;
 
   /** «Твій тиждень» on the first open of a local Monday, when the week before has one. */
   const weeklyRecapRule: NoticeRule = async (day) => {
@@ -200,7 +236,9 @@ export function openFeedNotices({
     const date = dateKeyOf(day);
     const before = [...activeDays.days].filter((active) => active >= from && active < date);
     const firstWeekDay = before.length + 1;
-    return isFirstWeekDay(firstWeekDay) ? { notice: 'firstWeek', firstWeekDay } : undefined;
+    return isFirstWeekDay(firstWeekDay)
+      ? { notice: 'firstWeek', firstWeekDay, streak: firstWeekStreak(firstWeekDay) }
+      : undefined;
   };
 
   /** The key of each meaning of a Yesterday quiz made, which `pickAnswered` names the meanings by. */
@@ -274,7 +312,7 @@ export function openFeedNotices({
   const levelMilestone: NoticeRule = async (day) => {
     const reader = xpLog.state.level;
     if (reader === undefined) return undefined;
-    if ((await userState.read(noCounters)) === true) return undefined;
+    if (!(counters ?? (await readCounters())).levelMilestoneNotice) return undefined;
     const date = dateKeyOf(day);
     const milestone = LEVEL_MILESTONES.find((each) => {
       const reached = xpLog.reachedOn(totalFor(edition.levels, each));
@@ -342,8 +380,8 @@ export function openFeedNotices({
    */
   const goalReached: NoticeRule = async (day) => {
     const goal = xpLog.state.dailyGoal;
-    if (!on('goalReachedCard') || goal === null) return undefined;
-    if (!goal.met || (await userState.read(noCounters)) === true) return undefined;
+    if (goal?.met !== true) return undefined;
+    if (!(counters ?? (await readCounters())).goalReachedNotice) return undefined;
     const today = seenOn(day)
       .sort((one, other) => one.seenAt.getTime() - other.seenAt.getTime())
       .map(({ entryId }) => entryId);
@@ -353,16 +391,16 @@ export function openFeedNotices({
       const entry = await entries.get(entryId);
       if (entry?.kind === 'word') words.push({ entryId, lemma: entry.lemma });
     }
-    return { notice: 'goalReached', goal: goal.goal, words };
+    return { notice: 'goalReached', goal: goal.goal, words, streak: streakShown() };
   };
 
   // A Daily Goal met while the reader hides the counters closes its card for
   // the day: showing them again later celebrates nothing late.
   xpLog.subscribe(() => {
-    if (xpLog.state.dailyGoal?.met !== true) return;
+    if (!on('goalReachedCard') || xpLog.state.dailyGoal?.met !== true) return;
     const date = todayKey(clock);
     void (async () => {
-      if ((await userState.read(noCounters)) !== true) return;
+      if ((await readCountersShown({ edition, userState })).goalReachedNotice) return;
       const closed = await userState.read(feedNoticesClosed);
       if (closed?.date === date && closed.notices.includes('goalReached')) return;
       await userState.write(
@@ -370,6 +408,35 @@ export function openFeedNotices({
       );
     })().catch(() => undefined);
   });
+
+  /** `content` as the reader's Level, History and Streak stand now, the same object while nothing changed. */
+  function live(content: FeedNoticeContent): FeedNoticeContent {
+    switch (content.notice) {
+      case 'levelMilestone': {
+        const reader = xpLog.state.level;
+        return reader !== undefined && reader.level > content.level
+          ? { ...content, level: reader.level, name: reader.name }
+          : content;
+      }
+      case 'goalReached': {
+        const held = new Set(history.list.map(({ entryId }) => entryId));
+        const words = content.words.filter(({ entryId }) => held.has(entryId));
+        const streak = streakShown();
+        return words.length === content.words.length && streak === content.streak
+          ? content
+          : { ...content, words, streak };
+      }
+      case 'firstWeek': {
+        const streak = firstWeekStreak(content.firstWeekDay);
+        return streak === content.streak ? content : { ...content, streak };
+      }
+      default:
+        return content;
+    }
+  }
+
+  const renewed = (content: FeedNoticeContent) =>
+    sources.some((source) => source.stale?.(content) ?? false) ? undefined : live(content);
 
   const rules = [
     weeklyRecapRule,
@@ -392,6 +459,7 @@ export function openFeedNotices({
       });
     },
     async nextFor(day, inSession) {
+      await readCounters();
       const [made, given, closed] = await Promise.all([
         Promise.all(rules.map((rule) => rule(day))),
         Promise.all(sources.map((source) => source.forDay(day))),
@@ -422,9 +490,20 @@ export function openFeedNotices({
       if (!offered.includes(date))
         await userState.write(saveProgressOffered.change([...offered, date]));
     },
-    stale: (content) => sources.some((source) => source.stale?.(content) ?? false),
-    // The Daily Goal, the only answer given elsewhere, is a record of the XP log.
-    subscribeStale: (listener) => xpLog.subscribe(listener),
+    renewed,
+    stale: (content) => renewed(content) !== content,
+    // The Daily Goal, the only answer given elsewhere, and the Level are records of the XP log.
+    subscribeStale(listener) {
+      const stops = [
+        xpLog.subscribe(listener),
+        history.subscribe(listener),
+        activeDays.subscribe(listener),
+        countersChanged.subscribe(listener),
+      ];
+      return () => {
+        for (const stop of stops) stop();
+      };
+    },
     close: (content, date) => closeNotice(userState, content, date),
     fold: (date) => closedChange(userState, date, (notices) => notices.add('weeklyRecap')),
     restore: (date) => closedChange(userState, date, (notices) => notices.delete('weeklyRecap')),

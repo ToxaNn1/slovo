@@ -20,16 +20,19 @@ async function run({
   records,
   on,
   firstWeek = true,
+  statistics = false,
 }: {
   records: Map<string, string>;
   on: string;
   firstWeek?: boolean;
+  statistics?: boolean;
 }): Promise<Composition & { advance: (ms: number) => void }> {
   const { clock, advance } = fakeClock(morningOf(on));
   const app = await openComposition({
     content: createMemoryContentPort({ words }),
     edition: testEdition({
-      isFeatureEnabled: (feature) => feature === 'firstWeek' && firstWeek,
+      isFeatureEnabled: (feature) =>
+        (feature === 'firstWeek' && firstWeek) || (feature === 'statistics' && statistics),
       userSettingDefaults: {
         mix: { kinds: { correction: false, idiom: false, synonymRow: false, tip: false } },
       },
@@ -87,6 +90,36 @@ describe('The first week', () => {
     }
 
     expect(days).toEqual([2, 3, 4, 5, 6, 7, undefined, undefined]);
+  });
+
+  // Ticket #2752: the seventh card names the Streak itself, the route no longer reads it.
+  it('names the Streak on the seventh card while statistics are on, and on no other card', async () => {
+    const records = await newReader('2026-11-02');
+    const cardOn = async (on: string, statistics: boolean) => {
+      const app = await run({ records, on, statistics });
+      const cards = await firstCards(app.feed, 4);
+      return { app, card: cards.find((card) => card.kind === 'notice') };
+    };
+
+    for (const on of ['03', '04', '05', '06', '07']) {
+      expect((await cardOn(`2026-11-${on}`, true)).card).toMatchObject({ streak: undefined });
+    }
+    const { app, card } = await cardOn('2026-11-08', true);
+
+    expect(card).toMatchObject({ firstWeekDay: 7, streak: app.progress.state.streak });
+    expect(app.progress.state.streak).toBe(7);
+  });
+
+  it('names no Streak on the seventh card while statistics are off', async () => {
+    const records = await newReader('2026-11-02');
+    for (const on of ['03', '04', '05', '06', '07']) await run({ records, on: `2026-11-${on}` });
+
+    const cards = await firstCards((await run({ records, on: '2026-11-08' })).feed, 4);
+
+    expect(cards.find((card) => card.kind === 'notice')).toMatchObject({
+      firstWeekDay: 7,
+      streak: undefined,
+    });
   });
 
   it('never brings a closed card back, though the reader opens the app again that day', async () => {
