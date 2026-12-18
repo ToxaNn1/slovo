@@ -4,7 +4,12 @@ import {
   type Refusal,
   recordIdOf,
 } from '@slovo/content-rules';
-import type { ContentActionKey, Word } from '@slovo/contracts';
+import {
+  CONTENT_RECORD_KINDS,
+  type ContentActionKey,
+  type EntryKind,
+  type Word,
+} from '@slovo/contracts';
 import { collectionAppearance, editionDayStart, type Json } from '@slovo/server-core';
 import { and, eq, isNull, notInArray, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
@@ -34,26 +39,8 @@ import {
 
 type Transaction = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 
-/** The kinds given, which must be every kind of record. */
-const everyKind = <const K extends readonly RecordKind[]>(
-  kinds: K & (Exclude<RecordKind, K[number]> extends never ? unknown : never),
-) => kinds;
-
-/** The kinds of record, one table each (ADR 0090). */
-export const RECORD_KINDS = everyKind([
-  'word',
-  'correction',
-  'idiom',
-  'synonymRow',
-  'tip',
-  'curatedCollection',
-  'crosswordDay',
-]);
-export const RecordKindSchema = z.enum(RECORD_KINDS);
-
-/** The kinds of record that are Entries, which a Mistake Report names. */
-export const ENTRY_KINDS = ['word', 'correction', 'idiom', 'synonymRow', 'tip'] as const;
-export type EntryKind = (typeof ENTRY_KINDS)[number];
+/** The kinds of record, one table each (ADR 0090), as a schema. */
+export const RecordKindSchema = z.enum(CONTENT_RECORD_KINDS);
 
 /** The table of each kind of record. */
 export const TABLES = {
@@ -455,7 +442,7 @@ export function loggedWrite(row: {
 
 /** A write's Action log row, its kind, its record's id and its op, as the database reads them. */
 export const logged = {
-  isWrite: sql`${actionLog.what} ~ ${`^content\\.(${RECORD_KINDS.join('|')})\\.(${WriteOpSchema.options.join('|')})$`}`,
+  isWrite: sql`${actionLog.what} ~ ${`^content\\.(${CONTENT_RECORD_KINDS.join('|')})\\.(${WriteOpSchema.options.join('|')})$`}`,
   kind: sql`split_part(${actionLog.what}, '.', 2)`,
   id: sql`coalesce(${actionLog.after}->'fields'->>'id', ${actionLog.after}->'fields'->>'date', '')`,
   op: sql<string>`split_part(${actionLog.what}, '.', 3)`,
