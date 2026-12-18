@@ -410,7 +410,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
     name,
     slug: 'slovo',
     owner: 'slovo-app',
-    version: '1.0',
+    version: '1.0.1',
     scheme,
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
