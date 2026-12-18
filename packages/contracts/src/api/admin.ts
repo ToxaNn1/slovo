@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { CONTENT_RECORD_KINDS } from '../action-log-catalogue';
+import { CONTENT_RECORD_KINDS, ENTRY_KINDS } from '../record-kinds';
 import { ContentTargetsSchema } from '../content-targets';
 import { CorrectionTypeSchema } from '../correction';
 import {
@@ -871,7 +871,7 @@ export type AccountRow = z.infer<typeof AccountRowSchema>;
 
 /** An Entry as the content database keeps it now: its kind, its fields and whether it is retired. */
 const KeptEntrySchema = z.object({
-  kind: ContentRecordKindSchema.extract(['word', 'correction', 'idiom', 'synonymRow', 'tip']),
+  kind: z.enum(ENTRY_KINDS),
   fields: z.record(z.string(), z.unknown()),
   retired: z.boolean(),
 });
