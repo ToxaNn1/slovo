@@ -36,6 +36,8 @@ export type RuleName =
   | 'curated-collection-appeared'
   | 'curated-collection-pictogram'
   | 'crossword-day-entry'
+  /** A Crossword day after the Edition's day holds no Retired Word or Correction, and a retire leaves none in one. */
+  | 'crossword-day-retired'
   /** An edit of a Crossword day keeps its date, the day's id. */
   | 'crossword-day-date'
   | 'crossword-days-gap'

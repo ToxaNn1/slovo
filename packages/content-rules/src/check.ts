@@ -9,7 +9,12 @@ import type {
   Word,
 } from '@slovo/contracts';
 
-import { checkCrosswordDay, checkCrosswordDays, unknownCrosswordEntries } from './crossword-days';
+import {
+  checkCrosswordDay,
+  checkCrosswordDays,
+  retiredInDaysToCome,
+  unknownCrosswordEntries,
+} from './crossword-days';
 import { checkCuratedCollections } from './curated-collections';
 import { withDistractorCheckKept } from './distractor-check';
 import { checkEntries, checkMixedScript } from './entries';
@@ -231,7 +236,36 @@ function checkRecord(
     ...after.filter((refusal) => refusal.file === record.file || !before.has(keyOf(refusal))),
     ...writtenCorrectionRarity(record),
     ...writtenDistractorPool(set, record),
+    ...retiredInCrosswordDays(set, record, editionDate),
   ];
+}
+
+/**
+ * A Retired Word or Correction stands in no Crossword day after the
+ * Edition's day: a write that retires one, or edits a Retired one, is
+ * refused with the dates of the days to come that hold it, for the editor to
+ * give them other words first. The days on or before it are published and
+ * keep it, as they were made.
+ */
+function retiredInCrosswordDays(
+  set: ContentSet,
+  record: AuthoredRecord,
+  editionDate: string,
+): Refusal[] {
+  if ((record.kind !== 'word' && record.kind !== 'correction') || !record.entry.retired) return [];
+  const { id } = record.entry;
+  const dates = retiredInDaysToCome(set.crosswordDays ?? [], id, editionDate);
+  return dates.length === 0
+    ? []
+    : [
+        {
+          rule: 'crossword-day-retired',
+          file: record.file,
+          entryId: id,
+          field: 'retired',
+          message: `${id} stands in the Crossword days to come of ${dates.join(', ')}: give those days other words before it is Retired`,
+        },
+      ];
 }
 
 /**

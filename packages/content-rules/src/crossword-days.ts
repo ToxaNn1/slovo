@@ -28,7 +28,9 @@ export function checkCrosswordDays(days: readonly CrosswordDay[] | undefined): R
 
 /**
  * The words of crossword days that no Word or Correction of the Edition
- * stands behind. A Retired one still does: its day stays as it was made.
+ * stands behind. A Retired one still does: a day on or before today stays as
+ * it was made. That no day to come holds a Retired one is the content write
+ * API's rule (`checkCrosswordDay`, `retiredInDaysToCome`).
  */
 export function unknownCrosswordEntries(
   days: readonly CrosswordDay[],
@@ -45,6 +47,22 @@ export function unknownCrosswordEntries(
       ),
     ),
   );
+}
+
+/**
+ * The dates of the Crossword days after `today` that hold the Entry, in
+ * date order: a retire of it would leave a Retired word in each of them.
+ * The days on or before `today` are published and stay as they were made.
+ */
+export function retiredInDaysToCome(
+  days: readonly CrosswordDay[],
+  entryId: string,
+  today: string,
+): string[] {
+  return days
+    .filter(({ date, words }) => date > today && words.some((word) => word.entryId === entryId))
+    .map(({ date }) => date)
+    .sort();
 }
 
 /** The refusal of a crossword word whose Entry is not among the ids, none when it is. */
@@ -107,8 +125,8 @@ function ruleErrors(days: readonly CrosswordDay[]): Refusal[] {
  * What the rules refuse in one Crossword day saved among the days: a day on
  * or before `today` is published and never changes, a day stands
  * next to its neighbours without a gap, a word comes back only 20 days or
- * more from another day of it, and every word is a Word or Correction of the
- * Edition. Each refusal is located at `file`, by the field within the day.
+ * more from another day of it, and every word is a live Word or Correction of
+ * the Edition. Each refusal is located at `file`, by the field within the day.
  */
 export function checkCrosswordDay(
   days: readonly CrosswordDay[],
@@ -143,10 +161,23 @@ export function checkCrosswordDay(
     message: `${message}: the days run without a gap`,
   }));
   const ids = new Set(entries.map(({ entry }) => entry.id));
+  const retired = new Set(
+    entries.filter(({ entry }) => entry.retired).map(({ entry }) => entry.id),
+  );
   const words = day.words.flatMap(({ entryId }, word): Refusal[] => {
     const field = `words.${String(word)}.entryId`;
     const unknown = unknownEntry(ids, entryId, file, field);
     if (unknown.length > 0) return unknown;
+    if (retired.has(entryId)) {
+      return [
+        {
+          rule: 'crossword-day-retired',
+          file,
+          field,
+          message: `${entryId} is Retired: a day to come holds no Retired Word or Correction`,
+        },
+      ];
+    }
     const near = others.find(
       (other) =>
         other.date > dateAfter(day.date, -CROSSWORD_REPEAT_DAYS) &&

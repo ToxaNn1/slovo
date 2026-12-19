@@ -1199,6 +1199,65 @@ describe('checkWrite of every kind', () => {
       ]);
     });
 
+    it('refuses a Retired word in a day to come', () => {
+      const retired = fixtureSet({ c_fx0001: { retired: true } }, [], { crosswordDays: days });
+      expect(writeDay(retired, frame('2026-11-12', ['c_fx0001']))).toEqual([
+        refusal(
+          'crossword-day-retired',
+          '2026-11-12',
+          'words.0.entryId',
+          'c_fx0001 is Retired: a day to come holds no Retired Word or Correction',
+        ),
+      ]);
+    });
+
+    describe('a retire', () => {
+      const retire = (id: string, into: ContentSet, editionDate = '2026-11-08') =>
+        checkWrite(
+          config,
+          into,
+          { kind: kindOf(id), id, fields: record(id, { retired: true }) },
+          { today, editionDate },
+        ).refusals;
+      const spread = fixtureSet({}, [], {
+        crosswordDays: [
+          day('2026-11-07', ['c_fx0001']),
+          day('2026-11-08', ['w_fx0003']),
+          day('2026-11-09', ['w_fx0002']),
+          ...Array.from({ length: 19 }, (_, i) => day(dateAfter('2026-11-10', i), [])),
+          day('2026-11-29', ['c_fx0001']),
+          day('2026-11-30', ['w_fx0003']),
+        ],
+      });
+
+      it('lists every day after today that holds the Entry', () => {
+        expect(retire('c_fx0001', spread)).toEqual([
+          {
+            rule: 'crossword-day-retired',
+            file: 'correction/c_fx0001',
+            entryId: 'c_fx0001',
+            field: 'retired',
+            message:
+              'c_fx0001 stands in the Crossword days to come of 2026-11-29: give those days other words before it is Retired',
+          },
+        ]);
+        expect(retire('c_fx0001', spread, '2026-11-06')).toEqual([
+          expect.objectContaining({
+            message:
+              'c_fx0001 stands in the Crossword days to come of 2026-11-07, 2026-11-29: give those days other words before it is Retired',
+          }),
+        ]);
+      });
+
+      it('leaves the days on or before today as they were made', () => {
+        expect(retire('c_fx0001', spread, '2026-11-29')).toEqual([]);
+        expect(rules(retire('w_fx0002', spread, '2026-11-09'))).not.toContain(
+          'crossword-day-retired',
+        );
+        expect(rules(retire('w_fx0003', spread, '2026-11-08'))).toContain('crossword-day-retired');
+      });
+    });
+
     it('takes a word back 20 days apart on either side, not 19', () => {
       const far = [
         day('2026-11-10', ['w_fx0002']),
