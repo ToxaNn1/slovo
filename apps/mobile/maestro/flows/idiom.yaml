@@ -17,15 +17,18 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: entry-screen
 - assertVisible:
-    id: idiom-card
-- assertVisible: мокрим рядном накрити, фразеологізм
+    id: idiom-corner
+- assertVisible:
+    id: entry-panel-title
+    text: мокрим рядном накрити, фразеологізм
 - assertVisible:
     id: idiom-definition
 - takeScreenshot: idiom-card
-# The Example sits under the Definition, which may be taller than the screen.
-- scrollUntilVisible:
-    element:
-      id: idiom-example
+# The Example sits in its own tab, «Приклад».
+- tapOn:
+    id: idiom-tab-example
+- assertVisible:
+    id: idiom-example
 - tapOn:
     id: entry-screen-back
 - assertVisible:

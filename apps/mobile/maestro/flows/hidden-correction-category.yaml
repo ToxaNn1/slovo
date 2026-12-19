@@ -1,12 +1,14 @@
 # Hiding a Category of Corrections: the hide action on the card of
 # приймати участь offers the Entry, its Category «У школі» and Corrections as a
 # whole; hiding the Category lists it on the Hidden screen as «Виправлення: У
-# школі», and «Увімкнути» there puts it back. When «У школі» is the last
+# школі», and «Показати» there puts it back. When «У школі» is the last
 # Category of Corrections in the Mix, its row is disabled. A subflow of
-# `smoke.yaml`; run it from there. It expects every Category and Corrections
-# in the Mix, and leaves them so.
+# `smoke-2.yaml`; run it from there. It starts from the whole Mix
+# (`mix-reset.yaml`) and leaves it so.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
+# Every Category of Corrections in, whatever an earlier run left.
+- runFlow: ../mix-reset.yaml
 - tapOn:
     id: tab-home
 - openLink: ${(SCHEME || 'slovo') + '://entry/c_bkkjrf'}
@@ -17,16 +19,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
     commands:
       - tapOn: Open
 - assertVisible:
-    id: correction-card
-# The hide button sits under the card, which is taller than the screen;
-# centred, so the tab bar does not cover it.
-- scrollUntilVisible:
-    element:
-      id: hide-button
-    centerElement: true
-- waitForAnimationToEnd
+    id: correction-corner
+# Hide sits in the card's «⋯» menu.
+- runFlow: ../open-entry-menu.yaml
 - tapOn:
-    id: hide-button
+    id: entry-menu-hide
 - assertVisible:
     id: hide-choice-entry
     text: Не показувати цей запис
@@ -40,13 +37,9 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - takeScreenshot: hidden-correction-category-choice
 - tapOn:
     id: hide-choice-category
-- assertVisible:
-    id: undo-toast-message
-    text: Категорію «У школі» приховано
 - tapOn:
     id: entry-screen-back
-# The Hidden screen lists it under the Categories, named as a Category of
-# Corrections.
+# The Hidden screen lists it, named as a Category of Corrections.
 - runFlow:
     file: ../open-settings-row.yaml
     env:
@@ -59,15 +52,13 @@ appId: ${APP_ID || 'app.slovo.uk'}
     element:
       id: hidden-correction-category-school
     centerElement: true
-- assertVisible:
-    id: hidden-categories
 - assertVisible: 'Виправлення: У школі'
 - assertVisible:
-    id: hidden-correction-category-school-turn-on
-    text: 'Увімкнути категорію «Виправлення: У школі»'
+    id: hidden-correction-category-school-show
+    text: 'Показати «Виправлення: У школі»'
 - takeScreenshot: hidden-correction-category
 - tapOn:
-    id: hidden-correction-category-school-turn-on
+    id: hidden-correction-category-school-show
 - assertNotVisible:
     id: hidden-correction-category-school
 - tapOn:
@@ -80,8 +71,13 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix
 - scrollUntilVisible:
     element:
-      id: mix-correction-chip-leisure-media
+      id: mix-tile-kinds
+    direction: UP
     centerElement: true
+- tapOn:
+    id: mix-tile-kinds
+- tapOn:
+    id: mix-correction-categories
 - assertVisible:
     id: mix-correction-chip-school
     selected: true
@@ -100,6 +96,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: mix-correction-chip-school
     enabled: false
+- tapOn:
+    id: mix-sheet-done
 # Its row on the card's hide action is disabled now. The reason under it is
 # hidden from the accessibility tree (VoiceOver reads it as the row's hint),
 # so Maestro cannot see it; the screenshot records it.
@@ -107,14 +105,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: tab-home
 - openLink: ${(SCHEME || 'slovo') + '://entry/c_bkkjrf'}
 - assertVisible:
-    id: correction-card
-- scrollUntilVisible:
-    element:
-      id: hide-button
-    centerElement: true
-- waitForAnimationToEnd
+    id: correction-corner
+# Hide sits in the card's «⋯» menu.
+- runFlow: ../open-entry-menu.yaml
 - tapOn:
-    id: hide-button
+    id: entry-menu-hide
 - assertVisible:
     id: hide-choice-category
     text: Не показувати категорію «У школі»
@@ -124,18 +119,5 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: hide-choice-cancel
 - tapOn:
     id: entry-screen-back
-# «Усі» puts every Category back.
-- tapOn:
-    id: tab-mix
-- assertVisible:
-    id: mix
-- scrollUntilVisible:
-    element:
-      id: mix-chip-all
-    direction: UP
-    centerElement: true
-- tapOn:
-    id: mix-chip-all
-- assertVisible:
-    id: mix-chip-all
-    selected: true
+# Every Category of Corrections back in.
+- runFlow: ../mix-reset.yaml

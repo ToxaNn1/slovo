@@ -55,7 +55,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: history-clear
     point: 15%,50%
-- assertVisible: Очистити Історію?
+- assertVisible: (?i)Очистити Історію\?
 - takeScreenshot: history-clear-confirm
 - tapOn:
     id: history-clear-dialog-cancel
@@ -65,7 +65,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: history-clear
     point: 15%,50%
-- assertVisible: Очистити Історію?
+- assertVisible: (?i)Очистити Історію\?
 # A tap while the dialog still fades in is lost.
 - waitForAnimationToEnd
 - tapOn:

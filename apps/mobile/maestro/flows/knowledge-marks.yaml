@@ -1,61 +1,68 @@
-# Knowledge Marks and the «Вчу» list: «Не знаю» on a Feed card fills its
-# button, «Знаю» changes the mark, the same button again removes it, and an
-# Entry marked «Не знаю» is in the «Вчу» list with its Review «завтра» and
-# opens from there.
+# Knowledge Marks and the «Вчу» list: the card's «⋯» menu offers the marks the
+# Entry has not got, «Не знаю» marks it, «Знаю» changes the mark, «Скинути»
+# removes it, and an Entry marked «Не знаю» is in the «Вчу» list with its
+# Review «завтра» and opens from there.
 # A subflow of `smoke.yaml`; run it from there. It leaves the card on screen
 # marked «Не знаю», so a run on a later day finds it due (`review.yaml`).
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
 - tapOn:
     id: tab-home
-# The buttons sit under the card, which may be taller than the screen.
-- scrollUntilVisible:
-    element:
-      id: knowledge-unknown
-# Then off the tab bar, which covers the bottom of a card that barely fits: a
-# short slow drag scrolls the card further, or to its end, and is too short
-# and slow to turn the page.
-- swipe:
-    start: 50%, 60%
-    end: 50%, 48%
-    duration: 800
-# A tap while the card still glides only stops it.
-- waitForAnimationToEnd
-# «Не знаю» marks the Entry Unknown, or answers it if an earlier run left it
-# due; either way the card shows the mark.
+# An earlier run may have left the card marked: clear it first.
+- runFlow: ../open-entry-menu.yaml
+- runFlow:
+    when:
+      visible:
+        id: entry-menu-clear
+    commands:
+      - tapOn:
+          id: entry-menu-clear
+- runFlow: ../close-entry-menu.yaml
+# Unmarked, the menu offers both marks. «Не знаю» marks the Entry Unknown.
+- runFlow: ../open-entry-menu.yaml
+- assertVisible:
+    id: entry-menu-known
+- assertVisible:
+    id: entry-menu-unknown
+- assertNotVisible:
+    id: entry-menu-clear
 - tapOn:
-    id: knowledge-unknown
+    id: entry-menu-unknown
+- runFlow: ../close-entry-menu.yaml
+# Marked «Не знаю», the menu offers «Знаю» and «Скинути».
+- runFlow: ../open-entry-menu.yaml
 - assertVisible:
-    id: knowledge-unknown
-    selected: true
+    id: entry-menu-known
 - assertVisible:
-    id: knowledge-known
-    selected: false
+    id: entry-menu-clear
+- assertNotVisible:
+    id: entry-menu-unknown
 - takeScreenshot: knowledge-unknown
-# Tapping the other mark changes it.
 - tapOn:
-    id: knowledge-known
+    id: entry-menu-known
+- runFlow: ../close-entry-menu.yaml
+# Marked «Знаю», it offers «Не знаю» and «Скинути», which removes the mark.
+- runFlow: ../open-entry-menu.yaml
 - assertVisible:
-    id: knowledge-known
-    selected: true
+    id: entry-menu-unknown
 - assertVisible:
-    id: knowledge-unknown
-    selected: false
-# Tapping the same one again removes it.
+    id: entry-menu-clear
+- assertNotVisible:
+    id: entry-menu-known
 - tapOn:
-    id: knowledge-known
-- assertVisible:
-    id: knowledge-known
-    selected: false
-- assertVisible:
-    id: knowledge-unknown
-    selected: false
+    id: entry-menu-clear
+- runFlow: ../close-entry-menu.yaml
 # «Не знаю» again: the Entry is due tomorrow.
-- tapOn:
-    id: knowledge-unknown
+- runFlow: ../open-entry-menu.yaml
 - assertVisible:
-    id: knowledge-unknown
-    selected: true
+    id: entry-menu-known
+- assertVisible:
+    id: entry-menu-unknown
+- assertNotVisible:
+    id: entry-menu-clear
+- tapOn:
+    id: entry-menu-unknown
+- runFlow: ../close-entry-menu.yaml
 # The Saved tab's «Вчу» card counts it, and the list shows its Review day.
 - tapOn:
     id: tab-saved
@@ -82,13 +89,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
     text: '.*, завтра'
 - assertVisible:
     id: entry-screen
-- scrollUntilVisible:
-    element:
-      id: knowledge-unknown
 - waitForAnimationToEnd
+- runFlow: ../open-entry-menu.yaml
 - assertVisible:
-    id: knowledge-unknown
-    selected: true
+    id: entry-menu-known
+- assertVisible:
+    id: entry-menu-clear
+- assertNotVisible:
+    id: entry-menu-unknown
+- runFlow: ../close-entry-menu.yaml
 - tapOn:
     id: entry-screen-back
 - assertVisible:
