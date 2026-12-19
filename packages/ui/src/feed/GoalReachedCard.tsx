@@ -18,7 +18,8 @@ import { useGoalReachedFit } from './use-goal-reached-fit';
 /**
  * «Ціль дня виконано!»: the red card of the day's Daily Goal met,
  * its plate with the goal, the first Words Seen today (no «СЬОГОДНІ ЗІБРАНО»
- * while none is left, as after History is cleared), the celebrating Mascot
+ * while none is left, as after History is cleared, and then the card is no
+ * taller than its content, in the middle of its page), the celebrating Mascot
  * `mascot` draws at the width it is given, and the Streak, or no Streak while the reader doesn't see it or it is 0. The
  * button turns to the next card as a swipe would, and so closes the card.
  * It keeps the design's colours in both schemes, as the design draws it.
@@ -40,57 +41,64 @@ export function GoalReachedCard({
 }) {
   const tokens = useTokens();
   const { accentEdge, background: cream } = useSchemeColors('light');
-  const { size, height, drawn, corners, onCardLayout, onHeadLayout, onFootLayout } =
-    useGoalReachedFit();
+  const { size, height, box, drawn, corners, onPageLayout, onHeadLayout, onFootLayout } =
+    useGoalReachedFit({ fitContent: words.length === 0 });
   const { clock, shown, still } = useEntranceClock();
   const { insideStyle, frameStyle, cutStyle } = useFrameEntrance(clock, shown, height);
   const bandStyle = useBandEntrance(clock);
   return (
-    <View testID="goal-reached" style={styles.card} onLayout={onCardLayout}>
-      <Animated.View testID="goal-reached-enter" style={[styles.frame, corners, frameStyle]}>
-        <Animated.View style={[styles.inside, corners, insideStyle]}>
-          {size !== undefined && (
-            <HalftoneGround id="goal-reached" width={size.width} height={size.height} />
-          )}
-          <View testID="goal-reached-layout" style={[styles.layer, styles.padded, drawn]}>
-            <Animated.View style={[styles.band, { backgroundColor: accentEdge }, bandStyle]} />
-            <GoalReachedCardHead goal={goal} words={words} clock={clock} onLayout={onHeadLayout} />
-            <View style={styles.fill} />
-            <GoalReachedCardFoot
-              streak={streak}
-              mascot={mascot}
-              clock={clock}
-              onLayout={onFootLayout}
-            />
-          </View>
-        </Animated.View>
-        <Animated.View
-          testID="goal-reached-cut"
-          pointerEvents="none"
-          style={[styles.cut, { height }, cutStyle]}
-        >
-          <Svg
-            width="100%"
-            height="100%"
-            viewBox="0 0 1 1"
-            preserveAspectRatio="none"
-            accessible={false}
+    <View testID="goal-reached" style={styles.page} onLayout={onPageLayout}>
+      <View testID="goal-reached-card" style={box}>
+        <Animated.View testID="goal-reached-enter" style={[styles.frame, corners, frameStyle]}>
+          <Animated.View style={[styles.inside, corners, insideStyle]}>
+            {size !== undefined && (
+              <HalftoneGround id="goal-reached" width={size.width} height={size.height} />
+            )}
+            <View testID="goal-reached-layout" style={[styles.layer, styles.padded, drawn]}>
+              <Animated.View style={[styles.band, { backgroundColor: accentEdge }, bandStyle]} />
+              <GoalReachedCardHead
+                goal={goal}
+                words={words}
+                clock={clock}
+                onLayout={onHeadLayout}
+              />
+              <View style={styles.fill} />
+              <GoalReachedCardFoot
+                streak={streak}
+                mascot={mascot}
+                clock={clock}
+                onLayout={onFootLayout}
+              />
+            </View>
+          </Animated.View>
+          <Animated.View
+            testID="goal-reached-cut"
+            pointerEvents="none"
+            style={[styles.cut, { height }, cutStyle]}
           >
-            <Polygon points="0,0 1,0 0,1" fill={tokens.colors.background} />
-          </Svg>
+            <Svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 1 1"
+              preserveAspectRatio="none"
+              accessible={false}
+            >
+              <Polygon points="0,0 1,0 0,1" fill={tokens.colors.background} />
+            </Svg>
+          </Animated.View>
         </Animated.View>
-      </Animated.View>
-      {!still && (
-        <View pointerEvents="none" style={[styles.layer, drawn]}>
-          <GoalReachedCardShards clock={clock} color={cream} />
-        </View>
-      )}
+        {!still && (
+          <View pointerEvents="none" style={[styles.layer, drawn]}>
+            <GoalReachedCardShards clock={clock} color={cream} />
+          </View>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, alignSelf: 'stretch' },
+  page: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
   frame: { flex: 1, overflow: 'hidden' },
   inside: { flex: 1, overflow: 'hidden' },
   layer: { position: 'absolute', left: 0, top: 0, transformOrigin: 'left top' },

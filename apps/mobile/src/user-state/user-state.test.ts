@@ -3,6 +3,7 @@ import { UserStateTooNewError } from '@slovo/core/testing';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Worker } from 'node:worker_threads';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -354,4 +355,70 @@ describe('the user state in SQLite', () => {
       ]);
     }
   });
+
+  // On a first launch the app opens the store, writes the onboarding and reads
+  // while other connections hold the lock for a moment (MOBILE-2): each waits.
+  it('waits while another connection holds the write lock, rather than failing', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'slovo-user-state-')), 'user-state.db');
+    const other = lockFor(file, 300);
+    await other.locked;
+    const db = nodeDriver(file);
+    databases.push(db);
+
+    const port = await openSqliteUserState(db);
+    await port.write(new Map([['a', 'one']]));
+
+    await other.released;
+    expect([await port.get('a'), await port.get('other')]).toEqual(['one', 'yes']);
+  });
+
+  it('waits to write while another connection writes, rather than failing', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'slovo-user-state-')), 'user-state.db');
+    const db = nodeDriver(file);
+    databases.push(db);
+    const port = await openSqliteUserState(db);
+    const other = lockFor(file, 300);
+    await other.locked;
+
+    await port.write(new Map([['a', 'one']]));
+
+    await other.released;
+    expect([await port.get('a'), await port.get('other')]).toEqual(['one', 'yes']);
+  });
 });
+
+/**
+ * Another connection, on a thread of its own, that takes the write lock of
+ * the database, writes a record and holds the lock for `ms` before it commits.
+ */
+function lockFor(file: string, ms: number): { locked: Promise<void>; released: Promise<void> } {
+  const worker = new Worker(
+    `
+    const { parentPort, workerData } = require('node:worker_threads');
+    const { DatabaseSync } = require('node:sqlite');
+    const db = new DatabaseSync(workerData.file);
+    db.exec('PRAGMA journal_mode = WAL');
+    db.exec('BEGIN IMMEDIATE');
+    db.exec('CREATE TABLE IF NOT EXISTS records (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID');
+    db.exec("INSERT INTO records (key, value) VALUES ('other', 'yes')");
+    parentPort.postMessage('locked');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, workerData.ms);
+    db.exec('COMMIT');
+    db.close();
+    `,
+    { eval: true, workerData: { file, ms } },
+  );
+  const locked = new Promise<void>((resolve, reject) => {
+    worker.once('message', () => {
+      resolve();
+    });
+    worker.once('error', reject);
+  });
+  const released = new Promise<void>((resolve, reject) => {
+    worker.once('exit', () => {
+      resolve();
+    });
+    worker.once('error', reject);
+  });
+  return { locked, released };
+}

@@ -47,8 +47,9 @@ const { toasts } = collectionStrings;
  * made (`created`). A tap on a row opens the Entry screen; a swipe takes the
  * Entry out of this Collection only, its row folding away, with a toast whose
  * «Скасувати» puts it back. An empty Collection says so. A Collection the
- * reader has not, by a link to one never made or one deleted elsewhere,
- * goes to Collections; the one this screen deletes stays drawn as it leaves.
+ * reader has not, by a link to one never made or one deleted elsewhere, says
+ * it is gone over «Назад»; the one this screen deletes stays drawn as it
+ * leaves, and the one just made is drawn while it is on its way.
  */
 export function CollectionBoardScreen({
   collectionId,
@@ -118,19 +119,20 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
     if (router.canDismiss()) router.back();
     else router.replace('/saved/collections');
   }, [router]);
-  // The Collections are open in memory behind the composition's gate, a copy just made among them,
-  // so an id they lack is one the reader has not: the screen leaves as «Назад» does, so no second
-  // Collections lands over the ones it was opened from.
-  const gone = collection === undefined && !deleted;
-  useEffect(() => {
-    if (gone) leave();
-  }, [gone, leave]);
+  /** Whether the Collection has been drawn here: the one just made waits for it, and is gone only after. */
+  const [seen, setSeen] = useState(false);
+  if (collection !== undefined && !seen) setSeen(true);
+  // The Collections are open in memory behind the composition's gate, so an id they lack is one
+  // the reader has not (an old Spotlight item, a stale link, a delete elsewhere): the screen says
+  // so in place, with no navigation on its own, which a cold start from a link could lose. The
+  // Collection just made may not be there yet, and the one this screen deletes stays drawn as it leaves.
+  const gone = collection === undefined && !deleted && (seen || !created);
   const choose = (chosen: (collection: Collection) => void) => () => {
     if (collection !== undefined) chosen(collection);
     setMenuOpen(false);
   };
 
-  if (gone) return null;
+  if (gone) return <GoneCollection onBack={leave} />;
 
   return (
     <SafeAreaView
@@ -275,6 +277,25 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
         }}
       />
       <CollectionShareSheet testID="collection-share-sheet" {...shareSheet} />
+    </SafeAreaView>
+  );
+}
+
+/** A Collection the reader has not: what happened, and «Назад», where the Collection would be. */
+function GoneCollection({ onBack }: { onBack: () => void }) {
+  const { colors } = useTokens();
+  return (
+    <SafeAreaView
+      testID="collection-gone"
+      edges={['top']}
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
+      <EmptyState
+        mascot={(width) => <MascotAs state="sleeps" width={width} />}
+        title={collectionStrings.entries.gone.title}
+        message={collectionStrings.entries.gone.message}
+        action={{ testID: 'collection-gone-back', label: editionStrings.back, onPress: onBack }}
+      />
     </SafeAreaView>
   );
 }

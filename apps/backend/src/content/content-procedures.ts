@@ -2,25 +2,12 @@ import { createHash } from 'node:crypto';
 
 import { implement } from '@orpc/server';
 import { apiContract, PATCH_FORMAT, type Patch } from '@slovo/contracts/api';
-import {
-  countRequest,
-  type Clock,
-  type EditionRegistry,
-  type RateLimits,
-} from '@slovo/server-core';
+import type { Clock, EditionRegistry, RateLimits } from '@slovo/server-core';
 
 import { namesEtag } from '../etag';
 import { retryAfter } from '../retry-after';
 import type { ContentStore } from './content-store';
-import { SNAPSHOT_LIMIT, snapshotLimitKey } from './snapshot-response';
-
-/**
- * The CDN keeps a Patch for a minute, keyed by its URL (the Edition and the
- * device's content version), so most devices never reach the database; the
- * device revalidates it by its ETag each time. An edit reaches every device
- * within that minute, with no purge (ADR 0099).
- */
-const PATCH_CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
+import { PATCH_CACHE_CONTROL, SNAPSHOT_CACHE_CONTROL, takeSnapshotRead } from './snapshot-limit';
 
 /** A short digest of the lists of Categories a Patch carries, for its ETag. */
 function categoriesDigest({
@@ -32,13 +19,6 @@ function categoriesDigest({
     .digest('hex')
     .slice(0, 12);
 }
-
-/**
- * The snapshot is cached as a Patch is: the CDN keeps it for a minute, and
- * the backend keeps the last one read of each Edition in memory per content
- * version (`createSnapshotRead`).
- */
-const SNAPSHOT_CACHE_CONTROL = PATCH_CACHE_CONTROL;
 
 /** What a request brings to the content procedures. */
 interface ContentContext {
@@ -59,12 +39,7 @@ export function contentProcedures(
   const content = implement(apiContract.content).$context<ContentContext>();
   return content.router({
     snapshot: content.snapshot.handler(async ({ input, context, errors }) => {
-      const refused = await countRequest(
-        rateLimits,
-        snapshotLimitKey(context.ip),
-        SNAPSHOT_LIMIT,
-        clock.now(),
-      );
+      const refused = await takeSnapshotRead({ rateLimits, clock }, context.ip);
       if (refused !== undefined) {
         retryAfter(context, refused);
         throw errors.TOO_MANY_REQUESTS();

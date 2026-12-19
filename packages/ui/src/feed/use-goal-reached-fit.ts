@@ -8,26 +8,34 @@ import { goalReachedCard as card } from '../tokens';
 import { boxScale } from '../primitives/TextFit';
 
 /**
- * How the card fits its page: its measured size, and the scale its content is
- * drawn at. The content is no larger than the board's, no wider than the
- * card, and its measured head and foot with the padding no taller than it.
+ * How the card fits its page: its size, and the scale its content is drawn
+ * at. The content is no larger than the board's, no wider than the page, and
+ * its measured head and foot with the padding no taller than it. The card
+ * fills its page, or, with `fitContent`, is as tall as its content drawn at
+ * that scale and no taller, so no empty room is left in it.
  */
-export function useGoalReachedFit() {
-  const [size, setSize] = useState<{ width: number; height: number }>();
+export function useGoalReachedFit({ fitContent }: { fitContent: boolean }) {
+  const [page, setPage] = useState<{ width: number; height: number }>();
   const [head, setHead] = useState<number>();
   const [foot, setFoot] = useState<number>();
+  const content =
+    head === undefined || foot === undefined
+      ? undefined
+      : card.padding.top + head + foot + card.padding.bottom;
   const scale =
-    size === undefined
-      ? 1
-      : boxScale(size, {
-          width: card.width,
+    page === undefined ? 1 : boxScale(page, { width: card.width, height: content ?? 0 });
+  const size =
+    page === undefined
+      ? undefined
+      : {
+          width: page.width,
           height:
-            head === undefined || foot === undefined
-              ? 0
-              : card.padding.top + head + foot + card.padding.bottom,
-        });
+            fitContent && content !== undefined
+              ? Math.min(page.height, content * scale)
+              : page.height,
+        };
   // The content is laid out at the board's card width, or wider on a page
-  // taller than the board's, and drawn at the scale that fits it to the page.
+  // taller than the board's, and drawn at the scale that fits it to the card.
   const drawn =
     size === undefined
       ? styles.unsized
@@ -39,10 +47,12 @@ export function useGoalReachedFit() {
   return {
     size,
     height: size?.height ?? 0,
+    /** The card's own box: its height when it is no taller than its content, else its page. */
+    box: fitContent && size !== undefined ? { height: size.height } : styles.page,
     drawn,
     corners: { borderRadius: card.radius * scale },
-    onCardLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
-      setSize({ width: layout.width, height: layout.height });
+    onPageLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      setPage({ width: layout.width, height: layout.height });
     },
     onHeadLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
       setHead(layout.height);
@@ -55,4 +65,5 @@ export function useGoalReachedFit() {
 
 const styles = StyleSheet.create({
   unsized: { right: 0, bottom: 0 },
+  page: { flex: 1 },
 });

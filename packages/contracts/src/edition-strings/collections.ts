@@ -65,6 +65,15 @@ export const CollectionsStringsSchema = z.strictObject({
       title: TextSchema,
       message: TextSchema,
     }),
+    /**
+     * A Collection the reader has not, opened from an old Spotlight item, a
+     * stale link or a screen whose Collection was deleted elsewhere: says it
+     * is gone, over «Назад».
+     */
+    gone: z.strictObject({
+      title: TextSchema,
+      message: TextSchema,
+    }),
   }),
   /** The «До колекції» sheet. */
   sheet: z.strictObject({

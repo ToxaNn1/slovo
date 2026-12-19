@@ -4,7 +4,11 @@ import { openDatabaseAsync } from 'expo-sqlite';
 import { deviceClock } from '../device/device-clock';
 import { logError } from '../diagnostics/log';
 import { openOnce, type Opening } from '../opening';
-import { openSqliteUserState, type UserStateDatabase } from './user-state-sqlite';
+import {
+  openSqliteUserState,
+  WAIT_WHILE_LOCKED,
+  type UserStateDatabase,
+} from './user-state-sqlite';
 
 /** The id of the UA Edition, the one Edition of 0.x, whose reader's store is on the phone. */
 const FIRST_EDITION_ID = 'uk';
@@ -37,6 +41,8 @@ async function openStoredUserState(
   openDatabase: OpenDatabase,
 ): Promise<StoredUserState> {
   const db = await openDatabase(userStateDatabaseName(editionId));
+  // Turning WAL on takes the lock too.
+  await db.execAsync(WAIT_WHILE_LOCKED);
   // Reads go on while a write commits on its own connection.
   await db.execAsync('PRAGMA journal_mode = WAL');
   const port = await openSqliteUserState(db);
