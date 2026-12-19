@@ -15,7 +15,7 @@ import {
   type TestProfileName,
   type TestStateName,
 } from '../user-state/test-states';
-import { openSqliteUserState } from '../user-state/user-state-sqlite';
+import { openSqliteUserState, WAIT_WHILE_LOCKED } from '../user-state/user-state-sqlite';
 
 // Development tooling only (spec #1551): `+native-intent.tsx` imports this
 // module inside a `__DEV__` branch, so a production bundle holds none of it.
@@ -26,7 +26,7 @@ import { openSqliteUserState } from '../user-state/user-state-sqlite';
  */
 async function storedUserState() {
   const db = await openDatabaseAsync(userStateDatabaseName(activeEditionId));
-  await db.execAsync('PRAGMA busy_timeout = 5000');
+  await db.execAsync(WAIT_WHILE_LOCKED);
   return openSqliteUserState(db);
 }
 

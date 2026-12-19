@@ -11,6 +11,7 @@ import { nativeModules } from '../device/device-native-modules';
 import { logError, logWarning } from '../diagnostics/log';
 import { activeEditionFiles, activeEditionId } from '../edition/edition';
 import { storeMedia } from '../media/store-media';
+import { WAIT_WHILE_LOCKED } from '../user-state/user-state-sqlite';
 import { openOnce, type Opening } from '../opening';
 import type { EditionSwitches } from '../shell-value';
 import { openDeviceContentUpdate } from './device-content-updates';
@@ -22,10 +23,17 @@ const OLD_BUNDLED_NAME = 'language-pack.bundled.db';
 /** The pack the app reads, which takes Patches (ADR 0090). */
 const PATCHED_NAME = 'language-pack.db';
 
-/** A writable pack over expo-sqlite: a Patch runs in one exclusive transaction. */
+/**
+ * A writable pack over expo-sqlite: a Patch runs in one exclusive transaction,
+ * on a connection of its own that waits for the reads of the pack to end.
+ */
 function writerOf(db: SQLiteDatabase): PackWriteDatabase {
   return {
-    transaction: (run) => db.withExclusiveTransactionAsync((txn) => run(txn)),
+    transaction: (run) =>
+      db.withExclusiveTransactionAsync(async (txn) => {
+        await txn.execAsync(WAIT_WHILE_LOCKED);
+        await run(txn);
+      }),
   };
 }
 
@@ -52,6 +60,8 @@ async function evictRetiredMedia(
 async function open(name: string): Promise<OpenedPack<PackReader>> {
   const db = await openDatabaseAsync(name);
   try {
+    // A read of a Word or a Recording waits while a Patch commits, rather than failing.
+    await db.execAsync(WAIT_WHILE_LOCKED);
     // The one app carries no Edition in its native config (ADR 0065): the pack must be the active Edition's.
     const opening = await openPack(db, { bundle: activeEditionId, native: undefined });
     if (!opening.ok) throw new Error(opening.reason);

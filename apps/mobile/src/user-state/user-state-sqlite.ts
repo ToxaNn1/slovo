@@ -32,6 +32,15 @@ CREATE TABLE IF NOT EXISTS records (
 ) WITHOUT ROWID;
 `;
 
+/**
+ * Makes a connection wait up to 5 s for a lock another connection holds, as
+ * a write commits, rather than fail at once with "database is locked"
+ * (MOBILE-2). SQLite sets no wait by default, and it holds for one connection
+ * alone: every connection to the database, each transaction's own included,
+ * runs it first.
+ */
+export const WAIT_WHILE_LOCKED = 'PRAGMA busy_timeout = 5000';
+
 const SQL = {
   get: 'SELECT value FROM records WHERE key = ?',
   // A range of the primary key, not LIKE or instr: LIKE ignores case and reads
@@ -69,6 +78,7 @@ function firstKeyAfter(prefix: string): string | undefined {
  * same code.
  */
 export async function openSqliteUserState(db: UserStateDatabase): Promise<UserStatePort> {
+  await db.execAsync(WAIT_WHILE_LOCKED);
   await db.execAsync(LAYOUT);
   // One transaction at a time: a write waits for the one before it. Each
   // runs on its own connection, so a read made meanwhile sees all of it or none.
@@ -89,6 +99,8 @@ export async function openSqliteUserState(db: UserStateDatabase): Promise<UserSt
     write(changes) {
       const write = lastWrite.then(() =>
         db.withExclusiveTransactionAsync(async (txn) => {
+          // Before the first write: the transaction has taken no lock yet.
+          await txn.runAsync(WAIT_WHILE_LOCKED, []);
           for (const [key, value] of changes) {
             await (value === undefined
               ? txn.runAsync(SQL.delete, [key])
