@@ -1,4 +1,4 @@
-import type { GameState, GameTime, GivenAnswer } from '@slovo/core';
+import { answerBanner, type GameState, type GameTime, type GivenAnswer } from '@slovo/core';
 import { useEffect, useState } from 'react';
 
 import { useComposition } from '../composition';
@@ -37,13 +37,13 @@ export function useGameInPlay(): boolean {
 export function useAnswerBannerShown(): boolean {
   return useSubscribed(useComposition().game, ({ state }) => {
     const game = state.current;
-    return game?.status === 'answered' && game.banner;
+    return game !== undefined && answerBanner(game).at === 'shown';
   });
 }
 
 /**
  * What the Game screens do: start a Game, answer, «Відкрити літеру», «Далі», hold an answered
- * Round for what its banner waits for, and leave. A start
+ * Round for what its banner waits for, hold the Game under a sheet, and leave. A start
  * or a «Далі» that fails is logged and leaves the Game as it was. A «Не знаю»
  * mark of a wrong answer that fails to write is logged too, and the Game goes on.
  */
@@ -67,6 +67,8 @@ export function useGameActions() {
     waitFor: (done: Promise<unknown>) => {
       game.waitFor(done);
     },
+    /** Holds the Game until the call it returns: see `Game.hold`. */
+    hold: () => game.hold(),
     leave: () => {
       game.leave();
     },
@@ -103,15 +105,24 @@ export function useTimeLeft(time: GameTime | undefined): number | undefined {
 }
 
 /**
- * Pauses the clock of a timed Game while the app is in the background or
- * `held`, such as while «Вийти з гри?» asks, and runs it again after, so
- * that time never counts. A pause or a resume that fails is logged.
+ * Pauses the clock of a timed Game while the app is in the background and
+ * runs it again as it comes back, so that time never counts. A pause or a
+ * resume that fails is logged.
  */
-export function usePauseInBackground(held = false): void {
+export function usePauseInBackground(): void {
   const { game } = useComposition();
   const inForeground = useInForeground();
-  const runs = inForeground && !held;
   useEffect(() => {
-    void keep('the Game pause or resume', runs ? game.resume() : game.pause());
-  }, [game, runs]);
+    void keep('the Game pause or resume', inForeground ? game.resume() : game.pause());
+  }, [game, inForeground]);
+}
+
+/**
+ * Holds the Game while `held`, such as while «Вийти з гри?» asks or the sheet
+ * of «Погане питання?» is open: a timed Game's clock stops and an answered
+ * Round waits to move on, and both go on once it is no longer held.
+ */
+export function useHoldGame(held: boolean): void {
+  const { game } = useComposition();
+  useEffect(() => (held ? game.hold() : undefined), [game, held]);
 }

@@ -42,7 +42,8 @@ export function packFailureIsTransient(error: unknown): boolean {
  * moment (`packFailureIsTransient`): none yet, another Edition, a pack format
  * the app does not read, a broken file or metadata; and when the bundled one
  * is newer, as after an app update. A failure of the moment rejects and leaves
- * the pack, with its Patches, for the next try. Content updates are on when the Edition
+ * the pack, with its Patches, for the next try; every other is told to
+ * `onReplaced` before the copy. Content updates are on when the Edition
  * switches them on. A pack that fails to open after the copy rejects too.
  */
 export async function openLaunchPack<R>({
@@ -52,6 +53,7 @@ export async function openLaunchPack<R>({
   replaceWithBundled,
   openContentUpdate,
   onError,
+  onReplaced,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   /** The content version of the pack bundled with the app, which the build records. */
@@ -62,9 +64,12 @@ export async function openLaunchPack<R>({
   replaceWithBundled: () => Promise<void>;
   openContentUpdate: (store: ContentStore) => ContentUpdate;
   onError: (error: unknown) => void;
+  /** Hears the failure the bundled pack is copied over, so a lost patched pack is never silent. */
+  onReplaced: (error: unknown) => void;
 }): Promise<LaunchPack<R>> {
   let patched: OpenedPack<R> | undefined = await openPatched().catch((error: unknown) => {
     if (packFailureIsTransient(error)) throw error;
+    onReplaced(error);
     return undefined;
   });
   if (patched !== undefined && patched.version.contentVersion < bundledContentVersion) {

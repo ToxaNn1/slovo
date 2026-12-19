@@ -11,11 +11,13 @@ import { userStateRecords } from '../user-state-schema';
 const {
   activeDays,
   collections,
+  cycle,
   favorites,
   feedPosition,
   fontSize,
   gameBest,
   notificationTimes,
+  seen,
   syncAccountChangedAt,
   syncCursor,
   theme,
@@ -191,6 +193,52 @@ describe('the tracked user state', () => {
 
     expect(await userState.pendingChanges()).toEqual(new Map());
     expect(await userState.cursor()).toBeUndefined();
+  });
+
+  // Review 1.0: the Cycle a launch opened still writes after a pull brought the Account's further one.
+  it('never brings a `highest` record lower, and writes the rest of the batch', async () => {
+    const seenOne = seen.record('w_one');
+    const { userState } = await tracked(
+      new Map([
+        ['feed.cycle', '{"id":3,"seed":9}'],
+        ['feed.seen.w_one', '3'],
+        ['game.bestRight.guess-word', '8'],
+      ]),
+    );
+
+    await userState.write(
+      new Map([
+        ...cycle.change({ id: 1, seed: 7 }),
+        ...seenOne.change(1),
+        ...gameBest.record('guess-word').change(5),
+        ...theme.change('dark'),
+      ]),
+    );
+
+    expect(await userState.read(cycle)).toEqual({ id: 3, seed: 9 });
+    expect(await userState.read(seenOne)).toBe(3);
+    expect(await userState.read(gameBest.record('guess-word'))).toBe(8);
+    expect(await userState.read(theme)).toBe('dark');
+    expect([...(await userState.pendingChanges()).keys()]).toEqual([theme.key]);
+  });
+
+  it('writes a `highest` record as high or higher, and deletes one', async () => {
+    const seenOne = seen.record('w_one');
+    const { userState } = await tracked(
+      new Map([
+        ['feed.cycle', '{"id":3,"seed":9}'],
+        ['feed.seen.w_one', '3'],
+      ]),
+    );
+
+    await userState.write(
+      new Map([...cycle.change({ id: 3, seed: 2 }), ...seenOne.change(undefined)]),
+    );
+    expect(await userState.read(cycle)).toEqual({ id: 3, seed: 2 });
+    expect(await userState.read(seenOne)).toBeUndefined();
+
+    await userState.write(cycle.change({ id: 4, seed: 5 }));
+    expect(await userState.read(cycle)).toEqual({ id: 4, seed: 5 });
   });
 
   it('reads and lists as the user state does', async () => {

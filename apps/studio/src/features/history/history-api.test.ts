@@ -37,8 +37,8 @@ test('a failed history call is an error naming the status', async () => {
 });
 
 test('a rating is put on its Scenario as a write, and a refusal is an error', async () => {
-  const { calls, fetcher } = server(200, {});
   const rating: Rating = { verdict: 'bad', reason: 'задовго' };
+  const { calls, fetcher } = server(200, rating);
   await httpHistoryApi(fetcher).rate('a/b', 2, rating);
   const [call] = calls;
   expect(call?.url).toBe('/api/generations/a%2Fb/ratings/2');
@@ -47,6 +47,6 @@ test('a rating is put on its Scenario as a write, and a refusal is an error', as
   expect(new Headers(call?.init?.headers).get(STUDIO_WRITE_HEADER)).toBe('1');
 
   await expect(httpHistoryApi(server(404, {}).fetcher).rate('g', 0, rating)).rejects.toThrow(
-    'PUT /api/generations/g/ratings/0: 404',
+    'PUT /api/generations/:id/ratings/:scenario: 404',
   );
 });

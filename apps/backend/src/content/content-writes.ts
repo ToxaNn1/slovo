@@ -1,7 +1,7 @@
 import type { Clock, EditionRegistry, Random } from '@slovo/server-core';
 
 import type { Database } from '../database/database';
-import { createBatches } from './batches';
+import { createBatches } from './batch';
 import { createContentChecks } from './content-writes-checks';
 import { createAddOtherVoices } from './content-writes-narrator-voices';
 import { createContentReads } from './content-writes-reads';

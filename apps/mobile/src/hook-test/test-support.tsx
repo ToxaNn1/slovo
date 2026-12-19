@@ -1,5 +1,11 @@
 import { type Category } from '@slovo/contracts';
-import { openComposition, type Clock, type Composition, type UserStateFacts } from '@slovo/core';
+import {
+  openComposition,
+  type Clock,
+  type Composition,
+  type Schedule,
+  type UserStateFacts,
+} from '@slovo/core';
 import { createMemoryContentPort, seedUserState } from '@slovo/core/testing';
 import { UndoToastProvider } from '@slovo/ui';
 import { act } from '@testing-library/react-native';
@@ -58,15 +64,27 @@ const content = createMemoryContentPort({
  * which opens the composition again over the same user state and closes the
  * one before, as a sync does: the Shell's opening gives the new
  * one from then on, while what is drawn keeps the one it was drawn with.
+ * With `schedule`, as in the app, the composition runs what waits on it.
  */
-export async function renderOverComposition<T>(hook: () => T, facts: UserStateFacts = {}) {
+export async function renderOverComposition<T>(
+  hook: () => T,
+  facts: UserStateFacts = {},
+  { schedule }: { schedule?: Schedule } = {},
+) {
   const clock: Clock = {
     now: () => new Date('2026-10-13T09:00:00Z'),
     timeZone: () => 'Europe/Kyiv',
   };
   const userState = await seedUserState(facts, { clock });
   const open = (): Promise<Composition> =>
-    openComposition({ content, edition, userState, clock, random: { next: () => 0.25 } });
+    openComposition({
+      content,
+      edition,
+      userState,
+      clock,
+      random: { next: () => 0.25 },
+      ...(schedule === undefined ? {} : { schedule }),
+    });
   const composition = await open();
   let current = opened(composition);
   const shell = testShell({

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { SynonymRow, Tip, Word } from '@slovo/contracts';
 
@@ -15,9 +15,10 @@ import {
 import type { Feed } from './feed';
 import { type FeedNoticeContent, type FeedNotices } from './feed-notices';
 import { dateKeyOf } from '../local-date';
+import { totalFor } from '../progress/levels';
 import { createMemoryContentPort } from '../testing';
 import { correction, fakeClock, idiom, randomOf, testEdition, word } from '../test-support';
-import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import { createMemoryUserStatePort, openUserState, type UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 
 const words: readonly Word[] = Array.from({ length: 30 }, (_, index) =>
@@ -113,14 +114,14 @@ const fakeNotices = (notices: readonly FeedNotice[]): FeedNotices => ({
  * «Ціль дня виконано!», a goal of 10 with `w_00`.
  */
 const contentOf = (notice: FeedNotice): FeedNoticeContent => {
-  if (notice === 'firstWeek') return { notice, firstWeekDay: 1 };
+  if (notice === 'firstWeek') return { notice, firstWeekDay: 1, streak: undefined };
   if (notice === 'weeklyRecap') return { notice, recap, folded: false, yesterday: undefined };
   if (notice === 'yesterday')
     return { notice, word: yesterdaysWord, quiz: { meanings: ['a', 'b', 'c'], right: 0 } };
   if (notice === 'communityWord') return { notice, row: communityRow, adds: 3 };
   if (notice === 'levelMilestone') return { notice, milestone: 5, level: 5, name: 'Sprout' };
   if (notice === 'goalReached')
-    return { notice, goal: 10, words: [{ entryId: 'w_00', lemma: '00' }] };
+    return { notice, goal: 10, words: [{ entryId: 'w_00', lemma: '00' }], streak: undefined };
   return { notice };
 };
 
@@ -135,8 +136,9 @@ async function run({
   at: string;
   feedNotices?: FeedNotices;
   switches?: readonly FeatureSwitch[];
-}): Promise<Composition & { advance: (ms: number) => void }> {
+}): Promise<Composition & { advance: (ms: number) => void; userState: UserState }> {
   const { clock, advance } = fakeClock(at);
+  const userState = await openUserState({ port: createMemoryUserStatePort(records) });
   const app = await openComposition({
     content: createMemoryContentPort({
       words,
@@ -148,12 +150,12 @@ async function run({
     edition: testEdition({
       isFeatureEnabled: (feature) => switches.includes(feature),
     }),
-    userState: await openUserState({ port: createMemoryUserStatePort(records) }),
+    userState,
     clock,
     random: randomOf(0.25),
     ...(feedNotices === undefined ? {} : { feedNotices }),
   });
-  return Object.assign(app, { advance });
+  return Object.assign(app, { advance, userState });
 }
 
 /** The Feed's first `count` cards, asking for the next card until there are that many. */
@@ -497,6 +499,35 @@ describe('Level milestones reached together', () => {
         name: reader?.name,
       }),
     );
+  });
+
+  // Ticket #2752: the card keeps up with the reader's Level, the route no longer does.
+  it("says the reader's Level as it rises after the card got ready", async () => {
+    const records = new Map<string, string>();
+    await earn(records, '2026-10-13', totalFor(testEdition().levels, 5));
+    const app = await run({ records, at: '2026-10-13T09:00:00+03:00', switches: levelsOn });
+    const cards = await firstCards(app.feed, 3);
+    const at = cards.findIndex(
+      (card) => card.kind === 'notice' && card.notice === 'levelMilestone',
+    );
+    expect(cards[at]).toMatchObject({ milestone: 5, level: 5 });
+    await app.feed.show(at);
+
+    for (let tries = 0; tries < 2000 && (app.xpLog.state.level?.level ?? 0) < 6; tries += 1) {
+      const award = app.xpLog.award({ source: 'quick-question' });
+      await app.userState.write(award.changes);
+      award.commit();
+    }
+    expect(app.xpLog.state.level?.level).toBe(6);
+
+    await vi.waitFor(() => {
+      expect(app.feed.cards[at]).toMatchObject({
+        notice: 'levelMilestone',
+        milestone: 5,
+        level: 6,
+        name: app.xpLog.state.level?.name,
+      });
+    });
   });
 
   it('still shows each one when they are reached one by one', async () => {

@@ -1,14 +1,15 @@
 import {
   BROWSER_FALLBACK_AFTER_SECONDS,
   type GroupPostState,
+  RENDER_ROUTES,
   type RenderState,
-  STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
 import { type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { SoftButton } from '../../components/kit';
 import { cn } from '../../lib/utils';
+import { studioClient } from '../../studio-client';
 import { NoRecorderError } from './canvas-recording';
 
 /**
@@ -63,16 +64,15 @@ export interface RenderLife<R extends RenderLike> {
   };
 }
 
-const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1' } } as const;
-
 /**
  * «Надіслати ще раз» over HTTP: `POST /api/renders/:id/group` serves every
  * Render (Scenario, overlay, free-style); it rejects when the post failed.
  */
 export async function postToGroup(fetcher: typeof fetch, renderId: string): Promise<void> {
-  const path = `/api/renders/${encodeURIComponent(renderId)}/group`;
-  const response = await fetcher(path, { ...write, method: 'POST' });
-  if (!response.ok) throw new Error(`POST ${path}: ${String(response.status)}`);
+  await studioClient(fetcher).call(RENDER_ROUTES.group, {
+    params: { id: renderId },
+    body: undefined,
+  });
 }
 
 const inProgress = (state: RenderState | undefined) =>
@@ -87,8 +87,9 @@ const eta = (seconds: number) =>
 
 /**
  * Follows a page's Render: polls it every `pollMs` while it is queued,
- * rendering or its group post is on its way, and calls it late once it is
- * older than BROWSER_FALLBACK_AFTER_SECONDS by `now`.
+ * rendering or its group post is on its way, and calls it late once the
+ * owner has waited BROWSER_FALLBACK_AFTER_SECONDS since the request by `now`,
+ * queued or rendering (the server's own limit counts from the start).
  */
 export function useRender<R extends RenderLike>({
   now,
@@ -115,7 +116,8 @@ export function useRender<R extends RenderLike>({
       inProgress(q.state.data?.state) || groupPending(q.state.data?.state) ? pollMs : false,
   });
   const render = query.data;
-  // Checked again on every poll (dataUpdatedAt changes each time).
+  // The owner's wait, from the request; checked again on every poll
+  // (dataUpdatedAt changes each time).
   const late =
     render !== undefined &&
     query.dataUpdatedAt > 0 &&

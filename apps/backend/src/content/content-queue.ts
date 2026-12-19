@@ -1,12 +1,12 @@
-import { ID_PREFIX } from '@slovo/contracts';
+import { ENTRY_KINDS, ID_PREFIX, type EntryKind } from '@slovo/contracts';
 import type { Actor, Clock } from '@slovo/server-core';
 import { and, asc, eq, getTableColumns, inArray, like, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { Database } from '../database/database';
 import { accounts, actionLog, mistakeReports } from '../database/schema';
-import { batchList } from './batches';
-import { ENTRY_KINDS, RecordKindSchema, TABLES, type EntryKind } from './content-records';
+import { batchList } from './batch';
+import { RecordKindSchema, TABLES } from './content-records';
 
 // A Crossword day takes no flag.
 const FlagKindSchema = RecordKindSchema.exclude(['crosswordDay']);

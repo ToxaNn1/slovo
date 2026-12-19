@@ -7,7 +7,7 @@
  */
 import type { ApiClient, ContentSnapshot } from '@slovo/contracts/api';
 import { ID_PREFIX, checkWrites, contentSetOf, recordFileOf } from '@slovo/content-rules';
-import type { EditionConfig } from '@slovo/contracts';
+import { byRecordKind, type EditionConfig } from '@slovo/contracts';
 import { editionDateOf } from '@slovo/server-core';
 
 import { refusalLines, type RecordKind } from './api';
@@ -296,15 +296,7 @@ export function ruleRefusals({
   records: readonly Incoming[];
   today: Date;
 }): { origin: string; refusals: string[] }[] {
-  const set = contentSetOf({
-    word: snapshot.words,
-    correction: snapshot.corrections,
-    idiom: snapshot.idioms,
-    synonymRow: snapshot.synonymRows,
-    tip: snapshot.tips,
-    curatedCollection: snapshot.curatedCollections,
-    crosswordDay: snapshot.crosswordDays,
-  });
+  const set = contentSetOf(byRecordKind(snapshot));
   const taken = new Set(
     [set.words, set.corrections, set.idioms, set.synonymRows, set.tips, set.curatedCollections]
       .flat()

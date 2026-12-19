@@ -178,6 +178,7 @@ export function createAppApi({
     contentQueue: createContentQueue({ database, clock }),
     contentStore,
     contentWrites,
+    rateLimits,
     illustrations: createIllustrations({
       database,
       clock,

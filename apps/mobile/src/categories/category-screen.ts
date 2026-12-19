@@ -1,30 +1,20 @@
 import { fill, type Category } from '@slovo/contracts';
-import {
-  buildEntryRow,
-  categoryPlace,
-  type CategoryKind,
-  type CategoryPlace,
-  type Composition,
-} from '@slovo/core';
+import { buildEntryRow, type CategoryKind, type Composition } from '@slovo/core';
 import { useUndoToast, type RailBoardCard } from '@slovo/ui';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { useComposition, useCompositionRead } from '../composition';
 import { keep } from '../keep';
 import { editionStrings } from '../edition/edition';
 import { useKnownCards } from '../knowledge/marks';
-import { useMixState } from '../mix/mix';
+import { lastCategoryHint } from '../mix/mix';
+import { useSubscribed } from '../opening';
 import { useOpenScreen } from '../use-open-screen';
 import { useOpenEntry } from '../entry-ahead';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { listFeedHref } from './list-feed-href';
 
 const { toasts } = editionStrings.dashboard.category;
-/** What the Mix screen says under a list whose last Category can't be taken out. */
-const lastCategoryHint: Record<CategoryKind, string> = {
-  word: editionStrings.mix.lastCategoryHint,
-  correction: editionStrings.mix.corrections.lastCategoryHint,
-};
 
 /** What a Category's screen draws and does. */
 export interface CategoryScreen {
@@ -53,11 +43,11 @@ export interface CategoryScreen {
 /**
  * A Category's screen, of the Words' or the Corrections' list: its live
  * Entries as cards, their «ЗНАЮ» following each Knowledge Mark, and its place in the
- * Mix through the Core Mix. Must sit under an `UndoToastProvider`.
+ * Mix through the Chosen Mix, as «Теми» changes it. Must sit under an
+ * `UndoToastProvider`.
  */
 export function useCategoryScreen(of: CategoryKind, category: Category): CategoryScreen {
-  const { mix } = useComposition();
-  const mixState = useMixState();
+  const { chosenMix } = useComposition();
   const showToast = useUndoToast();
   const openScreen = useOpenScreen();
   const openEntryScreen = useOpenEntry();
@@ -76,11 +66,9 @@ export function useCategoryScreen(of: CategoryKind, category: Category): Categor
     () => cards && [...cards.filter((card) => card.known), ...cards.filter((card) => !card.known)],
     [cards],
   );
-  const place: CategoryPlace = categoryPlace(mixState, of, category.id);
-  // The reader's choice shows at once: the Mix keeps it only once the Cycle has read the
-  // eligible Entries again, which takes seconds on a large Edition (owner 15.11).
-  const [chosen, setChosen] = useState<boolean>();
-  const inMix = chosen ?? (place === 'in' || place === 'last');
+  // The reader's choice shows at once, and the Mix keeps it once the taps settle (owner 15.11).
+  const place = useSubscribed(chosenMix, (chosen) => chosen.categoryPlace(of, category.id));
+  const inMix = place === 'in' || place === 'last';
   const name = category.displayName;
   return {
     cards: listed,
@@ -88,17 +76,14 @@ export function useCategoryScreen(of: CategoryKind, category: Category): Categor
     inMix,
     toggleMix: () => {
       // The last Category of its list stays in, with the Mix screen's reason why.
-      if (chosen === undefined && place === 'last') {
+      if (place === 'last') {
         showToast({ message: lastCategoryHint[of] });
         return;
       }
       const want = !inMix;
-      setChosen(want);
       showToast({ message: fill(want ? toasts.added : toasts.removed, { name }), brief: true });
-      // A later tap's choice, still on its way, stays shown.
-      void keep('the Mix', mix.setCategory(category.id, want, of)).then(() => {
-        setChosen((now) => (now === want ? undefined : now));
-      });
+      // A choice that could not be kept goes back, and is logged.
+      void keep('the Mix', chosenMix.chooseCategory(of, category.id, want));
     },
     // The Entry route of Search opens the card through `entryCard`, with the way back named.
     openEntry: (entryId) => {

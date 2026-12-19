@@ -1,12 +1,12 @@
 import {
   type HistoryItem,
   type HistoryPage,
-  HistoryPageSchema,
+  LIBRARY_ROUTES,
   type Rating,
-  STUDIO_WRITE_HEADER,
 } from '@slovo/contracts/studio';
 
-import { parseAnswer } from '../../answer';
+import { serve, servedInProcess } from '../../served-in-process';
+import { studioClient } from '../../studio-client';
 
 /** The studio's history calls (ADR 0219): screens take it, tests pass the fake. */
 export interface HistoryApi {
@@ -18,25 +18,16 @@ export interface HistoryApi {
 
 /** The history calls over HTTP, under `/api` on the studio's own host. */
 export function httpHistoryApi(fetcher: typeof fetch = fetch): HistoryApi {
+  const client = studioClient(fetcher);
   return {
-    async history({ q, cursor }) {
-      const params = new URLSearchParams();
-      if (q !== '') params.set('q', q);
-      if (cursor !== null) params.set('cursor', cursor);
-      const query = params.size > 0 ? `?${params.toString()}` : '';
-      const response = await fetcher(`/api/history${query}`, { credentials: 'same-origin' });
-      if (!response.ok) throw new Error(`GET /api/history: ${String(response.status)}`);
-      return parseAnswer(HistoryPageSchema, await response.json(), 'GET /api/history');
-    },
+    history: ({ q, cursor }) =>
+      client.call(LIBRARY_ROUTES.history, {
+        params: {},
+        body: { ...(q === '' ? {} : { q }), ...(cursor === null ? {} : { cursor }) },
+      }),
     async rate(generationId, scenario, rating) {
-      const path = `/api/generations/${encodeURIComponent(generationId)}/ratings/${String(scenario)}`;
-      const response = await fetcher(path, {
-        method: 'PUT',
-        credentials: 'same-origin',
-        headers: { 'content-type': 'application/json', [STUDIO_WRITE_HEADER]: '1' },
-        body: JSON.stringify(rating),
-      });
-      if (!response.ok) throw new Error(`PUT ${path}: ${String(response.status)}`);
+      const params = { id: generationId, scenario: String(scenario) };
+      await client.call(LIBRARY_ROUTES.rate, { params, body: rating });
     },
   };
 }
@@ -60,25 +51,33 @@ export function fakeHistoryApi({
 } {
   const queries: { q: string; cursor: string | null }[] = [];
   const ratings: { generationId: string; scenario: number; rating: Rating }[] = [];
+  const served = httpHistoryApi(
+    servedInProcess([
+      serve(LIBRARY_ROUTES.history, ({ body }) => {
+        const query = { q: body.q ?? '', cursor: body.cursor ?? null };
+        queries.push(query);
+        const needle = query.q.toLocaleLowerCase('uk');
+        const found = items.filter((item) =>
+          subjectOf(item).toLocaleLowerCase('uk').includes(needle),
+        );
+        const start = query.cursor === null ? 0 : Number(query.cursor);
+        const end = start + pageSize;
+        const page = {
+          items: found.slice(start, end),
+          next: end < found.length ? String(end) : null,
+        };
+        return { kind: 'answer', answer: page };
+      }),
+      serve(LIBRARY_ROUTES.rate, ({ params, body: rating }) => {
+        ratings.push({ generationId: params.id, scenario: Number(params.scenario), rating });
+        return { kind: 'answer', answer: rating };
+      }),
+    ]),
+  );
   return {
     queries,
     ratings,
-    history(query) {
-      queries.push(query);
-      const needle = query.q.toLocaleLowerCase('uk');
-      const found = items.filter((item) =>
-        subjectOf(item).toLocaleLowerCase('uk').includes(needle),
-      );
-      const start = query.cursor === null ? 0 : Number(query.cursor);
-      const end = start + pageSize;
-      return Promise.resolve({
-        items: found.slice(start, end),
-        next: end < found.length ? String(end) : null,
-      });
-    },
-    rate(generationId, scenario, rating) {
-      ratings.push({ generationId, scenario, rating });
-      return Promise.resolve();
-    },
+    history: (query) => served.history(query),
+    rate: (generationId, scenario, rating) => served.rate(generationId, scenario, rating),
   };
 }

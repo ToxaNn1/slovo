@@ -2,7 +2,8 @@
 // on the database DATABASE_URL names, puts the files in the Media Store,
 // deletes the files of rows retired 30 days ago, prints the counts and exits.
 // After two runs in a row whose generator made no file it stops for the
-// Edition and tells the owner in Telegram.
+// Edition and tells the owner in Telegram. A failed run is reported to Sentry
+// and to the owner's Telegram chat.
 // The Railway Cron service «recordings» runs it hourly from
 // recordings.Dockerfile, which holds the voice models (docs/deploy.md):
 // HolosTTS reads Соломія and ukrainian-tts the four first Narrator Voices.
@@ -10,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import { systemClock } from '@slovo/server-core';
 
+import { commandFailureOf } from '../alerts/command-failure';
 import { ownerAlertsOf } from '../alerts/owner-chat';
 import { readConfig, RecordingsConfigSchema } from '../config';
 import { createDatabase } from '../database/database';
@@ -70,6 +72,7 @@ async function main(): Promise<number> {
     return 0;
   } catch (error) {
     console.error(`recordings failed: ${error instanceof Error ? error.message : String(error)}`);
+    await commandFailureOf(config, logger)('recordings', error);
     return 1;
   } finally {
     await database.close();

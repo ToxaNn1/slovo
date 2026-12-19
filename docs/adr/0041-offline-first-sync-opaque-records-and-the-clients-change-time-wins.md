@@ -37,7 +37,7 @@ The Core's Sync module, `openSync`, opens apart from the composition, like the A
 - **Failures.** A sync with no answer or a 5xx is tried again whole by the one retry rule (ADR 0064). Every other failure waits for the next moment. A 429 waits for its `Retry-After` and then syncs while in the foreground. A 401 goes to the Account through `withSession`, which ends the Session; Sync never tries again once its Session ended.
 - **The end of a Session** (sign-out, deletion or 401) forgets the cursor and the last sync's time once no sync of that Session runs, and keeps the pending changes and the words; the next Session starts by the first-sign-in rule. Sync opens signed out by forgetting a cursor a closed app left.
 - **The snapshot** is what the status line reads: when the last sync of this Session went through, kept across launches in the `device-only` record `sync.syncedAt`; whether a sync runs; and whether the last failed for want of network through every try. A server that fails shows the last sync's time.
-- **The changed signal.** `onUserStateChange` tells its listeners once after each sync whose pull wrote a record, a failed one too, and after one that failed to write the user state, so the shell reopens what keeps the user state in memory.
+- **The changed signal.** `onUserStateChange` tells its listeners once after each sync whose pull wrote a record, a failed one too, and after one that failed to write the user state, so the shell calls the composition's `changedOutside()` (ADR 0237).
 
 ## Considered Options
 
