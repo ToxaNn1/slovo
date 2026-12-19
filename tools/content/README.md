@@ -240,3 +240,15 @@ pnpm content import --edition uk --snapshot <file> [--override]
 ```
 
 Imports a content snapshot saved to a file into the backend's Postgres through the backend's own command, which reads `DATABASE_URL` and `EDITIONS_DIR`, through the content rules: CI, Maestro and `pnpm dev` seed an empty database from `editions/uk/seed-snapshot.json`. The repository keeps no content folder to import.
+
+## Word depth from a review file: `word-depth`
+
+```sh
+pnpm content word-depth <review.json> --edition uk [--apply] [--description <text>]
+```
+
+Writes the approved rows of a word-depth review file (`.review-*/word-depth-wave-*.json`: one Short Definition or etymology per row, `id`, `lemma`, `field`, `before`, `after`, `source`, `note`, `approved`) through `edit`, one edit per Word and one batch per run. Only rows with `"approved": true` count, after the owner's yes (ADR 0146); an Агент's edit is a held draft the owner publishes in the Content queue (ADR 0220).
+
+- Without `--apply`, a dry run: it reads each Word and prints `would edit <id> <lemma>: <field> → «…»`, opening no batch.
+- A field that no longer holds `before` was changed since the review: it is skipped and printed on stderr, as is a Retired Word. A field that already holds `after` is skipped quietly, so a second run writes nothing twice.
+- The last line counts the Words and fields written, skipped and refused; any refusal exits 1.

@@ -1,6 +1,5 @@
 ---
 import { renderStress, type Word } from '@slovo/contracts';
-import { getCollection } from 'astro:content';
 
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
@@ -9,7 +8,7 @@ import Base from '../../layouts/Base.astro';
 import { inlineJson } from '../../inline-json';
 import { landingEdition } from '../../landing-edition';
 import { appStoreLink, sitePath } from '../../site-path';
-import { siteWords, wordPagePath } from '../../site-words';
+import { siteSynonymRows, siteWords, wordPagePath } from '../../site-words';
 import {
   grammarLine,
   lemmaParts,
@@ -20,22 +19,31 @@ import {
   synonymLinks,
 } from '../../word-page';
 import { alphabetNeighbours, letterOf } from '../../word-index';
+import { wordStructuredData, wordTitles } from '../../word-seo';
 
 /** A page for every live Word, at /slovo/<slug>. */
 export async function getStaticPaths() {
   const { words, slugs } = await siteWords();
+  const { categories, wordCard } = await landingEdition();
+  // Homonyms are told apart by their theme, then their part of speech.
+  const titles = wordTitles(words, (word) => [
+    categories.find((c) => c.id === word.categoryId)?.displayName ?? '',
+    wordCard.partsOfSpeech[word.partOfSpeech].full,
+  ]);
   return words.map((word) => {
     const slug = slugs.get(word.id);
-    return { params: { slug }, props: { word, slug } };
+    return { params: { slug }, props: { word, slug, title: titles.get(word.id) ?? word.lemma } };
   });
 }
 
 interface Props {
   word: Word;
   slug: string;
+  /** The page's own title, unique among the Word pages. */
+  title: string;
 }
 
-const { word, slug } = Astro.props;
+const { word, slug, title } = Astro.props;
 const { words, slugs, pathOf, alphabetical } = await siteWords();
 const { wordCard, categories, originLanguages } = await landingEdition();
 const category = categories.find((c) => c.id === word.categoryId);
@@ -51,63 +59,23 @@ const register =
     : [...registerNames, ...(word.region === undefined ? [] : [word.region])].join(', ');
 const originName = originLanguages.find((l) => l.code === word.origin)?.name;
 const grammar = grammarLine(word, wordCard);
-const synonymRows = (await getCollection('synonymRows')).map((entry) => entry.data);
+const synonymRows = await siteSynonymRows();
 const similar = similarWords(word, words, synonymRows);
 const synonyms = synonymLinks(word.synonyms, words, slugs);
 const source = word.sources[0];
 const description = metaDescription(word);
-const url = new URL(`/slovo/${slug}`, Astro.site).href;
-const home = new URL('/', Astro.site).href;
 // The Word as a term of SLOVO's dictionary, and where its page stands.
-const structuredData = inlineJson({
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'DefinedTerm',
-      name: word.lemma,
-      description: word.primaryDefinition,
-      url,
-      inLanguage: 'uk',
-      inDefinedTermSet: { '@type': 'DefinedTermSet', name: 'SLOVO', url: home },
-    },
-    {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'SLOVO', item: home },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Слова',
-          item: new URL('/slovo', Astro.site).href,
-        },
-        ...(category === undefined
-          ? []
-          : [
-              {
-                '@type': 'ListItem',
-                position: 3,
-                name: category.displayName,
-                item: new URL(`/slovo/tema/${category.id}`, Astro.site).href,
-              },
-            ]),
-        {
-          '@type': 'ListItem',
-          position: category === undefined ? 3 : 4,
-          name: word.lemma,
-          item: url,
-        },
-      ],
-    },
-  ],
-});
+const structuredData = inlineJson(
+  wordStructuredData({ word, slug, category, site: new URL('/', Astro.site) }),
+);
 const heading =
   'font-word font-black tracking-[-0.03em] origin-left [transform:rotate(-3deg)_skewX(-6deg)]';
 ---
 
 <Base
-  title={`${word.lemma} — що означає слово | SLOVO`}
+  title={`${title} | SLOVO`}
   description={description}
-  social={{ title: `${word.lemma} — що означає слово`, description }}
+  social={{ title, description }}
   lang="uk"
 >
   <Fragment slot="head">

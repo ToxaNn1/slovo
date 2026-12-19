@@ -1,7 +1,10 @@
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { Clock, UserStateChanges, UserStatePort } from '../ports';
 import { createMemoryUserStatePort, openUserState, type UserState } from './user-state';
-import { syncs, userStateRecords } from '../user-state-schema';
+import { z } from 'zod';
+
+import { declareRecords } from './user-state-record';
+import { heightOf, syncs, userStateRecords } from '../user-state-schema';
 
 /**
  * A change of a synced record not yet sent to the Account: the instant it was
@@ -54,6 +57,9 @@ export interface TrackedUserState extends UserState {
 
 const { syncAccountChangedAt, syncPending, syncCursor } = userStateRecords;
 
+/** Every record of the user state, by key, as the JSON it keeps. */
+const everyRecord = declareRecords('', z.json());
+
 /**
  * Wraps the user state so that every write of a synced record leaves its
  * pending change in the same atomic batch, with the clock's time, or 1 ms
@@ -61,7 +67,8 @@ const { syncAccountChangedAt, syncPending, syncCursor } = userStateRecords;
  * it (ADR 0215): a write that
  * fails leaves none. `device-only` records, the schema version, the pending
  * changes and the cursor are never tracked, and nothing written before is
- * back-filled. Writes, `deleteSent` and `merge` run one at a time.
+ * back-filled. A write never brings a `highest` record lower than it stands;
+ * the rest of its changes land. Writes, `deleteSent` and `merge` run one at a time.
  */
 export function trackChanges({
   userState,
@@ -88,6 +95,24 @@ export function trackChanges({
     return Math.max(kept, written);
   }
 
+  /**
+   * The changes without those that would bring a `highest` record lower than
+   * it stands: what a module opened before a pull brought a further Cycle
+   * still writes, such as the first Cycle a new install opened at launch,
+   * never takes the Account's place (review 1.0). A deletion stays.
+   */
+  async function withoutLower(changes: UserStateChanges): Promise<UserStateChanges> {
+    const kept = new Map(changes);
+    for (const [key, value] of changes) {
+      const record = everyRecord.record(key);
+      const height = heightOf(key, record.decode(value));
+      if (height === undefined) continue;
+      const stored = heightOf(key, await userState.read(record));
+      if (stored !== undefined && height < stored) kept.delete(key);
+    }
+    return kept;
+  }
+
   /** The changes with the pending change of each synced record, later than what the Account holds. */
   function withPending(changes: UserStateChanges, after: number): UserStateChanges {
     const changedAt = new Date(Math.max(clock.now().getTime(), after + 1)).toISOString();
@@ -105,9 +130,11 @@ export function trackChanges({
     watch: (listener) => userState.watch(listener),
     write: (changes) =>
       inTurn(async () => {
-        const tracked = withPending(changes, await accountChangedAt());
+        const written = await withoutLower(changes);
+        if (written.size === 0) return;
+        const tracked = withPending(written, await accountChangedAt());
         await userState.write(tracked);
-        if (tracked.size > changes.size) subscribers.tell();
+        if (tracked.size > written.size) subscribers.tell();
       }),
     pendingChanges,
     cursor: () => userState.read(syncCursor),

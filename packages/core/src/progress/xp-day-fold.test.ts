@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { openComposition } from '../index';
 import { createMemoryContentPort, seedUserState } from '../testing';
 import { fakeClock, testEdition, word } from '../test-support';
+import type { UserStatePort } from '../ports';
 import { createMemoryUserStatePort } from '../user-state/user-state';
 
 // ADR 0205: the records of a local date older than 30 days fold into XP days, and nothing the log derives changes.
@@ -14,18 +15,28 @@ const content = createMemoryContentPort({
 
 const edition = testEdition({ isFeatureEnabled: () => true });
 
-/** The Core composition over the records at an instant, as a launch opens it. */
-async function open(records: Map<string, string>, instant: string) {
+/**
+ * The Core composition over the records at an instant, as a launch opens it:
+ * over `port`, the memory port over the records unless given, with the errors
+ * it goes on past in `reported`.
+ */
+async function open(
+  records: Map<string, string>,
+  instant: string,
+  port: UserStatePort = createMemoryUserStatePort(records),
+) {
   const time = fakeClock(instant);
-  const userState = await seedUserState({}, { port: createMemoryUserStatePort(records) });
+  const userState = await seedUserState({}, { port });
+  const reported: unknown[] = [];
   const app = await openComposition({
     content,
     edition,
     userState,
     clock: time.clock,
     random: { next: () => 0.25 },
+    reportError: (error) => reported.push(error),
   });
-  return { xpLog: app.xpLog, dataExport: app.dataExport };
+  return { xpLog: app.xpLog, dataExport: app.dataExport, reported };
 }
 
 const at = (date: string, hour: number) => `${date}T${String(hour).padStart(2, '0')}:00:00.000Z`;
@@ -154,6 +165,31 @@ describe('the XP log of days older than 30 days', () => {
     expect(xpLog.milestones.rightByMode.get('definition')).toBe(2);
     expect(keysOf(records, 'xp.')).toEqual(['xp.round-recent']);
     expect(keysOf(records, 'xpDay.')).toEqual(days);
+  });
+
+  it('opens with the log as its records give it and reports the error when the fold fails to be written, and folds at the next launch', async () => {
+    const asRecords = readOf((await open(stored(), '2026-09-20T12:00:00+03:00')).xpLog);
+    const records = stored();
+    const port = createMemoryUserStatePort(records);
+    const failure = new Error('The disk is full');
+
+    const failed = await open(records, '2026-10-14T12:00:00+03:00', {
+      ...port,
+      write: (changes) =>
+        [...changes.keys()].some((key) => key.startsWith('xpDay.'))
+          ? Promise.reject(failure)
+          : port.write(changes),
+    });
+
+    expect(failed.reported).toEqual([failure]);
+    expect(keysOf(records, 'xpDay.')).toEqual([]);
+    expect(readOf(failed.xpLog)).toEqual(asRecords);
+
+    const next = await open(records, '2026-10-14T12:00:00+03:00');
+
+    expect(next.reported).toEqual([]);
+    expect(keysOf(records, 'xp.')).toEqual(['xp.round-recent']);
+    expect(readOf(next.xpLog)).toEqual(asRecords);
   });
 
   it('makes the same XP days on two devices that fold the same records', async () => {

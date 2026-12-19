@@ -9,13 +9,6 @@ import { Admin } from './router';
 
 const QUEUE = FIXTURES.contentQueue;
 
-/** The fixture batch as one published before ADR 0220: reviewed or rolled back. */
-const PUBLISHED = { ...BATCH, state: 'published-unreviewed' as const, description: null };
-
-function publishedBatch() {
-  server.use(override('contentQueue.batches', () => ({ batches: [PUBLISHED] })));
-}
-
 beforeEach(() => {
   window.history.replaceState(null, '', '/admin/content/queue');
 });
@@ -27,14 +20,6 @@ function writes() {
     received.push({ path: new URL(request.url).pathname, body: await request.json() });
   };
   server.use(
-    override('contentQueue.rollback', async ({ request }) => {
-      await receive(request);
-      return QUEUE.rollback;
-    }),
-    override('contentQueue.review', async ({ request }) => {
-      await receive(request);
-      return QUEUE.review;
-    }),
     override('contentQueue.resolveFlag', async ({ request }) => {
       await receive(request);
       return QUEUE.resolveFlag;
@@ -62,135 +47,18 @@ async function confirmWith(reason: string, button: string) {
   await user.click(dialog.getByRole('button', { name: button }));
 }
 
-test('a batch published before ADR 0220 reads its author and counts; its rollback says how many records it skipped', async () => {
-  publishedBatch();
+test('an accepted flag is written with its reason', async () => {
   const received = writes();
   const user = userEvent.setup();
   render(<Admin />);
-  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
 
-  expect(await batches.findByText(new RegExp(BATCH.author))).toBeDefined();
-  expect(batches.getByText('нові 3')).toBeDefined();
-  expect(batches.getByText('зміни 2')).toBeDefined();
-  const stats = screen.getByRole('list', { name: 'Черга коротко' });
-  expect(
-    within(stats)
-      .getAllByRole('listitem')
-      .map((stat) => stat.textContent),
-  ).toEqual(['Пачок у черзі1', 'Нових записів3', 'Змін2']);
-  await user.click(batches.getByRole('button', { name: /^Відкотити пачку claude-content/ }));
-  await confirmWith('wrong stress', 'Відкотити пачку');
-
-  expect(await batches.findByText('1 запис пропущено')).toBeDefined();
-  expect(received).toEqual([
-    {
-      path: `/v1/admin/content-queue/batches/${BATCH.id}/rollback`,
-      body: { reason: 'wrong stress' },
-    },
-  ]);
-});
-
-/** Opens the window of the fixture batch, published before ADR 0220, from its row. */
-async function openBatch() {
-  publishedBatch();
-  const user = userEvent.setup();
-  render(<Admin />);
-  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
-  await user.click(
-    await batches.findByRole('button', { name: /^Переглянути слова пачки claude-content/ }),
-  );
-  return { user, window: within(await screen.findByRole('dialog')) };
-}
-
-test('«Переглянути слова» opens the batch window: its records by what the batch did, loaded on open', async () => {
-  publishedBatch();
-  const asked: string[] = [];
-  server.use(
-    override('contentQueue.batchRecords', ({ request }) => {
-      asked.push(new URL(request.url).pathname);
-      return QUEUE.batchRecords;
-    }),
-  );
-  render(<Admin />);
-  await screen.findByRole('region', { name: 'Пачки Агентів' });
-  expect(asked).toEqual([]);
-  screen.getByRole('button', { name: /^Переглянути слова пачки claude-content/ }).click();
-
-  const window = within(await screen.findByRole('dialog'));
-  const list = within(await window.findByRole('list', { name: /^Записи пачки claude-content/ }));
-  const rows = list.getAllByRole('button');
-  expect(rows.map((row) => row.textContent)).toEqual([
-    'обручикНевеликий обруч.нове',
-    'бити байдикиЛедарювати.зміна',
-    'кшталтФорма, вигляд.знято',
-  ]);
-  expect(asked).toEqual([`/v1/admin/content-queue/batches/${BATCH.id}/records`]);
-  expect(window.getByRole('tab', { name: 'Зняті1' })).toBeDefined();
-
-  const user = userEvent.setup();
-  await user.click(window.getByRole('tab', { name: 'Зміни1' }));
-  expect(list.getAllByRole('button').map((row) => row.textContent)).toEqual([
-    'бити байдикиЛедарювати.зміна',
-  ]);
-
-  await user.click(window.getByRole('button', { name: 'Закрити' }));
-  expect(screen.queryByRole('dialog')).toBeNull();
-});
-
-test('a batch record opens in its editor right in the window, and a save publishes it', async () => {
-  const asked: string[] = [];
-  const saved: string[] = [];
-  server.use(
-    override('content.record', ({ request }) => {
-      asked.push(new URL(request.url).pathname);
-      return FIXTURES.content.record;
-    }),
-    override('content.edit', ({ request }) => {
-      saved.push(new URL(request.url).pathname);
-      return FIXTURES.content.edit;
-    }),
-  );
-  const { user, window } = await openBatch();
-
-  await window.findByLabelText('Лема');
-  expect(asked).toEqual(['/v1/admin/content/uk/records/word/w_a1']);
-  expect(window.getByRole('heading', { level: 3 }).textContent).toBe('обручик');
-
-  await user.click(window.getByRole('button', { name: /бити байдики/ }));
-  await waitFor(() => {
-    expect(asked).toContain('/v1/admin/content/uk/records/idiom/i_b2');
-  });
-  expect(window.getByRole('heading', { level: 3 }).textContent).toBe('бити байдики');
-
-  await user.click(window.getByRole('button', { name: /обручик/ }));
-  await user.click(await window.findByRole('button', { name: 'Зберегти' }));
-  expect(await window.findByText(/^Опубліковано, версія контенту/)).toBeDefined();
-  expect(saved).toEqual(['/v1/admin/content/uk/records/word/w_a1']);
-});
-
-test('a batch marked reviewed and an accepted flag are written with their reason', async () => {
-  publishedBatch();
-  const received = writes();
-  const user = userEvent.setup();
-  render(<Admin />);
-  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
-  await user.click(
-    await batches.findByRole('button', { name: /^Переглянути слова пачки claude-content/ }),
-  );
-  await user.click(await screen.findByRole('button', { name: 'Позначити перевіреною' }));
-  await confirmWith('checked', 'Позначити перевіреною');
-  await waitFor(() => {
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  const flags = within(screen.getByRole('region', { name: 'Прапорці' }));
+  const flags = within(await screen.findByRole('region', { name: 'Прапорці' }));
   expect(await flags.findByText(/Цитату не знайдено/)).toBeDefined();
   await user.click(flags.getByRole('button', { name: 'Прийняти' }));
   await confirmWith('quote fixed', 'Прийняти');
 
   await screen.findByRole('region', { name: 'Прапорці' });
   expect(received).toEqual([
-    { path: `/v1/admin/content-queue/batches/${BATCH.id}/review`, body: { reason: 'checked' } },
     {
       path: '/v1/admin/content-queue/flags/7',
       body: { decision: 'accept', reason: 'quote fixed' },
@@ -318,11 +186,10 @@ test('the Контент link counts the open batches of the Edition filter', as
 });
 
 test('a queue write keeps its confirmation open until it ends, and a refusal stays in it', async () => {
-  publishedBatch();
   let answer: (refused: Refusal) => void = () => undefined;
   const received: unknown[] = [];
   server.use(
-    override('contentQueue.review', async ({ request }) => {
+    override('contentQueue.resolveFlag', async ({ request }) => {
       received.push(await request.json());
       return new Promise<Refusal>((resolve) => {
         answer = resolve;
@@ -331,26 +198,20 @@ test('a queue write keeps its confirmation open until it ends, and a refusal sta
   );
   const user = userEvent.setup();
   render(<Admin />);
-  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
+  const flags = within(await screen.findByRole('region', { name: 'Прапорці' }));
 
-  await user.click(
-    await batches.findByRole('button', { name: /^Переглянути слова пачки claude-content/ }),
-  );
-  await user.click(await screen.findByRole('button', { name: 'Позначити перевіреною' }));
-  await confirmWith('checked', 'Позначити перевіреною');
+  await user.click(await flags.findByRole('button', { name: 'Прийняти' }));
+  await confirmWith('quote fixed', 'Прийняти');
 
   const dialog = await topDialog();
   await waitFor(() => {
     expect(received).toHaveLength(1);
   });
-  expect(dialog.getByRole('button', { name: 'Позначити перевіреною' })).toHaveProperty(
-    'disabled',
-    true,
-  );
+  expect(dialog.getByRole('button', { name: 'Прийняти' })).toHaveProperty('disabled', true);
   answer(refusal(500, { code: 'INTERNAL_SERVER_ERROR', status: 500 }));
 
   expect(await dialog.findByRole('alert')).toBeDefined();
-  expect(screen.getAllByRole('dialog')).toHaveLength(2);
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
 });
 
 test('a queue that fails to load says so', async () => {
@@ -362,112 +223,6 @@ test('a queue that fails to load says so', async () => {
   render(<Admin />);
 
   expect(await screen.findByText('Не вдалося завантажити чергу.')).toBeDefined();
-});
-
-/** Three open batches, oldest first, as the queue lists them. */
-const THREE = ['a', 'b', 'c'].map((letter, index) => ({
-  ...PUBLISHED,
-  id: `00000000-0000-4000-8000-00000000000${String(index + 1)}`,
-  author: `wave-${letter}`,
-  createdAt: `2026-11-1${String(index + 1)}T08:00:00.000Z`,
-}));
-
-function threeBatches() {
-  server.use(override('contentQueue.batches', () => ({ batches: THREE })));
-}
-
-test('«Вибрати всі» selects every batch and marks them all reviewed at one confirmation', async () => {
-  threeBatches();
-  const received = writes();
-  const user = userEvent.setup();
-  render(<Admin />);
-  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
-  const markAll = await batches.findByRole('button', { name: 'Позначити перевіреними (0)' });
-  expect(markAll).toHaveProperty('disabled', true);
-
-  await user.click(batches.getByRole('checkbox', { name: 'Вибрати всі' }));
-  await user.click(batches.getByRole('button', { name: 'Позначити перевіреними (3)' }));
-  await confirmWith('rewritten 16.11', 'Позначити перевіреними');
-
-  expect(await batches.findByText('Позначено перевіреними 3 пачки.')).toBeDefined();
-  expect(received).toEqual(
-    THREE.map((batch) => ({
-      path: `/v1/admin/content-queue/batches/${batch.id}/review`,
-      body: { reason: 'rewritten 16.11' },
-    })),
-  );
-});
-
-test('the batches ticked one by one roll back newest first and count what they skipped', async () => {
-  threeBatches();
-  const received = writes();
-  const user = userEvent.setup();
-  render(<Admin />);
-  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
-
-  await user.click(await batches.findByRole('checkbox', { name: /wave-a/ }));
-  await user.click(batches.getByRole('checkbox', { name: /wave-c/ }));
-  expect(batches.getByRole('checkbox', { name: 'Вибрати всі' })).toHaveProperty(
-    'indeterminate',
-    true,
-  );
-  await user.click(batches.getByRole('button', { name: 'Відкотити (2)' }));
-  await confirmWith('bad wave', 'Відкотити');
-
-  expect((await batches.findByText(/Відкочено 2 пачки/)).textContent).toBe(
-    'Відкочено 2 пачки. 2 записи пропущено',
-  );
-  expect(received.map((write) => write.path)).toEqual([
-    `/v1/admin/content-queue/batches/${THREE[2]?.id ?? ''}/rollback`,
-    `/v1/admin/content-queue/batches/${THREE[0]?.id ?? ''}/rollback`,
-  ]);
-});
-
-test('a bulk write that fails half-way says what went through, and its retry sends only the rest', async () => {
-  threeBatches();
-  const received: string[] = [];
-  server.use(
-    override('contentQueue.review', ({ request }) => {
-      const path = new URL(request.url).pathname;
-      received.push(path);
-      return received.length === 2
-        ? refusal(500, { code: 'INTERNAL_SERVER_ERROR', status: 500 })
-        : QUEUE.review;
-    }),
-  );
-  const user = userEvent.setup();
-  render(<Admin />);
-  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
-
-  await user.click(await batches.findByRole('checkbox', { name: 'Вибрати всі' }));
-  await user.click(batches.getByRole('button', { name: 'Позначити перевіреними (3)' }));
-  await confirmWith('checked', 'Позначити перевіреними');
-
-  const dialog = within(screen.getByRole('dialog'));
-  expect((await dialog.findByRole('alert')).textContent).toContain(
-    'Позначено перевіреними 1 пачку з 3',
-  );
-  expect(batches.getByRole('checkbox', { name: /wave-a/ })).toHaveProperty('checked', false);
-  await user.click(dialog.getByRole('button', { name: 'Позначити перевіреними' }));
-
-  expect(await batches.findByText('Позначено перевіреними 2 пачки.')).toBeDefined();
-  const pathOf = (index: number) =>
-    `/v1/admin/content-queue/batches/${THREE[index]?.id ?? ''}/review`;
-  expect(received).toEqual([pathOf(0), pathOf(1), pathOf(1), pathOf(2)]);
-});
-
-test('a second click on «Вибрати всі» clears the selection', async () => {
-  threeBatches();
-  const user = userEvent.setup();
-  render(<Admin />);
-  const batches = within(await screen.findByRole('region', { name: 'Пачки Агентів' }));
-  const all = await batches.findByRole('checkbox', { name: 'Вибрати всі' });
-
-  await user.click(all);
-  await user.click(all);
-
-  expect(batches.getByRole('button', { name: 'Відкотити (0)' })).toHaveProperty('disabled', true);
-  expect(batches.queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
 });
 
 /** The writes of a held Batch the backend received: their method, path and body. */

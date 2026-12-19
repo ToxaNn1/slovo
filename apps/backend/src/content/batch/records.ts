@@ -1,11 +1,22 @@
 import type { RecordKind } from '@slovo/content-rules';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
-import type { Database } from '../database/database';
-import { actionLog, contentBatches, contentDrafts, type ContentAuthor } from '../database/schema';
-import { logged, loggedWrite, TABLES, type WriteOp } from './content-records';
-import { labelOf, lineOf } from './content-write';
-import { kindsOf, type LoggedFields } from './batches-parts';
+import type { Database } from '../../database/database';
+import {
+  actionLog,
+  contentBatches,
+  contentDrafts,
+  type ContentAuthor,
+} from '../../database/schema';
+import { logged, loggedWrite, TABLES, type WriteOp } from '../content-records';
+import { labelOf, lineOf } from '../content-write';
+
+type LoggedFields = Readonly<Record<string, unknown>>;
+
+/** The kinds the Drafts are of, each once. */
+export function kindsOf(drafts: readonly { readonly kind: RecordKind }[]) {
+  return [...new Set(drafts.map(({ kind }) => kind))];
+}
 
 /** The records a Batch wrote, as the Content queue's Batch window reads them. */
 export function createBatchRecords({ db }: Database) {

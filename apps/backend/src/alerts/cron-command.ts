@@ -33,6 +33,7 @@ import { createServiceStore } from '../services/service-store';
 import { usagePortsOf } from '../services/usage-ports';
 import { cleanUpStudioVideos } from '../studio/library/cleanup';
 import { createAlertStore, createAlertThresholdStore } from './alert-store';
+import { commandFailureOf } from './command-failure';
 import { ownerChatOf } from './owner-chat';
 
 /** How long the health check may take before the backend counts as down. */
@@ -120,6 +121,9 @@ async function main(): Promise<number> {
   const logger = createLogger();
   const database = createDatabase(config.DATABASE_URL, logger);
   const clock = systemClock;
+  const tellFailed = commandFailureOf(config, logger);
+  /** Whether `runTold` told the owner of the failure already, once a Kyiv day. */
+  let ownerTold = false;
   try {
     const thresholds = createAlertThresholdStore(database);
     const chat = ownerChatOf(config, logger);
@@ -147,7 +151,10 @@ async function main(): Promise<number> {
       clock,
       logFailure,
     });
-    await runTold({ monitor, store, chat, clock, logFailure });
+    await runTold({ monitor, store, chat, clock, logFailure }).catch((error: unknown) => {
+      ownerTold = true;
+      throw error;
+    });
     // better-auth reads the system clock, so the codes expire by it.
     const cleaned = await cleanUpSignInCodes(database, new Date());
     logger.info(cleaned, 'sign-in codes cleaned up');
@@ -163,6 +170,7 @@ async function main(): Promise<number> {
     return 0;
   } catch (error) {
     logger.error({ err: error }, 'cron run failed');
+    await tellFailed('cron', error, { ownerTold });
     return 1;
   } finally {
     await database.close();

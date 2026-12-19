@@ -1,6 +1,6 @@
 import { MONTHLY_SERVER_MINUTES, type Spend } from '@slovo/contracts/studio';
 import type { Clock } from '@slovo/server-core';
-import { and, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
 import {
@@ -9,6 +9,7 @@ import {
   studioRenders,
   studioSettings,
 } from '../../database/schema';
+import { KINDS_OF_THE_DAY, type ModelCallGuard } from '../model-calls';
 import type { StudioMessenger } from '../studio-ports';
 
 /**
@@ -84,8 +85,11 @@ export interface ServerRenderLimits {
 export interface StudioLimits {
   /** «Витрачено»: what the studio spent this Kyiv day and month, against its caps. */
   spend(): Promise<Spend>;
-  /** Whether a model call may begin now; a refusal is told to the owner once a period. */
-  admitModelCall(): Promise<SpendRefusal | undefined>;
+  /**
+   * Whether a model call may begin now, while what it counts toward has
+   * room; a refusal is told to the owner once a period.
+   */
+  admitModelCall(guard: ModelCallGuard): Promise<SpendRefusal | undefined>;
   /** Tells the owner, unless this kind of problem was already told this period; true when sent now. */
   tell(problem: StudioProblem): Promise<boolean>;
   serverRender(tx: Tx): ServerRenderLimits;
@@ -201,8 +205,7 @@ export function createStudioLimits({
     const settings = await settingsOf(db);
     const [calls] = await db
       .select({
-        // A group post's caption is no generation: it counts toward the month only.
-        today: sql<number>`count(*) filter (where ${studioModelCalls.at} >= ${dayStart} and ${studioModelCalls.kind} <> 'caption')::int`,
+        today: sql<number>`count(*) filter (where ${studioModelCalls.at} >= ${dayStart} and ${inArray(studioModelCalls.kind, [...KINDS_OF_THE_DAY])})::int`,
         month: sql<number>`coalesce(sum(${studioModelCalls.costUsd}), 0)::float8`,
       })
       .from(studioModelCalls)
@@ -243,13 +246,13 @@ export function createStudioLimits({
     spend,
     tell,
 
-    async admitModelCall() {
+    async admitModelCall(guard) {
       const spent = await spend();
       if (spent.monthUsd >= spent.monthCapUsd) {
         await tell({ kind: 'month-budget', spentUsd: spent.monthUsd, capUsd: spent.monthCapUsd });
         return 'MONTHLY_BUDGET';
       }
-      if (spent.generationsToday >= spent.dailyCap) {
+      if (guard === 'day-and-month' && spent.generationsToday >= spent.dailyCap) {
         await tell({ kind: 'day-cap', generations: spent.generationsToday, cap: spent.dailyCap });
         return 'DAILY_LIMIT';
       }

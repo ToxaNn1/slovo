@@ -4,6 +4,7 @@ import { word } from '../test-support';
 import type { CrossingDirection, CrossingPuzzle, CrossingWord } from './crossing-crossword';
 import {
   crossingCellKey,
+  crossingCellsOf,
   crossingGridOf,
   filledLetters,
   isCrossingSolved,
@@ -399,5 +400,56 @@ describe('the crossing grid of a puzzle', () => {
     expect(grid[2]?.[2]).toEqual({ kind: 'white', answer: 'e', words: [TOE] });
     expect(grid[0]?.[3]).toEqual({ kind: 'block' });
     expect(grid[4]?.[0]).toEqual({ kind: 'block' });
+  });
+});
+
+describe('the cells of the crossing grid', () => {
+  it('lays every cell: a block, or its letter in so far, its Words, the number a Word starts with, and whether it is in the current Word', () => {
+    const cells = crossingCellsOf(puzzle, startCrossingPlay(puzzle), false);
+    expect(cells).toHaveLength(5);
+    expect(cells[0]?.[3]).toEqual({ kind: 'block' });
+    expect(cells[0]?.[0]).toEqual({
+      kind: 'cell',
+      letter: undefined,
+      words: [CAT, COW],
+      number: 1,
+      current: true,
+      solved: false,
+    });
+    expect(cells[0]?.[2]).toEqual({
+      kind: 'cell',
+      letter: 't',
+      words: [CAT, TOE],
+      number: 3,
+      current: true,
+      solved: false,
+    });
+    expect(cells[1]?.[1]).toEqual({
+      kind: 'cell',
+      letter: undefined,
+      words: [ANT],
+      number: undefined,
+      current: false,
+      solved: false,
+    });
+  });
+
+  it('marks the cells of a solved Word solved, with the letters the reader filled', () => {
+    const cells = crossingCellsOf(puzzle, solved(COW), false);
+    expect(cells.map((row) => row[0])).toEqual([
+      expect.objectContaining({ letter: 'c', solved: true }),
+      expect.objectContaining({ letter: 'o', solved: true }),
+      expect.objectContaining({ letter: 'w', solved: true }),
+      { kind: 'block' },
+      { kind: 'block' },
+    ]);
+    expect(cells[1]?.[1]).toMatchObject({ letter: undefined, solved: false });
+  });
+
+  it('shows every letter solved once the day is solved, on another device too', () => {
+    const cells = crossingCellsOf(puzzle, startCrossingPlay(puzzle), true);
+    expect(
+      cells[2]?.map((cell) => (cell.kind === 'cell' ? [cell.letter, cell.solved] : [])),
+    ).toEqual([['w', true], ['t', true], ['e', true], [], []]);
   });
 });

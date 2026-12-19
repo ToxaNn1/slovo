@@ -6,7 +6,7 @@ import {
   freestyleNames,
   MASCOT_MOODS,
   STUDIO_SOUNDS,
-} from './studio';
+} from './studio-index';
 
 const given = { moods: MASCOT_MOODS.filter(Boolean) };
 

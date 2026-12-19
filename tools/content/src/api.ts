@@ -4,20 +4,13 @@
  * `$SLOVO_AGENT_TOKEN` (ADR 0090). A run without a token still calls the
  * API, so it prints the API's own UNAUTHORIZED answer.
  */
+import { PREFIXED_RECORD_KINDS, type PrefixedRecordKind } from '@slovo/contracts';
 import { ContentRefusalsSchema, StaleWriteSchema } from '@slovo/contracts/admin-api';
 import { createApiClient, ORPCError, type ApiClient } from '@slovo/contracts/api';
 
 /** The kinds of record the write API writes, as the commands name them. */
-export const RECORD_KINDS = [
-  'word',
-  'correction',
-  'idiom',
-  'synonymRow',
-  'tip',
-  'curatedCollection',
-] as const;
-
-export type RecordKind = (typeof RECORD_KINDS)[number];
+export const RECORD_KINDS = PREFIXED_RECORD_KINDS;
+export type RecordKind = PrefixedRecordKind;
 
 /** The kind a command names; undefined for any other name. */
 export function recordKind(name: string | undefined): RecordKind | undefined {

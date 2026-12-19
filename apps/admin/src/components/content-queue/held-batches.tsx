@@ -5,7 +5,7 @@ import { adminApi } from '../../api';
 import { formatMoment } from '../../format';
 import { cn } from '../../lib/utils';
 import { Stack } from '../charts';
-import { CONTENT_KINDS, categoryOptionsOf, type EditorField } from '../content-editor/kinds';
+import { categoryOptionsOf, kindEditorOf, type EditorField } from '../content-editor/kinds';
 import { RecordForm } from '../content-editor/record-form';
 import { readableField } from '../content-review/readable';
 import { useAdminWrite } from '../admin-write';
@@ -586,7 +586,7 @@ function DraftPane({
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
-  const editor = CONTENT_KINDS.find((each) => each.kind === record.kind);
+  const editor = kindEditorOf(record.kind);
   const card = useQuery({
     queryKey: ['edition-card', batch.editionId],
     queryFn: () => adminApi.editionCard({ editionId: batch.editionId }),

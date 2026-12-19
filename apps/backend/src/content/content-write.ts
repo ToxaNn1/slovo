@@ -1,4 +1,5 @@
 import type { RecordKind, Refusal } from '@slovo/content-rules';
+import { labelFieldOf, lineFieldOf } from '@slovo/contracts';
 
 /** The words of one content write (ADR 0090), shared by the record write path and the Batch. */
 
@@ -25,20 +26,9 @@ export type Writer =
   | { readonly kind: 'agent'; readonly name: string }
   | { readonly kind: 'admin-user'; readonly email: string };
 
-/** The field a record of each kind is listed by in the content editor. */
-const LABEL_FIELD: Readonly<Record<RecordKind, string>> = {
-  word: 'lemma',
-  correction: 'nonStandardForm',
-  idiom: 'expression',
-  synonymRow: 'dominant',
-  tip: 'title',
-  curatedCollection: 'name',
-  crosswordDay: 'date',
-};
-
 /** The text a record is listed and searched by. */
 export function labelOf(kind: RecordKind, fields: Readonly<Record<string, unknown>>): string {
-  const value = fields[LABEL_FIELD[kind]];
+  const value = fields[labelFieldOf(kind)];
   if (typeof value === 'string') return value;
   if (typeof value === 'object' && value !== null) {
     const text = Object.values(value).find((part) => typeof part === 'string');
@@ -47,23 +37,12 @@ export function labelOf(kind: RecordKind, fields: Readonly<Record<string, unknow
   return typeof fields['id'] === 'string' ? fields['id'] : '';
 }
 
-/** The field of a record of each kind that says in a line what it is. */
-const LINE_FIELD: Readonly<Record<RecordKind, string | undefined>> = {
-  word: 'primaryDefinition',
-  correction: 'explanation',
-  idiom: 'primaryDefinition',
-  synonymRow: 'meaning',
-  tip: 'explanation',
-  curatedCollection: 'description',
-  crosswordDay: undefined,
-};
-
 /** The longest line the Content queue shows of a record. */
 const LINE_LENGTH = 140;
 
 /** A short line of the record: its Definition, meaning, Correction or the like; empty when its kind has none. */
 export function lineOf(kind: RecordKind, fields: Readonly<Record<string, unknown>>): string {
-  const field = LINE_FIELD[kind];
+  const field = lineFieldOf(kind);
   const value = field === undefined ? undefined : fields[field];
   if (typeof value !== 'string') return '';
   return value.length > LINE_LENGTH ? `${value.slice(0, LINE_LENGTH - 1)}…` : value;

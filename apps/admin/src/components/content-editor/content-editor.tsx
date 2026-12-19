@@ -11,7 +11,7 @@ import { KindTabs } from './kind-tabs';
 import { formatMoment } from '../../format';
 import { cn } from '../../lib/utils';
 import { IllustrationUpload } from './illustration';
-import { CONTENT_KINDS, type ContentKind, type KindEditor } from './kinds';
+import { CONTENT_KINDS, type ContentKind, kindEditorOf, type KindEditor } from './kinds';
 import { Pager } from '../pager';
 import { RecordForm, type Written } from './record-form';
 import { OtherVoicesBatch, takesOtherVoices } from './other-voices';
@@ -76,7 +76,7 @@ export function ContentEditor({
 }) {
   const queryClient = useQueryClient();
   const [editor, setEditor] = useState<KindEditor>(
-    CONTENT_KINDS.find((each) => each.kind === opened?.kind) ?? CONTENT_KINDS[0] ?? never(),
+    kindEditorOf(opened?.kind ?? '') ?? CONTENT_KINDS[0] ?? never(),
   );
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');

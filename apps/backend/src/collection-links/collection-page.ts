@@ -1,4 +1,5 @@
 import {
+  ENTRY_KINDS,
   renderStress,
   type CollectionLink,
   type ColorTokens,
@@ -10,7 +11,7 @@ import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 
 /** The order the page lists the kinds of Entries in, the Feed's (CONTEXT.md). */
-const KINDS: readonly EntryKind[] = ['word', 'correction', 'idiom', 'synonymRow', 'tip'];
+const KINDS: readonly EntryKind[] = ENTRY_KINDS;
 
 /** What the page shows of an Entry: its text (a Word's Lemma), with Stress where it has one, and one line under it. */
 function shownOf(entry: Entry): { readonly title: string; readonly line: string } {
