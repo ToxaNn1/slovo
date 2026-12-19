@@ -7,31 +7,16 @@ appId: ${APP_ID || 'app.slovo.uk'}
 ---
 - tapOn:
     id: tab-home
-# The Word of the Day on the first card can't be hidden: swipe up to the next
-# card. A card taller than the screen scrolls first, so swipe until the page
-# turns.
-- repeat:
-    while:
-      notVisible:
-        id: feed-card-1
-    times: 6
-    commands:
-      - swipe:
-          start: 50%, 70%
-          end: 50%, 20%
-          duration: 300
-      - waitForAnimationToEnd
+# The Word of the Day on the first card can't be hidden: turn to the next
+# Entry card.
+- runFlow: ../to-entry-card.yaml
 # Keep what VoiceOver reads for the card's title, to tell the card apart later.
 - copyTextFrom:
     id: word-lemma|correction-standard
-    childOf:
-      id: feed-card-1
 - evalScript: ${output.hiddenTitle = maestro.copiedText}
 # Hiding sits in the card's «⋯» sheet.
 - tapOn:
     id: corner-actions-more
-    childOf:
-      id: feed-card-1
 - tapOn:
     id: entry-menu-hide
     text: Не показувати
@@ -45,11 +30,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: undo-toast
 - tapOn:
     id: corner-actions-more
-    childOf:
-      id: feed-card-1
 - tapOn:
     id: entry-menu-hide
-- tapOn: Не показувати цей запис
+- tapOn:
+    text: Не показувати цей запис
+    waitToSettleTimeoutMs: 300
 # The toast stays 4 s, so only quick checks come before its undo: the toast
 # names the hidden Entry, and another card took its place.
 - assertVisible:
@@ -57,18 +42,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
     text: «.+» приховано
 - assertVisible:
     id: word-lemma|correction-standard
-    childOf:
-      id: feed-card-1
     text: (?!\Q${output.hiddenTitle}\E$).+
 - tapOn:
     id: undo-toast-undo
     text: Скасувати
+    waitToSettleTimeoutMs: 300
 - assertNotVisible:
     id: undo-toast
 # Undo puts the hidden card back on screen, scrolled to its top.
 - assertVisible:
     id: word-lemma|correction-standard
-    childOf:
-      id: feed-card-1
     text: \Q${output.hiddenTitle}\E
 - takeScreenshot: hiding-undone

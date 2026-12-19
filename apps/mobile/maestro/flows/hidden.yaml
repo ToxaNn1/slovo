@@ -1,12 +1,12 @@
 # The Hidden screen: hide two cards after the Word of the Day, find them under
-# Settings › Приховані записи, bring the older one back with «Повернути» and
+# Settings › Приховані записи, bring the older one back with «Показати» and
 # undo that from the toast, which puts it back at its old place, below the
 # newer one. A subflow of
 # `smoke.yaml`; run it from there. It starts by bringing back the Hidden
 # Entries it finds, and leaves none.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
-# Bring every Hidden Entry back, so the counts below are the flow's own.
+# Bring back everything hidden, so the counts below are the flow's own.
 - runFlow:
     file: ../open-settings-row.yaml
     env:
@@ -18,45 +18,35 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - repeat:
     while:
       visible:
-        id: hidden-entry-.*-restore
+        id: hidden-.*-show
     times: 50
     commands:
       - tapOn:
-          id: hidden-entry-.*-restore
+          id: hidden-.*-show
       - waitForAnimationToEnd
 - tapOn:
     id: hidden-back
 - tapOn:
+    id: settings-back
+- tapOn:
     id: tab-home
-# The Word of the Day on the first card can't be hidden: swipe up to the next
-# card (see swipes.yaml).
-- repeat:
-    while:
-      notVisible:
-        id: feed-card-1
-    times: 6
-    commands:
-      - swipe:
-          start: 50%, 70%
-          end: 50%, 20%
-          duration: 300
-      - waitForAnimationToEnd
+# The Word of the Day on the first card can't be hidden: turn to the next
+# Entry card.
+- runFlow: ../to-entry-card.yaml
 # Keep the card's title, to find the hidden Entry later: VoiceOver reads a Word
 # card's Lemma first, then its Stress; a Correction card's standard form comes
-# after its label, which is cut off here.
+# after its label.
 - copyTextFrom:
     id: word-lemma|correction-standard
-    childOf:
-      id: feed-card-1
 - evalScript: ${output.olderTitle = maestro.copiedText.split(',')[0].split(':').pop().trim()}
 # Hiding sits in the card's «⋯» sheet.
 - tapOn:
     id: corner-actions-more
-    childOf:
-      id: feed-card-1
 - tapOn:
     id: entry-menu-hide
-- tapOn: Не показувати цей запис
+- tapOn:
+    text: Не показувати цей запис
+    waitToSettleTimeoutMs: 300
 - assertVisible:
     id: undo-toast-message
     text: «.+» приховано
@@ -64,16 +54,14 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - waitForAnimationToEnd
 - copyTextFrom:
     id: word-lemma|correction-standard
-    childOf:
-      id: feed-card-1
 - evalScript: ${output.newerTitle = maestro.copiedText.split(',')[0].split(':').pop().trim()}
 - tapOn:
     id: corner-actions-more
-    childOf:
-      id: feed-card-1
 - tapOn:
     id: entry-menu-hide
-- tapOn: Не показувати цей запис
+- tapOn:
+    text: Не показувати цей запис
+    waitToSettleTimeoutMs: 300
 - assertVisible:
     id: undo-toast-message
     text: «.+» приховано
@@ -88,49 +76,51 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: settings-row-hidden
 - assertVisible:
     id: hidden
-- assertVisible: Вони більше не трапляться вам ніде, доки ви їх не повернете.
-- assertVisible: ЗАПИСИ
+- assertVisible: Те, що сховано зі Стрічки.
+# Each row's «Показати» is read with the Entry's title; the newer one is first.
 - assertVisible:
-    id: hidden-entries
-# A row is read as its title, then its kind and labels.
+    id: hidden-entry-.*-show
+    text: Показати «\Q${output.newerTitle}\E»
 - assertVisible:
-    text: \Q${output.olderTitle}\E, (слово|виправлення).*
-- assertVisible:
-    text: \Q${output.newerTitle}\E, (слово|виправлення).*
+    id: hidden-entry-.*-show
+    text: Показати «\Q${output.olderTitle}\E»
+    below:
+      id: hidden-entry-.*-show
+      text: Показати «\Q${output.newerTitle}\E»
 - takeScreenshot: hidden-entries
-# The newer one is first; the second «Повернути» brings the older one back,
-# under a toast. The toast stays 4 s, so only a quick check comes before its
-# undo.
+# The second «Показати» brings the older one back, under a toast. The toast
+# stays 4 s, about one Maestro step here, so undo comes right after the tap
+# and the checks come after it.
 - tapOn:
-    id: hidden-entry-.*-restore
+    id: hidden-entry-.*-show
     index: 1
-- assertVisible:
-    id: undo-toast-message
-    text: «\Q${output.olderTitle}\E» знову у Стрічці
-- takeScreenshot: hidden-restored
-# Undo hides it again with the time it had, so it is below the newer one: the
-# first «Повернути» brings the newer one back, not the older one, and the
-# newer one leaves the list.
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+# Undo hides it again with the time it had, so it is below the newer one.
 - tapOn:
     id: undo-toast-undo
     text: Скасувати
+    waitToSettleTimeoutMs: 300
 - waitForAnimationToEnd
 - assertVisible:
-    text: \Q${output.olderTitle}\E, (слово|виправлення).*
+    id: hidden-entry-.*-show
+    text: Показати «\Q${output.olderTitle}\E»
+    below:
+      id: hidden-entry-.*-show
+      text: Показати «\Q${output.newerTitle}\E»
+# Bring both back for good, newer first, so the flows after this one see the
+# Feed as it was.
 - tapOn:
-    id: hidden-entry-.*-restore
-- assertVisible:
-    id: undo-toast-message
-    text: «\Q${output.newerTitle}\E» знову у Стрічці
+    id: hidden-entry-.*-show
+    waitToSettleTimeoutMs: 300
 - assertNotVisible:
-    text: \Q${output.newerTitle}\E, (слово|виправлення).*
-# Bring the older one back for good, so the flows after this one see the Feed
-# as it was.
+    id: hidden-entry-.*-show
+    text: Показати «\Q${output.newerTitle}\E»
 - tapOn:
-    id: hidden-entry-.*-restore
+    id: hidden-entry-.*-show
 - assertVisible:
     id: hidden-empty
-    text: Прихованих записів немає.
+    text: Прихованих записів немає.*
 - tapOn:
     id: hidden-back
 - assertVisible:

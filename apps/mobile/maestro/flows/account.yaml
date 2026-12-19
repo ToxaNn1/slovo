@@ -16,7 +16,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     when:
       visible:
         id: settings-row-account
-        text: 'SLOVO ID, .*@.*'
+        text: 'Акаунт і синхронізація, .*@.*'
     commands:
       - tapOn:
           id: settings-row-account
@@ -26,7 +26,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
           id: account-back
 - assertVisible:
     id: settings-row-account
-    text: 'SLOVO ID, Увійти'
+    text: 'Акаунт і синхронізація'
 - tapOn:
     id: settings-row-account
 - assertVisible:
@@ -36,10 +36,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: account-sign-out-everywhere
 - assertVisible:
     id: account-delete
-# «Видалити SLOVO ID» asks first; cancelling keeps the Account.
+# «Видалити акаунт» asks first; cancelling keeps the Account.
 - tapOn:
     id: account-delete
-- assertVisible: Видалити SLOVO ID?
+- assertVisible:
+    id: account-delete-dialog-message
 - takeScreenshot: account-delete-confirm
 - tapOn:
     id: account-delete-dialog-cancel
@@ -49,7 +50,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: account-back
 - assertVisible:
     id: settings-row-account
-    text: ${'SLOVO ID, ' + output.email}
+    text: ${'Акаунт і синхронізація, ' + output.email}
 # «Вийти» signs this device out at once.
 - tapOn:
     id: settings-row-account
@@ -63,4 +64,4 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: account-back
 - assertVisible:
     id: settings-row-account
-    text: 'SLOVO ID, Увійти'
+    text: 'Акаунт і синхронізація'

@@ -1,17 +1,19 @@
-# The Rarity Range (ADR 0156): at the top of Мої Теми, «Рідкість» is five
-# slanted bars, the range named over them, «від 1 до 5»; a narrower range is
-# kept and the Feed still shows a card. A subflow of `smoke-1.yaml`; run it from
-# there. It starts by putting the range back to «від 1 до 5», whatever an
-# earlier run left, and leaves it there.
+# The Rarity Range (ADR 0156): the «Рідкість» tile of Мої Теми opens a sheet of
+# five slanted bars, the range named over them, «від 1 до 5»; a narrower range
+# shows on the tile, is kept, and the Feed still shows a card. A subflow of
+# `smoke-1.yaml`; run it from there. It starts by putting the range back to
+# «від 1 до 5», whatever an earlier run left, and leaves it there.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
 - tapOn:
     id: tab-mix
 - scrollUntilVisible:
     element:
-      id: mix-rarity-bar-1
+      id: mix-tile-rarity
     direction: UP
     centerElement: true
+- tapOn:
+    id: mix-tile-rarity
 # A tap outside the range pulls its nearer end out: bars 1 and 5 make it whole.
 - tapOn:
     id: mix-rarity-bar-1
@@ -38,6 +40,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-rarity-bar-5
     selected: false
 - takeScreenshot: rarity-range-1-2
+- tapOn:
+    id: mix-sheet-done
+- assertVisible:
+    id: mix-tile-rarity-value
+    text: 1–2
 # The Feed still has a card in the range: only the commonest Words, and the
 # Entries of other kinds, which have no rarity.
 - tapOn:
@@ -47,11 +54,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 # The Mix keeps it: the bars open as they were left. Then back to «від 1 до 5».
 - tapOn:
     id: tab-mix
-- scrollUntilVisible:
-    element:
-      id: mix-rarity-bar-1
-    direction: UP
-    centerElement: true
+- tapOn:
+    id: mix-tile-rarity
 - assertVisible:
     id: mix-rarity-value
     text: 'від 1 до 2'
@@ -60,3 +64,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: mix-rarity-value
     text: 'від 1 до 5'
+- tapOn:
+    id: mix-sheet-done
+- assertVisible:
+    id: mix-tile-rarity-value
+    text: усі

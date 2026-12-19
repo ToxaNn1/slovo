@@ -1,0 +1,84 @@
+# Puts the whole Mix back on Мої Теми, whatever an earlier run left: every
+# group's Categories in («N з M · усі» taps them in), every kind of card at
+# «Помірно», and every Category of Corrections in. Ends on the Mix screen with
+# no sheet open.
+appId: ${APP_ID || 'app.slovo.uk'}
+---
+- tapOn:
+    id: tab-mix
+- assertVisible:
+    id: mix
+# The list keeps where it was scrolled; the groups follow down from the top.
+- scrollUntilVisible:
+    element:
+      id: mix-tile-kinds
+    direction: UP
+    centerElement: true
+- runFlow:
+    file: mix-group-all.yaml
+    env:
+      GROUP: '0'
+- runFlow:
+    file: mix-group-all.yaml
+    env:
+      GROUP: '1'
+- runFlow:
+    file: mix-group-all.yaml
+    env:
+      GROUP: '2'
+- runFlow:
+    file: mix-group-all.yaml
+    env:
+      GROUP: '3'
+- assertVisible:
+    id: mix-selected
+    text: Вибрано 17 з 17 тем
+- scrollUntilVisible:
+    element:
+      id: mix-tile-kinds
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: mix-tile-kinds
+- tapOn:
+    id: mix-corrections-normal
+- tapOn:
+    id: mix-idioms-normal
+- tapOn:
+    id: mix-synonymRows-normal
+- tapOn:
+    id: mix-tips-normal
+- tapOn:
+    id: mix-correction-categories
+- runFlow:
+    file: mix-correction-chip-in.yaml
+    env:
+      ID: conversation
+- runFlow:
+    file: mix-correction-chip-in.yaml
+    env:
+      ID: home
+- runFlow:
+    file: mix-correction-chip-in.yaml
+    env:
+      ID: work
+- runFlow:
+    file: mix-correction-chip-in.yaml
+    env:
+      ID: shop
+- runFlow:
+    file: mix-correction-chip-in.yaml
+    env:
+      ID: transport
+- runFlow:
+    file: mix-correction-chip-in.yaml
+    env:
+      ID: school
+- runFlow:
+    file: mix-correction-chip-in.yaml
+    env:
+      ID: leisure-media
+- tapOn:
+    id: mix-sheet-done
+- assertNotVisible:
+    id: mix-sheet-panel

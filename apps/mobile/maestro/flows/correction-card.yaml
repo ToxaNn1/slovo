@@ -18,18 +18,18 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: entry-screen
 - assertVisible:
-    id: correction-card
+    id: correction-corner
 - assertVisible:
     id: correction-non-standard
     text: '.*приймати участь'
-# The chip and the section sit under the example pair, which may be taller
-# than the screen. VoiceOver reads the chip as its Category.
-- scrollUntilVisible:
-    element:
-      id: correction-category
+# The chip sits by the standard form, in «Як краще». VoiceOver reads the chip
+# as its Category.
 - assertVisible:
     id: correction-category
     text: 'Категорія: У школі'
+# «Як пишуть насправді» sits in «Приклади», under the example pair.
+- tapOn:
+    id: correction-tab-examples
 - scrollUntilVisible:
     element:
       id: correction-literary-uses

@@ -1,0 +1,12 @@
+# Closes the card's «⋯» menu if a tap in it left it open.
+appId: ${APP_ID || 'app.slovo.uk'}
+---
+- runFlow:
+    when:
+      visible:
+        id: entry-menu-title
+    commands:
+      - tapOn:
+          id: entry-menu-close
+- assertNotVisible:
+    id: entry-menu-title
