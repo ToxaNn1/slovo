@@ -199,7 +199,7 @@ export interface Feed {
  * While Words are due for Review, every 3rd card of the session
  * that is no other kind's turn shows one, Seen in this Cycle or not, until
  * the reader answers it; one whose card the reader read in this
- * session today was passed without a mark and waits for the next day (ADR 0194). While Entries of another kind are due,
+ * session today was passed without a mark and waits for the next day (CONTEXT.md, Feed). While Entries of another kind are due,
  * the kind's turn shows one before a new Entry of the kind, in the same way. A
  * due Entry the Cycle doesn't cover (Hidden, out of the Mix, above the
  * Rarity Range) waits until it does. Its card is Seen and joins History as

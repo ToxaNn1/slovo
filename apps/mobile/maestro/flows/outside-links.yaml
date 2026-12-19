@@ -40,13 +40,18 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: entry-screen-back
 - assertVisible:
     id: home
-# Neither Entry was Seen, so History is still empty.
+# Neither Entry was Seen, so neither is in History. The Feed's card left on
+# screen as Home was covered is Seen, so History need not be empty.
 - tapOn:
     id: tab-saved
 - tapOn:
     id: saved-history
 - assertVisible:
-    id: history-empty
+    id: history
+- assertNotVisible:
+    id: history-row-w_00g2ap
+- assertNotVisible:
+    id: history-row-c_77szl9
 - takeScreenshot: outside-links-history
 - tapOn:
     id: tab-home

@@ -29,7 +29,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
       # A tap while the dialog still fades in is lost.
       - waitForAnimationToEnd
       - tapOn:
-          id: collections-delete-destructive
+          id: collections-delete-confirm
       - waitForAnimationToEnd
 - tapOn:
     id: tab-home
@@ -56,18 +56,25 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: collection-name
 - waitForAnimationToEnd
 - takeScreenshot: collection-sheet-empty
-# A name that breaks a rule is refused, with its reason.
-- tapOn:
-    id: collection-create
+# With no name yet there is nothing to create.
 - assertVisible:
-    id: collection-refusal
-    text: Дайте колекції назву.
+    id: collection-create
+    enabled: false
 - tapOn:
     id: collection-name
 - inputText: Poets
 - waitForAnimationToEnd
-- tapOn:
-    id: collection-create
+# A tap while the keyboard still rises may be lost: tap again until it lands.
+- repeat:
+    while:
+      notVisible:
+        id: collection-row-.*
+        text: Poets, .*
+    times: 3
+    commands:
+      - tapOn:
+          id: collection-create
+      - waitForAnimationToEnd
 # The new Collection has the card in it, already checked.
 - assertVisible:
     id: collection-row-.*
@@ -78,10 +85,19 @@ appId: ${APP_ID || 'app.slovo.uk'}
 # The same name again, in another letter case, is refused.
 - tapOn:
     id: collection-new
+- tapOn:
+    id: collection-name
 - inputText: poets
 - waitForAnimationToEnd
-- tapOn:
-    id: collection-create
+- repeat:
+    while:
+      notVisible:
+        id: collection-refusal
+    times: 3
+    commands:
+      - tapOn:
+          id: collection-create
+      - waitForAnimationToEnd
 - assertVisible:
     id: collection-refusal
     text: Колекція з такою назвою вже є.

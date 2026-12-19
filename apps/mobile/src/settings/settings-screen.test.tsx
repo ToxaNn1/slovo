@@ -190,7 +190,7 @@ describe('Settings, as the board', () => {
       sounds: true,
       rarityCeiling: true,
       selfCheck: true,
-      // «Рідкість» and «Мій Мікс» are in Settings only while the tab «Мікс» is off (ADR 0201).
+      // «Рідкість» and «Мій Мікс» are in Settings only while the tab «Мікс» is off (CONTEXT.md, Mix).
       mixTab: false,
     });
 
@@ -281,7 +281,7 @@ describe('Settings, as the board', () => {
       sounds: true,
       rarityCeiling: true,
       selfCheck: true,
-      // «Рідкість» and «Мій Мікс» are in Settings only while the tab «Мікс» is off (ADR 0201).
+      // «Рідкість» and «Мій Мікс» are in Settings only while the tab «Мікс» is off (CONTEXT.md, Mix).
       mixTab: false,
     });
 
@@ -663,7 +663,7 @@ describe('Settings › «Скинути прогрес»', () => {
 });
 
 describe('Settings › «Рідкість» (ADR 0156)', () => {
-  it('leaves «Рідкість» and «Мій Мікс» to the tab «Мікс» while it is shown (ADR 0201)', async () => {
+  it('leaves «Рідкість» and «Мій Мікс» to the tab «Мікс» while it is shown (CONTEXT.md, Mix)', async () => {
     await renderSettings({ rarityCeiling: true, mixTab: true });
 
     expect(screen.getByTestId('settings-row-daily-goal')).toBeOnTheScreen();

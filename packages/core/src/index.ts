@@ -63,15 +63,9 @@ export {
 } from './feed/feed-card';
 export { entryCardTitle } from './feed/entry-feed-card';
 export { type FeedNotice, type LaterQuestion } from './feed-notice';
-export {
-  ENOUGH_FOR_TODAY_SEEN,
-  type FirstWeekDay,
-  type GoalReachedWord,
-  type YesterdayQuiz,
-} from './feed/feed-notices';
+export { ENOUGH_FOR_TODAY_SEEN, type FirstWeekDay, type YesterdayQuiz } from './feed/feed-notices';
 export {
   answerBanner,
-  answerBannerDelay,
   answerOutcome,
   askedOutcome,
   gameEndOutcome,
@@ -148,7 +142,7 @@ export {
 } from './local-date';
 export { type PuzzlePlace } from './game/crossword-puzzle';
 export { type CrossingPuzzle, type CrossingWord } from './game/crossing-crossword';
-export { crossingCellKey, crossingGridOf, type CrossingPlay } from './game/crossing-play';
+export { crossingCellsOf, type CrossingPlay } from './game/crossing-play';
 export {
   type CrossingCrossword,
   type CrossingCrosswordOpening,
@@ -201,10 +195,8 @@ export { featureOfKind, type CategoryKind, type MixKind } from './entries/entry-
 export { insteadOf } from './game/game-offers';
 export {
   categoryTarget,
-  categoryPlace,
   kindsShown,
   mixGroupToggle,
-  type CategoryPlace,
   type EntryToHide,
   type HideOption,
   type HideTarget,

@@ -1,19 +1,19 @@
 import { dateParts, fill, pluralCount, type EditionStrings } from '@slovo/contracts';
-import type {
-  Composition,
-  CrossingCrossword,
-  CrossingCrosswordOpening,
-  CrossingPlay,
-  CrossingPuzzle,
-  CrosswordSolve,
-  DailyCrosswordProgress,
+import {
+  crossingCellsOf,
+  type Composition,
+  type CrossingCrossword,
+  type CrossingCrosswordOpening,
+  type CrossingPlay,
+  type CrossingPuzzle,
+  type CrosswordSolve,
+  type DailyCrosswordProgress,
 } from '@slovo/core';
 import type { CrosswordDayCardState, CrosswordHubCell, CrosswordHubGrid } from '@slovo/ui';
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { useCompositionRead } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
-import { crossingMiniGrid } from './crossing-crossword';
 import { solveTimeText } from './crossword-share';
 
 /** What the Daily Crossword's card draws: the crossing one's card in board 08's states. */
@@ -51,20 +51,11 @@ function hubGrid(
   state: CrossingCardState['state'],
   started: boolean,
 ): CrosswordHubGrid {
-  const grid = crossingMiniGrid(puzzle, state);
-  const first = puzzle.words[0];
-  const inFirst = (row: number, column: number) => {
-    if (first === undefined) return false;
-    const along =
-      first.direction === 'across' ? column - first.start.column : row - first.start.row;
-    const across =
-      first.direction === 'across' ? row - first.start.row : column - first.start.column;
-    return across === 0 && along >= 0 && along < first.letters.length;
-  };
-  return grid.map((cells, row) =>
-    cells.map((cell, column): CrosswordHubCell => {
+  const grid = crossingCellsOf(puzzle, state, false);
+  return grid.map((cells) =>
+    cells.map((cell): CrosswordHubCell => {
       if (cell.kind === 'block') return 'block';
-      const lit = started ? cell.letter !== undefined : inFirst(row, column);
+      const lit = started ? cell.letter !== undefined : cell.words.includes(0);
       return lit ? 'lit' : 'cell';
     }),
   );
@@ -85,7 +76,7 @@ function crossingCard(
         kind: 'solved',
         mark: strings.solvedMark,
         result: resultOf(solve, strings),
-        grid: crossingMiniGrid(puzzle, state).map((cells) =>
+        grid: crossingCellsOf(puzzle, state, false).map((cells) =>
           cells.map((cell) => cell.kind === 'cell'),
         ),
       },

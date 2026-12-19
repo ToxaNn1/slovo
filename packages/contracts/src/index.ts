@@ -238,6 +238,7 @@ export {
   RECORD_KIND,
   snapshotKeyOf,
   type ContentRecordKind,
+  type ContentRecordOf,
   type PrefixedRecordKind,
   type RecordIdRule,
   type SnapshotKey,

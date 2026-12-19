@@ -1,0 +1,50 @@
+# Plays the Game in play to its end screen with the first answer of every
+# Round: ANSWER, the id of an answer (the first option when left out, a vowel
+# tile for «Наголос»). A wrong answer shows its banner and waits for «Далі →»; a right one
+# brings the next Round with no tap. At most 15 Rounds; three wrong answers end
+# the Game sooner. Each scroll brings its target up at the largest text sizes
+# and does nothing otherwise.
+appId: ${APP_ID || 'app.slovo.uk'}
+---
+- repeat:
+    while:
+      notVisible:
+        id: game-end-actions
+    times: 16
+    commands:
+      - waitForAnimationToEnd
+      # A new level shows over the Game once its XP is reached.
+      - runFlow:
+          when:
+            visible:
+              id: new-level-done
+          commands:
+            - tapOn:
+                id: new-level-done
+            - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element:
+            id: ${ANSWER || 'game-option-0'}
+          direction: DOWN
+      - tapOn:
+          id: ${ANSWER || 'game-option-0'}
+          index: 0
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible:
+              id: game-next
+          commands:
+            # One tap: a second one, while the banner slides away, would land on the next Round.
+            - tapOn:
+                id: game-next
+                retryTapIfNoChange: false
+- runFlow:
+    when:
+      visible:
+        id: new-level-done
+    commands:
+      - tapOn:
+          id: new-level-done
+- assertVisible:
+    id: game-end-actions

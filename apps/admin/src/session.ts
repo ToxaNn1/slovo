@@ -9,8 +9,6 @@ import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { adminApi } from './api';
 import { codeOf, refusalData, refusalOf } from './refusal';
 
-export { codeOf, refusalData };
-
 /** The signed-in Admin user. */
 export type SignedInAdmin = AdminApiOutputs['me'];
 

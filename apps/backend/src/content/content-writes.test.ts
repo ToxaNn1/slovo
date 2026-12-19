@@ -21,6 +21,7 @@ import {
   passTime,
   testDatabaseUrl,
   publishedAtOnce,
+  signedInAdmin,
 } from '../test-support';
 
 const importedDatabase = importedDatabases();
@@ -471,6 +472,23 @@ describe('the content write API', () => {
       notImported.agent.admin.content.openBatch({ editionId: 'uk' }),
     ).rejects.toMatchObject({ code: 'NOT_IMPORTED' });
     await expect(edit(notImported.agent)).rejects.toMatchObject({ code: 'NOT_IMPORTED' });
+  });
+
+  it('refuses the check of a record and the other voices of a Word while the content is not imported', async () => {
+    const notImported = await contentBackend({ imported: false });
+    const { client: adminUser } = await signedInAdmin(notImported, 'admin');
+
+    await expect(
+      adminUser.admin.content.check({
+        editionId: 'uk',
+        kind: 'word',
+        id: WORD_ID,
+        recordVersion: 1,
+      }),
+    ).rejects.toMatchObject({ code: 'NOT_IMPORTED' });
+    await expect(
+      adminUser.admin.content.addOtherVoices({ editionId: 'uk', id: WORD_ID }),
+    ).rejects.toMatchObject({ code: 'NOT_IMPORTED' });
   });
 
   it('sets «needs new recording» on a change of the Lemma or Stress, not of a definition', async () => {

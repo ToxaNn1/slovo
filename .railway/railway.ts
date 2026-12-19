@@ -94,6 +94,8 @@ export default defineRailway((ctx) => {
       DATABASE_URL: backend.env.DATABASE_URL,
       TELEGRAM_BOT_TOKEN: backend.env.TELEGRAM_BOT_TOKEN,
       TELEGRAM_CHAT_ID: backend.env.TELEGRAM_CHAT_ID,
+      // A failed run is reported to Sentry.
+      SENTRY_DSN: backend.env.SENTRY_DSN,
       SENTRY_AUTH_TOKEN: backend.env.SENTRY_AUTH_TOKEN,
       SENTRY_ORG: backend.env.SENTRY_ORG,
       SENTRY_APP_PROJECT: backend.env.SENTRY_APP_PROJECT,
@@ -119,7 +121,13 @@ export default defineRailway((ctx) => {
     build: dockerfile('Dockerfile'),
     deploy: cron('pnpm quote-check', '0 * * * *'),
     replicas: EU_WEST_AMSTERDAM,
-    env: { DATABASE_URL: backend.env.DATABASE_URL },
+    env: {
+      DATABASE_URL: backend.env.DATABASE_URL,
+      // A failed run is reported to Sentry and to the owner's Telegram chat.
+      SENTRY_DSN: backend.env.SENTRY_DSN,
+      TELEGRAM_BOT_TOKEN: backend.env.TELEGRAM_BOT_TOKEN,
+      TELEGRAM_CHAT_ID: backend.env.TELEGRAM_CHAT_ID,
+    },
   });
 
   const recordings = service('recordings', {
@@ -138,6 +146,8 @@ export default defineRailway((ctx) => {
       R2_SECRET_ACCESS_KEY: backend.env.R2_SECRET_ACCESS_KEY,
       TELEGRAM_BOT_TOKEN: backend.env.TELEGRAM_BOT_TOKEN,
       TELEGRAM_CHAT_ID: backend.env.TELEGRAM_CHAT_ID,
+      // A failed run is reported to Sentry.
+      SENTRY_DSN: backend.env.SENTRY_DSN,
     },
   });
 

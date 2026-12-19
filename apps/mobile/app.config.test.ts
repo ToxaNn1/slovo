@@ -997,8 +997,8 @@ describe('app config', () => {
     expect(appConfig(context).name).toBe(app.config.name);
   });
 
-  describe('OTA updates (ADR 0062)', () => {
-    it("checks the build's channel on launch for unsigned updates made for its native code (ADR 0216)", () => {
+  describe('OTA updates (ADR 0167)', () => {
+    it("checks the build's channel on launch for unsigned updates made for its native code (ADR 0167)", () => {
       vi.stubEnv('EAS_BUILD_PROFILE', 'production');
       vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
 

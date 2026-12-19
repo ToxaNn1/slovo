@@ -1,27 +1,33 @@
 import type { ReportableRound } from '@slovo/core';
 import { MistakeReportSheet } from '@slovo/ui';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useSendMistakeReport } from '../mistake-report-send';
 
 /**
  * «Погане питання?» of an answered pick Round (ticket #2697), there only
  * while Mistake Reports are on in effect: `onReportRound` opens the sheet
- * «Що не так із варіантами?» about the Round and holds it, so it waits for the
- * sheet to close before it moves on; `reporting` is on while the sheet is
- * open, for a timed Game's clock to stop meanwhile. «Надіслати» closes the
+ * «Що не так із варіантами?» about the Round and `hold`s the Game until it
+ * closes: a timed Game's clock stops and the Round waits to move on.
+ * «Надіслати» closes the
  * sheet and sends the report as a report from a card does
  * (`useSendMistakeReport`). Needs an `UndoToastProvider` above it.
  */
-export function useRoundReport(waitFor: (done: Promise<unknown>) => void): {
+export function useRoundReport(hold: () => () => void): {
   readonly onReportRound: ((round: ReportableRound) => void) | undefined;
-  readonly reporting: boolean;
   readonly sheet: ReactNode;
 } {
   const [about, setAbout] = useState<ReportableRound | undefined>(undefined);
-  /** Lets the Round move on once the sheet closes. */
+  /** Releases the Game once the sheet closes. */
   const release = useRef<(() => void) | undefined>(undefined);
   const send = useSendMistakeReport();
+  // A screen left with the sheet open leaves no Game held.
+  useEffect(
+    () => () => {
+      release.current?.();
+    },
+    [],
+  );
   const close = () => {
     release.current?.();
     release.current = undefined;
@@ -30,15 +36,11 @@ export function useRoundReport(waitFor: (done: Promise<unknown>) => void): {
   return {
     onReportRound: send
       ? (round) => {
-          waitFor(
-            new Promise<void>((resolve) => {
-              release.current = resolve;
-            }),
-          );
+          release.current?.();
+          release.current = hold();
           setAbout(round);
         }
       : undefined,
-    reporting: about !== undefined,
     sheet: (
       <MistakeReportSheet
         about="options"

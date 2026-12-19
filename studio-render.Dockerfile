@@ -33,7 +33,7 @@ RUN node --input-type=module \
       -e "import { ensureBrowser } from '@remotion/renderer'; await ensureBrowser();"
 
 # The image keeps studio-render, the two workspace packages it renders with,
-# the Edition's files studio-scenes draws with (ADR 0223) and their installs:
+# the Edition's files studio-scenes draws with (ADR 0219) and their installs:
 # no other app and no package store.
 FROM base
 COPY --from=install /usr/local/share/corepack /usr/local/share/corepack

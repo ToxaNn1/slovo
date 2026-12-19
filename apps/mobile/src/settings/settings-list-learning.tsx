@@ -49,7 +49,7 @@ export function LearningGroup({
             }}
           />
         )}
-        {/* «Рідкість» and «Мої Теми» live on the tab «Теми» while it is shown (ADR 0201). */}
+        {/* «Рідкість» and «Мої Теми» live on the tab «Теми» while it is shown (CONTEXT.md, Mix). */}
         {!mixTab && edition.isFeatureEnabled('rarityCeiling') && (
           <RarityRangePicker
             testID="settings-rarity"

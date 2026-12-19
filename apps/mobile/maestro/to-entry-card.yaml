@@ -1,0 +1,49 @@
+# Turns the Feed from the Word of the Day, which can't be hidden, to the next
+# Entry card. A card taller than the screen
+# scrolls first, so swipe until the page turns. A first-week card on the way
+# turns to the next one with its «Зрозуміло»; other notices are swiped past.
+appId: ${APP_ID || 'app.slovo.uk'}
+---
+- repeat:
+    while:
+      notVisible:
+        id: feed-card-1
+    times: 6
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 20%
+          duration: 300
+      - waitForAnimationToEnd
+# Notice cards on the way (the first week's, yesterday's question) are no
+# Entries: a first-week card turns with its «Зрозуміло», any other is swiped past.
+- repeat:
+    while:
+      notVisible:
+        id: word-lemma|correction-standard
+    times: 6
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: feed-notice-firstWeek-action
+          commands:
+            - tapOn:
+                id: feed-notice-firstWeek-action
+            - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible:
+              id: feed-notice-.*
+            notVisible:
+              id: feed-notice-firstWeek-action
+          commands:
+            - swipe:
+                start: 50%, 70%
+                end: 50%, 20%
+                duration: 300
+            - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: word-lemma|correction-standard
+    timeout: 5000

@@ -1,0 +1,14 @@
+# Puts the Category of Corrections `ID` in, on the open sheet of their Categories, unless it is.
+appId: ${APP_ID || 'app.slovo.uk'}
+---
+- runFlow:
+    when:
+      visible:
+        id: mix-correction-chip-${ID}
+        selected: false
+    commands:
+      - tapOn:
+          id: mix-correction-chip-${ID}
+- assertVisible:
+    id: mix-correction-chip-${ID}
+    selected: true

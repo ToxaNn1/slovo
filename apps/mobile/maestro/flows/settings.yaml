@@ -1,4 +1,4 @@
-# Settings: Theme, font size, the rows under them, Vibration, the SLOVO ID row
+# Settings: Theme, text size, the rows under them, Vibration, the SLOVO ID row
 # and About, and how the Feed redraws.
 # A subflow of `smoke.yaml`; run it from there.
 appId: ${APP_ID || 'app.slovo.uk'}
@@ -7,33 +7,37 @@ appId: ${APP_ID || 'app.slovo.uk'}
 # to find the same card in the Feed after the new Theme and size.
 - copyTextFrom:
     id: word-lemma
-# Settings: Theme Dark and font size L. The preview card shows the Lemma at
-# the chosen size.
+# Settings: Theme Dark and the larger text size.
 - runFlow:
     file: ../open-settings-row.yaml
     env:
       ROW: settings-theme-system
-# Start from the defaults (Theme System, size M), whatever an earlier run left.
+# Start from the defaults (Theme System, text size as in the system), whatever
+# an earlier run left.
 - tapOn:
     id: settings-theme-system
 - tapOn:
-    id: settings-font-size-M
-- tapOn:
     id: settings-theme-dark
 - assertVisible:
     id: settings-theme-dark
     selected: true
-- assertVisible:
-    id: settings-font-size-M
-    selected: true
+# The text size is its own screen (ADR 0176): a sample card over three
+# choices. «Більший» is chosen and stays chosen.
 - tapOn:
-    id: settings-font-size-L
+    id: settings-row-text-size
+- tapOn:
+    id: text-size-system
+- tapOn:
+    id: text-size-larger
 - assertVisible:
-    id: settings-font-size-L
+    id: text-size-larger
     selected: true
 - assertVisible:
-    id: font-size-preview-lemma
-# The rows under the font size: «Сповіщення» opens its screen (its own flow),
+    id: option-sample-lemma
+- takeScreenshot: text-size-larger-dark
+- tapOn:
+    id: text-size-back
+# The rows under the text size: «Сповіщення» opens its screen (its own flow),
 # and Vibration is a switch that is on until the reader turns it off.
 - scrollUntilVisible:
     element:
@@ -53,18 +57,18 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: settings-vibration
     checked: true
-- takeScreenshot: settings-rows-dark-l
+- takeScreenshot: settings-rows-dark-larger
 # About opens in the Settings stack: the Edition's line, the description and
 # the sources, and back leads to the list.
 - scrollUntilVisible:
     element:
       id: settings-row-about
-# SLOVO ID is in the Account group, read «Увійти» or the email (its own flow).
+# The account row reads «Акаунт і синхронізація» (its own flow).
 - assertVisible:
     id: settings-row-account
-    text: 'Акаунт SLOVO, .+'
-# A double tap opens About once: one back returns to the list.
-- doubleTapOn:
+    text: 'Акаунт і синхронізація.*'
+# About opens on one tap (a second tap would land on its privacy row).
+- tapOn:
     id: settings-row-about
 - assertVisible:
     id: about
@@ -73,10 +77,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: about-sources
 - assertVisible:
-    id: about-row-suggest-word
+    id: about-row-privacy
 - assertVisible:
-    id: about-row-report-error
-- takeScreenshot: about-dark-l
+    id: about-row-terms
+- takeScreenshot: about-dark-larger
 - tapOn:
     id: about-back
 - assertVisible:
@@ -93,4 +97,4 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: word-lemma
     text: ${maestro.copiedText}
-- takeScreenshot: settings-feed-dark-l
+- takeScreenshot: settings-feed-dark-larger

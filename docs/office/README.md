@@ -92,7 +92,7 @@ A card is one decision or one approval. The owner must be able to decide without
 ```
 
 - `id` is `<agent>-<next number>`; list the collection first so the number is free.
-- `priority`: `P0` blocks the release or a goal, `P1` is needed before 15.12, `P2` is later.
+- `priority`: `P0` blocks the release or a goal, `P1` is needed before the 15.01.2027 checkpoint, `P2` is later.
 - 2-3 options. A fact carries a `links` or `sources` entry; the rest goes to `assumptions`.
 - `viz` carries 1-2 visuals as plain data (never HTML): `post`, `store`, `screen`, `diff`, `flow`, `bars`, `table`, `code`. Field lists: `~/projects/WORD/office/research/BRIEF.md`.
 - `status`: the agent writes `new`. The owner's buttons write `approved`, `rejected` or `changes` together with `decision: { comment, at }`. The agent that finishes an approved card writes `done`.

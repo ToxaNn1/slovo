@@ -459,7 +459,7 @@ describe('the Мій Мікс screen', () => {
     expect(screen.getByTestId('mix-selected')).toBeOnTheScreen();
   });
 
-  it('opens as the root of the tab «Мікс», with its choices and no way back (ADR 0201)', async () => {
+  it('opens as the root of the tab «Мікс», with its choices and no way back (CONTEXT.md, Mix)', async () => {
     await renderChoices('/mix');
 
     expect(screen.getByRole('header', { name: mixStrings.title })).toBeOnTheScreen();

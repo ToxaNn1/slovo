@@ -25,7 +25,7 @@ import {
   type FeedHeaderRows,
   type FeedPageLayout,
 } from '@slovo/ui';
-import { type FeedCard, type FeedNoticeCard, type GoalReachedWord } from '@slovo/core';
+import { type FeedCard, type FeedNoticeCard } from '@slovo/core';
 import { memo, useCallback, useRef, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
@@ -38,7 +38,6 @@ import { useFeed } from '@/feed/feed';
 import { useShell } from '@/shell-value';
 import { useSettings } from '@/settings/settings';
 import { gameModeStrings } from '@/game/game-modes';
-import { useFirstWeekStreak } from '@/feed/first-week';
 import { useFeedHeaderRows } from '@/feed/feed-page';
 import { useTabBarHeight } from '@/shell/edition-tabs';
 import { ShownCardFeatures } from '@/entries/card-features';
@@ -51,9 +50,6 @@ import { LaterQuestionNotice } from '@/feed/later-question-notice';
 import { useEditionInEffect } from '@/edition/remote-switches';
 import { mixPlaceOf } from '@/shown';
 import { MascotAs } from '@/mascot/mascot';
-import { useGoalReachedLemmas } from '@/feed/goal-reached';
-import { useComposition } from '@/composition';
-import { useSubscribed } from '@/opening';
 
 const { feed: feedStrings } = editionStrings;
 const turnActionLabels = { next: feedStrings.nextEntry, previous: feedStrings.previousEntry };
@@ -331,7 +327,6 @@ function NoticePage({
   onFoldWeeklyRecap: () => void;
   onRestoreWeeklyRecap: () => void;
 }) {
-  const streak = useFirstWeekStreak();
   const openScreen = useOpenScreen();
   const openEntryScreen = useOpenEntry();
   const { askPermission } = useNotificationsChanges();
@@ -376,7 +371,12 @@ function NoticePage({
     case 'goalReached':
       return page(
         { style: 'goal', under: 'row' },
-        <GoalReachedNotice goal={card.goal} words={card.words} streak={streak} />,
+        <GoalReachedCard
+          goal={card.goal}
+          words={card.words.map(({ lemma }) => lemma)}
+          streak={card.streak}
+          mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
+        />,
       );
     case 'communityWord':
       // A tap opens the Entry over the Feed, which, as from every Feed Notice, makes nothing Seen.
@@ -391,9 +391,9 @@ function NoticePage({
         />,
       );
     case 'firstWeek':
-      return page(CENTRED, <FirstWeekCard day={card.firstWeekDay} streak={streak} />);
+      return page(CENTRED, <FirstWeekCard day={card.firstWeekDay} streak={card.streak} />);
     case 'levelMilestone':
-      return page(CENTRED, <LevelMilestoneNotice level={card.level} name={card.name} />);
+      return page(CENTRED, <LevelMilestoneCard level={card.level} name={card.name} />);
     case 'saveProgress':
       return page(
         CENTRED,
@@ -409,41 +409,6 @@ function NoticePage({
     case 'notificationReask':
       return page(CENTRED, <NotificationAskCard notice={card.notice} onYes={askPermission} />);
   }
-}
-
-/**
- * The level-milestone card with the reader's Level as it is now, so a card
- * got ready before a level-up never says a Level below the reader's own.
- */
-function LevelMilestoneNotice({ level, name }: { level: number; name: string }) {
-  const { xpLog } = useComposition();
-  const nowLevel = useSubscribed(xpLog, ({ state }) => state.level?.level);
-  const nowName = useSubscribed(xpLog, ({ state }) => state.level?.name);
-  return nowLevel !== undefined && nowName !== undefined && nowLevel > level ? (
-    <LevelMilestoneCard level={nowLevel} name={nowName} />
-  ) : (
-    <LevelMilestoneCard level={level} name={name} />
-  );
-}
-
-/** «Ціль дня виконано!» naming only the Words History still holds. */
-function GoalReachedNotice({
-  goal,
-  words,
-  streak,
-}: {
-  goal: number;
-  words: readonly GoalReachedWord[];
-  streak: number | undefined;
-}) {
-  return (
-    <GoalReachedCard
-      goal={goal}
-      words={useGoalReachedLemmas(words)}
-      streak={streak}
-      mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
-    />
-  );
 }
 
 const styles = StyleSheet.create({

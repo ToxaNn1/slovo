@@ -39,7 +39,7 @@ Work comes from GitHub issues in STAR form: Situation / Task / Action / Result /
 - Specs form a tree: master spec #1, version specs (one per milestone), tickets under them.
 - Labels: one type (`feature`, `bug`, `chore`, `docs`), `area:*` labels, `ready-for-agent`, `spec`. Milestones are versions `0.1` to `1.0`.
 - Branch names: `<type>/<ticket-number>-<slug>`, e.g. `docs/4-repo-conventions`.
-- A spec is built on one integration branch by implementer subagents and reaches `main` in short batch PRs, one every 3–5 merged tickets: `docs/agents/waves.md`.
+- When the owner asks for a wave, a spec is built on one integration branch by implementer subagents and reaches `main` in short batch PRs, one every 3–5 merged tickets: `docs/agents/waves.md`.
 
 ## Agent skills
 

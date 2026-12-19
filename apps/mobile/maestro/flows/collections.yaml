@@ -16,11 +16,16 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: collections
 # The development client's floating tools button sits over «Нова колекція»:
 # drag it down for the flow, and back at the end.
-- swipe:
-    from:
-      id: gearshape.fill
-    direction: DOWN
-    duration: 600
+- runFlow:
+    when:
+      visible:
+        id: gearshape.fill
+    commands:
+      - swipe:
+          from:
+            id: gearshape.fill
+          direction: DOWN
+          duration: 600
 - runFlow:
     file: ../dismiss-dev-menu.yaml
 - takeScreenshot: collections-start
@@ -47,6 +52,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - inputText: Alpha
 - tapOn:
     id: collections-name-submit
+# A new Collection opens at once, empty.
+- assertVisible:
+    id: collection-menu-button
+    text: Дії з колекцією «Alpha»
+- assertVisible:
+    id: collection-count
+    text: 0 слів
+- tapOn:
+    id: collection-back
 - assertVisible:
     id: collection-card-.*
     text: Alpha, 0 слів
@@ -63,6 +77,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - inputText: Bravo
 - tapOn:
     id: collections-name-submit
+# A new Collection opens at once, empty.
+- assertVisible:
+    id: collection-menu-button
+    text: Дії з колекцією «Bravo»
+- assertVisible:
+    id: collection-count
+    text: 0 слів
+- tapOn:
+    id: collection-back
 - assertVisible:
     id: collection-card-.*
     text: Bravo, 0 слів
@@ -148,7 +171,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: collections-menu-delete
 - waitForAnimationToEnd
-- assertVisible: Видалити колекцію «Charlie»?
+- assertVisible: '(?iu)Видалити колекцію «Charlie»\?'
 - assertVisible: Самі записи нікуди не зникнуть.
 - takeScreenshot: collections-delete-confirm
 - tapOn:
@@ -187,16 +210,21 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: collections-menu-delete
 - waitForAnimationToEnd
-- assertVisible: Видалити колекцію «Alpha»?
+- assertVisible: '(?iu)Видалити колекцію «Alpha»\?'
 - tapOn:
     id: collections-delete-confirm
 - assertNotVisible:
     text: Alpha, 0 слів
-- swipe:
-    from:
-      id: gearshape.fill
-    direction: UP
-    duration: 600
+- runFlow:
+    when:
+      visible:
+        id: gearshape.fill
+    commands:
+      - swipe:
+          from:
+            id: gearshape.fill
+          direction: UP
+          duration: 600
 - runFlow:
     file: ../dismiss-dev-menu.yaml
 - tapOn:

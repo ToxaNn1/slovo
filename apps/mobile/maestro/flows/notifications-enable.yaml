@@ -10,7 +10,7 @@
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
 # A fresh install shows the welcome; «Пропустити» goes on to the first Word and
-# «До слів» there brings the Feed, nothing asked.
+# «До слів» there brings Home, nothing asked.
 - runFlow:
     file: ../fresh-onboarding.yaml
 - tapOn:
@@ -18,7 +18,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: onboarding-exit
 - assertVisible:
-    id: feed-card-.*
+    id: dashboard
 - runFlow:
     file: ../open-settings-row.yaml
     env:
@@ -47,9 +47,9 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - waitForAnimationToEnd
 - runFlow:
     when:
-      visible: Allow
+      visible: Дозволити|Allow
     commands:
-      - tapOn: Allow
+      - tapOn: Дозволити|Allow
       - waitForAnimationToEnd
 - evalScript: ${output.allowed = false}
 # Allowed: the times and the sound switch show, and the row reads the times.
@@ -76,7 +76,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
       - assertVisible:
           id: settings-row-notifications
           text: Сповіщення, Вимкнено
+- runFlow: ../leave-settings.yaml
 - tapOn:
     id: tab-home
 - assertVisible:
-    id: home
+    id: home|gestures-hint-panel

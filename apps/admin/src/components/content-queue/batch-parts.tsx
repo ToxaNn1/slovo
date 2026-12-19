@@ -3,7 +3,7 @@ import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 import { countText } from '../../count';
 import { cn } from '../../lib/utils';
 import type { PendingWrite } from '../confirm-dialog';
-import { CONTENT_KINDS } from '../content-editor/kinds';
+import { kindNameOf } from '../content-editor/kinds';
 import { Button } from '../ui/button';
 
 export type Batch = AdminApiOutputs['contentQueue']['batches']['batches'][number];
@@ -58,8 +58,7 @@ export const CHANGES: Readonly<
 
 export type Filter = 'all' | BatchRecord['change'];
 
-export const kindName = (kind: BatchRecord['kind']) =>
-  CONTENT_KINDS.find((each) => each.kind === kind)?.name ?? kind;
+export const kindName = (kind: BatchRecord['kind']) => kindNameOf(kind);
 
 export const recordName = (record: BatchRecord) => (record.label === '' ? record.id : record.label);
 

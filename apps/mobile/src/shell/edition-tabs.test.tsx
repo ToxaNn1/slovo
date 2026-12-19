@@ -104,7 +104,7 @@ describe('the tab bar', () => {
     }
   });
 
-  it('shows five tabs in order, «Мікс» in the centre, while the Game is on (ADR 0201)', async () => {
+  it('shows five tabs in order, «Мікс» in the centre, while the Game is on (CONTEXT.md, Mix)', async () => {
     await renderTabs('/');
 
     expect(tabButtons()).toEqual(['tab-home', 'tab-game', 'tab-mix', 'tab-saved', 'tab-settings']);

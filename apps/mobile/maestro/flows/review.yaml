@@ -1,6 +1,6 @@
 # Review: an Entry the reader marked Unknown on an earlier day comes back. The
 # «Вчу» list leads with it, «сьогодні»; its Entry screen shows the label
-# «Повторення» and no mark, and «Не знаю» answers the Review: the mark shows,
+# «Повторення» and no mark, and «Не знаю» in its «⋯» menu answers the Review: the mark shows,
 # the label stays, and the Entry moves to «завтра».
 # A subflow of `smoke.yaml`; run it from there. The app's clock is the
 # simulator's, so a Review is due only on a day after the marks of an earlier
@@ -33,25 +33,24 @@ appId: ${APP_ID || 'app.slovo.uk'}
       - assertVisible:
           id: review-label
           text: Повторення
-      # The buttons sit under the card, which may be taller than the screen.
-      - scrollUntilVisible:
-          element:
-            id: knowledge-unknown
-      - waitForAnimationToEnd
-      # A due Entry's card shows no mark: either button is an answer.
+      # A due Entry's card shows no mark: its «⋯» menu offers both, and
+      # either is an answer.
+      - runFlow: ../open-entry-menu.yaml
       - assertVisible:
-          id: knowledge-known
-          selected: false
+          id: entry-menu-known
       - assertVisible:
-          id: knowledge-unknown
-          selected: false
+          id: entry-menu-unknown
       - takeScreenshot: review-entry-due
       # «Не знаю» on a Review starts it again at 1 day.
       - tapOn:
-          id: knowledge-unknown
+          id: entry-menu-unknown
+      - runFlow: ../close-entry-menu.yaml
+      - runFlow: ../open-entry-menu.yaml
       - assertVisible:
-          id: knowledge-unknown
-          selected: true
+          id: entry-menu-clear
+      - assertNotVisible:
+          id: entry-menu-unknown
+      - runFlow: ../close-entry-menu.yaml
       - tapOn:
           id: entry-screen-back
       - assertVisible:

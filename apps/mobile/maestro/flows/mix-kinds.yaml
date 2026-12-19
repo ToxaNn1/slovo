@@ -1,140 +1,89 @@
-# «Виправлення», «Фразеологізми», «Синонімічні ряди» and «Поради» in Мої Теми:
-# a switch for each, on by default. Off, the Feed drops their cards at once, so
-# the card on screen is a Word's; the Mix keeps them off; on again, they are
-# back in the Mix. A subflow of `smoke.yaml`; run it from there. It starts by
-# turning all four on, whatever an earlier run left, and leaves them on.
+# The kinds of cards in Мої Теми: the «Типи карток» tile opens a sheet with a
+# choice for each of «Виправлення», «Фразеологізми», «Синонімічні ряди» and
+# «Поради»: «Вимк», «Менше», «Помірно», «Більше». All four off, the Feed drops
+# their cards at once, so the card on screen is a Word's; the Mix keeps them
+# off. A subflow of `smoke-1.yaml`; run it from there. It
+# starts from the whole Mix (`mix-reset.yaml`) and leaves it so.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
-- tapOn:
-    id: tab-mix
-- assertVisible:
-    id: mix
-# The switches sit under the Categories and the Rarity Range.
+- runFlow: ../mix-reset.yaml
 - scrollUntilVisible:
     element:
-      id: mix-tips
+      id: mix-tile-kinds
+    direction: UP
     centerElement: true
-- runFlow:
-    when:
-      visible:
-        id: mix-corrections
-        checked: false
-    commands:
-      - tapOn:
-          id: mix-corrections
-- runFlow:
-    when:
-      visible:
-        id: mix-idioms
-        checked: false
-    commands:
-      - tapOn:
-          id: mix-idioms
-- runFlow:
-    when:
-      visible:
-        id: mix-synonymRows
-        checked: false
-    commands:
-      - tapOn:
-          id: mix-synonymRows
-- runFlow:
-    when:
-      visible:
-        id: mix-tips
-        checked: false
-    commands:
-      - tapOn:
-          id: mix-tips
 - assertVisible:
-    id: mix-corrections
-    text: Виправлення
-    checked: true
+    id: mix-tile-kinds-value
+    text: 4/4
+- tapOn:
+    id: mix-tile-kinds
 - assertVisible:
-    id: mix-idioms
-    text: Фразеологізми
-    checked: true
+    id: mix-corrections-normal
+    text: 'Виправлення у Стрічці: Помірно'
+    selected: true
 - assertVisible:
-    id: mix-synonymRows
-    text: Синонімічні ряди
-    checked: true
+    id: mix-idioms-normal
+    selected: true
 - assertVisible:
-    id: mix-tips
-    text: Поради
-    checked: true
+    id: mix-synonymRows-normal
+    selected: true
+- assertVisible:
+    id: mix-tips-normal
+    selected: true
 - takeScreenshot: mix-kinds-on
-# All four off.
+# A weight shows at once.
 - tapOn:
-    id: mix-corrections
+    id: mix-idioms-more
+- assertVisible:
+    id: mix-idioms-more
+    selected: true
+- assertVisible:
+    id: mix-idioms-normal
+    selected: false
+# All four off; with Corrections off their Categories' row goes.
 - tapOn:
-    id: mix-idioms
+    id: mix-corrections-off
 - tapOn:
-    id: mix-synonymRows
+    id: mix-idioms-off
 - tapOn:
-    id: mix-tips
+    id: mix-synonymRows-off
+- tapOn:
+    id: mix-tips-off
 - assertVisible:
-    id: mix-corrections
-    checked: false
+    id: mix-corrections-off
+    selected: true
 - assertVisible:
-    id: mix-idioms
-    checked: false
-- assertVisible:
-    id: mix-synonymRows
-    checked: false
-- assertVisible:
-    id: mix-tips
-    checked: false
+    id: mix-tips-off
+    selected: true
+- assertNotVisible:
+    id: mix-correction-categories
 - takeScreenshot: mix-kinds-off
+- tapOn:
+    id: mix-sheet-done
+- assertVisible:
+    id: mix-tile-kinds-value
+    text: 0/4
 # The Feed shows a Word card: a Correction, Idiom, Synonym Row or Tip card on screen left it.
 - tapOn:
     id: tab-home
 - assertVisible:
-    id: word-card
+    id: word-corner
 - assertNotVisible:
-    id: correction-card
+    id: correction-corner
 - assertNotVisible:
-    id: idiom-card
+    id: idiom-corner
 - assertNotVisible:
-    id: synonymRow-card
+    id: synonymRow-corner
 - assertNotVisible:
-    id: tip-card
-# The Mix keeps them off: the screen opens as it was left.
+    id: tip-corner
+# The Mix keeps them off.
 - tapOn:
     id: tab-mix
-- scrollUntilVisible:
-    element:
-      id: mix-tips
-    centerElement: true
-- assertVisible:
-    id: mix-corrections
-    checked: false
-- assertVisible:
-    id: mix-idioms
-    checked: false
-- assertVisible:
-    id: mix-synonymRows
-    checked: false
-- assertVisible:
-    id: mix-tips
-    checked: false
-# Back on.
 - tapOn:
-    id: mix-corrections
+    id: mix-tile-kinds
+- assertVisible:
+    id: mix-idioms-off
+    selected: true
 - tapOn:
-    id: mix-idioms
-- tapOn:
-    id: mix-synonymRows
-- tapOn:
-    id: mix-tips
-- assertVisible:
-    id: mix-corrections
-    checked: true
-- assertVisible:
-    id: mix-idioms
-    checked: true
-- assertVisible:
-    id: mix-synonymRows
-    checked: true
-- assertVisible:
-    id: mix-tips
-    checked: true
+    id: mix-sheet-done
+- runFlow: ../mix-reset.yaml

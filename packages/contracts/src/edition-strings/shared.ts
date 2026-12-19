@@ -19,7 +19,7 @@ export const templateOf = (...names: readonly string[]) =>
 
 /**
  * Where a text sends the reader to change their Mix: the tab «Теми» while
- * the mixTab switch is in effect, Settings' «Мої Теми» while it is not (ADR 0201).
+ * the mixTab switch is in effect, Settings' «Мої Теми» while it is not (CONTEXT.md, Mix).
  */
 export type MixPlace = 'tab' | 'settings';
 

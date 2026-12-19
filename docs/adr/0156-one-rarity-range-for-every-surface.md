@@ -1,14 +1,14 @@
 ---
-summary: «Рідкість» is one Rarity Range «від N до M» (default 1–5, «лише N» allowed) that every surface obeys, picked on five bars in Settings or on the tab «Теми»; the Rarity Test alone sets the top (and opens the bottom to 1), «Рівень» sets nothing; `settings.rarityRange`, migration 9 from the Ceiling; switch `rarityCeiling` alone, `rarityRange` retired (supersedes the earlier Rarity Ceiling); superseded by 0217 where it filters Words only: the range filters every kind (a Correction's top of 1 is read as 2, 0231).
+summary: «Рідкість» is one Rarity Range «від N до M» (default 1–5, «лише N» allowed) that every surface obeys, picked on five bars in Settings or on the tab «Теми»; the Rarity Test alone sets the top (and opens the bottom to 1), «Рівень» sets nothing; `settings.rarityRange`, migration 9 from the Ceiling; switch `rarityCeiling` alone, `rarityRange` retired (supersedes the earlier Rarity Ceiling); the range filters every kind of Entry (0217).
 ---
 
 # One Rarity Range for every surface
 
 The earlier design left one bound, the Rarity Ceiling «до 1»…«до 5». The owner wants to leave out the commonest Words too, «від 2 до 4», without the two settings that pulled against each other before 1.0.
 
-**One setting, «Рідкість»: the Rarity Range, «від N до M», default «від 1 до 5».** Both ends are rarities 1 to 5, the bottom never above the top; a range of one rarity is allowed and reads «лише 3». Only Words within it appear anywhere new: the Feed, notifications, widgets, every Game Mode and the Daily Crossword's choice of Words. Entries of other kinds have no rarity and are not affected. **Superseded by ADR 0217:** the range filters every kind (`rarityRangeOfKind`), and a Correction's top of 1 is read as 2 (ADR 0231). It stays a setting of its own, not a part of the Mix.
+**One setting, «Рідкість»: the Rarity Range, «від N до M», default «від 1 до 5».** Both ends are rarities 1 to 5, the bottom never above the top; a range of one rarity is allowed and reads «лише 3». Only Entries within it appear anywhere new: the Feed, notifications, widgets, every Game Mode and the Daily Crossword's choice of Words; every kind of Entry has a rarity and is filtered (`rarityRangeOfKind`, ADR 0217, which also reads a Correction's top of 1 as 2). It stays a setting of its own, not a part of the Mix.
 
-**The picker.** One picker on five bars sets both ends, in Settings or on the tab «Теми» (ADR 0201), which shows it where it is shown: one setting, not a part of the Mix.
+**The picker.** One picker on five bars sets both ends, in Settings or on the tab «Теми», which shows it where it is shown: one setting, not a part of the Mix.
 
 **Who sets it.** The reader in Settings sets both ends. The Rarity Test alone sets the top, and the bottom goes back to 1. Onboarding's «Рівень» sets nothing.
 

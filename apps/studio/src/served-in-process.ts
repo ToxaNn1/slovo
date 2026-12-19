@@ -62,7 +62,13 @@ export function servedInProcess(served: readonly Served[]): typeof fetch {
       const params =
         route.method === method ? matchStudioPath(route.path, url.pathname) : undefined;
       if (params !== undefined) {
-        return route.respond(params, text === undefined ? undefined : JSON.parse(text));
+        const json: unknown =
+          method === 'GET'
+            ? Object.fromEntries(url.searchParams)
+            : text === undefined
+              ? undefined
+              : JSON.parse(text);
+        return route.respond(params, json);
       }
     }
     return notFound();

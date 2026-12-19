@@ -1,4 +1,4 @@
-# Quick swipes, and swiping on after a new font size: the Feed lands on the
+# Quick swipes, and swiping on after a new text size: the Feed lands on the
 # right card and turns forward (#90).
 # A subflow of `smoke.yaml`; run it from there, after `settings.yaml`.
 appId: ${APP_ID || 'app.slovo.uk'}
@@ -39,14 +39,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: feed-card-3
 
-# A new font size redraws every card. Back on Home, swiping forward still
-# turns the page, at a smaller size and back at the larger one.
-- tapOn:
-    id: tab-settings
-- tapOn:
-    id: settings-font-size-M
-- tapOn:
-    id: tab-home
+# A new text size redraws every card. Back on Home, swiping forward still
+# turns the page, at the system size and back at the larger one.
+- runFlow:
+    file: ../set-text-size.yaml
+    env:
+      SIZE: system
 - repeat:
     while:
       notVisible:
@@ -60,15 +58,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
       - waitForAnimationToEnd
 - assertVisible:
     id: feed-card-4
-- tapOn:
-    id: tab-settings
-- tapOn:
-    id: settings-font-size-L
-- assertVisible:
-    id: settings-font-size-L
-    selected: true
-- tapOn:
-    id: tab-home
+- runFlow:
+    file: ../set-text-size.yaml
+    env:
+      SIZE: larger
 - repeat:
     while:
       notVisible:

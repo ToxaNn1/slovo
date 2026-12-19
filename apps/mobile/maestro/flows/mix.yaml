@@ -1,61 +1,40 @@
-# Мої теми, the centre tab: «Усі» is on; taking a Category out applies at
-# once; Corrections go off with their switch; the Mix is kept across tabs; the
-# last Category's chip can't be turned off; «Усі» brings every Category back. A
-# subflow of `smoke.yaml`; run it from there. It starts by putting every
-# Category and Corrections back into the Mix, and leaves it so, for the flows
-# after it.
+# Мої Теми, the centre tab: the Categories as covers in four groups, a count
+# beside the title. Taking a Category out applies at once and is kept across
+# tabs; a group's «N з M · зняти» takes its Categories out and «· усі» puts them
+# back; the last Category in stays in. A subflow of `smoke-2.yaml`; run it from
+# there. It starts from the whole Mix (`mix-reset.yaml`) and leaves it so.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
-# Start from the full Mix, whatever an earlier run left.
-- tapOn:
-    id: tab-mix
+- runFlow: ../mix-reset.yaml
+- scrollUntilVisible:
+    element:
+      id: mix-tile-kinds
+    direction: UP
+    centerElement: true
 - assertVisible:
-    id: mix
-- runFlow:
-    when:
-      visible:
-        id: mix-chip-all
-        selected: false
-    commands:
-      - tapOn:
-          id: mix-chip-all
-- runFlow:
-    when:
-      visible:
-        id: mix-corrections
-        checked: false
-    commands:
-      - tapOn:
-          id: mix-corrections
-- tapOn:
-    id: tab-home
-- tapOn:
-    id: tab-mix
+    id: mix-tile-rarity
 - assertVisible:
-    id: mix
+    id: mix-tile-kinds-value
+    text: 4/4
 - assertVisible:
-    id: mix-chip-all
-    selected: true
+    id: mix-tile-quickQuestion
 - assertVisible:
-    id: mix-corrections
-    checked: true
+    id: mix-group-1
+    text: 5 з 5 · зняти
 - takeScreenshot: mix-all
-# Taking a Category out applies at once: its chip is off and «Усі» no longer on.
+# Taking a Category out applies at once: its cover, its group and the count.
 - tapOn:
     id: mix-chip-technology
 - assertVisible:
     id: mix-chip-technology
     selected: false
 - assertVisible:
-    id: mix-chip-all
-    selected: false
-# Corrections off with the switch.
-- tapOn:
-    id: mix-corrections
+    id: mix-group-1
+    text: 4 з 5 · усі
 - assertVisible:
-    id: mix-corrections
-    checked: false
-- takeScreenshot: mix-category-out-corrections-off
+    id: mix-selected
+    text: Вибрано 16 з 17 тем
+- takeScreenshot: mix-category-out
 # The Mix is kept: after another tab, the screen opens as it was left.
 - tapOn:
     id: tab-home
@@ -64,51 +43,65 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: mix-chip-technology
     selected: false
+# «· усі» puts the group back whole; «· зняти» takes it out.
+- tapOn:
+    id: mix-group-1
 - assertVisible:
-    id: mix-corrections
-    checked: false
-# Take the Categories out until one is left; its chip is disabled, with a hint.
+    id: mix-group-1
+    text: 5 з 5 · зняти
+- assertVisible:
+    id: mix-chip-technology
+    selected: true
 - tapOn:
-    id: mix-chip-human-body
-- tapOn:
-    id: mix-chip-emotions-character
-- tapOn:
+    id: mix-group-1
+- assertVisible:
+    id: mix-group-1
+    text: 0 з 5 · усі
+- assertVisible:
     id: mix-chip-nature-weather
+    selected: false
+- assertVisible:
+    id: mix-selected
+    text: Вибрано 12 з 17 тем
+# Take the rest out until one is left: it stays in, and a tap on it changes nothing.
 - tapOn:
-    id: mix-chip-household-crafts
+    id: mix-group-0
+- scrollUntilVisible:
+    element:
+      id: mix-group-2
+    centerElement: true
 - tapOn:
-    id: mix-chip-military
+    id: mix-group-2
+- scrollUntilVisible:
+    element:
+      id: mix-chip-repressed-words
+    centerElement: true
 - tapOn:
     id: mix-chip-arts-culture
 - tapOn:
     id: mix-chip-history-antiquity
 - tapOn:
-    id: mix-chip-science
-# The hint line under the chips is hidden from the accessibility tree (VoiceOver
-# reads it as the disabled chip's hint), so Maestro cannot see it; the
-# screenshot records it.
+    id: mix-chip-military
+- tapOn:
+    id: mix-chip-old-crafts
 - assertVisible:
-    id: mix-chip-language-speech
+    id: mix-selected
+    text: Вибрано 1 з 17 тем
+- assertVisible:
+    id: mix-chip-repressed-words
     selected: true
-    enabled: false
+- tapOn:
+    id: mix-chip-repressed-words
+- assertVisible:
+    id: mix-chip-repressed-words
+    selected: true
+- assertVisible:
+    id: mix-selected
+    text: Вибрано 1 з 17 тем
 - takeScreenshot: mix-last-category
-# A tap on it changes nothing.
+# The Feed still has a card, from the one Category left.
 - tapOn:
-    id: mix-chip-language-speech
+    id: tab-home
 - assertVisible:
-    id: mix-chip-language-speech
-    selected: true
-# «Усі» brings every Category back, and the switch turns Corrections on again.
-- tapOn:
-    id: mix-chip-all
-- assertVisible:
-    id: mix-chip-all
-    selected: true
-- assertVisible:
-    id: mix-chip-language-speech
-    enabled: true
-- tapOn:
-    id: mix-corrections
-- assertVisible:
-    id: mix-corrections
-    checked: true
+    id: feed-card-.*
+- runFlow: ../mix-reset.yaml

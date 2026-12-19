@@ -2,7 +2,7 @@ import type { Clock, Edition, EditionRegistry } from '@slovo/server-core';
 
 import type { Database } from '../database/database';
 import { actionLog } from '../database/schema';
-import { holdContentVersion, publishContentVersion } from './content-records';
+import { holdContentVersion, importContentVersion, publishContentVersion } from './content-records';
 
 type Transaction = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 
@@ -71,6 +71,47 @@ export function createContentChange({
         },
       });
       if (asked.publish) await publishContentVersion(tx, editionId, next, now);
+      return result;
+    });
+  };
+}
+
+/** What an import runs with, inside the Edition's write lock. */
+export interface ContentImport {
+  readonly tx: Transaction;
+  readonly editionId: string;
+  /** The content version the Edition is at, none before its first import. */
+  readonly held: number | undefined;
+  readonly now: Date;
+  /** Publishes `contentVersion` as the Edition's imported content when the import commits. */
+  readonly publish: (contentVersion: number) => void;
+}
+
+/**
+ * The one way to import an Edition's content: under the same write lock as
+ * every content change, taken whether or not the content is imported yet; it
+ * publishes the content version it asks for once, as imported at `now`.
+ */
+export function createContentImport({ database: { db } }: { database: Database }) {
+  return function importContent<R>(
+    editionId: string,
+    now: Date,
+    change: (change: ContentImport) => Promise<R>,
+  ): Promise<R> {
+    return db.transaction(async (tx) => {
+      const held = await holdContentVersion(tx, editionId);
+      const asked: { contentVersion?: number } = {};
+      const result = await change({
+        tx,
+        editionId,
+        held,
+        now,
+        publish: (contentVersion) => {
+          asked.contentVersion = contentVersion;
+        },
+      });
+      if (asked.contentVersion !== undefined)
+        await importContentVersion(tx, editionId, asked.contentVersion, now);
       return result;
     });
   };

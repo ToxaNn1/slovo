@@ -1,6 +1,6 @@
 import type { Schedule } from '../ports';
 import { showsBanner } from './answer-forms';
-import type { GameOverStatus, GameStatus, PlayingGame, Round } from './round-machine';
+import type { GameStatus, PlayingGame, Round } from './round-machine';
 
 /**
  * How long the answer banner shows before the Game moves on by itself, in
@@ -15,32 +15,34 @@ const ANSWER_BANNER_DELAYS = {
 } as const;
 
 /**
- * How long the banner of an answered Round shows before the Game moves on by
- * itself, in milliseconds; undefined when it waits for «Далі»: with no banner,
- * or after a wrong answer in a Game with no time limit.
+ * The answer banner of the Game's Round, the one verdict the shell reads:
+ * `ahead` while the Round's Answer Form answers with one, so the shell keeps
+ * its room from the Round's start; `shown` over an answered Round, which
+ * either moves on by itself `after` its delay or waits for «Далі»; `none`
+ * for a pair of a pairs grid or an answered Round with no banner, which
+ * waits for «Далі».
  */
-export function answerBannerDelay(
-  game: PlayingGame | { readonly status: GameOverStatus; readonly timeLimit?: number },
-): number | undefined {
-  if (game.status !== 'answered' || !game.banner) return undefined;
-  return ANSWER_BANNER_DELAYS[game.timeLimit === undefined ? 'untimed' : 'timed'][
-    game.answered.kind
-  ];
-}
+export type AnswerBanner =
+  | { readonly at: 'none' }
+  | { readonly at: 'ahead' }
+  | { readonly at: 'shown'; readonly movesOn: 'by-itself'; readonly after: number }
+  | { readonly at: 'shown'; readonly movesOn: 'on-next' };
 
-/**
- * The answer banner of the Game's Round: `shown` over an answered Round that
- * moves on by itself, `ahead` while the Round's Answer Form answers with one,
- * so the shell keeps its room from the Round's start, and `none` for a pair
- * of a pairs grid or an answered Round that waits for «Далі».
- */
+/** The verdict on the answer banner of the Game's Round, see `AnswerBanner`. */
 export function answerBanner(game: {
   readonly status: GameStatus;
   readonly banner?: boolean;
+  readonly timeLimit?: number;
+  readonly answered?: { readonly kind: 'right' | 'wrong' };
   readonly round: Pick<Round, 'form'>;
-}): 'shown' | 'ahead' | 'none' {
-  if (game.status === 'answered') return game.banner === true ? 'shown' : 'none';
-  return showsBanner(game.round) ? 'ahead' : 'none';
+}): AnswerBanner {
+  if (game.status !== 'answered') return showsBanner(game.round) ? { at: 'ahead' } : { at: 'none' };
+  if (game.banner !== true || game.answered === undefined) return { at: 'none' };
+  const after =
+    ANSWER_BANNER_DELAYS[game.timeLimit === undefined ? 'untimed' : 'timed'][game.answered.kind];
+  return after === undefined
+    ? { at: 'shown', movesOn: 'on-next' }
+    : { at: 'shown', movesOn: 'by-itself', after };
 }
 
 /** The move on from an answered Round by itself, as its answer banner shows. */
@@ -54,6 +56,11 @@ export interface MoveOn {
   later(shown: PlayingGame): void;
   /** Has the move on to come wait for `done` as well as its delay; nothing with none to come. */
   waitFor(done: Promise<unknown>): void;
+  /**
+   * Holds every move on, the one to come and those after, until the call it
+   * returns releases it; a second call of that changes nothing.
+   */
+  hold(): () => void;
   /** Cancels the move on to come, if any. */
   stop(): void;
 }
@@ -74,6 +81,13 @@ export function createMoveOn({
   let cancel: (() => void) | undefined;
   /** What the move on from the answered Round waits for besides its delay, such as VoiceOver. */
   let waits: Promise<unknown>[] = [];
+  /** The holds not yet released, which every move on waits for. */
+  const holds = new Set<Promise<void>>();
+
+  async function settled(waited: readonly Promise<unknown>[]): Promise<void> {
+    await Promise.allSettled(waited);
+    while (holds.size > 0) await Promise.allSettled(holds);
+  }
 
   function stop(): void {
     cancel?.();
@@ -83,20 +97,31 @@ export function createMoveOn({
 
   return {
     later(shown) {
-      const delay = answerBannerDelay(shown);
-      if (schedule === undefined || delay === undefined) return;
+      const banner = answerBanner(shown);
+      if (schedule === undefined || banner.at !== 'shown' || banner.movesOn !== 'by-itself') return;
       stop();
       cancel = schedule(() => {
         const waited = waits;
         cancel = undefined;
         waits = [];
-        void Promise.allSettled(waited)
+        void settled(waited)
           .then(() => moveOn(shown))
           .catch(() => undefined);
-      }, delay);
+      }, banner.after);
     },
     waitFor(done) {
       if (cancel !== undefined) waits.push(done);
+    },
+    hold() {
+      let release = (): void => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      holds.add(held);
+      return () => {
+        holds.delete(held);
+        release();
+      };
     },
     stop,
   };

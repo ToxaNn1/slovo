@@ -11,7 +11,14 @@ import { noRequestTimings, type RequestTimings } from './request-timings';
 const BACKEND_TRACES_SAMPLE_RATE = 0.2;
 
 /** What the backend sends Sentry: the reports of unexpected failures and the timings of served requests. */
-export type SentryReporter = ErrorReporter & RequestTimings;
+export type SentryReporter = ErrorReporter &
+  RequestTimings & {
+    /** Waits for what was sent to leave, as a command does before it exits. */
+    flush(): Promise<void>;
+  };
+
+/** How long a command waits for its reports to leave before it exits. */
+const FLUSH_TIMEOUT_MS = 5_000;
 
 /**
  * The reporter that sends each report and a sample of the served requests
@@ -31,7 +38,8 @@ export async function createSentryReporter(
     tracesSampleRate = BACKEND_TRACES_SAMPLE_RATE,
   }: Pick<NodeOptions, 'transport' | 'tracesSampleRate'> = {},
 ): Promise<SentryReporter> {
-  if (dsn === undefined) return { ...noErrorReporter, ...noRequestTimings };
+  if (dsn === undefined)
+    return { ...noErrorReporter, ...noRequestTimings, flush: () => Promise.resolve() };
   const Sentry = await import('@sentry/node');
   Sentry.init({
     dsn,
@@ -64,6 +72,9 @@ export async function createSentryReporter(
       : event,
   );
   return {
+    async flush() {
+      await Sentry.flush(FLUSH_TIMEOUT_MS);
+    },
     report({ name, message, stack, requestId }) {
       const error = new Error(message);
       error.name = name;

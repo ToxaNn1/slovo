@@ -22,7 +22,7 @@ const strings = editionStrings.mix;
  * and «Питання», each opening its sheet; then the Categories as covers in
  * the Edition's groups. A change applies at once (the Core's Mix). The header
  * stays above the scroll. It is the root of the tab «Теми», with no way back
- * (ADR 0201), and a screen of Settings, with `back`.
+ * (CONTEXT.md, Mix), and a screen of Settings, with `back`.
  */
 export function MyMixScreen({
   back,
