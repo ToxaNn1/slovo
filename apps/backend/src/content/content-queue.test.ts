@@ -5,8 +5,8 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { runAdminCommand } from '../admin/admin-command';
 import { createAdminStore, hashToken } from '../admin/admin-store';
-import { createDatabase, type Database } from '../database/database';
-import { actionLog, mistakeReports } from '../database/schema';
+import { createDatabase } from '../database/database';
+import { mistakeReports } from '../database/schema';
 import { systemRandom } from '../random';
 import {
   adminCommandDeps,
@@ -15,7 +15,6 @@ import {
   signedInAdmin,
   silentLogger,
   testApp,
-  publishedAtOnce,
 } from '../test-support';
 
 const importedDatabase = importedDatabases();
@@ -76,15 +75,15 @@ async function wordOf(client: ApiClient, id: string) {
   return word;
 }
 
-/** An Агент batch that creates one Word and edits two. */
-async function agentBatch(client: ApiClient, agent: ApiClient, database: Database) {
+/**
+ * A batch that creates one Word and edits two: an Агент's is held as Drafts
+ * (ADR 0220), an Admin user's publishes at once.
+ */
+async function agentBatch(client: ApiClient, agent: ApiClient) {
   const words = (await snapshotOf(client)).words.filter((word) => !word.retired);
   const [first, second] = words;
   if (first === undefined || second === undefined) throw new Error('too few Words');
-  const { batchId } = await publishedAtOnce(
-    database,
-    agent.admin.content.openBatch({ editionId: 'uk' }),
-  );
+  const { batchId } = await agent.admin.content.openBatch({ editionId: 'uk' });
   const { id: _id, ...fields } = first;
   const created = await agent.admin.content.create({
     editionId: 'uk',
@@ -108,162 +107,11 @@ async function agentBatch(client: ApiClient, agent: ApiClient, database: Databas
 const forbidden = { code: 'FORBIDDEN' };
 
 describe('the Content queue', () => {
-  it('rolls a batch back as one publish: retires the new, restores the edits, skips a record changed after it', async () => {
-    const { client, agent, owner, database } = await queueBackend();
-    const { batchId, createdId, first, second } = await agentBatch(client, agent, database);
-    // A later batch changes the second Word again.
-    const later = await publishedAtOnce(
-      database,
-      agent.admin.content.openBatch({ editionId: 'uk' }),
-    );
-    const changed = await wordOf(client, second.id);
-    await agent.admin.content.edit({
-      editionId: 'uk',
-      kind: 'word',
-      id: second.id,
-      batchId: later.batchId,
-      recordVersion: 2,
-      fields: { ...changed, primaryDefinition: 'Пізніша зміна.' },
-    });
-    const before = await snapshotOf(client);
-
-    const answer = await owner.admin.contentQueue.rollback({ batchId, reason: 'Погана пачка' });
-
-    expect(answer).toEqual({
-      contentVersion: before.contentVersion + 1,
-      retired: [createdId],
-      restored: [first.id],
-      skipped: [second.id],
-    });
-    const after = await snapshotOf(client);
-    expect(after.contentVersion).toBe(before.contentVersion + 1);
-    expect(after.words.find(({ id }) => id === createdId)).toMatchObject({ retired: true });
-    expect(await wordOf(client, first.id)).toEqual(first);
-    expect((await wordOf(client, second.id)).primaryDefinition).toBe('Пізніша зміна.');
-    const { actions } = await owner.admin.actions({ editionId: 'uk' });
-    const rollbacks = actions.filter(({ what }) => what === 'content.batch.rollback');
-    expect(rollbacks).toHaveLength(1);
-    expect(rollbacks[0]?.reason).toBe('Погана пачка');
-    const { batches } = await owner.admin.contentQueue.batches({ editionId: 'uk' });
-    expect(batches.map(({ id }) => id)).toEqual([later.batchId]);
-  });
-
-  it("reads only the restored write's record before it, not a later write's of the same record", async () => {
-    const { client, agent, owner, database } = await queueBackend();
-    const { batchId, first } = await agentBatch(client, agent, database);
-    // A later write of the same record whose logged record before it no longer reads as one.
-    await database.db.insert(actionLog).values({
-      who: { kind: 'agent', name: 'claude-content' },
-      at: new Date(),
-      what: 'content.word.edit',
-      before: 'broken',
-      after: { recordVersion: 3, fields: { id: first.id } },
-      editionId: 'uk',
-      batchId,
-    });
-
-    const answer = await owner.admin.contentQueue.rollback({ batchId, reason: 'Погана пачка' });
-
-    expect(answer.restored).toContain(first.id);
-  });
-
-  it('leaves a Word needing a new Recording when it rolls back an edit of its Lemma (ADR 0099, 0195)', async () => {
-    const { client, agent, owner, database } = await queueBackend();
-    const word = (await snapshotOf(client)).words.find(({ retired }) => !retired);
-    if (word === undefined) throw new Error('no Word');
-    const { batchId } = await publishedAtOnce(
-      database,
-      agent.admin.content.openBatch({ editionId: 'uk' }),
-    );
-    const edited = await agent.admin.content.edit({
-      editionId: 'uk',
-      kind: 'word',
-      id: word.id,
-      batchId,
-      recordVersion: 1,
-      fields: { ...word, lemma: `${word.lemma}ик` },
-    });
-    expect(edited).toMatchObject({ needsNewRecording: true });
-
-    await owner.admin.contentQueue.rollback({ batchId, reason: 'Погана пачка' });
-
-    expect(await wordOf(client, word.id)).toEqual(word);
-    // The Recordings of the edited Lemma were retired: the restored one is recorded anew.
-    expect(
-      await owner.admin.content.record({ editionId: 'uk', kind: 'word', id: word.id }),
-    ).toMatchObject({ recordVersion: 3, needsNewRecording: true });
-  });
-
-  it('checks a save against the writes before it and the rollback between them', async () => {
-    const { client, agent, owner, database } = await queueBackend();
-    const { batchId, createdId } = await agentBatch(client, agent, database);
-    const created = await wordOf(client, createdId);
-    const { id: _id, ...copy } = created;
-    const later = await publishedAtOnce(
-      database,
-      agent.admin.content.openBatch({ editionId: 'uk' }),
-    );
-    const create = () =>
-      agent.admin.content.create({
-        editionId: 'uk',
-        kind: 'word',
-        batchId: later.batchId,
-        fields: copy,
-      });
-
-    await expect(create()).rejects.toMatchObject({
-      code: 'REFUSED',
-      data: {
-        refusals: expect.arrayContaining([
-          expect.objectContaining({ rule: 'unique-lemma' }),
-        ]) as unknown,
-      },
-    });
-    await owner.admin.contentQueue.rollback({ batchId, reason: 'Погана пачка' });
-
-    // The rollback retired the Word: its Lemma and Definition are free again.
-    expect(await create()).toMatchObject({ recordVersion: 1 });
-  });
-
-  it('lists an open batch with its counts and author, and a reviewed one leaves the queue', async () => {
-    const { client, agent, adminUser, read, database } = await queueBackend();
-    const { batchId, createdId } = await agentBatch(client, agent, database);
-    // A second write of a record the batch created counts it once, as added.
-    const created = await wordOf(client, createdId);
-    await agent.admin.content.edit({
-      editionId: 'uk',
-      kind: 'word',
-      id: createdId,
-      batchId,
-      recordVersion: 1,
-      fields: { ...created, primaryDefinition: `Знову: ${created.primaryDefinition}` },
-    });
-    let listed: unknown;
-    const bytes = await read(async () => {
-      listed = (await adminUser.admin.contentQueue.batches({})).batches;
-    });
-
-    expect(listed).toEqual([
-      expect.objectContaining({
-        id: batchId,
-        editionId: 'uk',
-        author: 'claude-content',
-        added: 1,
-        changed: 2,
-      }),
-    ]);
-    // Counted in the database: the four writes' logged fields are not read.
-    expect(bytes).toBeLessThan(5_000);
-    await adminUser.admin.contentQueue.review({ batchId, reason: 'Переглянуто' });
-
-    expect((await adminUser.admin.contentQueue.batches({})).batches).toEqual([]);
-  });
-
-  it("lists the records a batch added, changed and retired, from the batch's Action log rows", async () => {
-    const { client, agent, adminUser, database } = await queueBackend();
-    const { batchId, createdId, first, second } = await agentBatch(client, agent, database);
+  it("lists the records an Admin user's batch added, changed and retired, from its Action log rows", async () => {
+    const { client, owner, adminUser } = await queueBackend();
+    const { batchId, createdId, first, second } = await agentBatch(client, owner);
     // The batch edited the first Word, then retired it: it reads as retired.
-    await agent.admin.content.retire({
+    await owner.admin.content.retire({
       editionId: 'uk',
       kind: 'word',
       id: first.id,
@@ -272,7 +120,7 @@ describe('the Content queue', () => {
     });
     // A later edit of the new Word in the same batch leaves it added, under its latest Lemma.
     const created = await wordOf(client, createdId);
-    await agent.admin.content.edit({
+    await owner.admin.content.edit({
       editionId: 'uk',
       kind: 'word',
       id: createdId,
@@ -281,12 +129,9 @@ describe('the Content queue', () => {
       fields: { ...created, lemma: 'обручок', stress: [3] },
     });
     // Another batch's write of the second Word is not this batch's.
-    const later = await publishedAtOnce(
-      database,
-      agent.admin.content.openBatch({ editionId: 'uk' }),
-    );
+    const later = await owner.admin.content.openBatch({ editionId: 'uk' });
     const changed = await wordOf(client, second.id);
-    await agent.admin.content.edit({
+    await owner.admin.content.edit({
       editionId: 'uk',
       kind: 'word',
       id: second.id,
@@ -318,64 +163,14 @@ describe('the Content queue', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it('refuses an Агент write or flag into its batch once the batch is reviewed or rolled back', async () => {
-    const { client, agent, owner, database } = await queueBackend();
-    const reviewed = await agentBatch(client, agent, database);
-    await owner.admin.contentQueue.review({ batchId: reviewed.batchId, reason: 'Переглянуто' });
-    const third = (await snapshotOf(client)).words.filter((word) => !word.retired)[2];
-    if (third === undefined) throw new Error('too few Words');
-    const rolledBack = {
-      ...(await publishedAtOnce(database, agent.admin.content.openBatch({ editionId: 'uk' }))),
-      first: third,
-    };
-    await agent.admin.content.edit({
-      editionId: 'uk',
-      kind: 'word',
-      id: third.id,
-      batchId: rolledBack.batchId,
-      recordVersion: 1,
-      fields: { ...third, primaryDefinition: `Змінено: ${third.primaryDefinition}` },
-    });
-    await owner.admin.contentQueue.rollback({ batchId: rolledBack.batchId, reason: 'Погана' });
-    const before = await snapshotOf(client);
-
-    // Each Word is at its latest record version: a refusal is not a stale write.
-    for (const { batchId, first, recordVersion } of [
-      { ...reviewed, recordVersion: 2 },
-      { ...rolledBack, recordVersion: 3 },
-    ]) {
-      const current = await wordOf(client, first.id);
-      await expect(
-        agent.admin.content.edit({
-          editionId: 'uk',
-          kind: 'word',
-          id: first.id,
-          batchId,
-          recordVersion,
-          fields: { ...current, primaryDefinition: 'Після перегляду.' },
-        }),
-      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
-      await expect(
-        agent.admin.content.flag({
-          editionId: 'uk',
-          kind: 'word',
-          id: first.id,
-          batchId,
-          reason: 'Після перегляду',
-        }),
-      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    }
-    expect((await snapshotOf(client)).contentVersion).toBe(before.contentVersion);
-  });
-
-  it('reviews a batch while a write holding the Edition lock reads the batch row, with no deadlock', async () => {
+  it('rejects a held Batch while a write holding the Edition lock reads the batch row, with no deadlock', async () => {
     const { client, agent, adminUser, database } = await queueBackend();
-    const { batchId } = await agentBatch(client, agent, database);
+    const { batchId } = await agentBatch(client, agent);
 
-    const { review } = await database.db.transaction(async (tx) => {
+    const { rejected } = await database.db.transaction(async (tx) => {
       // As a write does: the Edition lock first, then its row of the batch needs KEY SHARE.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('uk'))`);
-      const started = adminUser.admin.contentQueue.review({ batchId, reason: 'Переглянуто' });
+      const started = adminUser.admin.contentQueue.rejectBatch({ batchId, reason: 'Погана' });
       for (;;) {
         const waiting = await database.db.execute(
           sql`select 1 from pg_locks where locktype = 'advisory' and not granted`,
@@ -383,17 +178,17 @@ describe('the Content queue', () => {
         if (waiting.rows.length > 0) break;
       }
       await tx.execute(sql`select id from content_batches where id = ${batchId} for key share`);
-      // Not awaited here: the review waits for this transaction's Edition lock.
-      return { review: started };
+      // Not awaited here: the reject waits for this transaction's Edition lock.
+      return { rejected: started };
     });
 
-    expect(await review).toEqual({ reviewed: true });
+    expect((await rejected).returned).toHaveLength(3);
     expect((await adminUser.admin.contentQueue.batches({})).batches).toEqual([]);
   });
 
   it('keeps the reason of an accepted or rejected flag in the Action log, and the flag leaves the list', async () => {
-    const { client, agent, owner, database } = await queueBackend();
-    const { batchId, first, second } = await agentBatch(client, agent, database);
+    const { client, agent, owner } = await queueBackend();
+    const { batchId, first, second } = await agentBatch(client, agent);
     for (const word of [first, second]) {
       await agent.admin.content.flag({
         editionId: 'uk',
@@ -442,8 +237,8 @@ describe('the Content queue', () => {
   });
 
   it('resolves a flag once when two decisions on it race', async () => {
-    const { client, agent, owner, database } = await queueBackend();
-    const { batchId, first } = await agentBatch(client, agent, database);
+    const { client, agent, owner } = await queueBackend();
+    const { batchId, first } = await agentBatch(client, agent);
     await agent.admin.content.flag({
       editionId: 'uk',
       kind: 'word',
@@ -588,8 +383,8 @@ describe('the Content queue', () => {
   });
 
   it("shows a Batch's records to its own Агент and the Admin users, never to another Агент", async () => {
-    const { client, agent, owner, adminUser, otherAgent, database } = await queueBackend();
-    const { batchId } = await agentBatch(client, agent, database);
+    const { client, agent, owner, adminUser, otherAgent } = await queueBackend();
+    const { batchId } = await agentBatch(client, agent);
     const stranger = await otherAgent('claude-other');
 
     await expect(stranger.admin.contentQueue.batchRecords({ batchId })).rejects.toMatchObject({
@@ -604,8 +399,8 @@ describe('the Content queue', () => {
   it.each(['local-mac', 'cloud-content'])(
     'lets the %s Агент read every Batch and its records, and refuses it every queue write on them',
     async (name) => {
-      const { client, agent, owner, otherAgent, database } = await queueBackend();
-      const { batchId } = await agentBatch(client, agent, database);
+      const { client, agent, owner, otherAgent } = await queueBackend();
+      const { batchId } = await agentBatch(client, agent);
       const local = await otherAgent(name);
       const reason = 'Причина';
 
@@ -615,16 +410,10 @@ describe('the Content queue', () => {
       expect((await local.admin.contentQueue.batchRecords({ batchId })).records).toEqual(
         (await owner.admin.contentQueue.batchRecords({ batchId })).records,
       );
-      await expect(local.admin.contentQueue.review({ batchId, reason })).rejects.toMatchObject(
-        forbidden,
-      );
       await expect(
         local.admin.contentQueue.publishBatch({ batchId, records: [], reason }),
       ).rejects.toMatchObject(forbidden);
       await expect(local.admin.contentQueue.rejectBatch({ batchId, reason })).rejects.toMatchObject(
-        forbidden,
-      );
-      await expect(local.admin.contentQueue.rollback({ batchId, reason })).rejects.toMatchObject(
         forbidden,
       );
       await expect(
@@ -633,9 +422,9 @@ describe('the Content queue', () => {
     },
   );
 
-  it('lets an Адмін roll back, and refuses an Агент token, no session and no reason', async () => {
-    const { client, agent, adminUser, clientWith, database } = await queueBackend();
-    const { batchId } = await agentBatch(client, agent, database);
+  it('lets an Адмін reject a held Batch, and refuses an Агент token, no session and no reason', async () => {
+    const { client, agent, adminUser, clientWith } = await queueBackend();
+    const { batchId } = await agentBatch(client, agent);
     const reason = 'Причина';
 
     await expect(agent.admin.contentQueue.batches({})).rejects.toMatchObject(forbidden);
@@ -643,10 +432,7 @@ describe('the Content queue', () => {
     await expect(agent.admin.contentQueue.batchRecords({ batchId })).resolves.toBeDefined();
     await expect(agent.admin.contentQueue.flags({})).rejects.toMatchObject(forbidden);
     await expect(agent.admin.contentQueue.reports({})).rejects.toMatchObject(forbidden);
-    await expect(agent.admin.contentQueue.review({ batchId, reason })).rejects.toMatchObject(
-      forbidden,
-    );
-    await expect(agent.admin.contentQueue.rollback({ batchId, reason })).rejects.toMatchObject(
+    await expect(agent.admin.contentQueue.rejectBatch({ batchId, reason })).rejects.toMatchObject(
       forbidden,
     );
     await expect(
@@ -659,13 +445,13 @@ describe('the Content queue', () => {
       code: 'UNAUTHORIZED',
     });
     await expect(
-      adminUser.admin.contentQueue.rollback({ batchId, reason: ' ' }),
+      adminUser.admin.contentQueue.rejectBatch({ batchId, reason: ' ' }),
     ).rejects.toMatchObject({ status: 400 });
 
-    const answer = await adminUser.admin.contentQueue.rollback({ batchId, reason });
-    expect(answer.restored).toHaveLength(2);
-    await expect(adminUser.admin.contentQueue.rollback({ batchId, reason })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-    });
+    const answer = await adminUser.admin.contentQueue.rejectBatch({ batchId, reason });
+    expect(answer.returned).toHaveLength(3);
+    await expect(
+      adminUser.admin.contentQueue.rejectBatch({ batchId, reason }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

@@ -10,7 +10,8 @@ import {
   wordsInAllVoices,
 } from '../database/schema';
 import { RECORDING_KINDS } from '../recordings/recording-text';
-import { holdContentVersion, publishContentVersion, readsDifferently } from './content-records';
+import { createContentChange } from './content-change';
+import { readsDifferently } from './content-records';
 
 type Transaction = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 
@@ -66,7 +67,7 @@ export interface MediaFiles {
  * same transaction, so the next Patch carries both.
  */
 export function createMediaRows({ database, clock }: { database: Database; clock: Clock }) {
-  const { db } = database;
+  const changeContent = createContentChange({ database, clock });
 
   /**
    * Runs the write under the Edition's write lock, the one content writes
@@ -82,15 +83,11 @@ export function createMediaRows({ database, clock }: { database: Database; clock
       now: Date,
     ) => Promise<{ recorded: string[]; illustrated: string[]; changed: boolean }>,
   ): Promise<MediaWrite> {
-    return db.transaction(async (tx) => {
-      const held = await holdContentVersion(tx, editionId);
-      if (held === undefined) return { ok: false, reason: 'not-imported' } as const;
-      const now = clock.now();
-      const next = held + 1;
+    return changeContent(editionId, async ({ tx, contentVersion, next, now, publish }) => {
       const { changed, recorded, illustrated } = await change(tx, next, now);
-      if (!changed) return { ok: true, contentVersion: held, recorded, illustrated };
-      await publishContentVersion(tx, editionId, next, now);
-      return { ok: true, contentVersion: next, recorded, illustrated };
+      if (!changed) return { ok: true, contentVersion, recorded, illustrated } as const;
+      publish();
+      return { ok: true, contentVersion: next, recorded, illustrated } as const;
     });
   }
 

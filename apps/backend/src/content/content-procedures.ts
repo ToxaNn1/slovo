@@ -2,9 +2,16 @@ import { createHash } from 'node:crypto';
 
 import { implement } from '@orpc/server';
 import { apiContract, PATCH_FORMAT, type Patch } from '@slovo/contracts/api';
-import type { EditionRegistry } from '@slovo/server-core';
+import {
+  countRequest,
+  type Clock,
+  type EditionRegistry,
+  type RateLimits,
+  type RequestLimit,
+} from '@slovo/server-core';
 
 import { namesEtag } from '../etag';
+import { retryAfter } from '../retry-after';
 import type { ContentStore } from './content-store';
 
 /**
@@ -26,18 +33,52 @@ function categoriesDigest({
     .slice(0, 12);
 }
 
+/**
+ * The snapshot is cached as a Patch is: the CDN keeps it for a minute, and
+ * the backend keeps the last one read of each Edition in memory per content
+ * version (`createSnapshotRead`).
+ */
+const SNAPSHOT_CACHE_CONTROL = PATCH_CACHE_CONTROL;
+
+/**
+ * The snapshots one IP address may read in an hour: the site's build, the
+ * pack's build in CI and the content tools each read one per run, far under
+ * it, while a loop of reads of every content table stops here.
+ */
+const SNAPSHOT_LIMIT: RequestLimit = { requests: 60, windowSeconds: 60 * 60 };
+
+/** What a request brings to the content procedures. */
+interface ContentContext {
+  /** The IP address of the request's connection, which the snapshot's limit counts. */
+  readonly ip: string;
+  /** The headers the answer gets (oRPC's `ResponseHeadersPlugin`). */
+  readonly resHeaders?: Headers;
+}
+
 /** The content procedures of the contract, over the Editions and the content tables. */
 export function contentProcedures(
   editions: EditionRegistry,
   contentStore: ContentStore,
   /** The URL root of the Media Store the snapshot and the Patch name (ADR 0099). */
   mediaBase: string,
+  { rateLimits, clock }: { rateLimits: RateLimits; clock: Clock },
 ) {
-  const content = implement(apiContract.content);
+  const content = implement(apiContract.content).$context<ContentContext>();
   return content.router({
-    snapshot: content.snapshot.handler(async ({ input, errors }) => {
+    snapshot: content.snapshot.handler(async ({ input, context, errors }) => {
+      const refused = await countRequest(
+        rateLimits,
+        `contentSnapshot:${context.ip}`,
+        SNAPSHOT_LIMIT,
+        clock.now(),
+      );
+      if (refused !== undefined) {
+        retryAfter(context, refused);
+        throw errors.TOO_MANY_REQUESTS();
+      }
       const snapshot = await contentStore.snapshot(input.editionId);
       if (snapshot === undefined) throw errors.NOT_FOUND();
+      context.resHeaders?.set('cache-control', SNAPSHOT_CACHE_CONTROL);
       return { ...snapshot, mediaBase };
     }),
 

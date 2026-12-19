@@ -1,6 +1,12 @@
-import type { RenderState } from '@slovo/contracts/studio';
+import {
+  type GroupPostResult,
+  RENDER_ROUTES,
+  type RenderState,
+  type StudioReply,
+} from '@slovo/contracts/studio';
 
-import type { RenderLike } from './render-life';
+import { serve, servedInProcess } from '../../served-in-process';
+import { postToGroup, type RenderLike } from './render-life';
 
 /** A done Render no longer changes once its group post has settled. */
 const settled = (state: RenderState) => state.status === 'done' && state.group !== 'pending';
@@ -33,6 +39,28 @@ export function fakeRenders<R extends RenderLike>({
     if (entry === undefined) throw new Error(`no ${name} ${renderId}`);
     return entry;
   };
+  const group = servedInProcess([
+    serve(RENDER_ROUTES.group, async ({ params }): Promise<StudioReply<GroupPostResult>> => {
+      const entry = renders.get(params.id);
+      if (entry === undefined) return { kind: 'not-found' };
+      sentToGroup.push(params.id);
+      const answer = nextPost;
+      nextPost = undefined;
+      if (answer === 'fail') {
+        return {
+          kind: 'refused',
+          status: 502,
+          refusal: { code: 'GROUP_POST_FAILED', message: 'the group post failed' },
+        };
+      }
+      await answer;
+      const { state } = entry.render;
+      if (state.status === 'done') {
+        entry.render = { ...entry.render, state: { ...state, group: 'sent' } };
+      }
+      return { kind: 'answer', answer: { group: 'sent' } };
+    }),
+  ]);
   return {
     uploads,
     sentToGroup,
@@ -67,18 +95,8 @@ export function fakeRenders<R extends RenderLike>({
       };
       return Promise.resolve(entry.render);
     },
-    sendToGroup: async (renderId: string): Promise<void> => {
-      const entry = find(renderId);
-      sentToGroup.push(renderId);
-      const answer = nextPost;
-      nextPost = undefined;
-      if (answer === 'fail') throw new Error('POST /group: 502');
-      await answer;
-      const { state } = entry.render;
-      if (state.status === 'done') {
-        entry.render = { ...entry.render, state: { ...state, group: 'sent' } };
-      }
-    },
+    /** «Надіслати ще раз», served in process as the server serves it. */
+    sendToGroup: (renderId: string): Promise<void> => postToGroup(group, renderId),
     /** The next group post fails. */
     failGroupNext: (): void => {
       nextPost = 'fail';

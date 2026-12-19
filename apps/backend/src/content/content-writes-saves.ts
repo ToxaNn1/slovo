@@ -1,9 +1,10 @@
 import { ID_PREFIX, checkWrite, contentSetOf, type RecordKind } from '@slovo/content-rules';
+import type { PrefixedRecordKind } from '@slovo/contracts';
 import { editionDateOf, type Clock, type Edition, type Random } from '@slovo/server-core';
 
-import { actionLog, contentIds } from '../database/schema';
-import type { RecordWrites } from './batches';
-import { publishContentVersion, saveRecord, writeLogged } from './content-records';
+import { contentIds } from '../database/schema';
+import type { RecordWrites } from './batch';
+import { saveRecord, writeLogged } from './content-records';
 import { Refused, type ContentWrite, type StoredRecord } from './content-write';
 import { datedRefusal, replacedByRefusal } from './content-writes-refusals';
 import {
@@ -36,7 +37,7 @@ export function createRecordWrites({
   kept: KeptRecords;
 }): RecordWrites {
   /** A new id of the kind that the Edition never gave, registered at once. */
-  async function newId(tx: Tx, editionId: string, kind: Exclude<RecordKind, 'crosswordDay'>) {
+  async function newId(tx: Tx, editionId: string, kind: PrefixedRecordKind) {
     for (;;) {
       let id = ID_PREFIX[kind];
       for (let index = 0; index < ID_LENGTH; index += 1) {
@@ -197,18 +198,18 @@ export function createRecordWrites({
       });
       return { id: prepared.id, fields: { ...prepared.record.entry } };
     },
-    async publication(tx, { edition, editionId, contentVersion, now }) {
+    async publication(change) {
+      const { tx, edition, editionId, contentVersion, next: published, now } = change;
       let records = await kept.recordsAt(tx, editionId, contentVersion);
-      const published = contentVersion + 1;
       let saves = 0;
       return {
-        async save({ kind, change, current, id, op, changedBy, batchId, who, reason }) {
+        async save({ kind, change: write, current, id, op, changedBy, batchId, who, reason }) {
           const saved = await tx.transaction(async (savepoint) => {
             const prepared = await prepare(savepoint, {
               edition,
               editionId,
               kind,
-              change,
+              change: write,
               current,
               records,
               id,
@@ -223,27 +224,21 @@ export function createRecordWrites({
               changedAt: now,
               batchId,
             });
-            await savepoint.insert(actionLog).values({
-              who,
-              at: now,
-              ...writeLogged(kind, op, current, { recordVersion, fields: prepared.record.entry }),
-              reason,
-              editionId,
-              batchId,
-            });
-            return {
-              id: prepared.id,
-              recordVersion,
-              needsNewRecording,
-              records: withSaved(records, prepared.record, recordVersion),
-            };
+            return { prepared, recordVersion, needsNewRecording };
           });
-          records = saved.records;
+          const { prepared, recordVersion, needsNewRecording } = saved;
+          await change.log({
+            who,
+            ...writeLogged(kind, op, current, { recordVersion, fields: prepared.record.entry }),
+            reason,
+            batchId,
+          });
+          records = withSaved(records, prepared.record, recordVersion);
           saves += 1;
-          return saved;
+          return { id: prepared.id, recordVersion, needsNewRecording };
         },
-        async end() {
-          if (saves > 0) await publishContentVersion(tx, editionId, published, now);
+        end() {
+          if (saves > 0) change.publish();
           const at = saves > 0 ? published : contentVersion;
           const final = records;
           return {

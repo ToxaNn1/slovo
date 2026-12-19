@@ -8,7 +8,7 @@
  *   and rewrites the Definitions, the etymology and one own Example (ADR
  *   0146). Examples by public-domain authors stay as quoted; `sources` becomes
  *   «Власна лексикографічна редакція». The draft's corpus usage beside it
- *   (`usage/<id>.json`, ADR 0235) gives ГРАК lines as a basis never quoted
+ *   (`usage/<id>.json`, ADR 0196) gives ГРАК lines as a basis never quoted
  *   and PluG sentences by public-domain authors the model may quote.
  * - Pass 2+, the fix: on each draft a rewritten `gate.json` marks `fix`, the
  *   model gets the gate's flags, with the options the games showed, and may
@@ -264,7 +264,7 @@ function categoryLines(config: EditionConfig): string[] {
   );
 }
 
-/** A draft's corpus usage as `source:words` writes it beside the draft (ADR 0235). */
+/** A draft's corpus usage as `source:words` writes it beside the draft (ADR 0196). */
 const CorpusUsage = z.object({
   grac: z
     .object({ hits: z.int().nonnegative(), perMillion: z.number(), lines: z.array(z.string()) })

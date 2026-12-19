@@ -25,6 +25,7 @@ import { passTime, silentLogger, testDatabaseUrl } from '../../test-support';
 import { createLimitSettings, createStudioLimits } from '../limits/studio-limits';
 import { createFakeStudioPorts, type FakeStudioPorts } from '../studio-fakes';
 import type { StudioPorts } from '../studio-ports';
+import { createModelSteps } from '../model-step';
 import { createRenderPost } from './render-post';
 import { createRenderQueue, DEFAULT_RENDER_SECONDS, RENDER_ERRORS } from './render-queue';
 import { renderCallbackRoute, renderRoutes } from './render-routes';
@@ -55,9 +56,8 @@ function studio(
     callbackUrl: CALLBACK_URL,
     post: createRenderPost({
       database,
-      clock: systemClock,
       ports,
-      limits,
+      steps: createModelSteps({ database, clock: systemClock, writer: ports.writer, limits }),
       studioUrl: (path) => `https://studio.slovo.test${path}`,
     }),
     freestyleRuntime,

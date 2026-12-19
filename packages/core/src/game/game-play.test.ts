@@ -10,7 +10,6 @@ import { buildGameReview } from './game-review';
 import { LIFE_LOST_DELAY } from './game-haptics';
 import {
   answerBanner,
-  answerBannerDelay,
   answerOutcome,
   askedOutcome,
   gameEndOutcome,
@@ -622,7 +621,7 @@ describe('the answer banner', () => {
 
     await advance(60_000);
     expect(now(game)).toMatchObject({ status: 'answered', roundsPassed: 0 });
-    expect(answerBannerDelay(now(game))).toBeUndefined();
+    expect(answerBanner(now(game))).toEqual({ at: 'shown', movesOn: 'on-next' });
     await game.next();
 
     expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 1, round: { number: 2 } });
@@ -668,7 +667,7 @@ describe('the answer banner', () => {
     expect(now(game).time?.endsAt).toBeInstanceOf(Date);
 
     await game.answer(pickAnswer(false));
-    expect(answerBannerDelay(now(game))).toBe(3000);
+    expect(answerBanner(now(game))).toEqual({ at: 'shown', movesOn: 'by-itself', after: 3000 });
     expect(now(game).time).toEqual({ left: 19_000, endsAt: undefined });
     await advance(2999);
     expect(now(game).status).toBe('answered');
@@ -926,15 +925,19 @@ describe('the outcome of a judged answer', () => {
   it('says the banner is ahead of a Round to answer, shown once it is answered, and ahead again as the Game moves on', async () => {
     const { game } = await start(pick);
 
-    expect(answerBanner(now(game))).toBe('ahead');
-    expect(answerBanner(await answer(game, pickAnswer(true)))).toBe('shown');
-    expect(answerBanner(await next(game))).toBe('ahead');
+    expect(answerBanner(now(game))).toEqual({ at: 'ahead' });
+    expect(answerBanner(await answer(game, pickAnswer(true)))).toEqual({
+      at: 'shown',
+      movesOn: 'by-itself',
+      after: 950,
+    });
+    expect(answerBanner(await next(game))).toEqual({ at: 'ahead' });
   });
 
   it('says no banner over an answered Round that waits for «Далі», with no schedule to move on by', async () => {
     const { game } = await start(pick, {}, undefined, { scheduled: false });
 
-    expect(answerBanner(await answer(game, pickAnswer(true)))).toBe('none');
+    expect(answerBanner(await answer(game, pickAnswer(true)))).toEqual({ at: 'none' });
   });
 });
 
@@ -1077,9 +1080,9 @@ describe('the answer forms of a Round', () => {
   it('says no banner for a pairs grid, before a pair and after it, and states the pair’s outcome', async () => {
     const { game } = await start(grid, { roundLimit: 8 });
 
-    expect(answerBanner(now(game))).toBe('none');
+    expect(answerBanner(now(game))).toEqual({ at: 'none' });
     const wrong = await answer(game, { form: 'pairs', word: 0, definition: 2 });
-    expect(answerBanner(wrong)).toBe('none');
+    expect(answerBanner(wrong)).toEqual({ at: 'none' });
     expect(answerOutcome(wrong)).toMatchObject({ kind: 'wrong', lifeLost: true });
   });
 
@@ -1464,6 +1467,132 @@ describe('the Rounds a Game Mode builds', () => {
       'The Game Mode «test» built more than the 2 Rounds left',
     );
     expect(game.state.current).toBeUndefined();
+  });
+});
+
+describe('a hold of the Game, while a sheet or a question shows over it', () => {
+  const timed: Partial<GameMode> = {
+    lives: 'none',
+    roundLimit: 'none',
+    timeLimit: 20_000,
+    movesOn: true,
+  };
+
+  it('keeps an answered Round from moving on until it is released, however long past its delay', async () => {
+    const { game, advance } = await start(pick);
+    await game.answer(pickAnswer(true));
+    const release = game.hold();
+
+    await advance(60_000);
+    expect(now(game)).toMatchObject({ status: 'answered', roundsPassed: 0 });
+    release();
+    await advance(0);
+
+    expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 1 });
+  });
+
+  it('moves on by the delay alone when released before it has passed', async () => {
+    const { game, advance } = await start(pick);
+    await game.answer(pickAnswer(true));
+    game.hold()();
+
+    await advance(949);
+    expect(now(game).status).toBe('answered');
+    await advance(1);
+
+    expect(now(game).status).toBe('playing');
+  });
+
+  it('holds the move on of a Round answered while held', async () => {
+    const { game, advance } = await start(pick);
+    const release = game.hold();
+    await game.answer(pickAnswer(true));
+
+    await advance(5000);
+    expect(now(game).status).toBe('answered');
+    release();
+    await advance(0);
+
+    expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 1 });
+  });
+
+  it('stops the clock of a timed Game in play while held and runs it again on release', async () => {
+    const { game, advance } = await start(pick, timed);
+    await advance(1000);
+    const release = game.hold();
+    await advance(0);
+
+    expect(now(game).time).toEqual({ left: 19_000, endsAt: undefined });
+    await advance(60_000);
+    expect(now(game)).toMatchObject({ status: 'playing', time: { left: 19_000 } });
+    release();
+    await advance(0);
+
+    expect(now(game).time?.endsAt).toBeInstanceOf(Date);
+    await advance(18_999);
+    expect(now(game).status).toBe('playing');
+    await advance(1);
+    expect(now(game).status).toBe('time-up');
+  });
+
+  it('keeps the clock of a timed Game stopped and its answered Round shown until released, then moves on and runs it', async () => {
+    const { game, advance } = await start(pick, timed);
+    await advance(1000);
+    await game.answer(pickAnswer(false));
+    const release = game.hold();
+
+    await advance(10_000);
+    expect(now(game)).toMatchObject({
+      status: 'answered',
+      time: { left: 19_000, endsAt: undefined },
+    });
+    release();
+    await advance(0);
+
+    expect(now(game)).toMatchObject({ status: 'playing', roundsPassed: 1, time: { left: 19_000 } });
+    expect(now(game).time?.endsAt).toBeInstanceOf(Date);
+  });
+
+  it('holds until every hold is released, a second release of one changing nothing', async () => {
+    const { game, advance } = await start(pick, timed);
+    const first = game.hold();
+    const second = game.hold();
+
+    first();
+    first();
+    await advance(5000);
+    expect(now(game).time).toEqual({ left: 20_000, endsAt: undefined });
+    second();
+    await advance(0);
+
+    expect(now(game).time?.endsAt).toBeInstanceOf(Date);
+  });
+
+  it('keeps the clock stopped on release while the app is in the background, until it comes back', async () => {
+    const { game, advance } = await start(pick, timed);
+    const release = game.hold();
+    await game.pause();
+
+    release();
+    await advance(5000);
+    expect(now(game).time).toEqual({ left: 20_000, endsAt: undefined });
+    await game.resume();
+
+    expect(now(game).time?.endsAt).toBeInstanceOf(Date);
+  });
+
+  it('runs no clock on resume from the background while held', async () => {
+    const { game, advance } = await start(pick, timed);
+    const release = game.hold();
+    await game.pause();
+
+    await game.resume();
+    await advance(5000);
+    expect(now(game).time).toEqual({ left: 20_000, endsAt: undefined });
+    release();
+    await advance(0);
+
+    expect(now(game).time?.endsAt).toBeInstanceOf(Date);
   });
 });
 

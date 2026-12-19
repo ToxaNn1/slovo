@@ -242,6 +242,19 @@ test('the fake writes the sample module, rewrites into a new version and repairs
   expect(api.notes).toEqual(['синє небо']);
 });
 
+test('the fake keeps the module of a rewrite Claude failed and says why', async () => {
+  let call = 0;
+  const api = fakeFreestyleApi({
+    answer: () =>
+      call++ === 0 ? { kind: 'module' } : { kind: 'failed', message: 'Claude не відповів' },
+  });
+  const made = await api.createFreestyle(item.freestyle.request);
+  if (made.kind !== 'ready') throw new Error('not ready');
+  const rewritten = await api.rewriteFreestyle(made.item.freestyle.id, 'синє небо');
+  expect(rewritten).toMatchObject({ kind: 'failed', message: 'Claude не відповів' });
+  expect(rewritten.kind === 'failed' && rewritten.item?.freestyle.version).toBe(1);
+});
+
 test('lists the free-style videos the server keeps, as it orders them', async () => {
   const { calls, fetcher } = recorder({ items: [item] });
   const listed = await httpFreestyleApi(fetcher).listFreestyles();

@@ -1,4 +1,4 @@
-import { FEATURE_SWITCHES } from '@slovo/contracts';
+import { type AnalyticsEventName, FEATURE_SWITCHES } from '@slovo/contracts';
 
 /**
  * The Ukrainian names Аналітика gives the keys its Екрани, Функції and Дотики
@@ -22,9 +22,11 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/curated-collection-feed/[collectionId]': 'Стрічка добірки',
   '/c/[linkId]': 'Посилання на добірку',
   '/entry/[entryId]': 'Запис',
+  '/word/[entryId]': 'Головна › Запис',
   '/game': 'Ігри',
   '/game/crossword': 'Щоденний кросворд',
   '/mix': 'Теми',
+  '/mix/category/[categoryId]': 'Теми › Категорія',
   '/search': 'Пошук',
   '/search/[entryId]': 'Пошук › Запис',
   '/saved': 'Збережене',
@@ -46,6 +48,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/daily-goal': 'Ціль дня',
   '/settings/hidden': 'Приховані записи',
   '/settings/mix': 'Мої Теми',
+  '/settings/category/[categoryId]': 'Мої Теми › Категорія',
   '/settings/narrator-voice': 'Голос диктора',
   '/settings/notifications': 'Сповіщення',
   '/settings/privacy': 'Конфіденційність',
@@ -257,8 +260,8 @@ const CORRECTION_TYPES: Readonly<Record<string, string>> = {
   paronym: 'Пароніми',
 };
 
-/** The events the app sends PostHog, by their name. */
-const EVENTS: Readonly<Record<string, string>> = {
+/** The events the app sends PostHog, by their name in the catalogue (ADR 0068). */
+const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   seen: 'Запис побачено',
   known: 'Знаю',
   unknown: 'Не знаю',
@@ -304,7 +307,8 @@ const EVENTS: Readonly<Record<string, string>> = {
 };
 
 /** The Ukrainian name of an event the app sends, if it is one of its own. */
-export const eventName = (event: string): string | undefined => EVENTS[event];
+export const eventName = (event: string): string | undefined =>
+  Object.entries(EVENTS).find(([name]) => name === event)?.[1];
 
 /** The Ukrainian name of the screen at this route, if it is one of the app's. */
 export const screenName = (route: string): string | undefined => SCREENS[route];

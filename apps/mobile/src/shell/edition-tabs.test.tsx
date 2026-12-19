@@ -12,6 +12,8 @@ import { ScreenStack } from '../entries/screen-stack';
 import { screenSettled } from '../use-open-screen';
 import { editionStrings } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
+import * as homeLayout from '../app/(home)/_layout';
+import * as mixLayout from '../app/mix/_layout';
 import * as settingsLayout from '../app/settings/_layout';
 import { EditionTabs } from './edition-tabs';
 import { opened, settingsAt, switchedTo, testShell } from './test-support';
@@ -30,16 +32,23 @@ async function renderTabs(
     settings: await settingsAt({}),
     remoteSwitches: switchedTo(editionInEffect),
   });
-  await renderApp(
+  return renderApp(
     {
       _layout: () => <EditionTabs screenOptions={{ headerShown: false }} />,
-      index: () => <Text>Feed</Text>,
+      '(home)/_layout': homeLayout,
+      '(home)/index': () => <Text>Feed</Text>,
+      '(home)/curated-collection/[collectionId]': () => <Text>Curated Collection</Text>,
+      '(home)/curated-collections': () => <Text>Curated Collections</Text>,
+      '(home)/categories': () => <Text>Categories</Text>,
+      '(home)/category/[categoryId]': () => <Text>Category</Text>,
+      '(home)/word/[entryId]': () => <Text>Previous Word</Text>,
       feed: () => <Text>Feed opened</Text>,
       'game/_layout': () => <ScreenStack />,
       'game/index': () => <Text>Games</Text>,
       'game/crossword': () => <Text>Crossword</Text>,
-      'mix/_layout': () => <ScreenStack />,
+      'mix/_layout': mixLayout,
       'mix/index': () => <Text>My Mix</Text>,
+      'mix/category/[categoryId]': () => <Text>Category in Mix</Text>,
       'saved/_layout': () => <ScreenStack />,
       'saved/index': () => <Text>Saved</Text>,
       'settings/_layout': settingsLayout,
@@ -51,11 +60,7 @@ async function renderTabs(
       'search/index': () => <Text>Search</Text>,
       'search/[entryId]': () => <Text>Entry from Search</Text>,
       'correction-type/[type]': () => <Text>Correction Type</Text>,
-      'curated-collection/[collectionId]': () => <Text>Curated Collection</Text>,
-      'curated-collections': () => <Text>Curated Collections</Text>,
       'curated-collection-feed/[collectionId]': () => <Text>Curated Collection Feed</Text>,
-      categories: () => <Text>Categories</Text>,
-      'category/[categoryId]': () => <Text>Category</Text>,
       'category-feed/[categoryId]': () => <Text>Category Feed</Text>,
       'correction-categories': () => <Text>Correction Categories</Text>,
       'correction-category/[categoryId]': () => <Text>Correction Category</Text>,
@@ -99,7 +104,7 @@ describe('the tab bar', () => {
     }
   });
 
-  it('shows five tabs in order, «Мікс» in the centre, while the Game is on (ADR 0201)', async () => {
+  it('shows five tabs in order, «Мікс» in the centre, while the Game is on (CONTEXT.md, Mix)', async () => {
     await renderTabs('/');
 
     expect(tabButtons()).toEqual(['tab-home', 'tab-game', 'tab-mix', 'tab-saved', 'tab-settings']);
@@ -537,6 +542,83 @@ describe('the way back from a screen no tab leads to (owner 15.11)', () => {
   });
 });
 
+type App = Awaited<ReturnType<typeof renderTabs>>;
+
+/** The screens on a tab's own stack, bottom first: the ones a back swipe or «Назад» pops in turn. */
+function stackOf(app: App, tab: string): string[] {
+  const tabs = app.getRouterState()?.routes[0]?.state;
+  const route = tabs?.routes.find(({ name }) => name === tab);
+  return (route?.state?.routes ?? []).map(({ name }) => name);
+}
+
+describe('the edge back swipe from a screen the Dashboard opens (owner 18.12)', () => {
+  it.each([
+    ['/categories', 'categories', 'Categories'],
+    ['/category/arts', 'category/[categoryId]', 'Category'],
+    ['/curated-collection/cc_one', 'curated-collection/[collectionId]', 'Curated Collection'],
+    ['/curated-collections', 'curated-collections', 'Curated Collections'],
+    ['/word/w_1?back=Previous', 'word/[entryId]', 'Previous Word'],
+  ])('pushes %s on the stack of «Стрічка», over the Dashboard', async (url, name, shown) => {
+    const app = await renderTabs('/');
+    await openInTurn(url);
+
+    expect(screen.getByText(shown)).toBeVisible();
+    expect(stackOf(app, '(home)')).toEqual(['index', name]);
+    expect(screen.queryByTestId('tab-home')).toBeNull();
+  });
+
+  it.each([
+    ['/categories', 'categories'],
+    ['/category/arts', 'category/[categoryId]'],
+    ['/curated-collection/cc_one', 'curated-collection/[collectionId]'],
+    ['/word/w_1', 'word/[entryId]'],
+  ])('opens a link to %s over the Dashboard, so it has a way back', async (url, name) => {
+    const app = await renderTabs(url);
+
+    expect(stackOf(app, '(home)')).toEqual(['index', name]);
+  });
+
+  it('pops back to the Dashboard with its tab bar', async () => {
+    const app = await renderTabs('/');
+    await openInTurn('/category/arts');
+    await settle(() => {
+      router.back();
+    });
+    await appeared('Feed');
+
+    expect(stackOf(app, '(home)')).toEqual(['index']);
+    expect(screen.getByText('Feed')).toBeVisible();
+    expect(screen.getByTestId('tab-home')).toBeVisible();
+  });
+
+  it('pops a Category back to the Categories, and a Curated Collection back to their grid', async () => {
+    const app = await renderTabs('/');
+    await openInTurn('/categories', '/category/arts');
+    expect(stackOf(app, '(home)')).toEqual(['index', 'categories', 'category/[categoryId]']);
+    await settle(() => {
+      router.back();
+    });
+    expect(screen.getByText('Categories')).toBeVisible();
+
+    await openInTurn('/', '/curated-collections', '/curated-collection/cc_one');
+    await settle(() => {
+      router.back();
+    });
+    expect(screen.getByText('Curated Collections')).toBeVisible();
+  });
+
+  it('pushes a Category «Мікс» opens on the stack of «Мікс», so the way back leads to it', async () => {
+    const app = await renderTabs('/mix');
+    await openInTurn('/mix/category/arts');
+
+    expect(stackOf(app, 'mix')).toEqual(['index', 'category/[categoryId]']);
+    await settle(() => {
+      router.back();
+    });
+    expect(screen.getByText('My Mix')).toBeVisible();
+  });
+});
+
 function shiftOf(tab: string) {
   return (
     getAnimatedStyle(screen.getByTestId(`${tab}-enter-content`)) as {
@@ -550,7 +632,7 @@ describe('the entrance of a tab', () => {
     await renderTabs('/');
     await settle(() => undefined);
 
-    expect(shiftOf('index')).toBe(0);
+    expect(shiftOf('(home)')).toBe(0);
   });
 
   it('brings a tab to rest each time it is opened again', async () => {
@@ -560,7 +642,7 @@ describe('the entrance of a tab', () => {
     // The tab comes back on screen a step after the press; its entrance runs from there.
     await settle(() => undefined);
 
-    expect(shiftOf('index')).toBe(0);
+    expect(shiftOf('(home)')).toBe(0);
   });
 });
 
@@ -582,6 +664,17 @@ function counterSource() {
 }
 
 describe('a tab out of sight (memory pass, 19.11)', () => {
+  it('keeps a screen pushed on its stack while another tab is in sight (owner 18.12)', async () => {
+    const app = await renderTabs('/game');
+    await openInTurn('/game/crossword', '/correction-type/surzhyk');
+    await settle(() => {
+      router.back();
+    });
+
+    expect(stackOf(app, 'game')).toEqual(['index', 'crossword']);
+    expect(screen.getByText('Crossword')).toBeVisible();
+  });
+
   it('stays still while what it shows changes, and catches up when it comes back', async () => {
     const source = counterSource();
     let renders = 0;

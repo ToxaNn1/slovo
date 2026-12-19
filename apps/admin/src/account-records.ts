@@ -31,6 +31,7 @@ import {
 } from '@slovo/core/progress-derivations';
 import { z } from 'zod';
 
+import { countText } from './count';
 import { titleOf } from './action-texts';
 import { formatDay } from './format';
 import { SWITCH_TEXTS } from './switches/switch-texts';
@@ -173,18 +174,14 @@ export interface RecordsBlock {
   readonly lines: readonly string[];
 }
 
-const plural = new Intl.PluralRules('uk');
-
 /** «N слово / слова / слів» in Ukrainian. */
-export function wordsText(count: number): string {
-  const form = plural.select(count);
-  return `${String(count)} ${form === 'one' ? 'слово' : form === 'few' ? 'слова' : 'слів'}`;
-}
+export const wordsText = (count: number): string =>
+  countText(count, { one: 'слово', few: 'слова', many: 'слів' });
 
 /**
  * The rules the Account page folds the XP log by. The Edition card holds no
  * XP table, so no Review cap; the Daily Goal is on, as the UA Edition ships
- * it (ADR 0218, 0222).
+ * it (ADR 0222).
  */
 const XP_LOG_RULES: XpLogRules = { reviewDailyCap: Number.POSITIVE_INFINITY, dailyGoal: true };
 
@@ -501,7 +498,7 @@ export function editionRecords(
   const xp = fold.total;
   const goal = fold.goalSetOn(today);
   const markerId = fold.marker?.id;
-  // The app derives the Streak with Streak freezes on, as the UA Edition ships (ADR 0218).
+  // The app derives the Streak with Streak freezes on, as the UA Edition ships (ADR 0222).
   const streak = deriveStreak({
     activeDays: active,
     frozen: fold.frozen,

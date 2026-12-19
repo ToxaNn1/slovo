@@ -24,7 +24,7 @@ const strings = editionStrings.settings;
 
 /**
  * About: the Edition's name on the red shout panel, the app's version and the installed build
- * (ADR 0062) and the Update channel it listens to (ADR 0167), so a bug report names the code; what SLOVO is and where its words come from, and its privacy policy
+ * and the Update channel it listens to (ADR 0167), so a bug report names the code; what SLOVO is and where its words come from, and its privacy policy
  * and terms, which open in the browser.
  */
 export function AboutScreen() {

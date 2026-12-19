@@ -122,7 +122,7 @@ export default {
       comment:
         'ADR 0088: the owner admin is a web app that talks to the backend over HTTP through ' +
         "the contracts' admin API, so of the workspace it imports the contracts alone: no " +
-        'backend, server-core, UI or mobile code. ADR 0218: of the Core, only its pure ' +
+        'backend, server-core, UI or mobile code. ADR 0222: of the Core, only its pure ' +
         'progress derivations, so the Account page reads Level and Streak as the app does; ' +
         "ADR 0222: the same entry holds the record readers and the XP log's fold.",
       severity: 'error',
@@ -141,7 +141,7 @@ export default {
       name: 'studio-imports-only-contracts-and-scenes',
       comment:
         'ADR 0219: Студія Рупора is a web app that talks to the backend over HTTP through ' +
-        "the contracts' studio API and previews a Render (an overlay or a free-style video, ADR 0221) with " +
+        "the contracts' studio API and previews a Render (an overlay or a free-style video, ADR 0219) with " +
         'studio-scenes: no backend, server-core, Core, UI or mobile code.',
       severity: 'error',
       from: { path: '^apps/studio/' },
@@ -214,7 +214,7 @@ export default {
       comment:
         'ADR 0065, 0006: an Edition is configuration plus content, and an app is one ' +
         "Edition's shell. A shared package depends on neither, or the Core stops being " +
-        'reusable by the next Edition. ADR 0223: studio-scenes, which draws only the UA ' +
+        'reusable by the next Edition. ADR 0219: studio-scenes, which draws only the UA ' +
         "Edition's videos, reads that Edition's tokens, decor and fonts in its edition module.",
       severity: 'error',
       from: { path: '^packages/', pathNot: '^packages/studio-scenes/src/edition/' },
@@ -223,7 +223,7 @@ export default {
     {
       name: 'studio-scenes-reads-only-the-editions-look',
       comment:
-        "ADR 0223: studio-scenes' edition module is the one place a package reads an " +
+        "ADR 0219: studio-scenes' edition module is the one place a package reads an " +
         "Edition, and only the UA Edition's tokens, decor and fonts; no app or tool.",
       severity: 'error',
       from: { path: '^packages/studio-scenes/' },
@@ -272,7 +272,7 @@ export default {
           '^packages/$2/',
           SHARED_CONFIG,
           '^packages/[^/]+/package\\.json$',
-          '^packages/[^/]+/src/(index|testing|tokens/index|fonts|entries/part-of-speech|entries/entry-row-text|progress/known-line|text-scale|progress/derivations|pack-reader|edition-folder|api|admin-api|studio|api-description|api/test-support)\\.ts$',
+          '^packages/[^/]+/src/(index|testing|tokens/index|fonts|entries/part-of-speech|entries/entry-row-text|progress/known-line|text-scale|progress/derivations|pack-reader|edition-folder|api|admin-api|studio-index|api-description|api/test-support)\\.ts$',
           // The studio's free-style frame entry: the sandboxed frame loads it alone, not the whole package.
           '^packages/studio-scenes/src/freestyle/freestyle-frame\\.tsx$',
           // The studio's asset-free timeline entry: studio-render's plain Node process cannot load the scenes' fonts and sounds.

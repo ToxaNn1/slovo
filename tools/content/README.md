@@ -130,6 +130,7 @@ One local command on the Mac, from candidate Lemmas to held Batches in the Conte
 
 - **State.** Each run is a folder under `tools/sourcing/review/conveyor/<run>/` (git-ignored): `state.jsonl`, an append-only line per Lemma per stage (picked, dropped with its stage and reason, added with its record id), and one `chunk-<k>/` folder of drafts, `dropped/` drafts and gate reports. A run that has not ended is resumed by the same command: each chunk goes on after the last stage it reached, nothing is fetched (the cache answers), rewritten or added twice; before it adds, a chunk reads its Batch's records, so a crash between an add and its state line writes nothing again.
 - **One per machine.** `conveyor.lock` in the shared sourcing cache; a lock whose process is gone is taken over.
+- **Metrics** (`src/conveyor-metrics.ts`, #2662). After each chunk the run prints one line, `chunk 3: 25 → 6 ready → 5 held, 68 req, 41k tok, 9 min` (picked → ready drafts of `source:words` → held Words, network requests of `source:words` and `verify`, every model token, the chunk's stage minutes). `<run>/metrics.json`, rewritten after each chunk and each session, holds per chunk and for the run: candidates picked, dropped by the pre-filter and the obvious check, sourced ready / incomplete / failed, requests, cache hits and back-offs, model calls and tokens (input, output, cache read and write) per pass (obvious, rewrite, sense, fix), gate verdicts with their fix flags and drop reasons, fix rounds, drops by stage and reason, held Words and wall time per stage; and for the run the requests by page kind, the sessions' wall time and the rates (yield, requests per ready draft and per held Word, tokens per held Word, fix rounds per draft, held Words per hour). A run that ends adds one row to `tools/sourcing/review/conveyor/history.tsv`, to compare runs. Everything is read back from `state.jsonl`, so a resumed run counts what it made once and what it spent (requests, tokens, time) as spent; the clock is injected.
 - **Waves on several machines.** `--letters <letters>` and `--exclude <list file>` (repeatable) go to every pick as in `source:lemmas`: give each machine its own letters and a list of the Lemmas held elsewhere, and resume with the same flags.
 - **Stops.** Ctrl-C finishes the current stage and stops (a second Ctrl-C quits at once); `UNAUTHORIZED` from the API, `fetch-failed` on more than half of a chunk, or the subscription's limit stop the run too. Each stop prints why and the command that resumes it.
 - **Keys.** `SLOVO_AGENT_TOKEN` and `SLOVO_API_URL` come from the environment, else from `~/projects/SLOVO/.env`. The model step runs on the subscription (`claude -p`, the writer model).
@@ -239,3 +240,15 @@ pnpm content import --edition uk --snapshot <file> [--override]
 ```
 
 Imports a content snapshot saved to a file into the backend's Postgres through the backend's own command, which reads `DATABASE_URL` and `EDITIONS_DIR`, through the content rules: CI, Maestro and `pnpm dev` seed an empty database from `editions/uk/seed-snapshot.json`. The repository keeps no content folder to import.
+
+## Word depth from a review file: `word-depth`
+
+```sh
+pnpm content word-depth <review.json> --edition uk [--apply] [--description <text>]
+```
+
+Writes the approved rows of a word-depth review file (`.review-*/word-depth-wave-*.json`: one Short Definition or etymology per row, `id`, `lemma`, `field`, `before`, `after`, `source`, `note`, `approved`) through `edit`, one edit per Word and one batch per run. Only rows with `"approved": true` count, after the owner's yes (ADR 0146); an Агент's edit is a held draft the owner publishes in the Content queue (ADR 0220).
+
+- Without `--apply`, a dry run: it reads each Word and prints `would edit <id> <lemma>: <field> → «…»`, opening no batch.
+- A field that no longer holds `before` was changed since the review: it is skipped and printed on stderr, as is a Retired Word. A field that already holds `after` is skipped quietly, so a second run writes nothing twice.
+- The last line counts the Words and fields written, skipped and refused; any refusal exits 1.

@@ -152,7 +152,7 @@ describe('the row of each Game Mode on offer', () => {
     });
   });
 
-  it('sends the reader to Settings, «Мої Теми», while the Mix has no tab (ADR 0201)', async () => {
+  it('sends the reader to Settings, «Мої Теми», while the Mix has no tab (CONTEXT.md, Mix)', async () => {
     const tooFew = cardsOf(await open({ words: 14 }), 'settings');
     const outOfMix = cardsOf(await open({ words: 14, correctionsInMix: false }), 'settings');
 

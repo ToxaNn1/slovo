@@ -1,5 +1,5 @@
 /**
- * СУМ-11 read offline from bakustarver's pinned tab file (ADR 0229): a
+ * СУМ-11 read offline from bakustarver's pinned tab file (ADR 0196): a
  * Lemma's explanatory article without a goroh «Тлумачення» request.
  *
  * The file has one line per headword, `<key>\t<article html>`, the key as

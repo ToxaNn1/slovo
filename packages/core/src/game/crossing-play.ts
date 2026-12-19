@@ -115,6 +115,52 @@ export function crossingGridOf(puzzle: CrossingPuzzle): CrossingSpot[][] {
   );
 }
 
+/**
+ * A cell of the crossing grid as the reader sees it: a block, or a white
+ * cell with its letter in so far, the indexes of the Words through it, the
+ * number of the Word that starts there, and whether it is in the current
+ * Word and in a solved one.
+ */
+export type CrossingCellView =
+  | { readonly kind: 'block' }
+  | {
+      readonly kind: 'cell';
+      readonly letter: string | undefined;
+      readonly words: readonly number[];
+      readonly number: number | undefined;
+      readonly current: boolean;
+      readonly solved: boolean;
+    };
+
+/**
+ * The grid as the reader sees it, row by row. Once the day is solved
+ * (`solved`, on another device too) every cell shows the puzzle's letter
+ * and is solved.
+ */
+export function crossingCellsOf(
+  puzzle: CrossingPuzzle,
+  state: Pick<CrossingPlay, 'current' | 'words' | 'cells'>,
+  solved: boolean,
+): CrossingCellView[][] {
+  return crossingGridOf(puzzle).map((spots, row) =>
+    spots.map((spot, column): CrossingCellView => {
+      if (spot.kind === 'block') return spot;
+      const cell = state.cells[crossingCellKey({ row, column })];
+      const filled = cell === undefined || cell.kind === 'empty' ? undefined : cell.letter;
+      return {
+        kind: 'cell',
+        letter: solved ? spot.answer : filled,
+        words: spot.words,
+        number: spot.words
+          .flatMap((i) => puzzle.words[i] ?? [])
+          .find(({ start }) => start.row === row && start.column === column)?.number,
+        current: spot.words.includes(state.current),
+        solved: solved || spot.words.some((i) => state.words[i]?.kind === 'solved'),
+      };
+    }),
+  );
+}
+
 /** Whether every Word is solved. */
 export const isCrossingSolved = (state: CrossingPlay): boolean =>
   state.words.every((word) => word.kind === 'solved');

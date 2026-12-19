@@ -2,7 +2,7 @@
   "name": "@slovo/studio-scenes",
   "version": "0.0.0",
   "private": true,
-  "description": "Студія Рупора's Remotion pieces of video (an overlay, a free-style video) and «Пост» slides, shared by apps/studio (the player and the browser render) and apps/studio-render (ADR 0219, 0221).",
+  "description": "Студія Рупора's Remotion pieces of video (an overlay, a free-style video) and «Пост» slides, shared by apps/studio (the player and the browser render) and apps/studio-render (ADR 0219).",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -16,21 +16,21 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@remotion/player": "4.0.547",
+    "@remotion/player": "4.0.549",
     "@slovo/contracts": "workspace:*",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "remotion": "4.0.547",
+    "remotion": "4.0.549",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@slovo/config": "workspace:*",
-    "@types/node": "^22.20.6",
-    "@types/react": "~19.3.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "~19.3.3",
     "@types/react-dom": "~19.3.0",
-    "@vitest/coverage-v8": "5.1.1",
-    "eslint": "^10.15.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "^10.17.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }

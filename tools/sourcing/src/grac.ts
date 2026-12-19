@@ -1,6 +1,6 @@
 /**
  * ГРАК, the General Regionally Annotated Corpus of Ukrainian (uacorpus.org,
- * a volunteer project of Jena University), as a Word source (ADR 0235): how
+ * a volunteer project of Jena University), as a Word source (ADR 0196): how
  * often a Lemma is used and a few concordance lines as the writer's basis.
  * The texts are under copyright: a line is read, never quoted.
  */

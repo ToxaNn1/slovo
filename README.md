@@ -2,16 +2,7 @@
 
 SLOVO helps people discover, learn and share rare words of a single language. The first app is the **UA Edition**: a vertical Feed of Rare Words with stress marks and definitions, Corrections of common non-standard phrases, a Game, a home-screen widget and optional sync across devices.
 
-> Status: version 0.2 (Feed) is built; 0.3 (My words) is next. What exists today:
->
-> - the monorepo with the Core, the shared contracts, the Language Pack build and a UI package;
-> - the mobile shell: one Expo app that builds the UA Edition, with the final four tabs;
-> - Home is the Dashboard, and the Feed opens from it: the Word of the Day, Word cards with Pronunciation, Corrections and Idioms mixed in, Seen and Cycles kept on the device, in the Ukrainian Decor;
-> - Settings with the Theme and the font size;
-> - the UA Edition's content (Words, Corrections and Idioms) and a content quality gate that CI runs on every change;
-> - CI with lint, typecheck, tests and secret scanning on every change, and a daily dependency audit and Knip report.
->
-> My words, the Game, the widget and the backend arrive in later versions; see the [master spec](https://github.com/ToxaNn1/slovo/issues/1) for the roadmap.
+> Status: 1.0 has been live in the App Store since 2026-12-15 (https://apps.apple.com/app/id6839821318); 1.0.1 is next. See the [master spec](https://github.com/ToxaNn1/slovo/issues/1) and the milestones for the roadmap.
 
 ## The factory idea
 
@@ -25,27 +16,26 @@ The vocabulary used here and in the code is defined in [`CONTEXT.md`](CONTEXT.md
 
 ## Repo map
 
-Parts marked as placeholders are reserved and filled by later versions.
-
-| Path                     | Role                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `apps/mobile`            | The one Expo app; it bundles the AppConfig's `defaultEdition` (`app/app.json`).                           |
-| `apps/widget`            | The native SwiftUI home-screen widget, linked into the iOS project at prebuild.                           |
-| `apps/backend`           | The API: the HTTP shell, the adapters and the composition root of the backend.                            |
-| `apps/site`              | The Astro site on Pages: the landing and the legal pages.                                                 |
-| `apps/admin`             | The Owner admin: a Vite app the backend serves built at `/admin`.                                         |
-| `apps/video`             | The landing's videos, made with Remotion.                                                                 |
-| `packages/core`          | Pure TypeScript domain logic (no React, no React Native).                                                 |
-| `packages/ui`            | Screens, components, design tokens and Decor.                                                             |
-| `packages/contracts`     | Zod schemas for Entries, the Edition config and the Language Pack.                                        |
-| `packages/server-core`   | The backend's rules and ports (no HTTP, no SQL, no language).                                             |
-| `packages/content-rules` | Content rules as pure functions, shared by the build, the CLI and the backend.                            |
-| `packages/language-pack` | Builds an Edition's content into a read-only SQLite Language Pack and reads packs back.                   |
-| `packages/config`        | Shared TypeScript, ESLint and Prettier configuration.                                                     |
-| `editions/<edition>`     | One folder per Edition: configuration, strings, design tokens, Decor, seed snapshot, assets, legal pages. |
-| `tools/sourcing`         | Dev-only tool that drafts Entries from goroh.pp.ua for human review and picks Lemmas (`pnpm source:*`).   |
-| `tools/content`          | Dev-only CLI that writes Entries through the content write API and checks drafts (`pnpm content`).        |
-| `docs/`                  | Architecture decision records in `docs/adr/` and the design boards in `docs/design/`.                     |
+| Path                     | Role                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `apps/mobile`            | The one Expo app; it bundles the AppConfig's `defaultEdition` (`app/app.json`).                                     |
+| `apps/widget`            | The native SwiftUI home-screen widget, linked into the iOS project at prebuild.                                     |
+| `apps/backend`           | The API: the HTTP shell, the adapters and the composition root of the backend.                                      |
+| `apps/site`              | The Astro site on Pages: the landing and the legal pages.                                                           |
+| `apps/admin`             | The Owner admin: a Vite app the backend serves built at `/admin`.                                                   |
+| `apps/video`             | The landing's videos, made with Remotion.                                                                           |
+| `packages/core`          | Pure TypeScript domain logic (no React, no React Native).                                                           |
+| `packages/ui`            | Screens, components, design tokens and Decor.                                                                       |
+| `packages/contracts`     | Zod schemas for Entries, the Edition config and the Language Pack.                                                  |
+| `packages/server-core`   | The backend's rules and ports (no HTTP, no SQL, no language).                                                       |
+| `packages/content-rules` | Content rules as pure functions, shared by the build, the CLI and the backend.                                      |
+| `packages/language-pack` | Builds an Edition's content into a read-only SQLite Language Pack and reads packs back.                             |
+| `packages/config`        | Shared TypeScript, ESLint and Prettier configuration.                                                               |
+| `editions/<edition>`     | One folder per Edition: configuration, strings, design tokens, Decor, seed snapshot, assets, legal pages.           |
+| `tools/sourcing`         | Dev-only tool that drafts Entries from goroh.pp.ua for human review and picks Lemmas (`pnpm source:*`).             |
+| `tools/content`          | Dev-only CLI that writes Entries through the content write API and checks drafts (`pnpm content`).                  |
+| Studio                   | `apps/studio`, `apps/studio-render`, `packages/studio-scenes`: deprecated and postponed (see `CLAUDE.md`).          |
+| `docs/`                  | ADRs in `docs/adr/`, design boards in `docs/design/`, agent guides in `docs/agents/`, the Office in `docs/office/`. |
 
 ## Documents
 
@@ -53,8 +43,7 @@ Parts marked as placeholders are reserved and filled by later versions.
 - [`docs/adr/`](docs/adr/): architecture decision records; `pnpm adr:index` prints the index of every number.
 - [`docs/deploy.md`](docs/deploy.md): the Deployment on Railway, its container image and every variable it reads.
 - The steps only the owner takes, by version, are the Owner checks in the admin's Розробка; an agent adds one with `pnpm admin check add <version> <text>`.
-- [Master spec, issue #1](https://github.com/ToxaNn1/slovo/issues/1): product vision, every decision so far and the roadmap from 0.1 to 1.0.
-- [0.1 Foundation spec, issue #2](https://github.com/ToxaNn1/slovo/issues/2) and [0.2 Feed spec, issue #51](https://github.com/ToxaNn1/slovo/issues/51): the versions built so far and their tickets.
+- [Master spec, issue #1](https://github.com/ToxaNn1/slovo/issues/1): product vision and the roadmap; each version's spec and tickets hang under its milestone.
 - `editions/<edition>/legal/`: the Edition's privacy policy and terms, which Cloudflare Pages publishes at `https://<domain>/<edition>/<page>`, the AppConfig's `domain`, on every change on `main` (ADR 0065, `docs/deploy.md`).
 - [`CLAUDE.md`](CLAUDE.md): the guide for coding agents (`AGENTS.md` points to it).
 
@@ -64,7 +53,7 @@ The native app is a development build made locally for the iOS Simulator; EAS Bu
 
 Every build is the one app (ADR 0065) and bundles the AppConfig's default Edition (`defaultEdition` in `app/app.json`); no command names an Edition. The app name, bundle id, icon and splash come from the AppConfig, and the locale, fonts and notification sound from `editions/<edition>/`: the fonts are every file in the Edition's `assets/fonts/`; the Core brings none (ADR 0006), and the native splash is a plain colour per Theme from `decor/splash.json`. An Edition without a splash gets the Core's plain one. Once the JavaScript runs, the app's splash takes over from the native one with the Edition's wordmark and tagline.
 
-You need the Node version in [`.nvmrc`](.nvmrc), pnpm, Xcode with an iOS Simulator (iOS 17 or later) and membership of the Expo organization `slovo-app`. The commands below run the Expo CLI and `eas-cli` through `npx`, so neither needs a global install.
+You need the Node version in [`.nvmrc`](.nvmrc), pnpm, Xcode with an iOS Simulator (iOS 17 or later) and membership of the Expo organization `slovo-app`. The commands below run the Expo CLI through `npx`, so it needs no global install.
 
 1. Install the dependencies and build the Language Pack from the backend's content snapshot; with no backend running, `--snapshot editions/uk/seed-snapshot.json` builds it from the seed snapshot (`pnpm dev` does both steps for you). Rebuild the pack whenever the content changes; Metro picks up the new file. The build prints the content report; the content targets in `editions/<edition>/edition.json` block nothing, the admin shows their misses.
 
@@ -73,40 +62,17 @@ You need the Node version in [`.nvmrc`](.nvmrc), pnpm, Xcode with an iOS Simulat
    pnpm build:pack uk --snapshot editions/uk/seed-snapshot.json
    ```
 
-2. Get the development build. It is needed once, and again only after a native change: a new native module, an Expo SDK upgrade, or a new name, bundle id, icon, font, splash or notification sound. Each build counts against the free tier of 15 iOS builds a month.
+2. Make the development build locally. It is needed once, and again only after a native change: a new native module, an Expo SDK upgrade, or a new name, bundle id, icon, font, splash or notification sound. From `apps/mobile`, `npx expo prebuild` writes the native project, then `npx expo run:ios` (or `xcodebuild`) builds it and installs it on the booted simulator (ADR 0226). EAS builds only device, TestFlight and App Store builds, on the owner's word.
 
-   Version 0.2 needs a build made from 0.2 code (ticket #52) or later. It adds every native module 0.2 uses (`expo-speech` for Pronunciation, `react-native-svg` for Decor, `expo-haptics`, `expo-localization`, `expo-system-ui`), the fonts of that design and the Edition's splash. A 0.1 build lacks them, and the 0.2 JavaScript needs them. The rest of 0.2 changes JavaScript only, so this one build serves the whole version.
-
-   Version 0.4 adds two native modules, `expo-notifications` and `@react-native-community/datetimepicker`, and the Edition's notification sound (`notificationSound` in `edition.json`, a `.caf`, `.wav` or `.aiff` file of at most 30 seconds in `assets/`; the app config checks it and bundles it). The build is made once for the whole version, after the scheduler adapter ticket (#176) merges, and only when the owner says so. Until then a 0.3 development client keeps working: the shell asks `nativeModules` (`apps/mobile/src/device/device-native-modules.ts`) before it touches either module, so the app starts without them and the features that need them stay off.
-
-   Version 0.6 adds the home-screen widget, so its build is the next native batch. It brings a widget extension target, written in SwiftUI in `apps/widget`, which `@bacons/apple-targets` links into the Xcode project at prebuild; the App Group `group.<bundle id>` on the app and on the extension; and two native modules, `expo-file-system` for the App Group's container and the Apple targets' storage module, which asks WidgetKit to reload. The prebuild writes the widget's Edition files into `apps/widget`: the colour sets, the divider band, the fonts, the widget's strings, the example Widget Snapshot and the extension's `Info.plist`, none of them kept in git. The Swift code can't be built on this laptop (ADR 0004), so the widget is checked on the simulator after that build. The build is made once for the whole version, after the 0.6 native tickets merge, and only when the owner says so. Until then a 0.5 development client keeps working: the shell asks `nativeModules` before it touches the new modules, so the app starts without them and writes no Widget Snapshot.
-
-   Share Cards add the view-capture module `react-native-view-shot` to the same build. Until then the share button stays out of the action row while `nativeModules` reports the capture module missing.
-
-   Version 0.7 brings Content updates, which keep a downloaded Language Pack in the app's documents directory with `expo-file-system`, and adds `expo-secure-store`, which keeps the SLOVO ID Session in the Keychain, on this device only. Both need the next build, after 0.8, made when the owner says so. Until then content updates stay off while `nativeModules` reports `expo-file-system` missing, and the app opens the Language Pack it was built with; while it reports `expo-secure-store` missing, the shell keeps the Session in memory, so signing in works on the simulator now and the Session lasts until the app restarts. Check both after that build ([Check a new native build](#check-a-new-native-build)).
+3. Start Metro, then open SLOVO on the simulator. The one Metro runs on port 8082: `pnpm dev` from the repo root starts it with the backend, or `pnpm start --port 8082` from `apps/mobile` starts Metro alone; pressing `i` in the Metro terminal opens the app for you. Give the smoke flow the same port (step 5).
 
    ```sh
-   cd apps/mobile
-   pnpm exec eas build -p ios --profile development-simulator
-   ```
-
-   When the build is done, install the latest one on the booted simulator:
-
-   ```sh
-   pnpm exec eas build:run -p ios --latest --profile development-simulator
-   ```
-
-   To install a build by hand instead, download its `.tar.gz` from the EAS dashboard, unpack it and run `xcrun simctl install booted SLOVO.app`.
-
-3. Start Metro from `apps/mobile`, then open SLOVO on the simulator. The development client connects to the server on `localhost:8081`; pressing `i` in the Metro terminal opens the app for you. When port 8081 is taken, pass another one, e.g. `pnpm start --port 8162`, and give the smoke flow the same port (step 5).
-
-   ```sh
-   pnpm start
+   pnpm start --port 8082
    ```
 
    The app draws itself with the Edition's design tokens (`editions/<edition>/tokens.json`) and Decor (`editions/<edition>/decor/decor.json`). To check the Core's neutral look instead, start Metro with `SLOVO_CORE_TOKENS=1 pnpm start --clear`, and drop the variable (with `--clear` again) to go back.
 
-4. Check the result. The tabs read as `tabs.*` in `editions/uk/strings.json` (Стрічка, Теми, Ігри, Збережене, Профіль), each behind its Feature Switch. Home is the Feed, one card per screen:
+4. Check the result. The tabs read as `tabs.*` in `editions/uk/strings.json` (Стрічка, Теми, Ігри, Збережене, Профіль), each behind its Feature Switch. Home behind «Стрічка» is the Dashboard, which opens the Feed, one card per screen:
    - Each local day opens on its Word of the Day, badged «Слово дня · 12 жовтня». Swipe up for the next card and down to go back; a hint says so on the first launch only.
    - A Word card shows the Lemma with its Stress marks, the part of speech, the Definition, an Example, Synonyms, register and Category chips, and «Детальніше» for the rest. The speaker button reads the Lemma aloud with the device's Ukrainian voice, or explains how to get one.
    - About every fifth card is a Correction («Так часто кажуть → Українською краще»), and about every seventh an Idiom («бити байдики» → «ледарювати») or a place name.
@@ -117,7 +83,7 @@ You need the Node version in [`.nvmrc`](.nvmrc), pnpm, Xcode with an iOS Simulat
 
    With Reduce Motion on (Settings › Accessibility › Motion), the cards cross-fade in 200 ms instead of sliding, and the loading skeleton holds still. With VoiceOver, every card element, chip and button has a label, the Lemma's Stress is spoken («наголос на а»), and the actions «Наступний запис» and «Попередній запис» on the Lemma and the Definition stand in for the swipes. The app needs no network: the Language Pack ships inside the app and is opened read-only. At launch the app checks that the native app, the JavaScript bundle and the Language Pack are of the same Edition, and shows its load-failed screen when they are not. [Verify the app with networking off](#verify-the-app-with-networking-off) by hand once per release candidate.
 
-5. Run the smoke flow with [Maestro](https://maestro.mobile.dev) from `apps/mobile` while Metro is running. It is a local check and does not run in CI. It walks the 0.2 flow: launch, the Word of the Day badge, a swipe to the next card and back, the Pronunciation button, Settings with the Dark Theme and font size L, the Feed again, and a relaunch that keeps all of it and the day's Word. On a new simulator it also closes the development client's menu when it opens over the app. `apps/mobile/maestro/smoke.yaml` only launches the app and calls one subflow per feature from `apps/mobile/maestro/flows/`, so a feature edits its own file. A fresh install opens the onboarding over the Feed, so the flow's opening step skips it; the onboarding's own subflows run last, each from a cleared app state.
+5. Run the smoke flow with [Maestro](https://maestro.mobile.dev) from `apps/mobile` while Metro is running. It is a local check and does not run in CI. It walks the core flow: launch, the Word of the Day badge, a swipe to the next card and back, the Pronunciation button, Settings with the Dark Theme and font size L, the Feed again, and a relaunch that keeps all of it and the day's Word. On a new simulator it also closes the development client's menu when it opens over the app. `apps/mobile/maestro/smoke.yaml` only launches the app and calls one subflow per feature from `apps/mobile/maestro/flows/`, so a feature edits its own file. A fresh install opens the onboarding over the Feed, so the flow's opening step skips it; the onboarding's own subflows run last, each from a cleared app state.
 
    ```sh
    pnpm test:smoke
@@ -128,6 +94,8 @@ You need the Node version in [`.nvmrc`](.nvmrc), pnpm, Xcode with an iOS Simulat
    ```sh
    pnpm test:smoke -e METRO_URL=http://localhost:8162
    ```
+
+   The full app pass, every screen route with a screenshot each, is `pnpm app-pass` from the repo root (ADR 0226), on the owner's command or before a release.
 
    The defaults live in JavaScript in the flow rather than in its `env:` block, because Maestro lets a flow's `env:` win over `-e`.
 
@@ -147,24 +115,15 @@ The UA Edition must work offline (ticket #6). No automated check covers this yet
 
 1. Do steps 1 to 3 above, so that the development build is installed and Metro is running.
 2. Turn off Wi-Fi and unplug Ethernet on the Mac. Check that the network is down, e.g. `ping -c 1 1.1.1.1` fails.
-3. Force-quit SLOVO in the simulator, then open it again and connect to Metro on `localhost:8081`.
+3. Force-quit SLOVO in the simulator, then open it again and connect to Metro on `localhost:8082`.
 4. Run `pnpm test:smoke` from `apps/mobile`, or check by hand that the four tabs show and the Feed shows a Word with its Stress mark and Definition and swipes to the next one.
 5. Look for network errors in the Metro log. There must be none.
 
-A development build still needs Metro, so this does not prove that a release build starts with no connection. Repeat the check on a preview or release build once such a build exists.
-
-## Check a new native build
-
-What the tests can't reach runs on the simulator after the native build that brings it, by hand. Version 0.7:
-
-1. **A Content update applies a Patch at once and is kept.** Start the backend ([Run the backend](#run-the-backend)), import the seed snapshot with `pnpm content import --edition uk --snapshot editions/uk/seed-snapshot.json` and issue an Агент token with `pnpm admin agent add <name>`. Open the app, add a Word to Favorites and send the app to the background. Correct that Word's Definition through the content write API (`SLOVO_API_URL=http://localhost:8787/v1 SLOVO_AGENT_TOKEN=<token> pnpm content edit word <id> <file.json> --edition uk`, ADR 0090). Bring the app back to the foreground: it fetches the Patch (a `content.patch` request in the backend's log) and shows the corrected Definition without a restart. Force-quit the app and open it again with no connection: the corrected Definition still shows, and the Word is still in Favorites.
-2. **The SLOVO ID Session survives a restart.** Sign in on the SLOVO ID screen with a code from Mailpit, force-quit the app and open it again: the screen still shows the email, signed in.
-
-The checks of the native build of 0.9, on a real iPhone, are Owner checks of 0.9 in the admin's Розробка.
+A development build still needs Metro, so this does not prove that a release build starts with no connection; repeat the check on a TestFlight build of each release.
 
 ## Check the bundle with Expo Atlas
 
-No test or CI job looks at what goes into the app's JavaScript bundle. [Expo Atlas](https://docs.expo.dev/guides/analyzing-bundles/) shows it in the browser: every module, its size and who imports it. Run it by hand before each EAS build (the next one is the build of 0.9) and when a change adds a runtime dependency to `apps/mobile` or to a package it imports. It needs no simulator and no backend; `expo-atlas` is a devDependency of `apps/mobile`.
+No test or CI job looks at what goes into the app's JavaScript bundle. [Expo Atlas](https://docs.expo.dev/guides/analyzing-bundles/) shows it in the browser: every module, its size and who imports it. Run it by hand before each EAS build and when a change adds a runtime dependency to `apps/mobile` or to a package it imports. It needs no simulator and no backend; `expo-atlas` is a devDependency of `apps/mobile`.
 
 1. Build the Language Pack once (`pnpm build:pack uk`), then export the production bundle with Atlas on, from `apps/mobile`:
 
@@ -196,7 +155,7 @@ The app signs in with Google through Google's own native sheet ([ADR 0047](docs/
 
 ## Run Maestro in CI
 
-The workflow **Maestro** ([`.github/workflows/maestro.yml`](.github/workflows/maestro.yml), [ADR 0004](docs/adr/0004-native-builds-in-eas-cloud.md)) builds the development client for the iOS Simulator on a GitHub macOS runner, without EAS, and runs `apps/mobile/maestro/launch.yaml` against it with Metro and the backend. It starts by hand only: on GitHub, **Actions → Maestro → Run workflow**, pick the branch, or `gh workflow run maestro.yml --ref <branch>`. The first run after a native change builds the app (pods and `xcodebuild`); later runs take the built app from the cache, keyed by the native inputs, and skip the build. Each run uploads the artifact `maestro-launch`: Maestro's output and JUnit report (`maestro/`, `report.xml`), a screenshot of the simulator at the end (`simulator.png`), and the logs of the build (`xcodebuild.log`, only when it built), Metro (`metro.log`) and the backend (`backend.log`). Download it from the run's page or with `gh run download <run id> --name maestro-launch`. On a failure, read Maestro's screenshots and `maestro.log` in `maestro/` first.
+The workflow **Maestro** ([`.github/workflows/maestro.yml`](.github/workflows/maestro.yml), [ADR 0226](docs/adr/0226-native-builds-run-locally-eas-ships-to-devices-and-stores.md)) builds the development client for the iOS Simulator on a GitHub macOS runner, without EAS, and runs `apps/mobile/maestro/launch.yaml` against it with Metro and the backend. It starts by hand only: on GitHub, **Actions → Maestro → Run workflow**, pick the branch, or `gh workflow run maestro.yml --ref <branch>`. The first run after a native change builds the app (pods and `xcodebuild`); later runs take the built app from the cache, keyed by the native inputs, and skip the build. Each run uploads the artifact `maestro-launch`: Maestro's output and JUnit report (`maestro/`, `report.xml`), a screenshot of the simulator at the end (`simulator.png`), and the logs of the build (`xcodebuild.log`, only when it built), Metro (`metro.log`) and the backend (`backend.log`). Download it from the run's page or with `gh run download <run id> --name maestro-launch`. On a failure, read Maestro's screenshots and `maestro.log` in `maestro/` first.
 
 ## Run the backend
 
@@ -243,7 +202,7 @@ The backend serves every Edition from one deployment ([ADR 0030](docs/adr/0030-t
    curl -i 'http://localhost:8787/v1/editions/uk/content/latest?packFormat=1'
    ```
 
-   The app reaches the backend at the address in `EXPO_PUBLIC_SLOVO_API_URL`, or at `http://localhost:8787` when it is unset; the iOS Simulator reaches the Mac's localhost. Expo writes the value into the bundle, so set it when you start Metro, e.g. `EXPO_PUBLIC_SLOVO_API_URL=http://localhost:8788 pnpm start --clear`. A release build, any EAS build profile whose name does not start with `development`, refuses to configure without an `https://` address in `EXPO_PUBLIC_SLOVO_API_URL`. `EXPO_PUBLIC_SENTRY_DSN` is the DSN of the app's project at Sentry, set in the build's environment: the app reports its crashes and unhandled errors there, with no personal data (no user, email, IP address, Account id or breadcrumbs, no tracing or session replay); left unset, it starts no Sentry and reports nothing. The repository holds no real DSN.
+   The app reaches the backend at the address in `EXPO_PUBLIC_SLOVO_API_URL`, or at `http://localhost:8787` when it is unset; the iOS Simulator reaches the Mac's localhost. Expo writes the value into the bundle, so set it when you start Metro, e.g. `EXPO_PUBLIC_SLOVO_API_URL=http://localhost:8788 pnpm start --clear`. A release build, any EAS build profile whose name does not start with `development`, refuses to configure without an `https://` address in `EXPO_PUBLIC_SLOVO_API_URL`. `EXPO_PUBLIC_SENTRY_DSN` is the DSN of the app's project at Sentry, set in the build's environment: the app reports its crashes, unhandled errors and the errors it logs (each failure once per launch, at most 10) there, with no personal data (no user, email, IP address, Account id or breadcrumbs, no tracing or session replay); left unset, it starts no Sentry and reports nothing. The repository holds no real DSN.
 
    To sign in by hand, ask for a Sign-in code, read it in Mailpit at <http://localhost:8025>, then send it back for a Session's token, which `/v1/account/me` takes as `Authorization: Bearer <token>`:
 
@@ -292,7 +251,14 @@ All commands run from the repo root. CI runs `lint`, `typecheck`, `deps` and `te
 | `pnpm typecheck`               | TypeScript in every package.                                                                                                                                                                                                                                                                           |
 | `pnpm deps`                    | dependency-cruiser: the package boundaries the ADRs set, import cycles and orphan modules. Rules and their ADRs are in [`.dependency-cruiser.mjs`](.dependency-cruiser.mjs).                                                                                                                           |
 | `pnpm knip`                    | Knip: unused files, exports and dependencies, and dependencies used without being listed. A daily report in CI, which does not fail anything. Deliberate exceptions, with reasons, are in [`knip.jsonc`](knip.jsonc).                                                                                  |
-| `pnpm test`                    | Vitest in every package, and Jest for the component tests of `packages/ui` and `apps/mobile`. Turborepo caches results and tracks `editions/` as an input.                                                                                                                                             |
+| `pnpm test`                    | Vitest in every package, and Jest for the component tests of `packages/ui` and `apps/mobile`. Turborepo caches results and tracks `editions/` as an input. The whole suite: CI runs it; locally run `pnpm test:affected`.                                                                              |
+| `pnpm test:affected`           | The tests of the packages changed against `origin/main` and those that depend on them; the local test run before a commit.                                                                                                                                                                             |
+| `pnpm adr:index`               | Prints one line per ADR, its `summary:`; `--next` prints the next free number.                                                                                                                                                                                                                         |
+| `pnpm app-pass`                | The full Maestro app pass: every screen route with a screenshot (ADR 0226, `scripts/app-pass.mjs`).                                                                                                                                                                                                    |
+| `pnpm dev:admin`               | The owner admin's Vite dev server; `--mock` serves it with test data.                                                                                                                                                                                                                                  |
+| `pnpm admin`                   | Operator commands of the admin: people, Агент tokens, Owner checks (`pnpm admin check add <version> <text>`).                                                                                                                                                                                          |
+| `pnpm cron`                    | One run of the alerts Cron service.                                                                                                                                                                                                                                                                    |
+| `pnpm describe:api`            | Regenerates the API description `v1.openapi.json` from the contracts.                                                                                                                                                                                                                                  |
 | `pnpm verify`                  | The checks for a change before a pull request: `lint`, `typecheck` and `test` of the packages changed since `origin/main` and the packages that depend on them, then `deps` and Prettier, printing only what fails. CI runs the test parts the change can affect (all of them on `main`).              |
 | `pnpm build:pack uk`           | Builds the Language Pack from the backend's content snapshot (`EXPO_PUBLIC_SLOVO_API_URL`, or `--snapshot <file>`) and prints the content report.                                                                                                                                                      |
 | `pnpm switches off`            | `pnpm switches off uk game --reason <text>` is the Kill switch: a Rule that turns a feature off in an Edition for everyone (ADR 0089). Refuses an Edition the backend doesn't find, an unknown feature and no reason.                                                                                  |
@@ -300,7 +266,7 @@ All commands run from the repo root. CI runs `lint`, `typecheck`, `deps` and `te
 | `pnpm reports resolve`         | `pnpm reports resolve <id>` deletes a Mistake Report once checked, so the list no longer prints it; an id it doesn't keep exits non-zero and says so.                                                                                                                                                  |
 | `pnpm collection-links delete` | `pnpm collection-links delete <id>` deletes a Collection Link, so the owner can take down an abusive name; an id it doesn't keep exits non-zero and says so.                                                                                                                                           |
 | `pnpm smoke:halves`            | The full Maestro smoke as two halves at once on two simulators, with a pass/fail list per half; see [Run the UA Edition on the simulator](#run-the-ua-edition-on-the-simulator).                                                                                                                       |
-| `pnpm source:words`            | Drafts Words for review; see [`tools/sourcing/README.md`](tools/sourcing/README.md).                                                                                                                                                                                                                   |
+| `pnpm source:*`                | `source:words`, `source:idioms`, `source:corrections`, `source:synonyms` draft Entries for review, `source:lemmas` picks candidate Lemmas, `source:hrinchenko` builds the Грінченко index; see [`tools/sourcing/README.md`](tools/sourcing/README.md).                                                 |
 | `pnpm content`                 | `pnpm content add\|edit\|retire\|flag <kind> …` write through the content write API with the Агент token; `have`, `counts`, `check <kind> <drafts>`, `verify` and `import` as in [`tools/content/README.md`](tools/content/README.md). See [`tools/content/README.md`](tools/content/README.md).       |
 | `pnpm format`                  | Rewrites files with Prettier.                                                                                                                                                                                                                                                                          |
 
@@ -308,10 +274,12 @@ Dependency advisories that have no fix yet are ignored in [`pnpm-workspace.yaml`
 
 ## Working in this repo
 
+Agents follow [`CLAUDE.md`](CLAUDE.md); in short:
+
 - Work comes from GitHub issues written as STAR tickets (Situation / Task / Action / Result / Blocked by). The **Result** checklist is the definition of done.
 - Issues carry one type label (`feature`, `bug`, `chore`, `docs`), `area:*` labels and a version milestone (`0.1` to `1.0`). `ready-for-agent` marks a ticket that is fully specified, and `spec` marks a spec.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/); CI checks the PR title and every commit of a PR with commitlint ([`commitlint.config.js`](commitlint.config.js)). To check locally, put `pnpm commitlint --edit "$1"` in your own `.git/hooks/commit-msg`. Everything in the repo is written in English.
 
-### `main` is protected by convention
+### `main` takes changes through pull requests
 
-Branch protection on private repositories needs a paid GitHub plan, so `main` is protected by convention instead: every change goes through a pull request, and CI must be green before merging. Nobody pushes to `main` directly.
+The repo is public, and the ruleset «main: green CI before merge» lets a pull request merge into `main` only when CI is green. Nobody pushes to `main` directly.

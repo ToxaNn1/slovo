@@ -125,19 +125,21 @@ function createOwnerAlerts({
 }
 
 /** The owner's chat over the bot the environment sets up, or none. */
-export function ownerChatOf(
-  { TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID }: TelegramConfig,
-  logger: Logger,
-): OwnerChat {
-  return createOwnerChat(
-    TELEGRAM_BOT_TOKEN === undefined || TELEGRAM_CHAT_ID === undefined
-      ? undefined
-      : {
-          telegram: createTelegramBot({ token: TELEGRAM_BOT_TOKEN, chatId: TELEGRAM_CHAT_ID }),
-          chatId: TELEGRAM_CHAT_ID,
-        },
-    logger,
-  );
+export function ownerChatOf(telegram: TelegramConfig, logger: Logger): OwnerChat {
+  return createOwnerChat(ownerBotOf(telegram), logger);
+}
+
+/** The owner's Telegram bot and chat, or none while the bot is not set up. */
+export type OwnerBot = { readonly telegram: TelegramPort; readonly chatId: string } | undefined;
+
+/** The owner's bot the environment sets up, or none. */
+export function ownerBotOf({ TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID }: TelegramConfig): OwnerBot {
+  return TELEGRAM_BOT_TOKEN === undefined || TELEGRAM_CHAT_ID === undefined
+    ? undefined
+    : {
+        telegram: createTelegramBot({ token: TELEGRAM_BOT_TOKEN, chatId: TELEGRAM_CHAT_ID }),
+        chatId: TELEGRAM_CHAT_ID,
+      };
 }
 
 /** The Alerts of the server and the commands: kept in the database, sent over the environment's bot. */

@@ -125,7 +125,7 @@ export function draftIssues<T>(
 export const REPORT_FILE = 'review-report.md';
 const DRAFTS_DIR = 'drafts';
 const INCOMPLETE_DIR = 'incomplete';
-/** A draft's usage in the corpora, `usage/<id>.json`, which the writer reads (ADR 0235). */
+/** A draft's usage in the corpora, `usage/<id>.json`, which the writer reads (ADR 0196). */
 const USAGE_DIR = 'usage';
 
 /**

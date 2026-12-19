@@ -42,4 +42,6 @@ export interface CompositionSession {
   readonly comparison: TextComparison;
   readonly analytics: Analytics;
   readonly subjects: CompositionSubjects;
+  /** Where an error goes that a part goes on past. */
+  readonly reportError: (error: unknown) => void;
 }

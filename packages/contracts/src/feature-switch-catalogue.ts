@@ -512,7 +512,7 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Читач сам обирає, як часто в стрічці зʼявляються фрази, поради й інше.',
     group: 'feed',
   },
-  /** The tab «Теми» in the centre of the tab bar, which opens «Мої Теми»; off gives the four tabs of before (ADR 0201). */
+  /** The tab «Теми» in the centre of the tab bar, which opens «Мої Теми»; off gives the four tabs of before (CONTEXT.md, Mix). */
   mixTab: {
     name: 'Вкладка «Теми»',
     line: 'Посередині панелі вкладок — «Теми», що відкриває «Мої Теми»; вимкнено — чотири вкладки.',
@@ -552,7 +552,7 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'feed',
     dependsOn: ['quickQuestion'],
   },
-  /** The onboarding step «ГОЛОС» after the first Word, which picks the Narrator Voice; off while `narratorVoice` is (ADR 0206). */
+  /** The onboarding step «ГОЛОС» after the first Word, which picks the Narrator Voice; off while `narratorVoice` is (CONTEXT.md, Narrator Voice). */
   voiceStep: {
     name: 'Крок «Голос»',
     line: 'У вступі після першого слова читач обирає голос диктора.',

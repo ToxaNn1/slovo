@@ -8,12 +8,13 @@ import { Pressable } from 'react-native';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 
-import HomeScreen from '../app/index';
+import HomeScreen from '../app/(home)/index';
 import CorrectionTypeScreen from '../app/correction-type/[type]';
-import CuratedCollectionScreen from '../app/curated-collection/[collectionId]';
-import CuratedCollectionsScreen from '../app/curated-collections';
+import CuratedCollectionScreen from '../app/(home)/curated-collection/[collectionId]';
+import CuratedCollectionsScreen from '../app/(home)/curated-collections';
 import FeedScreen from '../app/feed';
 import EntryFromSearchScreen from '../app/search/[entryId]';
+import PreviousWordScreen from '../app/(home)/word/[entryId]';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { Onboarding } from '../onboarding/onboarding';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
@@ -162,6 +163,7 @@ async function openApp(feedScreen: () => ReactElement = FeedScreen) {
       index: HomeScreen,
       feed: feedScreen,
       'search/[entryId]': EntryFromSearchScreen,
+      'word/[entryId]': PreviousWordScreen,
       'correction-type/[type]': CorrectionTypeScreen,
       'curated-collection/[collectionId]': CuratedCollectionScreen,
       'curated-collections': CuratedCollectionsScreen,

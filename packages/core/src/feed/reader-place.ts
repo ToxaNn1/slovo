@@ -43,6 +43,16 @@ export interface WordOfTheDayLanding {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
+/** The pager as the shell drew it: with the cards of `feed` it was drawn with, and whether the Feed is in sight. */
+export interface PagerDrawn {
+  readonly feed: PlacedFeed;
+  /** The Feed's cards the pager was drawn with. */
+  readonly cards: readonly FeedCard[];
+  readonly pager: FeedPager | null;
+  /** Whether the Feed is in sight: its tab focused, the app in the foreground and nothing over it. */
+  readonly inSight: boolean;
+}
+
 /**
  * The Reader's Place: which page the shell's pager shows and why. It holds
  * the Feed the reader reads and whether it is in sight, a page the pager
@@ -51,9 +61,14 @@ export interface WordOfTheDayLanding {
  * itself (`Feed.position`) and is told through `Feed.show`: the card on
  * screen while the Feed is in sight, none while it is out of sight. A page
  * turned out of sight is told once the same Feed is back in sight; a Feed a
- * reopen gave (ADR 0013) opens on its own place. The shell tells it what its
- * renderer knows: the Feed seen, a page turned, and the pager drawn after an
- * ask or a change of cards.
+ * reopen gave (ADR 0013) opens on its own place.
+ *
+ * The shell tells it what its renderer knows, one call per phase of each
+ * draw and in any number: the pager laid out (`laidOut`, before the screen
+ * is painted), the pager drawn (`drawn`, after), the pager gone out of the
+ * screen (`left`), and the pages the reader turns to. The place keeps the
+ * order and tells each change once; the shell draws the pager again when
+ * `drawAsked` changes.
  */
 export interface ReaderPlace {
   /** The card in front of the reader: the Feed's card on screen while the Feed is in sight, else none. */
@@ -62,36 +77,37 @@ export interface ReaderPlace {
   readonly positionInFront: () => number | undefined;
   /** Calls `listener` after each change of the card in front of the reader, the turn asked or the landing asked. Returns the call that stops it. */
   readonly subscribe: (listener: () => void) => () => void;
-  /** Tells that `feed` is the one the reader reads, and whether it is in sight. */
-  readonly see: (feed: PlacedFeed, inSight: boolean) => void;
   /** Tells that the pager turned to the page at `position`. */
   readonly turn: (position: number) => void;
   /** Asks the pager to turn to the page at `position` once it is drawn, such as a Correction opened from a Word. */
   readonly askTurn: (position: number) => void;
-  /** The page the pager is asked to turn to and hasn't yet, if any. */
-  readonly askedTurn: () => number | undefined;
-  /** Tells that `pager` is drawn with the turn asked: it turns there, once. */
-  readonly takeTurn: (pager: FeedPager | null) => void;
-  /**
-   * Tells that `pager` is drawn with the Feed's cards as they are now, after
-   * a change or on its return: the reader's card moved with them, also out of
-   * sight, and the pager shows it while the Feed has a card there (past its
-   * last card, the pager keeps the page it clamps to). A page turned out of
-   * sight before was of the cards before.
-   */
-  readonly cardsChanged: (pager: FeedPager | null) => void;
+  /** Changes with each ask the pager has to be drawn again for: a turn or a landing asked. */
+  readonly drawAsked: () => number;
   /** The landing on today's Word of the Day, which the outside links ask for. */
   readonly landing: WordOfTheDayLanding;
   /**
-   * Tells that `pager` is drawn with the cards of `feed`, before the reader
-   * sees it: a landing asked lands, once, when the Feed has today's Word of
-   * the Day card by `clock`. The Feed puts the card right before the
+   * Tells that `pager` is laid out with the cards of `feed`, before the
+   * reader sees it: a landing asked lands, once, when the Feed has today's
+   * Word of the Day card by `clock`. The Feed puts the card right before the
    * reader's card (`Feed.landOnWordOfTheDay`), the pager shows it at once
    * and the reader is on it, so a Feed that comes into sight for the landing
    * opens on that card, never on the card the reader left. `feed` may be one
    * the place hasn't seen yet, such as on a cold start.
    */
-  readonly land: (feed: PlacedFeed, pager: FeedPager | null, clock: Clock) => void;
+  readonly laidOut: (drawn: Pick<PagerDrawn, 'feed' | 'pager'>, clock: Clock) => void;
+  /**
+   * Tells that the pager is drawn: the Feed the reader reads and whether it
+   * is in sight, then a turn asked, which the pager takes once, then cards
+   * other than the ones it was drawn with before: the reader's card moved
+   * with them, also out of sight, and the pager shows it while the Feed has
+   * a card there (past its last card, the pager keeps the page it clamps
+   * to). A page turned out of sight before was of the cards before. The same
+   * Feed, sight and cards drawn again tell nothing, such as a return from a
+   * hidden screen that kept its pager.
+   */
+  readonly drawn: (drawn: PagerDrawn) => void;
+  /** Tells that the pager left the screen, such as while the Feed's tab waits hidden: the Feed is out of sight. */
+  readonly left: () => void;
 }
 
 /**
@@ -109,6 +125,10 @@ export function createReaderPlace({
   let turnedOutOfSight: number | undefined;
   let turnAsked: number | undefined;
   let landingAsked: LandingAsked | undefined;
+  /** How many turns and landings were asked: the shell draws the pager again for each. */
+  let asks = 0;
+  /** The cards the pager was drawn with last. */
+  let cardsDrawn: readonly FeedCard[] | undefined;
   const listeners = new Set<() => void>();
   function changed() {
     for (const listener of listeners) listener();
@@ -137,6 +157,33 @@ export function createReaderPlace({
     landingAsked = undefined;
     changed();
   }
+  function see(feed: PlacedFeed, inSight: boolean) {
+    const before = seen;
+    if (feed !== before?.feed) turnedOutOfSight = undefined;
+    seen = { feed, inSight };
+    if (inSight) {
+      tell(feed, turnedOutOfSight ?? feed.position);
+      turnedOutOfSight = undefined;
+    } else if (before?.feed === feed && before.inSight) {
+      // The Feed keeps the reader's place on the card that left.
+      tell(feed, undefined);
+    } else return;
+    changed();
+  }
+  function takeTurn(pager: FeedPager | null) {
+    const to = turnAsked;
+    if (to === undefined) return;
+    turnAsked = undefined;
+    changed();
+    pager?.turnTo(to);
+  }
+  function cardsChanged(pager: FeedPager | null) {
+    turnedOutOfSight = undefined;
+    changed();
+    if (seen === undefined) return;
+    const { position, cards } = seen.feed;
+    if (position < cards.length) pager?.showPage(position);
+  }
   return {
     cardInFront: () => {
       const feed = inFront();
@@ -144,49 +191,24 @@ export function createReaderPlace({
     },
     positionInFront: () => inFront()?.position,
     subscribe,
-    see: (feed, inSight) => {
-      const before = seen;
-      if (feed !== before?.feed) turnedOutOfSight = undefined;
-      seen = { feed, inSight };
-      if (inSight) {
-        tell(feed, turnedOutOfSight ?? feed.position);
-        turnedOutOfSight = undefined;
-      } else if (before?.feed === feed && before.inSight) {
-        // The Feed keeps the reader's place on the card that left.
-        tell(feed, undefined);
-      } else return;
-      changed();
-    },
     turn,
     askTurn: (position) => {
       turnAsked = position;
+      asks += 1;
       changed();
     },
-    askedTurn: () => turnAsked,
-    takeTurn: (pager) => {
-      const to = turnAsked;
-      if (to === undefined) return;
-      turnAsked = undefined;
-      changed();
-      pager?.turnTo(to);
-    },
-    cardsChanged: (pager) => {
-      turnedOutOfSight = undefined;
-      changed();
-      if (seen === undefined) return;
-      const { position, cards } = seen.feed;
-      if (position < cards.length) pager?.showPage(position);
-    },
+    drawAsked: () => asks,
     landing: {
       ask: (feedOpener) => {
         landingAsked = { feedOpener };
+        asks += 1;
         changed();
       },
       asked: () => landingAsked,
       landed,
       subscribe,
     },
-    land: (feed, pager, clock) => {
+    laidOut: ({ feed, pager }, clock) => {
       if (landingAsked === undefined) return;
       // The ask waits until the Feed has today's Word of the Day card.
       if (!feed.cards.some((card) => card.kind === 'word' && isTodaysWordOfTheDay(card, clock)))
@@ -197,6 +219,20 @@ export function createReaderPlace({
       pager?.showPage(at);
       // A Feed not seen yet is told its own place, where the landing put the reader, once it is.
       if (seen?.feed === feed) turn(at);
+    },
+    drawn: ({ feed, cards, pager, inSight }) => {
+      if (seen?.feed !== feed || seen.inSight !== inSight) {
+        // A Feed a reopen replaced leaves sight first; it is closed by then, so it keeps nothing.
+        if (seen !== undefined && seen.feed !== feed) see(seen.feed, false);
+        see(feed, inSight);
+      }
+      takeTurn(pager);
+      if (cards === cardsDrawn) return;
+      cardsDrawn = cards;
+      cardsChanged(pager);
+    },
+    left: () => {
+      if (seen !== undefined) see(seen.feed, false);
     },
   };
 }

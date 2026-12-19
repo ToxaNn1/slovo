@@ -103,6 +103,12 @@ export function studioApp({
       : undefined;
 
   const limits = createStudioLimits({ database, clock, messenger: ports.messenger });
+  const steps = createModelSteps({
+    database,
+    clock,
+    writer: ports.writer,
+    limits,
+  });
   const queue = createRenderQueue({
     database,
     clock,
@@ -111,20 +117,13 @@ export function studioApp({
     callbackUrl: `https://${host}${RENDER_CALLBACK_PATH}`,
     post: createRenderPost({
       database,
-      clock: clock,
       ports,
-      limits,
+      steps,
       studioUrl: (path) => `https://${host}${path}`,
     }),
     freestyleRuntime,
   });
 
-  const steps = createModelSteps({
-    database,
-    clock,
-    writer: ports.writer,
-    limits,
-  });
   // The steps a stopped process cut off are settled before the studio first
   // answers, so before any step of this process begins. Renders need nothing:
   // their state is the database's and every poll times out a server render

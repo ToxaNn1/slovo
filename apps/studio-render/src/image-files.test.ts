@@ -28,7 +28,7 @@ function sourcesUnder(dir: string): string[] {
 }
 
 // Remotion bundles studio-scenes inside the image, so every file it imports
-// from outside the package (the Edition's tokens, Rupor and fonts, ADR 0223)
+// from outside the package (the Edition's tokens, Rupor and fonts, ADR 0219)
 // must be in the image too, or every server Render stops at "Module not found".
 it('keeps every file outside studio-scenes that its sources import', () => {
   const kept = keptByTheImage();

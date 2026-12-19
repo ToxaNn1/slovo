@@ -405,7 +405,7 @@ describe('the Rarity Range', () => {
       expect(idsOf(correctionsAndTips)).toEqual(['c_none', 'c_r1', 't_none', 't_r1']);
     });
 
-    it('reads a top of 1 as 2 for Corrections, whose lowest written rarity is 2 (ADR 0231)', async () => {
+    it('reads a top of 1 as 2 for Corrections, whose lowest written rarity is 2 (ADR 0217)', async () => {
       const { entries, rarityRange } = await openLiveEntries({
         content: createMemoryContentPort({
           categories: [{ id: 'test', displayName: 'Test', description: 'Test.', tone: 'loud' }],

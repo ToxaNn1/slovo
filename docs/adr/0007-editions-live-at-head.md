@@ -11,7 +11,7 @@ The Core is not versioned or published. Every Edition always builds from the Cor
 
 **Amended by ADR 0089 and 0167.** Until then the remote switches were only an emergency off button.
 
-The Editions live inside one app (ADR 0065), so a native change ships as one store build per Update channel (`beta`, `production`, ADR 0167), and an OTA update reaches every Edition at once on its channel, with staged rollout (ADR 0062). No build or update names an Edition: every build bundles the AppConfig's default Edition.
+The Editions live inside one app (ADR 0065), so a native change ships as one store build per Update channel (`beta`, `production`, ADR 0167), and an OTA update reaches every Edition at once on its channel, with staged rollout (ADR 0167). No build or update names an Edition: every build bundles the AppConfig's default Edition.
 
 ## Considered Options
 

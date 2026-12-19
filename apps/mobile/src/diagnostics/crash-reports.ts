@@ -1,6 +1,6 @@
 import type { ErrorEvent, TransactionEvent } from '@sentry/react-native';
 
-import { logWarning } from './log';
+import { logWarning, reportLoggedErrorsTo } from './log';
 import { scrubbed } from './personal-data';
 
 type SentryOptions = Parameters<typeof import('@sentry/react-native').init>[0];
@@ -14,6 +14,7 @@ export interface CrashReportsSdk {
   appStartIntegration(
     options?: Parameters<typeof import('@sentry/react-native').appStartIntegration>[0],
   ): Integration;
+  captureException(error: unknown, context: { tags: Record<string, string> }): string;
 }
 
 /** What the app tells crash reports after they start. */
@@ -28,6 +29,12 @@ export interface CrashReports {
  * stay well under half of the plan's monthly quota.
  */
 export const APP_START_SAMPLE_RATE = 0.1;
+
+/**
+ * The most errors the app's log sends to Sentry in one launch, so a run of
+ * different failures (no network, say) cannot spend the plan's monthly quota.
+ */
+export const MAX_LOGGED_ERRORS_PER_LAUNCH = 10;
 
 /** The op of the app start transaction and of every span in it. */
 const APP_START_OP = 'app.start';
@@ -137,7 +144,8 @@ function loadSentry(): CrashReportsSdk {
 }
 
 /**
- * Starts reporting crashes and unhandled errors to Sentry, once, at launch.
+ * Starts reporting crashes, unhandled errors and the errors the app logs
+ * (`logError`) to Sentry, once, at launch.
  * Without a DSN (`EXPO_PUBLIC_SENTRY_DSN` in the build's environment) it
  * starts nothing and the app runs as before; a value that is no DSN, or a
  * native SDK that does not start, is said in the device log. The environment is the build's
@@ -156,7 +164,10 @@ export function startCrashReports(
   load = loadSentry,
 ): CrashReports {
   const parsed = parsedDsn(dsn);
-  if (parsed === undefined) return notStarted;
+  if (parsed === undefined) {
+    reportLoggedErrorsTo(undefined);
+    return notStarted;
+  }
   const sentry = load();
   sentry.init({
     dsn: parsed,
@@ -190,9 +201,26 @@ export function startCrashReports(
       }
     },
   });
+  reportLoggedErrorsTo(loggedErrorsTo(sentry));
   return {
     appLoaded: () => {
       sentry.appLoaded();
     },
+  };
+}
+
+/**
+ * Sends the errors the app logs to Sentry as handled errors, tagged with what
+ * failed. Without it Sentry sees only what nothing caught, and every failure
+ * the app catches and logs stays on the phone. Each failure goes once per
+ * launch, and no more than {@link MAX_LOGGED_ERRORS_PER_LAUNCH} in all.
+ */
+function loggedErrorsTo(sentry: CrashReportsSdk): (what: string, error: Error) => void {
+  const sent = new Set<string>();
+  return (what, error) => {
+    if (sent.has(what) || sent.size >= MAX_LOGGED_ERRORS_PER_LAUNCH) return;
+    sent.add(what);
+    // Sentry marks a captured error handled.
+    sentry.captureException(error, { tags: { failure: what } });
   };
 }
