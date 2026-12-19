@@ -288,6 +288,26 @@ describe('the goal-reached card', () => {
     },
   );
 
+  // Spec #2747: after History is cleared the plates went, and the card kept
+  // their room as an empty red block over the Mascot.
+  it('is no taller than its content while no Word Seen today is left, in the middle of its page', async () => {
+    const [width, height] = [393 - 24, 852 - 59 - 80 - 56 - 34 - 12];
+    await renderFeed({ goal: 3, words: [], streak: 24 });
+    await layOut('goal-reached', width, height);
+    await layOut('goal-reached-head', BOARD_WIDTH - 44, 150);
+    await layOut('goal-reached-foot', BOARD_WIDTH - 44, 189);
+
+    const content = drawnContent();
+    expect(content.height).toBeCloseTo(PADDING + 150 + 189);
+    const card = StyleSheet.flatten(screen.getByTestId('goal-reached-card').props['style']) as {
+      height: number;
+    };
+    expect(card.height).toBeCloseTo((PADDING + 150 + 189) * content.scale);
+    expect(StyleSheet.flatten(screen.getByTestId('goal-reached').props['style'])).toMatchObject({
+      justifyContent: 'center',
+    });
+  });
+
   it('uncovers the card under a slanted edge that straightens as it reaches the top (fgIn)', async () => {
     await renderFeed({ goal: 3, words: ['dawn'], streak: 4 });
     await layOut('goal-reached', 351, 487);
