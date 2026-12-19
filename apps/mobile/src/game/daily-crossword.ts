@@ -82,7 +82,9 @@ function crossingCard(
       },
     };
   const grid = hubGrid(puzzle, state, progress === 'started');
-  if (progress === 'started')
+  if (progress === 'started') {
+    const solved = state.words.filter((word) => word.kind === 'solved').length;
+    const total = puzzle.words.length;
     return {
       title: strings.title,
       kicker: strings.kicker,
@@ -90,11 +92,15 @@ function crossingCard(
         kind: 'resume',
         line: day,
         action: strings.resume,
-        solved: state.words.filter((word) => word.kind === 'solved').length,
-        total: puzzle.words.length,
+        solved,
+        total,
+        progress: fill(pluralCount(edition.locale)(strings.solvedCount, total), {
+          solved: String(solved),
+        }),
         grid,
       },
     };
+  }
   const size = fill(strings.size, { size: String(grid.length) });
   const words = pluralCount(edition.locale)(strings.words, puzzle.words.length);
   return {

@@ -259,7 +259,7 @@ describe('the Game screen', () => {
     expect(cards.slice(1)).toContain('game-mode-guess-word');
   });
 
-  it('offers «Продовжити» with a bar of the Words solved once a Word of today’s is', async () => {
+  it('offers «Продовжити» with a bar of the Words solved once a Word of today’s is, and names their count', async () => {
     await open({ crossing: true });
     const crossword = await crossingCrossword();
     await solveCrossingWord(crossword, 0);
@@ -268,13 +268,8 @@ describe('the Game screen', () => {
 
     const card = await screen.findByTestId('daily-crossword');
     expect(card.props['accessibilityLabel']).toBe(
-      'Щодня нове. Кросворд дня. 26 жовтня. Продовжити',
+      `Щодня нове. Кросворд дня. 26 жовтня. Розгадано 1 з ${String(crossword.puzzle.words.length)} слів. Продовжити`,
     );
-    expect(card.props['accessibilityValue']).toEqual({
-      min: 0,
-      max: crossword.puzzle.words.length,
-      now: 1,
-    });
     expect(within(card).queryByText(/слів$/)).toBeNull();
   });
 

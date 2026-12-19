@@ -29,7 +29,8 @@ export type CrosswordHubGrid = readonly (readonly CrosswordHubCell[])[];
 /**
  * How far today's crossing Daily Crossword has come, as its card draws it:
  * not started, with its size and count of Words and «Почати»; started, with
- * the Words solved of all and «Продовжити»; or solved, with its small grid,
+ * the Words solved of all, drawn as a bar and read as `progress`, and
+ * «Продовжити»; or solved, with its small grid,
  * the solved mark and the time line, if the record has a time.
  */
 export type CrosswordDayCardState =
@@ -45,6 +46,8 @@ export type CrosswordDayCardState =
       readonly action: string;
       readonly solved: number;
       readonly total: number;
+      /** What VoiceOver reads for the bar of the Words solved, e.g. «Розгадано 3 з 9 слів». */
+      readonly progress: string;
       readonly grid: CrosswordHubGrid;
     }
   | {
@@ -91,15 +94,18 @@ export function CrosswordDayCard({
   const label =
     state.kind === 'solved'
       ? sentences([title, state.mark, state.result])
-      : sentences([kicker, title, state.line, state.action]);
+      : sentences([
+          kicker,
+          title,
+          state.line,
+          state.kind === 'resume' ? state.progress : undefined,
+          state.action,
+        ]);
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
-      {...(state.kind === 'resume'
-        ? { accessibilityValue: { min: 0, max: state.total, now: state.solved } }
-        : {})}
       {...voice}
       onPress={onPress}
       style={({ pressed }) => [
