@@ -41,6 +41,25 @@ describe('the undo of a toast', () => {
     expect(after.hiddenEntries.list).toEqual(hiddenList);
   });
 
+  it('takes a restore back in the composition a reopen in flight opens, which read the user state before the tap', async () => {
+    const { composition, hook, startReopen } = await renderOverComposition(useUndo);
+    for (const entryId of wordIds) await composition.hide({ kind: 'entry', entryId });
+    const hiddenList = composition.hiddenEntries.list;
+    const restored = await composition.unhide({ kind: 'entry', entryId: wordIds[1] });
+    const undo = restored?.undo;
+    if (undo === undefined) throw new Error('Nothing was restored');
+    // A sync's reopen has read the user state, with the Entry restored, and is still opening.
+    const reopening = await startReopen();
+
+    await settled(() => {
+      hook.result.current('the undo of bringing the Entry back', undo);
+    });
+    const after = await reopening.finish();
+    await settled(() => undefined);
+
+    expect(after.hiddenEntries.list).toEqual(hiddenList);
+  });
+
   it('takes a Knowledge Mark back in the composition open at the tap', async () => {
     const { hook, reopen } = await renderOverComposition(useUndo);
     const after = await reopen();

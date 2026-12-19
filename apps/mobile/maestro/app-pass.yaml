@@ -207,7 +207,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
       LINK_PATH: 'game/crossword'
       SCREEN: daily-crossword-screen|game
 
-# Теми (the Mix), the centre tab (ADR 0201)
+# Теми (the Mix), the centre tab (CONTEXT.md, Mix)
 - runFlow:
     file: app-pass/open.yaml
     env:

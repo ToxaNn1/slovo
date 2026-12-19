@@ -1,4 +1,5 @@
 import type {
+  Category,
   Correction,
   CrosswordDay,
   CuratedCollection,
@@ -392,4 +393,44 @@ export function curatedCollectionRows({
     statement(SQL.collection, id, name, description, publishedOn, pictogram ?? null),
     ...entryIds.map((entryId, position) => statement(SQL.collectionEntry, id, position, entryId)),
   ];
+}
+
+/** The pack tables of the two lists of Categories. */
+export type CategoryTable = 'categories' | 'correction_categories';
+
+/** The table of the records each list of Categories holds. */
+const RECORDS_OF: Readonly<Record<CategoryTable, string>> = {
+  categories: 'words',
+  correction_categories: 'corrections',
+};
+
+/**
+ * The rows of one whole list of Categories, each upserted at its position in
+ * the list. The build writes a list into an empty table, a Patch over the
+ * pack's own one (ADR 0090), so a Category added or changed in the Edition's
+ * config reaches an installed app.
+ */
+export function categoryRows(table: CategoryTable, categories: readonly Category[]): Statement[] {
+  return categories.map((category, position) => ({
+    sql: `INSERT INTO ${table} (id, display_name, description, tone, position) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET display_name = excluded.display_name,
+      description = excluded.description, tone = excluded.tone, position = excluded.position`,
+    params: [category.id, category.displayName, category.description, category.tone, position],
+  }));
+}
+
+/**
+ * Takes out of the table every Category the list no longer has, once no
+ * record of the pack is in it, a Retired one included, as its row names its
+ * Category: a Patch runs it after its records, which may move out of one.
+ */
+export function unlistedCategoryDeletes(
+  table: CategoryTable,
+  categories: readonly Category[],
+): Statement {
+  return {
+    sql: `DELETE FROM ${table} WHERE id NOT IN (${categories.map(() => '?').join(', ')})
+      AND id NOT IN (SELECT category_id FROM ${RECORDS_OF[table]})`,
+    params: categories.map(({ id }) => id),
+  };
 }

@@ -31,11 +31,11 @@ export interface DraftOutcome {
   readonly issues: readonly string[];
   readonly flags: readonly Flag[];
   readonly summary: DraftSummary;
-  /** How the corpora use the Lemma, when one of them was asked (ADR 0235). */
+  /** How the corpora use the Lemma, when one of them was asked (ADR 0196). */
   readonly usage?: DraftUsage;
 }
 
-/** A Lemma's usage in the corpora, written beside its draft for the writer (ADR 0235). */
+/** A Lemma's usage in the corpora, written beside its draft for the writer (ADR 0196). */
 export interface DraftUsage {
   readonly grac?: GracUsage;
   readonly plug?: PlugUsage;

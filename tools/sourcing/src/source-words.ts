@@ -63,18 +63,18 @@ export type SourcingOptions = PipelineOptions & {
    * cross-reference points at is common, and gives it its rarity.
    */
   readonly zipf?: (lemma: string) => number;
-  /** Грінченко's articles: a basis for a Lemma no explanatory dictionary has (ADR 0207). */
+  /** Грінченко's articles: a basis for a Lemma no explanatory dictionary has (ADR 0196). */
   readonly hrinchenko?: HrinchenkoIndex;
-  /** СУМ-11 read offline from the pinned tab file, asked before goroh's «Тлумачення» (ADR 0229). */
+  /** СУМ-11 read offline from the pinned tab file, asked before goroh's «Тлумачення» (ADR 0196). */
   readonly sumArticle?: SumArticle;
   /**
    * A verb's aspect by the headword list (dict_uk), asked only when no
    * dictionary article names it; `undefined` when the list leaves it open.
    */
   readonly aspectOf?: (lemma: string) => Aspect | undefined;
-  /** ГРАК, asked once per drafted Lemma for its hits and lines (ADR 0235): `off` by default. */
+  /** ГРАК, asked once per drafted Lemma for its hits and lines (ADR 0196): `off` by default. */
   readonly grac?: 'on' | 'off';
-  /** A Lemma's usage in the PluG index, read offline (ADR 0235). */
+  /** A Lemma's usage in the PluG index, read offline (ADR 0196). */
   readonly plug?: (lemma: string) => PlugUsage | undefined;
 };
 
@@ -564,7 +564,7 @@ async function draftFromEsum(
  * A draft from Грінченко's article, for a Lemma no explanatory dictionary
  * has: the grammar of its label and the citation, never its text. Without a
  * Definition it stays incomplete; the flag gives the writer the article as
- * the basis of a Definition written fresh (ADR 0207).
+ * the basis of a Definition written fresh (ADR 0196).
  */
 function draftFromHrinchenko(
   request: WordRequest,

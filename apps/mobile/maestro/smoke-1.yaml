@@ -6,7 +6,10 @@
 # as in `smoke.yaml`: `-e METRO_URL=…`, `APP_ID`, `SCHEME`.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
-- evalScript: ${output.devClientLink = (SCHEME || 'slovo') + '://expo-development-client/?url=' + encodeURIComponent(METRO_URL || 'http://localhost:8081')}
+# `__expo_disable_fab=1` hides the development client's floating tools
+# button for the run: Maestro does not see it, and it caught taps meant for
+# the app.
+- evalScript: ${output.devClientLink = (SCHEME || 'slovo') + '://expo-development-client/?url=' + encodeURIComponent(METRO_URL || 'http://localhost:8081') + '&__expo_disable_fab=1'}
 # Keep the app state: clearing it brings back the development client's
 # first-launch menu sheet, which covers Home.
 - launchApp:
@@ -28,13 +31,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - runFlow: flows/game-anglicism.yaml
 - runFlow: flows/game-idiom-meaning.yaml
 - runFlow: flows/game-timed.yaml
-- runFlow: flows/game-origin.yaml
 - runFlow: flows/game-stress.yaml
-- runFlow: flows/game-pairs.yaml
-- runFlow: flows/game-anagram.yaml
-- runFlow: flows/game-by-letters.yaml
 - runFlow: flows/game-play.yaml
-- runFlow: flows/game-best-stats.yaml
 - runFlow: flows/game-again.yaml
 - runFlow: flows/game-leave.yaml
 - runFlow: flows/game-best-mode.yaml

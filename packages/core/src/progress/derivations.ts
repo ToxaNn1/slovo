@@ -1,6 +1,6 @@
 /**
  * The pure readings of an Account's synced records the owner admin reads
- * them with, so its numbers are the app's own (ADR 0218, 0222): the record
+ * them with, so its numbers are the app's own (ADR 0222): the record
  * declarations of the saved Entries, the Mix, the Knowledge and the
  * progress, the readers of a synced record against them, the fold of the
  * XP log, the Level and the Streak. No composition, port, store or state.

@@ -232,7 +232,7 @@ async function sourcedVerdicts(
 }
 
 /**
- * A Definition read offline from the СУМ-11 dump (ADR 0229) is checked
+ * A Definition read offline from the СУМ-11 dump (ADR 0196) is checked
  * against the article the dump files under its Lemma, as a page would be.
  */
 function inSumDump(

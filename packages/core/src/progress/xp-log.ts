@@ -108,13 +108,13 @@ export interface XpLog {
    * Sets the Daily Goal from today on, or turns it off with `null` («Без
    * цілі»): today's goal changes, a day already met stays met, and the
    * earlier days keep theirs. The Words Seen today while no goal was in force
-   * earn their Seen-Word XP with it, up to the goal (ADR 0202). Nothing while
+   * earn their Seen-Word XP with it, up to the goal (CONTEXT.md, XP). Nothing while
    * the Daily Goal is off.
    */
   setDailyGoal(goal: DailyGoal | null): Promise<void>;
   /**
    * Whether the reader ever chose a Daily Goal, «Без цілі» included: a
-   * `word-goal` record is in the log, whatever its date (ADR 0202).
+   * `word-goal` record is in the log, whatever its date (CONTEXT.md, XP).
    */
   readonly dailyGoalChosen: boolean;
   /**

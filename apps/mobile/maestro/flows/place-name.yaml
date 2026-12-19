@@ -17,20 +17,21 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: entry-screen
 - assertVisible:
-    id: idiom-card
-- assertVisible: Київ, топонім
+    id: entry-panel-title
+    text: Київ, топонім
 - assertVisible:
     id: idiom-definition
     text: Столиця України, на Дніпрі.
 - takeScreenshot: place-name-card
-# «Походження» and the sources sit under the Definition, which may be taller
-# than the screen.
-- scrollUntilVisible:
-    element:
-      id: idiom-etymology
-- scrollUntilVisible:
-    element:
-      id: idiom-source
+# «Походження» and the sources sit in the tabs «Звідки» and «Джерело».
+- tapOn:
+    id: idiom-tab-origin
+- assertVisible:
+    id: idiom-etymology
+- tapOn:
+    id: idiom-tab-source
+- assertVisible:
+    id: idiom-source-0
 - tapOn:
     id: entry-screen-back
 - assertVisible:

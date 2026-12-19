@@ -11,7 +11,7 @@ One language inside the one SLOVO app (ADR 0065): its configuration and assets i
 _Avoid_: Flavor, variant, localization, separate app, Ukrainian Edition, UK Edition
 
 **Language Pack**:
-Everything that makes an Edition specific to its language: words, categories, UI strings and language traits (e.g. whether the language marks stress). Its SQLite pack is built at EAS build time from a snapshot of the Deployment's database and bundled with the app as its offline base, kept current by Patches; the live content is the database (ADR 0090).
+Everything that makes an Edition specific to its language: words, categories, UI strings and language traits (e.g. whether the language marks stress). Its SQLite pack is built at app build time from a snapshot of the Deployment's database and bundled with the app as its offline base, kept current by Patches; the live content is the database (ADR 0090).
 _Avoid_: Locale bundle, dictionary
 
 **Content update**:
@@ -19,7 +19,7 @@ The records of the Edition's content changed since the content version the app h
 _Avoid_: OTA (that is an update of the app's JavaScript), delta, whole pack
 
 **Patch**:
-The changed records of an Edition since a content version, whole records the app fetches and applies at once inside one transaction over its open Language Pack; the unit of a Content update. It carries a format number an older app may refuse, keeping what it has.
+The changed records of an Edition since a content version, whole records the app fetches and applies at once inside one transaction over its open Language Pack; the unit of a Content update. It carries a format number an older app may refuse, keeping what it has, and the Edition's whole lists of Categories, which replace the pack's, so a new Category reaches an installed app.
 _Avoid_: Delta, diff (that is what the editor shows on a version conflict), OTA
 
 **Content version**:
@@ -27,7 +27,7 @@ A per-Edition number the Deployment's database raises on every publish, a rollba
 _Avoid_: Pack version, checksum, revision
 
 **Content snapshot**:
-Every published record of one Edition at one content version, as the backend's `GET /v1/editions/<edition>/content/snapshot` answers it; the EAS build builds the bundled Language Pack from it, and the content tools check drafts against it (ADR 0090). A build with the backend down fails rather than ships an old pack.
+Every published record of one Edition at one content version, as the backend's `GET /v1/editions/<edition>/content/snapshot` answers it; every app build builds the bundled Language Pack from it, and the content tools check drafts against it (ADR 0090). A build with the backend down fails rather than ships an old pack.
 _Avoid_: Dump, export, content folder
 
 **Seed snapshot**:
@@ -35,7 +35,7 @@ A saved slice of an Edition's content snapshot, `editions/<edition>/seed-snapsho
 _Avoid_: Fixture database, sample content
 
 **Update channel**:
-One of the app's two streams of OTA updates to its JavaScript, `production` for readers and `beta` for testers, each bound to the store builds of its build profile; an update reaches only the builds whose native code it was made for, and the owner publishes one deliberately, to a share of readers first (ADR 0062, 0167).
+One of the app's two streams of OTA updates to its JavaScript, `production` for readers and `beta` for testers, each bound to the store builds of its build profile; an update reaches only the builds whose native code it was made for, and the owner publishes one deliberately, to a share of readers first (ADR 0167).
 _Avoid_: Release, release channel, branch
 
 **Deployment**:
@@ -51,7 +51,7 @@ The Vite app `apps/admin`, served built by the backend at `/admin` on the Deploy
 _Avoid_: Dashboard, back office, admin panel
 
 **Studio**:
-Студія Рупора: the owner's private web app `apps/studio`, served built by the backend on its own host behind the owner's password, where the owner makes the short videos for the social networks (ADR 0219). It imports only the contracts and the shared studio-scenes composition and talks to the backend over HTTP alone; the stateless studio-render service renders for it.
+Студія Рупора (deprecated: postponed by the owner on 2026-12-16, together with every Studio term below): the owner's private web app `apps/studio`, served built by the backend on its own host behind the owner's password, where the owner makes the short videos for the social networks (ADR 0219). It imports only the contracts and the shared studio-scenes composition and talks to the backend over HTTP alone; the stateless studio-render service renders for it.
 _Avoid_: Video editor, studio admin
 
 **Generation**:
@@ -59,11 +59,11 @@ One request of the owner in the Studio, a Word with its format, tone, length, si
 _Avoid_: Prompt, job
 
 **Scenario**:
-One video the model proposes in a Generation: its title, theme, scenes, caption, hashtags, emoji and music. The owner rewrites and rates it and makes its video as a free-style video (ADR 0219, 0221).
+One video the model proposes in a Generation: its title, theme, scenes, caption, hashtags, emoji and music. The owner rewrites and rates it and makes its video as a free-style video (ADR 0219).
 _Avoid_: Variant (the Feature Switch term), script, draft
 
 **Render**:
-One video file at one size, made from an uploaded video with our overlay or from a free-style video, by the studio-render service or in the owner's browser: queued, rendering, done or failed (ADR 0219, 0221).
+One video file at one size, made from an uploaded video with our overlay or from a free-style video, by the studio-render service or in the owner's browser: queued, rendering, done or failed (ADR 0219).
 _Avoid_: Export, build
 
 **Studio Limits**:
@@ -325,7 +325,7 @@ The longest Streak the reader has ever had, derived like the Streak and never st
 _Avoid_: Top streak, longest chain
 
 **XP**:
-The points a learning action earns: a right answer in a Game (1 per Round), a finished Game with at least half the answers right (+5), a new Best result in a Game Mode (+5), the solved Daily Crossword (15), a Review answer, Known or Unknown (1, at most 10 a day), a right answer to a Quick Question (2), and a Word Seen for the first time, in no earlier Cycle and not in History, on a day with a Daily Goal (1, up to the goal; Games stay uncapped beside it). A Daily Goal set earns it for the Words Seen earlier that day while no goal was in force (ADR 0202). These are the UA Edition's defaults; the Edition config holds the amounts. Known on a new Entry, Learned, a Streak day, the first visit of the day, sharing and the Word of the Day give 0. A mistake never takes XP away, and a Game has no daily XP cap. Badges give no XP.
+The points a learning action earns: a right answer in a Game (1 per Round), a finished Game with at least half the answers right (+5), a new Best result in a Game Mode (+5), the solved Daily Crossword (15), a Review answer, Known or Unknown (1, at most 10 a day), a right answer to a Quick Question (2), and a Word Seen for the first time, in no earlier Cycle and not in History, on a day with a Daily Goal (1, up to the goal; Games stay uncapped beside it). Setting a Daily Goal earns it for the Words Seen earlier that local day while no goal was in force, up to the goal set and once per Word, so the onboarding's first Word, Seen on «Беру!» before the goal step, keeps its XP; a Word Seen past a goal in force earns nothing from a later, higher goal. These are the UA Edition's defaults; the Edition config holds the amounts. Known on a new Entry, Learned, a Streak day, the first visit of the day, sharing and the Word of the Day give 0. A mistake never takes XP away, and a Game has no daily XP cap. Badges give no XP.
 _Avoid_: Points, score, coins, experience
 
 **XP log**:
@@ -403,7 +403,7 @@ _Avoid_: Provider, login type, auth method
 ### Discovery
 
 **Feed**:
-The vertical stream of Entries the user swipes through, opened from the Dashboard; Corrections, Idioms, Synonym Rows and Tips are mixed in among Words. Every 5th card of the Cycle is a Correction's turn while the Cycle has unseen Corrections, every 7th an Idiom's turn while it has unseen Idioms, every 9th a Synonym Row's turn while it has unseen Synonym Rows and every 11th a Tip's turn while it has unseen Tips, each counted from its kind's last card, at the Mix kind weight «Звичайно» («Менше» spaces a kind's turns twice as far apart, «Більше» twice as close). When turns fall on one card the order is Correction, Idiom, Synonym Row, Tip, and each loser takes the next card. While Entries are due for Review, every 3rd card that is no other kind's turn is a Word due for Review, labelled «Повторення», and a Correction, an Idiom, a Synonym Row or a Tip due for Review takes the next turn of its kind before a new one, Seen in this Cycle or not. An Entry whose card the reader read in this app session today and passed without a Knowledge Mark takes no Review slot or turn again that day; it stays due and comes back the next local day. The Word of the Day and the Review slot stay Words only; once the Word of the Day's card opened the day, that Word takes no other card of the Feed that day. A landing on it («До картки →» on the Dashboard, the widget or the notification) when the reader is further on shows its card right before the reader's card, not back at its own: the next swipe goes on from the card the reader stopped on, and the landing's card leaves the Feed once the reader is on another card. Beside Entry cards the Feed shows Feed Notices, which take no turn.
+The vertical stream of Entries the user swipes through, opened from the Dashboard; Corrections, Idioms, Synonym Rows and Tips are mixed in among Words. Every 5th card of the Cycle is a Correction's turn while the Cycle has unseen Corrections, every 7th an Idiom's turn while it has unseen Idioms, every 9th a Synonym Row's turn while it has unseen Synonym Rows and every 11th a Tip's turn while it has unseen Tips, each counted from its kind's last card, at the Mix kind weight «Звичайно» («Менше» spaces a kind's turns twice as far apart, «Більше» twice as close). When turns fall on one card the order is Correction, Idiom, Synonym Row, Tip, and each loser takes the next card. While Entries are due for Review, every 3rd card that is no other kind's turn is a Word due for Review, labelled «Повторення», and a Correction, an Idiom, a Synonym Row or a Tip due for Review takes the next turn of its kind before a new one, Seen in this Cycle or not. An Entry whose card the reader read in this app session today (on screen long enough to be Seen) and passed without a Knowledge Mark takes no Review slot or turn again that day; it stays due in «Вчу» and the Game and comes back the next local day. The day is kept in memory for the app session only: no record, no Sync. The Word of the Day and the Review slot stay Words only; once the Word of the Day's card opened the day, that Word takes no other card of the Feed that day. A landing on it («До картки →» on the Dashboard, the widget or the notification) when the reader is further on shows its card right before the reader's card, not back at its own: the next swipe goes on from the card the reader stopped on, and the landing's card leaves the Feed once the reader is on another card. Beside Entry cards the Feed shows Feed Notices, which take no turn.
 _Avoid_: Timeline, home list, home screen
 
 **Reader's Place**:
@@ -446,7 +446,7 @@ The quiz «Перевір себе» on the «Вчу» list over the Words Due f
 _Avoid_: Self-check (for this quiz), Review quiz, flashcards
 
 **Mix**:
-The set of Categories of Words, plus Corrections as a whole with their own Categories under it, plus Idioms, Synonym Rows and Tips each as a whole, that the reader chose to see in the Feed, notifications, widgets and the Game. At least one Category of each list always stays in the Mix. The Mix also holds the Mix kind weights and the frequency of the Quick Question; rarity is the Rarity Range, a setting of its own.
+The set of Categories of Words, plus Corrections as a whole with their own Categories under it, plus Idioms, Synonym Rows and Tips each as a whole, that the reader chose to see in the Feed, notifications, widgets and the Game. At least one Category of each list always stays in the Mix. The Mix also holds the Mix kind weights and the frequency of the Quick Question; rarity is the Rarity Range, a setting of its own. The Mix is the tab «Теми» in the centre of five (Стрічка, Ігри, Теми, Збережене, Профіль), its root screen «Мої Теми» with no way back, which also holds «Рідкість»; behind the `mixTab` Feature Switch, off giving the four tabs of before with «Мої Теми» and «Рідкість» in Settings.
 _Avoid_: Filter, preferences
 
 **Chosen Mix**:
@@ -454,7 +454,7 @@ The Mix as the reader chose it now on «Теми», against the Mix as kept and 
 _Avoid_: draft Mix, pending Mix
 
 **Rarity Range**:
-«Рідкість»: the rarities of Entries the reader wants, from a bottom to a top, «від 1 до 5» by default, «лише 3» when both are one. Only Entries within it appear anywhere new: the Feed, notifications, widgets, every Game Mode, and the Daily Crossword of Words. A Correction, Idiom, Synonym Row or Tip whose rarity is not written yet stays in every range (ADR 0217). A setting of its own, not part of the Mix; set on five slanted bars in the «Рідкість» sheet of «Мої Теми» on the tab «Теми», in Settings while that tab is off (ADR 0201), and its top alone by the Rarity Test, which puts the bottom back to 1 (ADR 0156); onboarding's «Рівень» sets nothing.
+«Рідкість»: the rarities of Entries the reader wants, from a bottom to a top, «від 1 до 5» by default, «лише 3» when both are one. Only Entries within it appear anywhere new: the Feed, notifications, widgets, every Game Mode, and the Daily Crossword of Words. A Correction, Idiom, Synonym Row or Tip whose rarity is not written yet stays in every range (ADR 0217). A setting of its own, not part of the Mix; set on five slanted bars in the «Рідкість» sheet of «Мої Теми» on the tab «Теми», in Settings while that tab is off, and its top alone by the Rarity Test, which puts the bottom back to 1 (ADR 0156); onboarding's «Рівень» sets nothing.
 _Avoid_: Rarity Ceiling, Rarity Floor, ceiling, floor, difficulty, level, maximum difficulty
 
 **Mix kind weight**:
@@ -514,7 +514,7 @@ Reader-consented product events (onboarding steps, Games started, finished and a
 _Avoid_: Tracking, telemetry, stats (the reader's own numbers)
 
 **Statistics consent**:
-The question the onboarding asks a reader whose phone's region is in the EEA or unknown, or whose phone's time zone is in the EEA, with two equal choices, before anything is sent: the answer sets «Ділитися анонімною статистикою», which is off for that reader until they choose and on for every other reader (ADR 0210, 0212).
+The question the onboarding asks a reader whose phone's region is in the EEA or unknown, or whose phone's time zone is in the EEA, with two equal choices, before anything is sent: the answer sets «Ділитися анонімною статистикою», which is off for that reader until they choose and on for every other reader (ADR 0210).
 _Avoid_: Cookie banner, GDPR prompt, tracking prompt, opt-in
 
 **Mistake Report**:
@@ -545,7 +545,7 @@ The Word read aloud by a recorded narrator voice. Every live Word has a Recordin
 _Avoid_: Audio, TTS
 
 **Narrator Voice**:
-One of the Edition's recorded voices that read Words. The reader chooses one in Settings › «Голос диктора», behind the `narratorVoice` Feature Switch; a tap on a voice chooses it and reads the Edition's sample Word in it (UA: заплава). The Edition config declares each with a display name and a description, and one as the default (UA: Соломія, ADR 0224), which reads while the switch is off.
+One of the Edition's recorded voices that read Words. The reader chooses one in Settings › «Голос диктора», behind the `narratorVoice` Feature Switch; a tap on a voice chooses it and reads the Edition's sample Word in it (UA: заплава). The Edition config declares each with a display name and a description, and one as the default (UA: Соломія, ADR 0224), which reads while the switch is off. The onboarding asks it in «ГОЛОС», right after the first Word (behind `voiceStep`, which depends on `narratorVoice`): «ОБИРАЮ» saves the voice picked, «Пропустити» keeps it as it was. The onboarding's steps, each under its switch, are the welcome, the Statistics consent where asked, the first Word, «ГОЛОС», «ГРАЙ!», «Рівень» and «Навіщо», «Звідки?», the Daily Goal and «Коли нагадати про слово?»; `ONBOARDING_STEPS` in `@slovo/contracts` is the one list.
 
 **Recording**:
 A Narrator Voice reading one Word, made ahead of time and keyed by Word id, Narrator Voice and Recording Kind. Recordings live in the Media Store and are cached on the device; only the Starter Media's are bundled in the app. Corrections, Idioms and Synonym Row members have none.

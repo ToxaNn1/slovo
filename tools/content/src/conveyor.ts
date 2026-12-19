@@ -51,11 +51,12 @@ import type { Suggest } from './forms';
 import { gate, type GateReport, type GateRequest, type GateVerdict } from './gate';
 import { readDraftFiles, withoutId, type Draft } from './input';
 import { OWN_SOURCE, rewriteWords } from './rewrite';
+import { appendHistory, chunkLine, writeMetrics } from './conveyor-metrics';
 import {
   appendState,
-  runMetrics,
   CHUNK_STAGES,
   dropCounts,
+  reasonKind,
   runSummary as summaryOf,
   pickedLemmas,
   readState,
@@ -63,11 +64,13 @@ import {
   runState,
   type ChunkStage,
   type LemmaStage,
+  type ModelPass,
   type NewLine,
   type RunState,
 } from './conveyor-state';
 
-export { runMetrics, runSummary, type RunMetrics, type RunSummary } from './conveyor-state';
+export { runSummary, type RunSummary } from './conveyor-state';
+export { runMetrics, type RunMetrics } from './conveyor-metrics';
 
 /** Picks a chunk's candidates as `source:lemmas` does: its list text, `<lemma> ? <rarity>` per line. */
 export type Picker = (request: {
@@ -117,7 +120,7 @@ export function crossReferencePrefilter(sumArticle: SumArticle): Prefilter {
   };
 }
 
-/** The host of the ГРАК concordance (ADR 0235). */
+/** The host of the ГРАК concordance (ADR 0196). */
 const GRAC_HOST = 'sketch.uacorpus.org';
 
 /** The kind of page a request asks for: goroh's section, «ГРАК», else the host. */
@@ -256,33 +259,44 @@ interface Stop {
 /** Runs the conveyor until it holds the target, runs out of candidates or stops. */
 export async function conveyWords(request: ConveyorRequest): Promise<ConveyorResult> {
   const { ports } = request;
-  const lock = takeLock(ports.cacheDir, ports.clock.now());
+  const started = ports.clock.now();
+  const lock = takeLock(ports.cacheDir, started);
   if (!lock.ok) return { outcome: 'locked', message: lock.message };
   try {
     const result = await convey(request);
-    if (result.outcome !== 'locked') metrics(request, join(request.reviewDir, result.run));
+    if (result.outcome !== 'locked') metrics(request, result, started);
     return result;
   } finally {
     lock.release();
   }
 }
 
-/** Appends the session's metrics to the run's state and prints the run's. */
-function metrics(request: ConveyorRequest, runDir: string) {
+/**
+ * Appends the session's metrics to the run's state, writes the run's
+ * `metrics.json`, prints them and, for a run that ended, adds its row to `history.tsv`.
+ */
+function metrics(
+  request: ConveyorRequest,
+  result: Exclude<ConveyorResult, { outcome: 'locked' }>,
+  started: number,
+) {
   const { ports } = request;
+  const runDir = join(request.reviewDir, result.run);
   const dropped = dropCounts(summaryOf(runDir).dropped);
+  const now = ports.clock.now();
   appendState(
     runDir,
-    { kind: 'metrics', requests: { ...ports.requests?.() }, dropped },
-    ports.clock.now(),
+    { kind: 'metrics', requests: { ...ports.requests?.() }, dropped, ms: now - started },
+    now,
   );
-  const run = runMetrics(runDir);
+  const run = writeMetrics(runDir);
+  if (result.outcome === 'done') appendHistory(request.reviewDir, run);
   const list = (counts: Readonly<Record<string, number>>, separator: string) =>
     Object.entries(counts)
       .toSorted(([a, x], [b, y]) => y - x || a.localeCompare(b))
       .map(([kind, count]) => `${kind} ${String(count)}`)
       .join(separator);
-  ports.log(`Requests: ${list(run.requests, ', ') || 'none'}`);
+  ports.log(`Requests: ${list(run.requestsByPage, ', ') || 'none'}`);
   const total = Object.values(run.dropped).reduce((sum, count) => sum + count, 0);
   ports.log(`Dropped: ${String(total)}${total === 0 ? '' : ` (${list(run.dropped, '; ')})`}`);
 }
@@ -399,6 +413,50 @@ class Lanes {
     this.ports.log(`chunk ${String(chunk)}: ${line}`);
   }
 
+  /** Records that the chunk reached a stage, with the time since the stage `started`. */
+  private reach(chunk: number, stage: ChunkStage, started: number) {
+    this.write({ kind: 'stage', chunk, stage, ms: this.ports.clock.now() - started });
+  }
+
+  /**
+   * The model for one pass on one chunk; `spent` records its calls and tokens.
+   * Each pass meters its own calls, so the two lanes' passes never mix.
+   */
+  private meter(chunk: number, pass: ModelPass): { model: Model; spent: () => void } {
+    const used = { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+    const { model } = this.limited;
+    return {
+      model: {
+        async complete(call) {
+          const answer = await model.complete(call);
+          used.calls += 1;
+          used.input += answer.usage.input;
+          used.output += answer.usage.output;
+          used.cacheRead += answer.usage.cacheRead;
+          used.cacheWrite += answer.usage.cacheWrite;
+          return answer;
+        },
+      },
+      spent: () => {
+        if (used.calls > 0) this.write({ kind: 'usage', chunk, pass, ...used });
+      },
+    };
+  }
+
+  /** Records a gate's verdicts: round 0 is `verify`, round n the n-th gate of the rewritten drafts. */
+  private verdicts(chunk: number, round: number, report: GateReport) {
+    const flags: Record<string, number> = {};
+    for (const entry of report.drafts) {
+      const reasons =
+        entry.verdict === 'fix' ? entry.flags : entry.verdict === 'drop' ? [entry.reason] : [];
+      for (const reason of reasons) {
+        const key = `${entry.verdict}: ${reasonKind(reason)}`;
+        flags[key] = (flags[key] ?? 0) + 1;
+      }
+    }
+    this.write({ kind: 'verdicts', chunk, round, ...report.counts, flags });
+  }
+
   /** Moves a draft out of the chunk's drafts folder and records why. */
   private drop(chunk: number, draft: Draft, stage: LemmaStage, reason: string) {
     const dropped = join(this.chunkDir(chunk), 'dropped');
@@ -451,6 +509,7 @@ class Lanes {
    * once both checks are done, so a stopped pick resumes without checking twice.
    */
   private async pick(chunk: number): Promise<LaneA | undefined> {
+    const started = this.ports.clock.now();
     // The Lemmas other runs, on this machine or another, already hold in the Content queue.
     let queued: Set<string>;
     try {
@@ -479,10 +538,12 @@ class Lanes {
         .map((line) => ({ lemma: line.trim().split(/\s+/)[0] ?? '', line }));
       if (lines.length === 0) break;
       const filtered = await this.ports.prefilter(lines);
+      const metered = this.meter(chunk, 'obvious');
       const obvious = await obviousLemmas(
-        this.limited.model,
+        metered.model,
         filtered.kept.map(({ lemma, line }) => ({ lemma, hint: this.hint(lemma, line) })),
       );
+      metered.spent();
       const limit = this.limited.hit();
       if (limit !== undefined) return limitStop(limit);
       if (!obvious.ok)
@@ -500,7 +561,7 @@ class Lanes {
       );
     }
     if ((this.state().picked.get(chunk) ?? []).length === 0) return { kind: 'no-candidates' };
-    this.write({ kind: 'stage', chunk, stage: 'picked' });
+    this.reach(chunk, 'picked', started);
     this.log(chunk, `${String(this.cleanLines(chunk).length)} clean candidate(s) to source`);
     return undefined;
   }
@@ -535,9 +596,10 @@ class Lanes {
 
   /** `source:words` on the chunk's list; a chunk that mostly failed to fetch stops the run unsourced. */
   private async sourceChunk(chunk: number): Promise<Stop | undefined> {
+    const started = this.ports.clock.now();
     const lines = this.cleanLines(chunk);
     if (lines.length === 0) {
-      this.write({ kind: 'stage', chunk, stage: 'sourced' });
+      this.reach(chunk, 'sourced', started);
       return undefined;
     }
     const snapshot = await this.snapshot();
@@ -548,7 +610,9 @@ class Lanes {
       snapshot,
     });
     if (!result.ok) return { kind: 'stop', reason: 'tool', message: result.errors.join('; ') };
-    const { lemmas } = result.report;
+    const { lemmas, requests } = result.report;
+    const { network, cached, backoffs } = requests;
+    this.write({ kind: 'requests', chunk, stage: 'source', network, cached, backoffs });
     const failed = lemmas.filter((lemma) =>
       [...lemma.flags, ...lemma.drafts.flatMap((draft) => draft.flags)].some(
         (flag) => flag.kind === 'fetch-failed',
@@ -561,6 +625,16 @@ class Lanes {
         message: `goroh failed for ${String(failed)} of ${String(lemmas.length)} Lemmas of chunk ${String(chunk)}; the chunk is sourced again, from the cache, on resume`,
       };
     }
+    const drafted = lemmas.flatMap((lemma) => lemma.drafts);
+    const ready = drafted.filter((draft) => draft.ready).length;
+    this.write({
+      kind: 'sourcing',
+      chunk,
+      lemmas: lemmas.length,
+      ready,
+      incomplete: drafted.length - ready,
+      failed: lemmas.filter((lemma) => lemma.drafts.length === 0).length,
+    });
     const wordsDir = join(this.chunkDir(chunk), 'words');
     for (const lemma of lemmas) {
       if (lemma.drafts.length === 0) {
@@ -589,7 +663,7 @@ class Lanes {
       }
     }
     mkdirSync(this.draftsDir(chunk), { recursive: true });
-    this.write({ kind: 'stage', chunk, stage: 'sourced' });
+    this.reach(chunk, 'sourced', started);
     const drafts = this.drafts(chunk);
     this.log(
       chunk,
@@ -600,6 +674,7 @@ class Lanes {
 
   /** `verify` on the sourced drafts: a quote not on its page drops the draft. */
   private async verify(chunk: number): Promise<Stop | undefined> {
+    const started = this.ports.clock.now();
     const drafts = this.drafts(chunk);
     if (!Array.isArray(drafts)) return drafts;
     if (drafts.length > 0) {
@@ -616,14 +691,17 @@ class Lanes {
         client,
         ...(this.ports.sumArticle === undefined ? {} : { sumArticle: this.ports.sumArticle }),
       });
+      const { network, cached, backoffs } = client.stats;
+      this.write({ kind: 'requests', chunk, stage: 'verify', network, cached, backoffs });
       if (!result.ok) return { kind: 'stop', reason: 'tool', message: result.problems.join('; ') };
+      this.verdicts(chunk, 0, result.report);
       this.dropByGate(chunk, drafts, result.report, 'verify');
       this.log(
         chunk,
         `verified: ${String(result.report.counts.pass)} pass, ${String(result.report.counts.drop)} drop`,
       );
     }
-    this.write({ kind: 'stage', chunk, stage: 'verified' });
+    this.reach(chunk, 'verified', started);
     return undefined;
   }
 
@@ -654,21 +732,26 @@ class Lanes {
     if (!this.reached(chunk, 'added')) {
       const stop = this.interrupted() ?? (await this.add(chunk));
       if (stop !== undefined) return stop;
+      const metrics = writeMetrics(this.runDir).chunks[String(chunk)];
+      if (metrics !== undefined) this.ports.log(chunkLine(chunk, metrics));
     }
     return { kind: 'done' };
   }
 
   /** Pass 1 of the model step: the Category and the Edition's own text. */
   private async rewrite(chunk: number): Promise<Stop | undefined> {
+    const started = this.ports.clock.now();
     const drafts = this.drafts(chunk);
     if (!Array.isArray(drafts)) return drafts;
     if (drafts.length > 0) {
+      const metered = this.meter(chunk, 'rewrite');
       const result = await rewriteWords({
         folder: this.draftsDir(chunk),
         config: this.ports.edition.config,
-        model: this.limited.model,
+        model: metered.model,
         today: new Date(this.ports.clock.now()),
       });
+      metered.spent();
       if (!result.ok) return { kind: 'stop', reason: 'tool', message: result.problems.join('; ') };
       const limit = this.limited.hit();
       if (limit !== undefined) return limitStop(limit);
@@ -686,7 +769,7 @@ class Lanes {
         `rewritten ${String(after.filter((draft) => isOwn(draft.draft)).length)} of ${String(after.length)}`,
       );
     }
-    this.write({ kind: 'stage', chunk, stage: 'rewritten' });
+    this.reach(chunk, 'rewritten', started);
     return undefined;
   }
 
@@ -703,10 +786,12 @@ class Lanes {
     const passed = new Set(
       report.drafts.flatMap((entry) => (entry.verdict === 'pass' ? [entry.file] : [])),
     );
+    const metered = this.meter(chunk, 'sense');
     const result = await senseFlags(
-      this.limited.model,
+      metered.model,
       drafts.filter((draft) => passed.has(basename(draft.file))),
     );
+    metered.spent();
     const limit = this.limited.hit();
     if (limit !== undefined) return limitStop(limit);
     if (!result.ok) return { kind: 'stop', reason: 'tool', message: `sense: ${result.reason}` };
@@ -733,6 +818,7 @@ class Lanes {
 
   /** The gate of the rewritten drafts and the fix rounds of the model step. */
   private async gateRounds(chunk: number): Promise<Stop | undefined> {
+    const started = this.ports.clock.now();
     const { rounds } = this.header;
     for (let round = (this.state().rounds.get(chunk) ?? 0) + 1; ; round += 1) {
       const read = this.drafts(chunk);
@@ -757,6 +843,7 @@ class Lanes {
       const drafts = read.filter(({ file }) => existsSync(file));
       const report = await this.withSense(chunk, drafts, result.report, round);
       if (isStop(report)) return report;
+      this.verdicts(chunk, round, report);
       const { pass, fix, drop } = report.counts;
       this.log(
         chunk,
@@ -780,13 +867,15 @@ class Lanes {
       const stop = this.interrupted();
       if (stop !== undefined) return stop;
       const before = drafts.map((draft) => readFileSync(draft.file, 'utf8'));
+      const metered = this.meter(chunk, 'fix');
       const fixed = await rewriteWords({
         folder: this.draftsDir(chunk),
         config: edition.config,
-        model: this.limited.model,
+        model: metered.model,
         gate: report,
         today: new Date(this.ports.clock.now()),
       });
+      metered.spent();
       if (!fixed.ok) return { kind: 'stop', reason: 'tool', message: fixed.problems.join('; ') };
       const limit = this.limited.hit();
       if (limit !== undefined) return limitStop(limit);
@@ -811,7 +900,7 @@ class Lanes {
         break;
       }
     }
-    this.write({ kind: 'stage', chunk, stage: 'gated' });
+    this.reach(chunk, 'gated', started);
     return undefined;
   }
 
@@ -821,6 +910,7 @@ class Lanes {
    * never written again.
    */
   private async add(chunk: number): Promise<Stop | undefined> {
+    const started = this.ports.clock.now();
     const drafts = this.drafts(chunk);
     if (!Array.isArray(drafts)) return drafts;
     if (drafts.length > 0) {
@@ -880,7 +970,7 @@ class Lanes {
       }
       this.log(chunk, `added ${String(written)} held Word(s) to batch ${batchId}`);
     }
-    this.write({ kind: 'stage', chunk, stage: 'added' });
+    this.reach(chunk, 'added', started);
     return undefined;
   }
 }

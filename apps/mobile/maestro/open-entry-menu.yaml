@@ -1,0 +1,10 @@
+# Opens the menu of the card on screen: «⋯» in the card's corner, the sheet with
+# the marks, share, hide and the Mistake Report (`entry-menu-<key>`).
+appId: ${APP_ID || 'app.slovo.uk'}
+---
+- tapOn:
+    id: corner-actions-more
+- extendedWaitUntil:
+    visible:
+      id: entry-menu-title
+    timeout: 5000

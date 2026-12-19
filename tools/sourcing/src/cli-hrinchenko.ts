@@ -1,5 +1,5 @@
 /**
- * Builds Грінченко's index in the sourcing cache, once (ADR 0207):
+ * Builds Грінченко's index in the sourcing cache, once (ADR 0196):
  *
  *   pnpm source:hrinchenko [--cache <dir>]
  *

@@ -6,14 +6,14 @@ import { newIp, testApp } from '../test-support';
 const SNAPSHOT = '/v1/editions/uk/content/snapshot';
 
 describe('the content snapshot', () => {
-  it('lets the CDN keep it for a minute, as a Patch', async () => {
+  it('has every reader revalidate it', async () => {
     const backend = testApp();
     await backend.importSnapshot('uk', ukrainianFolder.dir, ukrainianSnapshot());
 
     const response = await backend.request(SNAPSHOT);
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=60');
+    expect(response.headers.get('cache-control')).toBe('no-cache');
   });
 
   it('takes 60 reads an hour from one IP address, then answers 429 with Retry-After', async () => {

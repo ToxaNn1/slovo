@@ -1,0 +1,18 @@
+# Puts every Category of the Mix's group `GROUP` in, unless they all are already.
+appId: ${APP_ID || 'app.slovo.uk'}
+---
+- scrollUntilVisible:
+    element:
+      id: mix-group-${GROUP}
+    centerElement: true
+- runFlow:
+    when:
+      visible:
+        id: mix-group-${GROUP}
+        text: '.* · усі'
+    commands:
+      - tapOn:
+          id: mix-group-${GROUP}
+- assertVisible:
+    id: mix-group-${GROUP}
+    text: '.* · зняти'

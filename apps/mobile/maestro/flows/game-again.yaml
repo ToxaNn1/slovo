@@ -1,6 +1,6 @@
-# «Ще раз» starts a new Game, and another tab and back finds that Game where it
-# was.
-# A subflow of `smoke.yaml`; run it from there. It starts on the result screen
+# «Ще раз» starts a new Game, full screen with no tab bar: only its ✕ leaves
+# it.
+# A subflow of `smoke.yaml`; run it from there. It starts on the end screen
 # on the Game tab and leaves a Round to answer on the Game tab.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
@@ -15,14 +15,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: game-round
 - assertVisible:
     id: game-option-0
-# Another tab and back finds the Game where it was.
-- tapOn:
+# Full screen: no tab bar to leave by.
+- assertNotVisible:
     id: tab-saved
 - assertVisible:
-    id: saved
-- tapOn:
-    id: tab-game
-- assertVisible:
-    id: game-round
-- assertVisible:
-    id: game-option-0
+    id: game-exit

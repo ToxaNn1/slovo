@@ -1,7 +1,7 @@
 # The mode «На час», 60 seconds of Definition picks: it starts from its card
 # with the timer on top, an answer moves on at once with no sheet, and once
-# the time is up the result screen shows the right answers; «На головну» goes
-# to the Feed. A subflow of `smoke.yaml`; run it from there. It leaves no Game
+# the time is up the end screen shows; «До ігор» goes back to the mode
+# screen. A subflow of `smoke.yaml`; run it from there. It leaves no Game
 # in play.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
@@ -35,15 +35,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
 # The rest of the minute runs out.
 - extendedWaitUntil:
     visible:
-      id: game-result
+      id: game-end-actions
     timeout: 70000
 - assertVisible:
-    id: game-result-right
-- scrollUntilVisible:
-    element:
-      id: game-home
-    direction: DOWN
+    id: game-end-finish
 - tapOn:
-    id: game-home
+    id: game-to-games
 - assertVisible:
-    id: home
+    id: game-modes

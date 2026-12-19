@@ -53,6 +53,7 @@ function recorded<T>(name: string, opening: Opening<T>, events: string[]): Openi
       return opening.state;
     },
     opened: () => opening.opened(),
+    latest: () => opening.latest(),
     subscribe: (listener) => opening.subscribe(listener),
     async reopen() {
       events.push(`reopen ${name}`);
@@ -174,6 +175,7 @@ describe('the lifecycle', () => {
       ...base,
       composition: {
         opened: () => Promise.resolve(composition),
+        latest: () => Promise.resolve(composition),
         subscribe: () => () => undefined,
         get state() {
           return state;

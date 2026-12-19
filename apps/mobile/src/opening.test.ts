@@ -300,6 +300,63 @@ describe('a reopen', () => {
   });
 });
 
+describe('the latest value', () => {
+  it('is what a reopen in flight opens, once it is open, not the value it replaces', async () => {
+    const { opening, opens } = heldOpens();
+    opening.subscribe(vi.fn());
+    opens[0]?.resolve('old');
+    await settle();
+
+    void opening.reopen();
+    await settle();
+    const latest = opening.latest();
+    expect(await opening.opened()).toBe('old');
+    opens[1]?.resolve('new');
+
+    expect(await latest).toBe('new');
+  });
+
+  it('waits for every reopen asked before it', async () => {
+    const { opening, opens } = heldOpens();
+    opening.subscribe(vi.fn());
+    opens[0]?.resolve('first');
+    await settle();
+
+    void opening.reopen();
+    void opening.reopen();
+    const latest = opening.latest();
+    await settle();
+    opens[1]?.resolve('second');
+    await settle();
+    opens[2]?.resolve('third');
+
+    expect(await latest).toBe('third');
+  });
+
+  it('is the old value when the reopen fails', async () => {
+    const { opening, opens } = heldOpens();
+    opening.subscribe(vi.fn());
+    opens[0]?.resolve('old');
+    await settle();
+
+    void opening.reopen();
+    await settle();
+    const latest = opening.latest();
+    opens[1]?.reject(new Error('no user state'));
+
+    expect(await latest).toBe('old');
+  });
+
+  it('is what it opened when no reopen was asked', async () => {
+    const { opening, opens } = heldOpens();
+    const latest = opening.latest();
+    await settle();
+    opens[0]?.resolve('pack');
+
+    expect(await latest).toBe('pack');
+  });
+});
+
 /** A Core module as the shell sees it: a snapshot and the subscribers it tells of each change. */
 function createCounter() {
   const listeners = new Set<() => void>();

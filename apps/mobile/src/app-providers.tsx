@@ -169,7 +169,7 @@ function ReduceMotionInEffect({ children }: { children: ReactNode }) {
 
 /**
  * Gives the screens the texts that name where the Mix is in their version for
- * the mixTab switch in effect (ADR 0201), and the Mascot only while its switch
+ * the mixTab switch in effect (CONTEXT.md, Mix), and the Mascot only while its switch
  * is on in effect: off, it shows nowhere.
  */
 function EditionInEffect({ children }: { children: ReactNode }) {

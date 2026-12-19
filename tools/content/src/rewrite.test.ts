@@ -354,7 +354,7 @@ function fixGate(...flags: string[]): GateReport {
   };
 }
 
-/** The corpus usage `source:words` writes beside a draft, `words/usage/<id>.json` (ADR 0235). */
+/** The corpus usage `source:words` writes beside a draft, `words/usage/<id>.json` (ADR 0196). */
 function writeUsage(id: string, usage: unknown) {
   mkdirSync(join(workDir, 'usage'), { recursive: true });
   writeFileSync(join(workDir, 'usage', `${id}.json`), `${JSON.stringify(usage, null, 2)}\n`);
@@ -386,7 +386,7 @@ const CORPUS_USAGE = {
   },
 };
 
-describe('the model step, pass 1, with the corpus usage beside the draft (ADR 0235)', () => {
+describe('the model step, pass 1, with the corpus usage beside the draft (ADR 0196)', () => {
   it('gives ГРАК lines as a basis not to quote, and only public-domain PluG sentences, numbered', async () => {
     writeDrafts(sourced('w_000001'));
     writeUsage('w_000001', CORPUS_USAGE);

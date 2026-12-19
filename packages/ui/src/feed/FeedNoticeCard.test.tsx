@@ -100,7 +100,7 @@ describe('the level-milestone card', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('sends the reader to Settings while the Mix has no tab (ADR 0201)', async () => {
+  it('sends the reader to Settings while the Mix has no tab (CONTEXT.md, Mix)', async () => {
     await renderFeed(<LevelMilestoneCard level={5} name="Sprout" />, jest.fn(), 'settings');
 
     expect(screen.getByText('Try rarer words or a new Category in Settings.')).toBeTruthy();
@@ -215,7 +215,7 @@ describe('the first-week card', () => {
     expect(screen.queryByTestId('mascot-happy')).toBeNull();
   });
 
-  it('names the Mix tab on day 4 while it is shown, and Settings while it is not (ADR 0201)', async () => {
+  it('names the Mix tab on day 4 while it is shown, and Settings while it is not (CONTEXT.md, Mix)', async () => {
     await renderFeed(<FirstWeekCard day={4} streak={undefined} />);
     expect(screen.getByText('It is on the Mix tab.')).toBeTruthy();
 

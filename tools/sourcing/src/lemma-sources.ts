@@ -58,7 +58,7 @@ const WORDFREQ_UK: ArchiveSource = {
  * The СУМ-11 tab file of bakustarver/ukr-dictionaries-list-opensource
  * (release `ukr-ukr_SUM-11_or_1`, 2023-07-20). Its headwords are read as facts
  * for the Lemma filter, and its articles as the basis of a Word draft
- * (ADR 0229); the repository's AGPL code is not used and no text is committed.
+ * (ADR 0196); the repository's AGPL code is not used and no text is committed.
  */
 const SUM_11_TABFILE: ArchiveSource = {
   url: 'https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip',
@@ -157,7 +157,7 @@ export async function loadSumHeadwords(
 
 /**
  * The articles of the СУМ-11 tab file, read from disk Lemma by Lemma: the
- * file is unpacked into the cache once and only its keys are held (ADR 0229).
+ * file is unpacked into the cache once and only its keys are held (ADR 0196).
  */
 export async function loadSumArticles(
   options: LemmaSourceOptions,
@@ -270,7 +270,7 @@ const PLUG_RARE_ZIPF = 2.5;
 const PLUG_INDEX_VERSION = 2;
 
 /**
- * A Lemma's usage in PluG (ADR 0235), from the index in the cache, built once
+ * A Lemma's usage in PluG (ADR 0196), from the index in the cache, built once
  * from the pinned texts and metadata: every rare Lemma of the dictionary the
  * texts use, with its count and a few sentences.
  */
