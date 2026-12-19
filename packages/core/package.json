@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --build",
     "test": "vitest run",
-    "mutation": "stryker run"
+    "mutation": "stryker run",
+    "test:mutation": "stryker run"
   },
   "devDependencies": {
     "@slovo/config": "workspace:*",

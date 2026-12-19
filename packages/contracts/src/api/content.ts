@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { CorrectionOutputSchema } from '../correction';
 import { CrosswordDayOutputSchema } from '../crossword';
 import { CuratedCollectionOutputSchema } from '../curated-collection';
-import { EditionIdSchema } from '../edition';
+import { CategorySchema, EditionIdSchema } from '../edition';
 import { IdiomOutputSchema } from '../idiom';
 import { IllustrationRowSchema, RecordingRowSchema } from '../media';
 import { SynonymRowOutputSchema } from '../synonym-row';
@@ -73,6 +73,16 @@ export const PatchSchema = z.object({
   patchFormat: z.number().int().positive(),
   ...contentKinds,
   ...mediaRows,
+  /**
+   * The Edition's whole lists of Categories, of Words and of Corrections, in
+   * their order, as its config holds them now: the device's pack takes them
+   * in place of its own, so a Category added, changed or retired reaches an
+   * installed app (ADR 0090). Unset from a backend before them, when the
+   * device keeps its lists; an app before them ignores them, so the Patch
+   * format stays.
+   */
+  categories: z.array(CategorySchema).min(1).optional(),
+  correctionCategories: z.array(CategorySchema).min(1).optional(),
 });
 
 export type Patch = z.infer<typeof PatchSchema>;

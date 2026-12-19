@@ -925,6 +925,22 @@ describe('the Word of the Day in the Feed', () => {
     expect(entryIdsOf(reopened.cards)).not.toContain(hidden);
   });
 
+  it('opens the day with the card of the Word chosen in place of the Hidden one, which never comes again as an ordinary card that day', async () => {
+    const app = await runApp({ clock: fakeClock('2026-10-11T09:00:00+03:00').clock });
+    const { feed } = app;
+    await feed.show(0);
+    const hidden = feed.cards[0]?.entryId ?? '';
+    await app.hide({ kind: 'entry', entryId: hidden });
+    const standIn = feed.cards.find((card) => wordOfTheDayOf(card) !== undefined)?.entryId;
+    expect(standIn).toBeDefined();
+    expect(standIn).not.toBe(hidden);
+
+    // Every card swiped past at once: nothing is Seen, so the Cycle offers them again.
+    for (let card = 0; card < 2 * liveIds.length; card++) await feed.next();
+
+    expect(entryIdsOf(feed.cards).filter((id) => id === standIn)).toHaveLength(1);
+  });
+
   it('starts the new local day in a Feed left open over midnight', async () => {
     const time = fakeClock('2026-10-11T23:58:00+03:00');
     const app = await runApp({ clock: time.clock });
@@ -940,6 +956,27 @@ describe('the Word of the Day in the Feed', () => {
     expect(wordOfTheDayOf(card)).toEqual({ year: 2026, month: 10, day: 12 });
     expect(entryIdsOf(feed.cards.slice(0, 2))).not.toContain(card?.entryId);
     expect(wordOfTheDayOf(await feed.next())).toBeUndefined();
+  });
+
+  it('starts the new local day in a Feed left open over midnight when the Dashboard chose its Word of the Day before the composition turned to it', async () => {
+    const time = fakeClock('2026-10-11T23:58:00+03:00');
+    const app = await runApp({ clock: time.clock });
+    const { feed } = app;
+    await feed.show(0);
+    await feed.next();
+    time.advance(5 * 60_000);
+    const chosen = await feed.wordOfTheDay();
+    // A change of eligibility the Feed follows before the composition turns to the new day.
+    const other = liveIds.find(
+      (id) => id !== chosen?.wordId && !entryIdsOf(feed.cards).includes(id),
+    );
+    await app.hide({ kind: 'entry', entryId: other ?? '' });
+
+    await app.resume();
+    const card = await feed.next();
+
+    expect(wordOfTheDayOf(card)).toEqual({ year: 2026, month: 10, day: 12 });
+    expect(card?.entryId).toBe(chosen?.wordId);
   });
 
   it('says the local day the composition turned to, tells the subscribers when it turns to the next, and gives its Word of the Day', async () => {
@@ -960,6 +997,24 @@ describe('the Word of the Day in the Feed', () => {
     expect(feed.today).toEqual({ year: 2026, month: 10, day: 12 });
     expect(told).toContainEqual({ year: 2026, month: 10, day: 12 });
     expect(wordOfTheDayOf(await feed.next())).toEqual({ year: 2026, month: 10, day: 12 });
+  });
+
+  it("chooses the new local day's Word of the Day for the Dashboard before its card comes, past the cards shown, and its card then shows that Word", async () => {
+    const time = fakeClock('2026-10-11T23:58:00+03:00');
+    const app = await runApp({ clock: time.clock });
+    const { feed } = app;
+    await feed.show(0);
+    await feed.next();
+    time.advance(5 * 60_000);
+    await app.resume();
+
+    const chosen = await feed.wordOfTheDay();
+
+    expect(chosen?.date).toEqual({ year: 2026, month: 10, day: 12 });
+    expect(entryIdsOf(feed.cards)).not.toContain(chosen?.wordId);
+    const card = await feed.next();
+    expect(wordOfTheDayOf(card)).toEqual({ year: 2026, month: 10, day: 12 });
+    expect(card?.entryId).toBe(chosen?.wordId);
   });
 
   it('opens the new local day on its Word of the Day, in place of the card got ready the day before, when the app comes back from the background on a new local day', async () => {
@@ -2021,6 +2076,57 @@ describe('the Feed at its edges', () => {
     expect(wordOfTheDayOf(reopened.cards[0])).toEqual({ year: 2026, month: 10, day: 11 });
   });
 
+  it('leaves out a card before the reader that the Language Pack cannot read when the app reopens the same local day', async () => {
+    const records = new Map<string, string>();
+    const first = await run({ records });
+    await first.next();
+    await first.next();
+    for (const position of [0, 1, 2]) await first.show(position);
+    const unreadable = first.cards[1]?.entryId;
+    const memory = createMemoryContentPort({ words: pack });
+    const content: ContentReadPort = {
+      ...memory,
+      getEntries: async (ids) =>
+        (await memory.getEntries(ids)).filter((entry) => entry.id !== unreadable),
+    };
+
+    const reopened = await run({ records, content });
+
+    expect(entryIdsOf(reopened.cards)).toEqual(
+      entryIdsOf([first.cards[0], first.cards[2]].flatMap((card) => card ?? [])),
+    );
+    expect(reopened.position).toBe(1);
+  });
+
+  it.each([
+    ['the cards before it', true],
+    ['no cards before it, as kept before the Feed kept them', false],
+  ])(
+    'makes the Word of the Day Seen when the reader goes back to it after a reopen on a place kept with %s',
+    async (_, keptBefore) => {
+      const records = new Map<string, string>();
+      const time = fakeClock('2026-10-11T09:00:00+03:00');
+      const first = await run({ records, clock: time.clock });
+      await first.next();
+      await first.show(1);
+      const today = first.cards[0]?.entryId ?? '';
+      if (!keptBefore) {
+        const { before: _, ...kept } = JSON.parse(records.get('feed.position') ?? '{}') as {
+          before?: unknown;
+        };
+        records.set('feed.position', JSON.stringify(kept));
+      }
+
+      const reopened = await run({ records, clock: time.clock });
+      expect(entryIdsOf(reopened.cards)).toEqual(entryIdsOf(first.cards.slice(0, 2)));
+      await reopened.show(0);
+      time.advance(SEEN_DWELL_MS);
+      await reopened.show(1);
+
+      expect(records.has(`feed.seen.${today}`)).toBe(true);
+    },
+  );
+
   it('keeps the reader on the card they were on when the app reopens the same local day', async () => {
     const records = new Map<string, string>();
     const first = await run({ records });
@@ -2140,6 +2246,7 @@ describe('the Feed at its edges', () => {
     const feed = await run({ content });
 
     expect(feed.cards).toEqual([]);
+    expect(feed.startPosition).toBe(0);
     const next = await feed.next();
     expect(next?.kind).toBe('word');
     expect(next?.entryId).not.toBe(unreadable);

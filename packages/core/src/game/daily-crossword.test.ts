@@ -622,6 +622,45 @@ describe('the Daily Crossword of the day', () => {
     expect(told).toBe(2);
   });
 
+  it('keeps telling a subscriber at midnight once another stops, and stops the timer with the last one', async () => {
+    const { crosswords, advance } = await daily();
+    const told = { first: 0, second: 0 };
+    const stopFirst = crosswords.subscribe(() => {
+      told.first += 1;
+    });
+    const stopSecond = crosswords.subscribe(() => {
+      told.second += 1;
+    });
+
+    stopFirst();
+    await advance(13 * 3_600_000);
+    expect(told).toEqual({ first: 0, second: 1 });
+
+    stopSecond();
+    const again = crosswords.subscribe(() => {
+      told.first += 1;
+    });
+    await advance(24 * 3_600_000);
+    expect(told).toEqual({ first: 1, second: 1 });
+    again();
+  });
+
+  it('tells its subscribers as the reader leaves a crossword they touched, and not one left untouched', async () => {
+    const crossword = await opened();
+    let told = 0;
+    crossword.subscribe(() => {
+      told += 1;
+    });
+
+    crossword.leave();
+    expect(told).toBe(0);
+
+    await crossword.play({ type: 'extend', tile: 0 });
+    const before = told;
+    crossword.leave();
+    expect(told).toBe(before + 1);
+  });
+
   it('tells its subscribers of each move, miss and solve, never of a second counted', async () => {
     const { crossword, advance } = await timed();
     let told = 0;

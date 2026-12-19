@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { brotliCompress, constants, gzip } from 'node:zlib';
 
+import { ORPCError } from '@orpc/server';
 import { ContentSnapshotSchema } from '@slovo/contracts/api';
+import { countRequest, type Clock, type RateLimits, type RequestLimit } from '@slovo/server-core';
 import type { Hono } from 'hono';
 
 import type { AppEnv } from '../app-env';
@@ -50,6 +52,19 @@ const ENCODE: Record<Encoding, (json: Bytes) => Promise<Bytes>> = {
  * reaches it on its next request, with no CDN copy to wait out.
  */
 const SNAPSHOT_CACHE_CONTROL = 'no-cache';
+
+/**
+ * The snapshots one IP address may read in an hour: the site's build, the
+ * pack's build in CI and the content tools each read one per run, far under
+ * it, while a loop of reads of every content table stops here. The route and
+ * the API's handler count against the same key, each request once.
+ */
+export const SNAPSHOT_LIMIT: RequestLimit = { requests: 60, windowSeconds: 60 * 60 };
+
+/** The key of the snapshot's limit for an IP address. */
+export function snapshotLimitKey(ip: string): string {
+  return `contentSnapshot:${ip}`;
+}
 
 /** The snapshot of one content version as the bytes it is served in. */
 interface BuiltSnapshot {
@@ -128,12 +143,30 @@ export function createSnapshotBodies(contentStore: ContentStore, mediaBase: stri
 export function routeContentSnapshot(
   app: Hono<AppEnv>,
   bodies: ReturnType<typeof createSnapshotBodies>,
+  { rateLimits, clock }: { rateLimits: RateLimits; clock: Clock },
 ) {
   app.get('/v1/editions/:editionId/content/snapshot', async (c, next) => {
     if (new URL(c.req.url).search !== '') return next();
     const editionId = c.req.param('editionId');
     const found = await bodies.built(editionId);
     if (found === undefined) return next();
+    const refused = await countRequest(
+      rateLimits,
+      snapshotLimitKey(c.var.ip),
+      SNAPSHOT_LIMIT,
+      clock.now(),
+    );
+    if (refused !== undefined) {
+      // The contract's body of the error, as the API's handler answers it.
+      const error = new ORPCError('TOO_MANY_REQUESTS', {
+        defined: true,
+        status: 429,
+        message: 'Too many requests',
+      });
+      return c.json(error.toJSON(), 429, {
+        'retry-after': String(refused.retryAfterSeconds),
+      });
+    }
     const { snapshot, fresh } = found;
     const encoding = encodingFor(c.req.header('accept-encoding'));
     const headers: Record<string, string> = {
