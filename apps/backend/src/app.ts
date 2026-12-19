@@ -85,7 +85,7 @@ export function createApp(dependencies: AppDependencies) {
   }
 
   // The content snapshot from its built bytes, ahead of the API's handler.
-  routeContentSnapshot(app, snapshotBodies);
+  routeContentSnapshot(app, snapshotBodies, { rateLimits, clock });
 
   // The API contract at `/v1`, its description at `/docs`.
   for (const path of ['/v1/*', '/docs', '/docs/*']) {
