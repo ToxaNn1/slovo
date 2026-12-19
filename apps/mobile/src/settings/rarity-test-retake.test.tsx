@@ -151,7 +151,7 @@ async function open(row: string) {
   await settle();
 }
 
-// «Рідкість» is in Settings only while the tab «Мікс» is off (ADR 0201).
+// «Рідкість» is in Settings only while the tab «Мікс» is off (CONTEXT.md, Mix).
 beforeEach(async () => {
   await openWith(editionWithout('mixTab'));
 });

@@ -1,6 +1,6 @@
 /**
  * `source:idioms --from nomis`: the sayings of Номис 1864 as Idiom candidates
- * for the owner's review (ADR 0236). Reads the pinned OCR text and the word
+ * for the owner's review (ADR 0196). Reads the pinned OCR text and the word
  * forms from the sourcing cache, checks every saying against the forms and
  * the content snapshot, and writes `candidates.tsv`, `flagged.tsv` and
  * `dropped.tsv` to the `idioms-nomis/` folder of the review folder.

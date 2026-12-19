@@ -192,7 +192,7 @@ const {
 
 /**
  * Settles once the Statistics consent of a reader who finished the onboarding
- * before ADR 0210 with no choice kept (ADR 0212): one this device would ask
+ * before ADR 0210 with no choice kept: one this device would ask
  * keeps «Ділитися анонімною статистикою» off until they turn it on in
  * «Конфіденційність»; any other keeps the switch on, as before. The mark goes
  * either way, so a later trip changes nothing.

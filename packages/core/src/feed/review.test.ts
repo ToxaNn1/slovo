@@ -196,7 +196,7 @@ describe('Review in the Feed', () => {
     expect(after.slice(6)).not.toContain(due);
   });
 
-  // ADR 0194: a Review read and passed without a mark waits until the next day.
+  // A Review read and passed without a mark waits until the next day (CONTEXT.md, Feed).
   it('takes a due Word read and passed without a mark out of the Review slots until the next day', async () => {
     const records = new Map<string, string>();
     const [due] = await markSeenWordsUnknown(records, { count: 3, unknown: 1 });

@@ -7,7 +7,7 @@ import type { Cycle } from './cycle';
 /**
  * The Reviews of the Feed: which Entries due for Review its cards may take
  * now. A due Entry whose card the reader read today was passed without a
- * mark, so it waits for the next day (ADR 0194).
+ * mark, so it waits for the next day (CONTEXT.md, Feed).
  */
 export interface FeedReviews {
   /** Keeps that the reader read the Entry's card on `date`: on screen long enough to be Seen. */

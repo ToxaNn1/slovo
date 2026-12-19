@@ -9,7 +9,7 @@ import {
   type UserSettings,
 } from '@slovo/core';
 
-/** Every tab in its final order: Home, Game, Mix in the centre, Saved, Settings (ADR 0201). */
+/** Every tab in its final order: Home, Game, Mix in the centre, Saved, Settings (CONTEXT.md, Mix). */
 const allTabs = ['home', 'game', 'mix', 'saved', 'settings'] as const;
 
 export type Tab = (typeof allTabs)[number];
@@ -81,7 +81,7 @@ export interface Shown {
     | undefined;
 }
 
-/** Where the Mix is: the tab «Теми» while the mixTab switch is in effect, Settings' «Мої Теми» while it is not (ADR 0201). */
+/** Where the Mix is: the tab «Теми» while the mixTab switch is in effect, Settings' «Мої Теми» while it is not (CONTEXT.md, Mix). */
 export function mixPlaceOf(edition: Pick<Edition, 'isFeatureEnabled'>): MixPlace {
   return edition.isFeatureEnabled('mixTab') ? 'tab' : 'settings';
 }

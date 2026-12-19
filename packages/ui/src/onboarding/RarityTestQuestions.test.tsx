@@ -195,7 +195,7 @@ describe('RarityTestQuestions', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('says where the Rarity Range is changed in Settings while the Mix has no tab (ADR 0201)', async () => {
+  it('says where the Rarity Range is changed in Settings while the Mix has no tab (CONTEXT.md, Mix)', async () => {
     await renderTest({ top: 2, changed: true, known: 1, total: 2 }, undefined, 'settings');
     await answer('Unknown');
     await answer('Known');

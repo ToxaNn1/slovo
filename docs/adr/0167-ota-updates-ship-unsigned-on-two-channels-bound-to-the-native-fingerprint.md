@@ -1,0 +1,36 @@
+---
+summary: OTA updates are bound to the native fingerprint (runtime version policy `fingerprint`), ship unsigned on two Update channels, `beta` and `production`, each named by its store build profile in `eas.json` and kept out of the fingerprinted app config; the app checks on launch with a short timeout; updates are published by hand only through the `ota-update` workflow (`publish`, `widen`, `promote` a `beta` group to `production`), never on merge; About shows version, build, channel and update day.
+---
+
+# OTA updates: unsigned, on two channels, bound to the native fingerprint, published by hand
+
+Spec #1293 wired `expo-updates` into the app; spec #1961 (owner, 2026-11-17) added the second channel; #2201 (owner, 2026-11-29) dropped code signing. An update is code that runs on every reader's phone, so what the app accepts, which build an update reaches, and how and by whom it is published are decided here. ADR 0062 (signed updates) and ADR 0216 (unsigned) are merged into this ADR.
+
+**The runtime version is the fingerprint of the native code.** The app config uses the `fingerprint` runtime version policy: the runtime version is computed from the native project (the native modules, the config plugins, the Swift of the widget and the Spotlight module), so two builds share a runtime version exactly when their native code is the same. An update reaches only builds of its runtime version, so it never runs against native code it was not made for; a native change ships as a new build. The fingerprint must come out the same where eas-cli computes it (the laptop, no build profile in the environment) and where the EAS build computes it again after prebuild, so the fingerprinted app config is the same for every build profile: updates are enabled in every build, and a development build takes none only because its Debug configuration loads the bundle from Metro. The generated `ios` and `android` folders (CNG, never committed) are left out of the fingerprint by `apps/mobile/.fingerprintignore`.
+
+**Updates are not code-signed.** EAS serves code-signed updates only on a paid plan the slovo-app account lacks, so the app config names no `codeSigningCertificate` or `codeSigningMetadata` and the app accepts any update the EAS project serves on its channel for its runtime version. Only an account member or a holder of `EXPO_TOKEN` (the GitHub environment `production`, a run from `main` only) can publish; updates travel over HTTPS from Expo's servers. The owner keeps two-factor sign-in on the EAS account and rotates `EXPO_TOKEN` if it may have leaked. Bringing signing back needs a plan that offers it and a new build, since the certificate is native config.
+
+**Two Update channels: `production` for readers, `beta` for testers.** The names are fixed in the contracts (`UpdateChannelSchema`), per app and never per Edition (ADR 0065): an update reaches every Edition at once. `eas.json` has the store profiles `beta` and `production`, each with its `channel`, both built from the EAS `production` environment; the development profile (`development-simulator`) has no channel. The AppConfig's `buildProfiles.ios.release` names the store profile of each channel; the Core never names one (ADR 0006).
+
+**The channel stays out of the fingerprinted app config.** EAS writes the profile's channel into the native project (`Expo.plist`, left out by `.fingerprintignore`), so `beta` and `production` share one config and one fingerprint, and one update group can serve both. The app config reads the current profile's `channel` from `eas.json` and refuses a release build whose profile names none or an unknown one.
+
+**The app checks on launch, with a short timeout, and falls back to what it has.** `expo-updates` waits a few seconds at most and otherwise starts the embedded code; an update that arrived runs from the next launch, never in the middle of a session.
+
+**The app names its code.** `deviceFacts` (`apps/mobile/src/device/device-facts.ts`) carries `updateChannel`, parsed with `UpdateChannelSchema` (undefined in a development build, under Metro or without `expo-updates`). About shows «Версія {version} · збірка {build}» (under Expo Go only the version), «Канал оновлень {channel}», and, while an update runs, «Оновлення від {day} {month}» by the local day it was made; never the raw update id.
+
+**Publishing is a deliberate act, never a side effect of merging.** The `ota-update` workflow (`.github/workflows/ota-update.yml`, `workflow_dispatch` only, no push trigger, no schedule) takes the action (`publish`, `widen` or `promote`), the Update channel, the Rollout share, an update group and the Deployment address a new update is built against (empty: the production Deployment's). `apps/mobile/ota-plan.ts` checks every input before any EAS call and refuses an unknown action or channel, a bad Rollout share or update group, a Deployment address that is not a plain `https://` address, and a Deployment address on a `widen` or `promote`. A second run widens the rollout, so a bad update is caught on a share of readers first.
+
+- **A tested `beta` update reaches readers by promotion.** `promote` republishes a `beta` update group to `production` at a Rollout share (`eas update:republish --destination-channel production`): the same bundle as a new update group, nothing rebuilt.
+- **An update for the Staging Deployment never reaches readers.** A `beta` update built against any address but the production Deployment's carries no `EXPO_PUBLIC_POSTHOG_KEY` (ADR 0168) and its message ends with `[built against <address>]`; a promotion refuses a source group off the `beta` branch, one with that mark, or one whose message it cannot read, and a `production` publish against another address is refused.
+
+**Testing.** Vitest: the updates block names no channel and no code-signing fields and is the same for every build profile; each store profile is bound to its channel and the development one to none; a release with no or an unknown channel is refused; `checkInputs` and `otaPlan` (`apps/mobile/ota-plan.test.ts`) refuse the inputs above. Jest: About's version, build, channel and update day, and no update id. Whether an update reaches a phone, and the publish, widen and promotion themselves, are the owner's checks on store builds (ADR 0226).
+
+## Considered Options
+
+- **Signed updates**: chosen first (ADR 0062), dropped on 2026-11-29: EAS signs only on a paid plan, and without it no update could be published at all. Buying the plan and self-hosting a signing update server were both rejected for now.
+- **A hand-written runtime version (`1.0.0`, `2.0.0`…)**: rejected. A forgotten bump ships an update to a build that crashes on it.
+- **The channel in the app config** (`updates.requestHeaders` or `extra`): rejected. The two profiles would get different fingerprints for the same native code.
+- **A channel per Edition**: rejected by ADR 0065; every Edition ships in the one app.
+- **One channel with a small Rollout share for testing**: rejected. A share is random readers, not the testers.
+- **Publish on every merge to `main`**: rejected. Readers would receive untested combinations.
+- **Check in the background and apply at once**: rejected. A screen could change under the reader's fingers.

@@ -4,7 +4,7 @@ summary: An append-only XP log derives XP, Level, Active Day (goal met, or ≥5 
 
 # The XP log derives the Streak, the Active Day, the Level, freezes and the Break; the Daily Goal replaces the Daily Limit
 
-The Daily Goal is a number of Words Seen per local day, one of the Edition's options (UA: 10, 25, 50, with 10 highlighted) or none. A day with a goal is an Active Day once the goal is met, a day without one at 5 XP. A Seen Word earns the Edition's `seenWord` XP (ADR 0202).
+The Daily Goal is a number of Words Seen per local day, one of the Edition's options (UA: 10, 25, 50, with 10 highlighted) or none. A day with a goal is an Active Day once the goal is met, a day without one at 5 XP. A Seen Word earns the Edition's `seenWord` XP (on a day with a Daily Goal set, also for Words Seen earlier that day: CONTEXT.md, XP).
 
 A Progress reset is a reset marker in the XP log; every derived value below, Badges and Best results included, folds only the records after the latest marker, and the Daily Goal in force is written again after it. The log stays append-only and Sync is unchanged.
 

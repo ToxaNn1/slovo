@@ -53,7 +53,7 @@ function statusOf(status: string): EasBuild['status'] {
 
 /**
  * The app's builds on EAS over Expo's GraphQL API, with a read token. It only
- * reads: no build is ever started (ADR 0004). Without a token every read
+ * reads: no build is ever started (ADR 0226). Without a token every read
  * answers `unavailable`.
  */
 export function createEasSource({

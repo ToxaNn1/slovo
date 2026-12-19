@@ -794,7 +794,7 @@ describe('the Word conveyor', () => {
     );
   });
 
-  it('counts a ГРАК concordance as «ГРАК», beside the goroh pages (ADR 0235)', async () => {
+  it('counts a ГРАК concordance as «ГРАК», beside the goroh pages (ADR 0196)', async () => {
     const counted = countRequests(() => Promise.resolve({ status: 200, body: '{}' }));
 
     await counted.fetch(

@@ -18,7 +18,7 @@ The CEO runs this every day so that the Board is fresh before the owner's 9:00 T
    - **Approved cards.** Every `approved` card: do the steps of its `afterApproval` that this session can do, open the PR the card allows, and set its `next` to what is left (the owner's merge, a build, a spend, a file from `~/projects/WORD`). Naming a next step is not doing it.
    - **Daily.** CTO: new Sentry issues and the CI of `main`; a red `main` gets a fix PR or a card. Copywriter: the texts for tomorrow's posts, on the Board.
    - **Weekly.** Monday: the Marketer's pace report, the SMM followers per network, the SEO keyword positions. Thursday: the Copywriter's batch of «БУЛО / СТАЛО». Friday: the CTO's dependencies and docs-versus-code. Sunday: the Community report.
-6. **Cards.** File the cards that today's state calls for. Every open risk to the 15.12 release has one.
+6. **Cards.** File the cards that today's state calls for. Every open risk to the next release (1.0.1) or to the 15.01.2027 checkpoint has one.
 7. **Journal.** One entry for the standup, one for each action taken. Then save the day's entries, oldest first, to `~/projects/WORD/office/journal/<YYYY-MM-DD>.md`: the owner's copy outside the Board.
 8. **Summary.** Reply in Ukrainian, 10 lines at most: new cards by priority, the three KPIs against the plan, what the team does today, what waits for the owner longest.
 9. **Telegram.** Send the owner one line through the Telegram Bot API (`sendMessage` with `TELEGRAM_BOT_TOKEN` to `TELEGRAM_CHAT_ID`), starting «Офіс:»: cards waiting for the owner (P0 count), PRs waiting for his «так», crash-free users. It is the «Офіс» line of the card `ceo-001`; the backend's 09:00 digest stays separate. If the send fails, name it in the summary.

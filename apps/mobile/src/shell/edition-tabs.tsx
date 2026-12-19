@@ -110,7 +110,7 @@ function tabsOptions(tabOrder: readonly Tab[], settingsName: string, feedTab: bo
     // With `feedTab` on, «Стрічка» shows as selected over the Feed it opens.
     home: tabOptions('home', tabOrder, tabs.home, feedTab ? FeedTabButton : TabBarButton),
     game: tabOptions('game', tabOrder, tabs.game),
-    // «Мікс» in the centre opens «Мій Мікс» as its root (ADR 0201).
+    // «Мікс» in the centre opens «Мій Мікс» as its root (CONTEXT.md, Mix).
     mix: tabOptions('mix', tabOrder, tabs.mix),
     saved: tabOptions('saved', tabOrder, tabs.saved),
     // The last tab is the Profile while it is shown, Settings otherwise.

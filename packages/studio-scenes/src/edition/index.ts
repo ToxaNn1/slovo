@@ -1,6 +1,6 @@
 /*
  * The Edition's video look and how it is measured, read from editions/uk
- * (ADR 0223): its Theme colours, Рупор in every mood and ground, its faces,
+ * (ADR 0219): its Theme colours, Рупор in every mood and ground, its faces,
  * the sound set, the safe zone of each size, how wide a text is in a face and
  * the easings. Every video, the Studio's and the landing's, draws through it.
  */

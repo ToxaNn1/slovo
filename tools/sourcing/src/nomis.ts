@@ -1,7 +1,7 @@
 /**
  * Reads the sayings out of the OCR text of Номис, «Українські приказки,
  * прислів'я і таке інше» (1864), as archive.org's `nomis1864_djvu.txt`
- * gives it (ADR 0236).
+ * gives it (ADR 0196).
  *
  * The book prints each chapter's index of sections as `Назва N—M. — …`,
  * then the sayings, one after another, each followed by the abbreviations

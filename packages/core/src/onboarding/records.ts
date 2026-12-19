@@ -31,7 +31,7 @@ export const onboardingRecords = {
   /**
    * That a reader finished the onboarding before ADR 0210 with no choice of
    * «Ділитися анонімною статистикою» kept, so the onboarding settles it once
-   * on its next opening (ADR 0212): the schema migration of version 10 sets
+   * on its next opening (ADR 0210): the schema migration of version 10 sets
    * it, the onboarding removes it. It stays on the device.
    */
   statisticsConsentDue: declareRecord('statisticsConsent.due', z.literal(true), {

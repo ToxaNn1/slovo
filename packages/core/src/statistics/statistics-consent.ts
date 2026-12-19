@@ -18,7 +18,7 @@ const EEA_REGIONS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The time zones of the EEA as a phone names them (ADR 0212): those of the
+ * The time zones of the EEA as a phone names them (ADR 0210): those of the
  * states of `EEA_REGIONS`, and of the parts of an EU state with a time zone of
  * their own (Büsingen, Åland, the Canary Islands, Ceuta, Madeira, the Azores,
  * the French overseas regions).
@@ -38,7 +38,7 @@ const EEA_TIME_ZONES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The Statistics consent as one device reads it (ADR 0210, 0212): whether its
+ * The Statistics consent as one device reads it (ADR 0210): whether its
  * reader is one to ask before anything is sent.
  */
 export interface StatisticsConsent {
@@ -60,7 +60,7 @@ const COUNTRY_CODE = /^[A-Z]{2}$/;
  * locale names none; and of `timeZone`, the IANA time zone the phone is set
  * to. A region that is no country code is unknown, and an unknown region
  * counts as the EEA (ADR 0210); a time zone of the EEA does too, whatever the
- * region (ADR 0212). Both are read on the phone only; nothing is sent.
+ * region (ADR 0210). Both are read on the phone only; nothing is sent.
  */
 export function statisticsConsentFor(
   edition: Pick<Edition, 'isFeatureEnabled'>,

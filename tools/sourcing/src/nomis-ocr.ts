@@ -1,6 +1,6 @@
 /**
  * Checks the sayings `readNomis` gives against a word-form dictionary and
- * turns them into Idiom candidates (ADR 0236).
+ * turns them into Idiom candidates (ADR 0196).
  *
  * Every word is looked up as a lowercase form. Before the lookup the text
  * is put right where nothing can be lost: Latin look-alikes become the

@@ -39,7 +39,7 @@ function sourcesUnder(dir: string, root: string): { path: string; text: string }
 
 /**
  * The files outside the runtime its sources import by a relative path: the
- * Edition's tokens, Rupor and fonts it draws with (ADR 0223).
+ * Edition's tokens, Rupor and fonts it draws with (ADR 0219).
  */
 function importedFromOutside(
   sources: readonly { path: string; text: string }[],

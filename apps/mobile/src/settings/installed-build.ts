@@ -2,7 +2,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 
 import { nativeModules } from '../device/device-native-modules';
 
-/** What «Про SLOVO» names of the code the app runs (ADR 0062). */
+/** What «Про SLOVO» names of the code the app runs (ADR 0167). */
 export interface InstalledBuild {
   /** The app's own version, from its app config, «0.9». */
   readonly version: string;

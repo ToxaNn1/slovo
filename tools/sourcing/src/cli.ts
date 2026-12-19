@@ -17,7 +17,7 @@
  * `pnpm source:hrinchenko` has built its index, else from ЕСУМ's gloss, both
  * flagged `write-fresh`. With `--grac on`, ГРАК is asked once per Lemma for its
  * hits and lines; with `--plug on`, the PluG index (built once into the cache)
- * gives its sentences: both go to `words/usage/<id>.json` (ADR 0235).
+ * gives its sentences: both go to `words/usage/<id>.json` (ADR 0196).
  */
 import { parseArgs } from 'node:util';
 
@@ -71,7 +71,7 @@ async function main(): Promise<number> {
     apiUrl: process.env['SLOVO_API_URL'],
   });
   if (!run.ok) return run.exitCode;
-  // Грінченко's index, once `pnpm source:hrinchenko` has built it (ADR 0207).
+  // Грінченко's index, once `pnpm source:hrinchenko` has built it (ADR 0196).
   const hrinchenko = cachedHrinchenko(run.options.cacheDir) ?? new Map();
   const files = {
     cacheDir: run.options.cacheDir,
@@ -81,9 +81,9 @@ async function main(): Promise<number> {
     },
   };
   const frequencies = await loadWordfreq(files);
-  // СУМ-11 from the pinned dump, asked before goroh's «Тлумачення» (ADR 0229).
+  // СУМ-11 from the pinned dump, asked before goroh's «Тлумачення» (ADR 0196).
   const sumArticle = await loadSumArticles(files);
-  // PluG's sentences, from the index built once into the cache (ADR 0235).
+  // PluG's sentences, from the index built once into the cache (ADR 0196).
   const plug = plugSwitch === 'on' ? await loadPlugIndex(files) : undefined;
   return printSummary(
     await sourceWords({

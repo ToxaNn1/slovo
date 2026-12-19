@@ -209,7 +209,7 @@ export function createShell(
     { onError: () => undefined },
   );
   // The same region the Rules read, none counting as the EEA (ADR 0210), and the
-  // time zone the device is in (ADR 0212); both stay on the phone.
+  // time zone the device is in (ADR 0210); both stay on the phone.
   const consent = statisticsConsentFor(editionInEffect, {
     region: phoneRegion(),
     timeZone: sources.clock.timeZone(),
