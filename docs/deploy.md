@@ -245,7 +245,16 @@ Set up on 2026-12-16, in Cloudflare (R2); to set it up anew:
 3. R2 → Manage API tokens → create an Account API token (`slovo-backup-writer`) with «Object Read & Write», applied to `slovo-backups` alone; set its Access Key ID and Secret Access Key in Railway as the two `BACKUP_R2_*` keys and `BACKUP_R2_BUCKET=slovo-backups`.
 4. Run the `backup` service once by hand in Railway and see the file in the bucket.
 
-Restoring a Backup: download the file from the bucket, create a fresh Neon branch (or database) to restore into, then
+Restoring a Backup: list and download the file with the `BACKUP_R2_*` keys of the `backup` service in Railway (the bucket is private, and the keys live only there):
+
+```sh
+curl -sS --aws-sigv4 'aws:amz:auto:s3' --user "$BACKUP_R2_ACCESS_KEY_ID:$BACKUP_R2_SECRET_ACCESS_KEY" \
+  "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com/slovo-backups?list-type=2"
+curl -sS --fail --aws-sigv4 'aws:amz:auto:s3' --user "$BACKUP_R2_ACCESS_KEY_ID:$BACKUP_R2_SECRET_ACCESS_KEY" \
+  -o slovo-<date>.dump "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com/slovo-backups/slovo-<date>.dump"
+```
+
+The dump comes from Postgres 18, so restore it with `pg_restore` and `psql` 18; on the laptop they run in the dev container (`docker exec -i slovo-postgres-1 …`). Create an empty target database first (`createdb <name>`, or a fresh Neon branch), then
 
 ```sh
 pg_restore --no-owner --no-privileges --dbname='<the unpooled connection string of the target>' slovo-<date>.dump
@@ -257,7 +266,7 @@ Outside Neon (a local Postgres 18, another host), drop the per-column `pg_attver
 pg_restore --no-owner --no-privileges --file=- slovo-<date>.dump | grep -v 'SET (pg_attver=' | psql -v ON_ERROR_STOP=1 '<the target>'
 ```
 
-The Backup of 2026-12-16 restored this way into a clean Postgres 18 with 64 tables and every row. Check it, and only then point `DATABASE_URL` at it or copy the rows that were lost. Never restore over `main` in place. For a mistake younger than 6 hours, Neon's own restore to a point in time (Console → Restore) is faster.
+The Backup of 2026-12-16 restored this way into a clean Postgres 18 with every table and row. Check it, and only then point `DATABASE_URL` at it or copy the rows that were lost. Never restore over `main` in place. For a mistake younger than 6 hours, Neon's own restore to a point in time (Console → Restore) is faster. The Backup of 2026-12-18 restored this way into a clean Postgres 18 with every table and row (drill of 2026-12-18).
 
 ## The alerts Cron service
 
