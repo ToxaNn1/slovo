@@ -404,20 +404,47 @@ describe('a Collection in the board style', () => {
     expect(app.pathname()).toBe('/saved/collections');
   });
 
-  it('goes to Collections for a Collection the reader has not', async () => {
+  it('says a Collection the reader has not is gone, with no «0 слів», and «Назад» opens Collections', async () => {
     const app = await renderCollection('c_unknown');
+
+    expect(app.pathname()).toBe('/saved/collections/c_unknown');
+    const gone = screen.getByTestId('collection-gone');
+    expect(gone).toHaveTextContent(new RegExp(strings.entries.gone.title));
+    expect(gone).toHaveTextContent(new RegExp(strings.entries.gone.message));
+    expect(screen.queryByTestId('collection-count')).not.toBeOnTheScreen();
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: editionStrings.back })));
 
     expect(app.pathname()).toBe('/saved/collections');
     expect(screen.getByText('Collections')).toBeOnTheScreen();
   });
 
-  it('goes to Collections once the Collection is deleted elsewhere', async () => {
+  it('says the Collection is gone once it is deleted elsewhere', async () => {
     const id = await collectionOf(['w_one']);
     const app = await renderCollection(id);
 
     await settle(() => composition.collections.delete(id));
 
-    expect(app.pathname()).toBe('/saved/collections');
+    expect(app.pathname()).toBe(`/saved/collections/${id}`);
+    expect(screen.getByTestId('collection-gone')).toBeOnTheScreen();
+    expect(screen.queryByText('тихий')).not.toBeOnTheScreen();
+  });
+
+  it('draws the board, with no gone state, for the Collection just made before it is loaded', async () => {
+    const id = 'c_on_its_way';
+    await renderCollection(id, '?created=1');
+
+    expect(screen.queryByTestId('collection-gone')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('collection')).toBeOnTheScreen();
+  });
+
+  it('says the Collection just made is gone once it is deleted elsewhere', async () => {
+    const id = await collectionOf([]);
+    await renderCollection(id, '?created=1');
+
+    await settle(() => composition.collections.delete(id));
+
+    expect(screen.getByTestId('collection-gone')).toBeOnTheScreen();
   });
 
   it('says an empty Collection is empty, with no share at the foot', async () => {
