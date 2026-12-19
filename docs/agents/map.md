@@ -6,6 +6,7 @@ The short map. `README.md` is for people; grep it for one section when you need 
 | ------------------------ | ----------------------------------------------------------------------------------------- |
 | `apps/mobile`            | The Expo app; it bundles the AppConfig's `defaultEdition`.                                |
 | `apps/widget`            | The SwiftUI home-screen widget.                                                           |
+| `apps/widget-tests`      | `swift test` for the widget's Foundation-only logic.                                      |
 | `apps/backend`           | The API: HTTP shell, adapters, composition root.                                          |
 | `apps/site`              | The Astro site on Pages: the landing and the legal pages.                                 |
 | `apps/admin`             | The owner admin: Vite app the backend serves built at `/admin`.                           |

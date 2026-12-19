@@ -68,15 +68,6 @@ struct WidgetDailyGoal: Decodable, Hashable {
   let goal: Int
 }
 
-/// The Streak as the Core derived it on its local date `on`.
-struct WidgetStreak: Decodable, Hashable {
-  let on: String
-  /// The Streak's days on `on`.
-  let days: Int
-  /// The Streak the next local day keeps, which the Core decides (ADR 0066).
-  let tomorrow: Int
-}
-
 /// A Collection as its Widget Mode shows it.
 struct WidgetCollection: Decodable {
   let id: String

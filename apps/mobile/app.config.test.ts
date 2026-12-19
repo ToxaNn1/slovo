@@ -267,7 +267,7 @@ describe('app config', () => {
   });
 
   it('carries the version of the milestone the code belongs to (ADR 0044)', () => {
-    expect(appConfig(context).version).toBe('1.0');
+    expect(appConfig(context).version).toBe('1.0.1');
   });
 
   it('lets each screen set the status bar, which the iOS 27 SDK no longer lets the app set', () => {
