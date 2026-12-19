@@ -19,6 +19,7 @@ function standing(state: OpeningState<unknown>): Opening<unknown> {
   return {
     state,
     opened: () => new Promise(() => undefined),
+    latest: () => new Promise(() => undefined),
     reopen: () => Promise.resolve(),
     subscribe: () => () => undefined,
   };
