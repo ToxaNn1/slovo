@@ -100,6 +100,16 @@ describe('a Word Round of «Вгадай слово»', () => {
     },
   );
 
+  it('asks a Word typed from Round 11, but one whose primary Definition another Word shares as a pick', () => {
+    const [filler] = fillers;
+    if (filler === undefined) throw new Error('No filler');
+
+    expect(roundFor(filler, eligible, { round: 10 })?.form).toBe('pick');
+    expect(roundFor(filler, eligible, { round: 11 })?.form).toBe('typed');
+    expect(roundFor(bandura, eligible, { round: 11 })?.form).toBe('pick');
+    expect(roundFor(kobza, eligible, { round: 15 })?.form).toBe('pick');
+  });
+
   it("never offers a homonym's Lemma beside the answer's", () => {
     const braid = word('w_коса1', { lemma: 'коса', primaryDefinition: 'A braid.' });
     const scythe = word('w_коса2', { lemma: 'коса', primaryDefinition: 'A scythe.' });
@@ -211,6 +221,22 @@ describe('an idiom Round of «Вгадай слово» (QA 10.12)', () => {
     idiom('i_vukha', { expression: 'Вуха вʼянуть', primaryDefinition: 'Гидко слухати.' }),
     idiom('i_kashi', { expression: 'Каші не звариш', primaryDefinition: 'Не домовишся.' }),
   ];
+
+  it('offers no idiom whose meaning reads nearly as the answer’s while others are left', () => {
+    const near = idiom('i_konaty', {
+      expression: 'Дихати на ладан',
+      primaryDefinition: 'Бути вже при смерті.',
+    });
+    const more = idiom('i_vovk', {
+      expression: 'Вовком дивитися',
+      primaryDefinition: 'Сердитися.',
+    });
+    for (const seed of SEEDS) {
+      const texts = textsOf(roundFor(asked, [...idioms, near, more], { seed }));
+      expect(texts).toHaveLength(4);
+      expect(texts).not.toContain('Дихати на ладан');
+    }
+  });
 
   it('opens every option with a capital, so case gives no answer away', () => {
     for (const seed of SEEDS) {
