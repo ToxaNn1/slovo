@@ -42,7 +42,7 @@ function takeHanded(): Offer | undefined {
 
 /**
  * The toast «Колекцію видалено.» with «Скасувати» (board 09): the undo
- * brings the Collection back in the composition open at the tap, and opens it again
+ * brings the Collection back in the latest composition at the tap, and opens it again
  * when it was deleted on its own screen. It needs an `UndoToastProvider`
  * above it.
  */
@@ -60,9 +60,9 @@ export function useDeleteUndoToast(): (deleted: DeletedCollection, reopen?: bool
           label: toasts.undo,
           onPress: () => {
             haptics.selection();
-            // The composition open now, which a reopen in the toast's seconds may have replaced since the delete.
+            // The latest composition, which a reopen in the toast's seconds may have replaced since the delete.
             const restored = compositionOpening
-              .opened()
+              .latest()
               .then((open) => open.collections.restore(deleted));
             void keep('Collections', restored).then((back) => {
               if (back !== undefined && reopen) openScreen(`/saved/collections/${back.id}`);
