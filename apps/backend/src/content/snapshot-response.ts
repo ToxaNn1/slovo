@@ -4,12 +4,13 @@ import { brotliCompress, constants, gzip } from 'node:zlib';
 
 import { ORPCError } from '@orpc/server';
 import { ContentSnapshotSchema } from '@slovo/contracts/api';
-import { countRequest, type Clock, type RateLimits, type RequestLimit } from '@slovo/server-core';
+import type { Clock, RateLimits } from '@slovo/server-core';
 import type { Hono } from 'hono';
 
 import type { AppEnv } from '../app-env';
 import { namesEtag } from '../etag';
 import type { ContentStore } from './content-store';
+import { SNAPSHOT_CACHE_CONTROL, takeSnapshotRead } from './snapshot-limit';
 
 const compressBrotli = promisify(brotliCompress);
 const compressGzip = promisify(gzip);
@@ -46,25 +47,6 @@ const ENCODE: Record<Encoding, (json: Bytes) => Promise<Bytes>> = {
     ),
   gzip: async (json) => ownBytes(await compressGzip(json, { level: 6 })),
 };
-
-/**
- * Every reader revalidates: an unchanged version costs it a 304, and a write
- * reaches it on its next request, with no CDN copy to wait out.
- */
-const SNAPSHOT_CACHE_CONTROL = 'no-cache';
-
-/**
- * The snapshots one IP address may read in an hour: the site's build, the
- * pack's build in CI and the content tools each read one per run, far under
- * it, while a loop of reads of every content table stops here. The route and
- * the API's handler count against the same key, each request once.
- */
-export const SNAPSHOT_LIMIT: RequestLimit = { requests: 60, windowSeconds: 60 * 60 };
-
-/** The key of the snapshot's limit for an IP address. */
-export function snapshotLimitKey(ip: string): string {
-  return `contentSnapshot:${ip}`;
-}
 
 /** The snapshot of one content version as the bytes it is served in. */
 interface BuiltSnapshot {
@@ -139,23 +121,24 @@ export function createSnapshotBodies(contentStore: ContentStore, mediaBase: stri
  * the contract's path and body (ADR 0090). Whatever this route doesn't serve
  * itself (an Edition with no snapshot, a request with a query) goes on to the
  * API's handler, which answers it by the contract.
+ *
+ * Each read the route answers, a 304 too, takes one of the IP address's reads
+ * of the hour: a 304 still reads the content version, and the readers the
+ * limit is sized for (a build, a tool run) read once per run, so counting it
+ * keeps a loop of revalidations under the same bound as a loop of reads. A
+ * read over the limit gets the contract's 429 with Retry-After.
  */
 export function routeContentSnapshot(
   app: Hono<AppEnv>,
   bodies: ReturnType<typeof createSnapshotBodies>,
-  { rateLimits, clock }: { rateLimits: RateLimits; clock: Clock },
+  limits: { rateLimits: RateLimits; clock: Clock },
 ) {
   app.get('/v1/editions/:editionId/content/snapshot', async (c, next) => {
     if (new URL(c.req.url).search !== '') return next();
     const editionId = c.req.param('editionId');
     const found = await bodies.built(editionId);
     if (found === undefined) return next();
-    const refused = await countRequest(
-      rateLimits,
-      snapshotLimitKey(c.var.ip),
-      SNAPSHOT_LIMIT,
-      clock.now(),
-    );
+    const refused = await takeSnapshotRead(limits, c.var.ip);
     if (refused !== undefined) {
       // The contract's body of the error, as the API's handler answers it.
       const error = new ORPCError('TOO_MANY_REQUESTS', {

@@ -1,0 +1,43 @@
+import {
+  countRequest,
+  type Clock,
+  type RateLimits,
+  type RequestLimit,
+  type TooManyRequests,
+} from '@slovo/server-core';
+
+/**
+ * The CDN keeps a Patch for a minute, keyed by its URL (the Edition and the
+ * device's content version), so most devices never reach the database; the
+ * device revalidates it by its ETag each time. An edit reaches every device
+ * within that minute, with no purge (ADR 0099).
+ */
+export const PATCH_CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
+
+/**
+ * Every reader revalidates the snapshot: an unchanged version costs it a 304,
+ * and a write reaches it on its next request, with no CDN copy to wait out.
+ * The backend keeps the built bytes of each Edition per content version
+ * (`createSnapshotBodies`).
+ */
+export const SNAPSHOT_CACHE_CONTROL = 'no-cache';
+
+/**
+ * The snapshots one IP address may read in an hour: the site's build, the
+ * pack's build in CI and the content tools each read one per run, far under
+ * it, while a loop of reads of every content table stops here. The route and
+ * the API's handler count against the same key, each request once.
+ */
+const SNAPSHOT_LIMIT: RequestLimit = { requests: 60, windowSeconds: 60 * 60 };
+
+/**
+ * Takes one read of the snapshot from the IP address, or answers when it may
+ * come again. A read the limit refuses counts nothing, so the contract's
+ * handler can refuse the same request again to answer it.
+ */
+export function takeSnapshotRead(
+  { rateLimits, clock }: { rateLimits: RateLimits; clock: Clock },
+  ip: string,
+): Promise<TooManyRequests | undefined> {
+  return countRequest(rateLimits, `contentSnapshot:${ip}`, SNAPSHOT_LIMIT, clock.now());
+}
