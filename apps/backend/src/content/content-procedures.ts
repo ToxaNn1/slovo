@@ -5,12 +5,12 @@ import {
   type Clock,
   type EditionRegistry,
   type RateLimits,
-  type RequestLimit,
 } from '@slovo/server-core';
 
 import { namesEtag } from '../etag';
 import { retryAfter } from '../retry-after';
 import type { ContentStore } from './content-store';
+import { SNAPSHOT_LIMIT, snapshotLimitKey } from './snapshot-response';
 
 /**
  * The CDN keeps a Patch for a minute, keyed by its URL (the Edition and the
@@ -26,13 +26,6 @@ const PATCH_CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
  * version (`createSnapshotRead`).
  */
 const SNAPSHOT_CACHE_CONTROL = PATCH_CACHE_CONTROL;
-
-/**
- * The snapshots one IP address may read in an hour: the site's build, the
- * pack's build in CI and the content tools each read one per run, far under
- * it, while a loop of reads of every content table stops here.
- */
-const SNAPSHOT_LIMIT: RequestLimit = { requests: 60, windowSeconds: 60 * 60 };
 
 /** What a request brings to the content procedures. */
 interface ContentContext {
@@ -55,7 +48,7 @@ export function contentProcedures(
     snapshot: content.snapshot.handler(async ({ input, context, errors }) => {
       const refused = await countRequest(
         rateLimits,
-        `contentSnapshot:${context.ip}`,
+        snapshotLimitKey(context.ip),
         SNAPSHOT_LIMIT,
         clock.now(),
       );
