@@ -247,7 +247,12 @@ describe('the Profile', () => {
 
     expect(screen.getByText(strings.title)).toBeOnTheScreen();
     expect(screen.getByTestId('profile-streak')).toHaveTextContent('0');
-    expect(screen.getByTestId('profile-streak-words')).toHaveTextContent('днів поспіль');
+    // VoiceOver reads the giant number with its words as one, the words alone stay silent.
+    expect(screen.getByTestId('profile-streak')).toHaveAccessibleName('0 днів поспіль');
+    expect(
+      screen.getByTestId('profile-streak-words', { includeHiddenElements: true }),
+    ).toHaveTextContent('днів поспіль');
+    expect(screen.queryByTestId('profile-streak-words')).toBeNull();
     // The Best Streak a tile: its number over «рекорд», read whole as «найдовша 0 днів».
     const best = screen.getByTestId('profile-best-streak');
     expect(within(best).getByText('0')).toBeOnTheScreen();

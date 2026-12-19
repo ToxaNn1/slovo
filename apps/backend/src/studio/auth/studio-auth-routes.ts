@@ -1,5 +1,5 @@
 import {
-  SignInSchema,
+  SESSION_ROUTES,
   STUDIO_SESSION_COOKIE,
   STUDIO_WRITE_HEADER,
   type StudioSession,
@@ -76,13 +76,16 @@ export function studioAuthRoutes({
       if (READS.has(c.req.method) || c.req.header(STUDIO_WRITE_HEADER) !== undefined) return next();
       return c.json({ code: 'FORBIDDEN' }, 403);
     })
-    .post(
-      '/session',
+    .on(
+      SESSION_ROUTES.signIn.method,
+      SESSION_ROUTES.signIn.path,
       limited('sign-in', STUDIO_SIGN_IN_LIMIT),
       // The one body anyone may send: read only while it is small.
       bodyLimit({ maxSize: SIGN_IN_BYTES, onError: (c) => c.json({ code: 'TOO_LARGE' }, 413) }),
       async (c) => {
-        const body = SignInSchema.safeParse(await c.req.json().catch(() => undefined));
+        const body = SESSION_ROUTES.signIn.body.safeParse(
+          await c.req.json().catch(() => undefined),
+        );
         if (!body.success) return c.json({ code: 'BAD_REQUEST' }, 400);
         const result = await auth.signIn(body.data.password, c.env.studioIp);
         if (!result.ok) {
@@ -105,7 +108,7 @@ export function studioAuthRoutes({
       c.set('studioToken', token);
       return next();
     })
-    .get('/session', async (c) => {
+    .on(SESSION_ROUTES.read.method, SESSION_ROUTES.read.path, async (c) => {
       const expiresAt = await auth.session(c.var.studioToken);
       if (expiresAt === undefined) return c.json({ code: 'UNAUTHORIZED' }, 401);
       return c.json({ expiresAt: expiresAt.toISOString() } satisfies StudioSession);

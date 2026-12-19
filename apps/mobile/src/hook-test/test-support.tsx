@@ -1,5 +1,11 @@
 import { type Category } from '@slovo/contracts';
-import { openComposition, type Clock, type Composition, type UserStateFacts } from '@slovo/core';
+import {
+  openComposition,
+  type Clock,
+  type Composition,
+  type Schedule,
+  type UserStateFacts,
+} from '@slovo/core';
 import { createMemoryContentPort, seedUserState } from '@slovo/core/testing';
 import { UndoToastProvider } from '@slovo/ui';
 import { act } from '@testing-library/react-native';
@@ -58,38 +64,71 @@ const content = createMemoryContentPort({
  * which opens the composition again over the same user state and closes the
  * one before, as a sync does: the Shell's opening gives the new
  * one from then on, while what is drawn keeps the one it was drawn with.
+ * `startReopen` holds such a reopen in flight: the new composition has read
+ * the user state, the Shell's opening still gives the old one, and its
+ * `latest` waits until the test calls `finish`.
+ * With `schedule`, as in the app, the composition runs what waits on it.
  */
-export async function renderOverComposition<T>(hook: () => T, facts: UserStateFacts = {}) {
+export async function renderOverComposition<T>(
+  hook: () => T,
+  facts: UserStateFacts = {},
+  { schedule }: { schedule?: Schedule } = {},
+) {
   const clock: Clock = {
     now: () => new Date('2026-10-13T09:00:00Z'),
     timeZone: () => 'Europe/Kyiv',
   };
   const userState = await seedUserState(facts, { clock });
   const open = (): Promise<Composition> =>
-    openComposition({ content, edition, userState, clock, random: { next: () => 0.25 } });
+    openComposition({
+      content,
+      edition,
+      userState,
+      clock,
+      random: { next: () => 0.25 },
+      ...(schedule === undefined ? {} : { schedule }),
+    });
   const composition = await open();
   let current = opened(composition);
+  /** The reopen in flight, which `latest` waits for. */
+  let reopening: Promise<unknown> = Promise.resolve();
   const shell = testShell({
     composition: {
       get state() {
         return current.state;
       },
       opened: () => current.opened(),
+      latest: () => reopening.then(() => current.opened()),
       reopen: () => Promise.resolve(),
       subscribe: () => () => undefined,
     },
   });
   const rendered = await renderHookInApp(hook, { shell, Screen: UndoToastProvider });
-  return {
-    composition,
-    hook: rendered,
-    reopen: async (): Promise<Composition> => {
+  const startReopen = async (): Promise<{ finish: () => Promise<Composition> }> => {
+    const after = await open();
+    let finish!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const done = finished.then(async () => {
       const before = await current.opened();
-      const after = await open();
       current = opened(after);
       await before.close();
       return after;
-    },
+    });
+    reopening = done;
+    return {
+      finish: () => {
+        finish();
+        return done;
+      },
+    };
+  };
+  return {
+    composition,
+    hook: rendered,
+    startReopen,
+    reopen: async (): Promise<Composition> => (await startReopen()).finish(),
   };
 }
 

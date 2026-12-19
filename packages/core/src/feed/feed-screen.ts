@@ -143,7 +143,7 @@ export function createFeedScreen({
     /** Whether the reader swiped from the card that left to another card. */
     swiped?: boolean;
   }): Promise<string | undefined> {
-    // The one dwell rule: a card that stayed long enough was read (ADR 0194).
+    // The one dwell rule: a card that stayed long enough was read (CONTEXT.md, Feed).
     const readId = stayed >= SEEN_DWELL_MS ? left?.entryId : undefined;
     if (readId !== undefined) reviews.read(readId, date);
     // A card of an earlier Cycle counts for that Cycle only.

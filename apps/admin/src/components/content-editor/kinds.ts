@@ -1,5 +1,6 @@
 import {
   type Aspect,
+  type ContentRecordOf,
   type CorrectionType,
   type Gender,
   type IdiomType,
@@ -51,19 +52,31 @@ export type FieldControl =
   | { readonly type: 'entries' }
   | { readonly type: 'object'; readonly fields: readonly EditorField[] };
 
-export interface EditorField {
-  readonly name: string;
+/** A field the editor edits, by its name in the record: with `N`, only a field its contract declares. */
+export interface EditorField<N extends string = string> {
+  readonly name: N;
   readonly label: string;
   readonly control: FieldControl;
 }
 
-export interface KindEditor {
-  readonly kind: ContentKind;
+/** The names of the fields the contracts declare for a kind's record. */
+type FieldNameOf<K extends ContentKind> = Extract<keyof ContentRecordOf[K], string>;
+
+/** The editor of one kind: every field it names is one the kind's contract declares. */
+export interface KindEditorOf<K extends ContentKind> {
+  readonly kind: K;
   readonly name: string;
-  readonly fields: readonly EditorField[];
+  readonly fields: readonly EditorField<FieldNameOf<K>>[];
 }
 
-const field = (name: string, label: string, control: FieldControl): EditorField => ({
+/** The editor of any kind. */
+export type KindEditor = { readonly [K in ContentKind]: KindEditorOf<K> }[ContentKind];
+
+const field = <N extends string>(
+  name: N,
+  label: string,
+  control: FieldControl,
+): EditorField<N> => ({
   name,
   label,
   control,
@@ -389,6 +402,17 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
     ],
   },
 ];
+
+/** The editor of a kind, none for a kind the editor does not write. */
+export const kindEditorOf = (kind: string): KindEditor | undefined =>
+  CONTENT_KINDS.find((editor) => editor.kind === kind);
+
+/** The name the owner reads for a kind: the kind itself for one the editor does not write. */
+export const kindNameOf = (kind: string): string => kindEditorOf(kind)?.name ?? kind;
+
+/** The fields of a kind's editor, none for a kind the editor does not write. */
+export const kindFieldsOf = (kind: string): readonly EditorField[] =>
+  kindEditorOf(kind)?.fields ?? [];
 
 /** What a control holds while the owner edits it: texts as typed, lists and sub-fields as they are. */
 export type FormValue =

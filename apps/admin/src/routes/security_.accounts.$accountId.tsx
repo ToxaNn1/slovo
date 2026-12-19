@@ -1,4 +1,4 @@
-import { AccessRefusalSchema, type AccountDetail } from '@slovo/contracts/admin-api';
+import { adminApiContract, type AccountDetail } from '@slovo/contracts/admin-api';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -13,7 +13,8 @@ import { BarList } from '../components/bar-list';
 import { Panel } from '../components/panel';
 import { Chips, InnerBlock, LevelMeter, StatTile } from '../components/reader-tiles';
 import { formatDay, formatMoment } from '../format';
-import { refusalData, useSignedInAdmin } from '../session';
+import { FAILED_TEXT, refusalText } from '../refusal';
+import { useSignedInAdmin } from '../session';
 import { Loading, SkeletonCard } from '../components/ui/skeleton';
 
 /** Today's local date `YYYY-MM-DD` in Europe/Kyiv, where the Streak's days turn. */
@@ -25,11 +26,11 @@ export const Route = createFileRoute('/security_/accounts/$accountId')({
 });
 
 /** What the Власник reads of a refused deletion. */
-function refusalOf(error: unknown): string {
-  return AccessRefusalSchema.safeParse(refusalData(error)).data?.refusal === 'unknown'
-    ? 'Цього акаунта вже немає: оновіть сторінку.'
-    : 'Не вдалося. Спробуйте ще раз.';
-}
+const refusalOf = (error: unknown): string =>
+  refusalText(adminApiContract.deleteAccount, error, {
+    CONFLICT: ({ refusal }) =>
+      refusal === 'unknown' ? 'Цього акаунта вже немає: оновіть сторінку.' : FAILED_TEXT,
+  });
 
 /** A glass card of the design «Шовк», as Безпека draws its blocks. */
 const CARD =

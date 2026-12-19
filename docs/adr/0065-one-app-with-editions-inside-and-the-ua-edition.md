@@ -1,5 +1,5 @@
 ---
-summary: One app per platform with the Editions inside, one active at a time (a switch restarts the app), the others downloaded on choice; the first is the UA Edition, id `uk`. Amended by 0233: no subscription, SLOVO is free.
+summary: One app per platform with the Editions inside, one active at a time (a switch restarts the app), the others downloaded on choice; the first is the UA Edition, id `uk`; no subscription, SLOVO is free (0233).
 ---
 
 # One app per platform with the Editions inside, and the UA Edition
@@ -16,7 +16,7 @@ ADR 0002 made every language its own App Store app, an Edition built from the sh
 
 **Feature Switches stay per Edition.** An Edition still turns Core features on and off for itself, and a remote Rule turns one on or off for the readers it targets (ADR 0089).
 
-**Superseded by ADR 0233: SLOVO is free, no subscription.** (Earlier text: one subscription for every language, priced per country through the store's price tiers.)
+**No subscription.** SLOVO is free in every Edition (ADR 0233).
 
 **One domain for the app, named after SLOVO, with a path per Edition** (`/<edition>/`), for the legal pages and Collection Links; the API and the admin stay at the Deployment's own address (ADR 0125). A market's own domain may come later, only as a redirect. The domain is `slovoapp.org`; a release build still refuses the placeholder `slovo.example`.
 

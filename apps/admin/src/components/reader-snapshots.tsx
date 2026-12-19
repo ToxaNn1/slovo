@@ -39,14 +39,8 @@ const countBand =
     return highest === lowest ? String(lowest) : `${String(lowest)}–${String(highest)}`;
   };
 
-/**
- * The numbers drawn as cards. The Level is drawn once, by «Рівні» from the
- * levels reached, so its snapshot gets no card of its own.
- */
-type DrawnNumber = Exclude<SnapshotNumber, 'level'>;
-
 /** The Ukrainian name of each band of each number. */
-const BAND_NAMES: Readonly<Record<DrawnNumber, (band: Band) => string>> = {
+const BAND_NAMES: Readonly<Record<SnapshotNumber, (band: Band) => string>> = {
   streak: ({ lowest, highest }) => {
     if (highest === null) return `${String(lowest)} днів і більше`;
     if (highest === lowest) return `${String(lowest)} ${daysWord(lowest)}`;
@@ -58,7 +52,7 @@ const BAND_NAMES: Readonly<Record<DrawnNumber, (band: Band) => string>> = {
 };
 
 /** The cards of the weekly snapshots, in the order «Звички й поступ» draws them. */
-const CARDS: readonly { readonly number: DrawnNumber; readonly label: string }[] = [
+const CARDS: readonly { readonly number: SnapshotNumber; readonly label: string }[] = [
   { number: 'streak', label: 'Довжина серії' },
   { number: 'favorites', label: 'Слів в обраному' },
   { number: 'collections', label: 'Добірок' },

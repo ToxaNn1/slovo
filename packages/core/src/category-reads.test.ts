@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { categoryPlace, openComposition, type Composition, type UserStatePort } from './index';
+import { categoryPlace } from './entries/mix';
+import { openComposition, type Composition, type UserStatePort } from './index';
 import { type UserStateChanges } from './ports';
 import { createMemoryContentPort } from './testing';
 import { correction, fakeClock, testEdition, word } from './test-support';

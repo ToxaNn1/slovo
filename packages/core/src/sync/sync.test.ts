@@ -95,6 +95,8 @@ async function device({
     random: randomOf(0.5),
   });
   const switchedOff = new Set<FeatureSwitch>(off);
+  /** The errors Sync went on past. */
+  const reported: unknown[] = [];
   const sync = await openSync({
     userState,
     backend: {
@@ -113,6 +115,7 @@ async function device({
     clock: time.clock,
     schedule: timers.schedule,
     random: randomOf(0.5),
+    reportError: (error) => reported.push(error),
   });
   let changes = 0;
   sync.onUserStateChange(() => {
@@ -120,6 +123,7 @@ async function device({
   });
   return {
     sync,
+    reported,
     server,
     account,
     accountApi: server,
@@ -637,6 +641,23 @@ describe('Sync, when the device fails to write a sync', () => {
 
     expect(await userState.read(theme)).toBe('dark');
     expect(changes()).toBe(1);
+  });
+
+  it('says the sync went through and reports the error when only its time fails to be kept', async () => {
+    const { sync, userState, time, advance, reported } = await device({
+      refuses: (changes) => changes.has('sync.syncedAt'),
+    });
+    sync.foreground();
+    await advance(0);
+
+    expect(sync.state).toEqual({
+      syncedAt: time.clock.now(),
+      running: false,
+      offline: false,
+      refused: undefined,
+    });
+    expect(await userState.cursor()).toBe(CURSOR_AFTER_FIRST_PULL);
+    expect(reported).toEqual([new Error('disk full')]);
   });
 });
 

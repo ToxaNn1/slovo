@@ -85,7 +85,7 @@ export { TapsProvider, type ControlTapped } from './providers/TapsProvider';
 export { CornerActions } from './knowledge/CornerActions';
 export { EntryMenuSheet, type EntryMenuMarks } from './knowledge/EntryMenuSheet';
 export { type EntrySwipe } from './entries/SwipeMarks';
-export { HideChoiceSheet } from './mix/HideChoiceSheet';
+export { HideChoiceSheet, type HideChoiceRow } from './mix/HideChoiceSheet';
 export { ScreenTitle, SectionLabel } from './primitives/headings';
 export { Chip } from './primitives/Chip';
 export { AnswerTiles, type AnswerTile } from './primitives/AnswerTiles';

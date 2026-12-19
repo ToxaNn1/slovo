@@ -1,32 +1,22 @@
 import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 
+import { countText } from '../../count';
 import { cn } from '../../lib/utils';
 import type { PendingWrite } from '../confirm-dialog';
-import { CONTENT_KINDS } from '../content-editor/kinds';
+import { kindNameOf } from '../content-editor/kinds';
 import { Button } from '../ui/button';
 
 export type Batch = AdminApiOutputs['contentQueue']['batches']['batches'][number];
 export type BatchRecord = AdminApiOutputs['contentQueue']['batchRecords']['records'][number];
 export type Confirm = (write: PendingWrite) => void;
 
-export const RECORDS = new Intl.PluralRules('uk-UA');
-const RECORD_FORMS: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
-  one: 'запис',
-  few: 'записи',
-};
-
 /** «1 запис», «2 записи», «5 записів». */
 export const records = (count: number) =>
-  `${String(count)} ${RECORD_FORMS[RECORDS.select(count)] ?? 'записів'}`;
-
-const BATCHES_OF: Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> = {
-  one: 'пачку',
-  few: 'пачки',
-};
+  countText(count, { one: 'запис', few: 'записи', many: 'записів' });
 
 /** «1 пачку», «2 пачки», «5 пачок». */
 export const batchesOf = (count: number) =>
-  `${String(count)} ${BATCHES_OF[RECORDS.select(count)] ?? 'пачок'}`;
+  countText(count, { one: 'пачку', few: 'пачки', many: 'пачок' });
 
 /** A bulk write that failed after some batches went through: its message says how many. */
 export class PartlyDone extends Error {}
@@ -68,8 +58,7 @@ export const CHANGES: Readonly<
 
 export type Filter = 'all' | BatchRecord['change'];
 
-export const kindName = (kind: BatchRecord['kind']) =>
-  CONTENT_KINDS.find((each) => each.kind === kind)?.name ?? kind;
+export const kindName = (kind: BatchRecord['kind']) => kindNameOf(kind);
 
 export const recordName = (record: BatchRecord) => (record.label === '' ? record.id : record.label);
 

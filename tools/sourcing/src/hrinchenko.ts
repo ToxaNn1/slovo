@@ -1,6 +1,6 @@
 /**
  * Грінченко's «Словарь української мови» (1907–1909, public domain) as a
- * Word source (ADR 0207): a second headword list for `source:lemmas` and a
+ * Word source (ADR 0196): a second headword list for `source:lemmas` and a
  * basis for `source:words` when no explanatory dictionary has the Lemma.
  *
  * The text is our own OCR of a public-domain scan, downloaded once from

@@ -1,7 +1,7 @@
-import { useSegments } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useShell } from '../shell-value';
+import { useScreenName } from './screen-name';
 
 /**
  * Tells the composition each screen the reader views (ADR 0068), named by its
@@ -10,7 +10,7 @@ import { useShell } from '../shell-value';
  */
 export function ScreenViews() {
   const { composition } = useShell();
-  const screen = `/${useSegments().join('/')}`;
+  const screen = useScreenName();
   useEffect(() => {
     // The event never fails; a composition that fails to open is reported where it opens.
     composition.opened().then(

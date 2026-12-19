@@ -1,7 +1,6 @@
 import { fill, type EditionStrings } from '@slovo/contracts';
 import {
-  crossingCellKey,
-  crossingGridOf,
+  crossingCellsOf,
   type CrosswordSolve,
   type CrossingCrossword,
   type CrossingReaderAction,
@@ -10,7 +9,7 @@ import {
   type CrossingWord,
   type PuzzlePlace,
 } from '@slovo/core';
-import type { CrossingGridCell, CrosswordMiniCell, WheelMiss } from '@slovo/ui';
+import type { CrossingGridCell, WheelMiss } from '@slovo/ui';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo } from 'react';
 
@@ -20,11 +19,6 @@ import { keep } from '../keep';
 import { useSubscribed } from '../opening';
 
 type Strings = EditionStrings['game']['dailyCrossword'];
-
-const letterAt = (state: Pick<CrossingPlay, 'cells'>, place: PuzzlePlace) => {
-  const cell = state.cells[crossingCellKey(place)];
-  return cell === undefined || cell.kind === 'empty' ? undefined : cell.letter;
-};
 
 /** A Word by its number and direction, as VoiceOver reads it, e.g. «1 по горизонталі». */
 const crossingWordName = ({ number, direction }: CrossingWord, strings: Strings) =>
@@ -41,43 +35,27 @@ function crossingCells(
   strings: Strings,
   solved: boolean,
 ): CrossingGridCell[][] {
-  const current = state.current;
-  return crossingGridOf(puzzle).map((spots, row) =>
-    spots.map((spot, column): CrossingGridCell => {
-      if (spot.kind === 'block') return { kind: 'block' };
-      const words = spot.words.flatMap((i) => puzzle.words[i] ?? []);
-      const letter = solved ? spot.answer : letterAt(state, { row, column });
-      const starting = words.find(
-        ({ start }) => start.row === row && start.column === column,
-      )?.number;
+  return crossingCellsOf(puzzle, state, solved).map((cells, row) =>
+    cells.map((cell, column): CrossingGridCell => {
+      if (cell.kind === 'block') return cell;
+      const { letter, number, current, words } = cell;
       return {
         kind: 'cell',
         letter,
-        number: starting,
-        current: spot.words.includes(current),
-        solved: solved || spot.words.some((i) => state.words[i]?.kind === 'solved'),
+        number,
+        current,
+        solved: cell.solved,
         label: fill(strings.crossingCellLabel, {
           cell: letter ?? strings.emptyCell,
-          words: words.map((word) => crossingWordName(word, strings)).join(', '),
+          words: words
+            .flatMap((i) => puzzle.words[i] ?? [])
+            .map((word) => crossingWordName(word, strings))
+            .join(', '),
           row: String(row + 1),
           column: String(column + 1),
         }),
       };
     }),
-  );
-}
-
-/** The small grid of the crossing Daily Crossword's card: its blocks, and the letters in so far. */
-export function crossingMiniGrid(
-  puzzle: CrossingPuzzle,
-  state: Pick<CrossingPlay, 'current' | 'words' | 'cells'>,
-): CrosswordMiniCell[][] {
-  return crossingGridOf(puzzle).map((spots, row) =>
-    spots.map((spot, column): CrosswordMiniCell =>
-      spot.kind === 'block'
-        ? { kind: 'block' }
-        : { kind: 'cell', letter: letterAt(state, { row, column }) },
-    ),
   );
 }
 

@@ -11,6 +11,7 @@ type PairsAnswer = Extract<RoundAnswer, { form: 'pairs' }>;
 
 const strings = testStrings({
   wordCard: { stress: 'stress on {vowels}', stressOr: 'or' },
+  game: { round: { correct: 'right', chosen: 'your choice' } },
 });
 
 /** The grid's Words in the order shown, and the place of each one's Definition among the Definitions. */
@@ -200,6 +201,22 @@ describe('PairsGrid', () => {
     expect(word(0)).toBeEnabled();
     expect(word(0)).not.toBeSelected();
     expect(definition(2)).toBeEnabled();
+  });
+
+  it('reads a right pair as right once judged', async () => {
+    await renderGrid();
+    expect(screen.getByRole('button', { name: 'a small oil lamp' })).toBeOnTheScreen();
+    await match(2, 2);
+    expect(screen.getByRole('button', { name: 'kaganets, right' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'a small oil lamp, right' })).toBeOnTheScreen();
+  });
+
+  it('reads a wrong pair as the choice made, the other cells as before', async () => {
+    await renderGrid();
+    await match(1, 2);
+    expect(screen.getByRole('button', { name: 'obrok, your choice' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'a small oil lamp, your choice' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'a vow' })).toBeOnTheScreen();
   });
 
   it('turns the selected Word ink', async () => {

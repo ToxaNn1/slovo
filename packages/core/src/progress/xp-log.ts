@@ -26,14 +26,7 @@ import { xpLogRecords } from './xp-log-records';
 import type { XpDay, XpLogChange, XpLogDays, XpLogState } from './xp-log-state';
 import { xpLogWrites } from './xp-log-writes';
 
-export type {
-  DailyGoalState,
-  TodaysDailyGoal,
-  XpDay,
-  XpLogChange,
-  XpLogDays,
-  XpLogState,
-} from './xp-log-state';
+export type { XpDay, XpLogChange, XpLogDays, XpLogState } from './xp-log-state';
 
 export type { ResetMarker, XpLogMilestones };
 export type { CrosswordSolve };
@@ -115,13 +108,13 @@ export interface XpLog {
    * Sets the Daily Goal from today on, or turns it off with `null` («Без
    * цілі»): today's goal changes, a day already met stays met, and the
    * earlier days keep theirs. The Words Seen today while no goal was in force
-   * earn their Seen-Word XP with it, up to the goal (ADR 0202). Nothing while
+   * earn their Seen-Word XP with it, up to the goal (CONTEXT.md, XP). Nothing while
    * the Daily Goal is off.
    */
   setDailyGoal(goal: DailyGoal | null): Promise<void>;
   /**
    * Whether the reader ever chose a Daily Goal, «Без цілі» included: a
-   * `word-goal` record is in the log, whatever its date (ADR 0202).
+   * `word-goal` record is in the log, whatever its date (CONTEXT.md, XP).
    */
   readonly dailyGoalChosen: boolean;
   /**
@@ -158,6 +151,7 @@ export async function openXpLog({
   history,
   rows,
   isFirstCycle,
+  reportError,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled' | 'xp' | 'levels'>;
   userState: Pick<UserState, 'list' | 'write'>;
@@ -172,15 +166,17 @@ export async function openXpLog({
   dayTurned: Pick<Subject<LocalDate>, 'subscribe'>;
   /** Where the Level's and the Daily Goal's events go (ADR 0068). */
   analytics: Pick<Analytics, 'track'>;
+  /** Where the error of a fold that failed to be written goes. */
+  reportError: (error: unknown) => void;
 }): Promise<XpLog> {
   const on = edition.isFeatureEnabled('xpLog');
   const levelsOn = edition.isFeatureEnabled('levels');
   const goalOn = edition.isFeatureEnabled('dailyGoal');
   const seenWordOn = edition.isFeatureEnabled('seenWordXp');
   const kept = on ? await readXpLog(userState) : undefined;
-  // The days past 30 fold into XP days (ADR 0205); a fold that fails is the next launch's.
+  // The days past 30 fold into XP days (ADR 0205); a fold that fails is reported and is the next launch's.
   const toFold = kept?.foldChanges(todayKey(clock)) ?? new Map<string, string | undefined>();
-  if (toFold.size > 0) await userState.write(toFold).catch(() => undefined);
+  if (toFold.size > 0) await userState.write(toFold).catch(reportError);
   const rules: XpLogRules = { reviewDailyCap: edition.xp.reviewDailyCap, dailyGoal: goalOn };
   const log = xpLogRecords({ kept: kept?.records, rules, random });
   const days = dailyGoalDays({ goalOn, clock, log });

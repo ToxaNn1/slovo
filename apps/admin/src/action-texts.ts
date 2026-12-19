@@ -12,11 +12,12 @@ import { ServiceEntryTypeSchema, type AlertThresholdKey } from '@slovo/contracts
 import type { z } from 'zod';
 
 import {
-  CONTENT_KINDS,
+  kindFieldsOf,
   formValueOf,
   shownOf,
   type EditorField,
 } from './components/content-editor/kinds';
+import { countText } from './count';
 import { usd } from './components/services/service-currency';
 import { ENTRY_TYPE_LABELS } from './components/services/service-entries';
 import { SWITCH_TEXTS } from './switches/switch-texts';
@@ -90,12 +91,8 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('uk-UA', { timeZon
 
 const number = (value: number) => value.toLocaleString('uk-UA', { maximumFractionDigits: 2 });
 
-const RULES = new Intl.PluralRules('uk-UA');
-const ruleCount = (count: number) => {
-  const form = RULES.select(count);
-  const word = form === 'one' ? 'правило' : form === 'few' ? 'правила' : 'правил';
-  return `${String(count)} ${word}`;
-};
+const ruleCount = (count: number) =>
+  countText(count, { one: 'правило', few: 'правила', many: 'правил' });
 
 /** Any value as plain text: texts as they are, lists and objects flattened. */
 function plain(value: unknown): string {
@@ -140,8 +137,7 @@ function rulesText(rules: readonly Rule[], feature: string | undefined): string 
 }
 
 /** The editor fields of a content kind, which name a record's fields in Ukrainian. */
-const fieldsOf = (kind: string): readonly EditorField[] =>
-  CONTENT_KINDS.find((editor) => editor.kind === kind)?.fields ?? [];
+const fieldsOf = (kind: string): readonly EditorField[] => kindFieldsOf(kind);
 
 /** A record field's value as one line, as the editor shows it. */
 function fieldText(field: EditorField | undefined, value: unknown): string {

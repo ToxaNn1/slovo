@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { adminApp, privateApiHeaders } from './admin/admin-app';
 import { INTERNAL_FAILURE, onUnexpectedFailure } from './api';
 import { createAppApi } from './app-api';
+import { routeContentSnapshot } from './content/snapshot-response';
 import { useClientIp } from './app-client-ip';
 import { routeAppSiteAssociation, routeCollectionLinkPages } from './app-collection-link-pages';
 import type { AppDependencies } from './app-dependencies';
@@ -42,7 +43,7 @@ export function createApp(dependencies: AppDependencies) {
     adminDist,
     studio,
   } = dependencies;
-  const { api, admin, collectionLinks, contentStore, rateLimits, studioAuth } =
+  const { api, admin, collectionLinks, contentStore, snapshotBodies, rateLimits, studioAuth } =
     createAppApi(dependencies);
 
   const app = new Hono<AppEnv>();
@@ -82,6 +83,9 @@ export function createApp(dependencies: AppDependencies) {
   for (const path of ['/v1/admin/*', '/v1/account/*', '/v1/editions/:editionId/records']) {
     app.use(path, ...privateApiHeaders);
   }
+
+  // The content snapshot from its built bytes, ahead of the API's handler.
+  routeContentSnapshot(app, snapshotBodies);
 
   // The API contract at `/v1`, its description at `/docs`.
   for (const path of ['/v1/*', '/docs', '/docs/*']) {

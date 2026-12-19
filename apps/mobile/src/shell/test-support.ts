@@ -52,6 +52,7 @@ export function opened<T>(value: T): Opening<T> {
   return {
     state: { status: 'ready', value },
     opened: () => Promise.resolve(value),
+    latest: () => Promise.resolve(value),
     reopen: () => Promise.resolve(),
     subscribe: () => () => undefined,
   };

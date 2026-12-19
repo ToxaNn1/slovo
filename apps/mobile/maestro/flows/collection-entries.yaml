@@ -44,11 +44,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: collection-count
     text: 1 слово
 - assertVisible:
-    id: entry-row-.*-open
+    id: collection-row-.*-open
 - takeScreenshot: collection-entries
 # The row opens the Entry screen, and the link back returns to the Collection.
 - tapOn:
-    id: entry-row-.*-open
+    id: collection-row-.*-open
 - assertVisible:
     id: entry-screen
 - takeScreenshot: collection-entry-screen
@@ -59,11 +59,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
 # A swipe takes the Entry out of this Collection.
 - swipe:
     from:
-      id: entry-row-.*
+      id: collection-row-.*
     direction: LEFT
 - takeScreenshot: collection-entry-swiped
 - tapOn:
-    id: entry-row-.*-remove
+    id: collection-row-.*-remove
 - assertVisible:
     id: collection-empty
 - assertVisible:

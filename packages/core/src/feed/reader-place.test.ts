@@ -18,8 +18,8 @@ const words = Array.from({ length: 10 }, (_, index) =>
 );
 
 /** The pager the place moves, which keeps the page it shows and the turns it took. */
-function fakePager(): FeedPager & { page?: number; turned: number[] } {
-  const pager: FeedPager & { page?: number; turned: number[] } = {
+function fakePager(): FeedPager & { page?: number | undefined; turned: number[] } {
+  const pager: FeedPager & { page?: number | undefined; turned: number[] } = {
     turned: [],
     turnTo(index) {
       pager.page = index;
@@ -33,44 +33,49 @@ function fakePager(): FeedPager & { page?: number; turned: number[] } {
 }
 
 /**
- * The Feed's screen as the app's shell runs it over the place: drawn, it
- * lands a landing asked before the reader sees it, then tells the Feed seen
- * and whether it is in sight, takes a turn asked and shows the reader's
- * card; each change of the Feed's cards draws it again. Out of focus it is
- * hidden and draws nothing.
+ * The Feed's screen as the app's shell runs it over the place: each draw
+ * tells the place the pager laid out, before the reader sees it, then the
+ * pager drawn with the Feed's cards and whether the Feed is in sight. A
+ * change of the Feed's cards, of its sight or of the place's asks draws it
+ * again. Out of focus it is hidden: the pager left and draws nothing.
  */
 function screenOf(place: ReaderPlace, clock: Clock, open: () => Feed) {
   const pager = fakePager();
   let drawn: { feed: Feed; stop: () => void } | undefined;
   let inSight = true;
+  function draw() {
+    if (drawn === undefined) return;
+    const { feed } = drawn;
+    place.laidOut({ feed, pager }, clock);
+    place.drawn({ feed, cards: feed.cards, pager, inSight });
+  }
   function show() {
     const feed = open();
-    const draw = () => {
-      place.land(feed, pager, clock);
-      place.cardsChanged(pager);
-    };
-    place.land(feed, pager, clock);
-    place.see(feed, inSight);
-    place.takeTurn(pager);
-    place.cardsChanged(pager);
     drawn = { feed, stop: feed.subscribe(draw) };
+    draw();
   }
   function hide() {
     if (drawn === undefined) return;
     drawn.stop();
-    place.see(drawn.feed, false);
+    place.left();
     drawn = undefined;
   }
+  let asks = place.drawAsked();
+  place.subscribe(() => {
+    if (place.drawAsked() === asks) return;
+    asks = place.drawAsked();
+    draw();
+  });
   show();
   return {
     pager,
     /** The Feed comes into sight or leaves it (its tab focused, the app in the foreground), still drawn. */
     sight(to: boolean) {
       inSight = to;
-      if (drawn === undefined) return;
-      place.see(drawn.feed, false);
-      place.see(drawn.feed, to);
+      draw();
     },
+    /** The screen draws again with nothing changed, such as for another of its subjects. */
+    redraw: draw,
     /** Another tab opens: the Feed leaves sight, then waits hidden. */
     leave() {
       this.sight(false);
@@ -83,7 +88,8 @@ function screenOf(place: ReaderPlace, clock: Clock, open: () => Feed) {
     },
     /** The composition reopened: the screen draws its new Feed. */
     reopened() {
-      hide();
+      drawn?.stop();
+      drawn = undefined;
       show();
     },
     /** The reader swipes to the page at `position`. */
@@ -94,12 +100,10 @@ function screenOf(place: ReaderPlace, clock: Clock, open: () => Feed) {
     /** A Correction opened from a Word asks a turn, and the screen draws it. */
     askTurn(position: number) {
       place.askTurn(position);
-      place.takeTurn(pager);
     },
     /** The «Слово дня» intent asks the landing, and the screen draws it. */
     askLanding() {
       place.landing.ask('link');
-      if (drawn !== undefined) place.land(drawn.feed, pager, clock);
     },
   };
 }
@@ -348,14 +352,15 @@ describe('the landing on the Word of the Day', () => {
 describe('a turn asked', () => {
   it('turns the pager once, and a tab switch never takes the reader back to it', async () => {
     const { clock } = fakeClock('2026-10-26T09:00:00Z');
-    const { feed, pager, place, screen } = await openApp(clock);
+    const { feed, pager, screen } = await openApp(clock);
     const opened = await feed().openLinkedCorrection(0, 'c_one');
     expect(opened).toBe(1);
 
     screen.askTurn(1);
 
     expect(pager.turned).toEqual([1]);
-    expect(place.askedTurn()).toBeUndefined();
+    screen.redraw();
+    expect(pager.turned).toEqual([1]);
     screen.swipe(2);
     screen.leave();
     screen.comeBack();
@@ -365,15 +370,16 @@ describe('a turn asked', () => {
 
   it('waits while the Feed is hidden and is taken once it is drawn again', async () => {
     const { clock } = fakeClock('2026-10-26T09:00:00Z');
-    const { place, pager, screen } = await openApp(clock);
+    const { pager, screen } = await openApp(clock);
     screen.leave();
 
-    place.askTurn(1);
+    screen.askTurn(1);
     expect(pager.turned).toEqual([]);
     screen.comeBack();
 
     expect(pager.turned).toEqual([1]);
-    expect(place.askedTurn()).toBeUndefined();
+    screen.redraw();
+    expect(pager.turned).toEqual([1]);
   });
 });
 
@@ -474,16 +480,16 @@ describe('the card in front of the reader', () => {
 });
 
 describe('the Feed out of sight', () => {
-  it('tells a Feed seen first out of sight nothing, nor one a reopen gave while the Feed before was in sight', () => {
+  it('tells a Feed drawn first out of sight nothing, and the Feed a reopen replaced only that it left', () => {
     const place = placeAlone();
     const first = placedFeed([]);
-    place.see(first.feed, false);
-    place.see(first.feed, true);
+    draw(place, first.feed, false);
+    draw(place, first.feed, true);
     const reopened = placedFeed([]);
 
-    place.see(reopened.feed, false);
+    draw(place, reopened.feed, false);
 
-    expect(first.shown).toEqual([0]);
+    expect(first.shown).toEqual([0, undefined]);
     expect(reopened.shown).toEqual([]);
   });
 
@@ -507,8 +513,11 @@ describe('the Feed out of sight', () => {
 /** A Feed the place is told of, over `cards`, which keeps the positions it is told. */
 function placedFeed(cards: readonly FeedCard[], landsAt?: number) {
   const shown: (number | undefined)[] = [];
+  const state = { cards };
   const feed: PlacedFeed = {
-    cards,
+    get cards() {
+      return state.cards;
+    },
     position: 0,
     show: (position) => {
       shown.push(position);
@@ -516,7 +525,17 @@ function placedFeed(cards: readonly FeedCard[], landsAt?: number) {
     },
     landOnWordOfTheDay: () => landsAt,
   };
-  return { feed, shown };
+  return { feed, shown, state };
+}
+
+/** Tells `place` the pager is drawn with `feed`'s cards as they are now. */
+function draw(
+  place: ReaderPlace,
+  feed: PlacedFeed,
+  inSight: boolean,
+  pager: FeedPager | null = null,
+) {
+  place.drawn({ feed, cards: feed.cards, pager, inSight });
 }
 
 /** A pager that keeps every page it is asked to show or turn to. */
@@ -539,67 +558,75 @@ async function todaysCard(clock: Clock): Promise<FeedCard> {
   return card;
 }
 
-describe('the Reader’s Place before any Feed is seen', () => {
-  it('has no card in front of the reader, keeps no turn and moves no pager', () => {
+describe('the Reader’s Place before any Feed is drawn', () => {
+  it('has no card in front of the reader, keeps no turn and tells no subscriber', () => {
     const place = placeAlone();
-    const { pager, asked } = recordingPager();
+    let told = 0;
+    place.subscribe(() => (told += 1));
 
     place.turn(1);
-    place.cardsChanged(pager);
-    place.cardsChanged(null);
+    place.left();
 
     expect(place.cardInFront()).toBeUndefined();
     expect(place.positionInFront()).toBeUndefined();
-    expect(asked).toEqual([]);
+    expect(place.drawAsked()).toBe(0);
+    expect(told).toBe(0);
   });
 });
 
 describe('a turn asked, told', () => {
-  it('is kept until a pager takes it, telling the subscribers of the ask and of the turn', () => {
+  it('is taken once by the pager drawn next, telling the subscribers of the ask and of the turn', () => {
     const place = placeAlone();
+    const { feed } = placedFeed([]);
+    draw(place, feed, true);
     let told = 0;
     place.subscribe(() => (told += 1));
     const { pager, asked } = recordingPager();
 
     place.askTurn(3);
-    expect(place.askedTurn()).toBe(3);
+    expect(place.drawAsked()).toBe(1);
     expect(told).toBe(1);
 
-    place.takeTurn(pager);
+    draw(place, feed, true, pager);
+    draw(place, feed, true, pager);
     expect(asked).toEqual(['turn 3']);
-    expect(place.askedTurn()).toBeUndefined();
     expect(told).toBe(2);
   });
 
   it('is dropped with no pager drawn yet', () => {
     const place = placeAlone();
+    const { feed } = placedFeed([]);
+    const { pager, asked } = recordingPager();
     place.askTurn(3);
 
-    place.takeTurn(null);
+    draw(place, feed, true);
+    draw(place, feed, true, pager);
 
-    expect(place.askedTurn()).toBeUndefined();
+    expect(asked).toEqual([]);
   });
 });
 
 describe('the cards changed, told', () => {
   it('tell the subscribers, and show the reader’s page only while the Feed has a card there', () => {
     const place = placeAlone();
+    const { pager, asked } = recordingPager();
+    const placed = placedFeed([]);
+    draw(place, placed.feed, true, pager);
     let told = 0;
     place.subscribe(() => (told += 1));
-    const { pager, asked } = recordingPager();
-    const empty = placedFeed([]);
-    place.see(empty.feed, true);
-    told = 0;
 
-    place.cardsChanged(pager);
-    place.cardsChanged(null);
-
+    placed.state.cards = [];
+    draw(place, placed.feed, true, pager);
     expect(asked).toEqual([]);
-    expect(told).toBe(2);
-    place.see(placedFeed([{ kind: 'end-of-cycle' }]).feed, true);
-    place.cardsChanged(null);
-    place.cardsChanged(pager);
+    expect(told).toBe(1);
+
+    placed.state.cards = [{ kind: 'end-of-cycle' }];
+    draw(place, placed.feed, true);
+    placed.state.cards = [{ kind: 'end-of-cycle' }];
+    draw(place, placed.feed, true, pager);
+    draw(place, placed.feed, true, pager);
     expect(asked).toEqual(['show 0']);
+    expect(told).toBe(3);
   });
 });
 
@@ -632,18 +659,18 @@ describe('a landing asked, told', () => {
     const place = placeAlone();
     const { pager, asked } = recordingPager();
     const nowhere = placedFeed([card]);
-    place.see(nowhere.feed, true);
+    draw(place, nowhere.feed, true);
     nowhere.shown.length = 0;
 
     place.landing.ask('link');
-    place.land(nowhere.feed, pager, clock);
+    place.laidOut({ feed: nowhere.feed, pager }, clock);
     expect(place.landing.asked()).toBeUndefined();
     expect(asked).toEqual([]);
     expect(nowhere.shown).toEqual([]);
 
     const lands = placedFeed([card], 0);
     place.landing.ask('link');
-    place.land(lands.feed, null, clock);
+    place.laidOut({ feed: lands.feed, pager: null }, clock);
     expect(place.landing.asked()).toBeUndefined();
   });
 
@@ -653,15 +680,47 @@ describe('a landing asked, told', () => {
     const place = placeAlone();
     const { pager, asked } = recordingPager();
     const inSight = placedFeed([card, card]);
-    place.see(inSight.feed, true);
+    draw(place, inSight.feed, true);
     inSight.shown.length = 0;
     const notSeen = placedFeed([card, card], 1);
 
     place.landing.ask('link');
-    place.land(notSeen.feed, pager, clock);
+    place.laidOut({ feed: notSeen.feed, pager }, clock);
 
     expect(asked).toEqual(['show 1']);
     expect(inSight.shown).toEqual([]);
     expect(notSeen.shown).toEqual([]);
+  });
+});
+
+describe('a draw', () => {
+  it('of the same Feed, sight and cards tells nothing, such as a return from the hidden tab', async () => {
+    const { clock } = fakeClock('2026-10-26T09:00:00Z');
+    const { feed, pager, place, screen } = await openApp(clock);
+    screen.swipe(2);
+    await vi.waitFor(() => {
+      expect(feed().position).toBe(2);
+    });
+    let told = 0;
+    place.subscribe(() => (told += 1));
+    pager.page = undefined;
+
+    screen.redraw();
+    screen.redraw();
+
+    expect(told).toBe(0);
+    expect(pager.page).toBeUndefined();
+  });
+
+  it('is asked again for each turn and landing asked', () => {
+    const place = createReaderPlace({ kept: (_, change) => change });
+    const before = place.drawAsked();
+
+    place.askTurn(1);
+    const turned = place.drawAsked();
+    place.landing.ask('link');
+
+    expect(turned).not.toBe(before);
+    expect(place.drawAsked()).not.toBe(turned);
   });
 });

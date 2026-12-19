@@ -1,0 +1,159 @@
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
+
+import { createAdminAccess, systemClock } from '@slovo/server-core';
+import { describe, expect, it, onTestFinished } from 'vitest';
+
+import { runAdminCommand } from '../admin/admin-command';
+import { createAdminStore, hashToken } from '../admin/admin-store';
+import { createDatabase } from '../database/database';
+import { systemRandom } from '../random';
+import {
+  adminCommandDeps,
+  countingProxy,
+  importedDatabases,
+  publishedAtOnce,
+  silentLogger,
+  testApp,
+} from '../test-support';
+
+const importedDatabase = importedDatabases();
+
+const SNAPSHOT = '/v1/editions/uk/content/snapshot';
+const WORD_ID = 'w_009orq';
+
+/**
+ * The backend on an imported database of the test's own, read through a
+ * proxy that counts what the database sends, with an Агент's client whose
+ * Batch publishes at once.
+ */
+async function snapshotBackend() {
+  const own = await importedDatabase();
+  onTestFinished(() => own.drop());
+  const proxy = await countingProxy(own.url);
+  onTestFinished(() => {
+    proxy.close();
+  });
+  const database = createDatabase(proxy.url, silentLogger);
+  onTestFinished(() => database.close());
+  const backend = testApp({ database });
+  const admin = createAdminAccess({
+    store: createAdminStore(database),
+    clock: systemClock,
+    random: systemRandom,
+    hash: hashToken,
+  });
+  const out: string[] = [];
+  const io = { out: (line: string) => out.push(line), err: () => undefined };
+  const commandDeps = adminCommandDeps(admin, database);
+  await runAdminCommand(['owner', 'add', 'owner@example.com'], commandDeps, io);
+  await runAdminCommand(['agent', 'add', 'claude-content'], commandDeps, io);
+  const token = out.find((line) => line.startsWith('slovo_agent_'));
+  if (token === undefined) throw new Error('no Агент token');
+  const agent = backend.clientOf(token);
+  const { batchId } = await publishedAtOnce(
+    database,
+    agent.admin.content.openBatch({ editionId: 'uk' }),
+  );
+  /** Retires the Word, a write that publishes at once. */
+  const retireWord = () =>
+    agent.admin.content.retire({
+      editionId: 'uk',
+      kind: 'word',
+      id: WORD_ID,
+      batchId,
+      recordVersion: 1,
+    });
+  return { ...backend, read: proxy.read, retireWord };
+}
+
+const get = (
+  backend: { request: (path: string, init?: RequestInit) => Promise<Response> },
+  headers: Record<string, string> = {},
+) => backend.request(SNAPSHOT, { headers });
+
+const bytesOf = async (response: Response) => Buffer.from(await response.arrayBuffer());
+
+describe('the content snapshot over HTTP', () => {
+  it('answers the JSON the contract client reads, compressed as the reader accepts', async () => {
+    const backend = await snapshotBackend();
+    const expected = await backend.client.content.snapshot({ editionId: 'uk' });
+
+    const plain = await get(backend);
+    const gzip = await get(backend, { 'accept-encoding': 'gzip, deflate' });
+    const brotli = await get(backend, { 'accept-encoding': 'gzip, deflate, br' });
+
+    expect(plain.status).toBe(200);
+    expect(plain.headers.get('content-type')).toMatch(/^application\/json/);
+    expect(plain.headers.get('content-encoding')).toBeNull();
+    expect(JSON.parse((await bytesOf(plain)).toString('utf8'))).toEqual(expected);
+    expect(gzip.headers.get('content-encoding')).toBe('gzip');
+    expect(JSON.parse(gunzipSync(await bytesOf(gzip)).toString('utf8'))).toEqual(expected);
+    expect(brotli.headers.get('content-encoding')).toBe('br');
+    expect(brotli.headers.get('vary')).toMatch(/accept-encoding/i);
+    const brotliBytes = await bytesOf(brotli);
+    expect(Number(brotli.headers.get('content-length'))).toBe(brotliBytes.length);
+    expect(JSON.parse(brotliDecompressSync(brotliBytes).toString('utf8'))).toEqual(expected);
+  });
+
+  it('answers 304 with no body to an If-None-Match that names its ETag', async () => {
+    const backend = await snapshotBackend();
+    const first = await get(backend, { 'accept-encoding': 'br' });
+    const etag = first.headers.get('etag');
+    if (etag === null) throw new Error('no ETag');
+
+    const again = await get(backend, { 'accept-encoding': 'br', 'if-none-match': etag });
+
+    expect(again.status).toBe(304);
+    expect(again.headers.get('etag')).toBe(etag);
+    expect(await again.text()).toBe('');
+  });
+
+  // Review 18.12: a version is built once; a request reads the content version alone.
+  it('serves an unchanged content version from the body it built, reading no content table', async () => {
+    const backend = await snapshotBackend();
+    const built = await backend.read(() => get(backend, { 'accept-encoding': 'gzip' }));
+
+    const kept = await backend.read(async () => {
+      for (const encoding of ['gzip', 'br', 'identity']) {
+        await bytesOf(await get(backend, { 'accept-encoding': encoding }));
+      }
+    });
+
+    expect(built).toBeGreaterThan(100_000);
+    // Three requests read three content versions: a few hundred bytes each.
+    expect(kept).toBeLessThan(5_000);
+  });
+
+  it('answers the next content version at once after a write, never the body it kept', async () => {
+    const backend = await snapshotBackend();
+    const before = await get(backend, { 'accept-encoding': 'gzip' });
+    const etag = before.headers.get('etag');
+    if (etag === null) throw new Error('no ETag');
+    const kept = JSON.parse(gunzipSync(await bytesOf(before)).toString('utf8')) as {
+      contentVersion: number;
+    };
+
+    await backend.retireWord();
+    const after = await get(backend, { 'accept-encoding': 'gzip', 'if-none-match': etag });
+
+    expect(after.status).toBe(200);
+    expect(after.headers.get('etag')).not.toBe(etag);
+    const next = JSON.parse(gunzipSync(await bytesOf(after)).toString('utf8')) as {
+      contentVersion: number;
+      words: { id: string; retired: boolean }[];
+    };
+    expect(next.contentVersion).toBe(kept.contentVersion + 1);
+    expect(next.words.find(({ id }) => id === WORD_ID)).toMatchObject({ retired: true });
+  });
+
+  it('leaves an Edition the backend does not serve to the contract: NOT_FOUND', async () => {
+    const backend = testApp();
+
+    const response = await backend.request('/v1/editions/xx/content/snapshot', {
+      headers: { 'accept-encoding': 'br' },
+    });
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({ code: 'NOT_FOUND', defined: true });
+  });
+});

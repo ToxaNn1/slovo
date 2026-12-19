@@ -7,13 +7,7 @@ import type {
   Round,
   RoundAnswer,
 } from '@slovo/core';
-import {
-  answerBanner,
-  answerBannerDelay,
-  answerOutcome,
-  askedOutcome,
-  sentences,
-} from '@slovo/core';
+import { answerBanner, answerOutcome, askedOutcome, sentences } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -157,8 +151,8 @@ export function GameRound({
   // but pairs answers with it when the Game moves on by itself, as it does in the app, a timed Game too:
   // its room keeps a fitted Round's options clear of «Мимо» (owner pass 08.12, iPhone SE).
   const bannerAt = answerBanner(game);
-  const bannerShown = bannerAt === 'shown';
-  const bannerAhead = bannerAt !== 'none';
+  const bannerShown = bannerAt.at === 'shown';
+  const bannerAhead = bannerAt.at !== 'none';
   const timed = game.time !== undefined;
   // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
   const fitted = timed && round.form === 'pick' && viewport > 0;
@@ -309,7 +303,7 @@ export function GameRound({
             answered={game.answered}
             praise={game.played.filter(({ right }) => right).length - 1}
             onWaitFor={onWaitFor}
-            onNext={answerBannerDelay(game) === undefined ? onNext : undefined}
+            onNext={bannerAt.movesOn === 'on-next' ? onNext : undefined}
             onTap={onNext}
             onReport={
               onReportRound === undefined || game.reportable === undefined

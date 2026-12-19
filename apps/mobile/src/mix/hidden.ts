@@ -1,12 +1,11 @@
 import type { HiddenEntry } from '@slovo/core';
-import { fill, useEdition, useUndoToast } from '@slovo/ui';
+import { fill, useEdition } from '@slovo/ui';
 import { useMemo } from 'react';
 
 import { useComposition } from '../composition';
 import { editionStrings } from '../edition/edition';
-import { keep } from '../keep';
 import { useSubscribed } from '../opening';
-import { useUndo } from '../undo';
+import { useUndoableChange } from '../undo';
 import {
   hiddenScreenModel,
   hiddenSummary,
@@ -53,20 +52,13 @@ export function useHiddenSummary(): string {
  */
 export function useHiddenShow(): (row: HiddenRowModel) => void {
   const composition = useComposition();
-  const undo = useUndo();
-  const showToast = useUndoToast();
-
+  const change = useUndoableChange();
   return ({ target, name }) => {
-    void keep('the hidden change', composition.unhide(target)).then((result) => {
-      if (result === undefined) return;
-      const { undo: showUndo } = result;
-      showToast({
-        message: fill(strings.entryRestored, { title: name }),
-        undoLabel: strings.undo,
-        onUndo() {
-          undo('the undo of showing what was hidden', showUndo);
-        },
-      });
+    change({
+      subject: 'showing what was hidden',
+      made: composition.unhide(target),
+      message: () => fill(strings.entryRestored, { title: name }),
+      undoLabel: strings.undo,
     });
   };
 }

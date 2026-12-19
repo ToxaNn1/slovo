@@ -99,7 +99,8 @@ async function renderChoices(url = '/settings/mix', editionInEffect: Edition = s
       _layout: () => <Stack screenOptions={{ headerShown: false }} />,
       'settings/mix': MixScreen,
       'mix/index': MixTabScreen,
-      'category/[categoryId]': () => <Text>Category</Text>,
+      'mix/category/[categoryId]': () => <Text>Category</Text>,
+      'settings/category/[categoryId]': () => <Text>Category</Text>,
       'settings/rarity-test': () => <Text>Rarity Test</Text>,
       'settings/hidden': HiddenScreen,
     },
@@ -229,8 +230,18 @@ describe('the Category covers on the Мій Мікс screen', () => {
     await fireEvent(cover('emotions-character'), 'longPress');
     await settle();
 
-    expect(screen).toHavePathname('/category/emotions-character');
+    expect(screen).toHavePathname('/mix/category/emotions-character');
     expect(composition.mix.state.categoryIds).toContain('emotions-character');
+  });
+
+  it('opens a Category’s screen on the Settings stack from Settings › «Мій Мікс», so the way back leads there', async () => {
+    await renderChoices('/settings/mix');
+    screenSettled();
+
+    await fireEvent(cover('emotions-character'), 'longPress');
+    await settle();
+
+    expect(screen).toHavePathname('/settings/category/emotions-character');
   });
 
   it('opens the last Category’s screen on a long press, though its cover takes no tap', async () => {
@@ -241,7 +252,7 @@ describe('the Category covers on the Мій Мікс screen', () => {
     await fireEvent(cover('human-body'), 'longPress');
     await settle();
 
-    expect(screen).toHavePathname('/category/human-body');
+    expect(screen).toHavePathname('/mix/category/human-body');
   });
 
   it('has VoiceOver read «N з M» as the Categories in the Mix', async () => {
@@ -448,7 +459,7 @@ describe('the Мій Мікс screen', () => {
     expect(screen.getByTestId('mix-selected')).toBeOnTheScreen();
   });
 
-  it('opens as the root of the tab «Мікс», with its choices and no way back (ADR 0201)', async () => {
+  it('opens as the root of the tab «Мікс», with its choices and no way back (CONTEXT.md, Mix)', async () => {
     await renderChoices('/mix');
 
     expect(screen.getByRole('header', { name: mixStrings.title })).toBeOnTheScreen();

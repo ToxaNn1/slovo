@@ -92,7 +92,7 @@ export interface Notifications {
   setOn(on: boolean): Promise<void>;
   /**
    * The reader's answer to the onboarding's «Коли нагадати?»: `time` becomes
-   * the Word's alone, with no Reminder until the reader sets one (ADR 0230),
+   * the Word's alone, with no Reminder until the reader sets one (ADR 0200),
    * or with nothing («Без нагадувань»)
    * notifications are off. Either answer is the ask, so the Feed's explainer never comes; a
    * time then asks for permission to notify, as `askPermission` does; a

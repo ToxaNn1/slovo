@@ -110,7 +110,7 @@ function tabsOptions(tabOrder: readonly Tab[], settingsName: string, feedTab: bo
     // With `feedTab` on, «Стрічка» shows as selected over the Feed it opens.
     home: tabOptions('home', tabOrder, tabs.home, feedTab ? FeedTabButton : TabBarButton),
     game: tabOptions('game', tabOrder, tabs.game),
-    // «Мікс» in the centre opens «Мій Мікс» as its root (ADR 0201).
+    // «Мікс» in the centre opens «Мій Мікс» as its root (CONTEXT.md, Mix).
     mix: tabOptions('mix', tabOrder, tabs.mix),
     saved: tabOptions('saved', tabOrder, tabs.saved),
     // The last tab is the Profile while it is shown, Settings otherwise.
@@ -242,7 +242,7 @@ export function useTabStackSettled(): (tabKey: string, onFirst: boolean) => void
  * with a hidden button draw nothing, so they need no link. Each tab's
  * accessibility label is its own, so the shorter list changes no label.
  */
-export function withButtonsOnly(props: BarProps): BarProps {
+function withButtonsOnly(props: BarProps): BarProps {
   const { state, descriptors } = props;
   const focusedKey = state.routes[state.index]?.key;
   const routes = state.routes.filter(
@@ -310,7 +310,7 @@ function entrancesAtRest() {
     },
     count: () => count,
     rested: () => {
-      // A screen the tabs hold, such as the Feed or a Curated Collection opened from the
+      // A screen the tabs hold, such as the Feed or a Correction Type opened from the
       // Dashboard, has no stack to report it settled: its entrance coming to rest does, or
       // the screen opener would hold the next tap for its whole timeout.
       screenSettled();
@@ -346,11 +346,17 @@ function useHiddenOutOfFocus(focused: boolean): boolean {
  * waits in a hidden Activity (memory pass, 19.11): it keeps its state, but drops
  * its subscriptions, so a Seen in the Feed, which changes the History, XP and
  * Badges, no longer re-renders the Saved and the Profile behind it. Back in
- * focus it subscribes again and draws what changed once.
+ * focus it subscribes again and draws what changed once. A tab whose stack has
+ * a screen pushed over its first one stays in sight: a hidden Activity would
+ * bring its stack back on the first screen alone, so the way back from a Word
+ * of a Category's Feed would skip the Category (owner 18.12).
  */
 function FocusedEnter({ route, children }: Pick<ScreenLayoutProps, 'route' | 'children'>) {
   const focused = useIsFocused();
-  const hidden = useHiddenOutOfFocus(focused);
+  const pushed = useNavigationState(
+    (state) => (state.routes.find(({ key }) => key === route.key)?.state?.index ?? 0) > 0,
+  );
+  const hidden = useHiddenOutOfFocus(focused) && !pushed;
   const entrances = use(EntrancesAtRest);
   // A tab is entered from the tab bar, so the bar stands over the screen's foot.
   const barHeight = useTabBarHeight();
@@ -397,7 +403,11 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
   const underBar = { sceneStyle: { paddingBottom: barHeight } };
   /** The tabs whose stack's first screen the bar shows over. */
   const roomOf = (name: string) =>
-    name === 'mix' || name === 'saved' || name === 'settings' || (name === 'game' && !gameOn)
+    name === '(home)' ||
+    name === 'mix' ||
+    name === 'saved' ||
+    name === 'settings' ||
+    (name === 'game' && !gameOn)
       ? barHeight
       : 0;
   const [entrances] = useState(entrancesAtRest);
@@ -417,9 +427,10 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
             </FocusedEnter>
           )}
         >
+          {/* The Dashboard's stack, with the screens it opens over itself. */}
           <Tabs.Screen
-            name="index"
-            options={{ ...options.home, ...bar.shown, ...underBar }}
+            name="(home)"
+            options={({ route }) => ({ ...options.home, ...barOn(uncovered(route)) })}
             listeners={{
               tabPress: (event) => {
                 // The Dashboard stays the home at launch; its tab opens the Feed.
@@ -467,19 +478,13 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
           <Tabs.Screen name="feed" options={{ ...noTabButton, ...bar.shown, ...underBar }} />
           {/* A Correction Type's screen, from its tile on the Dashboard; no tab leads to it. */}
           <Tabs.Screen name="correction-type/[type]" options={offTabs} />
-          {/* A Curated Collection's screen, from its card on the Dashboard; no tab leads to it. */}
-          <Tabs.Screen name="curated-collection/[collectionId]" options={offTabs} />
-          {/* All Curated Collections, from «SLOVO пропонує»; no tab leads to them. */}
-          <Tabs.Screen name="curated-collections" options={offTabs} />
           {/* A Curated Collection's Feed, from a Word of its screen; no tab leads to it. */}
           <Tabs.Screen name="curated-collection-feed/[collectionId]" options={offTabs} />
           {/*
-        The Categories (k1, k2) and a Category's screen (k3), from the Dashboard; no tab
+        The Categories of Corrections (k2) and a Category's screen, from the Dashboard; no tab
         leads to them. A route left out here would be a hidden tab that sends its focus
         back to the Dashboard (Expo Router 58), so its tile would open nothing.
       */}
-          <Tabs.Screen name="categories" options={offTabs} />
-          <Tabs.Screen name="category/[categoryId]" options={offTabs} />
           {/* A Category's Feed, from a Word of its screen; no tab leads to it. */}
           <Tabs.Screen name="category-feed/[categoryId]" options={offTabs} />
           <Tabs.Screen name="correction-categories" options={offTabs} />

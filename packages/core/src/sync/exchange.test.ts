@@ -637,6 +637,66 @@ describe('two devices of one Account', () => {
     expect(await tablet.userState.read(cycle)).toEqual({ id: 1, seed: 9 });
   });
 
+  // Review 1.0: a fresh install opens its first Cycle at launch, before the reader signs in.
+  it('keep every Entry Seen in the Account’s Cycle on a new install that opened its first Cycle before the sign-in', async () => {
+    const { device, server, time } = account();
+    const phone = await device();
+    const marks = ['w_one', 'w_two', 'w_three', 'w_sea'].map((id) => seen.record(id));
+    await phone.write(
+      new Map([
+        ...cycle.change({ id: 1, seed: 9 }),
+        ...marks.flatMap((mark) => [...mark.change(1)]),
+      ]),
+    );
+    await phone.sync();
+    time.advance(HOUR);
+    const tablet = await device();
+    await tablet.open();
+
+    await tablet.sync();
+    await phone.sync();
+
+    for (const { userState } of [tablet, phone]) {
+      expect(await userState.read(cycle)).toEqual({ id: 1, seed: 9 });
+      for (const mark of marks) expect(await userState.read(mark)).toBe(1);
+    }
+    expect(server.sync.recordsOf('anna@mail.com').get('feed.cycle')).toMatchObject({
+      value: { id: 1, seed: 9 },
+    });
+  });
+
+  // Review 1.0: the Feed a launch opened keeps its first Cycle in memory until the composition reopens over the pull.
+  it('keep the Account’s further Cycle and its Seen marks when the Cycle a new install opened writes after the pull', async () => {
+    const { device, server, time } = account();
+    const phone = await device();
+    const seenOne = seen.record('w_one');
+    const seenTwo = seen.record('w_two');
+    await phone.write(
+      new Map([...cycle.change({ id: 3, seed: 9 }), ...seenOne.change(3), ...seenTwo.change(3)]),
+    );
+    await phone.sync();
+    time.advance(HOUR);
+    const tablet = await device();
+    await tablet.open();
+    await tablet.sync();
+    time.advance(HOUR);
+
+    // What the Cycle the launch opened writes before the reopen: a new Cycle 1 and a card Seen in it.
+    await tablet.write(new Map([...cycle.change({ id: 1, seed: 7 }), ...seenOne.change(1)]));
+    await tablet.sync();
+    await phone.sync();
+
+    for (const { userState } of [tablet, phone]) {
+      expect(await userState.read(cycle)).toEqual({ id: 3, seed: 9 });
+      expect(await userState.read(seenOne)).toBe(3);
+      expect(await userState.read(seenTwo)).toBe(3);
+    }
+    const kept = server.sync.recordsOf('anna@mail.com');
+    expect(kept.get('feed.cycle')).toMatchObject({ value: { id: 3, seed: 9 } });
+    expect(kept.get('feed.seen.w_one')).toMatchObject({ value: 3 });
+    expect(await tablet.userState.pendingChanges()).toEqual(new Map());
+  });
+
   // Review 10.12: a card Seen before the first Sync of a new install is a later write of an earlier Cycle.
   it('keep the Seen mark of the further Cycle when a new device marked the Entry in its first one later', async () => {
     const { device, server, time } = account();

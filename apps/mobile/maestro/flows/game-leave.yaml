@@ -7,7 +7,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 # The ✕ asks first; «Грати далі» returns to the same Round.
 - tapOn:
     id: game-exit
-- assertVisible: Вийти з гри?
+- assertVisible:
+    id: game-exit-dialog-message
 - takeScreenshot: game-exit-confirm
 - tapOn:
     id: game-exit-dialog-cancel
@@ -18,7 +19,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 # «Вийти» drops the Game: the mode screen shows again.
 - tapOn:
     id: game-exit
-- assertVisible: Вийти з гри?
+- assertVisible:
+    id: game-exit-dialog-message
 - tapOn:
     id: game-exit-dialog-destructive
 - assertVisible:

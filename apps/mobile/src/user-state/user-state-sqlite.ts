@@ -34,11 +34,34 @@ CREATE TABLE IF NOT EXISTS records (
 
 const SQL = {
   get: 'SELECT value FROM records WHERE key = ?',
-  // instr, not LIKE: LIKE ignores case and reads % and _ as wildcards.
-  list: 'SELECT key, value FROM records WHERE instr(key, ?) = 1',
+  // A range of the primary key, not LIKE or instr: LIKE ignores case and reads
+  // % and _ as wildcards, and instr reads every record of the table.
+  listBetween: 'SELECT key, value FROM records WHERE key >= ? AND key < ?',
+  listFrom: 'SELECT key, value FROM records WHERE key >= ?',
   set: 'INSERT INTO records (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
   delete: 'DELETE FROM records WHERE key = ?',
 };
+
+const LAST_CODE_POINT = 0x10ffff;
+// No text holds a surrogate, so the character after U+D7FF is U+E000.
+const SURROGATES = { first: 0xd800, after: 0xe000 };
+
+/**
+ * The first key after every key that starts with `prefix`, or `undefined`
+ * when no key can follow them. SQLite orders the keys by their UTF-8 bytes,
+ * which is the order of their code points, so the count is in code points.
+ */
+function firstKeyAfter(prefix: string): string | undefined {
+  const characters = Array.from(prefix);
+  for (let last = characters.pop(); last !== undefined; last = characters.pop()) {
+    const point = last.codePointAt(0) ?? LAST_CODE_POINT;
+    // Nothing follows the last code point: the character before it moves on.
+    if (point === LAST_CODE_POINT) continue;
+    const next = point + 1 === SURROGATES.first ? SURROGATES.after : point + 1;
+    return characters.join('') + String.fromCodePoint(next);
+  }
+  return undefined;
+}
 
 /**
  * The user-state adapter over a writable SQLite database, apart from the
@@ -57,7 +80,10 @@ export async function openSqliteUserState(db: UserStateDatabase): Promise<UserSt
       return row?.value;
     },
     async list(prefix) {
-      const rows = await db.getAllAsync<{ key: string; value: string }>(SQL.list, [prefix]);
+      const after = firstKeyAfter(prefix);
+      const rows = await (after === undefined
+        ? db.getAllAsync<{ key: string; value: string }>(SQL.listFrom, [prefix])
+        : db.getAllAsync<{ key: string; value: string }>(SQL.listBetween, [prefix, after]));
       return new Map(rows.map(({ key, value }) => [key, value]));
     },
     write(changes) {

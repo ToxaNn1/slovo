@@ -7,7 +7,8 @@ import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
-import CategoryScreen from '../app/category/[categoryId]';
+import * as homeLayout from '../app/(home)/_layout';
+import CategoryScreen from '../app/(home)/category/[categoryId]';
 import EntryFromSearchScreen from '../app/search/[entryId]';
 import CategoryFeedScreen from '../app/category-feed/[categoryId]';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
@@ -422,8 +423,9 @@ describe("the Category's Feed", () => {
     await renderApp(
       {
         _layout: () => <EditionTabs screenOptions={{ headerShown: false }} />,
-        index: () => null,
-        'category/[categoryId]': CategoryScreen,
+        '(home)/_layout': homeLayout,
+        '(home)/index': () => null,
+        '(home)/category/[categoryId]': CategoryScreen,
         'search/[entryId]': EntryFromSearchScreen,
         'category-feed/[categoryId]': CategoryFeedScreen,
       },

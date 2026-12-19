@@ -16,17 +16,16 @@ appId: ${APP_ID || 'app.slovo.uk'}
           end: 50%, 80%
           duration: 300
       - waitForAnimationToEnd
-# The Word of the Day: a Word from the bundled Language Pack with the badge
-# over its Lemma and a Stress mark (U+0301, the combining acute accent) in it.
+# The Word of the Day: a Word from the bundled Language Pack with the kicker
+# «Слово дня · <date>» over its Lemma and a Stress mark (U+0301, the combining acute accent) in it.
 - assertVisible:
     id: feed-card-0
 - assertVisible:
-    id: word-of-the-day-badge
+    id: word-of-the-day-kicker
     text: 'Слово дня · .*'
-# prettier-ignore
 - assertVisible:
     id: word-lemma
-    text: ".*́.*"
+    text: '.+, наголос на .+'
 - assertVisible:
     id: word-part-of-speech
 - assertVisible:

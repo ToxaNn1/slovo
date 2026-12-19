@@ -24,6 +24,7 @@ import type {
   MistakeReports,
   OwnerChecks,
   Quality,
+  RateLimits,
   ServiceEntries,
   ServiceStore,
   ServiceMoneyBook,
@@ -98,6 +99,7 @@ export function createApiHandler({
   contentQueue,
   contentStore,
   contentWrites,
+  rateLimits,
   illustrations,
   development,
   mediaBase,
@@ -129,6 +131,8 @@ export function createApiHandler({
   contentQueue: ContentQueue;
   contentStore: ContentStore;
   contentWrites: ContentWrites;
+  /** The windows the snapshot's per-IP limit counts in. */
+  rateLimits: RateLimits;
   illustrations: Illustrations;
   development: DevelopmentOverview;
   /** The URL root of the Media Store the snapshot and the Patch name (ADR 0099). */
@@ -189,7 +193,7 @@ export function createApiHandler({
         studio: studioAdmin,
       }),
       collectionLinks: collectionLinksProcedures(collectionLinks),
-      content: contentProcedures(editions, contentStore, mediaBase),
+      content: contentProcedures(editions, contentStore, mediaBase, { rateLimits, clock }),
       counters: countersProcedures(communityCounters),
       edition: editionProcedures(editions, clock),
       reports: reportsProcedures(mistakeReports, accounts),

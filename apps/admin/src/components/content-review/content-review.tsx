@@ -1,9 +1,11 @@
+import { adminApiContract } from '@slovo/contracts/admin-api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { adminApi } from '../../api';
 import { KindTabs } from '../content-editor/kind-tabs';
-import { codeOf, refusalData, refusalText } from '../../session';
+import { refusalOf } from '../../refusal';
+import { refusalText } from '../../session';
 import { ConfirmDialog } from '../confirm-dialog';
 import { CONTENT_KINDS, categoryOptionsOf, type KindEditor } from '../content-editor/kinds';
 import { RecordForm } from '../content-editor/record-form';
@@ -23,12 +25,12 @@ type Mode = 'keys' | 'retire' | 'edit';
 
 /**
  * A record shown here, so «Назад» can show it again: one passed by with «Далі»
- * still waits for an answer; a retired one keeps the batch that can bring it back.
+ * still waits for an answer; a retired one can be brought back into use.
  */
 type Step =
   | { readonly id: string; readonly outcome: 'skipped' }
   | { readonly id: string; readonly outcome: 'checked' }
-  | { readonly id: string; readonly outcome: 'retired'; readonly batchId: string };
+  | { readonly id: string; readonly outcome: 'retired' };
 
 const RESTORE_REASON = 'Повернуто з перегляду';
 
@@ -124,13 +126,26 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
       recordVersion: shown.recordVersion,
       ...(typed === '' ? {} : { reason: typed }),
     });
-    return { id: shown.id, outcome: 'retired', batchId };
+    return { id: shown.id, outcome: 'retired' };
   };
 
-  const restore = (retired: Step & { outcome: 'retired' }) =>
-    write(() =>
-      adminApi.contentQueue.rollback({ batchId: retired.batchId, reason: RESTORE_REASON }),
-    );
+  /**
+   * Brings a retired record back into use, as the record form does: an edit of
+   * its saved fields with `retired: false`, published at once.
+   */
+  const restore = (retired: Reviewed) =>
+    write(async () => {
+      const { batchId } = await adminApi.content.openBatch({ editionId });
+      await adminApi.content.edit({
+        editionId,
+        kind,
+        id: retired.id,
+        batchId,
+        recordVersion: retired.recordVersion,
+        fields: { ...retired.fields, retired: false },
+        reason: RESTORE_REASON,
+      });
+    });
 
   const goBack = () => {
     if (history.length === 0 || back === 0) return;
@@ -302,7 +317,7 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
                 Редагувати <kbd className="text-[11px] opacity-70">3</kbd>
               </Button>
               {step.outcome === 'retired' && earlier.data?.retired === true && (
-                <Button type="button" disabled={busy} onClick={() => void restore(step)}>
+                <Button type="button" disabled={busy} onClick={() => void restore(record)}>
                   Повернути в ужиток
                 </Button>
               )}
@@ -411,10 +426,9 @@ export function ContentReview({ editionId }: { readonly editionId: string }) {
 
 /** A refused «Позначити перевіреними всі»: the count changed since the dialog named it. */
 function checkAllRefusal(error: unknown): string {
-  if (codeOf(error) !== 'CHANGED') return refusalText(error);
-  const data = refusalData(error);
-  const total =
-    typeof data === 'object' && data !== null && 'total' in data ? String(data.total) : '?';
+  const refusal = refusalOf(adminApiContract.content.checkAll, error);
+  if (refusal?.code !== 'CHANGED') return refusalText(error);
+  const total = String(refusal.data.total);
   return `Записи змінилися, неперевірених тепер ${total}. Скасуйте й натисніть кнопку знову.`;
 }
 

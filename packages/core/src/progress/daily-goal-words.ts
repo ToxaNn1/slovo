@@ -120,7 +120,7 @@ export function dailyGoalWords({
     const at = clock.now();
     const date = todayKey(clock);
     const record: XpRecord = { kind: 'word-goal', date, at: at.toISOString(), goal };
-    // The Words Seen today while no goal was in force earn their XP with the goal (ADR 0202).
+    // The Words Seen today while no goal was in force earn their XP with the goal (CONTEXT.md, XP).
     const seenWithNoGoal = seenWordXp(
       goal ?? undefined,
       wordsToday

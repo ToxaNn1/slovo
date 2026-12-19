@@ -12,7 +12,7 @@
  * Edition's Words, Retired ones too, come from its content snapshot:
  * `--snapshot`, else the backend at `$SLOVO_API_URL`. The list goes to
  * `--out`, else to standard output; the pool and the seed go to standard error.
- * `--from hrinchenko` keeps only the Lemmas Грінченко has (ADR 0207), from the
+ * `--from hrinchenko` keeps only the Lemmas Грінченко has (ADR 0196), from the
  * index `pnpm source:hrinchenko` builds. `--no-esum` ranks without asking
  * goroh whether ЕСУМ lists a Lemma. By default only the Lemmas the СУМ-11
  * headword list has are kept (its tab file is downloaded once into the

@@ -1,8 +1,6 @@
 import {
-  GenerationRequestSchema,
+  GENERATION_ROUTES,
   READINGS_PER_GENERATION,
-  RewriteSchema,
-  ScenarioSchema,
   SCENARIOS_PER_GENERATION,
   readReadings,
   readScenarios,
@@ -24,9 +22,9 @@ import {
   type Spent,
   type StepModel,
 } from '../model-step';
-import { bodyOf } from '../request-body';
 import type { StudioLimits } from '../limits/studio-limits';
 import type { ScenarioAsk, StudioPorts } from '../studio-ports';
+import { studioRoute } from '../studio-route';
 import {
   ANSWERS,
   LESSONS,
@@ -189,118 +187,148 @@ export function generationRoutes({ database, ports, steps, limits }: GenerationD
 
   return (
     new Hono()
-      .get('/spend', async (c) => c.json(await limits.spend()))
+      .on(
+        GENERATION_ROUTES.spend.method,
+        GENERATION_ROUTES.spend.path,
+        studioRoute(GENERATION_ROUTES.spend, async () => ({
+          kind: 'answer',
+          answer: await limits.spend(),
+        })),
+      )
 
-      .post('/generations', async (c) => {
-        const parsed = await bodyOf(c.req.raw, GenerationRequestSchema);
-        if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-        const request = parsed.data;
-        const step = await steps.inRequest({
-          begin: async (now) => {
-            const [created] = await db
-              .insert(studioGenerations)
-              .values({
-                createdAt: now,
-                request,
-                wordId: request.subject.kind === 'word' ? request.subject.wordId : null,
-                ...GENERATIONS.generating,
-              })
-              .returning({ id: studioGenerations.id });
-            if (created === undefined) throw new Error('the Generation was not stored');
-            return created.id;
-          },
-          calls: (generationId) => ({ kind: 'generation', generationId }),
-          work: (_id, model) => make(request, model),
-          end: async (id, answer, spent) => ({
-            answer,
-            row: await update(
-              id,
-              answer.kind === 'answered'
-                ? { ...totalsOf(spent), ...GENERATIONS.ready, ...answer.value }
-                : { ...totalsOf(spent), ...GENERATIONS.broken(failureOf(answer).message) },
-            ),
-          }),
-        });
-        if (step.kind === 'refused') return c.json(step.refusal, 429);
-        if (step.kind === 'taken') return c.json({ code: 'NOT_FOUND' }, 404);
-        const { answer, row } = step.ended;
-        const generation = generationOf(row);
-        if (answer.kind === 'answered') return c.json(generation, 201);
-        return c.json({ code: failureOf(answer).code, message: generation.error, generation }, 502);
-      })
+      .on(
+        GENERATION_ROUTES.generate.method,
+        GENERATION_ROUTES.generate.path,
+        studioRoute(GENERATION_ROUTES.generate, async ({ body: request }) => {
+          const step = await steps.inRequest({
+            kind: 'generation',
+            begin: async (now) => {
+              const [created] = await db
+                .insert(studioGenerations)
+                .values({
+                  createdAt: now,
+                  request,
+                  wordId: request.subject.kind === 'word' ? request.subject.wordId : null,
+                  ...GENERATIONS.generating,
+                })
+                .returning({ id: studioGenerations.id });
+              if (created === undefined) throw new Error('the Generation was not stored');
+              return created.id;
+            },
+            calls: (generationId) => ({ generationId }),
+            work: (_id, model) => make(request, model),
+            end: async (id, answer, spent) => ({
+              answer,
+              row: await update(
+                id,
+                answer.kind === 'answered'
+                  ? { ...totalsOf(spent), ...GENERATIONS.ready, ...answer.value }
+                  : { ...totalsOf(spent), ...GENERATIONS.broken(failureOf(answer).message) },
+              ),
+            }),
+          });
+          if (step.kind === 'refused')
+            return { kind: 'refused', status: 429, refusal: step.refusal };
+          if (step.kind === 'taken') return { kind: 'not-found' };
+          const { answer, row } = step.ended;
+          const generation = generationOf(row);
+          if (answer.kind === 'answered') return { kind: 'answer', answer: generation };
+          // The failure's body also holds the Generation as stored.
+          const refusal = {
+            code: failureOf(answer).code,
+            message: generation.error ?? failureOf(answer).message,
+            generation,
+          };
+          return { kind: 'refused', status: 502, refusal };
+        }),
+      )
 
-      .get('/generations/:id', async (c) => {
-        const found = await stored(c.req.param('id'));
-        return found === undefined
-          ? c.json({ code: 'NOT_FOUND' }, 404)
-          : c.json(generationOf(found));
-      })
+      .on(
+        GENERATION_ROUTES.read.method,
+        GENERATION_ROUTES.read.path,
+        studioRoute(GENERATION_ROUTES.read, async ({ params }) => {
+          const found = await stored(params.id);
+          return found === undefined
+            ? { kind: 'not-found' }
+            : { kind: 'answer', answer: generationOf(found) };
+        }),
+      )
 
       // The owner's own edit of one Scenario: stored as it is, no model called.
-      .put('/generations/:id/scenarios/:index', async (c) => {
-        const index = Number(c.req.param('index'));
-        const parsed = await bodyOf(c.req.raw, ScenarioSchema);
-        if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-        const found = await stored(c.req.param('id'));
-        const kept =
-          Number.isInteger(index) && found?.request.subject.kind === 'word'
-            ? found.scenarios[index]
-            : undefined;
-        if (found === undefined || kept === undefined) return c.json({ code: 'NOT_FOUND' }, 404);
-        const scenarios = found.scenarios.map((old, at) => (at === index ? parsed.data : old));
-        const [row] = await db
-          .update(studioGenerations)
-          .set({ scenarios })
-          .where(eq(studioGenerations.id, found.id))
-          .returning();
-        if (row === undefined) return c.json({ code: 'NOT_FOUND' }, 404);
-        return c.json(generationOf(row));
-      })
+      .on(
+        GENERATION_ROUTES.saveScenario.method,
+        GENERATION_ROUTES.saveScenario.path,
+        studioRoute(GENERATION_ROUTES.saveScenario, async ({ params, body: edited }) => {
+          const index = Number(params.index);
+          const found = await stored(params.id);
+          const kept =
+            Number.isInteger(index) && found?.request.subject.kind === 'word'
+              ? found.scenarios[index]
+              : undefined;
+          if (found === undefined || kept === undefined) return { kind: 'not-found' };
+          const scenarios = found.scenarios.map((old, at) => (at === index ? edited : old));
+          const [row] = await db
+            .update(studioGenerations)
+            .set({ scenarios })
+            .where(eq(studioGenerations.id, found.id))
+            .returning();
+          return row === undefined
+            ? { kind: 'not-found' }
+            : { kind: 'answer', answer: generationOf(row) };
+        }),
+      )
 
-      .post('/generations/:id/scenarios/:index/rewrite', async (c) => {
-        const index = Number(c.req.param('index'));
-        const id = c.req.param('id');
-        const parsed = await bodyOf(c.req.raw, RewriteSchema);
-        if (!parsed.success) return c.json({ code: 'INVALID_REQUEST' }, 400);
-        const found = await stored(id);
-        const subject = found?.request.subject;
-        const scenario =
-          Number.isInteger(index) && subject?.kind === 'word' ? found?.scenarios[index] : undefined;
-        if (found === undefined || subject?.kind !== 'word' || scenario === undefined)
-          return c.json({ code: 'NOT_FOUND' }, 404);
+      .on(
+        GENERATION_ROUTES.rewrite.method,
+        GENERATION_ROUTES.rewrite.path,
+        studioRoute(GENERATION_ROUTES.rewrite, async ({ params, body: { instruction } }) => {
+          const index = Number(params.index);
+          const found = await stored(params.id);
+          const subject = found?.request.subject;
+          const scenario =
+            Number.isInteger(index) && subject?.kind === 'word'
+              ? found?.scenarios[index]
+              : undefined;
+          if (found === undefined || subject?.kind !== 'word' || scenario === undefined)
+            return { kind: 'not-found' };
 
-        const step = await steps.inRequest({
-          begin: () => Promise.resolve(found.id),
-          calls: (generationId) => ({ kind: 'rewrite', generationId }),
-          work: async (_id, model) => {
-            const [entry, ratings] = await Promise.all([
-              entryOf(database, subject.wordId),
-              lessons(),
-            ]);
-            const ask = rewriteAsk({
-              lemma: subject.lemma,
-              entry,
-              ratings,
-              scenario,
-              instruction: parsed.data.instruction,
-            });
-            return model.ask(ask, listOf(ask, 1, 'scenarios', readScenarios), 2);
-          },
-          end: async (id, answer, spent) => {
-            const [rewritten] = answer.kind === 'answered' ? answer.value : [];
-            const scenarios =
-              rewritten === undefined
-                ? found.scenarios
-                : found.scenarios.map((kept, at) => (at === index ? rewritten : kept));
-            return { answer, row: await update(id, { ...totalsOf(spent), scenarios }) };
-          },
-        });
-        if (step.kind === 'refused') return c.json(step.refusal, 429);
-        if (step.kind === 'taken') return c.json({ code: 'NOT_FOUND' }, 404);
-        const { answer, row } = step.ended;
-        const generation = generationOf(row);
-        if (answer.kind === 'answered') return c.json(generation);
-        return c.json({ ...failureOf(answer), generation }, 502);
-      })
+          const step = await steps.inRequest({
+            kind: 'rewrite',
+            begin: () => Promise.resolve(found.id),
+            calls: (generationId) => ({ generationId }),
+            work: async (_id, model) => {
+              const [entry, ratings] = await Promise.all([
+                entryOf(database, subject.wordId),
+                lessons(),
+              ]);
+              const ask = rewriteAsk({
+                lemma: subject.lemma,
+                entry,
+                ratings,
+                scenario,
+                instruction,
+              });
+              return model.ask(ask, listOf(ask, 1, 'scenarios', readScenarios), 2);
+            },
+            end: async (id, answer, spent) => {
+              const [rewritten] = answer.kind === 'answered' ? answer.value : [];
+              const scenarios =
+                rewritten === undefined
+                  ? found.scenarios
+                  : found.scenarios.map((kept, at) => (at === index ? rewritten : kept));
+              return { answer, row: await update(id, { ...totalsOf(spent), scenarios }) };
+            },
+          });
+          if (step.kind === 'refused')
+            return { kind: 'refused', status: 429, refusal: step.refusal };
+          if (step.kind === 'taken') return { kind: 'not-found' };
+          const { answer, row } = step.ended;
+          const generation = generationOf(row);
+          if (answer.kind === 'answered') return { kind: 'answer', answer: generation };
+          // The failure's body also holds the Generation as stored.
+          const refusal = { ...failureOf(answer), generation };
+          return { kind: 'refused', status: 502, refusal };
+        }),
+      )
   );
 }

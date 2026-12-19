@@ -13,7 +13,7 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
 import CollectionLinkScreen from '../app/c/[linkId]';
-import CuratedCollectionScreen from '../app/curated-collection/[collectionId]';
+import CuratedCollectionScreen from '../app/(home)/curated-collection/[collectionId]';
 import SavedLayout, { unstable_settings as savedSettings } from '../app/saved/_layout';
 import CollectionScreen from '../app/saved/collections/[collectionId]';
 import { activeEditionFiles, editionStrings } from '../edition/edition';

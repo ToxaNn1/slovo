@@ -1,20 +1,18 @@
 import {
+  POST_ROUTES,
   type PostItem,
-  PostItemSchema,
-  PostListSchema,
   type PostPick,
-  PostPickSchema,
   type PostWordDraft,
-  PostWordDraftSchema,
   postSlideCount,
-  STUDIO_WRITE_HEADER,
+  studioPath,
   type WordPostCarousel,
 } from '@slovo/contracts/studio';
 
-import { type AnswerSchema, parseAnswer } from '../../answer';
+import { serve, servedInProcess } from '../../served-in-process';
+import { type StudioResult, studioClient } from '../../studio-client';
 
 /** What an ask that may fail with the server's words gives back. */
-export type PostResult<T> = { kind: 'ok'; value: T } | { kind: 'failed'; message: string };
+export type PostResult<T> = StudioResult<T>;
 
 /** The studio's «Пост» calls: screens take it, tests pass the fake. */
 export interface PostApi {
@@ -30,76 +28,24 @@ export interface PostApi {
   postToGroup(id: string): Promise<PostItem>;
 }
 
-const write = { credentials: 'same-origin', headers: { [STUDIO_WRITE_HEADER]: '1' } } as const;
-const json = { ...write.headers, 'content-type': 'application/json' };
-
-async function messageOf(response: Response, what: string): Promise<string> {
-  const body: unknown = await response.json().catch(() => undefined);
-  if (typeof body === 'object' && body !== null && 'message' in body) {
-    if (typeof body.message === 'string') return body.message;
-  }
-  return `${what}: ${String(response.status)}`;
-}
-
 /** The «Пост» calls over HTTP, under `/api` on the studio's own host. */
 export function httpPostApi(fetcher: typeof fetch = fetch): PostApi {
-  const read = async <T>(response: Response, what: string, schema: AnswerSchema<T>): Promise<T> => {
-    if (!response.ok) throw new Error(`${what}: ${String(response.status)}`);
-    return parseAnswer(schema, await response.json(), what);
-  };
-  /** A 4xx or 5xx with the server's words is the owner's to read; anything else throws. */
-  const result = async <T>(
-    response: Response,
-    what: string,
-    schema: AnswerSchema<T>,
-  ): Promise<PostResult<T>> => {
-    if (response.ok) return { kind: 'ok', value: parseAnswer(schema, await response.json(), what) };
-    if ([422, 429, 502, 503].includes(response.status)) {
-      return { kind: 'failed', message: await messageOf(response, what) };
-    }
-    throw new Error(`${what}: ${String(response.status)}`);
-  };
+  const client = studioClient(fetcher);
   return {
-    async postWord(wordId) {
-      const what = 'GET /api/posts/words';
-      const response = await fetcher(`/api/posts/words/${encodeURIComponent(wordId)}`, {
-        credentials: 'same-origin',
-      });
-      return read(response, what, PostWordDraftSchema);
-    },
-    async pickPost(theme, count) {
-      const response = await fetcher('/api/posts/pick', {
-        ...write,
-        method: 'POST',
-        headers: json,
-        body: JSON.stringify({ theme, count }),
-      });
-      return result(response, 'POST /api/posts/pick', PostPickSchema);
-    },
-    async makePost(carousel) {
-      const response = await fetcher('/api/posts', {
-        ...write,
-        method: 'POST',
-        headers: json,
-        body: JSON.stringify(carousel),
-      });
-      return result(response, 'POST /api/posts', PostItemSchema);
-    },
-    async posts() {
-      const response = await fetcher('/api/posts', { credentials: 'same-origin' });
-      return (await read(response, 'GET /api/posts', PostListSchema)).items;
-    },
-    async postToGroup(id) {
-      const response = await fetcher(`/api/posts/${encodeURIComponent(id)}/group`, {
-        ...write,
-        method: 'POST',
-      });
-      return read(response, 'POST /api/posts/:id/group', PostItemSchema);
-    },
+    postWord: (wordId) => client.call(POST_ROUTES.word, { params: { wordId }, body: undefined }),
+    pickPost: (theme, count) =>
+      client.attempt(POST_ROUTES.pick, { params: {}, body: { theme, count } }),
+    makePost: (carousel) => client.attempt(POST_ROUTES.make, { params: {}, body: carousel }),
+    posts: async () => (await client.call(POST_ROUTES.list, { params: {}, body: undefined })).items,
+    postToGroup: (id) => client.call(POST_ROUTES.group, { params: { id }, body: undefined }),
   };
 }
 
-/** An in-memory «Пост», for tests and a backend-less look: the drafts and the pick are the test's. */
+/**
+ * An in-memory «Пост», for tests and a backend-less look: the HTTP calls over
+ * the declared routes served in process; the drafts and the pick are the
+ * test's.
+ */
 export function fakePostApi({
   drafts = [],
   pick,
@@ -109,36 +55,42 @@ export function fakePostApi({
 } = {}): PostApi & { made: WordPostCarousel[] } {
   const made: WordPostCarousel[] = [];
   const items: PostItem[] = [];
-  return {
-    made,
-    postWord(wordId) {
-      const draft = drafts.find((given) => given.wordId === wordId);
-      return draft === undefined
-        ? Promise.reject(new Error(`no draft of ${wordId}`))
-        : Promise.resolve(draft);
-    },
-    pickPost: () => Promise.resolve(pick ?? { kind: 'failed', message: 'Claude не відповів.' }),
-    makePost(carousel) {
+  const served = servedInProcess([
+    serve(POST_ROUTES.word, ({ params }) => {
+      const draft = drafts.find((given) => given.wordId === params.wordId);
+      return draft === undefined ? { kind: 'not-found' } : { kind: 'answer', answer: draft };
+    }),
+    serve(POST_ROUTES.pick, () => {
+      const picked = pick ?? { kind: 'failed', message: 'Claude не відповів.' };
+      return picked.kind === 'ok'
+        ? { kind: 'answer', answer: picked.value }
+        : {
+            kind: 'refused',
+            status: 502,
+            refusal: { code: 'MODEL_FAILED', message: picked.message },
+          };
+    }),
+    serve(POST_ROUTES.make, ({ body: carousel }) => {
       made.push(carousel);
       const id = crypto.randomUUID();
       const item: PostItem = {
         id,
         createdAt: new Date(0).toISOString(),
         carousel,
-        slides: Array.from(
-          { length: postSlideCount(carousel) },
-          (_, at) => `/api/posts/${id}/slides/${String(at + 1)}.png`,
+        slides: Array.from({ length: postSlideCount(carousel) }, (_, at) =>
+          studioPath(POST_ROUTES.slide.path, { id, file: `${String(at + 1)}.png` }),
         ),
-        zip: `/api/posts/${id}/slovo-post.zip`,
+        zip: studioPath(POST_ROUTES.zip.path, { id }),
         group: 'sent',
       };
       items.unshift(item);
-      return Promise.resolve({ kind: 'ok', value: item });
-    },
-    posts: () => Promise.resolve([...items]),
-    postToGroup(id) {
-      const item = items.find((given) => given.id === id);
-      return item === undefined ? Promise.reject(new Error('no post')) : Promise.resolve(item);
-    },
-  };
+      return { kind: 'answer', answer: item };
+    }),
+    serve(POST_ROUTES.list, () => ({ kind: 'answer', answer: { items } })),
+    serve(POST_ROUTES.group, ({ params }) => {
+      const item = items.find((given) => given.id === params.id);
+      return item === undefined ? { kind: 'not-found' } : { kind: 'answer', answer: item };
+    }),
+  ]);
+  return { made, ...httpPostApi(served) };
 }

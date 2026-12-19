@@ -45,6 +45,7 @@ function device({
   let copies = 0;
   const closed: string[] = [];
   const errors: unknown[] = [];
+  const replacedAfter: unknown[] = [];
   const nameOf = (file: PackFile) => `${file.editionId} v${String(file.contentVersion)}`;
   const launch = (edition: Edition = ukrainian) =>
     openLaunchPack({
@@ -86,8 +87,11 @@ function device({
       onError(error) {
         errors.push(error);
       },
+      onReplaced(error) {
+        replacedAfter.push(error);
+      },
     });
-  return { launch, closed, errors, copies: () => copies };
+  return { launch, closed, errors, replacedAfter, copies: () => copies };
 }
 
 describe('openLaunchPack', () => {
@@ -150,6 +154,27 @@ describe('openLaunchPack', () => {
 
     expect((await phone.launch()).reader).toBe('uk v9');
     expect(phone.copies()).toBe(1);
+  });
+
+  it('tells what failure the bundled pack was put over, so it is never swallowed', async () => {
+    const malformed = new Error('database disk image is malformed');
+    const phone = device({
+      bundled: 9,
+      patched: { editionId: 'uk', contentVersion: 12 },
+      failing: malformed,
+    });
+
+    await phone.launch();
+
+    expect(phone.replacedAfter).toEqual([malformed]);
+  });
+
+  it('tells of no failure when it keeps the patched pack', async () => {
+    const phone = device({ bundled: 9, patched: { editionId: 'uk', contentVersion: 12 } });
+
+    await phone.launch();
+
+    expect(phone.replacedAfter).toEqual([]);
   });
 
   it.each([

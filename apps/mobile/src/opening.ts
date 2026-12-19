@@ -31,6 +31,14 @@ export interface Opening<T> extends Source {
    */
   opened(): Promise<T>;
   /**
+   * What it opened, once every reopen asked so far has ended: the new value
+   * of a reopen in flight, not the one it replaces, which read the user state
+   * before it and so never learns of what is written through the old one; the
+   * old value when the reopen fails. A change the reader takes back, such as
+   * the undo of a toast, runs in it. Rejects as `opened()` does.
+   */
+  latest(): Promise<T>;
+  /**
    * Opens it again, such as the composition over a user state a sync
    * changed. It stays ready with what it opened until the new value is open,
    * then is ready with that and tells its subscribers once. A reopen that
@@ -167,6 +175,9 @@ export function openOnce<T>(
           else reject(failure);
         });
       });
+    },
+    latest() {
+      return reopening.then(() => opening.opened());
     },
     reopen() {
       reopening = reopening.then(reopenWhenSettled);

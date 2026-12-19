@@ -1,5 +1,5 @@
 /**
- * The OTA workflow's checks (`.github/workflows/ota-update.yml`, ADR 0062,
+ * The OTA workflow's checks (`.github/workflows/ota-update.yml`, ADR 0167,
  * 0167). Before any EAS call, `checkInputs` parses the run's inputs once and
  * refuses an unknown action or channel, a bad Rollout share, update group or
  * Deployment address. For a new update, `otaPlan` then refuses a `production`

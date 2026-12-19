@@ -20,7 +20,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     when:
       visible:
         id: settings-row-account
-        text: 'SLOVO ID, .*@.*'
+        text: 'Акаунт і синхронізація, .*@.*'
     commands:
       - tapOn:
           id: settings-row-account
@@ -28,7 +28,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
           id: account-sign-out
       - tapOn:
           id: account-back
-# Signed out, take the Favorites of an earlier run out of the app.
+# Signed out, take the Favorites of an earlier run out of the app. Settings
+# opened from the Profile has no tab bar: leave it first.
+- runFlow:
+    when:
+      visible:
+        id: settings-back
+    commands:
+      - tapOn:
+          id: settings-back
 - runFlow: ../clear-favorites.yaml
 - tapOn:
     id: tab-settings
@@ -41,6 +49,13 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - runFlow: ../sign-in.yaml
 - tapOn:
     id: account-back
+- runFlow:
+    when:
+      visible:
+        id: settings-back
+    commands:
+      - tapOn:
+          id: settings-back
 # Heart the Entry of the Feed's card.
 - tapOn:
     id: tab-home
@@ -130,9 +145,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: settings-row-account
 - extendedWaitUntil:
     visible:
-      id: account-signed-in-email
-      text: ${output.email}[\s\S]*Синхронізовано сьогодні о [0-9][0-9]:[0-9][0-9]
+      text: Синхронізовано сьогодні, [0-9][0-9]:[0-9][0-9]
     timeout: 15000
+- assertVisible:
+    id: account-signed-in-email
+    text: ${output.email}
 - tapOn:
     id: account-sign-out
 - tapOn:
