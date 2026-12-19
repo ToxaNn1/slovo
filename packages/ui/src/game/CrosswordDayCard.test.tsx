@@ -61,15 +61,25 @@ describe('CrosswordDayCard', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a started crossword as the Words solved of all', async () => {
+  // Spec #2747: VoiceOver read the bar of the Words solved as nothing.
+  it('shows a started crossword as the Words solved of all, and names their count', async () => {
     await render(
-      card({ kind: 'resume', line: '2 November', action: 'Continue', solved: 3, total: 9, grid }),
+      card({
+        kind: 'resume',
+        line: '2 November',
+        action: 'Continue',
+        solved: 3,
+        total: 9,
+        progress: '3 of 9 words solved',
+        grid,
+      }),
     );
 
-    const button = screen.getByRole('button', {
-      name: 'New daily. Crossword of the day. 2 November. Continue',
-    });
-    expect(button).toHaveAccessibilityValue({ min: 0, max: 9, now: 3 });
+    expect(
+      screen.getByRole('button', {
+        name: 'New daily. Crossword of the day. 2 November. 3 of 9 words solved. Continue',
+      }),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Continue')).toBeOnTheScreen();
   });
 

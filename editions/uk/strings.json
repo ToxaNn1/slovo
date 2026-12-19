@@ -1718,6 +1718,12 @@
       "cardLine": "{day}, {size} · {words}",
       "start": "Розгадати",
       "resume": "Продовжити",
+      "solvedCount": {
+        "one": "Розгадано {solved} з {count} слова",
+        "few": "Розгадано {solved} з {count} слів",
+        "many": "Розгадано {solved} з {count} слів",
+        "other": "Розгадано {solved} з {count} слів"
+      },
       "solvedMark": "✓ Розгадано",
       "solved": "Розгадано!",
       "check": "Перевірити",

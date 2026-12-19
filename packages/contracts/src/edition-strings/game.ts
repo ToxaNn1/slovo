@@ -100,6 +100,8 @@ export const GameStringsSchema = z.strictObject({
     start: TextSchema,
     /** The card's button once some letters are in, e.g. «Продовжити». */
     resume: TextSchema,
+    /** What VoiceOver reads for the bar of the Words solved on a started card, e.g. «Розгадано 3 з 9 слів». Takes `{solved}`; `{count}` is all its Words. */
+    solvedCount: pluralOf('solved'),
     /** The card's mark once today's is solved, e.g. «✓ Розвʼязано». */
     solvedMark: TextSchema,
     /** The screen's line once it is solved, e.g. «Розвʼязано!». */
