@@ -43,8 +43,10 @@ export interface WeeklyRecapContent {
  * also its day of the first week; Yesterday, the card of the day before's
  * Word of the Day and its quiz; the Community Word, the row of its Entry and
  * how many readers added it; a level milestone, its Level and the Edition's
- * name for it; «Ціль дня виконано!», the Daily Goal met and the Lemmas of the
- * first Words Seen today.
+ * name for it; «Ціль дня виконано!», the Daily Goal met, the Lemmas of the
+ * first Words Seen today and the Streak. The content of a level milestone,
+ * «Ціль дня виконано!» and the first-week card follows the reader's Level,
+ * History and Streak while it is in the Feed (`FeedNoticeQueue.renewed`).
  */
 export type FeedNoticeContent =
   | {
@@ -59,7 +61,12 @@ export type FeedNoticeContent =
       >;
     }
   | WeeklyRecapContent
-  | { readonly notice: 'firstWeek'; readonly firstWeekDay: FirstWeekDay }
+  | {
+      readonly notice: 'firstWeek';
+      readonly firstWeekDay: FirstWeekDay;
+      /** The Streak the seventh day's card names, while the counters show it; none on the other days. */
+      readonly streak: number | undefined;
+    }
   | YesterdayContent
   | { readonly notice: 'communityWord'; readonly row: EntryRowModel; readonly adds: number }
   | {
@@ -74,8 +81,13 @@ export type FeedNoticeContent =
       readonly notice: 'goalReached';
       /** The Words Seen the day's Daily Goal asked for. */
       readonly goal: number;
-      /** The first Words Seen today, in the order Seen, at most `GOAL_REACHED_WORDS`. */
+      /**
+       * The first Words Seen today, in the order Seen, at most
+       * `GOAL_REACHED_WORDS`, of those History still holds.
+       */
       readonly words: readonly GoalReachedWord[];
+      /** The Streak, while the counters show it. */
+      readonly streak: number | undefined;
     };
 
 /** A Word «Ціль дня виконано!» names: its Entry, which History may lose, and its Lemma. */

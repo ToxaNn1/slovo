@@ -13,7 +13,6 @@ import { Activity, createContext, type ReactNode } from 'react';
 
 import { keep } from '../keep';
 import { useFeed } from './feed';
-import { useGoalReachedLemmas } from './goal-reached';
 import { activeEditionFiles } from '../edition/edition';
 
 const { config } = activeEditionFiles;
@@ -340,7 +339,7 @@ describe('the card in front of the reader', () => {
 
 // Owner checks 30.11: a goal-reached card already in the Feed names no Word a clear took out of History.
 describe('the Words the goal-reached card names', () => {
-  it('are the Lemmas History still holds: none once History is cleared', async () => {
+  it('are the Words History still holds: none once History is cleared', async () => {
     const { feed, dwell } = await openFeed();
     await act(() => mockComposition.xpLog.setDailyGoal(3));
     let goal = -1;
@@ -351,14 +350,18 @@ describe('the Words the goal-reached card names', () => {
       dwell();
       goal = feed.result.current.cards.findIndex(isGoalCard);
     }
-    const card = feed.result.current.cards[goal];
-    if (card?.kind !== 'notice' || card.notice !== 'goalReached') throw new Error('No goal card.');
-    const lemmas = await renderHook(() => useGoalReachedLemmas(card.words));
-    expect(card.words).toHaveLength(3);
-    expect(lemmas.result.current).toEqual(card.words.map(({ lemma }) => lemma));
+    const wordsOf = () => {
+      const card = feed.result.current.cards[goal];
+      if (card?.kind !== 'notice' || card.notice !== 'goalReached')
+        throw new Error('No goal card.');
+      return card.words;
+    };
+    expect(wordsOf()).toHaveLength(3);
 
     await act(() => mockComposition.history.clear());
 
-    expect(lemmas.result.current).toEqual([]);
+    await waitFor(() => {
+      expect(wordsOf()).toEqual([]);
+    });
   });
 });
