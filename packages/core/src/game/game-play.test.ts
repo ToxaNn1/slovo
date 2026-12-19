@@ -4,6 +4,7 @@ import type { Word } from '@slovo/contracts';
 
 import type { AskableEntry, AskableKind, EligibleOfKind, ShownKind } from '../entries/entries';
 import type { Random } from '../ports';
+import { buildEntryRow } from '../entries/entry-row';
 import { createSubject } from '../subject';
 import { fakeClock, testComparison, testEdition, testSchedule, word } from '../test-support';
 import { buildGameReview } from './game-review';
@@ -100,6 +101,9 @@ async function open(
     write = () => Promise.resolve(),
     scheduled = true,
     others = [],
+    met = [],
+    weak = [],
+    random = inOrder,
   }: OpenOptions = {},
 ) {
   let eligible: EligibleOfKind<AskableEntry> = { entries: eligibleAtStart };
@@ -123,9 +127,16 @@ async function open(
     edition,
     comparison: testComparison,
     entries: { eligibleOfKind },
-    history: { list: [] },
+    history: {
+      list: met.map((entry, index) => ({
+        entryId: entry.id,
+        seenAt: new Date(Date.UTC(2026, 9, 1, 9, index)),
+        wordOfTheDay: false,
+        row: buildEntryRow(entry),
+      })),
+    },
     knowledge: {
-      weak: () => [],
+      weak: () => weak.map(({ id }) => id),
       answer: () => Promise.resolve(),
       confirm: () => Promise.resolve(),
     },
@@ -144,7 +155,7 @@ async function open(
     },
     userState: { read: () => Promise.resolve(undefined), write },
     clock: time.clock,
-    random: inOrder,
+    random,
     ...(scheduled ? { schedule: later.schedule } : {}),
     modes: [...others, gameMode],
     eligibility,
@@ -176,6 +187,12 @@ interface OpenOptions {
   scheduled?: boolean;
   /** The Game Modes registered before the one under test; none by default. */
   others?: readonly GameMode[];
+  /** The Words in History, in the order met; none by default. */
+  met?: readonly Word[];
+  /** The Words the reader is weak on, marked Unknown or due; none by default. */
+  weak?: readonly Word[];
+  /** The random source; one whose every shuffle keeps the order by default. */
+  random?: Random;
 }
 
 /** The Game in play or just over; fails the test on the mode screen. */
@@ -1337,6 +1354,194 @@ describe('the Rounds built anew while the Game is in play', () => {
     await eligibleNow({ entries: left });
 
     expect((await next(game)).round.prompt).toBe(wordAt(20).primaryDefinition);
+  });
+});
+
+// Spec #461 and #772: where the plan draws the Rounds from, the History, the
+// weak Entries and the rest, in order under a random source that keeps it.
+describe('the plan of the Rounds a Game asks', () => {
+  /** The Rounds of the Game played to its end, right in each, as the Words they ask. */
+  async function promptsOf(game: Game): Promise<string[]> {
+    const { rounds } = await playOut(game);
+    return rounds.map(({ prompt }) => prompt);
+  }
+
+  /** The Words `w_word{from+1}` to `w_word{to}`. */
+  const range = (from: number, to: number) => words.slice(from, to);
+
+  /** A pick Round about every Word but the one, which it never builds a Round of. */
+  const pickBut =
+    (refused: Word): Build =>
+    (answer, input) =>
+      answer.id === refused.id ? undefined : pick(answer, input);
+
+  it('asks about the Words in History first when at least 15 of them make a Round', async () => {
+    const { game } = await start(pick, {}, words, { met: range(20, 35) });
+
+    expect(await promptsOf(game)).toEqual(definitionsOf(range(20, 35)));
+  });
+
+  it('asks about every eligible Word alike when fewer than 15 Words in History make a Round', async () => {
+    const { game } = await start(pickBut(wordAt(20)), {}, words, { met: range(20, 35) });
+
+    expect(await promptsOf(game)).toEqual(definitionsOf(range(0, 15)));
+  });
+
+  it('fills in from the other eligible Words when a Word in History makes no Round at its place', async () => {
+    const last = wordAt(34);
+    const { game } = await start(
+      (answer, input) =>
+        answer.id === last.id && input.round > 1 ? undefined : pick(answer, input),
+      {},
+      words,
+      { met: range(20, 35) },
+    );
+
+    expect(await promptsOf(game)).toEqual(definitionsOf([...range(20, 34), wordAt(0)]));
+  });
+
+  it('tells the mode no Word that made no Round of the ones to come next', async () => {
+    const nexts = new Map<string, string[]>();
+    const { game } = await start((answer, input) => {
+      nexts.set(
+        answer.id,
+        input.next.map(({ id }) => id),
+      );
+      return pickBut(wordAt(1))(answer, input);
+    });
+
+    expect(await promptsOf(game)).toEqual(definitionsOf([wordAt(0), ...range(2, 16)]));
+    expect(nexts.get(wordAt(2).id)?.slice(0, 2)).toEqual([wordAt(3).id, wordAt(4).id]);
+  });
+
+  it('asks 5 Words the reader is weak on at their places and tells the mode which come next', async () => {
+    const seen: { next: string[]; weakNext: string[] }[] = [];
+    const { game } = await start(
+      (answer, input) => {
+        if (input.round === 1) {
+          seen.push({
+            next: input.next.map(({ id }) => id),
+            weakNext: [...input.weakNext],
+          });
+        }
+        return pick(answer, input);
+      },
+      {},
+      words,
+      { weak: range(30, 38) },
+    );
+
+    expect(await promptsOf(game)).toEqual(definitionsOf([...range(30, 35), ...range(0, 10)]));
+    const ids = (some: readonly Word[]) => some.map(({ id }) => id);
+    expect(seen.at(-1)).toEqual({
+      next: ids([...range(31, 35), ...range(0, 30), ...range(38, 40)]),
+      weakNext: ids(range(31, 35)),
+    });
+  });
+
+  it('counts the weak Words already asked when the Rounds are built anew', async () => {
+    const { game, eligibleNow } = await start(pick, {}, words, { weak: range(30, 38) });
+    const prompts = [now(game).round.prompt];
+    prompts.push((await play(game, true)).round.prompt);
+    prompts.push((await play(game, true)).round.prompt);
+
+    await eligibleNow({ entries: words });
+
+    let current = await play(game, true);
+    while (current.status === 'playing') {
+      prompts.push(current.round.prompt);
+      current = await play(game, true);
+    }
+    expect(prompts).toEqual(definitionsOf([...range(30, 35), ...range(0, 10)]));
+  });
+
+  it('asks the weak Words left over last, each once, when the other eligible Words run out', async () => {
+    const nexts = new Map<string, string[]>();
+    const { game } = await start(
+      (answer, input) => {
+        nexts.set(
+          answer.id,
+          input.next.map(({ id }) => id),
+        );
+        return pick(answer, input);
+      },
+      {},
+      range(0, 15),
+      { weak: range(0, 8) },
+    );
+
+    expect(await promptsOf(game)).toEqual(
+      definitionsOf([...range(0, 5), ...range(8, 15), ...range(5, 8)]),
+    );
+    expect(nexts.get(wordAt(5).id)).toEqual([wordAt(6).id, wordAt(7).id]);
+  });
+
+  it('asks about a weak Word in the last pairs grid instead when its place falls inside a grid that leaves it out', async () => {
+    const [weakWord, ...rest] = range(0, 16);
+    if (weakWord === undefined) throw new Error('No Word');
+    /** A pairs grid of the answer and the Words to come next, up to 4 and the Rounds left, never a weak Word it does not lead. */
+    const grid: Build = (answer, { next, weakNext, upTo }) => {
+      const pairs = [answer, ...next.filter(({ id }) => !weakNext.has(id))]
+        .slice(0, Math.min(4, upTo))
+        .map((entry) => ({
+          entry,
+          word: option(entry.id),
+          definition: `The meaning of ${entry.id}.`,
+          sheet: sheetOf(entry.id),
+        }));
+      const places = pairs.map((_, place) => place);
+      return { form: 'pairs', prompt: '', pairs, wordOrder: places, definitionOrder: places };
+    };
+    // Every shuffle keeps the order but one: the weak Round's place, drawn
+    // after the 14 draws of the other Words, is place 13, inside the last grid.
+    let draws = 0;
+    const random: Random = { next: () => (draws++ === 15 ? 0 : 0.99) };
+    const { game } = await start(grid, {}, [weakWord, ...rest], { weak: [weakWord], random });
+
+    const grids: number[] = [];
+    let current = now(game);
+    while (current.status === 'playing') {
+      const { round } = current;
+      if (round.form !== 'pairs') throw new Error('Not a pairs grid');
+      if (round.words.every(({ state }) => state === 'open')) grids.push(round.words.length);
+      const word = round.words.findIndex(({ state }) => state === 'open');
+      await game.answer({ form: 'pairs', word, definition: word });
+      current = await next(game);
+    }
+
+    expect(grids).toEqual([4, 4, 4, 3]);
+    expect(current.played.map(({ entry }) => entry.id).slice(12)).toEqual(
+      [weakWord, ...rest.slice(12, 14)].map(({ id }) => id),
+    );
+  });
+
+  it('asks about no Word again when the Rounds are built anew in a mode with a Round limit and too few are left', async () => {
+    const { game, eligibleNow } = await start(pick);
+    await play(game, true);
+    await play(game, true);
+
+    await eligibleNow({ entries: range(0, 14) });
+
+    expect(await promptsOf(game)).toEqual(definitionsOf(range(2, 15)));
+  });
+
+  it('starts no Game when a mode its offer says can start builds no first Round, and its offer says why', async () => {
+    let builds = true;
+    const { game, eligibleNow } = await open(
+      mode((answer, input) => (builds ? pick(answer, input) : undefined)),
+    );
+    await eligibleNow({ entries: words });
+    expect(game.state.modes).toContainEqual(
+      expect.objectContaining({ modeId: 'test', canStart: true }),
+    );
+    builds = false;
+
+    await game.start('test');
+
+    expect(game.state.current).toBeUndefined();
+    expect(game.state.modes).toContainEqual(
+      expect.objectContaining({ modeId: 'test', canStart: false, refusal: 'too-few-entries' }),
+    );
   });
 });
 
