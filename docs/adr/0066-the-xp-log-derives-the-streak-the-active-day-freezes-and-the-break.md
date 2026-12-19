@@ -1,5 +1,5 @@
 ---
-summary: An append-only XP log derives XP, Level, Active Day (goal met, or ≥5 XP with no goal), Streak, freezes and Break, merged by id; the Daily Goal replaces the Daily Limit. Amended by 0205.
+summary: An append-only XP log derives XP, Level, Active Day (goal met, or ≥5 XP with no goal), Streak, freezes and Break, merged by id; the Daily Goal replaces the Daily Limit. Amended by 0205, 0238.
 ---
 
 # The XP log derives the Streak, the Active Day, the Level, freezes and the Break; the Daily Goal replaces the Daily Limit
@@ -28,7 +28,7 @@ Until 1.0 an Active Day was a day on which the app was opened, so scrolling alon
 
 **Amended by ADR 0205.** The records of a local date more than 30 days past are kept inside XP days, one record per day that holds each of them by its id, and merge by id as before.
 
-**Switches.** Each part has its own Feature Switch, required of every Edition and turned on or off remotely by Rules (ADR 0006, 0089). «Без лічильників» (it replaced «Приховати Серію») hides XP, Level, Streak, celebrations and in-Game XP feedback while counting goes on.
+**Switches.** Each part has its own Feature Switch, required of every Edition and turned on or off remotely by Rules (ADR 0006, 0089). «Без лічильників» (it replaced «Приховати Серію») hides XP, Level, Streak, celebrations and in-Game XP feedback while counting goes on. Amended by ADR 0238: it is the one rule that hides a counter, and it hides every counter everywhere, the Widget included.
 
 ## Considered Options
 
