@@ -97,7 +97,14 @@ async function publishAll(backend: Backend, batchId: string) {
   });
 }
 
-/** Runs `pnpm content` from the repo root, as an agent does, against the API at `url`. */
+/** The Content CLI's folder, beside the editions folder at the repo root. */
+const contentTool = join(EDITIONS_DIR, '..', 'tools', 'content');
+
+/**
+ * Runs the Content CLI from the repo root against the API at `url`, as
+ * `pnpm content` does, through the script's own `tsx` without the two pnpm
+ * processes around it: a test here runs it up to six times.
+ */
 function content(
   { url, token }: { url: string; token: string | undefined },
   ...args: readonly string[]
@@ -109,10 +116,11 @@ function content(
     SLOVO_EDITIONS_DIR: editionsDir,
     ...(token === undefined ? {} : { SLOVO_AGENT_TOKEN: token }),
   };
-  const child = spawn('pnpm', ['--silent', 'content', ...args], {
-    cwd: join(EDITIONS_DIR, '..'),
-    env,
-  });
+  const child = spawn(
+    join(contentTool, 'node_modules', '.bin', 'tsx'),
+    ['--disable-warning=ExperimentalWarning', join(contentTool, 'src', 'cli.ts'), ...args],
+    { cwd: join(EDITIONS_DIR, '..'), env },
+  );
   let stdout = '';
   let stderr = '';
   child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
