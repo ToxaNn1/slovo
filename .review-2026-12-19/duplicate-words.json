@@ -1,0 +1,1887 @@
+{
+  "editionId": "uk",
+  "readFrom": "GET https://api.slovoapp.org/v1/editions/uk/content/snapshot",
+  "contentVersion": 29025,
+  "readOn": "2026-12-19",
+  "status": "proposal: nothing written; the owner's yes first (ADR 0146, 0220)",
+  "howToApply": "One Batch (POST /admin/content/uk/batches). Steps in order: 1 edits of the kept Words, 2 Distractor pool swaps, 3 retires with replacedBy. Before each edit, GET the record and its recordVersion; apply only if its fields still equal `fields` minus `changedFields` as read here, then PUT `fields` whole. An edit with no distractorsCheckedOn in `fields` drops the check on purpose (ADR 0232).",
+  "writes": [
+    {
+      "step": 1,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_f1k32j",
+      "lemma": "гуконути",
+      "changedFields": ["etymology", "registers"],
+      "fields": {
+        "lemma": "гуконути",
+        "stress": [5],
+        "partOfSpeech": "verb",
+        "aspect": "perfective",
+        "primaryDefinition": "Дуже голосно й раптово крикнути, щоб когось покликати чи озватися.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Дід гуконув із городу так, що онуки враз прибігли вечеряти."
+          },
+          {
+            "text": "Побачивши друга на тому березі, хлопець гуконув йому через річку."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "registers": ["colloquial"],
+        "categoryId": "language-speech",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_4nj15u",
+          "w_erskoh",
+          "w_mki8o9",
+          "w_r66bhh",
+          "w_cxrl1g",
+          "w_yasu1u",
+          "w_uyk7n1",
+          "w_biuhke"
+        ],
+        "distractorsCheckedOn": "2026-12-16",
+        "outOfGame": false,
+        "retired": false,
+        "etymology": "Утворено від дієслова гукнути як його посилену, виразнішу форму."
+      }
+    },
+    {
+      "step": 1,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_uymxry",
+      "lemma": "назирати",
+      "changedFields": ["registers"],
+      "fields": {
+        "lemma": "назирати",
+        "stress": [5],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Уважно стежити очима за кимось або чимось, пильно розглядати.",
+        "extraDefinitions": [
+          "Час від часу кидати погляд на когось або щось.",
+          "Стежити за кимось або чимось, щоб перевіряти й контролювати.",
+          "Доглядати й піклуватися про когось або щось, дбати про лад.",
+          "Ненадовго заходити чи заїжджати кудись, щоб навідатися."
+        ],
+        "examples": [
+          {
+            "text": "Бабуся сиділа на ґанку й назирала, як онуки ліплять сніговика."
+          },
+          {
+            "text": "Сусідка обіцяла назирати за квітами, поки ми будемо у відпустці."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "registers": ["colloquial"],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_zv136g",
+          "w_72oh66",
+          "w_kiq7ho",
+          "w_b5z3pv",
+          "w_4l92on",
+          "w_gzf8h6",
+          "w_f7f24a",
+          "w_s6lr2u",
+          "w_93pbv8"
+        ],
+        "distractorsCheckedOn": "2026-12-18",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 1,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_7ibaqu",
+      "lemma": "траверсувати",
+      "changedFields": ["distractorsCheckedOn", "examples", "extraDefinitions"],
+      "fields": {
+        "lemma": "траверсувати",
+        "stress": [9],
+        "partOfSpeech": "verb",
+        "aspect": "both",
+        "primaryDefinition": "Переходити через гірську вершину чи хребет, долаючи обидва її схили.",
+        "extraDefinitions": [
+          "Проходити гірський схил поперек, від одного краю до іншого, щоб обійти перешкоду."
+        ],
+        "examples": [
+          {
+            "text": "Улітку ми плануємо траверсувати Чорногору від Говерли до Попа Івана."
+          },
+          {
+            "text": "Досвідчені альпіністи траверсували хребет за два дні й спустилися в долину ще до заходу сонця."
+          },
+          {
+            "text": "Щоб обійти тріщини, ми траверсували схил і вийшли до перевалу."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_s2x76l", "w_5n6vs0", "w_wmz8kb", "w_q1zqjl", "w_toq123", "w_5zzzan"],
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 1,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_fwdl19",
+      "lemma": "калган",
+      "changedFields": ["distractorsCheckedOn", "extraDefinitions"],
+      "fields": {
+        "lemma": "калган",
+        "stress": [4],
+        "partOfSpeech": "noun",
+        "gender": "masculine",
+        "primaryDefinition": "Лікарська рослина з терпким запашним коренем, а також сам цей корінь: ним настоюють горілку й лікують шлунок.",
+        "shortDefinition": "Лікарська рослина з терпким запашним коренем, яким настоюють горілку.",
+        "extraDefinitions": [
+          "Пряна травʼяниста рослина родини імбирових із Південно-Східної Азії, корінь якої додають у страви й настоянки."
+        ],
+        "examples": [
+          {
+            "text": "Баба Параска заправляла горілку міцним калганом.",
+            "author": "І. Нечуй-Левицький"
+          },
+          {
+            "text": "Дід накопав у лузі калгану й настояв на ньому пляшку горілки від болю в шлунку."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 3,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_dyybbc",
+          "w_sgt9co",
+          "w_u884oc",
+          "w_no5vfw",
+          "w_ho1eda",
+          "w_umzthu",
+          "w_zv36iy",
+          "w_scee4r",
+          "w_tlfqb1",
+          "w_9bb9bd"
+        ],
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 1,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_t41dpy",
+      "lemma": "відшаровуватися",
+      "changedFields": ["distractorsCheckedOn", "examples", "extraDefinitions"],
+      "fields": {
+        "lemma": "відшаровуватися",
+        "stress": [6],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Відокремлюватися від поверхні тонкими пластами чи плівками.",
+        "extraDefinitions": [
+          "Відокремлюватися пластами під чиєюсь дією або за допомогою інструмента."
+        ],
+        "examples": [
+          {
+            "text": "Після вологої зими фарба на старому паркані почала відшаровуватися."
+          },
+          {
+            "text": "Тонкі пластинки слюди легко відшаровуються звичайним ножем."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 4,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_m9owap",
+          "w_fx8ydj",
+          "w_pgcqwu",
+          "w_khuevp",
+          "w_xvcrav",
+          "w_7wddpo",
+          "w_8cjunf"
+        ],
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_1e46rw",
+      "lemma": "наложити",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_btynbg",
+        "w_4ilr0f",
+        "w_a3fdlv",
+        "w_y6pznn",
+        "w_fwgk1m",
+        "w_qo4czp"
+      ],
+      "fields": {
+        "lemma": "наложити",
+        "stress": [5],
+        "partOfSpeech": "verb",
+        "aspect": "perfective",
+        "primaryDefinition": "Покласти щось зверху на інший предмет або надіти на себе.",
+        "extraDefinitions": ["Наповнити щось, складаючи туди речі, їжу чи тютюн."],
+        "examples": [
+          {
+            "text": "Бабуся наложила на голову вінок із ромашок і засміялася."
+          },
+          {
+            "text": "Дід наложив онукам повний кошик яблук у дорогу."
+          }
+        ],
+        "synonyms": [
+          "надягнути",
+          "надягти",
+          "надіти",
+          "накласти",
+          "нап'ясти",
+          "одягнути",
+          "одягти"
+        ],
+        "antonyms": [],
+        "etymology": "Слово повʼязане з давнім дієсловом «ложити», спорідненим із «лежати». Його давній індоєвропейський корінь означав «лежати».",
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_btynbg", "w_4ilr0f", "w_a3fdlv", "w_y6pznn", "w_f1k32j", "w_qo4czp"],
+        "distractorsCheckedOn": "2026-12-14",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_y6pznn",
+      "lemma": "утирити",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_udf7si",
+        "w_btynbg",
+        "w_1e46rw",
+        "w_qm4yrw",
+        "w_fwgk1m",
+        "w_7wm3zj"
+      ],
+      "fields": {
+        "lemma": "утирити",
+        "stress": [2],
+        "partOfSpeech": "verb",
+        "aspect": "perfective",
+        "primaryDefinition": "З розмаху сильно кинути щось або когось кудись.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Хлопчик утирив мʼяча так далеко, що той перелетів через сусідський паркан."
+          },
+          {
+            "text": "Хвиля підхопила човен і втирила його просто на піщану мілину."
+          }
+        ],
+        "synonyms": [
+          "бебехнути",
+          "бризнути",
+          "ввергнути",
+          "ввергти",
+          "вергнути",
+          "вергти",
+          "вкинути",
+          "втирити",
+          "жбурити",
+          "жбурнути",
+          "запустити",
+          "кинути",
+          "ляпнути",
+          "метнути",
+          "плюхнути",
+          "поперти",
+          "попудити",
+          "послати",
+          "потирити",
+          "потурити",
+          "пошпурити",
+          "пошпурнути",
+          "увергнути",
+          "увергти",
+          "укинути",
+          "хропнути",
+          "шваркнути",
+          "шварконути",
+          "шварнути",
+          "швиргнути",
+          "швиргонути",
+          "шпурити",
+          "шпурнути",
+          "шубовснути"
+        ],
+        "antonyms": [],
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_udf7si", "w_btynbg", "w_1e46rw", "w_qm4yrw", "w_f1k32j", "w_7wm3zj"],
+        "distractorsCheckedOn": "2026-12-13",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_09r27w",
+      "lemma": "банкувати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": ["w_7wm3zj", "w_nke4yb", "w_td7pf8", "w_wqhf7m"],
+      "fields": {
+        "lemma": "банкувати",
+        "stress": [6],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Здавати карти іншим гравцям, коли тримаєш банк у картярській грі.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Коли настала її черга банкувати, вона спритно роздала карти всім за столом."
+          },
+          {
+            "text": "Сьогодні ввечері банкуватиме дядько Петро, бо він найкраще тасує колоду."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Походить від слова «банк», яке прийшло з німецької або французької мови. Там воно сягає італійського слова, що означало лаву чи стіл міняйла, а ще давніше германського слова «лава».",
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_7wm3zj", "w_nke4yb", "w_uymxry", "w_wqhf7m"],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_43kae6",
+      "lemma": "фаворизувати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_ce2s3x",
+        "w_5pa4ur",
+        "w_5zzzan",
+        "w_td7pf8",
+        "w_5n6vs0",
+        "w_7mo5n8",
+        "w_ut7ksm"
+      ],
+      "fields": {
+        "lemma": "фаворизувати",
+        "stress": [9],
+        "partOfSpeech": "verb",
+        "aspect": "both",
+        "primaryDefinition": "Виявляти прихильність до когось, підтримувати його і заступатися за нього.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Тренер помітно фаворизує новачка, хоча той ще нічим себе не проявив."
+          },
+          {
+            "text": "Учителька намагалася не фаворизувати жодного учня й однаково хвалила всіх."
+          }
+        ],
+        "synonyms": [
+          "виручати",
+          "добродіяти",
+          "допомагати",
+          "зараджувати",
+          "зарятовувати",
+          "погоджати",
+          "помагати",
+          "пособляти",
+          "протегувати",
+          "піддержувати",
+          "підмагати",
+          "підпирати",
+          "підпомагати",
+          "підпрягатися",
+          "підсобляти",
+          "підстраховувати",
+          "підтримувати",
+          "спомагати",
+          "сприяти",
+          "шефствувати"
+        ],
+        "antonyms": [],
+        "etymology": "Запозичено з латинської мови: слово favor означало «прихильність, приязнь» і походить від дієслова зі значенням «сприяти, прихильно ставитися».",
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_ce2s3x",
+          "w_5pa4ur",
+          "w_5zzzan",
+          "w_uymxry",
+          "w_5n6vs0",
+          "w_7mo5n8",
+          "w_ut7ksm"
+        ],
+        "distractorsCheckedOn": "2026-12-14",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_7dbhd7",
+      "lemma": "босякувати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_mokyb7",
+        "w_jnpyw0",
+        "w_ut7ksm",
+        "w_q1zqjl",
+        "w_s2x76l",
+        "w_w6fkig",
+        "w_wqhf7m",
+        "w_td7pf8",
+        "w_7wm3zj"
+      ],
+      "fields": {
+        "lemma": "босякувати",
+        "stress": [7],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Жити бідно, без даху над головою й постійної роботи, тинятися світом.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Замолоду він кілька років босякував у портовому місті, а згодом вивчився на столяра й осів у селі."
+          },
+          {
+            "text": "Досить босякувати: знайди собі роботу й винайми хоч невелику кімнату."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Утворене від слова «босяк», а те — від «босий». Це давній спільнословʼянський корінь; споріднені слова зі значенням «босий» чи «голий» є в литовській і германських мовах.",
+        "registers": ["colloquial"],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_mokyb7",
+          "w_jnpyw0",
+          "w_ut7ksm",
+          "w_q1zqjl",
+          "w_s2x76l",
+          "w_w6fkig",
+          "w_wqhf7m",
+          "w_uymxry",
+          "w_7wm3zj"
+        ],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_9co1tx",
+      "lemma": "дівувати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_mokyb7",
+        "w_jnpyw0",
+        "w_td7pf8",
+        "w_wc6x6j",
+        "w_9wjfmn",
+        "w_0tykv4"
+      ],
+      "fields": {
+        "lemma": "дівувати",
+        "stress": [5],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Жити незаміжньою молодою панною, поки ще не вийшла заміж.",
+        "extraDefinitions": ["Гуляти з ровесницями на вечорницях та інших молодіжних забавах."],
+        "examples": [
+          {
+            "text": "Бабуся розповідала, що дівувала в селі над Россю й найкраще співала на вечорницях."
+          },
+          {
+            "text": "Поки старша сестра дівувала, до хати щонеділі навідувалися женихи."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Утворене від давнього слова «діва», тобто дівчина. Його повʼязують із прадавнім коренем зі значенням «годувати груддю», від якого походять також «доїти» і «дитя».",
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_mokyb7", "w_jnpyw0", "w_uymxry", "w_wc6x6j", "w_9wjfmn", "w_0tykv4"],
+        "distractorsCheckedOn": "2026-12-18",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_a0o0z7",
+      "lemma": "брукувати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_wqhf7m",
+        "w_7wm3zj",
+        "w_nke4yb",
+        "w_s2x76l",
+        "w_td7pf8",
+        "w_w6fkig"
+      ],
+      "fields": {
+        "lemma": "брукувати",
+        "stress": [6],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Викладати вулицю чи дорогу камінням, щоб вона мала тверде покриття.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Цього літа майстри брукуватимуть вулицю біля ратуші старою гранітною бруківкою."
+          },
+          {
+            "text": "Дід розповідав, як у молодості допомагав брукувати дорогу до самої річки."
+          }
+        ],
+        "synonyms": ["вибруковувати", "вимощувати", "мостити"],
+        "antonyms": [],
+        "etymology": "Слово прийшло через польську мову з середньонижньонімецької, де відповідник означав «міст». Воно споріднене з німецьким Brücke, що теж означає «міст».",
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_wqhf7m", "w_7wm3zj", "w_nke4yb", "w_s2x76l", "w_uymxry", "w_w6fkig"],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_g4ze3e",
+      "lemma": "донизувати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_oybg6g",
+        "w_jnpyw0",
+        "w_5pa4ur",
+        "w_6qozu4",
+        "w_kb5au1",
+        "w_t9rrjd",
+        "w_td7pf8",
+        "w_rpzful"
+      ],
+      "fields": {
+        "lemma": "донизувати",
+        "stress": [3],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Завершувати збирання намистин чи інших дрібниць на нитку до певної межі.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Дівчинка донизує останній разок намиста й радісно показує його мамі."
+          },
+          {
+            "text": "Ми донизували бусини до половини нитки, а решту залишили на завтра."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "registers": [],
+        "categoryId": "household-crafts",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_oybg6g",
+          "w_jnpyw0",
+          "w_5pa4ur",
+          "w_6qozu4",
+          "w_kb5au1",
+          "w_t9rrjd",
+          "w_uymxry",
+          "w_rpzful"
+        ],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_ksdrp8",
+      "lemma": "мелькотіти",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_ktblok",
+        "w_dr0etj",
+        "w_r4sed9",
+        "w_za8wzg",
+        "w_bf8p57",
+        "w_td7pf8"
+      ],
+      "fields": {
+        "lemma": "мелькотіти",
+        "stress": [7],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Швидко й часто зʼявлятися та зникати перед очима, миготіти.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "За вікном потяга мелькотіли стовпи, берези й маленькі станції."
+          },
+          {
+            "text": "На ярмарку мелькотіли барвисті стрічки, хустки й прапорці."
+          }
+        ],
+        "synonyms": [
+          "маяти",
+          "майоріти",
+          "мелькати",
+          "мерехтіти",
+          "меркати",
+          "меркотати",
+          "меркотіти",
+          "мигати",
+          "мигкотіти",
+          "миготати",
+          "миготіти",
+          "мигтіти",
+          "промаювати",
+          "ряхтіти"
+        ],
+        "antonyms": [],
+        "etymology": "Походження не зовсім ясне; слово повʼязують із російським мерцать і литовським mérkti, що означає жмуритися.",
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_ktblok", "w_dr0etj", "w_r4sed9", "w_za8wzg", "w_bf8p57", "w_uymxry"],
+        "distractorsCheckedOn": "2026-12-13",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_q3w1eo",
+      "lemma": "лусонути",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_ce2s3x",
+        "w_qm4yrw",
+        "w_27l7ti",
+        "w_td7pf8",
+        "w_zvlgtn",
+        "w_ktblok"
+      ],
+      "fields": {
+        "lemma": "лусонути",
+        "stress": [5],
+        "partOfSpeech": "verb",
+        "aspect": "perfective",
+        "primaryDefinition": "Дуже сильно вдарити когось або щось, так що аж ляснуло.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Хлопець так лусонув мʼячем у ворота, що сітка аж затремтіла."
+          },
+          {
+            "text": "Брат на радощах лусонув мене по плечу, аж я підскочив."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Походить від звуконаслідувального вигуку «лусь», що передає тріск або різкий удар. Споріднені слова в інших словʼянських мовах означають тріщати, лопатися з тріском, бити або хлопати.",
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_ce2s3x", "w_qm4yrw", "w_27l7ti", "w_uymxry", "w_zvlgtn", "w_ktblok"],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_se3frr",
+      "lemma": "ключкувати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_s2x76l",
+        "w_q1zqjl",
+        "w_47qo27",
+        "w_ktrjji",
+        "w_td7pf8",
+        "w_6qozu4",
+        "w_7n2afj"
+      ],
+      "fields": {
+        "lemma": "ключкувати",
+        "stress": [7],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Утікаючи, як заєць чи лисиця, петляти навсібіч, щоб заплутати сліди.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Заєць довго ключкував засніженим полем, і собаки зрештою загубили його слід."
+          },
+          {
+            "text": "Лисиця ключкувала між кущами, аж поки мисливці не махнули на неї рукою."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Повʼязане з давнім словʼянським дієсловом клюкати — клювати, рубати — та словом клюка, що означало гак або закривлену палицю. Далекими родичами є назви ключа й засува в латині, грецькій і німецькій.",
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_s2x76l",
+          "w_q1zqjl",
+          "w_47qo27",
+          "w_ktrjji",
+          "w_uymxry",
+          "w_6qozu4",
+          "w_7n2afj"
+        ],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_sk42ok",
+      "lemma": "догодовувати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_ucmd7x",
+        "w_y0x7pg",
+        "w_cb1de0",
+        "w_q1zqjl",
+        "w_jnpyw0",
+        "w_t9rrjd",
+        "w_47qo27",
+        "w_td7pf8",
+        "w_f044dq"
+      ],
+      "fields": {
+        "lemma": "догодовувати",
+        "stress": [5],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Закінчувати давати їжу людині чи тварині, щоб та наїлася досхочу.",
+        "extraDefinitions": ["Утримувати когось і забезпечувати всім потрібним до певного часу."],
+        "examples": [
+          {
+            "text": "Бабуся якраз догодовувала курей, коли ми прийшли по свіжі яйця."
+          },
+          {
+            "text": "Сусіди пообіцяли догодовувати нашого кота, поки ми будемо у відпустці."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Утворене від дієслова годувати з префіксом до-. Те походить від давнього слова зі значенням «свято, святковий бенкет», тож первісно, імовірно, означало «частувати на бенкеті».",
+        "registers": [],
+        "categoryId": "household-crafts",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_ucmd7x",
+          "w_y0x7pg",
+          "w_cb1de0",
+          "w_q1zqjl",
+          "w_jnpyw0",
+          "w_t9rrjd",
+          "w_47qo27",
+          "w_uymxry",
+          "w_f044dq"
+        ],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_wdt53v",
+      "lemma": "дебелішати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_z8lfwo",
+        "w_qpjccv",
+        "w_stqinv",
+        "w_t9rrjd",
+        "w_1rjhp2",
+        "w_7dbhd7",
+        "w_td7pf8",
+        "w_se3frr"
+      ],
+      "fields": {
+        "lemma": "дебелішати",
+        "stress": [5],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Ставати міцнішим, товстішим і кремезнішим на вигляд.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "За літо хлопець помітно дебелішав, і торішня куртка вже ледве на нього налазить."
+          },
+          {
+            "text": "Старий дуб біля школи з кожним роком дебелішає, і його стовбур тепер не обхопити руками."
+          }
+        ],
+        "synonyms": [
+          "глибшати",
+          "кріпнути",
+          "кріпшати",
+          "міцніти",
+          "міцнішати",
+          "рости",
+          "гладшати",
+          "грубшати",
+          "грубішати",
+          "жиріти",
+          "круглішати",
+          "повнішати",
+          "розростатися",
+          "товщати",
+          "товстіти",
+          "товстішати"
+        ],
+        "antonyms": [],
+        "etymology": "Утворене від прикметника «дебелий», що має давнє спільнословʼянське коріння. Споріднені слова в інших мовах означали «великий» і «важкий», а найдавніший корінь мав значення «товстий».",
+        "registers": ["colloquial"],
+        "categoryId": "human-body",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_z8lfwo",
+          "w_qpjccv",
+          "w_stqinv",
+          "w_t9rrjd",
+          "w_1rjhp2",
+          "w_7dbhd7",
+          "w_uymxry",
+          "w_se3frr"
+        ],
+        "distractorsCheckedOn": "2026-12-14",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_4xjvre",
+      "lemma": "меліорувати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_9gbmqp",
+        "w_upp1do",
+        "w_kb5au1",
+        "w_qpjccv",
+        "w_n6a484",
+        "w_wht6ia",
+        "w_cb1de0",
+        "w_wc6x6j"
+      ],
+      "fields": {
+        "lemma": "меліорувати",
+        "stress": [8],
+        "partOfSpeech": "verb",
+        "aspect": "both",
+        "primaryDefinition": "Поліпшувати ґрунти й угіддя осушенням, зрошенням або іншими заходами.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Торік фермери меліорували заболочений луг, і тепер там росте пшениця."
+          },
+          {
+            "text": "Щоб сухий степ дав добрий урожай, його вирішили меліорувати й провести туди зрошувальні канали."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Запозичене з західноєвропейських мов. Сягає латинського слова зі значенням «поліпшення», утвореного від дієслова «поліпшувати» і спорідненого зі словом «кращий».",
+        "registers": [],
+        "categoryId": "science",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_9gbmqp",
+          "w_upp1do",
+          "w_kb5au1",
+          "w_qpjccv",
+          "w_n6a484",
+          "w_7ibaqu",
+          "w_cb1de0",
+          "w_wc6x6j"
+        ],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_b7bkib",
+      "lemma": "учителювати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_1rjhp2",
+        "w_pkinqs",
+        "w_5zzzan",
+        "w_wht6ia",
+        "w_43kae6",
+        "w_jnpyw0",
+        "w_mxnyb3",
+        "w_h369ve"
+      ],
+      "fields": {
+        "lemma": "учителювати",
+        "stress": [8],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Працювати в школі: вести уроки й передавати знання дітям.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Моя бабуся сорок років учителювала в сільській школі й досі памʼятає всіх своїх учнів."
+          },
+          {
+            "text": "Після університету він поїхав учителювати в невелике містечко біля моря."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Слово утворене від назви того, хто учить, а саме дієслово «учити» дуже давнє, спільне для всіх словʼянських мов. Воно споріднене зі словами на позначення звички й привчання, тож первісно учити означало привчати.",
+        "registers": [],
+        "categoryId": "misc",
+        "rarity": 4,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_1rjhp2",
+          "w_pkinqs",
+          "w_5zzzan",
+          "w_7ibaqu",
+          "w_43kae6",
+          "w_jnpyw0",
+          "w_mxnyb3",
+          "w_h369ve"
+        ],
+        "distractorsCheckedOn": "2026-12-18",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_s2x76l",
+      "lemma": "брьохати",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_qa2mh5",
+        "w_fisj98",
+        "w_7hzc78",
+        "w_toq123",
+        "w_6haq6k",
+        "w_wht6ia",
+        "w_ferwjr"
+      ],
+      "fields": {
+        "lemma": "брьохати",
+        "stress": [3],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Повільно й важко йти по воді, болоті, багнюці чи глибокому снігу.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Після зливи ми довго брьохали по калюжах, поки дісталися до зупинки."
+          },
+          {
+            "text": "Діти весело брьохали по мілководдю біля самого берега."
+          }
+        ],
+        "synonyms": [
+          "брести",
+          "брьохатися",
+          "бродити",
+          "чалапати",
+          "чалапкати",
+          "телепати",
+          "тьопати",
+          "хлюпати",
+          "хляпати",
+          "човгати"
+        ],
+        "antonyms": [],
+        "etymology": "Походження неясне. Можливо, слово споріднене з болгарським, що означає «бреду» або «мішаю», і сербським «шубовснути», а звучання змінилося через його виразний, емоційний характер.",
+        "registers": ["colloquial"],
+        "categoryId": "misc",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_qa2mh5",
+          "w_fisj98",
+          "w_7hzc78",
+          "w_toq123",
+          "w_6haq6k",
+          "w_7ibaqu",
+          "w_ferwjr"
+        ],
+        "distractorsCheckedOn": "2026-12-13",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_3ygokr",
+      "lemma": "емер",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_hf9hla",
+        "w_ho1eda",
+        "w_ke8z3f",
+        "w_p5filc",
+        "w_vztzl2",
+        "w_6umzrp",
+        "w_yd8vy8"
+      ],
+      "fields": {
+        "lemma": "емер",
+        "stress": [0],
+        "partOfSpeech": "noun",
+        "gender": "masculine",
+        "primaryDefinition": "Давній вид пшениці з плівчастим зерном, двозернянка, яку вирощували ще перші землероби.",
+        "shortDefinition": "Давній вид пшениці з плівчастим зерном, яку вирощували ще перші землероби.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Зерна емеру знаходять у поселеннях трипільців."
+          },
+          {
+            "text": "Фермер посіяв емер, бо ця стара пшениця невибаглива і дає смачне борошно."
+          }
+        ],
+        "synonyms": ["двозернянка", "полба"],
+        "antonyms": [],
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 4,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_hf9hla",
+          "w_ho1eda",
+          "w_ke8z3f",
+          "w_p5filc",
+          "w_vztzl2",
+          "w_6umzrp",
+          "w_fwdl19"
+        ],
+        "distractorsCheckedOn": "2026-12-18",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_dyybbc",
+      "lemma": "рододендрон",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_sgt9co",
+        "w_umzthu",
+        "w_tlfqb1",
+        "w_5heqsj",
+        "w_jb4602",
+        "w_yd8vy8",
+        "w_4q6h4a"
+      ],
+      "fields": {
+        "lemma": "рододендрон",
+        "stress": [5],
+        "partOfSpeech": "noun",
+        "gender": "masculine",
+        "primaryDefinition": "Кущ із великими яскравими квітками й шкірястим листям, що росте в горах і в садах.",
+        "shortDefinition": "Гірський і садовий кущ із великими яскравими квітками.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "У червні схили Карпат червоніють від квітучого рододендрона."
+          },
+          {
+            "text": "У ботанічному саду рододендрони розквітли рожевими й білими шапками."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Від грецької назви, складеної зі слів «троянда» і «дерево».",
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 2,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_sgt9co",
+          "w_umzthu",
+          "w_tlfqb1",
+          "w_5heqsj",
+          "w_jb4602",
+          "w_fwdl19",
+          "w_4q6h4a"
+        ],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_iq0xte",
+      "lemma": "баньян",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_sgt9co",
+        "w_hyk39g",
+        "w_9kk86u",
+        "w_yd8vy8",
+        "w_q1gzzk",
+        "w_jb4602"
+      ],
+      "fields": {
+        "lemma": "баньян",
+        "stress": [4],
+        "partOfSpeech": "noun",
+        "gender": "masculine",
+        "primaryDefinition": "Величезне тропічне дерево з роду фікусів, яке пускає з гілок повітряні корені, і ті, вкорінившись, підпирають крону, наче колони.",
+        "shortDefinition": "Величезне тропічне дерево, чиї повітряні корені підпирають крону, наче колони.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "У тіні старого баньяна селяни збиралися на раду."
+          },
+          {
+            "text": "Здалеку здавалося, що це гай, а насправді то був один баньян із сотнями коренів-стовбурів."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 4,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_sgt9co", "w_hyk39g", "w_9kk86u", "w_fwdl19", "w_q1gzzk", "w_jb4602"],
+        "distractorsCheckedOn": "2026-12-14",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_no5vfw",
+      "lemma": "філодендрон",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_u884oc",
+        "w_yd8vy8",
+        "w_jr4djw",
+        "w_jdrrd7",
+        "w_cn3bww",
+        "w_9kk86u",
+        "w_m8zyc9",
+        "w_28bwxu",
+        "w_q30ezx",
+        "w_y9b92s"
+      ],
+      "fields": {
+        "lemma": "філодендрон",
+        "stress": [5],
+        "partOfSpeech": "noun",
+        "gender": "masculine",
+        "primaryDefinition": "Декоративна рослина з повітряним корінням і великим пірчастим листям.",
+        "extraDefinitions": ["Так іноді називають монстеру, велику декоративну кімнатну рослину."],
+        "examples": [
+          {
+            "text": "Мама поставила філодендрон біля вікна, і за літо він випустив кілька нових листків."
+          },
+          {
+            "text": "Повітряні корені філодендрона спускалися з полиці майже до самої підлоги."
+          }
+        ],
+        "synonyms": ["монстера"],
+        "antonyms": [],
+        "etymology": "Назва прийшла з наукової латини і складена з грецьких слів «друг» і «дерево», бо ця рослина вʼється по деревах.",
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 4,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_u884oc",
+          "w_fwdl19",
+          "w_jr4djw",
+          "w_jdrrd7",
+          "w_cn3bww",
+          "w_9kk86u",
+          "w_m8zyc9",
+          "w_28bwxu",
+          "w_q30ezx",
+          "w_y9b92s"
+        ],
+        "distractorsCheckedOn": "2026-12-17",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_sgt9co",
+      "lemma": "абутилон",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_no5vfw",
+        "w_dyybbc",
+        "w_u884oc",
+        "w_umzthu",
+        "w_jb4602",
+        "w_yd8vy8"
+      ],
+      "fields": {
+        "lemma": "абутилон",
+        "stress": [6],
+        "partOfSpeech": "noun",
+        "gender": "masculine",
+        "primaryDefinition": "Рослина родини мальвових із тропіків і субтропіків, яку часто вирощують удома як «кімнатний клен».",
+        "shortDefinition": "Тропічна рослина родини мальвових, яку вирощують удома як «кімнатний клен».",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Абутилон на підвіконні цвів жовтими дзвониками аж до зими."
+          },
+          {
+            "text": "Листя абутилону схоже на кленове, тому квітникарі й прозвали його кімнатним кленом."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 3,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_no5vfw", "w_dyybbc", "w_u884oc", "w_umzthu", "w_jb4602", "w_fwdl19"],
+        "distractorsCheckedOn": "2026-12-16",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_u884oc",
+      "lemma": "цитрон",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_umzthu",
+        "w_jb4602",
+        "w_yd8vy8",
+        "w_jr4djw",
+        "w_no5vfw",
+        "w_9bb9bd",
+        "w_n16pbz",
+        "w_q1gzzk"
+      ],
+      "fields": {
+        "lemma": "цитрон",
+        "stress": [4],
+        "partOfSpeech": "noun",
+        "gender": "masculine",
+        "primaryDefinition": "Південне вічнозелене деревце з великими жовтими плодами, схожими на лимони.",
+        "extraDefinitions": ["Великий жовтий плід такої рослини, схожий на лимон."],
+        "examples": [
+          {
+            "text": "Ти знаєш край, де скрізь цвітуть цитрони, Де померанці золотом блищать.",
+            "author": "П. Куліш"
+          },
+          {
+            "text": "У ботанічному саду ми побачили цитрон, усипаний великими жовтими плодами."
+          },
+          {
+            "text": "Бабуся засипала цукром скибочки цитрона й поставила банку до чаю."
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "etymology": "Слово повʼязане з латинською назвою цитрусового дерева, яка через посередництво етруської мови походить від грецького слова «кедр».",
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 4,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_umzthu",
+          "w_jb4602",
+          "w_fwdl19",
+          "w_jr4djw",
+          "w_no5vfw",
+          "w_9bb9bd",
+          "w_n16pbz",
+          "w_q1gzzk"
+        ],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_umzthu",
+      "lemma": "цинамон",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_u884oc",
+        "w_no5vfw",
+        "w_sgt9co",
+        "w_tlfqb1",
+        "w_yd8vy8",
+        "w_jb4602"
+      ],
+      "fields": {
+        "lemma": "цинамон",
+        "stress": [5],
+        "partOfSpeech": "noun",
+        "gender": "masculine",
+        "primaryDefinition": "Невелике південне дерево родини лаврових, з кори якого отримують корицю.",
+        "extraDefinitions": ["Кора коричного дерева, що відома всім як кориця."],
+        "examples": [
+          {
+            "text": "До яблучного пирога бабуся додала дрібку меленого цинамону."
+          },
+          {
+            "text": "У ботанічному саду ми побачили цинамон — невисоке дерево з цупким шкірястим листям."
+          }
+        ],
+        "synonyms": ["кориця"],
+        "antonyms": [],
+        "etymology": "Слово прийшло з латини, де ним називали корицю й коричне дерево. Латина взяла його з грецької, а до грецької воно, ймовірно, потрапило з давньоєврейської.",
+        "registers": ["archaic"],
+        "categoryId": "nature-weather",
+        "rarity": 3,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": ["w_u884oc", "w_no5vfw", "w_sgt9co", "w_tlfqb1", "w_fwdl19", "w_jb4602"],
+        "distractorsCheckedOn": "2026-12-15",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_1yaecb",
+      "lemma": "нереститися",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_n04rpt",
+        "w_4j99k4",
+        "w_z4ajw7",
+        "w_skmnh7",
+        "w_bl1akg",
+        "w_1fzrir",
+        "w_irtwea"
+      ],
+      "fields": {
+        "lemma": "нереститися",
+        "stress": [3, 6],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Розмножуватися, метаючи й запліднюючи ікру, про риб і жаб.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Навесні щука нереститься на мілководді серед трави."
+          },
+          {
+            "text": "Поки риба нереститься, ловити її заборонено."
+          }
+        ],
+        "synonyms": ["тертися", "ікритися"],
+        "antonyms": [],
+        "etymology": "Давнє словʼянське слово, повʼязане з назвою ікри та нересту.",
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 4,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_n04rpt",
+          "w_4j99k4",
+          "w_z4ajw7",
+          "w_skmnh7",
+          "w_bl1akg",
+          "w_1fzrir",
+          "w_t41dpy"
+        ],
+        "distractorsCheckedOn": "2026-12-16",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_m9owap",
+      "lemma": "галузитися",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_zxrcgq",
+        "w_zmj3cc",
+        "w_85w5fq",
+        "w_skmnh7",
+        "w_irtwea",
+        "w_fx8ydj",
+        "w_4j99k4",
+        "w_avhmu8",
+        "w_zcsrae"
+      ],
+      "fields": {
+        "lemma": "галузитися",
+        "stress": [3],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Розростатися гілками, пускати бічні пагони.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Якщо прищипнути верхівку, помідор почне галузитися й дасть більше квіток."
+          },
+          {
+            "text": "Молода яблунька добре галузиться, тож восени її доведеться обрізати."
+          }
+        ],
+        "synonyms": ["розгалужуватися"],
+        "antonyms": [],
+        "etymology": "Від давнього словʼянського слова галузь, тобто гілка.",
+        "registers": [],
+        "categoryId": "nature-weather",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_zxrcgq",
+          "w_zmj3cc",
+          "w_85w5fq",
+          "w_skmnh7",
+          "w_t41dpy",
+          "w_fx8ydj",
+          "w_4j99k4",
+          "w_avhmu8",
+          "w_zcsrae"
+        ],
+        "distractorsCheckedOn": "2026-12-16",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_n7w3aa",
+      "lemma": "морщитися",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_zxrcgq",
+        "w_zcsrae",
+        "w_fx8ydj",
+        "w_skmnh7",
+        "w_l6adq5",
+        "w_lidqno",
+        "w_n04rpt",
+        "w_irtwea"
+      ],
+      "fields": {
+        "lemma": "морщитися",
+        "stress": [1],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Хмуритися, збирати шкіру обличчя в складки.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "Дід морщився від яскравого сонця."
+          },
+          {
+            "text": "Не морщся, ліки хоч гіркі, та корисні."
+          }
+        ],
+        "synonyms": ["хмуритися", "кривитися", "супитися"],
+        "antonyms": [],
+        "registers": [],
+        "categoryId": "human-body",
+        "rarity": 4,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_zxrcgq",
+          "w_zcsrae",
+          "w_fx8ydj",
+          "w_skmnh7",
+          "w_l6adq5",
+          "w_lidqno",
+          "w_n04rpt",
+          "w_t41dpy"
+        ],
+        "distractorsCheckedOn": "2026-12-16",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 2,
+      "op": "edit",
+      "kind": "word",
+      "id": "w_twigus",
+      "lemma": "кучугуритися",
+      "changedFields": ["distractorIds"],
+      "distractorIdsBefore": [
+        "w_e1tzvk",
+        "w_95fxim",
+        "w_irtwea",
+        "w_fx8ydj",
+        "w_jqn9x0",
+        "w_n04rpt",
+        "w_85tgbh",
+        "w_4yisrk",
+        "w_skmnh7"
+      ],
+      "fields": {
+        "lemma": "кучугуритися",
+        "stress": [5],
+        "partOfSpeech": "verb",
+        "aspect": "imperfective",
+        "primaryDefinition": "Здійматися горбами, громадитися купами, як снігові замети чи піщані пагорби.",
+        "extraDefinitions": [],
+        "examples": [
+          {
+            "text": "За ніч сніг кучугурився аж під самі вікна, і зранку довелося відкопувати двері."
+          },
+          {
+            "text": "Над обрієм кучугурилися важкі хмари, віщуючи грозу."
+          }
+        ],
+        "synonyms": ["громадитися", "купчитися"],
+        "antonyms": [],
+        "etymology": "Утворене від слова «кучугура», спорідненого з давніми назвами горбка й купини.",
+        "registers": ["colloquial"],
+        "categoryId": "nature-weather",
+        "rarity": 5,
+        "sources": [
+          {
+            "title": "Власна лексикографічна редакція"
+          }
+        ],
+        "correctionIds": [],
+        "distractorIds": [
+          "w_e1tzvk",
+          "w_95fxim",
+          "w_t41dpy",
+          "w_fx8ydj",
+          "w_jqn9x0",
+          "w_n04rpt",
+          "w_85tgbh",
+          "w_4yisrk",
+          "w_skmnh7"
+        ],
+        "distractorsCheckedOn": "2026-12-18",
+        "outOfGame": false,
+        "retired": false
+      }
+    },
+    {
+      "step": 3,
+      "op": "retire",
+      "kind": "word",
+      "id": "w_fwgk1m",
+      "lemma": "гуконути",
+      "replacedBy": "w_f1k32j",
+      "reason": "Дубль Слова w_f1k32j (гуконути): та сама Лема, частина мови й значення."
+    },
+    {
+      "step": 3,
+      "op": "retire",
+      "kind": "word",
+      "id": "w_td7pf8",
+      "lemma": "назирати",
+      "replacedBy": "w_uymxry",
+      "reason": "Дубль Слова w_uymxry (назирати): та сама Лема, частина мови й значення."
+    },
+    {
+      "step": 3,
+      "op": "retire",
+      "kind": "word",
+      "id": "w_wht6ia",
+      "lemma": "траверсувати",
+      "replacedBy": "w_7ibaqu",
+      "reason": "Дубль Слова w_7ibaqu (траверсувати): та сама Лема, частина мови й значення."
+    },
+    {
+      "step": 3,
+      "op": "retire",
+      "kind": "word",
+      "id": "w_yd8vy8",
+      "lemma": "калган",
+      "replacedBy": "w_fwdl19",
+      "reason": "Дубль Слова w_fwdl19 (калган): та сама Лема, частина мови й значення."
+    },
+    {
+      "step": 3,
+      "op": "retire",
+      "kind": "word",
+      "id": "w_irtwea",
+      "lemma": "відшаровуватися",
+      "replacedBy": "w_t41dpy",
+      "reason": "Дубль Слова w_t41dpy (відшаровуватися): та сама Лема, частина мови й значення."
+    }
+  ]
+}
