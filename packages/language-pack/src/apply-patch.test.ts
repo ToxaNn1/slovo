@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import type { CuratedCollection, RecordingRow, Word } from '@slovo/contracts';
+import type { Category, CuratedCollection, RecordingRow, Word } from '@slovo/contracts';
 import { PATCH_FORMAT, type Patch } from '@slovo/contracts/api';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -499,6 +499,96 @@ describe('applying a Patch', () => {
     );
 
     expect((await pack.metadata()).contentVersion).toBe(snapshot.contentVersion);
+  });
+
+  describe('the Categories it carries (#2685)', () => {
+    const { categories, correctionCategories } = ukrainianFolder.config;
+    const newCategory: Category = {
+      id: 'patched-in',
+      displayName: 'Нова тема',
+      description: 'Тема, що приходить латкою.',
+      tone: 'loud',
+    };
+
+    it('takes a new Category of Words in its place in the list, with its Words', async () => {
+      const pack = writablePack();
+      const [head, ...rest] = categories;
+      if (head === undefined) throw new Error('The UA Edition has no Categories');
+      const moved: Word = { ...first, categoryId: newCategory.id };
+
+      await applyPatch(
+        pack.writer,
+        patchOf({ categories: [head, newCategory, ...rest], correctionCategories, words: [moved] }),
+        '"categories"',
+      );
+
+      expect(await pack.listCategories()).toEqual([head, newCategory, ...rest]);
+      expect(await pack.listIds('word', newCategory.id)).toEqual([first.id]);
+    });
+
+    it('changes a Category in place in both lists', async () => {
+      const pack = writablePack();
+      const [kept, ...rest] = categories;
+      const [correctionKept, ...correctionRest] = correctionCategories;
+      if (kept === undefined || correctionKept === undefined) throw new Error('No Categories');
+      const renamed: Category = { ...kept, displayName: 'Інша назва', tone: 'quiet' };
+      const correctionRenamed: Category = { ...correctionKept, description: 'Інший опис.' };
+
+      await applyPatch(
+        pack.writer,
+        patchOf({
+          categories: [renamed, ...rest],
+          correctionCategories: [correctionRenamed, ...correctionRest],
+        }),
+        '"renamed"',
+      );
+
+      expect(await pack.listCategories()).toEqual([renamed, ...rest]);
+      expect(await pack.listCorrectionCategories()).toEqual([correctionRenamed, ...correctionRest]);
+    });
+
+    it('drops a Category the Edition no longer lists once no Word is in it, and keeps it while one is', async () => {
+      const pack = writablePack();
+      const moved: Word = { ...first, categoryId: newCategory.id };
+      await applyPatch(
+        pack.writer,
+        patchOf({ categories: [...categories, newCategory], words: [moved] }),
+        '"added"',
+      );
+
+      await applyPatch(
+        pack.writer,
+        {
+          ...patchOf({ categories }),
+          since: snapshot.contentVersion + 1,
+          contentVersion: snapshot.contentVersion + 2,
+        },
+        '"listed-no-more"',
+      );
+      expect(await pack.listCategories()).toEqual([...categories, newCategory]);
+
+      await applyPatch(
+        pack.writer,
+        {
+          ...patchOf({ categories, words: [{ ...moved, categoryId: first.categoryId }] }),
+          since: snapshot.contentVersion + 2,
+          contentVersion: snapshot.contentVersion + 3,
+        },
+        '"emptied"',
+      );
+      expect(await pack.listCategories()).toEqual(categories);
+    });
+
+    it('keeps the lists of the pack when the Patch carries none, as from a backend before them', async () => {
+      const pack = writablePack();
+      const before = await pack.listCategories();
+      const beforeCorrections = await pack.listCorrectionCategories();
+
+      await applyPatch(pack.writer, patchOf({ words: [changed(first)] }), '"no-categories"');
+
+      expect(await pack.listCategories()).toEqual(before);
+      expect(await pack.listCorrectionCategories()).toEqual(beforeCorrections);
+    });
   });
 
   it('refuses a Patch that would lower the content version', async () => {

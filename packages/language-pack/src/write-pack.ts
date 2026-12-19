@@ -7,6 +7,7 @@ import type { PackMetadata } from '@slovo/contracts';
 import { mediaStatements } from './media-rows';
 import { metadataRows, PACK_SCHEMA, type PackContent } from './pack-layout';
 import {
+  categoryRows,
   correctionRows,
   crosswordDayRows,
   curatedCollectionRows,
@@ -42,25 +43,9 @@ export function writePack(
     const insertMetadata = db.prepare('INSERT INTO metadata (key, value) VALUES (?, ?)');
     for (const { key, value } of metadataRows(metadata)) insertMetadata.run(key, value);
 
-    for (const [table, categories] of [
-      ['categories', content.categories],
-      ['correction_categories', content.correctionCategories],
-    ] as const) {
-      const insertCategory = db.prepare(
-        `INSERT INTO ${table} (id, display_name, description, tone, position) VALUES (?, ?, ?, ?, ?)`,
-      );
-      categories.forEach((category, position) => {
-        insertCategory.run(
-          category.id,
-          category.displayName,
-          category.description,
-          category.tone,
-          position,
-        );
-      });
-    }
-
     const run = statementRunner(db);
+    categoryRows('categories', content.categories).forEach(run);
+    categoryRows('correction_categories', content.correctionCategories).forEach(run);
     for (const entry of [
       ...content.words,
       ...content.corrections,
