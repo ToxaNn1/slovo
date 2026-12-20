@@ -20,7 +20,7 @@
     "@slovo/language-pack": "workspace:*",
     "@slovo/ui": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
-    "astro": "7.5.1",
+    "astro": "7.5.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "tailwindcss": "4.3.5",
