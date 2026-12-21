@@ -1,0 +1,22 @@
+---
+/**
+ * The quiet «Сузір'я» sky behind a section: put it first in a `relative isolate`
+ * section. The canvas covers only a band of the section round the screen and
+ * sits in a layer that clips it to the section. The section's `data-sky-path`
+ * and `data-sky-float` parts move with it (`src/sky.ts`).
+ */
+---
+
+<div
+  data-sky-layer
+  aria-hidden="true"
+  class="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+>
+  <canvas data-sky class="absolute top-0 left-0 block h-0 w-full"></canvas>
+</div>
+
+<script>
+  import { startSkies } from '../sky';
+
+  startSkies();
+</script>

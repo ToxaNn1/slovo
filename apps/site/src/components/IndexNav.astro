@@ -2,7 +2,11 @@
 import { sitePath } from '../site-path';
 import { WORDS, countOf } from '../word-index';
 
-/** The letters and the Categories, as links to their pages; the current one marked. */
+/**
+ * The letters and the Categories, as links to their pages; the current one
+ * marked. A tap keeps the links where they were on the screen, so the reader
+ * hops from letter to letter instead of landing at the top of every page.
+ */
 interface Props {
   letters: { letter: string; slug: string; count: number }[];
   categories: { id: string; displayName: string; count: number }[];
@@ -12,34 +16,57 @@ interface Props {
 const { letters, categories, current } = Astro.props;
 ---
 
-<nav aria-label="Слова за абеткою" class="mb-[clamp(32px,4vw,56px)] flex flex-wrap gap-2">
-  {letters.map(({ letter, slug, count }) => (
-    <a
-      href={sitePath(`slovo/litera/${slug}`)}
-      aria-current={current === `litera/${slug}` ? 'page' : undefined}
-      title={countOf(count, WORDS)}
-      class:list={[
-        'flex h-11 min-w-11 items-center justify-center rounded-xl px-2 font-word text-lg font-black uppercase no-underline',
-        current === `litera/${slug}`
-          ? 'bg-red text-coal'
-          : 'bg-tile text-ink shadow-[0_3px_0_var(--edge)] hover:text-ink',
-      ]}
-    >
-      {letter}
-    </a>
-  ))}
-</nav>
-<nav aria-label="Слова за темами" class="mb-[clamp(40px,5vw,72px)] flex flex-wrap gap-2">
-  {categories.map(({ id, displayName, count }) => (
-    <a
-      href={sitePath(`slovo/tema/${id}`)}
-      aria-current={current === `tema/${id}` ? 'page' : undefined}
-      class:list={[
-        'rounded-full px-4 py-2 text-[15px] font-semibold no-underline',
-        current === `tema/${id}` ? 'bg-coal text-cream' : 'bg-sf2 text-ink hover:text-ink',
-      ]}
-    >
-      {displayName} <span class="opacity-60">{count}</span>
-    </a>
-  ))}
-</nav>
+<div data-index-nav>
+  <nav aria-label="Слова за абеткою" class="mb-[clamp(32px,4vw,56px)] flex flex-wrap gap-2">
+    {letters.map(({ letter, slug, count }) => (
+      <a
+        href={sitePath(`slovo/litera/${slug}`)}
+        aria-current={current === `litera/${slug}` ? 'page' : undefined}
+        title={countOf(count, WORDS)}
+        class:list={[
+          'flex h-11 min-w-11 items-center justify-center rounded-xl px-2 font-word text-lg font-black uppercase no-underline',
+          current === `litera/${slug}`
+            ? 'bg-red text-coal shadow-[0_0_18px_color-mix(in_srgb,var(--red)_50%,transparent)]'
+            : 'glass text-ink hover:border-red/60 hover:text-ink',
+        ]}
+      >
+        {letter}
+      </a>
+    ))}
+  </nav>
+  <nav aria-label="Слова за темами" class="mb-[clamp(40px,5vw,72px)] flex flex-wrap gap-2">
+    {categories.map(({ id, displayName, count }) => (
+      <a
+        href={sitePath(`slovo/tema/${id}`)}
+        aria-current={current === `tema/${id}` ? 'page' : undefined}
+        class:list={[
+          'rounded-full px-4 py-2 text-[15px] font-semibold no-underline',
+          current === `tema/${id}`
+            ? 'bg-red text-coal'
+            : 'glass text-ink hover:border-red/60 hover:text-ink',
+        ]}
+      >
+        {displayName} <span class="opacity-60">{count}</span>
+      </a>
+    ))}
+  </nav>
+</div>
+
+<script>
+  /** How far below the top of the screen the links sat when one was tapped. */
+  let keep: number | undefined;
+  document.addEventListener('click', (event) => {
+    const nav =
+      event.target instanceof Element && event.target.closest('a')
+        ? event.target.closest('[data-index-nav]')
+        : null;
+    keep = nav?.getBoundingClientRect().top;
+  });
+  // The router has just scrolled the new page to its top; history moves keep their own place.
+  document.addEventListener('astro:after-swap', () => {
+    const nav = keep === undefined ? null : document.querySelector('[data-index-nav]');
+    if (nav !== null && keep !== undefined)
+      scrollTo({ top: nav.getBoundingClientRect().top + scrollY - keep, behavior: 'instant' });
+    keep = undefined;
+  });
+</script>

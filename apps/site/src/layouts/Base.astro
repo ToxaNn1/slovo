@@ -31,7 +31,7 @@ const { word, ui } = tokens.fontFamilies;
 // shades for the tiles and phone screens, the dark Theme's coal shades for
 // the black sections.
 const fixed = `--red:${light.accent};--red-edge:${light.accentEdge};--coal:${light.ink};--cream:${light.background};--paper:${light.surface};--paper-sunk:${light.surfaceSunken};--paper-edge:${light.tileEdge};--paper-mute:${light.muted};--coal-sunk:${dark.surfaceSunken};--coal-tile:${dark.tile};--coal-edge:${dark.tileEdge};--coal-mute:${dark.muted};--font-word:'${word} Variable',${word},sans-serif;--font-ui:'${ui} Variable',${ui},system-ui,sans-serif;`;
-const css = `:root{${fixed}}[data-th='light']{${themeVariables(light)}}[data-th='dark']{${themeVariables(dark)}}`;
+const css = `:root{${fixed}${themeVariables(dark)}}`;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const favicon = `${base}favicon.svg`;
 // Search engines and link previews get the app's domain, not the pages.dev
@@ -45,13 +45,13 @@ const ogImage = new URL('/og.png', Astro.site).href;
 ---
 
 <!doctype html>
-<html lang={lang} data-th="light">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description !== undefined && <meta name="description" content={description} />}
-    <meta name="theme-color" content={light.accent} />
+    <meta name="theme-color" content={light.ink} />
     <link rel="icon" type="image/svg+xml" href={favicon} />
     <link rel="icon" type="image/png" sizes="192x192" href={`${base}icon-192.png`} />
     <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
@@ -87,36 +87,18 @@ const ogImage = new URL('/og.png', Astro.site).href;
       src="https://static.cloudflareinsights.com/beacon.min.js"
       data-cf-beacon='{"token": "16c43b5d7a574645a3632769bc7e0084"}'
     ></script>
-    <!-- The Theme the header switch picked this visit (ThemeToggle.tsx), else the system's,
-         before the first paint, so no page flashes the other Theme. The client router
-         swaps in the next page's <html> (light) without running this again: the Theme
-         is set anew after every swap. -->
+    <!-- The whole site wears the night of the «Сузір'я» hero: one dark Theme, no switch.
+         TikTok's own browser, which cannot open the App Store, is marked (InAppHint.astro)
+         before the first paint and again after every client-router swap. -->
     <script is:inline>
       (() => {
-        const apply = () => {
-          let pick = null;
-          try {
-            pick = sessionStorage.getItem('slovo-theme');
-          } catch {}
-          document.documentElement.dataset.th =
-            pick === 'dark' || pick === 'light'
-              ? pick
-              : matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light';
-        };
-        // TikTok's own browser, which cannot open the App Store (InAppHint.astro).
         const markInApp = () => {
           if (/BytedanceWebview|musical_ly|TikTok/i.test(navigator.userAgent)) {
             document.documentElement.dataset.inapp = 'tiktok';
           }
         };
-        apply();
         markInApp();
-        document.addEventListener('astro:after-swap', () => {
-          apply();
-          markInApp();
-        });
+        document.addEventListener('astro:after-swap', markInApp);
       })();
     </script>
     <!-- A visitor from a social profile's short link (social-source.ts): the network rides
@@ -144,7 +126,7 @@ const ogImage = new URL('/og.png', Astro.site).href;
     <ClientRouter />
     <style is:global set:html={css}></style>
   </head>
-  <body class="m-0 min-h-screen overflow-x-hidden bg-bg text-ink transition-colors duration-300">
+  <body class="m-0 min-h-screen overflow-x-hidden text-ink">
     <a
       href={skipTo}
       class="fixed top-3 left-3 z-50 -translate-y-[200%] rounded-xl bg-coal px-4 py-3 text-[15px] font-bold text-cream no-underline focus:translate-y-0 hover:text-cream"
@@ -155,3 +137,9 @@ const ogImage = new URL('/og.png', Astro.site).href;
     <slot />
   </body>
 </html>
+
+<script>
+  import { startRise } from '../rise';
+
+  startRise();
+</script>

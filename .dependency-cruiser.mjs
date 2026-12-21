@@ -313,7 +313,7 @@ export default {
         'A module that imports nothing and is imported by nothing is dead. Tool ' +
         "configuration files, Jest's and Vitest's setup, resolver and stand-in files, the Expo Router routes and " +
         "the Maestro flows' scripts (found by their place, not by an import) are entry points, and so " +
-        "are the site's React islands, imported from Astro components the cruiser doesn't read.",
+        "are the site's React islands and client scripts, imported from Astro components the cruiser doesn't read.",
       severity: 'error',
       from: {
         orphan: true,
@@ -326,6 +326,7 @@ export default {
           '^apps/mobile/src/app/',
           '^apps/mobile/maestro/',
           '^apps/site/src/components/[^/]+\\.tsx$',
+          '^apps/site/src/(sky|rise)\\.ts$',
         ],
       },
       to: {},
