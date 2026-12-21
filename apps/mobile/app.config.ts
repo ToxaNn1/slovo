@@ -411,6 +411,9 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
     slug: 'slovo',
     owner: 'slovo-app',
     version: '1.0.1',
+    // Named outright: Expo otherwise adds 'web' when it finds react-dom (used by
+    // the site), which differs between this Mac and EAS and breaks the fingerprint.
+    platforms: ['ios', 'android'],
     scheme,
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',

@@ -270,6 +270,10 @@ describe('app config', () => {
     expect(appConfig(context).version).toBe('1.0.1');
   });
 
+  it('builds for iOS and Android only, so the fingerprint does not depend on react-dom being found', () => {
+    expect(appConfig(context).platforms).toEqual(['ios', 'android']);
+  });
+
   it('lets each screen set the status bar, which the iOS 27 SDK no longer lets the app set', () => {
     expect(appConfig(context).ios?.infoPlist?.['UIViewControllerBasedStatusBarAppearance']).toBe(
       true,
