@@ -105,16 +105,82 @@ export type MediaDownload = (url: string) => Promise<Uint8Array>;
 /** How long one Starter Media file may take to download before the build gives up on it. */
 const MEDIA_TIMEOUT_MS = 30_000;
 
+/** How many times a download is tried before the build gives up on the file. */
+const MEDIA_ATTEMPTS = 6;
+
+/** How long a download may wait in all between its tries. */
+const MEDIA_RETRY_FOR_MS = 120_000;
+
+/** The first wait after a refusal that names none; each next one doubles it. */
+const FIRST_BACKOFF_MS = 1000;
+
+/** What a Media Store download needs from the world, so a test can stand in for it. */
+export interface MediaDownloadOptions {
+  /** How long one try may take. */
+  readonly timeoutMs?: number;
+  /** How many tries a file gets. */
+  readonly attempts?: number;
+  /** How long the waits between tries may add up to. */
+  readonly retryForMs?: number;
+  readonly fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  readonly sleep?: (ms: number) => Promise<void>;
+  readonly now?: () => number;
+}
+
+/** A try that may be worth another: the server was busy, failing or out of reach. */
+interface Refusal {
+  readonly error: Error;
+  readonly retryAfterMs: number | undefined;
+}
+
+/** The wait a `Retry-After` header asks for, in seconds or as a date; none if it names neither. */
+function retryAfterMs(header: string | null, now: number): number | undefined {
+  if (header === null) return undefined;
+  const seconds = Number(header);
+  if (header.trim() !== '' && Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const at = Date.parse(header);
+  return Number.isNaN(at) ? undefined : Math.max(0, at - now);
+}
+
 /**
- * A Media Store download over HTTP that gives up after `timeoutMs`, so a
- * stalled server fails the build instead of hanging it, and refuses a file
- * the server refuses.
+ * A Media Store download over HTTP that gives up on one try after
+ * `timeoutMs`, so a stalled server fails the build instead of hanging it. A
+ * busy server (429), a failing one (5xx) or a dropped network gets more tries,
+ * each after the wait the server asks for or a doubling backoff, while the
+ * waits fit the budget; any other refusal fails at once.
  */
-export function fetchMedia({ timeoutMs = MEDIA_TIMEOUT_MS } = {}): MediaDownload {
+export function fetchMedia({
+  timeoutMs = MEDIA_TIMEOUT_MS,
+  attempts = MEDIA_ATTEMPTS,
+  retryForMs = MEDIA_RETRY_FOR_MS,
+  fetch: get = (url, init) => fetch(url, init),
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now = () => Date.now(),
+}: MediaDownloadOptions = {}): MediaDownload {
+  const once = async (url: string): Promise<Uint8Array | Refusal> => {
+    let response: Response;
+    try {
+      response = await get(url, { signal: AbortSignal.timeout(timeoutMs) });
+    } catch (cause) {
+      const error = cause instanceof Error ? cause : new Error(String(cause));
+      return { error, retryAfterMs: undefined };
+    }
+    if (response.ok) return new Uint8Array(await response.arrayBuffer());
+    const error = new Error(`${url} answered ${String(response.status)}`);
+    if (response.status !== 429 && response.status < 500) throw error;
+    return { error, retryAfterMs: retryAfterMs(response.headers.get('retry-after'), now()) };
+  };
+
   return async (url) => {
-    const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-    if (!response.ok) throw new Error(`${url} answered ${String(response.status)}`);
-    return new Uint8Array(await response.arrayBuffer());
+    let waited = 0;
+    for (let attempt = 1; ; attempt++) {
+      const result = await once(url);
+      if (result instanceof Uint8Array) return result;
+      const wait = result.retryAfterMs ?? FIRST_BACKOFF_MS * 2 ** (attempt - 1);
+      if (attempt >= attempts || waited + wait > retryForMs) throw result.error;
+      await sleep(wait);
+      waited += wait;
+    }
   };
 }
 

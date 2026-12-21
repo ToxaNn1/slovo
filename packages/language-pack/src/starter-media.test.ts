@@ -239,8 +239,117 @@ describe('a Media Store download', () => {
     const address = server.address();
     const port = typeof address === 'object' && address !== null ? address.port : 0;
 
-    const download = fetchMedia({ timeoutMs: 50 })(`http://127.0.0.1:${String(port)}/a.mp3`);
+    const download = fetchMedia({ timeoutMs: 50, attempts: 1 })(
+      `http://127.0.0.1:${String(port)}/a.mp3`,
+    );
 
     await expect(download).rejects.toThrow();
+  });
+});
+
+describe('a Media Store download that the server turns away for a while', () => {
+  const url = 'https://media.example/a.mp3';
+  const bytes = new Uint8Array([1, 2, 3]);
+
+  /** A server that gives the answers in turn, then the file; a thrown Error is a network failure. */
+  function serverAnswering(
+    ...answers: (number | Error | { status: number; retryAfter: string })[]
+  ) {
+    const calls: string[] = [];
+    const fake = (input: string): Promise<Response> => {
+      calls.push(input);
+      const answer = answers.shift();
+      if (answer === undefined) return Promise.resolve(new Response(bytes, { status: 200 }));
+      if (answer instanceof Error) return Promise.reject(answer);
+      if (typeof answer === 'number')
+        return Promise.resolve(new Response(null, { status: answer }));
+      return Promise.resolve(
+        new Response(null, {
+          status: answer.status,
+          headers: { 'retry-after': answer.retryAfter },
+        }),
+      );
+    };
+    return { fetch: fake, calls };
+  }
+
+  /** A clock that moves only when the download sleeps. */
+  function clock() {
+    let time = Date.UTC(2026, 11, 21, 10, 0, 0);
+    const waits: number[] = [];
+    return {
+      waits,
+      now: () => time,
+      sleep: (ms: number) => {
+        waits.push(ms);
+        time += ms;
+        return Promise.resolve();
+      },
+    };
+  }
+
+  it('waits as long as a 429 asks in seconds, then downloads the file', async () => {
+    const server = serverAnswering({ status: 429, retryAfter: '3' });
+    const time = clock();
+
+    const got = await fetchMedia({ fetch: server.fetch, sleep: time.sleep, now: time.now })(url);
+
+    expect(got).toEqual(bytes);
+    expect(server.calls).toEqual([url, url]);
+    expect(time.waits).toEqual([3000]);
+  });
+
+  it('waits until the date a 429 names', async () => {
+    const time = clock();
+    const at = new Date(time.now() + 5000).toUTCString();
+    const server = serverAnswering({ status: 429, retryAfter: at });
+
+    await fetchMedia({ fetch: server.fetch, sleep: time.sleep, now: time.now })(url);
+
+    expect(time.waits).toEqual([5000]);
+  });
+
+  it('backs off longer each time the server fails or the network drops', async () => {
+    const server = serverAnswering(503, new TypeError('fetch failed'), 500);
+    const time = clock();
+
+    const got = await fetchMedia({ fetch: server.fetch, sleep: time.sleep, now: time.now })(url);
+
+    expect(got).toEqual(bytes);
+    expect(server.calls).toHaveLength(4);
+    expect(time.waits).toEqual([1000, 2000, 4000]);
+  });
+
+  it('does not ask again for a file the server does not have', async () => {
+    const server = serverAnswering(404);
+    const time = clock();
+
+    await expect(
+      fetchMedia({ fetch: server.fetch, sleep: time.sleep, now: time.now })(url),
+    ).rejects.toThrow(`${url} answered 404`);
+    expect(server.calls).toHaveLength(1);
+    expect(time.waits).toEqual([]);
+  });
+
+  it('gives up after its attempts, naming the last answer', async () => {
+    const server = serverAnswering(429, 429, 429);
+    const time = clock();
+
+    await expect(
+      fetchMedia({ fetch: server.fetch, sleep: time.sleep, now: time.now, attempts: 3 })(url),
+    ).rejects.toThrow(`${url} answered 429`);
+    expect(server.calls).toHaveLength(3);
+  });
+
+  it('gives up rather than wait past its time budget', async () => {
+    const server = serverAnswering({ status: 429, retryAfter: '600' });
+    const time = clock();
+
+    await expect(
+      fetchMedia({ fetch: server.fetch, sleep: time.sleep, now: time.now, retryForMs: 60_000 })(
+        url,
+      ),
+    ).rejects.toThrow(`${url} answered 429`);
+    expect(time.waits).toEqual([]);
   });
 });
