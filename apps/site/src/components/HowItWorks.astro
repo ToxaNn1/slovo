@@ -1,4 +1,7 @@
 ---
+import Eyebrow from './Eyebrow.astro';
+import Sky from './Sky.astro';
+
 /** The three steps, each a verb with its stressed vowel in red. */
 const steps = [
   {
@@ -24,17 +27,23 @@ const steps = [
 
 <section
   id="how"
-  class="mx-auto max-w-[1312px] px-[clamp(20px,4vw,56px)] pt-[clamp(88px,11vw,168px)]"
+  class="relative isolate mx-auto max-w-[1312px] px-[clamp(20px,4vw,56px)] pt-[clamp(88px,11vw,168px)]"
 >
-  <h2 class="m-0 mb-[clamp(36px,5vw,64px)] text-[clamp(20px,1.6vw,24px)] font-bold">
+  <Sky />
+  <Eyebrow as="h2" class="mb-[clamp(36px,5vw,64px)]">
     Як це працює
-  </h2>
+  </Eyebrow>
   <ol class="m-0 flex list-none flex-col gap-[clamp(28px,4vw,48px)] p-0">
     {steps.map((step) => (
       <li class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] items-baseline gap-x-12 gap-y-3">
-        <span class="origin-left -skew-x-6 font-word text-[clamp(46px,6.2vw,90px)] leading-none font-black tracking-[-0.04em]">
+        <span
+          data-appear
+          class="font-word text-[clamp(46px,6.2vw,90px)] leading-none font-black tracking-[-0.04em]"
+        >
           {step.before}
-          <span class="text-red">{step.vowel}</span>
+          <span data-sky-path class="text-red glow">
+            {step.vowel}
+          </span>
           {step.after}
         </span>
         <p class="m-0 max-w-[30ch] text-[clamp(19px,1.8vw,24px)] leading-[1.4]">{step.text}</p>

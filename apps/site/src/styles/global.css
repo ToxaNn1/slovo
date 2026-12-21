@@ -3,14 +3,11 @@
 @import '@fontsource-variable/onest';
 
 /*
- * The landing's Theme follows `data-th` on <html> (light by the reader's
- * system, or the one the switch picks). The Theme colours come from the
- * Edition's tokens: Base.astro writes them as --bg, --ink, ... per Theme.
+ * The site has one Theme, the night of the «Сузір'я» hero: Base.astro writes
+ * the Edition's dark tokens as --bg, --ink, ... on :root.
  */
-@custom-variant dark (&:where([data-th='dark'], [data-th='dark'] *));
-
 @theme inline {
-  /* Theme colours, from the Edition's tokens of the current Theme. */
+  /* The ground and ink colours, from the Edition's dark tokens. */
   --color-bg: var(--bg);
   --color-ink: var(--ink);
   --color-sf: var(--sf);
@@ -19,7 +16,7 @@
   --color-mute: var(--mute);
   --color-tile: var(--tile);
   --color-edge: var(--edge);
-  /* Fixed colours of the design, the same in both Themes, from the Edition's tokens. */
+  /* The design's fixed colours, from the Edition's tokens. */
   --color-red: var(--red);
   --color-red-edge: var(--red-edge);
   --color-coal: var(--coal);
@@ -34,6 +31,29 @@
   --color-coal-mute: var(--coal-mute);
   --font-word: var(--font-word);
   --font-ui: var(--font-ui);
+}
+
+/*
+ * The «Сузір'я» glass: a card over the night, its stars dimmed behind it. No
+ * backdrop blur: the sky behind redraws many times a second, and a blur would
+ * be worked out again under every card each time.
+ */
+@utility glass {
+  border: 1px solid color-mix(in srgb, var(--cream) 15%, transparent);
+  background: color-mix(in srgb, var(--coal) 78%, transparent);
+}
+/* A light veil over the night, for a small pill or a field: a cream tint on dimmed stars. */
+@utility veil {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--cream) 10%, transparent),
+      color-mix(in srgb, var(--cream) 10%, transparent)
+    ),
+    color-mix(in srgb, var(--coal) 70%, transparent);
+}
+/* The red glow the hero's Word melts in: for red letters on the night. */
+@utility glow {
+  text-shadow: 0 0 28px color-mix(in srgb, var(--red) 55%, transparent);
 }
 
 @theme {
@@ -79,16 +99,6 @@
     border-radius: 999px;
     background: var(--red);
   }
-  /* Footer.astro sets data-foot while the footer is on screen: the ground Safari shows below the page is the footer's coal. */
-  html[data-foot] {
-    background: var(--coal);
-  }
-  [data-foot-ground] {
-    display: none;
-  }
-  html[data-foot-end] [data-foot-ground] {
-    display: block;
-  }
   @media (width >= 720px) {
     html {
       scroll-padding-top: 66px;
@@ -98,11 +108,20 @@
     font-size: 17px;
     line-height: 1.55;
   }
-  [data-th='light'] {
-    color-scheme: light;
-  }
-  [data-th='dark'] {
+  html {
     color-scheme: dark;
+  }
+  /*
+   * The night behind every page: faint letter-stars (public/sky.svg) that stay
+   * put while the page scrolls over them, as the hero's sky does.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url('/sky.svg') 0 0 / 960px 960px;
+    pointer-events: none;
   }
   a {
     color: inherit;
@@ -116,13 +135,13 @@
     }
   }
   /*
-   * The keyboard's focus ring: coal outside, a cream gap inside, so it shows on
-   * red, cream, paper and coal alike in both Themes. Inside --tw-ring-shadow the
-   * cream joins an element's own edge shadow instead of replacing it.
+   * The keyboard's focus ring: cream outside, a coal gap inside, so it shows on
+   * the night, red, paper and glass alike. Inside --tw-ring-shadow the
+   * coal joins an element's own edge shadow instead of replacing it.
    */
   :focus-visible {
-    --tw-ring-shadow: 0 0 0 3px var(--cream);
-    outline: 3px solid var(--coal);
+    --tw-ring-shadow: 0 0 0 3px var(--coal);
+    outline: 3px solid var(--cream);
     outline-offset: 3px;
     box-shadow: var(--tw-ring-shadow);
   }
@@ -141,10 +160,10 @@
 }
 
 /*
- * A section's parts rise into place once, as the reader scrolls to them.
- * index.astro marks only the parts below the first screen, and only with
- * JavaScript and motion allowed, so the page never stays hidden without it.
- * `data-rise` lives just for the transition, so it never overrides a part's own.
+ * A part rises into place once, as the reader scrolls to it. src/rise.ts
+ * marks only the parts below the first screen, and only with JavaScript and
+ * motion allowed, so the page never stays hidden without it. `data-rise`
+ * lives just for the transition, so it never overrides a part's own.
  */
 [data-rise] {
   transition:
@@ -157,6 +176,24 @@
   opacity: 0;
   translate: 0 16px;
   transition: none;
+}
+
+/*
+ * A heading or a word (`data-appear`) fades in and rises a little, more
+ * slowly than a part: by CSS alone on load, and by src/rise.ts when it waits
+ * below the first screen.
+ */
+[data-appear] {
+  animation: appear 500ms var(--ease-out) backwards;
+}
+[data-appear][data-rise] {
+  transition-duration: 500ms;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -192,5 +229,37 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+/* The final call's button breathes a red glow on the night. */
+.breathe::before {
+  content: '';
+  position: absolute;
+  inset: -18px -22px;
+  z-index: -1;
+  border-radius: 32px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--red) 55%, transparent),
+    transparent
+  );
+  animation: breathe 3.2s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    scale: 0.92;
+  }
+  50% {
+    opacity: 0.9;
+    scale: 1.06;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .breathe::before {
+    animation: none;
+    opacity: 0.6;
   }
 }

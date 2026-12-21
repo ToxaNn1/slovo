@@ -3,6 +3,7 @@ import { appStoreLink } from '../site-path';
 import AppStoreBadge from './AppStoreBadge.astro';
 import LetterTiles, { type Tile } from './LetterTiles.astro';
 import Mascot from './Mascot.astro';
+import Sky from './Sky.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
@@ -12,16 +13,19 @@ const tiles: Tile[] = [
   { ch: 'З', tilt: 'none' },
   { ch: 'И', tilt: 'translateY(-4px) rotate(-4deg)' },
   { ch: 'Г', tilt: 'rotate(4deg)' },
-  { ch: 'І', tilt: 'translateY(-12px) rotate(-2deg)', ground: 'coal' },
+  { ch: 'І', tilt: 'translateY(-12px) rotate(-2deg)', ground: 'red' },
   { ch: 'Я', tilt: 'rotate(5deg)' },
 ];
 ---
 
-<section
-  id="cta"
-  class="relative mt-[clamp(88px,11vw,168px)] -mb-px overflow-hidden bg-red text-coal"
->
-  <div class="relative mx-auto grid max-w-[1312px] grid-cols-[repeat(auto-fit,minmax(min(100%,480px),1fr))] items-center gap-12 px-[clamp(20px,4vw,56px)] pt-[clamp(72px,9vw,136px)] pb-[clamp(40px,5vw,72px)]">
+<section id="cta" class="relative isolate mt-[clamp(88px,11vw,168px)] overflow-hidden text-cream">
+  <Sky />
+  <!-- The final call glows red on the night, around the Rupor. -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_45%_55%_at_75%_50%,color-mix(in_srgb,var(--red)_26%,transparent),transparent_70%)]"
+  ></div>
+  <div class="relative mx-auto grid max-w-[1312px] grid-cols-[repeat(auto-fit,minmax(min(100%,480px),1fr))] items-center gap-12 px-[clamp(20px,4vw,56px)] py-[clamp(72px,9vw,136px)]">
     <div class="flex flex-col items-start gap-[clamp(28px,3vw,40px)]">
       <LetterTiles
         tiles={tiles}
@@ -30,17 +34,19 @@ const tiles: Tile[] = [
       />
       <p
         data-tiles-meaning
-        class="-mt-[clamp(12px,1.5vw,20px)] mb-0 rounded-full bg-coal px-4 py-2.5 font-word text-[clamp(12px,1.2vw,14px)] font-semibold text-cream"
+        class="-mt-[clamp(12px,1.5vw,20px)] glass mb-0 rounded-full px-4 py-2.5 font-word text-[clamp(12px,1.2vw,14px)] font-semibold text-cream"
       >
         Сонце, Місяць і Земля на одній прямій
       </p>
-      <h2 class="m-0 origin-bottom-left [transform:rotate(-4deg)_skewX(-6deg)] font-word text-[clamp(56px,7vw,104px)] leading-[0.88] font-black tracking-[-0.045em]">
+      <h2 class="m-0 font-word text-[clamp(56px,7vw,104px)] leading-[0.88] font-black tracking-[-0.045em]">
         Тримай
         <br />
-        слово.
+        <em class="text-red not-italic glow">слово.</em>
       </h2>
       <div class="flex items-center gap-5">
-        <AppStoreBadge href={appStoreLink('site_cta')} />
+        <span class="breathe relative">
+          <AppStoreBadge href={appStoreLink('site_cta')} ground="coal" />
+        </span>
         <!-- On a computer the reader scans the code with the phone; on a phone the button is enough. -->
         <img
           src={`${base}app-store-qr.svg`}
@@ -52,19 +58,14 @@ const tiles: Tile[] = [
       </div>
     </div>
     <div class="grid aspect-square w-full max-w-[460px] place-items-center justify-self-center">
-      <Mascot state="celebrates" onRed class="w-[78%]" />
+      <Mascot state="celebrates" class="w-[78%]" />
     </div>
   </div>
-  <!-- The section runs 1px under the footer, which paints over it: its edge on a fractional pixel never shows a red seam. -->
-  <div
-    aria-hidden="true"
-    class="h-[clamp(56px,8vw,120px)] bg-coal [clip-path:polygon(0_100%,100%_0,100%_100%)]"
-  ></div>
 </section>
 
 <script>
   // When the section comes into view, the tiles fly in one by one and land on
-  // their tilts, the stressed coal «і» clicks and the meaning rises under
+  // their tilts, the stressed red «і» clicks and the meaning rises under
   // them. Reduced motion keeps the still layout the page renders.
   document.addEventListener('astro:page-load', () => {
     const row = document.querySelector<HTMLElement>('#cta [data-tiles]');
@@ -93,8 +94,8 @@ const tiles: Tile[] = [
         );
       });
       const landed = 850 + (tiles.length - 1) * 85;
-      // The coal tile is the stressed letter: it clicks once more after landing.
-      const stressed = row.querySelector<HTMLElement>('[data-tile="coal"]');
+      // The red tile is the stressed letter: it clicks once more after landing.
+      const stressed = row.querySelector<HTMLElement>('[data-tile="red"]');
       if (stressed) {
         const rest = stressed.style.transform || 'none';
         stressed.animate(

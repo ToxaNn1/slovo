@@ -4,14 +4,16 @@ interface Props {
   label: string;
   /** Sets the phone lower than its neighbours, as the design staggers them. */
   lowered?: boolean;
+  /** How strongly the phone floats with the scroll and the pointer over the section's sky. */
+  float?: string;
   class?: string;
 }
 
-const { label, lowered = false, class: screenClass } = Astro.props;
+const { label, lowered = false, float, class: screenClass } = Astro.props;
 ---
 
 <figure class:list={['m-0 flex flex-none snap-center flex-col gap-4', lowered && 'pt-14']}>
-  <div class="h-[540px] w-[262px] rounded-[44px] bg-coal-tile p-[9px]">
+  <div data-sky-float={float} class="h-[540px] w-[262px] rounded-[44px] bg-coal-tile p-[9px]">
     <div class:list={['relative flex h-full flex-col overflow-hidden rounded-[36px]', screenClass]}>
       <div class="relative flex justify-between text-xs font-bold">
         <span>9:41</span>

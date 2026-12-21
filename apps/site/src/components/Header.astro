@@ -1,38 +1,92 @@
 ---
 import { appStoreLink, sitePath } from '../site-path';
-import { ThemeToggle } from './ThemeToggle';
+
+/**
+ * The site's header: no band of its own, it lies on the night of the page.
+ * `over` lays it over the first section on a wide screen, so the hero's sky
+ * reaches the top edge. Once the reader scrolls, a quiet glass shows under it.
+ * The link the pointer is on, and the landing's part the reader is in, wear a
+ * small red star.
+ */
+interface Props {
+  over?: boolean;
+}
+
+const { over = false } = Astro.props;
 
 const links = [
-  { href: sitePath('#how'), label: 'Як це працює' },
-  { href: sitePath('#word'), label: 'Слово дня' },
-  { href: sitePath('slovo'), label: 'Усі слова' },
-  { href: sitePath('#games'), label: 'Ігри' },
-  { href: sitePath('#faq'), label: 'Питання' },
+  { href: sitePath('#how'), label: 'Як це працює', part: 'how' },
+  { href: sitePath('#word'), label: 'Слово дня', part: 'word' },
+  { href: sitePath('slovo'), label: 'Усі слова', part: undefined },
+  { href: sitePath('#games'), label: 'Ігри', part: 'games' },
+  { href: sitePath('#faq'), label: 'Питання', part: 'faq' },
 ];
 ---
 
-<header class="relative z-10 bg-red text-coal wide:sticky wide:top-0">
+<header
+  data-header
+  class:list={[
+    'relative z-20 text-cream transition-[background-color] duration-300 wide:sticky wide:top-0 data-scrolled:bg-coal/90',
+    over && 'wide:-mb-[66px]',
+  ]}
+>
   <div class="mx-auto flex max-w-[1312px] flex-wrap items-center gap-x-[clamp(10px,2.4vw,40px)] gap-y-3 px-[clamp(20px,4vw,56px)] py-3.5">
     <a
       href={sitePath('#top')}
-      class="-skew-x-6 font-word text-[22px] font-black tracking-[-0.03em] text-coal no-underline hover:text-coal"
+      class="-skew-x-6 font-word text-[22px] font-black tracking-[-0.03em] text-cream no-underline hover:text-cream"
     >
-      SLOVO
+      SLOV<span class="text-red glow">O</span>
     </a>
     <nav class="hidden gap-7 text-[15px] font-semibold whitespace-nowrap nav:flex">
       {links.map((link) => (
-        <a href={link.href} class="text-coal no-underline hover:text-coal">
+        <a
+          href={link.href}
+          data-part={link.part}
+          class="relative text-cream/80 no-underline after:absolute after:top-full after:left-1/2 after:mt-1 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-red after:opacity-0 after:shadow-[0_0_8px_var(--red)] after:transition-opacity after:duration-200 hover:text-cream hover:after:opacity-100 data-here:text-cream data-here:after:opacity-100"
+        >
           {link.label}
         </a>
       ))}
     </nav>
-    <div class="flex-1"></div>
-    <ThemeToggle client:load />
+    <div class="flex-1" />
     <a
       href={appStoreLink('site_header')}
-      class="flex h-[38px] flex-none items-center justify-center rounded-xl max-[379px]:basis-full bg-coal px-[clamp(12px,1.2vw,16px)] font-word text-[clamp(11px,0.9vw,12px)] font-extrabold whitespace-nowrap text-cream no-underline hover:text-cream"
+      class="flex h-[38px] flex-none items-center justify-center rounded-xl border border-cream/35 px-[clamp(12px,1.2vw,16px)] font-word text-[clamp(11px,0.9vw,12px)] font-extrabold whitespace-nowrap text-cream no-underline transition-colors duration-200 hover:border-red hover:bg-red hover:text-coal"
     >
       <span class="max-[559px]:hidden">Завантажити в&nbsp;</span>App Store
     </a>
   </div>
 </header>
+
+<script>
+  // The glass shows once the reader leaves the top; the landing's part in view
+  // marks its link. Set up each time a page shows; the client router keeps the
+  // script, so the listeners end with the page.
+  document.addEventListener('astro:page-load', () => {
+    const header = document.querySelector<HTMLElement>('[data-header]');
+    if (header === null) return;
+    const controller = new AbortController();
+    document.addEventListener('astro:before-swap', () => controller.abort(), { once: true });
+
+    const glass = () => header.toggleAttribute('data-scrolled', scrollY > 8);
+    glass();
+    addEventListener('scroll', glass, { passive: true, signal: controller.signal });
+
+    const links = new Map<string, HTMLElement>();
+    for (const a of header.querySelectorAll<HTMLElement>('[data-part]'))
+      if (a.dataset['part']) links.set(a.dataset['part'], a);
+    const parts = [...links.keys()]
+      .map((id) => document.getElementById(id))
+      .filter((el) => el !== null);
+    if (parts.length === 0) return;
+    const here = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          links.get(entry.target.id)?.toggleAttribute('data-here', entry.isIntersecting);
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    parts.forEach((el) => here.observe(el));
+    controller.signal.addEventListener('abort', () => here.disconnect());
+  });
+</script>

@@ -1,0 +1,19 @@
+---
+/** A small glass label with a glowing red dot, as the hero's «Нове слово щодня». */
+interface Props {
+  as?: 'span' | 'h2' | 'h3';
+  class?: string;
+}
+
+const { as: Tag = 'span', class: className } = Astro.props;
+---
+
+<Tag
+  class:list={[
+    'm-0 inline-flex items-center gap-2 self-start rounded-full veil border border-cream/20 px-3.5 py-1.5 text-[14px] leading-normal font-semibold text-cream',
+    className,
+  ]}
+>
+  <i aria-hidden="true" class="size-[7px] rounded-full bg-red shadow-[0_0_10px_var(--red)]"></i>
+  <slot />
+</Tag>
