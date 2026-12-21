@@ -12,14 +12,14 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.12",
-    "@remotion/bundler": "4.0.549",
-    "@remotion/renderer": "4.0.549",
+    "@remotion/bundler": "4.0.550",
+    "@remotion/renderer": "4.0.550",
     "@slovo/contracts": "workspace:*",
     "@slovo/studio-scenes": "workspace:*",
     "hono": "^4.13.22",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "remotion": "4.0.549",
+    "remotion": "4.0.550",
     "tsx": "^4.23.16"
   },
   "devDependencies": {

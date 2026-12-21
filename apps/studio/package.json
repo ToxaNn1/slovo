@@ -15,7 +15,7 @@
     "@fontsource-variable/golos-text": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/unbounded": "5.3.1",
-    "@remotion/player": "4.0.549",
+    "@remotion/player": "4.0.550",
     "@slovo/contracts": "workspace:*",
     "@slovo/studio-scenes": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
@@ -38,10 +38,10 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "31.3.0",
-    "remotion": "4.0.549",
+    "remotion": "4.0.550",
     "tailwindcss": "4.3.5",
     "typescript": "~6.0.3",
-    "vite": "8.4.3",
+    "vite": "8.4.4",
     "vitest": "^5.1.2"
   }
 }
