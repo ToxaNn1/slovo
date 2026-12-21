@@ -1,4 +1,5 @@
 ---
+import Sky from './Sky.astro';
 import { faqItems } from '../faq';
 import { siteWords } from '../site-words';
 
@@ -10,9 +11,10 @@ const OPEN = 1;
 
 <section
   id="faq"
-  class="mx-auto grid max-w-[1312px] grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] items-start gap-x-[clamp(40px,6vw,96px)] gap-y-8 px-[clamp(20px,4vw,56px)] pt-[clamp(88px,11vw,168px)]"
+  class="relative isolate mx-auto grid max-w-[1312px] grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] items-start gap-x-[clamp(40px,6vw,96px)] gap-y-8 px-[clamp(20px,4vw,56px)] pt-[clamp(88px,11vw,168px)]"
 >
-  <h2 class="m-0 origin-left [transform:rotate(-3deg)_skewX(-6deg)] font-word text-[calc(3vw_+_22px)] leading-none font-black tracking-[-0.04em]">
+  <Sky />
+  <h2 class="m-0 font-word text-[calc(3vw_+_22px)] leading-none font-black tracking-[-0.04em]">
     Питання
   </h2>
   <div class="col-span-full flex w-full max-w-[860px] min-w-0 flex-col gap-2 justify-self-end">
@@ -20,13 +22,13 @@ const OPEN = 1;
       <details
         name="faq"
         open={i === OPEN}
-        class="faq-item group rounded-[14px] bg-sf transition-colors duration-200 open:bg-sf2"
+        class="faq-item glass group rounded-[14px] transition-colors duration-200 open:border-red/40"
       >
         <summary class="flex min-h-[68px] items-center justify-between gap-4 px-5 py-3.5 text-lg font-bold">
           <h3 class="m-0 text-lg font-bold">{item.q}</h3>
           <span
             aria-hidden="true"
-            class="faq-icon grid size-9 flex-none place-items-center rounded-[11px] bg-sf2 font-word text-xl font-black text-ink transition-[rotate,scale,background-color] duration-200 ease-(--ease-out) group-open:rotate-45 group-open:bg-red group-open:text-coal"
+            class="faq-icon grid size-9 flex-none place-items-center rounded-[11px] bg-cream/10 font-word text-xl font-black text-ink transition-[rotate,scale,background-color] duration-200 ease-(--ease-out) group-open:rotate-45 group-open:bg-red group-open:text-coal"
           >
             +
           </span>
@@ -48,13 +50,13 @@ const OPEN = 1;
 </section>
 
 <style>
-  /* While an answer folds away it already looks closed: the closed ground and the «+» turning back. */
+  /* While an answer folds away it already looks closed: the closed edge and the «+» turning back. */
   .faq-item[data-closing] {
-    background-color: var(--sf);
+    border-color: color-mix(in srgb, var(--cream) 15%, transparent);
   }
   .faq-item[data-closing] .faq-icon {
     rotate: 0deg;
-    background-color: var(--sf2);
+    background-color: color-mix(in srgb, var(--cream) 10%, transparent);
     color: var(--ink);
   }
   /* The «+» answers the press at once. */

@@ -15,7 +15,7 @@ export function StressGame() {
   const letters = Array.from(round.word);
 
   return (
-    <div className="flex flex-col gap-5 rounded-[18px] bg-sf p-[clamp(20px,3vw,36px)]">
+    <div className="glass flex flex-col gap-5 rounded-[22px] p-[clamp(20px,3vw,36px)]">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-word text-base font-extrabold">Наголос</span>
         <span className="text-sm font-semibold whitespace-nowrap text-mute">

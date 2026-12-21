@@ -1,11 +1,13 @@
 ---
+import Sky from './Sky.astro';
 import { siteWords } from '../site-words';
 import { GoalProgress } from './GoalProgress';
 
 const { words } = await siteWords();
 ---
 
-<section class="bg-coal text-cream">
+<section class="relative isolate text-cream">
+  <Sky />
   <div class="mx-auto max-w-[1312px] px-[clamp(20px,4vw,56px)] py-[clamp(80px,10vw,152px)]">
     <h2 class="m-0 max-w-[24ch] font-word text-[clamp(28px,3.6vw,52px)] leading-[1.08] font-black tracking-[-0.03em] text-balance">
       Словники знають сотні тисяч слів. Ми хочемо, щоб їх знали люди.

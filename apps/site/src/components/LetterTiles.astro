@@ -1,5 +1,5 @@
 ---
-/** A row of seven letter tiles on red, each with its own tilt: the hero's ГРИЗО́ТА and the final call's СИЗИГІЯ. */
+/** A row of letter tiles on the night, each with its own tilt: the final call's СИЗИГІЯ. */
 export interface Tile {
   ch: string;
   /** The tile's CSS transform: its lift and tilt. */
@@ -17,8 +17,8 @@ interface Props {
 
 const { tiles, class: className, size } = Astro.props;
 const grounds = {
-  paper: 'bg-paper shadow-[0_5px_0_var(--paper-edge)]',
-  red: 'bg-red shadow-[0_5px_0_var(--red-edge)]',
+  paper: 'bg-paper text-coal shadow-[0_5px_0_var(--paper-edge)]',
+  red: 'bg-red text-coal shadow-[0_5px_0_var(--red-edge),0_0_28px_color-mix(in_srgb,var(--red)_50%,transparent)]',
   coal: 'bg-coal text-red shadow-[0_5px_0_var(--coal-edge)]',
 };
 ---

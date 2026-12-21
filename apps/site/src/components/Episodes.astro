@@ -1,17 +1,27 @@
 ---
+import Sky from './Sky.astro';
 import Video from './Video.astro';
 
 const caption = 'flex flex-col gap-0.5';
 const title = 'm-0 font-word text-[clamp(16px,1.5vw,20px)] font-extrabold';
 ---
 
-<section class="mt-[clamp(88px,11vw,168px)] bg-red text-coal">
-  <div class="mx-auto grid max-w-[1312px] grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] items-center gap-[clamp(40px,5vw,80px)] px-[clamp(20px,4vw,56px)] py-[clamp(72px,9vw,136px)]">
+<section class="relative isolate mt-[clamp(88px,11vw,168px)] text-cream">
+  <Sky />
+  <!-- A red glow rises behind the episodes, as the hero's Word glows on the night. -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_60%_at_72%_50%,color-mix(in_srgb,var(--red)_22%,transparent),transparent_70%)]"
+  ></div>
+  <div class="relative mx-auto grid max-w-[1312px] grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] items-center gap-[clamp(40px,5vw,80px)] px-[clamp(20px,4vw,56px)] py-[clamp(72px,9vw,136px)]">
     <div class="flex flex-col gap-5">
-      <h2 class="m-0 max-w-[11ch] origin-left [transform:rotate(-3deg)_skewX(-6deg)] font-word text-[calc(3vw_+_22px)] leading-none font-black tracking-[-0.04em]">
-        Тобі бракувало слова
+      <h2
+        data-appear
+        class="m-0 max-w-[11ch] font-word text-[calc(3vw_+_22px)] leading-none font-black tracking-[-0.04em]"
+      >
+        Тобі бракувало <em class="text-red not-italic glow">слова</em>
       </h2>
-      <p class="m-0 max-w-[32ch] text-[clamp(18px,1.6vw,21px)] font-medium">
+      <p class="m-0 max-w-[32ch] text-[clamp(18px,1.6vw,21px)] font-medium text-cream/85">
         Коротка серія: буденна ситуація, «ну оте…» — і Рупор вигукує забуте українське слово.
       </p>
     </div>
@@ -24,8 +34,10 @@ const title = 'm-0 font-word text-[clamp(16px,1.5vw,20px)] font-extrabold';
           class="aspect-[9/16]"
         />
         <div class={caption}>
-          <h3 class={title}>бундю́чний</h3>
-          <span class="text-[15px] font-semibold">Епізод 1 · 0:15</span>
+          <h3 data-appear class={title}>
+            бундю́чний
+          </h3>
+          <span class="text-[15px] font-semibold text-cream/65">Епізод 1 · 0:15</span>
         </div>
       </article>
       <article class="flex min-w-0 flex-col gap-3.5">
@@ -35,7 +47,7 @@ const title = 'm-0 font-word text-[clamp(16px,1.5vw,20px)] font-extrabold';
           disc="none"
           class="aspect-[9/16]"
         >
-          <span class="absolute inset-0 flex flex-col justify-between bg-coal p-[clamp(14px,1.6vw,20px)] text-left text-cream">
+          <span class="absolute inset-0 flex flex-col justify-between border border-cream/15 bg-coal p-[clamp(14px,1.6vw,20px)] text-left text-cream">
             <span class="origin-left [transform:rotate(-3deg)_skewX(-6deg)] font-word text-[clamp(18px,2vw,26px)] leading-[1.02] font-black tracking-[-0.03em]">
               Знайди помилку
             </span>
@@ -50,8 +62,10 @@ const title = 'm-0 font-word text-[clamp(16px,1.5vw,20px)] font-extrabold';
           </span>
         </Video>
         <div class={caption}>
-          <h3 class={title}>Кальки</h3>
-          <span class="text-[15px] font-semibold">Гра · 0:15</span>
+          <h3 data-appear class={title}>
+            Кальки
+          </h3>
+          <span class="text-[15px] font-semibold text-cream/65">Гра · 0:15</span>
         </div>
       </article>
     </div>

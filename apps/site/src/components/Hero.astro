@@ -1,70 +1,458 @@
 ---
 import { formatCount } from '../goal';
+import { heroWords } from '../hero-words';
 import { siteWords } from '../site-words';
 import { appStoreLink } from '../site-path';
 import AppStoreBadge from './AppStoreBadge.astro';
+import Eyebrow from './Eyebrow.astro';
 
 const { words } = await siteWords();
-const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const gathered = heroWords(words);
+const first = gathered[0];
 ---
 
-<section class="relative overflow-hidden bg-red text-coal">
-  <div class="absolute inset-x-0 bottom-0 h-[42%] bg-coal [clip-path:polygon(0_62%,100%_0,100%_100%,0_100%)]"></div>
-  <div class="relative mx-auto grid max-w-[1312px] grid-cols-[repeat(auto-fit,minmax(min(100%,520px),1fr))] items-end gap-[clamp(40px,5vw,72px)] px-[clamp(20px,4vw,56px)] pt-[clamp(40px,6vw,88px)] pb-[clamp(48px,7vw,104px)]">
-    <div class="flex flex-col items-start gap-[clamp(24px,3vw,36px)] pb-[clamp(0px,4vw,64px)]">
-      <h1 class="m-0 origin-bottom-left [transform:rotate(-4deg)_skewX(-6deg)] font-word text-[clamp(60px,7.6vw,110px)] leading-[0.88] font-black tracking-[-0.045em]">
-        Тримай
-        <br />
-        слово.
+<!--
+  «Сузір'я»: letters drift like stars over the night; every 7 s some of them
+  fly into a rare Word, melt into one cream Word with a red glow, and its
+  meaning shows beside it. The stars shy away from the pointer.
+-->
+<section data-hero class="relative overflow-hidden bg-coal text-cream">
+  <canvas
+    data-hero-sky
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 size-full"
+  ></canvas>
+  <!-- The sky fades into the page's night at the foot, so the glow leaves no edge. -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-b from-transparent to-coal"
+  ></div>
+  <div class="relative mx-auto grid min-h-[calc(100svh-66px)] max-w-[1312px] wide:min-h-svh grid-cols-1 gap-y-4 px-[clamp(20px,4vw,56px)] pt-6 pb-6 wide:pt-[calc(66px+clamp(36px,8vh,104px))] wide:pb-[clamp(32px,6vh,72px)] wide:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] wide:items-center wide:gap-x-10">
+    <div class="flex flex-col items-start">
+      <Eyebrow>Нове слово щодня</Eyebrow>
+      <h1 class="mt-5 mb-4 font-word text-[clamp(38px,5.4vw,84px)] leading-[0.98] font-black tracking-[-0.045em] text-balance">
+        Слова, що стали <em class="text-red not-italic">зорями</em>
       </h1>
-      <p class="m-0 max-w-[22ch] text-[clamp(21px,2vw,28px)] leading-[1.3] font-semibold text-pretty">
+      <p class="m-0 max-w-[30ch] text-[clamp(17px,1.6vw,21px)] leading-[1.45] text-cream/85">
         Спочатку було слово. Потім його забули. Повертаємо.
       </p>
-      <div class="flex flex-col items-start gap-3">
-        <AppStoreBadge href={appStoreLink('site_hero')} />
-        <p class="m-0 text-[15px] leading-[1.4] font-semibold">
+      <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <AppStoreBadge href={appStoreLink('site_hero')} ground="coal" />
+        <p class="m-0 text-[15px] leading-[1.4] font-semibold text-cream/75">
           Безкоштовно, лише для iPhone.
-          <br />
-          Нове слово щодня.
         </p>
       </div>
-    </div>
-    <div class="relative w-full max-w-[480px] justify-self-end">
-      <!-- The whole 9:16 video fits the 4:5 frame; the frame is the video's own cream (#fff4e6, sampled), so the side bars do not show. -->
-      <div class="relative aspect-[4/5] overflow-hidden rounded-[18px] bg-[#fff4e6]">
-        <video
-          data-hero-video
-          class="absolute inset-0 size-full object-contain"
-          src={`${base}video/say-nicer-2-9x16.mp4`}
-          poster={`${base}video/say-nicer-2-9x16.jpg`}
-          autoplay
-          muted
-          loop
-          playsinline
-          preload="metadata"
-          aria-hidden="true"
-        ></video>
+      <div class="mt-6 wide:mt-[clamp(28px,5vh,48px)] flex gap-[clamp(24px,4vw,48px)]">
+        <div>
+          <b class="block font-word text-[clamp(24px,2.6vw,34px)] font-black tracking-[-0.03em] whitespace-nowrap tabular-nums">
+            {formatCount(words.length)}
+          </b>
+          <span class="text-[14px] text-cream/65">рідкісних слів</span>
+        </div>
+        <div>
+          <b class="block font-word text-[clamp(24px,2.6vw,34px)] font-black tracking-[-0.03em] whitespace-nowrap text-red">
+            100&nbsp;000
+          </b>
+          <span class="text-[14px] text-cream/65">наша мета</span>
+        </div>
       </div>
     </div>
+    <!-- The stage: the canvas spells the Word over its upper part; the meaning card sits at its foot. -->
+    <div
+      data-hero-stage
+      class="relative flex min-h-[clamp(230px,34vh,300px)] flex-col justify-end wide:min-h-[min(520px,60vh)]"
+    >
+      {first !== undefined && (
+        <div
+          data-hero-meaning
+          class="self-end rounded-[18px] border border-cream/15 bg-coal/80 px-[18px] py-4 transition-opacity duration-500 motion-reduce:transition-none max-wide:self-stretch wide:max-w-[320px]"
+        >
+          <b data-hero-stressed class="font-word text-[20px] font-black tracking-[-0.02em]">
+            {first.stressed}
+          </b>
+          <p data-hero-gloss class="mt-1.5 mb-0 text-[15px] leading-[1.4] text-cream/85">
+            {first.meaning}
+          </p>
+        </div>
+      )}
+    </div>
   </div>
-  <div class="relative mx-auto flex max-w-[1312px] flex-wrap items-baseline gap-x-5 gap-y-2 px-[clamp(20px,4vw,56px)] pt-[clamp(24px,3vw,40px)] pb-[clamp(32px,4vw,56px)] text-cream">
-    <span class="font-word text-[clamp(30px,3.4vw,48px)] font-black tracking-[-0.03em] whitespace-nowrap text-red tabular-nums">
-      {formatCount(words.length)}
-    </span>
-    <span class="max-w-[34ch] text-[17px] font-semibold">
-      рідкісних слів уже в SLOVO. Мета — 100&nbsp;000.
-    </span>
-  </div>
+  <script is:inline type="application/json" data-hero-words set:html={JSON.stringify(gathered)} />
 </section>
 
 <script>
-  // Reduced motion keeps the video still: its poster, «залю́бки» said.
+  import { parseHeroWords, type HeroWord } from '../hero-word';
+  import {
+    ALPHABET,
+    clamp01,
+    CREAM,
+    ember,
+    font as canvasFont,
+    letter,
+    pullOver,
+    rnd,
+    whileSeen,
+    wordPoints,
+  } from '../sky';
+
+  /** Seconds each Word holds the stage: gathered by 6, scattered by 7. */
+  const CYCLE = 7;
+  const GATHERED = 6;
+  /** The red glow round the shown Word reaches about this far, in px. */
+  const GLOW = 60;
+
+  interface Star {
+    x: number;
+    y: number;
+    hx: number;
+    hy: number;
+    ch: string;
+    /** The drawn size in whole px, which the sky's stars are sorted by, and its canvas font. */
+    px: number;
+    font: string;
+    twinkle: number;
+    depth: number;
+    /** Where the star sits in the current Word; a sky star has none. */
+    target?: { x: number; y: number };
+  }
+
   document.addEventListener('astro:page-load', () => {
-    const video = document.querySelector<HTMLVideoElement>('[data-hero-video]');
-    if (video && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      video.autoplay = false;
-      video.pause();
-      video.load();
-    }
+    const hero = document.querySelector<HTMLElement>('[data-hero]');
+    const canvas = hero?.querySelector<HTMLCanvasElement>('[data-hero-sky]');
+    const stage = hero?.querySelector<HTMLElement>('[data-hero-stage]');
+    const json = hero?.querySelector('[data-hero-words]')?.textContent;
+    const ctx = canvas?.getContext('2d');
+    if (!hero || !canvas || !stage || !ctx || !json) return;
+    const words = parseHeroWords(json);
+    if (words.length > 0) sky({ hero, canvas, stage, ctx }, words);
   });
+
+  interface Parts {
+    hero: HTMLElement;
+    canvas: HTMLCanvasElement;
+    stage: HTMLElement;
+    ctx: CanvasRenderingContext2D;
+  }
+
+  /** Runs the hero's sky until the page swaps away. */
+  function sky({ hero, canvas, stage, ctx }: Parts, words: readonly HeroWord[]) {
+    const card = hero.querySelector<HTMLElement>('[data-hero-meaning]');
+    const stressed = card?.querySelector('[data-hero-stressed]');
+    const gloss = card?.querySelector('[data-hero-gloss]');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const style = getComputedStyle(hero);
+    const family = style.getPropertyValue('--font-word').trim() || 'sans-serif';
+    const red = style.getPropertyValue('--red').trim() || '#ff3b2f';
+
+    let w = 0;
+    let h = 0;
+    let ratio = 1;
+    /** The sky's stars, sorted by size, and the stars of the current Word. */
+    let quiet: Star[] = [];
+    let gathering: Star[] = [];
+    let index = 0;
+    let phase = 0;
+    let t = 0;
+    /** The shown Word with its red glow, drawn once per Word, and where it goes. */
+    let word: { image: HTMLCanvasElement; x: number; y: number; w: number; h: number } | undefined;
+    let ground: CanvasGradient | undefined;
+    const pointer = { x: -9999, y: -9999 };
+    /** The stage and the meaning card in the hero, measured when their size changes, never in a frame. */
+    let stageBox = { x: 0, y: 0, w: 0, h: 0 };
+    let cardHeight = 0;
+
+    function measure() {
+      const heroBox = hero.getBoundingClientRect();
+      const box = stage.getBoundingClientRect();
+      stageBox = {
+        x: box.left - heroBox.left,
+        y: box.top - heroBox.top,
+        w: box.width,
+        h: box.height,
+      };
+      cardHeight = card?.getBoundingClientRect().height ?? 0;
+    }
+
+    function showMeaning() {
+      if (!card) return;
+      const next = words[index];
+      if (next === undefined) return;
+      card.style.opacity = '0';
+      const swap = () => {
+        if (stressed) stressed.textContent = next.stressed;
+        if (gloss) gloss.textContent = next.meaning;
+        card.style.opacity = '1';
+      };
+      if (still) swap();
+      else setTimeout(swap, 1600);
+    }
+
+    /**
+     * The Word in solid cream with its red glow only round it, on a canvas of
+     * its own: the frame only copies it. The glow comes from the letters with
+     * their counters filled (`fillCounters`), which are then cut out of it, so
+     * no red shows in the letters or in the holes of О, Р, А, З.
+     */
+    function glowing(text: string, size: number) {
+      const face = canvasFont({ weight: '900', family }, size);
+      const pad = GLOW * 1.5;
+      const mask = document.createElement('canvas');
+      const m = mask.getContext('2d', { willReadFrequently: true });
+      if (m === null) return undefined;
+      m.font = face;
+      const box = {
+        w: Math.ceil(m.measureText(text).width + pad * 2),
+        h: Math.ceil(size * 1.4 + pad * 2),
+      };
+      mask.width = Math.ceil(box.w * ratio);
+      mask.height = Math.ceil(box.h * ratio);
+      const lettering = (g: CanvasRenderingContext2D) => {
+        g.setTransform(ratio, 0, 0, ratio, 0, 0);
+        Object.assign(g, { font: face, textAlign: 'center', textBaseline: 'middle' });
+        g.fillText(text, box.w / 2, box.h / 2);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+      };
+      lettering(m);
+      fillCounters(m, mask.width, mask.height);
+
+      const image = document.createElement('canvas');
+      image.width = mask.width;
+      image.height = mask.height;
+      const g = image.getContext('2d');
+      if (g === null) return undefined;
+      g.shadowColor = red;
+      // The blur counts device pixels: the glow keeps the size it had on a 2× screen.
+      g.shadowBlur = (GLOW * ratio) / Math.min(devicePixelRatio || 1, 2);
+      g.drawImage(mask, 0, 0);
+      g.shadowColor = 'transparent';
+      g.globalCompositeOperation = 'destination-out';
+      g.drawImage(mask, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = CREAM;
+      lettering(g);
+      return { image, ...box };
+    }
+
+    /**
+     * Fills the counters of the drawn text, the holes a glyph fully encloses (О,
+     * Р, А, З): every pixel the canvas's edge cannot reach. Open spaces, between
+     * or under letters, stay empty.
+     */
+    function fillCounters(g: CanvasRenderingContext2D, width: number, height: number) {
+      const data = g.getImageData(0, 0, width, height);
+      const alpha = data.data;
+      const outside = new Uint8Array(width * height);
+      const stack: number[] = [];
+      const visit = (i: number) => {
+        if (outside[i] === 0 && (alpha[i * 4 + 3] ?? 0) < 128) {
+          outside[i] = 1;
+          stack.push(i);
+        }
+      };
+      for (let x = 0; x < width; x++) {
+        visit(x);
+        visit((height - 1) * width + x);
+      }
+      for (let y = 0; y < height; y++) {
+        visit(y * width);
+        visit(y * width + width - 1);
+      }
+      for (let i = stack.pop(); i !== undefined; i = stack.pop()) {
+        const x = i % width;
+        if (x > 0) visit(i - 1);
+        if (x < width - 1) visit(i + 1);
+        if (i >= width) visit(i - width);
+        if (i < width * (height - 1)) visit(i + width);
+      }
+      for (let i = 0; i < outside.length; i++) if (outside[i] === 0) alpha[i * 4 + 3] = 255;
+      g.putImageData(data, 0, 0);
+    }
+
+    function setWord() {
+      const next = words[index];
+      if (next === undefined) return;
+      const box = stageBox;
+      const narrow = w < 720;
+      const room = {
+        w: box.w * (narrow ? 0.96 : 0.92),
+        h: Math.min(narrow ? 84 : 190, (box.h - cardHeight) * 0.7),
+      };
+      const cx = box.x + box.w / 2;
+      const cy = box.y + (box.h - cardHeight) / 2;
+      const step = narrow ? 6 : 9;
+      const { points, size } = wordPoints(
+        next.letters,
+        { weight: '900', family },
+        { ...room, cx, cy },
+        step,
+      );
+      const image = glowing(next.letters, size);
+      word = image && { ...image, x: cx - image.w / 2, y: cy - image.h / 2 };
+      const px = Math.round((narrow ? 7 : 10) * 0.85);
+      const face = canvasFont({ weight: '700', family }, px);
+      gathering = points.map((target) => {
+        const x = rnd(0, w);
+        const y = rnd(0, h);
+        const s = {
+          x,
+          y,
+          hx: x,
+          hy: y,
+          ch: letter(),
+          px,
+          font: face,
+          twinkle: rnd(0, 6.28),
+          depth: 1,
+          target,
+        };
+        if (still) Object.assign(s, target);
+        return s;
+      });
+      showMeaning();
+    }
+
+    function fit() {
+      ratio = Math.min(devicePixelRatio || 1, 1.5);
+      const rect = canvas.getBoundingClientRect();
+      w = rect.width;
+      h = rect.height;
+      measure();
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ground = ctx.createRadialGradient(w * 0.72, h * 1.05, 0, w * 0.72, h * 1.05, h * 0.9);
+      ground.addColorStop(0, 'rgba(255,59,47,.35)');
+      ground.addColorStop(1, 'rgba(255,59,47,0)');
+      const count = Math.round((w * h) / (w < 720 ? 2600 : 2100));
+      quiet = Array.from({ length: count }, (_, i): Star => {
+        const x = rnd(0, w);
+        const y = rnd(0, h);
+        const depth = rnd(0.3, 1);
+        const px = Math.max(2, Math.round(rnd(7, 13) * depth));
+        return {
+          x,
+          y,
+          hx: x,
+          hy: y,
+          ch: ALPHABET[i % ALPHABET.length] ?? 'С',
+          px,
+          font: canvasFont({ weight: '400', family }, px),
+          twinkle: rnd(0, 6.28),
+          depth,
+        };
+      }).sort((a, b) => a.px - b.px);
+      setWord();
+    }
+
+    /** Moves the star towards its target, pushed off by the pointer: the same per second at any frame rate. */
+    function move(star: Star, tx: number, ty: number, pull: number, dt: number) {
+      const dx = star.x - pointer.x;
+      const dy = star.y - pointer.y;
+      const dd = dx * dx + dy * dy;
+      if (dd < 17000) {
+        const push = ((17000 - dd) / 17000) * 8 * Math.min(3, dt * 60);
+        star.x += (dx / Math.sqrt(dd + 1)) * push;
+        star.y += (dy / Math.sqrt(dd + 1)) * push;
+      }
+      const k = pullOver(pull, dt);
+      star.x += (tx - star.x) * k;
+      star.y += (ty - star.y) * k;
+    }
+
+    function draw(dt: number) {
+      t += dt;
+      phase += dt;
+      if (phase > CYCLE) {
+        phase = 0;
+        index = (index + 1) % words.length;
+        setWord();
+      }
+      ctx.clearRect(0, 0, w, h);
+      if (ground) {
+        ctx.fillStyle = ground;
+        ctx.fillRect(0, 0, w, h);
+      }
+      const gather = phase < GATHERED;
+      // The Word itself melts in once its stars land and fades before they scatter;
+      // it is drawn last, over the stars.
+      const shown = still ? 1 : clamp01(Math.min((phase - 1.4) / 1, (GATHERED - phase) / 0.6));
+      ctx.fillStyle = CREAM;
+      let lastFont = '';
+      quiet.forEach((star, i) => {
+        move(
+          star,
+          star.hx + Math.sin(t * 0.1 * star.depth + i) * 12,
+          star.hy + Math.cos(t * 0.08 * star.depth + i) * 10,
+          0.02,
+          dt,
+        );
+        const tw = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.3 + star.twinkle));
+        ctx.globalAlpha = (0.16 + 0.5 * tw) * star.depth * (1 - 0.55 * shown);
+        if (star.font !== lastFont) ctx.font = lastFont = star.font;
+        ctx.fillText(star.ch, star.x, star.y);
+      });
+      gathering.forEach((star, i) => {
+        const aim = gather ? star.target : undefined;
+        move(
+          star,
+          aim?.x ?? star.hx + Math.sin(t * 0.1 + i) * 12,
+          aim?.y ?? star.hy + Math.cos(t * 0.08 + i) * 10,
+          aim ? 0.05 : 0.02,
+          dt,
+        );
+        if (shown >= 1) return;
+        const tw = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.3 + star.twinkle));
+        ctx.fillStyle = ember(tw);
+        ctx.globalAlpha = (0.8 + 0.2 * tw) * (1 - shown);
+        if (star.font !== lastFont) ctx.font = lastFont = star.font;
+        ctx.fillText(star.ch, star.x, star.y);
+      });
+      // The Word goes over every star, so its cream letters stay solid.
+      if (shown > 0 && word) {
+        ctx.globalAlpha = shown;
+        ctx.drawImage(word.image, word.x, word.y, word.w, word.h);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const { run, signal } = whileSeen(hero, draw, still);
+    hero.addEventListener(
+      'pointermove',
+      (event) => {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = event.clientX - rect.left;
+        pointer.y = event.clientY - rect.top;
+      },
+      { signal },
+    );
+    hero.addEventListener('pointerleave', () => Object.assign(pointer, { x: -9999, y: -9999 }), {
+      signal,
+    });
+    // The stage and the card are measured as they change, so a frame never measures the page.
+    const resized = new ResizeObserver(measure);
+    let width = innerWidth;
+    addEventListener(
+      'resize',
+      () => {
+        // A phone's toolbar showing or hiding changes only the height: the sky keeps its stars.
+        if (innerWidth === width) return;
+        width = innerWidth;
+        fit();
+        if (still) draw(0);
+      },
+      { signal },
+    );
+    document.addEventListener('astro:before-swap', () => resized.disconnect(), { once: true });
+
+    void document.fonts.load(`900 40px ${family}`).then(() => {
+      if (signal.aborted) return;
+      fit();
+      resized.observe(stage);
+      if (card) resized.observe(card);
+      if (still) draw(0);
+      else run();
+    });
+  }
 </script>

@@ -1,4 +1,5 @@
 ---
+import Sky from '../../components/Sky.astro';
 import { renderStress, type Word } from '@slovo/contracts';
 
 import Footer from '../../components/Footer.astro';
@@ -68,8 +69,7 @@ const description = metaDescription(word);
 const structuredData = inlineJson(
   wordStructuredData({ word, slug, category, site: new URL('/', Astro.site) }),
 );
-const heading =
-  'font-word font-black tracking-[-0.03em] origin-left [transform:rotate(-3deg)_skewX(-6deg)]';
+const heading = 'font-word font-black tracking-[-0.03em]';
 ---
 
 <Base
@@ -83,25 +83,27 @@ const heading =
     <script type="application/ld+json" set:html={structuredData} />
   </Fragment>
   <Header />
-  <section class="relative overflow-x-clip bg-red text-coal">
-    <div class="absolute inset-y-0 right-0 w-[34%] bg-coal [clip-path:polygon(55%_0,100%_0,100%_100%,0_100%)]"></div>
+  <section class="relative isolate overflow-x-clip text-cream">
+    <Sky />
+    <!-- The Word glows red on the night, as the hero's Word does. -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_80%_at_20%_60%,color-mix(in_srgb,var(--red)_24%,transparent),transparent_70%)] mask-b-from-50%"
+    ></div>
     <div class="relative mx-auto flex max-w-[1312px] flex-col gap-[clamp(32px,5vw,72px)] px-[clamp(20px,4vw,56px)] pt-[clamp(24px,3vw,40px)] pb-[clamp(56px,7vw,104px)]">
       <div class="flex flex-col-reverse gap-4 wide:flex-row wide:items-center wide:justify-between">
         <nav aria-label="Хлібні крихти" class="flex flex-wrap gap-2 text-[15px] font-semibold">
-          <a href={sitePath()} class="text-coal decoration-coal hover:text-coal">
+          <a href={sitePath()} class="text-cream/75 hover:text-red">
             SLOVO
           </a>
           <span>›</span>
-          <a href={sitePath('slovo')} class="text-coal decoration-coal hover:text-coal">
+          <a href={sitePath('slovo')} class="text-cream/75 hover:text-red">
             Слова
           </a>
           <span>›</span>
           {category !== undefined && (
             <>
-              <a
-                href={sitePath(`slovo/tema/${category.id}`)}
-                class="text-coal decoration-coal hover:text-coal"
-              >
+              <a href={sitePath(`slovo/tema/${category.id}`)} class="text-cream/75 hover:text-red">
                 {category.displayName}
               </a>
               <span>›</span>
@@ -112,13 +114,14 @@ const heading =
         <WordSearch />
       </div>
       <div class="flex flex-col gap-[clamp(16px,2vw,24px)]">
-        {/* Sized by the longest run so a long Lemma fits the red beside the coal wedge on one line; on a phone a run too long still breaks, with a hyphen. */}
+        {/* Sized by the longest run so a long Lemma fits one line; on a phone a run too long still breaks, with a hyphen. */}
         <h1
+          data-appear
           style={`--run:${String(longestRun(word.lemma))}`}
-          class="m-0 max-w-[min(62vw,25vw_+_560px)] origin-bottom-left py-2 font-word text-[length:clamp(32px,min(max(52px,9vw),calc(min(62vw,25vw_+_560px)/(var(--run)*0.95))),150px)] leading-[0.95] font-black tracking-[-0.05em] hyphens-auto [overflow-wrap:break-word] [transform:rotate(-3deg)_skewX(-6deg)]"
+          class="m-0 max-w-[min(62vw,25vw_+_560px)] py-2 font-word text-[length:clamp(32px,min(max(52px,9vw),calc(min(62vw,25vw_+_560px)/(var(--run)*0.95))),150px)] leading-[0.95] font-black tracking-[-0.05em] hyphens-auto [overflow-wrap:break-word]"
         >
           {lemmaParts(word).map((part) =>
-            part.stressed ? <span class="text-paper">{part.text}</span> : part.text,
+            part.stressed ? <span class="text-red glow">{part.text}</span> : part.text,
           )}
         </h1>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3 text-[17px] font-bold">
@@ -128,7 +131,10 @@ const heading =
             <span aria-hidden="true" class="flex gap-1">
               {rarityBars(word.rarity).map((on) => (
                 <span
-                  class:list={['h-5 w-[9px] -skew-x-[14deg]', on ? 'bg-coal' : 'bg-red-edge']}
+                  class:list={[
+                    'h-5 w-[9px] -skew-x-[14deg]',
+                    on ? 'bg-red shadow-[0_0_8px_var(--red)]' : 'bg-cream/15',
+                  ]}
                 />
               ))}
             </span>
@@ -157,7 +163,7 @@ const heading =
           </ol>
         )}
         {word.examples.map((example, i) => (
-          <figure class="m-0 flex flex-col gap-2 rounded-[18px] bg-sf2 p-[clamp(20px,2.4vw,28px)]">
+          <figure class="glass m-0 flex flex-col gap-2 rounded-[18px] p-[clamp(20px,2.4vw,28px)]">
             {i === 0 && <figcaption class="text-[15px] font-bold">Приклад</figcaption>}
             <blockquote class="m-0 text-[19px] leading-normal italic">«{example.text}»</blockquote>
             {example.author !== undefined && <span class="text-[15px]">— {example.author}</span>}
@@ -242,7 +248,7 @@ const heading =
           </p>
         )}
       </div>
-      <aside class="flex flex-col items-start gap-5 rounded-[18px] bg-coal p-[clamp(24px,3vw,40px)] text-cream">
+      <aside class="glass flex flex-col items-start gap-5 rounded-[18px] p-[clamp(24px,3vw,40px)] text-cream">
         <h2 class:list={[heading, 'm-0 text-[clamp(24px,2.4vw,32px)] leading-[1.08]']}>
           Тримай це слово.
         </h2>
@@ -281,7 +287,7 @@ const heading =
             <li>
               <a
                 href={pathOf(other)}
-                class="flex h-full flex-col gap-1.5 rounded-[14px] bg-tile p-[18px] text-ink no-underline shadow-[0_5px_0_var(--edge)] transition-[translate,box-shadow] duration-[120ms] ease-out hover:-translate-y-0.5 hover:text-ink hover:shadow-[0_7px_0_var(--edge)] active:translate-y-1 active:shadow-[0_1px_0_var(--edge)]"
+                class="flex h-full flex-col gap-1.5 rounded-[14px] glass p-[18px] text-ink no-underline transition-[translate,border-color] duration-[120ms] ease-out hover:-translate-y-0.5 hover:border-red/60 hover:text-ink active:translate-y-0.5"
               >
                 <span class="font-word text-xl font-black tracking-[-0.02em]">
                   {renderStress(other)}
