@@ -21,8 +21,8 @@
     "@slovo/ui": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.2",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "tailwindcss": "4.3.5",
     "zod": "^4.6.7"
   },
