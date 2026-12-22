@@ -17,6 +17,15 @@ async function renderSplash(reduceMotion: boolean) {
   return onDone;
 }
 
+/** Whether the splash takes the touches now: the `pointerEvents` its cut animates. */
+function touchesOf(splash: ReturnType<typeof screen.getByTestId>): unknown {
+  const animated: unknown = splash.props['jestAnimatedProps'];
+  if (typeof animated !== 'object' || animated === null || !('value' in animated)) return undefined;
+  const { value } = animated;
+  if (typeof value !== 'object' || value === null || !('pointerEvents' in value)) return undefined;
+  return value.pointerEvents;
+}
+
 async function pass(ms: number) {
   await act(async () => {
     await jest.advanceTimersByTimeAsync(ms);
@@ -133,6 +142,22 @@ describe('SplashOverlay', () => {
     expect(getAnimatedStyle(screen.getByTestId('splash-ground'))).toMatchObject({ opacity: 1 });
     await pass(0.02 * 4200);
     expect(getAnimatedStyle(screen.getByTestId('splash-ground'))).toMatchObject({ opacity: 0 });
+  });
+
+  it('takes the touches while it covers the app, and none once its wipe shows the app beneath', async () => {
+    await renderSplash(false);
+    // 0.93 of the cut: the wedge covers the whole screen, then uncovers the app.
+    await pass(0.92 * 4200);
+    expect(touchesOf(screen.getByTestId('splash'))).toBe('auto');
+    await pass(0.02 * 4200);
+    // The app's own buttons take the tap from here, also while the JS thread is too busy to take the splash away.
+    expect(touchesOf(screen.getByTestId('splash'))).toBe('none');
+  });
+
+  it('takes the touches for its whole hold under Reduce Motion', async () => {
+    await renderSplash(true);
+    await pass(700);
+    expect(touchesOf(screen.getByTestId('splash'))).toBe('auto');
   });
 
   it('draws no wipe under Reduce Motion', async () => {

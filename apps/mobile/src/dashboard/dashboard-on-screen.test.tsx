@@ -22,6 +22,7 @@ import EntryFromSearchScreen from '../app/search/[entryId]';
 import PreviousWordScreen from '../app/(home)/word/[entryId]';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
+import { openOnce, type Opening } from '../opening';
 import { screenSettled } from '../use-open-screen';
 
 const { config } = activeEditionFiles;
@@ -76,6 +77,8 @@ function correction(
 let editionInEffect: Edition;
 let userState: TrackedUserState;
 let composition: Composition;
+/** Opens the composition again over the same content and user state, as a reopen does. */
+let openOver: () => Promise<Composition>;
 
 /**
  * Opens the composition over three Words. Today's
@@ -118,39 +121,42 @@ async function open({
     },
     { clock },
   );
-  composition = await openComposition({
-    content: createMemoryContentPort({
-      categories: [
-        { id: 'emotions-character', displayName: 'Емоції', description: 'Емоції.', tone: 'loud' },
-      ],
-      words: [
-        word('w_sumyrnyi', 'сумирний'),
-        word('w_lahidnyi', 'лагідний'),
-        word('w_tykhyi', 'тихий'),
-      ],
-      correctionCategories: [
-        { id: 'everyday', displayName: 'Щоденне', description: 'Щоденне.', tone: 'loud' },
-      ],
-      corrections: [
-        correction('c_shoby', 'шоби', ['щоб', 'аби']),
-        correction('c_tipa', 'типу', ['ніби']),
-      ],
-      curatedCollections: [
-        {
-          id: 'cc_lahidni',
-          name: 'Лагідні слова',
-          description: 'Слова, що звучать мʼяко.',
-          publishedOn: '2026-10-20',
-          retired: false,
-          entryIds: ['w_lahidnyi', 'w_tykhyi'],
-        },
-      ],
-    }),
-    edition: editionInEffect,
-    userState,
-    clock,
-    random: { next: () => 0 },
+  const content = createMemoryContentPort({
+    categories: [
+      { id: 'emotions-character', displayName: 'Емоції', description: 'Емоції.', tone: 'loud' },
+    ],
+    words: [
+      word('w_sumyrnyi', 'сумирний'),
+      word('w_lahidnyi', 'лагідний'),
+      word('w_tykhyi', 'тихий'),
+    ],
+    correctionCategories: [
+      { id: 'everyday', displayName: 'Щоденне', description: 'Щоденне.', tone: 'loud' },
+    ],
+    corrections: [
+      correction('c_shoby', 'шоби', ['щоб', 'аби']),
+      correction('c_tipa', 'типу', ['ніби']),
+    ],
+    curatedCollections: [
+      {
+        id: 'cc_lahidni',
+        name: 'Лагідні слова',
+        description: 'Слова, що звучать мʼяко.',
+        publishedOn: '2026-10-20',
+        retired: false,
+        entryIds: ['w_lahidnyi', 'w_tykhyi'],
+      },
+    ],
   });
+  openOver = () =>
+    openComposition({
+      content,
+      edition: editionInEffect,
+      userState,
+      clock,
+      random: { next: () => 0 },
+    });
+  composition = await openOver();
 }
 
 beforeEach(() => {
@@ -170,15 +176,15 @@ async function settle(action: () => unknown = () => undefined) {
   });
 }
 
-const shell = () =>
+const shell = (compositionOpening: Opening<Composition> = opened(composition)) =>
   testShell({
     userState: opened(userState),
     remoteSwitches: switchedTo(editionInEffect),
-    composition: opened(composition),
+    composition: compositionOpening,
   });
 
 /** The app on the home route, with the Feed route the Dashboard opens. */
-async function openApp() {
+async function openApp(over = shell()) {
   await renderApp(
     {
       index: HomeScreen,
@@ -193,7 +199,7 @@ async function openApp() {
       'correction-category/[categoryId]': CorrectionCategoryScreen,
       'saved/collections/[collectionId]': () => null,
     },
-    { shell: shell() },
+    { shell: over },
   );
   await settle();
 }
@@ -239,6 +245,42 @@ describe('the Word of the Day hero', () => {
     expect(screen.getByText('Значення слова сумирний.')).toBeTruthy();
     expect(screen.queryByText(editionStrings.dashboard.reveal)).toBeNull();
     expect(composition.history.list.map(({ entryId }) => entryId)).toContain('w_sumyrnyi');
+  });
+
+  it('«Розкрити» tapped while the composition reopens reveals the Word in the one that opens', async () => {
+    await open();
+    let finish: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let opens = 0;
+    const opening = openOnce(
+      async () => {
+        opens += 1;
+        if (opens === 1) return composition;
+        // A reopen, as after a sync or a Patch at launch: it reads the Word of the Day unseen, and is still opening.
+        const reopened = await openOver();
+        await held;
+        return reopened;
+      },
+      {
+        onError(error) {
+          throw error;
+        },
+        close: (old) => void old.close(),
+      },
+    );
+    await opening.opened();
+    await openApp(shell(opening));
+    const reopened = opening.reopen();
+    await settle();
+
+    await settle(() => fireEvent.press(screen.getByText(editionStrings.dashboard.reveal)));
+    finish();
+    await settle(() => reopened);
+
+    expect(screen.getByText('Значення слова сумирний.')).toBeTruthy();
+    expect(screen.queryByText(editionStrings.dashboard.reveal)).toBeNull();
   });
 
   it('«До картки →», once revealed, opens the Feed on the Word of the Day card', async () => {

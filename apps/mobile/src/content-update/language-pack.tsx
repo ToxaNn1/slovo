@@ -17,6 +17,7 @@ import type { EditionSwitches } from '../shell-value';
 import { openDeviceContentUpdate } from './device-content-updates';
 import { openLaunchPack, type LaunchPack, type OpenedPack } from './launch-pack';
 import { openPackContentStore } from './pack-content-store';
+import { preparePackConnection } from './pack-connection';
 
 /** The copy of the bundled pack builds before made on every launch to read its version. */
 const OLD_BUNDLED_NAME = 'language-pack.bundled.db';
@@ -25,7 +26,7 @@ const PATCHED_NAME = 'language-pack.db';
 
 /**
  * A writable pack over expo-sqlite: a Patch runs in one exclusive transaction,
- * on a connection of its own that waits for the reads of the pack to end.
+ * on a connection of its own, which waits for another write of the pack to end.
  */
 function writerOf(db: SQLiteDatabase): PackWriteDatabase {
   return {
@@ -60,8 +61,8 @@ async function evictRetiredMedia(
 async function open(name: string): Promise<OpenedPack<PackReader>> {
   const db = await openDatabaseAsync(name);
   try {
-    // A read of a Word or a Recording waits while a Patch commits, rather than failing.
-    await db.execAsync(WAIT_WHILE_LOCKED);
+    // A read of a Word or a Recording goes on while a Patch is written.
+    await preparePackConnection(db);
     // The one app carries no Edition in its native config (ADR 0065): the pack must be the active Edition's.
     const opening = await openPack(db, { bundle: activeEditionId, native: undefined });
     if (!opening.ok) throw new Error(opening.reason);
