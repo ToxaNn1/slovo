@@ -170,10 +170,17 @@ export function SplashOverlay({ wordmark, tagline, onShown, onDone }: SplashOver
   const groundStyle = useAnimatedStyle(() => ({
     opacity: progress.value < wipeCovers ? 1 : 0,
   }));
+  // From that moment the app shows beneath and takes the touches itself: the splash
+  // lets them through on the UI thread, since it goes on the JS thread, which is busy
+  // at a launch, and a tap on a button the reader sees would die on the splash meanwhile.
+  const touchProps = useAnimatedProps(() => ({
+    pointerEvents: progress.value < wipeCovers ? ('auto' as const) : ('none' as const),
+  }));
 
   return (
-    <View
+    <Animated.View
       testID="splash"
+      animatedProps={touchProps}
       // One element, so VoiceOver reads the wordmark its letters draw, and the tagline after it.
       accessible
       accessibilityLabel={`${wordmark}, ${tagline}`}
@@ -208,7 +215,7 @@ export function SplashOverlay({ wordmark, tagline, onShown, onDone }: SplashOver
         {mascotShown && <MascotJump progress={progress} fit={fit} />}
       </Animated.View>
       {reduceMotion === false && <Wipe progress={progress} fit={fit} />}
-    </View>
+    </Animated.View>
   );
 }
 
