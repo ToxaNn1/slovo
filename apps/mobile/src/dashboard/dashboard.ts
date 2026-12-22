@@ -64,7 +64,8 @@ export function useDashboardScreen(): DashboardScreen {
   const openEntryScreen = useOpenEntry();
   const router = useRouter();
   const focused = useIsFocused();
-  const { landing } = useShell().readerPlace;
+  const { composition: compositionOpening, readerPlace } = useShell();
+  const { landing } = readerPlace;
   const asked = useSyncExternalStore(landing.subscribe, landing.asked);
   useEffect(() => {
     if (!focused || asked?.feedOpener !== 'dashboard' || asked === feedOpenedFor) return;
@@ -77,7 +78,12 @@ export function useDashboardScreen(): DashboardScreen {
     blocks,
     today,
     reveal: () => {
-      void keep('the reveal of the Word of the Day', dashboard.reveal());
+      // A reopen in flight, as after a sync or a Patch at launch, read the Word of the Day
+      // unseen before the tap: the reveal runs in the composition it opens.
+      void keep(
+        'the reveal of the Word of the Day',
+        compositionOpening.latest().then((open) => open.dashboard.reveal()),
+      );
     },
     toCard: () => {
       landing.ask('dashboard');
