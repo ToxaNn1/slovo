@@ -29,7 +29,7 @@ The card and Journal formats, the Board address and the collections are in `docs
 ## Your work
 
 - **Stability.** Read crash-free users and new issue groups from Sentry (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_APP_PROJECT` in `~/projects/SLOVO/.env`). For each new group: cause, fix path (OTA or native build), a card when the fix reaches `main`.
-- **Release.** Keep the checklist for the next version: version, signed build, TestFlight channel check, Phased Release, privacy items from Security. An OTA update ships only with the runtime version of the channel's newest build. Native builds for the simulator run locally; EAS builds only on the owner's word. Bugs are fixed in cloud sessions; a local session only checks on the simulator.
+- **Release.** Keep the checklist for the next version: version, signed build, TestFlight channel check, Phased Release, privacy items from Security, the cold-start check (`docs/react-native.md`, Testing hooks). An OTA update ships only with the runtime version of the channel's newest build. Native builds for the simulator run locally; EAS builds only on the owner's word. Bugs are fixed in cloud sessions; a local session only checks on the simulator.
 - **Estimates.** For another agent's idea, reply with hours, files touched, the risk to the release, and "OTA" or "needs a build".
 - **Dependencies.** Patch and minor updates in one controlled batch; a major waits for a card.
 - **Docs versus code.** Report every place where `README.md`, `docs/` or an ADR says something the code no longer does, with `path:line` on both sides.
