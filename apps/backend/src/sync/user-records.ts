@@ -1,4 +1,4 @@
-import type { UserRecords } from '@slovo/server-core';
+import { mergePush, type UserRecords } from '@slovo/server-core';
 import {
   and,
   asc,
@@ -12,7 +12,6 @@ import {
   isNull,
   lte,
   sql,
-  TransactionRollbackError,
   type Column,
 } from 'drizzle-orm';
 
@@ -30,72 +29,77 @@ const excluded = (column: Column) => sql`excluded.${sql.identifier(column.name)}
 /** The records Sync keeps, in the `user_records` table. */
 export function createUserRecords({ db }: Database): UserRecords {
   return {
-    async push(accountId, editionId, changes, refuse, tombstonesKept) {
+    async push(accountId, editionId, changes, limits) {
       if (changes.length === 0) return undefined;
       const ofAccount = and(
         eq(userRecords.accountId, accountId),
         eq(userRecords.editionId, editionId),
       );
-      // A refusal found once the changes are written rolls them back.
-      let refused: ReturnType<typeof refuse>;
-      try {
-        return await db.transaction(async (tx): Promise<typeof refused> => {
-          // The Account's row holds back its other pushes until this one
-          // commits, so its kept changes take their sequence numbers in the
-          // order they become visible, and a pull never passes one still
-          // being kept. An Account deleted meanwhile has no row.
-          const [account] = await tx
-            .select({ syncBytes: accounts.syncBytes })
-            .from(accounts)
-            .where(eq(accounts.id, accountId))
-            .for('no key update');
-          if (account === undefined) return undefined;
-          // An Account's first push since the bytes were kept counts them.
-          let bytes = account.syncBytes;
-          if (bytes === null) {
-            const [counted] = await tx
-              .select({ bytes: sql<number>`coalesce(sum(${valueBytes}), 0)`.mapWith(Number) })
-              .from(userRecords)
-              .where(eq(userRecords.accountId, accountId));
-            bytes = counted?.bytes ?? 0;
-          }
-          const [kept] = await tx
-            .select({ records: count() })
+      return db.transaction(async (tx) => {
+        // The Account's row holds back its other pushes until this one
+        // commits: the rows read below are those its last push left, the
+        // merge answers on them, and its kept changes take their sequence
+        // numbers in the order they become visible, so a pull never passes
+        // one still being kept. An Account deleted meanwhile has no row.
+        const [account] = await tx
+          .select({ syncBytes: accounts.syncBytes })
+          .from(accounts)
+          .where(eq(accounts.id, accountId))
+          .for('no key update');
+        if (account === undefined) return undefined;
+        // An Account's first push since the bytes were kept counts them.
+        let bytes = account.syncBytes;
+        if (bytes === null) {
+          const [counted] = await tx
+            .select({ bytes: sql<number>`coalesce(sum(${valueBytes}), 0)`.mapWith(Number) })
             .from(userRecords)
-            .where(and(ofAccount, isNotNull(userRecords.value)));
-          const before = new Map(
-            (
-              await tx
-                .select({
-                  key: userRecords.key,
-                  tombstone: isNull(userRecords.value).mapWith(Boolean),
-                  changedAt: userRecords.changedAt,
-                  bytes: valueBytes,
-                })
-                .from(userRecords)
-                .where(
-                  and(
-                    ofAccount,
-                    inArray(
-                      userRecords.key,
-                      changes.map(({ key }) => key),
-                    ),
-                  ),
-                )
-            ).map((record) => [record.key, record]),
+            .where(eq(userRecords.accountId, accountId));
+          bytes = counted?.bytes ?? 0;
+        }
+        const [records] = await tx
+          .select({ records: count() })
+          .from(userRecords)
+          .where(and(ofAccount, isNotNull(userRecords.value)));
+        const kept = await tx
+          .select({
+            key: userRecords.key,
+            changedAt: userRecords.changedAt,
+            bytes: sql<number | null>`octet_length(${userRecords.value}::text)`,
+          })
+          .from(userRecords)
+          .where(
+            and(
+              ofAccount,
+              inArray(
+                userRecords.key,
+                changes.map(({ key }) => key),
+              ),
+            ),
           );
-          // Only a later change is kept: it adds a record in place of none or
-          // of a tombstone, and a tombstone in place of a record takes one off.
-          let records = kept?.records ?? 0;
-          for (const { key, value, changedAt } of changes) {
-            const was = before.get(key);
-            if (was !== undefined && was.changedAt.getTime() >= changedAt.getTime()) continue;
-            records += (value === null ? 0 : 1) - (was === undefined || was.tombstone ? 0 : 1);
-          }
-          const changed = await tx
+        // The pushed values' bytes as Postgres would write their JSON.
+        const measured = await tx.execute<{ bytes: number }>(sql`
+          select octet_length(pushed.value::text) as bytes
+          from jsonb_array_elements(${JSON.stringify(changes.map(({ value }) => value))}::jsonb)
+            with ordinality as pushed (value, place)
+          order by pushed.place`);
+        const merged = mergePush({
+          kept: kept.map((record) => ({
+            ...record,
+            bytes: record.bytes === null ? null : Number(record.bytes),
+          })),
+          changes: changes.map((change, place) => ({
+            ...change,
+            bytes: Number(measured.rows[place]?.bytes ?? 0),
+          })),
+          before: { records: records?.records ?? 0, bytes },
+          limits,
+        });
+        if (!merged.ok) return merged;
+        if (merged.winners.length > 0) {
+          await tx
             .insert(userRecords)
             .values(
-              changes.map(({ key, value, changedAt }) => ({
+              merged.winners.map(({ key, value, changedAt }) => ({
                 accountId,
                 editionId,
                 key,
@@ -110,47 +114,35 @@ export function createUserRecords({ db }: Database): UserRecords {
                 changedAt: excluded(userRecords.changedAt),
                 sequence: sql`default`,
               },
-              // Only a later change replaces the record kept; a tie keeps it.
-              setWhere: sql`${userRecords.changedAt} < ${excluded(userRecords.changedAt)}`,
-            })
-            // Only the rows inserted or replaced come back.
-            .returning({ key: userRecords.key, bytes: valueBytes });
-          let after = bytes;
-          for (const { key, bytes: added } of changed)
-            after += added - (before.get(key)?.bytes ?? 0);
-          const refusal = refuse({ records, bytes: { before: bytes, after } });
-          if (refusal !== undefined) {
-            refused = refusal;
-            tx.rollback();
-          }
-          if (after !== account.syncBytes) {
-            await tx.update(accounts).set({ syncBytes: after }).where(eq(accounts.id, accountId));
-          }
-          if (changes.some(({ value }) => value === null)) {
-            // The latest tombstones stay; the first one past them and all before it go.
-            const pastTheKept = tx
-              .select({ sequence: userRecords.sequence })
-              .from(userRecords)
-              .where(and(ofAccount, isNull(userRecords.value)))
-              .orderBy(desc(userRecords.sequence))
-              .limit(1)
-              .offset(tombstonesKept);
-            await tx
-              .delete(userRecords)
-              .where(
-                and(
-                  ofAccount,
-                  isNull(userRecords.value),
-                  lte(userRecords.sequence, sql`(${pastTheKept})`),
-                ),
-              );
-          }
-          return undefined;
-        });
-      } catch (error) {
-        if (error instanceof TransactionRollbackError && refused !== undefined) return refused;
-        throw error;
-      }
+            });
+        }
+        if (merged.after.bytes !== account.syncBytes) {
+          await tx
+            .update(accounts)
+            .set({ syncBytes: merged.after.bytes })
+            .where(eq(accounts.id, accountId));
+        }
+        if (merged.tombstonesKept !== undefined) {
+          // The latest tombstones stay; the first one past them and all before it go.
+          const pastTheKept = tx
+            .select({ sequence: userRecords.sequence })
+            .from(userRecords)
+            .where(and(ofAccount, isNull(userRecords.value)))
+            .orderBy(desc(userRecords.sequence))
+            .limit(1)
+            .offset(merged.tombstonesKept);
+          await tx
+            .delete(userRecords)
+            .where(
+              and(
+                ofAccount,
+                isNull(userRecords.value),
+                lte(userRecords.sequence, sql`(${pastTheKept})`),
+              ),
+            );
+        }
+        return undefined;
+      });
     },
 
     after(accountId, editionId, sequence, limit) {

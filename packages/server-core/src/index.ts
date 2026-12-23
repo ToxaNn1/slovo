@@ -87,6 +87,17 @@ export {
   type QualityAnswer,
   type QualityKpi,
 } from './quality/quality';
+export {
+  latestOfEachKey,
+  mergePush,
+  type Kept,
+  type KeptOfKey,
+  type MeasuredChange,
+  type Merged,
+  type SyncLimits,
+  type TooManyBytes,
+  type TooManyRecords,
+} from './sync/merge';
 export { createSync, type Sync, type SyncChange, type SyncPage } from './sync/sync';
 export {
   systemClock,
@@ -142,7 +153,6 @@ export {
   type Random,
   type RateLimits,
   type RecordChange,
-  type RecordsKept,
   type SwitchRuleStore,
   type SignedIn,
   type SignInCounts,
