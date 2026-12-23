@@ -83,6 +83,11 @@ overrides:
   # Neither has a patched release in the old major.
   plist@<5.0.1: ^5.2.2
   parse5@>=7 <8.1.1: ^8.1.1
+  # domutils before 4.1.0 (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr) under the
+  # css-select of react-native-svg and svgo. css-select 5 and 6 break on
+  # domutils 4, so both take css-select 7, which is built on it and keeps the
+  # select API the two call.
+  css-select@<7: ^7.0.0
   # The deploy CLIs (#2734). @railway/cli needs tar and node-fetch only in its
   # postinstall, which stays off (scripts/install-railway-cli.sh puts the
   # binary in place). eas-cli and its own packages pin joi, minimatch 5,
