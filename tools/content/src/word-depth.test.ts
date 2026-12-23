@@ -8,6 +8,7 @@ import { applyWordDepth } from './word-depth';
 
 const SHORT = 'Ремесло, у якому з глини роблять на крузі посуд і випалюють його.';
 const ETYMOLOGY = 'Запозичено з угорської мови, де подібне слово означає «просо».';
+const HISTORY = 'Колись так звали будь-яку кашу, а тепер лише рідку страву з пшона.';
 
 /** A row of the review file as the owner leaves it. */
 const row = (overrides: Record<string, unknown> = {}) => ({
@@ -53,6 +54,17 @@ describe('applyWordDepth, a dry run (the default)', () => {
     expect(printed.at(-1)).toBe('dry run: 2 to write, 0 skipped; nothing written (--apply writes)');
   });
 
+  it('drafts a Word History in the field `history`', async () => {
+    const file = reviewFile([row({ field: 'history', after: HISTORY })]);
+    const { api } = backend({ record: () => record() });
+    const { io, printed } = fakeIo();
+
+    const code = await applyWordDepth(api, { editionId: 'uk', file, apply: false }, io);
+
+    expect(code).toBe(0);
+    expect(printed).toContain(`would edit w_aaaaaa гончарство: history → «${HISTORY}»`);
+  });
+
   it('leaves out every row the owner did not approve, reading nothing for them', async () => {
     const file = reviewFile([row({ approved: false })]);
     const { api, calls } = backend({});
@@ -66,7 +78,7 @@ describe('applyWordDepth, a dry run (the default)', () => {
   });
 
   it('refuses a review file that breaks the row schema, reading nothing', async () => {
-    const file = reviewFile([row({ field: 'history' })]);
+    const file = reviewFile([row({ field: 'origin' })]);
     const { api, calls } = backend({});
     const { io, problems } = fakeIo();
 
