@@ -370,7 +370,6 @@ export async function openComposition({
         progress,
         wordOfTheDayArchive,
         readerName,
-        notifications,
       ],
       game,
       widget,

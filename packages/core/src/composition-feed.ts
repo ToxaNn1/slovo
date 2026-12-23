@@ -140,7 +140,7 @@ function compositionQuickQuestion({
 
 /** The Feed and what it reads as it opens: the notification plan, the questionnaire, the Mood and the archive. */
 export interface FeedParts {
-  readonly notifications: Notifications & ReadsAgain;
+  readonly notifications: Notifications;
   /** The questionnaire past the onboarding and its later questions as Feed Notices. */
   readonly later: ReturnType<typeof openQuestionnaire>;
   readonly mood: MoodCheckIns & ReadsAgain;
