@@ -17,9 +17,9 @@ export interface DayParts {
   readonly history: History & ReadsAgain;
   /** What the Feed records History through. */
   readonly recorder: HistoryRecorder;
-  readonly xpLog: XpLog;
-  readonly readerName: ReaderName;
-  readonly activeDays: ActiveDays;
+  readonly xpLog: XpLog & ReadsAgain;
+  readonly readerName: ReaderName & ReadsAgain;
+  readonly activeDays: ActiveDays & ReadsAgain;
   readonly day: DayChange;
 }
 

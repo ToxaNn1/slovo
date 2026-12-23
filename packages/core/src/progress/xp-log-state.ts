@@ -69,6 +69,8 @@ export interface XpLogDays {
 /**
  * What a change of the XP log came from: the reader setting the Daily Goal
  * (`daily-goal-set`), which may make today an Active Day but is no learning
- * action, or anything else (`other`).
+ * action, the records read again after a change outside the composition
+ * (`read-again`, ADR 0237), which celebrates nothing another device reached,
+ * or anything else (`other`).
  */
-export type XpLogChange = 'daily-goal-set' | 'progress-reset' | 'other';
+export type XpLogChange = 'daily-goal-set' | 'progress-reset' | 'read-again' | 'other';

@@ -1,3 +1,5 @@
+import { createInTurn } from '../in-turn';
+import type { ReadsAgain } from '../read-again';
 import type { UserState } from '../user-state/user-state';
 import { READER_NAME_AT_MOST, readerNameLength, settingsRecords } from './records';
 
@@ -36,26 +38,36 @@ export async function openReaderName({
   userState,
 }: {
   userState: Pick<UserState, 'read' | 'write'>;
-}): Promise<ReaderName> {
+}): Promise<ReaderName & ReadsAgain> {
   const record = settingsRecords.readerName;
   let state = await userState.read(record);
   const listeners = new Set<() => void>();
+  /** A change and a read again, one at a time, so a read never hands back the name a change replaced. */
+  const inTurn = createInTurn();
+
+  /** Keeps the name in memory and tells the listeners when it is another; answers whether it was. */
+  function show(next: string | undefined): boolean {
+    if (next === state) return false;
+    state = next;
+    for (const listener of listeners) listener();
+    return true;
+  }
+
   return {
     get state() {
       return state;
     },
-    async change(typed) {
-      const choice = readerNameOf(typed);
-      if (choice.kind === 'tooLong') return choice;
-      const next = choice.kind === 'name' ? choice.name : undefined;
-      // An equal name is written too: its stamp lets the newer choice win on sync.
-      await userState.write(record.change(next));
-      if (next !== state) {
-        state = next;
-        for (const listener of listeners) listener();
-      }
-      return choice;
-    },
+    change: (typed) =>
+      inTurn(async () => {
+        const choice = readerNameOf(typed);
+        if (choice.kind === 'tooLong') return choice;
+        const next = choice.kind === 'name' ? choice.name : undefined;
+        // An equal name is written too: its stamp lets the newer choice win on sync.
+        await userState.write(record.change(next));
+        show(next);
+        return choice;
+      }),
+    readAgain: () => inTurn(async () => show(await userState.read(record))),
     subscribe(listener) {
       listeners.add(listener);
       return () => {

@@ -1,3 +1,4 @@
+import type { ReadsAgain } from '../read-again';
 import { LocalDateKeySchema } from '../user-state/user-state-record';
 import type { Edition } from '../edition/edition';
 import { createEntries, EVERYTHING_IN } from '../entries/entries';
@@ -92,7 +93,7 @@ export async function openWordOfTheDayArchive({
   clock: Clock;
   /** Each new day, the first of a year among them. */
   dayTurned: { subscribe(listener: (day: LocalDate) => unknown): unknown };
-}): Promise<{ archive: WordOfTheDayArchive; recorder: WordOfTheDayArchiveRecorder }> {
+}): Promise<{ archive: WordOfTheDayArchive & ReadsAgain; recorder: WordOfTheDayArchiveRecorder }> {
   const rows = createEntryRows(createEntries({ content, edition, choices: EVERYTHING_IN }));
   // The date as a calendar day, the same in every time zone.
   const thisYearFormat = new Intl.DateTimeFormat(edition.locale, {
@@ -113,8 +114,12 @@ export async function openWordOfTheDayArchive({
   /** The year the list's dates are written in: its own dates go without it. */
   let writtenIn = todayDate(clock).year;
 
-  /** Reads the kept days from the user state and writes their dates as of this year. */
-  async function read(): Promise<void> {
+  /** What the list shows of each day, to tell whether a read changed it. */
+  const shownOf = (days: readonly WordOfTheDayArchiveDay[]) =>
+    JSON.stringify(days.map(({ date, dateLabel, row }) => [dateKeyOf(date), dateLabel, row]));
+
+  /** Reads the kept days from the user state and writes their dates as of this year; answers whether the list changed. */
+  async function read(): Promise<boolean> {
     const kept = [...(await userState.list(archiveRecords))].sort(([one], [other]) =>
       other.localeCompare(one),
     );
@@ -134,16 +139,20 @@ export async function openWordOfTheDayArchive({
         return [[dateKey, { date, dateLabel, row }]];
       }),
     );
+    const next = [...days.values()];
+    const changed = shownOf(next) !== shownOf(list);
     byDate = days;
-    list = [...days.values()];
+    list = next;
     writtenIn = thisYear;
+    return changed;
   }
 
-  /** Reads the list again, in turn with the other reads, and tells the subscribers. */
+  /** Reads the list again, in turn with the other reads, and tells the subscribers when it changed. */
   const readAgain = () =>
     inTurn(async () => {
-      await read();
-      subscribers.tell();
+      const changed = await read();
+      if (changed) subscribers.tell();
+      return changed;
     });
 
   await read();
@@ -155,12 +164,18 @@ export async function openWordOfTheDayArchive({
         return list;
       },
       day: (dateKey) => byDate.get(dateKey),
+      readAgain,
       subscribe: subscribers.subscribe,
     },
     recorder: {
       record: (date, wordId) =>
         edition.isFeatureEnabled('wordOfTheDayArchive')
-          ? { changes: archiveRecords.record(dateKeyOf(date)).change(wordId), commit: readAgain }
+          ? {
+              changes: archiveRecords.record(dateKeyOf(date)).change(wordId),
+              commit: async () => {
+                await readAgain();
+              },
+            }
           : undefined,
     },
   };

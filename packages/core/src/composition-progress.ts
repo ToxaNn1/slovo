@@ -19,7 +19,7 @@ export interface ProgressParts {
   readonly favorites: Favorites & ReadsAgain;
   readonly collections: Collections & ReadsAgain;
   readonly badges: Badges;
-  readonly progress: Progress;
+  readonly progress: Progress & ReadsAgain;
   readonly weeklyRecap: WeeklyRecap;
 }
 

@@ -7,6 +7,7 @@ import { createSubscribers } from '../in-turn';
 import { todayBounds, todayKey } from '../local-date';
 import type { Clock } from '../ports';
 import type { Edition } from '../edition/edition';
+import type { ReadsAgain } from '../read-again';
 import type { ActiveDays } from './active-days';
 import { calendarWeeks, lastWeek, type CalendarDay, type CalendarWeek } from './calendar';
 
@@ -110,7 +111,7 @@ export function openProgress({
   collections: Collections;
   game: Pick<Game, 'state' | 'subscribe'>;
   knowledge: Pick<Knowledge, 'state' | 'subscribe'>;
-}): Progress {
+}): Progress & ReadsAgain {
   const subscribers = createSubscribers();
 
   /**
@@ -191,6 +192,16 @@ export function openProgress({
     calendar: () =>
       edition.isFeatureEnabled('activeDaysCalendar') ? calendarWeeks(records()) : [],
     lastWeek: () => lastWeek(records()),
+    /**
+     * Makes the state again once the modules it counts read again (ADR 0237):
+     * History tells it nothing by itself, so a clear on another device is
+     * counted here. Answers whether the state changed.
+     */
+    readAgain() {
+      const before = state;
+      follow();
+      return Promise.resolve(state !== before);
+    },
     subscribe: subscribers.subscribe,
   };
 }
