@@ -60,6 +60,8 @@ const savedPages: Record<string, { status: number; file: string }> = {
   [`${GOROH}Тлумачення/фіра`]: { status: 200, file: 'goroh/definitions-fira.html' },
   // A made-up article that only points at ятір; ЕСУМ lists мжа, glossed, under мжи́ти.
   [`${GOROH}Тлумачення/вершечок`]: { status: 200, file: 'goroh/definitions-vershechok.html' },
+  // A made-up article of a one-vowel Lemma, printed like every such article: with no stress mark.
+  [`${GOROH}Тлумачення/шпунт`]: { status: 200, file: 'goroh/definitions-shpunt.html' },
   [`${GOROH}Етимологія/мжа`]: { status: 200, file: 'goroh/etymology-mzhychka.html' },
 };
 
@@ -320,6 +322,16 @@ describe('sourceWords', () => {
     expect(outcome?.ready).toBe(false);
     expect(outcome?.issues).toEqual(['stress: Required: the Edition marks Stress']);
     expect(flagsOf(result, 'завжди').map((flag) => flag.kind)).toContain('stress-unresolved');
+  });
+
+  it('stresses the only vowel of a Lemma no source marks the Stress of', async () => {
+    const { options } = setup({ lemmaList: 'шпунт household-crafts 3\n' });
+
+    const result = await sourceWords(options);
+
+    const [draft] = readDrafts(options.outDir);
+    expect(draft).toMatchObject({ lemma: 'шпунт', stress: [2] });
+    expect(flagsOf(result, 'шпунт').map((flag) => flag.kind)).not.toContain('stress-unresolved');
   });
 
   describe('checks a draft with the build checks, against the Edition content', () => {
