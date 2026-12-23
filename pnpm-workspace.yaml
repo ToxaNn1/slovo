@@ -77,6 +77,12 @@ overrides:
   terser@>=5 <5.51.3: ^5.51.3
   semver@>=6 <6.3.2: ^6.3.2
   semver@>=7 <7.8.6: ^7.8.6
+  # High advisories of 2026-12-22 in build and test tooling: plist before 5.0.1
+  # (GHSA-rwwr-mcmf-whxp) under the Xcode project library's simple-plist, which
+  # only calls parse and build, and parse5 7 (GHSA-wp8c-jm64-5g84) under jsdom.
+  # Neither has a patched release in the old major.
+  plist@<5.0.1: ^5.2.2
+  parse5@>=7 <8.1.1: ^8.1.1
   # The deploy CLIs (#2734). @railway/cli needs tar and node-fetch only in its
   # postinstall, which stays off (scripts/install-railway-cli.sh puts the
   # binary in place). eas-cli and its own packages pin joi, minimatch 5,
