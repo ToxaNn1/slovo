@@ -1998,5 +1998,215 @@
     "source": "https://goroh.pp.ua/Етимологія/безнадія (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
+  },
+  {
+    "id": "w_prqug3",
+    "lemma": "сердюк",
+    "field": "history",
+    "before": null,
+    "after": "Сердюцькі полки розпустили за царським указом 4 липня 1726 року, і відтоді слово стало історичним.",
+    "source": "https://www.history.org.ua/?termin=Serdiuky",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_alr7p4",
+    "lemma": "повіт",
+    "field": "history",
+    "before": null,
+    "after": "У радянській Україні повіти скасували 1923 року, і їхнє місце посіли райони.",
+    "source": "https://www.history.org.ua/?termin=Povit",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_680uvn",
+    "lemma": "волость",
+    "field": "history",
+    "before": null,
+    "after": "В Україні волості скасувала адміністративна реформа 7 березня 1923 року: замість них утворили 706 районів.",
+    "source": "https://www.history.org.ua/?termin=Volost",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_44mxyt",
+    "lemma": "справник",
+    "field": "history",
+    "before": null,
+    "after": "1862 року посаду перейменували на «повітового справника», а 11 березня 1917 року Тимчасовий уряд її скасував, і слово вийшло з ужитку.",
+    "source": "https://www.history.org.ua/?termin=Spravnyk",
+    "note": "впевненість: висока; rarity 4",
+    "approved": false
+  },
+  {
+    "id": "w_mnvrvk",
+    "lemma": "кріпацтво",
+    "field": "history",
+    "before": null,
+    "after": "Кріпацтво скасували 1848 року в Галичині, на Буковині й Закарпатті, а 1861 року в Російській імперії; відтоді слово називає тільки минуле.",
+    "source": "https://www.history.org.ua/?termin=Kripatstvo",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_byz2ri",
+    "lemma": "асигнація",
+    "field": "history",
+    "before": null,
+    "after": "1843 року асигнації замінили державними кредитними білетами, і ця назва паперових грошей вийшла з ужитку.",
+    "source": "https://www.history.org.ua/?termin=Asyhnatsii",
+    "note": "впевненість: висока; rarity 5",
+    "approved": false
+  },
+  {
+    "id": "w_ctaul1",
+    "lemma": "посадник",
+    "field": "history",
+    "before": null,
+    "after": "У Новгороді посадників не стало 1478 року, коли впала боярська республіка й місто підкорив московський князь Іван III.",
+    "source": "https://www.history.org.ua/?termin=Posadnyk",
+    "note": "впевненість: висока; rarity 3",
+    "approved": false
+  },
+  {
+    "id": "w_snaff4",
+    "lemma": "кантоніст",
+    "field": "history",
+    "before": null,
+    "after": "Коронаційний маніфест Олександра II 26 серпня 1856 року звільнив кантоністів від військового відомства й велів повернути їх родинам, а 1858 року їхні школи стали училищами, ближчими до звичайних.",
+    "source": "https://www.history.org.ua/?termin=Kantonisty",
+    "note": "впевненість: висока; rarity 5",
+    "approved": false
+  },
+  {
+    "id": "w_g9sdae",
+    "lemma": "сажень",
+    "field": "history",
+    "before": null,
+    "after": "Коли 1924 року в Радянському Союзі запровадили метричну систему мір, сажень вийшов з ужитку.",
+    "source": "https://uk.wikipedia.org/wiki/Сажень",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_qpvmdr",
+    "lemma": "червінець",
+    "field": "history",
+    "before": null,
+    "after": "На початку XX століття слово набуло нового значення: червінцями стали звати банкноти в десять одиниць, бо 1922 року випустили банкноту «1 червінець», забезпечену золотом.",
+    "source": "https://uk.wikipedia.org/wiki/Червінець",
+    "note": "впевненість: висока; rarity 3",
+    "approved": false
+  },
+  {
+    "id": "w_cn2xhn",
+    "lemma": "чумак",
+    "field": "history",
+    "before": null,
+    "after": "У другій половині XIX століття чумацтво занепало, бо товари стала возити залізниця; у 1860-х роках чумаки ще підвозили матеріали на її будівництво.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CC%5CH%5CChumaks.htm",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_g8gdrd",
+    "lemma": "гетьманство",
+    "field": "history",
+    "before": null,
+    "after": "Після кількох спроб російський уряд остаточно скасував посаду гетьмана 1764 року, а його владу передав Малоросійській колегії.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CH%5CE%5CHetmanstate.htm",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_jkfn27",
+    "lemma": "гетьманщина",
+    "field": "history",
+    "before": null,
+    "after": "Після скасування гетьманства 1764 року Росія ліквідувала й козацький полковий устрій: 1782 року полки замінили намісництвами, і Гетьманщини не стало.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CH%5CE%5CHetmanstate.htm",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_10ka77",
+    "lemma": "магістрат",
+    "field": "history",
+    "before": null,
+    "after": "На західноукраїнських землях магдебурзьке право скасував цісар Йосиф II 1786 року, а в Російській імперії цар скасував його 1831 року в усіх містах, крім Києва, де воно протрималося до 1835 року; разом із ним зникли й магістрати.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CM%5CA%5CMagdeburglaw.htm",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_b7zplz",
+    "lemma": "кагал",
+    "field": "history",
+    "before": null,
+    "after": "1844 року царська влада офіційно скасувала кагали в Україні й більшій частині імперії; вони лишилися тільки в Прибалтиці.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CK%5CA%5CKahal.htm",
+    "note": "впевненість: висока; rarity 3",
+    "approved": false
+  },
+  {
+    "id": "w_jpbuts",
+    "lemma": "опришок",
+    "field": "history",
+    "before": null,
+    "after": "Опришки зникли в середині XIX століття, переважно через репресії та скасування кріпацтва.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CO%5CP%5COpryshoks.htm",
+    "note": "впевненість: висока; rarity 3",
+    "approved": false
+  },
+  {
+    "id": "w_pz90iu",
+    "lemma": "реєстровець",
+    "field": "history",
+    "before": null,
+    "after": "За Богдана Хмельницького реєстр замінив компут, а колишніх реєстровців стали називати городовими козаками.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CR%5CE%5CRegisteredCossacks.htm",
+    "note": "впевненість: висока; rarity 4",
+    "approved": false
+  },
+  {
+    "id": "w_psupqn",
+    "lemma": "січовик",
+    "field": "history",
+    "before": null,
+    "after": "Останню Січ зруйнувало російське військо 15—16 червня 1775 року, за Катерини II, і слово стало історичним.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CZ%5CA%5CZaporozhianSich.htm",
+    "note": "впевненість: висока; rarity 2",
+    "approved": false
+  },
+  {
+    "id": "w_k2ggw5",
+    "lemma": "комнезам",
+    "field": "history",
+    "before": null,
+    "after": "Комнезами скасували на початку 1931 року, коли стало видно, що їхні члени не хочуть віддавати колгоспам щойно здобуту землю й майно.",
+    "source": "https://www.encyclopediaofukraine.com/display.asp?linkpath=pages%5CC%5CO%5CCommitteesofPoorPeasants.htm",
+    "note": "впевненість: висока; rarity 4",
+    "approved": false
+  },
+  {
+    "id": "w_rrb6bm",
+    "lemma": "ізгой",
+    "field": "history",
+    "before": null,
+    "after": "Як окрема верства ізгої перестали існувати в XIV столітті, а слово лишилося з переносним значенням: вигнанець, людина, яку відкинуло суспільство.",
+    "source": "https://goroh.pp.ua/Тлумачення/ізгой",
+    "note": "впевненість: висока; rarity 1",
+    "approved": false
+  },
+  {
+    "id": "w_kzn84s",
+    "lemma": "барвінок",
+    "field": "etymology",
+    "before": "Прийшло через польську мову з латинської, де так само звали цю рослину.",
+    "after": "Прийшло через польську й чеську мови з німецької, а туди — з латинської назви цієї рослини, утвореної від дієслова зі значенням «обвивати».",
+    "source": "https://goroh.pp.ua/Етимологія/барвінок (ЕСУМ)",
+    "note": "впевненість: висока; rarity 1; виправлення рядка хвилі 1 (було «через польську з латинської»)",
+    "approved": false
   }
 ]
