@@ -202,8 +202,7 @@ export async function openHistory({
     const same = (entry: Kept, index: number) => {
       const before = kept[index];
       return (
-        before !== undefined &&
-        before.entryId === entry.entryId &&
+        before?.entryId === entry.entryId &&
         before.seenAt.getTime() === entry.seenAt.getTime() &&
         before.wordOfTheDay === entry.wordOfTheDay &&
         (before.row === undefined) === (entry.row === undefined)
