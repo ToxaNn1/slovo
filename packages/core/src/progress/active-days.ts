@@ -154,19 +154,14 @@ export async function openActiveDays({
     recordToday: () => inTurn(recordToday),
     todayChange,
     /**
-     * Reads the recorded days and the Streak break reported again (ADR 0237),
-     * beside those kept: a day is only ever recorded, and the later break
-     * reported wins, so today's change staged meanwhile is never undone.
+     * Reads the recorded days again (ADR 0237), beside those kept: a day is
+     * only ever recorded, so today's change staged meanwhile is never undone.
+     * The Streak break reported is this device's alone and is not read.
      */
     async readAgain() {
-      const [read, readReported] = await Promise.all([
-        userState.list(activeDayRecords),
-        userState.read(streakBrokenReported),
-      ]);
+      const read = await userState.list(activeDayRecords);
       const added = [...read.keys()].filter((day) => !recorded.has(day));
       for (const day of added) recorded.add(day);
-      if (readReported !== undefined && (reported === undefined || readReported > reported))
-        reported = readReported;
       if (added.length === 0) return false;
       tell('read-again');
       return true;

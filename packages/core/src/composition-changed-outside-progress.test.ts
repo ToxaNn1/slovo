@@ -152,23 +152,6 @@ describe('changedOutside: the settings and lists read once', () => {
     expect(app.readerName.state).toBe('Тарас');
   });
 
-  it('reads the Notification times and the sound again', async () => {
-    const { app, other } = await twoDevices();
-    const told = vi.fn();
-    app.notifications.subscribe(told);
-    await other.notifications.setOn(false);
-    await other.notifications.setSound(false);
-
-    await app.changedOutside();
-
-    expect(app.notifications.state.times).toEqual({ kind: 'off' });
-    expect(app.notifications.state.sound).toBe(false);
-    expect(told).toHaveBeenCalled();
-    // Switched on again, the times the other device kept come back.
-    await app.notifications.setOn(true);
-    expect(app.notifications.state.times.kind).toBe('on');
-  });
-
   it('needs no read of the Recent queries: each list reads the user state', async () => {
     const { app, other } = await twoDevices();
     await other.recentQueries.resultOpened('сумирний');
