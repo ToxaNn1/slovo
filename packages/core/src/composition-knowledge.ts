@@ -1,3 +1,4 @@
+import type { ReadsAgain } from './read-again';
 import type { CompositionSession } from './composition-parts';
 import type { CommunityCounters } from './community-counters/counter-deltas';
 import type { EntryEvents } from './composition-analytics';
@@ -31,7 +32,7 @@ export function openCompositionKnowledge({
   xpLog: XpLog;
   communityCounters: Pick<CommunityCounters, 'countMark'>;
   entryEvents: EntryEvents;
-}): Promise<Knowledge> {
+}): Promise<Knowledge & ReadsAgain> {
   return openKnowledge({
     edition,
     rows,

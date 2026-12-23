@@ -2,6 +2,7 @@ import type { EntryRowModel, EntryRows } from '../entries/entry-row';
 import { createInTurn, createSubscribers, newestFirst } from '../in-turn';
 import type { Clock, Random, UserStateChanges } from '../ports';
 import type { TextComparison } from '../text/text-comparison';
+import type { ReadsAgain } from '../read-again';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 
@@ -239,45 +240,50 @@ export async function openCollections({
   comparison: TextComparison;
   /** The names of the Saved lists the app keeps itself, in the Edition's words, which no Collection takes. */
   reservedNames: readonly string[];
-}): Promise<Collections> {
+}): Promise<Collections & ReadsAgain> {
   const nameKey = (name: string) => comparison.key(name, 'typedAnswer');
   const reservedKeys = new Set(reservedNames.map(nameKey));
-  const [storedCollections, storedEntries] = await Promise.all([
-    userState.list(collectionRecords),
-    userState.list(collectionEntryRecords),
-  ]);
-  const kept = [...storedEntries].flatMap(([id, added]) => {
-    // Neither id holds a `.`, so the first one splits them.
-    const dot = id.indexOf('.');
-    const collectionId = id.slice(0, dot);
-    // An Entry of a Collection whose record is absent (deleted on another
-    // device, or still to come with a later page of a pull) reads as absent,
-    // and its record is left as it is (ADR 0013).
-    if (dot < 0 || !storedCollections.has(collectionId)) return [];
-    return [{ collectionId, entryId: id.slice(dot + 1), added }];
-  });
-  const rowOf = await rows.rows(kept.map(({ entryId }) => entryId));
-  const filedByCollection = new Map<string, Map<string, Filed>>();
-  for (const { collectionId, entryId, added } of kept) {
-    const row = rowOf.get(entryId);
-    if (row === undefined) continue;
-    const filed = filedByCollection.get(collectionId) ?? new Map<string, Filed>();
-    filed.set(entryId, { addedAt: new Date(added), row });
-    filedByCollection.set(collectionId, filed);
+  /** The Collections as kept, each with its Entries the Language Pack has. */
+  async function readStored(): Promise<Map<string, Stored>> {
+    const [storedCollections, storedEntries] = await Promise.all([
+      userState.list(collectionRecords),
+      userState.list(collectionEntryRecords),
+    ]);
+    const kept = [...storedEntries].flatMap(([id, added]) => {
+      // Neither id holds a `.`, so the first one splits them.
+      const dot = id.indexOf('.');
+      const collectionId = id.slice(0, dot);
+      // An Entry of a Collection whose record is absent (deleted on another
+      // device, or still to come with a later page of a pull) reads as absent,
+      // and its record is left as it is (ADR 0013).
+      if (dot < 0 || !storedCollections.has(collectionId)) return [];
+      return [{ collectionId, entryId: id.slice(dot + 1), added }];
+    });
+    const rowOf = await rows.rows(kept.map(({ entryId }) => entryId));
+    const filedByCollection = new Map<string, Map<string, Filed>>();
+    for (const { collectionId, entryId, added } of kept) {
+      const row = rowOf.get(entryId);
+      if (row === undefined) continue;
+      const filed = filedByCollection.get(collectionId) ?? new Map<string, Filed>();
+      filed.set(entryId, { addedAt: new Date(added), row });
+      filedByCollection.set(collectionId, filed);
+    }
+    const read = new Map<string, Stored>();
+    for (const [id, { name, createdAt, source }] of storedCollections) {
+      read.set(id, {
+        id,
+        name,
+        ...(source === undefined ? {} : { source }),
+        createdAt: new Date(createdAt),
+        filed: filedByCollection.get(id) ?? new Map<string, Filed>(),
+      });
+    }
+    return read;
   }
-  const collections = new Map<string, Stored>();
+
+  const collections = await readStored();
   const views = new Map<string, Collection>();
-  for (const [id, { name, createdAt, source }] of storedCollections) {
-    const stored = {
-      id,
-      name,
-      ...(source === undefined ? {} : { source }),
-      createdAt: new Date(createdAt),
-      filed: filedByCollection.get(id) ?? new Map<string, Filed>(),
-    };
-    collections.set(id, stored);
-    views.set(id, viewOf(stored));
-  }
+  for (const stored of collections.values()) views.set(stored.id, viewOf(stored));
 
   const write = (changes: UserStateChanges) => userState.write(changes);
   const inTurn = createInTurn();
@@ -529,6 +535,31 @@ export async function openCollections({
     change({ ...collection, filed });
   }
 
+  /** Reads the Collections again; one that reads as before keeps its view. */
+  async function readAgain(): Promise<boolean> {
+    const read = await readStored();
+    const unchanged = (stored: Stored) => {
+      const before = collections.get(stored.id);
+      return before !== undefined && sameStored(before, stored);
+    };
+    if (read.size === collections.size && [...read.values()].every(unchanged)) return false;
+    for (const id of collections.keys()) {
+      if (read.has(id)) continue;
+      collections.delete(id);
+      views.delete(id);
+      entriesOf.delete(id);
+    }
+    for (const stored of read.values()) {
+      if (unchanged(stored)) continue;
+      collections.set(stored.id, stored);
+      views.set(stored.id, viewOf(stored));
+      entriesOf.delete(stored.id);
+    }
+    remake();
+    subscribers.tell();
+    return true;
+  }
+
   return {
     get list() {
       return list;
@@ -543,8 +574,19 @@ export async function openCollections({
     restore: (deleted) => inTurn(() => restore(deleted)),
     add: (collectionId, entryId) => inTurn(() => add(collectionId, entryId)),
     remove: (collectionId, entryId) => inTurn(() => remove(collectionId, entryId)),
+    readAgain: () => inTurn(readAgain),
     subscribe: subscribers.subscribe,
   };
+}
+
+/** Whether a Collection reads as before: its name, source, time made and each Entry with its time added. */
+function sameStored(one: Stored, other: Stored): boolean {
+  if (one.name !== other.name || one.source !== other.source) return false;
+  if (one.createdAt.getTime() !== other.createdAt.getTime() || one.filed.size !== other.filed.size)
+    return false;
+  return [...one.filed].every(
+    ([entryId, { addedAt }]) => other.filed.get(entryId)?.addedAt.getTime() === addedAt.getTime(),
+  );
 }
 
 function mergeInto(target: Map<string, string | undefined>, changes: UserStateChanges): void {

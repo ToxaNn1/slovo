@@ -1,6 +1,7 @@
 import { RarityRangeSchema, type EntryKind, type Rarity, type RarityRange } from '@slovo/contracts';
 
 import type { Edition } from '../edition/edition';
+import type { ReadsAgain } from '../read-again';
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { Subject } from '../subject';
 import type { UserState } from '../user-state/user-state';
@@ -83,17 +84,31 @@ export async function openRarityRange({
   edition: RarityRangeEdition;
   userState: Pick<UserState, 'read' | 'write'>;
   eligibility: Pick<Subject<void>, 'publish'>;
-}): Promise<RarityRangeSetting> {
+}): Promise<RarityRangeSetting & ReadsAgain> {
   const isOn = () => edition.isFeatureEnabled('rarityCeiling');
   // Every rarity, as before 1.0, while the Edition turns the switch off.
-  let state = isOn()
-    ? ((await userState.read(record)) ?? {
-        from: LOWEST_RARITY,
-        to: edition.userSettingDefaults.rarityCeiling,
-      })
-    : EVERY_RARITY;
+  const read = async () =>
+    isOn()
+      ? ((await userState.read(record)) ?? {
+          from: LOWEST_RARITY,
+          to: edition.userSettingDefaults.rarityCeiling,
+        })
+      : EVERY_RARITY;
+  let state = await read();
   const subscribers = createSubscribers();
   const inTurn = createInTurn();
+
+  async function readAgain(): Promise<boolean> {
+    const next = await read();
+    if (next.from === state.from && next.to === state.to) return false;
+    state = next;
+    try {
+      await eligibility.publish();
+    } finally {
+      subscribers.tell();
+    }
+    return true;
+  }
 
   async function set(next: { from: number; to: number }): Promise<void> {
     const range = RarityRangeSchema.safeParse(next);
@@ -116,6 +131,7 @@ export async function openRarityRange({
       return state;
     },
     set: (range) => inTurn(() => set(range)),
+    readAgain: () => inTurn(readAgain),
     subscribe: subscribers.subscribe,
   };
 }

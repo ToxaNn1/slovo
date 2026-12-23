@@ -42,6 +42,8 @@ export interface KeptKnowledgeMarks extends KnowledgeStateSource {
   write(entryId: string, change: KeptMarkChange, counted: UserStateChanges): Promise<void>;
   /** Keeps the Entry confirmed now; it is not confirmed yet. */
   confirm(entryId: string): Promise<void>;
+  /** Reads the records again, with the rows of the Entries new among them; the caller runs it in its queue. */
+  readAgain(): Promise<void>;
 }
 
 /** Reads the kept Knowledge Marks from the user state, once. */
@@ -68,6 +70,14 @@ export async function openKeptKnowledgeMarks({
   );
   /** The marked Entries that are Retired: none of them is ever due for Review (ADR 0214). */
   const retired = new Set(await rows.retired(records.keys()));
+
+  /** Reads the rows and the Retired mark of the Entries the rows don't have yet. */
+  async function readRows(entryIds: Iterable<string>): Promise<void> {
+    const unread = [...entryIds].filter((entryId) => !rowOf.has(entryId));
+    if (unread.length === 0) return;
+    for (const [entryId, row] of await rows.rows(unread)) rowOf.set(entryId, row);
+    for (const entryId of await rows.retired(unread)) retired.add(entryId);
+  }
 
   /** The change that confirms the Entry at the instant `at`, or none when it is confirmed already. */
   const confirmation = (entryId: string, at: string): UserStateChanges =>
@@ -116,6 +126,17 @@ export async function openKeptKnowledgeMarks({
       if (confirming === 'add') confirmed = new Map([...confirmed, [entryId, confirmedAt]]);
       if (confirming === 'remove')
         confirmed = new Map([...confirmed].filter(([id]) => id !== entryId));
+    },
+    async readAgain() {
+      const [nextRecords, nextConfirmed, nextReviewedOn] = await Promise.all([
+        userState.list(knowledge),
+        userState.list(confirmedRecords),
+        userState.list(reviewDays),
+      ]);
+      await readRows([...nextRecords.keys(), ...nextConfirmed.keys()]);
+      records = nextRecords;
+      confirmed = nextConfirmed;
+      reviewedOn = nextReviewedOn;
     },
     async confirm(entryId) {
       const confirmedAt = clock.now().toISOString();

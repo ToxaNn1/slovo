@@ -125,6 +125,8 @@ export interface GameOffers {
   plan(): void;
   /** After a Progress reset, reads each mode's Best result again, which is none until a Game after it. */
   followReset(): Promise<void>;
+  /** Reads each mode's Best result again, as kept now; resolves to whether any changed. */
+  readBest(): Promise<boolean>;
 }
 
 export function createGameOffers({
@@ -185,8 +187,15 @@ export function createGameOffers({
   async function followReset(): Promise<void> {
     if (xp.resetMarker?.id === resetFollowed) return;
     resetFollowed = xp.resetMarker?.id;
+    await readBest();
+  }
+
+  /** Reads the Best results again; resolves to whether any changed. */
+  async function readBest(): Promise<boolean> {
     const bestResults = await awards.bestResults(modes);
     const { state } = session;
+    const ids = new Set([...Object.keys(bestResults), ...Object.keys(state.bestResults)]);
+    if ([...ids].every((id) => bestResults[id] === state.bestResults[id])) return false;
     session.change({
       ...state,
       bestResults,
@@ -198,7 +207,8 @@ export function createGameOffers({
         return next;
       }),
     });
+    return true;
   }
 
-  return { followEligibility, plan, followReset };
+  return { followEligibility, plan, followReset, readBest };
 }

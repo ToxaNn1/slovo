@@ -1,3 +1,4 @@
+import type { ReadsAgain } from './read-again';
 import type { CompositionSession } from './composition-parts';
 import type { RarityRangeSetting } from './entries/rarity-range';
 import type { Mix } from './entries/mix';
@@ -142,7 +143,7 @@ export interface FeedParts {
   readonly notifications: Notifications;
   /** The questionnaire past the onboarding and its later questions as Feed Notices. */
   readonly later: ReturnType<typeof openQuestionnaire>;
-  readonly mood: MoodCheckIns;
+  readonly mood: MoodCheckIns & ReadsAgain;
   readonly wordOfTheDayArchive: WordOfTheDayArchive;
   readonly feed: Feed;
 }

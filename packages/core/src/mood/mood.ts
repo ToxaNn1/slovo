@@ -3,10 +3,11 @@ import type { Mood, Rarity } from '@slovo/contracts';
 import type { Analytics } from '../analytics/analytics';
 import type { Edition } from '../edition/edition';
 import type { MixKindWeights } from '../entries/mix';
-import { createSubscribers } from '../in-turn';
+import { createInTurn, createSubscribers } from '../in-turn';
 import { todayKey, type LocalDate } from '../local-date';
 import type { Clock } from '../ports';
 import type { RarityRangeSetting } from '../entries/rarity-range';
+import type { ReadsAgain } from '../read-again';
 import type { UserState } from '../user-state/user-state';
 import { inRarityBand, shiftedKindWeights } from './feed-parameters';
 import { moodRecords } from './records';
@@ -87,8 +88,10 @@ export async function openMoodCheckIns({
   analytics: Pick<Analytics, 'track'>;
   /** The Rarity Range the Mood's rarity band clips to. */
   rarityRange: Pick<RarityRangeSetting, 'state'>;
-}): Promise<MoodCheckIns> {
+}): Promise<MoodCheckIns & ReadsAgain> {
   const subscribers = createSubscribers();
+  /** A record and a read of today's check-in, one at a time, so a read never hands back what a record replaced. */
+  const inTurn = createInTurn();
   const on = edition.isFeatureEnabled('mood');
   // Off while `mood` is: the contracts hold the dependency.
   const unpicks = edition.isFeatureEnabled('moodEffect');
@@ -112,13 +115,15 @@ export async function openMoodCheckIns({
   let day = todayKey(clock);
   let today = await checkInOn(day);
 
-  async function refresh(): Promise<void> {
+  /** Reads today's check-in again; resolves to whether what the reader sees changed. */
+  async function refresh(): Promise<boolean> {
     const date = todayKey(clock);
     const next = await checkInOn(date);
     day = date;
-    if (keyOf(next) === keyOf(today)) return;
+    if (keyOf(next) === keyOf(today)) return false;
     today = next;
     subscribers.tell();
+    return true;
   }
 
   /** Today's check-in, `asking` once the local day it was made on is over. */
@@ -132,14 +137,16 @@ export async function openMoodCheckIns({
     return checkIn.state === 'chosen' ? checkIn.mood : undefined;
   }
 
-  async function record(choice: string): Promise<void> {
-    if (!on) return;
-    const date = todayKey(clock);
-    await userState.write(moodRecords.checkIns.record(date).change({ date, choice }));
-    await refresh();
+  function record(choice: string): Promise<void> {
+    return inTurn(async () => {
+      if (!on) return;
+      const date = todayKey(clock);
+      await userState.write(moodRecords.checkIns.record(date).change({ date, choice }));
+      await refresh();
+    });
   }
 
-  if (on) dayTurned.subscribe(() => refresh());
+  if (on) dayTurned.subscribe(() => inTurn(refresh).then(() => undefined));
 
   return {
     get today() {
@@ -178,6 +185,7 @@ export async function openMoodCheckIns({
       }
       return days;
     },
+    readAgain: () => (on ? inTurn(refresh) : Promise.resolve(false)),
     subscribe: subscribers.subscribe,
   };
 }
