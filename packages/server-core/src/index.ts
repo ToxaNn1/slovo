@@ -94,9 +94,6 @@ export {
   type KeptOfKey,
   type MeasuredChange,
   type Merged,
-  type SyncLimits,
-  type TooManyBytes,
-  type TooManyRecords,
 } from './sync/merge';
 export { createSync, type Sync, type SyncChange, type SyncPage } from './sync/sync';
 export {
@@ -154,6 +151,9 @@ export {
   type RateLimits,
   type RecordChange,
   type SwitchRuleStore,
+  type SyncLimits,
+  type TooManyBytes,
+  type TooManyRecords,
   type SignedIn,
   type SignInCounts,
   type SignInDayCount,

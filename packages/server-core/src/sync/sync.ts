@@ -2,9 +2,17 @@ import { fitsSyncRecord, SYNC_BATCH_SIZE } from '@slovo/contracts';
 
 import type { Session } from '../account/accounts';
 import type { EditionRegistry, NotServing } from '../edition/edition-registry';
-import type { Clock, Json, RateLimits, RecordChange, UserRecords } from '../ports';
+import type {
+  Clock,
+  Json,
+  RateLimits,
+  RecordChange,
+  TooManyBytes,
+  TooManyRecords,
+  UserRecords,
+} from '../ports';
 import { countRequest, type TooManyRequests } from '../rate-limit';
-import { latestOfEachKey, type TooManyBytes, type TooManyRecords } from './merge';
+import { latestOfEachKey } from './merge';
 
 /**
  * The limits of Sync (spec #378), so one Account or a broken device can't

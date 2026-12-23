@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { latestOfEachKey, mergePush, type MeasuredChange, type SyncLimits } from './merge';
+import type { SyncLimits } from '../ports';
+import { latestOfEachKey, mergePush, type MeasuredChange } from './merge';
 
 const limits: SyncLimits = { recordsPerEdition: 3, bytesPerAccount: 100, tombstonesPerEdition: 5 };
 const at = (ms: number) => new Date(ms);
