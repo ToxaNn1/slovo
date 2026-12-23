@@ -761,7 +761,10 @@ function draftStress(
     stress = candidates[0]?.stress;
     usedInflections = true;
   } else if (candidates.length === 0) {
-    flags.push(flagOf('stress-unresolved', 'No source marks the Stress'));
+    // Dictionaries leave the Stress of a one-vowel Lemma unmarked: there is one place for it.
+    const vowels = [...lemma.matchAll(/[аеєиіїоуюя]/giu)].map(({ index }) => index);
+    if (vowels.length === 1) stress = vowels;
+    else flags.push(flagOf('stress-unresolved', 'No source marks the Stress'));
   } else {
     flags.push(
       flagOf(
