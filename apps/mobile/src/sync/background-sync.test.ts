@@ -24,7 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportForeground } from '../foreground/foreground-reports';
 import { openOnce, type Opening } from '../opening';
 import { fakeClock, ukrainian } from '../test-support';
-import { reopenAfterSync, syncInBackground } from './background-sync';
+import { readAgainAfterSync, reopenComposition, syncInBackground } from './background-sync';
 
 const schedule: Schedule = (run, delay) => {
   const timer = setTimeout(run, delay);
@@ -95,6 +95,10 @@ async function app({ onboarded = true }: { onboarded?: boolean } = {}) {
   });
   const scheduler = createFakeNotificationScheduler();
   const plans: unknown[] = [];
+  const widgetWrites: Composition['widget'][] = [];
+  const writeWidgetSnapshot = (widget: Composition['widget']) => {
+    widgetWrites.push(widget);
+  };
   const replacePlan = scheduler.replacePlan.bind(scheduler);
   scheduler.replacePlan = (plan) => {
     plans.push(plan);
@@ -140,6 +144,7 @@ async function app({ onboarded = true }: { onboarded?: boolean } = {}) {
           streakWarning: 'Streak warning',
           goalNotMet: 'Goal not met',
         },
+        writeWidgetSnapshot,
       }),
     { onError: () => undefined },
   );
@@ -169,20 +174,32 @@ async function app({ onboarded = true }: { onboarded?: boolean } = {}) {
     },
     { onError: () => undefined },
   );
-  const widgetWrites: Composition['widget'][] = [];
   const appState = fakeAppState();
   const reports = reportForeground({ clock: time.clock, appState: appState.source });
   syncInBackground({
     reports,
     sync: syncOpening,
-    reopen: reopenAfterSync({
+    reopen: readAgainAfterSync({
       settings,
       composition,
-      writeWidgetSnapshot: (widget) => widgetWrites.push(widget),
+      reopen: reopenComposition(composition, writeWidgetSnapshot),
     }),
   });
+  /** Pushes `changes` from another device of the same Account, with a Session of its own, a second after now. */
+  async function changeElsewhere(...changes: { key: string; value: string | boolean }[]) {
+    const changedAt = time.clock.now().getTime() + 1_000;
+    const elsewhere = { context: { token: (await signInByCode(server)).token } };
+    await server.backend.sync.push(
+      {
+        editionId: ukrainian.id,
+        changes: changes.map((change) => ({ ...change, changedAt })),
+      },
+      elsewhere,
+    );
+  }
   return {
     server,
+    changeElsewhere,
     composition,
     settings,
     appState,
@@ -238,60 +255,85 @@ describe('the shell syncs in the background', () => {
     reports.stop();
   });
 
-  it('reopens the settings and the composition, plans the notifications and writes the Widget Snapshot after a sync changed the user state', async () => {
-    const { server, composition, settings, plans, widgetWrites, time, openSyncModule, reports } =
+  it('reads the user state again in the same composition, reopens the settings and writes the Widget Snapshot after a sync changed the user state', async () => {
+    const { changeElsewhere, composition, settings, widgetWrites, openSyncModule, reports } =
       await app();
     const first = await held(composition);
     await held(settings);
     expect(first.mix.state.kinds.correction).toBe(true);
-    const plansBefore = plans.length;
-    const changedAt = time.clock.now().getTime() + 1_000;
-    // Another device of the same Account, with a Session of its own.
-    const elsewhere = { context: { token: (await signInByCode(server)).token } };
-    await server.backend.sync.push(
-      { editionId: ukrainian.id, changes: [{ key: 'mix.corrections', value: false, changedAt }] },
-      elsewhere,
-    );
-    await server.backend.sync.push(
-      { editionId: ukrainian.id, changes: [{ key: 'settings.theme', value: 'dark', changedAt }] },
-      elsewhere,
+    await changeElsewhere(
+      { key: 'mix.corrections', value: false },
+      { key: 'settings.theme', value: 'dark' },
     );
 
     openSyncModule();
     await settled();
 
-    const second = await held(composition);
-    expect(second).not.toBe(first);
-    expect(second.mix.state.kinds.correction).toBe(false);
+    // The same composition read the change in place, so every handle taken before stays live.
+    expect(await held(composition)).toBe(first);
+    expect(first.mix.state.kinds.correction).toBe(false);
     expect((await held(settings)).current.theme).toBe('dark');
-    expect(plans.length).toBeGreaterThan(plansBefore);
-    expect(widgetWrites).toHaveLength(1);
-    expect(widgetWrites[0]).toBe(second.widget);
+    expect(widgetWrites).toEqual([first.widget]);
     reports.stop();
   });
 
-  it('keeps the Game on screen through a sync that changed the user state, and reopens once it is left', async () => {
-    const { server, composition, time, openSyncModule, reports } = await app();
+  it('keeps the Game in play through a sync that changed the user state, in the same composition', async () => {
+    const { changeElsewhere, composition, openSyncModule, reports } = await app();
     const first = await held(composition);
     const offer = first.game.state.modes.find((mode) => 'canStart' in mode && mode.canStart);
     if (offer === undefined) throw new Error('No Game Mode can start.');
     await first.game.start(offer.modeId);
-    expect(first.game.state.current).toBeDefined();
-    const changedAt = time.clock.now().getTime() + 1_000;
-    const elsewhere = { context: { token: (await signInByCode(server)).token } };
-    await server.backend.sync.push(
-      { editionId: ukrainian.id, changes: [{ key: 'mix.corrections', value: false, changedAt }] },
-      elsewhere,
-    );
+    const game = first.game.state.current;
+    expect(game).toBeDefined();
+    await changeElsewhere({ key: 'mix.corrections', value: false });
 
     openSyncModule();
     await settled();
 
-    // The Game in play lives in the composition: a reopen now would drop it.
     expect(await held(composition)).toBe(first);
-    expect(first.game.state.current?.modeId).toBe(offer.modeId);
+    expect(first.game.state.current).toBe(game);
+    expect(first.mix.state.kinds.correction).toBe(false);
 
     first.game.leave();
+    await settled();
+
+    expect(await held(composition)).toBe(first);
+    expect(first.game.state.current).toBeUndefined();
+    reports.stop();
+  });
+
+  it('keeps the open onboarding open through a sync that changed the user state, in the same composition', async () => {
+    const { changeElsewhere, composition, openSyncModule, reports } = await app({
+      onboarded: false,
+    });
+    const first = await held(composition);
+    expect(first.onboarding.state.status).toBe('open');
+    await changeElsewhere({ key: 'mix.corrections', value: false });
+
+    openSyncModule();
+    await settled();
+
+    expect(await held(composition)).toBe(first);
+    expect(first.onboarding.state.status).toBe('open');
+    expect(first.mix.state.kinds.correction).toBe(false);
+
+    await first.onboarding.finish();
+    await settled();
+
+    expect(await held(composition)).toBe(first);
+    expect(first.onboarding.state.status).toBe('finished');
+    reports.stop();
+  });
+
+  it('reads the sync into the composition a Patch reopened at the same moment', async () => {
+    const { changeElsewhere, composition, openSyncModule, reports } = await app();
+    const first = await held(composition);
+    await changeElsewhere({ key: 'mix.corrections', value: false });
+
+    // A Patch came: its reopen is in flight as the sync writes and tells of the change.
+    const patched = composition.reopen();
+    openSyncModule();
+    await patched;
     await settled();
 
     const second = await held(composition);
@@ -300,30 +342,29 @@ describe('the shell syncs in the background', () => {
     reports.stop();
   });
 
-  it('keeps the open onboarding responsive through a sync that changed the user state, and reopens once it is finished', async () => {
-    const { server, composition, time, openSyncModule, reports } = await app({ onboarded: false });
+  it('reads a whole other user state in place at a first pull, as after a sign-in', async () => {
+    const { changeElsewhere, composition, settings, openSyncModule, reports } = await app();
     const first = await held(composition);
-    expect(first.onboarding.state.status).toBe('open');
-    const changedAt = time.clock.now().getTime() + 1_000;
-    const elsewhere = { context: { token: (await signInByCode(server)).token } };
-    await server.backend.sync.push(
-      { editionId: ukrainian.id, changes: [{ key: 'mix.corrections', value: false, changedAt }] },
-      elsewhere,
+    await held(settings);
+    expect(first.favorites.has('w_1')).toBe(false);
+    // The Account's records from its other devices, which this install has never had.
+    await changeElsewhere(
+      { key: 'mix.corrections', value: false },
+      { key: 'mix.idioms', value: false },
+      { key: 'settings.theme', value: 'dark' },
+      { key: 'favorites.w_1', value: '2026-10-17T10:00:00.000Z' },
+      { key: 'favorites.w_2', value: '2026-10-17T11:00:00.000Z' },
     );
 
     openSyncModule();
     await settled();
 
-    // A reopen reads every Entry again on the JS thread: while the onboarding is open, it waits.
     expect(await held(composition)).toBe(first);
-
-    await first.onboarding.finish();
-    await settled();
-
-    const second = await held(composition);
-    expect(second).not.toBe(first);
-    expect(second.mix.state.kinds.correction).toBe(false);
-    expect(second.onboarding.state.status).toBe('finished');
+    expect(first.mix.state.kinds.correction).toBe(false);
+    expect(first.mix.state.kinds.idiom).toBe(false);
+    expect(first.favorites.has('w_1')).toBe(true);
+    expect(first.favorites.has('w_2')).toBe(true);
+    expect((await held(settings)).current.theme).toBe('dark');
     reports.stop();
   });
 
@@ -339,29 +380,66 @@ describe('the shell syncs in the background', () => {
     reports.stop();
   });
 
-  it('writes no Widget Snapshot when the composition fails to reopen, and keeps the old one', async () => {
-    let opens = 0;
+  it('logs a read that failed and reopens the composition in its place', async () => {
+    const failure = new Error('refused');
     const composition = openOnce(
       () =>
-        ++opens === 1
-          ? Promise.resolve({
-              opens,
-              game: { state: { current: undefined } },
-              onboarding: { state: { status: 'finished' } },
-            })
-          : Promise.reject(new Error('refused')),
+        Promise.resolve({
+          changedOutside: () => Promise.reject(failure),
+        } as unknown as Composition),
       { onError: () => undefined },
     );
-    const first = await held(composition);
-    const written: unknown[] = [];
+    await held(composition);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const steps: string[] = [];
 
-    await reopenAfterSync({
-      settings: { reopen: () => Promise.resolve() },
-      composition: composition as unknown as Opening<Composition>,
-      writeWidgetSnapshot: (widget) => written.push(widget),
+    await readAgainAfterSync({
+      settings: {
+        reopen: () => {
+          steps.push('settings');
+          return Promise.resolve();
+        },
+      },
+      composition,
+      reopen: () => {
+        steps.push('reopen');
+        return Promise.resolve();
+      },
     })();
 
-    expect(written).toEqual([]);
-    expect(await held(composition)).toBe(first);
+    expect(steps.sort()).toEqual(['reopen', 'settings']);
+    expect(logged).toHaveBeenCalledWith(
+      'Could not read the user state again after a sync',
+      expect.objectContaining({ message: failure.message }),
+    );
+    logged.mockRestore();
+  });
+
+  it('reopens nothing when the composition read the change again', async () => {
+    let reads = 0;
+    const composition = openOnce(
+      () =>
+        Promise.resolve({
+          changedOutside: () => {
+            reads += 1;
+            return Promise.resolve();
+          },
+        } as unknown as Composition),
+      { onError: () => undefined },
+    );
+    await held(composition);
+    let reopens = 0;
+
+    await readAgainAfterSync({
+      settings: { reopen: () => Promise.resolve() },
+      composition,
+      reopen: () => {
+        reopens += 1;
+        return Promise.resolve();
+      },
+    })();
+
+    expect(reads).toBe(1);
+    expect(reopens).toBe(0);
   });
 });

@@ -85,6 +85,7 @@ describe('the composition of a new phone', () => {
         userState: await seedUserState({}, { clock }),
         edition,
         consent: { asks: () => false },
+        writeWidgetSnapshot: () => undefined,
       }),
       account: undefined,
     }).opened();

@@ -10,9 +10,8 @@ import { logError } from '../diagnostics/log';
 import { deviceSpotlight } from '../spotlight/device-spotlight';
 import { handOverSpotlight } from '../spotlight/spotlight-hand-over';
 import type { SpotlightIndex } from '../spotlight/spotlight-index';
-import { reopenAfterSync, reopenComposition, syncInBackground } from '../sync/background-sync';
-import { deviceWidget, deviceWidgetLinkKey } from '../widget/device-widget';
-import { createWidgetSnapshotWriter } from '../widget/widget-snapshot';
+import { readAgainAfterSync, reopenComposition, syncInBackground } from '../sync/background-sync';
+import { writeDeviceWidgetSnapshot } from '../widget/device-widget-snapshot';
 import { useShell, type Shell } from '../shell-value';
 
 /** What the lifecycle reaches on the device beside the Shell. */
@@ -35,7 +34,8 @@ export interface LifecycleDevice {
  * and a changed answer reopens the composition over the Edition in effect and
  * writes the Widget Snapshot again. Sync follows the foreground and
  * the background, and a sync that changed the user state reopens the settings
- * and the composition and writes the Widget Snapshot (spec #378). The
+ * and has the composition read it again in place, which writes the Widget
+ * Snapshot itself, or reopens it when that read fails (spec #378, ADR 0237). The
  * Spotlight Snapshot is handed to the iPhone search when the composition
  * opens or reopens, each time the app goes to the background and after each
  * change of Favorites, the Collections or the Word of the Day archive. The Content update module checks then too, when content updates
@@ -71,7 +71,7 @@ export function listen(shell: Shell, device: LifecycleDevice): () => void {
   function logSwitchesError(error: unknown) {
     logError('Could not follow the remote Feature Switches', error);
   }
-  /** Reopens what read the old switches once an ask changed an effective value, or the old records once a Patch came. */
+  /** Reopens what read the old switches once an ask changed an effective value, the old records once a Patch came, or a sync's read again failed. */
   const reopenOver = reopenComposition(composition, writeWidgetSnapshot);
   // The switches are asked at launch, on each return and every two minutes in the foreground (ADR 0089).
   let stopAsking: () => void = () => undefined;
@@ -99,7 +99,7 @@ export function listen(shell: Shell, device: LifecycleDevice): () => void {
     syncInBackground({
       reports,
       sync,
-      reopen: reopenAfterSync({ settings: shell.settings, composition, writeWidgetSnapshot }),
+      reopen: readAgainAfterSync({ settings: shell.settings, composition, reopen: reopenOver }),
     });
   }
   // While the app is in the foreground it checks for a Patch at once and every 15 minutes (ADR 0090).
@@ -161,15 +161,10 @@ export function listen(shell: Shell, device: LifecycleDevice): () => void {
   };
 }
 
-/** The Widget Snapshot's writer of the device; the widget writes a Synonym Row's and a Tip's text in the Edition's words. */
-const writeSnapshot = createWidgetSnapshotWriter(deviceWidget, deviceWidgetLinkKey);
-
 const device: LifecycleDevice = {
   clock: deviceClock,
   appState: AppState,
-  writeWidgetSnapshot(widget) {
-    writeSnapshot(() => widget.snapshot(editionStrings.notificationBody));
-  },
+  writeWidgetSnapshot: writeDeviceWidgetSnapshot,
   spotlight: deviceSpotlight,
 };
 
