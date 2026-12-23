@@ -34,8 +34,9 @@ import { shareCardOnDevice, shareFileOnDevice } from '../share/device-share';
 import { storedUserStateOpening } from '../user-state/stored-user-state';
 import type { DevicePorts, DeviceSources, EditionSwitches, Shell } from '../shell-value';
 import { editionAtLaunch } from '../edition/edition-at-launch';
+import { writeDeviceWidgetSnapshot } from '../widget/device-widget-snapshot';
 
-/** The device's own sources for an Edition: its backend, clock, schedule, randomness and stored user state. */
+/** The device's own sources for an Edition: its backend, clock, schedule, randomness, stored user state and widget. */
 function deviceSources(editionId: string): DeviceSources {
   return {
     backend,
@@ -43,6 +44,7 @@ function deviceSources(editionId: string): DeviceSources {
     schedule: systemSchedule,
     random: systemRandom,
     userState: storedUserStateOpening(editionId),
+    writeWidgetSnapshot: writeDeviceWidgetSnapshot,
   };
 }
 

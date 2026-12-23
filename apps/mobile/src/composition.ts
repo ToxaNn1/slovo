@@ -31,7 +31,7 @@ async function openOver(
 ): Promise<Composition> {
   const content = (await languagePack.opened()).reader;
   const composition = await openComposition({
-    // Read at each opening, so a reopen opens over the Edition in effect now.
+    // Read at each opening, so a reopen opens over the Edition in effect now; the device's Widget Snapshot writer among them.
     ...(await ports.opened()),
     content,
     // A new phone's first Cycle opens with the Words whose media the app bundles.
@@ -65,9 +65,10 @@ async function openOver(
  * The Core composition over the Language Pack and the Edition as the app runs
  * it, opened once per app run and shared by every screen, since its Cycle and
  * Word of the Day keep their state in memory (ADR 0013). Every screen
- * sees the same state, so a retry from its gate opens it again for all. It
- * reopens when an effective value of a Feature Switch changes or a
- * sync changed the user state, and the composition it replaced closes, so
+ * sees the same state, so a retry from its gate opens it again for all. A
+ * sync that changed the user state is read again in place (ADR 0237); it
+ * reopens when an effective value of a Feature Switch changes or a Patch
+ * came, and the composition it replaced closes, so
  * what still holds that one, such as a Feed effect's cleanup, changes
  * nothing; an undo toast undoes in the composition open at the tap.
  */

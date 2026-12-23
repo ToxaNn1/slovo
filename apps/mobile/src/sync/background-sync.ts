@@ -1,5 +1,6 @@
 import type { Composition, Sync } from '@slovo/core';
 
+import { logError } from '../diagnostics/log';
 import type { ForegroundReports } from '../foreground/foreground-reports';
 import type { Opening } from '../opening';
 
@@ -9,7 +10,8 @@ import type { Opening } from '../opening';
  * the background. Sync opens apart from the composition and nothing waits
  * for it: the report tells it its moments once it is open, and the launch of
  * everything else has long begun. When a sync changed the user state, the
- * shell reopens what keeps it in memory, with `reopen`, which never rejects.
+ * shell has what keeps it in memory read it again, with `reopen`, which never
+ * rejects.
  */
 export function syncInBackground({
   reports,
@@ -41,31 +43,44 @@ export function syncInBackground({
 }
 
 /**
- * Reopens what reads the user state in memory, the settings and the
- * composition, over what a sync merged into it, and does what the launch did:
- * the composition makes the notification plan as it opens, and the Widget
- * Snapshot is written from the composition that opened. A reopen that fails
- * keeps the old value and is reported by its opening; the next sync tries
- * again.
+ * Has what reads the user state in memory take what a sync merged into it:
+ * the settings reopen, and the composition open now, the one a reopen in
+ * flight opens included, reads its records again in place (ADR 0237), so the
+ * Game in play, the open onboarding and every handle a screen took stay live,
+ * and the composition writes the Widget Snapshot itself. A read again that
+ * fails is logged and the composition reopens with `reopen` in its place, as
+ * before the composition took a change itself. Never rejects.
  */
-export function reopenAfterSync({
+export function readAgainAfterSync({
   settings,
   composition,
-  writeWidgetSnapshot,
+  reopen,
 }: {
   settings: Pick<Opening<unknown>, 'reopen'>;
-  composition: Opening<Composition>;
-  /** Writes the Widget Snapshot the widget builds. */
-  writeWidgetSnapshot: (widget: Composition['widget']) => void;
+  composition: Pick<Opening<Composition>, 'latest'>;
+  /** Reopens the composition and writes the Widget Snapshot (`reopenComposition`); never rejects. */
+  reopen: () => Promise<void>;
 }): () => Promise<void> {
-  const reopen = reopenComposition(composition, writeWidgetSnapshot);
+  async function readAgain(): Promise<void> {
+    // The one a reopen in flight opens, such as over a Patch, which may have read the records before this sync wrote.
+    // A composition that failed to open has nothing to read: its retry opens it over the user state as it is.
+    const open = await composition.latest().catch(() => undefined);
+    if (open === undefined) return;
+    try {
+      await open.changedOutside();
+    } catch (error) {
+      logError('Could not read the user state again after a sync', error);
+      await reopen();
+    }
+  }
   return async () => {
-    await Promise.all([settings.reopen(), reopen()]);
+    await Promise.all([settings.reopen(), readAgain()]);
   };
 }
 
 /**
- * Reopens the composition, such as over remote switches, a Patch or a sync,
+ * Reopens the composition, such as over remote switches, a Patch, or a sync
+ * whose read again failed,
  * and does what the launch did: the composition makes the notification plan
  * as it opens, and the Widget Snapshot is written from the composition that
  * opened. A reopen that failed keeps the composition the snapshot was written

@@ -81,6 +81,7 @@ function shellOverFakes({
     schedule: atOnce,
     random,
     userState,
+    writeWidgetSnapshot: () => undefined,
   });
   /** Turns `features` off on the backend, and the Shell asks for the switches as at a return to the foreground. */
   async function turnOffRemotely(...features: FeatureSwitch[]) {

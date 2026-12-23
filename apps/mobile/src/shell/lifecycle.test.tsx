@@ -133,7 +133,7 @@ async function app() {
 }
 
 describe('the lifecycle', () => {
-  it('reopens the settings and the composition after a sync changed the user state, then writes the Widget Snapshot of the composition reopened', async () => {
+  it('reopens the settings and has the same composition read the user state again after a sync changed it', async () => {
     const { shell, events, widgetWrites, openSyncModule, stop } = await app();
     const first = await shell.composition.opened();
     await shell.settings.opened();
@@ -146,16 +146,14 @@ describe('the lifecycle', () => {
     openSyncModule();
 
     await waitFor(() => {
-      expect(events).toContain('write the Widget Snapshot');
+      expect(first.mix.state.kinds.correction).toBe(false);
     });
-    expect(events.slice(0, 2)).toEqual(['reopen settings', 'reopen composition']);
-    expect(events.slice(2, 4).sort()).toEqual(['composition reopened', 'settings reopened']);
-    expect(events.slice(4)).toEqual(['write the Widget Snapshot']);
-    const second = await shell.composition.opened();
-    expect(second).not.toBe(first);
-    expect(second.mix.state.kinds.correction).toBe(false);
-    expect((await shell.settings.opened()).current.theme).toBe('dark');
-    expect(widgetWrites.at(-1)).toBe(second.widget);
+    await waitFor(async () => {
+      expect((await shell.settings.opened()).current.theme).toBe('dark');
+    });
+    expect(await shell.composition.opened()).toBe(first);
+    // The composition writes its Widget Snapshot itself: the shell neither reopens it nor writes one by hand.
+    expect(events).toEqual(['reopen settings', 'settings reopened']);
     stop();
   });
 
