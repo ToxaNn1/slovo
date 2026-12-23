@@ -14,7 +14,9 @@ import type { Widget } from './widget/widget';
  * first, so the Cycle, the Feed and the Game follow them before the rest
  * reads. The Game in play is read once it ends, as a reopen waited for it.
  * After a read that changed something the Widget Snapshot is written again.
- * Two calls run one after the other.
+ * A step that fails leaves the others to run; the call then rejects with
+ * the first error, and the next call reads that module again. Two calls run
+ * one after the other.
  */
 export function createChangedOutside({
   content,
@@ -54,13 +56,24 @@ export function createChangedOutside({
 
   return () =>
     inTurn(async () => {
-      await moveToReplacingWords({ content, userState });
+      /** The first step that failed: the rest still run, so one store that cannot be read leaves no other module behind. */
+      let failed: { error: unknown } | undefined;
+      const step = async <T>(work: () => Promise<T>): Promise<T | undefined> => {
+        try {
+          return await work();
+        } catch (error) {
+          failed ??= { error };
+          return undefined;
+        }
+      };
+      await step(() => moveToReplacingWords({ content, userState }));
       let changed = false;
       for (const module of modules) {
-        if (await module.readAgain()) changed = true;
+        if ((await step(() => module.readAgain())) === true) changed = true;
       }
-      if (game.state.current === undefined) await game.readAgain();
+      if (game.state.current === undefined) await step(() => game.readAgain());
       else readGameOnceItEnds();
       if (changed) writeWidgetSnapshot?.(widget);
+      if (failed !== undefined) throw failed.error;
     });
 }
