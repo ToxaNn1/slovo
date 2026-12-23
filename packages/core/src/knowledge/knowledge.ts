@@ -1,6 +1,7 @@
 import type { Edition } from '../edition/edition';
 import type { EntryRows } from '../entries/entry-row';
 import type { HiddenEntries } from '../mix/hidden-entries';
+import type { ReadsAgain } from '../read-again';
 import { createInTurn, createSubscribers } from '../in-turn';
 import { todayDate, type LocalDate } from '../local-date';
 import type { Clock, UserStateChanges } from '../ports';
@@ -140,7 +141,7 @@ export async function openKnowledge({
   xp: ReviewXp;
   /** Tells of the reader's answer to an Entry due for Review; it never throws. */
   reviewAnswered: (entryId: string, mark: KnowledgeMark) => Promise<void>;
-}): Promise<Knowledge> {
+}): Promise<Knowledge & ReadsAgain> {
   const kept = await openKeptKnowledgeMarks({ rows, userState, clock, xp });
   const inTurn = createInTurn();
   /** The last set, while it can be undone: the Entry, its record before and whether the set confirmed it. */
@@ -302,6 +303,13 @@ export async function openKnowledge({
         canUndo: false,
       }),
     confirm,
+    readAgain: () =>
+      inTurn(async () => {
+        const before = state;
+        await kept.readAgain();
+        follow();
+        return state !== before;
+      }),
     subscribe: subscribers.subscribe,
   };
 }

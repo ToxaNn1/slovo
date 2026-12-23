@@ -3,6 +3,7 @@ import type { EntryRowModel, EntryRows } from '../entries/entry-row';
 import { createInTurn } from '../in-turn';
 import type { Clock } from '../ports';
 import type { Subject } from '../subject';
+import type { ReadsAgain } from '../read-again';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 
@@ -66,7 +67,7 @@ export async function openHiddenEntries({
   userState: UserState;
   clock: Clock;
   eligibility: Pick<Subject<void>, 'publish'>;
-}): Promise<HiddenEntries> {
+}): Promise<HiddenEntries & ReadsAgain> {
   const hiddenEntries = await openEntryList({
     records: userStateRecords.hiddenEntries,
     listed: (entryId, row, hiddenAt) => ({ entryId, row, hiddenAt }),
@@ -85,6 +86,7 @@ export async function openHiddenEntries({
     has: hiddenEntries.has,
     hide: (entryId, hiddenAt) => inTurn(() => hiddenEntries.add(entryId, hiddenAt)),
     restore: (entryId) => inTurn(() => hiddenEntries.remove(entryId)),
+    readAgain: () => inTurn(() => hiddenEntries.readAgain()),
     subscribe: hiddenEntries.subscribe,
   };
 }

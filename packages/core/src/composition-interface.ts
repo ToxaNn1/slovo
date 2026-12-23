@@ -231,6 +231,17 @@ export interface Composition extends Hiding {
   /** The iPhone search: the Spotlight Snapshot the app hands its native module. */
   readonly spotlight: Spotlight;
   /**
+   * Takes a change of the user state made outside the composition: a sync
+   * pull that wrote, a Patch or a changed Feature Switch (ADR 0237). Each
+   * module that keeps records in memory reads them again in place, so every
+   * handle taken before stays live, and tells its subscribers only when what
+   * it shows changed; a change asked for meanwhile is kept, never overwritten
+   * by what was read before it. The Game in play is read once it ends. After
+   * a read that changed something, the Widget Snapshot is written again
+   * through `writeWidgetSnapshot`.
+   */
+  changedOutside(): Promise<void>;
+  /**
    * Closes the composition, once the shell opened another over the same user
    * state: from then on it writes nothing to the user state, hands
    * the device no plan, and the Game tries no planning of its offers again.

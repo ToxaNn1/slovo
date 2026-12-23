@@ -6,6 +6,7 @@ import type { NotificationScheduling } from './notifications/notification-plan';
 import type { Backend, Clock, ContentReadPort, Random, Schedule } from './ports';
 import type { StatisticsConsent } from './statistics/statistics-consent';
 import type { UserState } from './user-state/user-state';
+import type { Widget } from './widget/widget';
 
 /** What `openComposition` opens over: the ports, the Edition and the app run's own parts. */
 export interface CompositionDependencies {
@@ -58,4 +59,10 @@ export interface CompositionDependencies {
    * crash reports take.
    */
   reportError?: (error: unknown) => void;
+  /**
+   * Writes the Widget Snapshot of the widget for the device, which
+   * `changedOutside` calls after a read that changed something; without it,
+   * as in tools and tests of other features, nothing is written.
+   */
+  writeWidgetSnapshot?: (widget: Widget) => void;
 }

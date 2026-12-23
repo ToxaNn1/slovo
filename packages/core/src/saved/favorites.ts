@@ -3,6 +3,7 @@ import { openEntryList } from '../entries/entry-list';
 import type { EntryRowModel, EntryRows } from '../entries/entry-row';
 import { createInTurn } from '../in-turn';
 import type { Clock } from '../ports';
+import type { ReadsAgain } from '../read-again';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 
@@ -59,7 +60,7 @@ export async function openFavorites({
   userState: UserState;
   clock: Clock;
   communityCounters: Pick<CommunityCounters, 'countSaved'>;
-}): Promise<Favorites> {
+}): Promise<Favorites & ReadsAgain> {
   const favorites = await openEntryList({
     records: userStateRecords.favorites,
     listed: (entryId, row, addedAt) => ({ entryId, row, addedAt }),
@@ -87,6 +88,7 @@ export async function openFavorites({
         else await favorites.add(entryId);
         return favorites.has(entryId);
       }),
+    readAgain: () => inTurn(() => favorites.readAgain()),
     subscribe: favorites.subscribe,
   };
 }
