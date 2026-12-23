@@ -30,26 +30,6 @@
     "approved": false
   },
   {
-    "id": "w_m4wkv9",
-    "lemma": "білявий",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «білий».",
-    "source": "https://goroh.pp.ua/Етимологія/білявий (ЕСУМ)",
-    "note": "впевненість: висока; rarity 1",
-    "approved": false
-  },
-  {
-    "id": "w_4r466t",
-    "lemma": "худорлявий",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «худий», давнього прасловʼянського слова.",
-    "source": "https://goroh.pp.ua/Етимологія/худорлявий (ЕСУМ)",
-    "note": "впевненість: висока; rarity 1",
-    "approved": false
-  },
-  {
     "id": "w_62wrvn",
     "lemma": "гомілка",
     "field": "etymology",
@@ -210,16 +190,6 @@
     "approved": false
   },
   {
-    "id": "w_1fsjo3",
-    "lemma": "дворецький",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «двір», давнього прасловʼянського слова.",
-    "source": "https://goroh.pp.ua/Етимологія/дворецький (ЕСУМ)",
-    "note": "впевненість: висока; rarity 1",
-    "approved": false
-  },
-  {
     "id": "w_h6t3kh",
     "lemma": "мана",
     "field": "etymology",
@@ -230,32 +200,12 @@
     "approved": false
   },
   {
-    "id": "w_e7ofy0",
-    "lemma": "безстрашний",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «страх» із додаванням «без».",
-    "source": "https://goroh.pp.ua/Етимологія/безстрашний (ЕСУМ)",
-    "note": "впевненість: висока; rarity 1",
-    "approved": false
-  },
-  {
     "id": "w_11d18k",
     "lemma": "зухвалість",
     "field": "etymology",
     "before": null,
     "after": "Утворено від прикметника «зухвалий», запозиченого з польської мови.",
     "source": "https://goroh.pp.ua/Етимологія/зухвалість (ЕСУМ)",
-    "note": "впевненість: висока; rarity 1",
-    "approved": false
-  },
-  {
-    "id": "w_babapn",
-    "lemma": "незламний",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від дієслова «ламати», давнього прасловʼянського слова.",
-    "source": "https://goroh.pp.ua/Етимологія/незламний (ЕСУМ)",
     "note": "впевненість: висока; rarity 1",
     "approved": false
   },
@@ -300,26 +250,6 @@
     "approved": false
   },
   {
-    "id": "w_tpw1fo",
-    "lemma": "довбня",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від дієслова «довбати», давнього прасловʼянського слова.",
-    "source": "https://goroh.pp.ua/Етимологія/довбня (ЕСУМ)",
-    "note": "впевненість: висока; rarity 1",
-    "approved": false
-  },
-  {
-    "id": "w_8rgj1w",
-    "lemma": "веснянка",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «весна»: цими піснями зустрічали весну.",
-    "source": "https://goroh.pp.ua/Етимологія/веснянка (ЕСУМ)",
-    "note": "впевненість: висока; rarity 1",
-    "approved": false
-  },
-  {
     "id": "w_av3svs",
     "lemma": "заметіль",
     "field": "etymology",
@@ -327,16 +257,6 @@
     "after": "Від дієслова «мести»: вітер ніби мете сніг.",
     "source": "https://goroh.pp.ua/Етимологія/заметіль (ЕСУМ)",
     "note": "впевненість: висока; rarity 1",
-    "approved": false
-  },
-  {
-    "id": "w_qvs39n",
-    "lemma": "скрипник",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від того самого кореня, що й «скрипіти» та «скрипка».",
-    "source": "https://goroh.pp.ua/Етимологія/скрипник (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
     "approved": false
   },
   {
@@ -366,16 +286,6 @@
     "before": null,
     "after": "Давнє прасловʼянське слово, повʼязане з «гуж».",
     "source": "https://goroh.pp.ua/Етимологія/гужва (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_xkz1sw",
-    "lemma": "вівсянка",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «овес».",
-    "source": "https://goroh.pp.ua/Етимологія/вівсянка (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -414,7 +324,7 @@
     "lemma": "залізняк",
     "field": "etymology",
     "before": null,
-    "after": "Утворено від слова «залізо».",
+    "after": "Утворено від слова «залізо», найімовірніше, тому, що в народі цим рослинам приписували чарівну силу.",
     "source": "https://goroh.pp.ua/Етимологія/залізняк (ЕСУМ)",
     "note": "впевненість: середня; rarity 2",
     "approved": false
@@ -426,26 +336,6 @@
     "before": null,
     "after": "Давнє прасловʼянське слово, утворене від «лисий»: птаха названо за білу бляшку на лобі.",
     "source": "https://goroh.pp.ua/Етимологія/лиска (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_kin2ou",
-    "lemma": "шостак",
-    "field": "etymology",
-    "before": null,
-    "after": "Повʼязане з числівником «шість».",
-    "source": "https://goroh.pp.ua/Етимологія/шостак (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_m27luz",
-    "lemma": "димар",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «дим».",
-    "source": "https://goroh.pp.ua/Етимологія/димар (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -464,7 +354,7 @@
     "lemma": "драга",
     "field": "etymology",
     "before": null,
-    "after": "Прийшло з англійської мови через французьку й російську; англійське слово означає «сітка, гачок».",
+    "after": "Прийшло з англійської мови через французьку й російську; англійське слово повʼязане з дієсловом «тягти, волочити».",
     "source": "https://goroh.pp.ua/Етимологія/драга (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
@@ -510,42 +400,12 @@
     "approved": false
   },
   {
-    "id": "w_4jjij8",
-    "lemma": "правиця",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «правий».",
-    "source": "https://goroh.pp.ua/Етимологія/правиця (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_hoj4y5",
-    "lemma": "круча",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «крутий».",
-    "source": "https://goroh.pp.ua/Етимологія/круча (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_7fy06f",
     "lemma": "тарган",
     "field": "etymology",
     "before": null,
     "after": "Запозичено з тюркських мов.",
     "source": "https://goroh.pp.ua/Етимологія/тарган (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_8gn2ou",
-    "lemma": "кульгавий",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від дієслова «кульгати», давнього прасловʼянського слова.",
-    "source": "https://goroh.pp.ua/Етимологія/кульгавий (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -576,16 +436,6 @@
     "before": null,
     "after": "Повʼязане з давнім прикметником «ярий», тобто «весняний».",
     "source": "https://goroh.pp.ua/Етимологія/ярка (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_ub2o2a",
-    "lemma": "щупак",
-    "field": "etymology",
-    "before": null,
-    "after": "Давнє прасловʼянське слово, споріднене зі словом «щука».",
-    "source": "https://goroh.pp.ua/Етимологія/щупак (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -630,16 +480,6 @@
     "approved": false
   },
   {
-    "id": "w_2wjfnu",
-    "lemma": "річище",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «ріка».",
-    "source": "https://goroh.pp.ua/Етимологія/річище (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_86lu9c",
     "lemma": "пращур",
     "field": "etymology",
@@ -680,16 +520,6 @@
     "approved": false
   },
   {
-    "id": "w_uns01m",
-    "lemma": "гуща",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «густий».",
-    "source": "https://goroh.pp.ua/Етимологія/гуща (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_4p2phj",
     "lemma": "діжка",
     "field": "etymology",
@@ -707,16 +537,6 @@
     "after": "Повʼязане з давнім дієсловом «прягти», від якого походить і «запрягати».",
     "source": "https://goroh.pp.ua/Етимологія/пряжка (ЕСУМ)",
     "note": "впевненість: середня; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_9jwlmt",
-    "lemma": "піднос",
-    "field": "etymology",
-    "before": null,
-    "after": "Повʼязане з дієсловом «підносити».",
-    "source": "https://goroh.pp.ua/Етимологія/піднос (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
     "approved": false
   },
   {
@@ -766,16 +586,6 @@
     "before": null,
     "after": "Давнє прасловʼянське слово, повʼязане з коренем «вертіти»; споріднене латинське слово означало поворот плуга в кінці борозни.",
     "source": "https://goroh.pp.ua/Етимологія/верства (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_o3pj4v",
-    "lemma": "погонич",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від дієслова «поганяти».",
-    "source": "https://goroh.pp.ua/Етимологія/погонич (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -910,36 +720,6 @@
     "approved": false
   },
   {
-    "id": "w_htapy0",
-    "lemma": "звірина",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «звір».",
-    "source": "https://goroh.pp.ua/Етимологія/звірина (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_jn73sj",
-    "lemma": "шаленство",
-    "field": "etymology",
-    "before": null,
-    "after": "Повʼязане з дієсловом «шаліти», давнім прасловʼянським словом.",
-    "source": "https://goroh.pp.ua/Етимологія/шаленство (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_dtba7q",
-    "lemma": "шурхіт",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від дієслова «шурхати», яке наслідує сам звук.",
-    "source": "https://goroh.pp.ua/Етимологія/шурхіт (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_pekhzv",
     "lemma": "мотиль",
     "field": "etymology",
@@ -1040,16 +820,6 @@
     "approved": false
   },
   {
-    "id": "w_yccsni",
-    "lemma": "синява",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «синій».",
-    "source": "https://goroh.pp.ua/Етимологія/синява (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_bohxdk",
     "lemma": "кволий",
     "field": "etymology",
@@ -1076,26 +846,6 @@
     "before": null,
     "after": "Утворено від слова «бунт», давно запозиченого з польської мови.",
     "source": "https://goroh.pp.ua/Етимологія/бунтувати (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_05u2jd",
-    "lemma": "теплиця",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «теплий».",
-    "source": "https://goroh.pp.ua/Етимологія/теплиця (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_5q7bxz",
-    "lemma": "бісити",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «біс».",
-    "source": "https://goroh.pp.ua/Етимологія/бісити (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -1140,36 +890,6 @@
     "approved": false
   },
   {
-    "id": "w_5yq4sp",
-    "lemma": "занепадати",
-    "field": "etymology",
-    "before": null,
-    "after": "Повʼязане з дієсловом «падати».",
-    "source": "https://goroh.pp.ua/Етимологія/занепадати (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_5aadym",
-    "lemma": "згусток",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «густий».",
-    "source": "https://goroh.pp.ua/Етимологія/згусток (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_rodzwk",
-    "lemma": "лісовик",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «ліс».",
-    "source": "https://goroh.pp.ua/Етимологія/лісовик (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_o8g7s9",
     "lemma": "коліївщина",
     "field": "etymology",
@@ -1206,16 +926,6 @@
     "before": null,
     "after": "Утворено від слова «варта», запозиченого з німецької мови, де воно означало сторожову вежу.",
     "source": "https://goroh.pp.ua/Етимологія/вартувати (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_pmf58b",
-    "lemma": "поступка",
-    "field": "etymology",
-    "before": null,
-    "after": "Повʼязане з дієсловом «ступати».",
-    "source": "https://goroh.pp.ua/Етимологія/поступка (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -1280,16 +990,6 @@
     "approved": false
   },
   {
-    "id": "w_hwkncp",
-    "lemma": "повзучий",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від дієслова «повзти».",
-    "source": "https://goroh.pp.ua/Етимологія/повзучий (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_nw1i5u",
     "lemma": "побратися",
     "field": "etymology",
@@ -1306,16 +1006,6 @@
     "before": null,
     "after": "Утворено від дієслова «плакати»; давнє прасловʼянське слово спершу означало «плакати, бʼючи себе в груди».",
     "source": "https://goroh.pp.ua/Етимологія/оплакувати (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_yz0qi6",
-    "lemma": "дорожити",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «дорогий», давнього прасловʼянського слова.",
-    "source": "https://goroh.pp.ua/Етимологія/дорожити (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -1370,16 +1060,6 @@
     "approved": false
   },
   {
-    "id": "w_owfhf6",
-    "lemma": "передзвін",
-    "field": "etymology",
-    "before": null,
-    "after": "Повʼязане зі словами «дзвін» і «дзвеніти».",
-    "source": "https://goroh.pp.ua/Етимологія/передзвін (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_u09jdz",
     "lemma": "заступ",
     "field": "etymology",
@@ -1396,16 +1076,6 @@
     "before": null,
     "after": "Утворено від давнього слова «мара», тобто «привид».",
     "source": "https://goroh.pp.ua/Етимологія/марево (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_b8rx1n",
-    "lemma": "зимівник",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «зима».",
-    "source": "https://goroh.pp.ua/Етимологія/зимівник (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -1550,16 +1220,6 @@
     "approved": false
   },
   {
-    "id": "w_yriu32",
-    "lemma": "прадавній",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від прикметника «давній».",
-    "source": "https://goroh.pp.ua/Етимологія/прадавній (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_6kqfsx",
     "lemma": "пижмо",
     "field": "etymology",
@@ -1580,26 +1240,6 @@
     "approved": false
   },
   {
-    "id": "w_o9yeyz",
-    "lemma": "чубатий",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «чуб».",
-    "source": "https://goroh.pp.ua/Етимологія/чубатий (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_vdxcgf",
-    "lemma": "тьмяний",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «тьма».",
-    "source": "https://goroh.pp.ua/Етимологія/тьмяний (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_63gu6a",
     "lemma": "пошесть",
     "field": "etymology",
@@ -1616,26 +1256,6 @@
     "before": null,
     "after": "Повʼязане зі словом «злодій», давнім прасловʼянським складним словом зі «зло» й «діяти»: спершу так звали будь-кого, хто чинить зло.",
     "source": "https://goroh.pp.ua/Етимологія/злодіяння (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_bha7kt",
-    "lemma": "запара",
-    "field": "etymology",
-    "before": null,
-    "after": "Повʼязане зі словом «пара» й дієсловом «парити».",
-    "source": "https://goroh.pp.ua/Етимологія/запара (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_biqg44",
-    "lemma": "помело",
-    "field": "etymology",
-    "before": null,
-    "after": "Повʼязане з дієсловом «мести».",
-    "source": "https://goroh.pp.ua/Етимологія/помело (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -1710,52 +1330,12 @@
     "approved": false
   },
   {
-    "id": "w_628oqj",
-    "lemma": "тривожити",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «тривога», давнього прасловʼянського слова.",
-    "source": "https://goroh.pp.ua/Етимологія/тривожити (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_as1ya7",
     "lemma": "змовник",
     "field": "etymology",
     "before": null,
     "after": "Утворено від слова «змова», яке повʼязане зі словом «мова».",
     "source": "https://goroh.pp.ua/Етимологія/змовник (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_g7lk4g",
-    "lemma": "водянка",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «вода».",
-    "source": "https://goroh.pp.ua/Етимологія/водянка (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_qxht0p",
-    "lemma": "сліпець",
-    "field": "etymology",
-    "before": null,
-    "after": "Давнє прасловʼянське слово, утворене від прикметника «сліпий».",
-    "source": "https://goroh.pp.ua/Етимологія/сліпець (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_ro4rtm",
-    "lemma": "приплід",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «плід».",
-    "source": "https://goroh.pp.ua/Етимологія/приплід (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -1787,16 +1367,6 @@
     "after": "Найімовірніше, повʼязане з давнім словом «нишпори», тобто «вечірня пора»: спершу так казали про пошуки в сутінках.",
     "source": "https://goroh.pp.ua/Етимологія/нишпорити (ЕСУМ)",
     "note": "впевненість: середня; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_srmk6p",
-    "lemma": "чувати",
-    "field": "etymology",
-    "before": null,
-    "after": "Повʼязане з дієсловом «чути».",
-    "source": "https://goroh.pp.ua/Етимологія/чувати (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
     "approved": false
   },
   {
@@ -1890,16 +1460,6 @@
     "approved": false
   },
   {
-    "id": "w_jzif4w",
-    "lemma": "розтруб",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «труба».",
-    "source": "https://goroh.pp.ua/Етимологія/розтруб (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
     "id": "w_tl98xw",
     "lemma": "дошкуляти",
     "field": "etymology",
@@ -1916,16 +1476,6 @@
     "before": null,
     "after": "Повʼязане з давнім прасловʼянським «квапити», що спершу означало «кипʼятити, збуджувати» й походить від «кипіти».",
     "source": "https://goroh.pp.ua/Етимологія/квапитися (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_02v16e",
-    "lemma": "праліс",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «ліс».",
-    "source": "https://goroh.pp.ua/Етимологія/праліс (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
@@ -1956,16 +1506,6 @@
     "before": null,
     "after": "Повʼязане з давнім прасловʼянським словом «смага», тобто «жар, спека».",
     "source": "https://goroh.pp.ua/Етимологія/засмага (ЕСУМ)",
-    "note": "впевненість: висока; rarity 2",
-    "approved": false
-  },
-  {
-    "id": "w_ti7zeo",
-    "lemma": "озимина",
-    "field": "etymology",
-    "before": null,
-    "after": "Утворено від слова «зима».",
-    "source": "https://goroh.pp.ua/Етимологія/озимина (ЕСУМ)",
     "note": "впевненість: висока; rarity 2",
     "approved": false
   },
