@@ -8,7 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "node": "22.23.4",
-      "pnpm": "12.9.1",
+      "pnpm": "12.11.2",
       "ios": {
         "simulator": true
       },
@@ -22,7 +22,7 @@
       "environment": "production",
       "channel": "beta",
       "node": "22.23.4",
-      "pnpm": "12.9.1"
+      "pnpm": "12.11.2"
     },
     "production": {
       "distribution": "store",
@@ -30,7 +30,7 @@
       "environment": "production",
       "channel": "production",
       "node": "22.23.4",
-      "pnpm": "12.9.1"
+      "pnpm": "12.11.2"
     }
   },
   "submit": {
