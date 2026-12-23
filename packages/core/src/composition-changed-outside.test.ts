@@ -35,7 +35,7 @@ function holdingPort(records: Map<string, string>) {
     async list(prefix) {
       const rows = await port.list(prefix);
       const hold = held;
-      if (hold !== undefined && prefix === hold.prefix) {
+      if (hold?.prefix === prefix) {
         held = undefined;
         hold.reached();
         await hold.release;
@@ -114,7 +114,7 @@ async function twoDevices(writeWidgetSnapshot?: (widget: Composition['widget']) 
     otherTime.advance(2000);
     await other.feed.show(undefined);
   };
-  return { app, other, records, hold: holding.hold, seeOnOther };
+  return { app, other, records, hold: (prefix: string) => holding.hold(prefix), seeOnOther };
 }
 
 const favoriteIds = (app: Composition) => app.favorites.list.map(({ entryId }) => entryId).sort();

@@ -137,9 +137,7 @@ export async function openEntryList<Listed extends ListedEntry>({
       const kept = (entry: Listed, index: number) => {
         const before = list[index];
         return (
-          before !== undefined &&
-          before.entryId === entry.entryId &&
-          timeOf(before).getTime() === timeOf(entry).getTime()
+          before?.entryId === entry.entryId && timeOf(before).getTime() === timeOf(entry).getTime()
         );
       };
       if (next.length === list.length && next.every(kept)) return false;
