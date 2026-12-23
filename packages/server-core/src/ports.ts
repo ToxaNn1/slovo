@@ -24,8 +24,6 @@ import type {
   AnalyticsReaders,
 } from '@slovo/contracts/admin-api';
 
-import type { SyncLimits, TooManyBytes, TooManyRecords } from './sync/merge';
-
 /** The current time, injected so the rules that read it stay testable. */
 export interface Clock {
   now(): Date;
@@ -705,6 +703,32 @@ export interface RecordChange {
   readonly value: Json;
   /** When the device wrote the change. */
   readonly changedAt: Date;
+}
+
+/** The limits a push is merged under (Sync's `SYNC_LIMITS`). */
+export interface SyncLimits {
+  /** The most records an Account keeps in an Edition, a tombstone not one. */
+  readonly recordsPerEdition: number;
+  /** The most bytes of values an Account keeps in every Edition together. */
+  readonly bytesPerAccount: number;
+  /** The most tombstones an Account keeps in an Edition: the latest. */
+  readonly tombstonesPerEdition: number;
+}
+
+/** What a push that would take the Account's records in the Edition over their limit gets. */
+export interface TooManyRecords {
+  readonly ok: false;
+  readonly reason: 'too-many-records';
+}
+
+/**
+ * What a push that would take the bytes of the Account's values over their
+ * limit gets. A push that takes none more is kept even over it, so a device
+ * can always shrink or delete what it keeps.
+ */
+export interface TooManyBytes {
+  readonly ok: false;
+  readonly reason: 'too-many-bytes';
 }
 
 /** A record as Sync keeps it: its last change and the sequence number it took. */

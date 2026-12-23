@@ -1,36 +1,10 @@
-import type { RecordChange } from '../ports';
+import type { RecordChange, SyncLimits, TooManyBytes, TooManyRecords } from '../ports';
 
 /**
  * The merge of a push with the records kept: the rule of Sync that the later
  * change wins, written once (ADR 0041, 0237). It reads and writes nothing; the
  * store reads what it takes and writes what it answers.
  */
-
-/** The limits a push is merged under (Sync's `SYNC_LIMITS`). */
-export interface SyncLimits {
-  /** The most records an Account keeps in an Edition, a tombstone not one. */
-  readonly recordsPerEdition: number;
-  /** The most bytes of values an Account keeps in every Edition together. */
-  readonly bytesPerAccount: number;
-  /** The most tombstones an Account keeps in an Edition: the latest. */
-  readonly tombstonesPerEdition: number;
-}
-
-/** What a push that would take the Account's records in the Edition over their limit gets. */
-export interface TooManyRecords {
-  readonly ok: false;
-  readonly reason: 'too-many-records';
-}
-
-/**
- * What a push that would take the bytes of the Account's values over their
- * limit gets. A push that takes none more is kept even over it, so a device
- * can always shrink or delete what it keeps.
- */
-export interface TooManyBytes {
-  readonly ok: false;
-  readonly reason: 'too-many-bytes';
-}
 
 /** The record kept under a key a push changes. */
 export interface KeptOfKey {

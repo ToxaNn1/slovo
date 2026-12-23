@@ -83,13 +83,10 @@ export function createUserRecords({ db }: Database): UserRecords {
             with ordinality as pushed (value, place)
           order by pushed.place`);
         const merged = mergePush({
-          kept: kept.map((record) => ({
-            ...record,
-            bytes: record.bytes === null ? null : Number(record.bytes),
-          })),
+          kept,
           changes: changes.map((change, place) => ({
             ...change,
-            bytes: Number(measured.rows[place]?.bytes ?? 0),
+            bytes: measured.rows[place]?.bytes ?? 0,
           })),
           before: { records: records?.records ?? 0, bytes },
           limits,
