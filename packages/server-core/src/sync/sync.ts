@@ -2,8 +2,9 @@ import { fitsSyncRecord, SYNC_BATCH_SIZE } from '@slovo/contracts';
 
 import type { Session } from '../account/accounts';
 import type { EditionRegistry, NotServing } from '../edition/edition-registry';
-import type { Clock, Json, RateLimits, RecordChange, RecordsKept, UserRecords } from '../ports';
+import type { Clock, Json, RateLimits, RecordChange, UserRecords } from '../ports';
 import { countRequest, type TooManyRequests } from '../rate-limit';
+import { latestOfEachKey, type TooManyBytes, type TooManyRecords } from './merge';
 
 /**
  * The limits of Sync (spec #378), so one Account or a broken device can't
@@ -43,22 +44,6 @@ const SYNC_LIMITS = {
 interface TooLarge {
   readonly ok: false;
   readonly reason: 'too-large';
-}
-
-/** What a push that would take the Account's records in the Edition over their limit gets. */
-interface TooManyRecords {
-  readonly ok: false;
-  readonly reason: 'too-many-records';
-}
-
-/**
- * What a push that would take the bytes of the Account's values over their
- * limit gets. A push that takes none more is kept even over it, so a device
- * can always shrink or delete what it keeps.
- */
-interface TooManyBytes {
-  readonly ok: false;
-  readonly reason: 'too-many-bytes';
 }
 
 /** A change of a record as a device pushes it and a pull answers it. */
@@ -128,27 +113,7 @@ function servingSync(editions: EditionRegistry, editionId: string) {
   return editions.serving(editionId, 'sync');
 }
 
-/** The change of each key that wins, in the order the keys first came: the later, the first on a tie. */
-function latestOfEachKey(changes: readonly SyncChange[]): SyncChange[] {
-  const byKey = new Map<string, SyncChange>();
-  for (const change of changes) {
-    const kept = byKey.get(change.key);
-    if (kept === undefined || change.changedAt > kept.changedAt) byKey.set(change.key, change);
-  }
-  return [...byKey.values()];
-}
-
 const tooLarge: TooLarge = { ok: false, reason: 'too-large' };
-const tooManyRecords: TooManyRecords = { ok: false, reason: 'too-many-records' };
-const tooManyBytes: TooManyBytes = { ok: false, reason: 'too-many-bytes' };
-
-/** The refusal of a push that would keep that much, if any. */
-function overTheLimits({ records, bytes }: RecordsKept): TooManyRecords | TooManyBytes | undefined {
-  if (records > SYNC_LIMITS.recordsPerEdition) return tooManyRecords;
-  if (bytes.after > SYNC_LIMITS.bytesPerAccount && bytes.after > bytes.before) return tooManyBytes;
-  return undefined;
-}
-
 export function createSync({
   editions,
   records,
@@ -183,13 +148,7 @@ export function createSync({
         value,
         changedAt: new Date(Math.min(changedAt, now)),
       }));
-      const refused = await records.push(
-        session.account.id,
-        editionId,
-        kept,
-        overTheLimits,
-        SYNC_LIMITS.tombstonesPerEdition,
-      );
+      const refused = await records.push(session.account.id, editionId, kept, SYNC_LIMITS);
       return refused ?? { ok: true };
     },
 

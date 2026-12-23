@@ -24,6 +24,8 @@ import type {
   AnalyticsReaders,
 } from '@slovo/contracts/admin-api';
 
+import type { SyncLimits, TooManyBytes, TooManyRecords } from './sync/merge';
+
 /** The current time, injected so the rules that read it stay testable. */
 export interface Clock {
   now(): Date;
@@ -710,14 +712,6 @@ export interface KeptRecord extends RecordChange {
   readonly sequence: number;
 }
 
-/** What an Account would keep in Sync with a push, for its limits. */
-export interface RecordsKept {
-  /** The records of the Account in the Edition, a tombstone not one. */
-  readonly records: number;
-  /** The bytes of the Account's values in every Edition, before the push and with it. */
-  readonly bytes: { readonly before: number; readonly after: number };
-}
-
 /**
  * The records of every Account's user state, per Edition (Postgres in the
  * backend). It keeps them without reading their keys or values (ADR 0041).
@@ -731,24 +725,22 @@ export interface UserRecords {
    * never misses a record kept below it. Each key comes once. An Account
    * deleted meanwhile keeps nothing.
    *
-   * It keeps nothing and answers the refusal when `refuse` names one, given
-   * how many records the Account would keep in the Edition with the changes,
-   * a tombstone not one, and the bytes of the values the Account keeps in
-   * every Edition before and with them, each as Postgres writes its JSON in
-   * UTF-8, a tombstone none: a change that would not be kept counts for
-   * nothing. The counts and the changes kept come in the same transaction,
-   * and no other push of the Account comes between them.
-   *
-   * Of the Account's tombstones in the Edition it keeps the `tombstonesKept`
-   * latest by sequence, and deletes the rest for good (ADR 0205).
+   * The rule is Sync's merge (`mergePush`), given the records kept under
+   * the pushed keys, the changes with the bytes of their values as Postgres
+   * writes their JSON in UTF-8, the Account's records in the Edition, a
+   * tombstone not one, and the bytes of its values in every Edition. It
+   * keeps nothing and answers the merge's refusal when it names one, and
+   * otherwise writes the winners it answers and keeps the latest tombstones
+   * by sequence it names, deleting the rest for good (ADR 0205). The counts
+   * and the changes kept come in the same transaction, and no other push of
+   * the Account comes between them.
    */
-  push<Refusal>(
+  push(
     accountId: string,
     editionId: string,
     changes: readonly RecordChange[],
-    refuse: (kept: RecordsKept) => Refusal | undefined,
-    tombstonesKept: number,
-  ): Promise<Refusal | undefined>;
+    limits: SyncLimits,
+  ): Promise<TooManyRecords | TooManyBytes | undefined>;
   /** At most `limit` records of the Account in the Edition kept after the sequence number, in sequence order. */
   after(
     accountId: string,
