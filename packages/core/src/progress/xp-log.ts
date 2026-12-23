@@ -11,6 +11,7 @@ import type { XpAction, XpAward } from '../game/game-xp';
 import type { LocalDate } from '../local-date';
 import type { Subject } from '../subject';
 import type { StagedPiece } from '../user-state/staged-write';
+import type { ReadsAgain } from '../read-again';
 import type { UserState } from '../user-state/user-state';
 import type { LevelState } from './levels';
 import { dailyGoalDays } from './daily-goal-days';
@@ -168,7 +169,7 @@ export async function openXpLog({
   analytics: Pick<Analytics, 'track'>;
   /** Where the error of a fold that failed to be written goes. */
   reportError: (error: unknown) => void;
-}): Promise<XpLog> {
+}): Promise<XpLog & ReadsAgain> {
   const on = edition.isFeatureEnabled('xpLog');
   const levelsOn = edition.isFeatureEnabled('levels');
   const goalOn = edition.isFeatureEnabled('dailyGoal');
@@ -240,5 +241,17 @@ export async function openXpLog({
     subscribeGoalMet: changes.subscribeGoalMet,
     onLevelReached: changes.onLevelReached,
     reset,
+    /**
+     * Reads the records and the XP days again (ADR 0237) and keeps those new
+     * by id or later beside those kept, so no XP is lost or doubled; told as
+     * `read-again`, which celebrates nothing.
+     */
+    async readAgain() {
+      if (!on) return false;
+      const { records } = await readXpLog(userState);
+      if (!log.merge(records)) return false;
+      changes.change('read-again');
+      return true;
+    },
   };
 }

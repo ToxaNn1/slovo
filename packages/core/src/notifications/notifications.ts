@@ -1,3 +1,4 @@
+import type { ReadsAgain } from '../read-again';
 import type { Analytics } from '../analytics/analytics';
 import { TimeOfDaySchema } from '@slovo/contracts';
 
@@ -196,7 +197,7 @@ export async function openNotifications({
   xpLog: Pick<XpLog, 'dayOf' | 'days' | 'subscribe'>;
   activeDays: Pick<ActiveDays, 'days' | 'subscribe'>;
   analytics: Pick<Analytics, 'track'>;
-}): Promise<Notifications> {
+}): Promise<Notifications & ReadsAgain> {
   const [storedTimes, storedSound, storedKept] = await Promise.all([
     userState.read(timesRecord),
     userState.read(soundRecord),
@@ -325,6 +326,29 @@ export async function openNotifications({
     return permission;
   }
 
+  /**
+   * Reads the times, the sound and the times kept for switching on again
+   * (ADR 0237); tells the subscribers and plans again when the times or the
+   * sound changed, and answers whether they did.
+   */
+  async function readAgain(): Promise<boolean> {
+    const [readTimes, readSound, readKept] = await Promise.all([
+      userState.read(timesRecord),
+      userState.read(soundRecord),
+      userState.read(keptRecord),
+    ]);
+    kept = readKept === undefined ? defaults : timesOf(readKept);
+    const times = readTimes === undefined ? defaults : timesOf(readTimes);
+    const sound = readSound ?? true;
+    if (JSON.stringify(times) === JSON.stringify(state.times) && sound === state.sound)
+      return false;
+    state = { ...state, times, sound };
+    subscribers.tell();
+    // A plan that fails, as when the device refuses to schedule, is the next change's.
+    await plan().catch(() => undefined);
+    return true;
+  }
+
   const inTurn = createInTurn();
   /**
    * What a listener runs: a plan that fails, as when the device refuses to
@@ -358,6 +382,7 @@ export async function openNotifications({
     chooseOnboardingTime: (time) => inTurn(() => chooseOnboardingTime(time)),
     setSound: (on) => inTurn(() => setSound(on)),
     askPermission: () => inTurn(askPermission),
+    readAgain: () => inTurn(readAgain),
     nextMorning: () =>
       inTurn(async () => {
         // As a plan does, so a new day the composition hasn't turned to keeps its morning Word.
