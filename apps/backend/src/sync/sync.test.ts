@@ -464,6 +464,38 @@ describe('the records of an Account in an Edition', () => {
   });
 });
 
+describe('two pushes of one Account at once', () => {
+  // The Account's row, locked for each push (ADR 0237), holds the second
+  // push back until the first commits, so it merges on what the first kept.
+  it('end with the later change of each key and the true bytes, whichever comes first', async () => {
+    const { signIn, database } = syncing();
+    const email = newEmail();
+    const phone = await signIn(email);
+    const tablet = await signIn(email);
+    const now = Date.now();
+    const keys = Array.from({ length: 12 }, (_, index) => `notes.${String(index)}`);
+    for (const [index, key] of keys.entries()) {
+      const earlier = { key, value: 'earlier, and longer', changedAt: now - 1 };
+      const later = { key, value: 'later', changedAt: now };
+      const [first, second] = index % 2 === 0 ? [phone, tablet] : [tablet, phone];
+      await Promise.all([
+        first.sync.push({ editionId: 'uk', changes: [earlier, { ...later, key: `${key}.b` }] }),
+        second.sync.push({ editionId: 'uk', changes: [later, { ...earlier, key: `${key}.b` }] }),
+      ]);
+    }
+
+    const kept = await pullAll(phone);
+    expect(new Set(kept.map(({ value }) => value))).toEqual(new Set(['later']));
+    expect(kept).toHaveLength(keys.length * 2);
+    const [account] = await database.db
+      .select({ id: accounts.id, syncBytes: accounts.syncBytes })
+      .from(accounts)
+      .where(eq(accounts.email, email));
+    // '"later"' is 7 bytes of JSON.
+    expect(account?.syncBytes).toBe(keys.length * 2 * 7);
+  });
+});
+
 /** Each Sync procedure, run once in the Edition. The types ask for a new one. */
 const syncProcedures: Record<
   keyof ApiClient['sync'],

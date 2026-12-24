@@ -1,5 +1,4 @@
-import type { RecordsKept } from '@slovo/server-core';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
@@ -11,6 +10,7 @@ import {
   testDatabaseUrl,
 } from '../test-support';
 import { createDatabase } from './database';
+import { accounts } from './schema';
 import { migrateDatabase } from './migrate';
 
 const ACCOUNT = '00000000-0000-4000-8000-000000000001';
@@ -37,26 +37,30 @@ describe('the migration that keeps the bytes an Account keeps in Sync', () => {
         (${ACCOUNT}, 'en', 'notes.b', '{"b": 1}', '2026-01-01'),
         (${ACCOUNT}, 'uk', 'notes.gone', null, '2026-01-01')`);
 
-    const seen: RecordsKept[] = [];
     const records = createUserRecords(database);
+    const limits = { recordsPerEdition: 10, bytesPerAccount: 1000, tombstonesPerEdition: 10 };
+    const bytesKept = async () => {
+      const [account] = await database.db
+        .select({ syncBytes: accounts.syncBytes })
+        .from(accounts)
+        .where(eq(accounts.id, ACCOUNT));
+      return account?.syncBytes;
+    };
     const push = (value: string, changedAt: string) =>
       records.push(
         ACCOUNT,
         'uk',
         [{ key: 'notes.c', value, changedAt: new Date(changedAt) }],
-        (kept) => {
-          seen.push(kept);
-          return undefined;
-        },
-        10,
+        limits,
       );
+    expect(await bytesKept()).toBeNull();
+    const seen = [];
     await push('cc', '2026-02-01');
+    seen.push(await bytesKept());
     await push('c', '2026-02-02');
+    seen.push(await bytesKept());
 
-    // "aaaa" and {"b": 1} as Postgres writes them, then "cc", then "c" in its place.
-    expect(seen.map(({ bytes }) => bytes)).toEqual([
-      { before: 14, after: 18 },
-      { before: 18, after: 17 },
-    ]);
+    // "aaaa" and {"b": 1} as Postgres writes them (14), then "cc", then "c" in its place.
+    expect(seen).toEqual([18, 17]);
   });
 });

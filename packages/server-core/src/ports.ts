@@ -705,17 +705,35 @@ export interface RecordChange {
   readonly changedAt: Date;
 }
 
+/** The limits a push is merged under (Sync's `SYNC_LIMITS`). */
+export interface SyncLimits {
+  /** The most records an Account keeps in an Edition, a tombstone not one. */
+  readonly recordsPerEdition: number;
+  /** The most bytes of values an Account keeps in every Edition together. */
+  readonly bytesPerAccount: number;
+  /** The most tombstones an Account keeps in an Edition: the latest. */
+  readonly tombstonesPerEdition: number;
+}
+
+/** What a push that would take the Account's records in the Edition over their limit gets. */
+export interface TooManyRecords {
+  readonly ok: false;
+  readonly reason: 'too-many-records';
+}
+
+/**
+ * What a push that would take the bytes of the Account's values over their
+ * limit gets. A push that takes none more is kept even over it, so a device
+ * can always shrink or delete what it keeps.
+ */
+export interface TooManyBytes {
+  readonly ok: false;
+  readonly reason: 'too-many-bytes';
+}
+
 /** A record as Sync keeps it: its last change and the sequence number it took. */
 export interface KeptRecord extends RecordChange {
   readonly sequence: number;
-}
-
-/** What an Account would keep in Sync with a push, for its limits. */
-export interface RecordsKept {
-  /** The records of the Account in the Edition, a tombstone not one. */
-  readonly records: number;
-  /** The bytes of the Account's values in every Edition, before the push and with it. */
-  readonly bytes: { readonly before: number; readonly after: number };
 }
 
 /**
@@ -731,24 +749,22 @@ export interface UserRecords {
    * never misses a record kept below it. Each key comes once. An Account
    * deleted meanwhile keeps nothing.
    *
-   * It keeps nothing and answers the refusal when `refuse` names one, given
-   * how many records the Account would keep in the Edition with the changes,
-   * a tombstone not one, and the bytes of the values the Account keeps in
-   * every Edition before and with them, each as Postgres writes its JSON in
-   * UTF-8, a tombstone none: a change that would not be kept counts for
-   * nothing. The counts and the changes kept come in the same transaction,
-   * and no other push of the Account comes between them.
-   *
-   * Of the Account's tombstones in the Edition it keeps the `tombstonesKept`
-   * latest by sequence, and deletes the rest for good (ADR 0205).
+   * The rule is Sync's merge (`mergePush`), given the records kept under
+   * the pushed keys, the changes with the bytes of their values as Postgres
+   * writes their JSON in UTF-8, the Account's records in the Edition, a
+   * tombstone not one, and the bytes of its values in every Edition. It
+   * keeps nothing and answers the merge's refusal when it names one, and
+   * otherwise writes the winners it answers and keeps the latest tombstones
+   * by sequence it names, deleting the rest for good (ADR 0205). The counts
+   * and the changes kept come in the same transaction, and no other push of
+   * the Account comes between them.
    */
-  push<Refusal>(
+  push(
     accountId: string,
     editionId: string,
     changes: readonly RecordChange[],
-    refuse: (kept: RecordsKept) => Refusal | undefined,
-    tombstonesKept: number,
-  ): Promise<Refusal | undefined>;
+    limits: SyncLimits,
+  ): Promise<TooManyRecords | TooManyBytes | undefined>;
   /** At most `limit` records of the Account in the Edition kept after the sequence number, in sequence order. */
   after(
     accountId: string,
