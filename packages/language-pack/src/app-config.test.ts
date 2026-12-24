@@ -131,9 +131,7 @@ describe('the AppConfig', () => {
   });
 
   it('names the Android adaptive icon: its two layers in the repo and its background colour', () => {
-    const { adaptiveIcon } = openAppConfig(REPO_DIR);
-
-    expect(adaptiveIcon()).toEqual({
+    expect(openAppConfig(REPO_DIR).adaptiveIcon()).toEqual({
       foreground: join(REPO_DIR, 'editions/uk/assets/android-icon-foreground.png'),
       monochrome: join(REPO_DIR, 'editions/uk/assets/android-icon-monochrome.png'),
       backgroundColor: '#FF3B2F',

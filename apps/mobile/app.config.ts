@@ -74,7 +74,7 @@ function appSplash(app: AppFolder): SplashPluginOptions {
  * the icon is the AppConfig's adaptive icon, and the permissions are only
  * those the app uses. Notifications ask for no exact alarm.
  */
-function androidConfig(app: AppFolder, projectRoot: string): ExpoConfig['android'] {
+function androidConfig(app: AppFolder, projectRoot: string): NonNullable<ExpoConfig['android']> {
   const { foreground, monochrome, backgroundColor } = app.adaptiveIcon();
   return {
     package: app.config.bundleId,
