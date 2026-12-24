@@ -74,7 +74,9 @@ function appSplash(app: AppFolder): SplashPluginOptions {
  * the icon is the AppConfig's adaptive icon, and the permissions are only
  * those the app uses. Notifications ask for no exact alarm. Each Edition's
  * Collection Links, `https://<domain>/<edition>/c/<id>`, open in the app,
- * verified against the domain's assetlinks.json (ADR 0065).
+ * verified against the domain's assetlinks.json (ADR 0065). A file the app
+ * shares goes to the chooser through the local Android-only module
+ * `modules/share-chooser`, which autolinking adds with no config here.
  */
 function androidConfig(
   app: AppFolder,
