@@ -176,6 +176,8 @@ export const CollectionsStringsSchema = z.strictObject({
       open: TextSchema,
       /** The line on how to get the app while it is in TestFlight only. */
       testFlight: TextSchema,
+      /** The link to the app's Google Play page, which an Android visitor gets in place of the TestFlight line once the app is there. */
+      googlePlay: TextSchema,
       /** The heading of each kind of Entry the page lists. */
       kinds: z.strictObject({
         word: TextSchema,

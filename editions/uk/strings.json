@@ -742,6 +742,7 @@
         "snapshot": "Колекція така, якою була, коли нею поділилися.",
         "open": "Відкрити в SLOVO",
         "testFlight": "SLOVO поки що в бета-тестуванні: застосунок можна встановити через TestFlight.",
+        "googlePlay": "Завантажити SLOVO з Google Play",
         "kinds": {
           "word": "Слова",
           "correction": "Виправлення",
