@@ -1,8 +1,8 @@
 /** What the tests of `changedOutside` share: two devices over one user state. */
-import { openComposition, type Composition, type UserStatePort } from './index';
-import { createFakeNotificationScheduler, createMemoryContentPort } from './testing';
-import { fakeClock, testEdition, word } from './test-support';
-import { createMemoryUserStatePort, openUserState } from './user-state/user-state';
+import { openComposition, type Composition, type UserStatePort } from '../index';
+import { createFakeNotificationScheduler, createMemoryContentPort } from '../testing';
+import { fakeClock, testEdition, word } from '../test-support';
+import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 /** Twenty Words of the Category in the Mix. */
 export const content = createMemoryContentPort({

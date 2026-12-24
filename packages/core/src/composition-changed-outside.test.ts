@@ -4,7 +4,7 @@ import type { Composition } from './index';
 import { openUserState, createMemoryUserStatePort } from './user-state/user-state';
 import { userStateRecords } from './user-state-schema';
 import { settle } from './test-support';
-import { twoDevices } from './composition-changed-outside.test-support';
+import { twoDevices } from './composition-changed-outside/test-support';
 
 const favoriteIds = (app: Composition) => app.favorites.list.map(({ entryId }) => entryId).sort();
 const cardIds = (app: Composition) => app.feed.cards.map((card) => card.entryId);

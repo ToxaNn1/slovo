@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { settle } from './test-support';
-import { twoDevices } from './composition-changed-outside.test-support';
+import { twoDevices } from './composition-changed-outside/test-support';
 import { settingsRecords } from './settings/records';
 import { createMemoryUserStatePort, openUserState } from './user-state/user-state';
 import { userStateRecords } from './user-state-schema';
