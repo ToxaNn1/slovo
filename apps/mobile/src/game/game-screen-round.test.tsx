@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { coreTokens, typeStyle } from '@slovo/ui';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import {
   open,
   renderScreen,
@@ -12,7 +12,20 @@ import {
   startMode,
 } from './test-support';
 
-beforeEach(resetGameScreen);
+import { createFakeDeviceBack } from '../device/fake-device-back';
+
+/** Android's Back, faked: the screen reads it when it subscribes. */
+let mockBack = createFakeDeviceBack();
+jest.mock('../device/device-back', () => ({
+  get deviceBack() {
+    return mockBack;
+  },
+}));
+
+beforeEach(() => {
+  mockBack = createFakeDeviceBack();
+  return resetGameScreen();
+});
 
 describe('the Game screen', () => {
   it('heads a Round with its mode’s title, the Round in play and the Lives, and loses a Life to a wrong answer', async () => {
@@ -95,6 +108,32 @@ describe('the Game screen', () => {
       expect(screen.queryByTestId('game-round')).not.toBeOnTheScreen();
     });
     expect(screen.getByTestId('game-mode-type-word')).toBeOnTheScreen();
+  });
+
+  // Ticket #2841: Android's Back in a Round asks as its ✕ does.
+  it('asks «Вийти з гри?» on Back in a Round, and leaves the mode screen to the system', async () => {
+    await open({ corrections: 15 });
+    await renderScreen();
+    expect(mockBack.left).toBe(0);
+    await startMode('type-word');
+    await waitFor(() => {
+      expect(screen.getByTestId('game-round')).toBeOnTheScreen();
+    });
+
+    await act(() => {
+      mockBack.press();
+    });
+    expect(screen.getByText('Вийти з гри?')).toBeOnTheScreen();
+    expect(mockBack.left).toBe(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Вийти' }));
+    await waitFor(() => {
+      expect(screen.queryByTestId('game-round')).not.toBeOnTheScreen();
+    });
+
+    await act(() => {
+      mockBack.press();
+    });
+    expect(mockBack.left).toBe(1);
   });
 
   describe('the Mascot (#1386)', () => {

@@ -52,6 +52,7 @@ import { keepGameMode, keptGameMode } from '@/game/kept-game-mode';
 import { MascotAs } from '@/mascot/mascot';
 import { useXpLogState } from '@/progress/xp-log';
 import { useShown } from '@/shown-in-effect';
+import { deviceBack } from '@/device/device-back';
 import { useEditionInEffect } from '@/edition/remote-switches';
 
 const { game: strings, settings: settingsStrings } = editionStrings;
@@ -136,6 +137,7 @@ function Game() {
           }
           onWaitFor={actions.waitFor}
           onReportRound={report.onReportRound}
+          backPresses={deviceBack.onPress}
         />
       )}
       {report.sheet}
