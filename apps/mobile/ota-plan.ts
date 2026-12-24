@@ -1,6 +1,5 @@
 /**
- * The OTA workflow's checks (`.github/workflows/ota-update.yml`, ADR 0167,
- * 0167). Before any EAS call, `checkInputs` parses the run's inputs once and
+ * The OTA workflow's checks (`.github/workflows/ota-update.yml`, ADR 0167). Before any EAS call, `checkInputs` parses the run's inputs once and
  * refuses an unknown action or channel, a bad Rollout share, update group or
  * Deployment address. For a new update, `otaPlan` then refuses a `production`
  * publish against any address but the production Deployment's.
@@ -8,7 +7,9 @@
  * Run by the workflow after `pnpm install` with the inputs in the
  * environment: `tsx ota-plan.ts inputs` checks the inputs alone;
  * `tsx ota-plan.ts publish` also plans a new update and writes the plan to
- * `$GITHUB_OUTPUT`.
+ * `$GITHUB_OUTPUT`; `tsx ota-plan.ts platforms` matches the update to each
+ * platform's newest build on the channel (`platformsPlan`) and writes the
+ * platforms it reaches.
  */
 import { appendFileSync } from 'node:fs';
 import { argv, env, exit, stdout } from 'node:process';
@@ -145,6 +146,87 @@ export function otaPlan(request: OtaPublish, productionAddressText: string): Ota
   return { ok: true, plan: { channel: request.channel, address, production } };
 }
 
+/** The platforms one run publishes an update to, or republishes an update group to. */
+export const PLATFORMS = ['ios', 'android'] as const;
+export type Platform = (typeof PLATFORMS)[number];
+
+/** What EAS says of one platform, read by the workflow. */
+export interface PlatformReading {
+  /** The runtime version of the platform's newest finished build on the channel; undefined when it has none. */
+  build: string | undefined;
+  /** The runtime version of the update for the platform; undefined when the update group holds none. */
+  update: string | undefined;
+}
+
+export type PlatformsCheck =
+  | {
+      ok: true;
+      /** The `--platform` of `eas update` and `eas update:republish`. */
+      platform: Platform | 'all';
+      platforms: Platform[];
+      /** One line per platform skipped. */
+      notices: string[];
+    }
+  | { ok: false; error: string };
+
+/** A runtime version as EAS gives it: a fingerprint hash or a plain version, nothing that can forge a log line. */
+const RUNTIME_VERSION = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * The platforms an update reaches: each platform whose newest build on the
+ * channel has the update's runtime version. A platform with no build, or with
+ * no update in the group, is skipped with a notice; a build of another runtime
+ * version refuses the whole run, so nothing is published.
+ */
+export function platformsPlan(
+  channel: UpdateChannel,
+  readings: Record<Platform, PlatformReading>,
+): PlatformsCheck {
+  const platforms: Platform[] = [];
+  const notices: string[] = [];
+  for (const platform of PLATFORMS) {
+    const { build, update } = readings[platform];
+    for (const version of [build, update]) {
+      if (version !== undefined && !RUNTIME_VERSION.test(version)) {
+        return {
+          ok: false,
+          error: `A ${platform} runtime version is ${JSON.stringify(version)}: expected a plain version`,
+        };
+      }
+    }
+    if (build === undefined) {
+      notices.push(`${platform} skipped: no finished ${platform} build on the channel ${channel}`);
+    } else if (update === undefined) {
+      notices.push(`${platform} skipped: the update has no ${platform} runtime version`);
+    } else if (update !== build) {
+      return {
+        ok: false,
+        error: `The update’s ${platform} runtime version ${update} does not match the newest ${platform} build on ${channel} (${build}); nothing is published`,
+      };
+    } else {
+      platforms.push(platform);
+    }
+  }
+  const [only, ...others] = platforms;
+  if (only === undefined) {
+    return {
+      ok: false,
+      error: `No platform has a finished build on the channel ${channel}; nothing is published`,
+    };
+  }
+  return { ok: true, platform: others.length === 0 ? only : 'all', platforms, notices };
+}
+
+function reading(text: string | undefined): string | undefined {
+  return text === undefined || text === '' ? undefined : text;
+}
+
+function write(lines: string): void {
+  const output = env['GITHUB_OUTPUT'];
+  if (output === undefined || output === '') stdout.write(lines);
+  else appendFileSync(output, lines);
+}
+
 function refuse(error: string): never {
   stdout.write(`::error::${error}\n`);
   exit(1);
@@ -161,16 +243,25 @@ function main(mode: string | undefined): void {
   });
   if (!check.ok) refuse(check.error);
   if (mode === 'inputs') return;
-  if (mode !== 'publish') refuse(`The mode is "${mode ?? ''}": expected inputs or publish`);
   const { request } = check;
+  if (mode === 'platforms') {
+    const planned = platformsPlan(request.channel, {
+      ios: { build: reading(env['BUILD_IOS']), update: reading(env['UPDATE_IOS']) },
+      android: { build: reading(env['BUILD_ANDROID']), update: reading(env['UPDATE_ANDROID']) },
+    });
+    if (!planned.ok) refuse(planned.error);
+    for (const notice of planned.notices) stdout.write(`::notice::${notice}\n`);
+    write(`platform=${planned.platform}\nplatforms=${planned.platforms.join(' ')}\n`);
+    return;
+  }
+  if (mode !== 'publish') {
+    refuse(`The mode is "${mode ?? ''}": expected inputs, publish or platforms`);
+  }
   if (request.action !== 'publish') refuse(`A ${request.action} plans no new update`);
   const planned = otaPlan(request, env['PRODUCTION_ADDRESS'] ?? '');
   if (!planned.ok) refuse(planned.error);
   const { plan } = planned;
-  const output = env['GITHUB_OUTPUT'];
-  const lines = `address=${plan.address}\nproduction=${String(plan.production)}\n`;
-  if (output === undefined || output === '') stdout.write(lines);
-  else appendFileSync(output, lines);
+  write(`address=${plan.address}\nproduction=${String(plan.production)}\n`);
 }
 
 if (argv[1] === fileURLToPath(import.meta.url)) main(argv[2]);
