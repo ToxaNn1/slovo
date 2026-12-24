@@ -1,3 +1,4 @@
+import type { ReadsAgain } from './read-again';
 import type { CompositionSession } from './composition-parts';
 import type { CommunityCounters } from './community-counters/counter-deltas';
 import type { EntryEvents } from './composition-analytics';
@@ -15,10 +16,10 @@ import type { History } from './saved/history';
 
 /** What the reader kept and how far they came: Favorites, Collections, the Badges, Progress and the Weekly Recap. */
 export interface ProgressParts {
-  readonly favorites: Favorites;
-  readonly collections: Collections;
+  readonly favorites: Favorites & ReadsAgain;
+  readonly collections: Collections & ReadsAgain;
   readonly badges: Badges;
-  readonly progress: Progress;
+  readonly progress: Progress & ReadsAgain;
   readonly weeklyRecap: WeeklyRecap;
 }
 

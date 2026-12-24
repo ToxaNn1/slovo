@@ -76,8 +76,10 @@ export function xpLogChanges({
     const before = derived.state.level?.level;
     derived = derive();
     const { state } = derived;
+    // What another device reached is no event of this one.
+    const celebrates = cause !== 'read-again';
     const reached =
-      before !== undefined && state.level !== undefined && state.level.level > before
+      celebrates && before !== undefined && state.level !== undefined && state.level.level > before
         ? state.level
         : undefined;
     if (reached !== undefined) {
@@ -85,7 +87,7 @@ export function xpLogChanges({
     }
     subscribers.tell(cause);
     if (reached !== undefined) levelReachedSubscribers.tell(reached);
-    if (state.dailyGoal?.met === true && !wasMet && derived.date === previousDate) {
+    if (celebrates && state.dailyGoal?.met === true && !wasMet && derived.date === previousDate) {
       // Met by setting the goal, today is met but nothing celebrates.
       if (cause !== 'daily-goal-set') goalMetSubscribers.tell();
       void analytics.track('dailyGoalMet', { goal: state.dailyGoal.goal }).catch(() => undefined);

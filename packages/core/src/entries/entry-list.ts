@@ -3,6 +3,7 @@ import { createSubscribers, newestFirst } from '../in-turn';
 import type { Clock, UserStateChanges } from '../ports';
 import type { UserState } from '../user-state/user-state';
 import type { UserStateRecords } from '../user-state/user-state-record';
+import type { ReadsAgain } from '../read-again';
 
 /**
  * What Favorites and the Hidden Entries share: a list of Entries the user
@@ -21,7 +22,7 @@ interface ListedEntry {
  * not queued: the caller runs them one at a time, in its own queue, so it can
  * put its own steps in the same turn.
  */
-export interface EntryList<Listed extends ListedEntry> {
+export interface EntryList<Listed extends ListedEntry> extends ReadsAgain {
   /**
    * The Entries, newest first, those that went in at the same instant in a
    * stable order. An id the Language Pack doesn't have is left out. A change
@@ -78,14 +79,18 @@ export async function openEntryList<Listed extends ListedEntry>({
 }): Promise<EntryList<Listed>> {
   const newest = newestFirst(timeOf, (entry) => entry.entryId);
 
-  const stored = await userState.list(records);
-  const rowOf = await rows.rows(stored.keys());
-  let list: readonly Listed[] = [...stored]
-    .flatMap(([entryId, at]) => {
-      const row = rowOf.get(entryId);
-      return row === undefined ? [] : [listed(entryId, row, new Date(at))];
-    })
-    .sort(newest);
+  async function read(): Promise<readonly Listed[]> {
+    const stored = await userState.list(records);
+    const rowOf = await rows.rows(stored.keys());
+    return [...stored]
+      .flatMap(([entryId, at]) => {
+        const row = rowOf.get(entryId);
+        return row === undefined ? [] : [listed(entryId, row, new Date(at))];
+      })
+      .sort(newest);
+  }
+
+  let list = await read();
   const subscribers = createSubscribers();
 
   async function changeList(changed: readonly Listed[]): Promise<void> {
@@ -126,6 +131,18 @@ export async function openEntryList<Listed extends ListedEntry>({
       await write(entryId, undefined);
       await changeList(list.filter((entry) => entry !== removed));
       return timeOf(removed);
+    },
+    async readAgain() {
+      const next = await read();
+      const kept = (entry: Listed, index: number) => {
+        const before = list[index];
+        return (
+          before?.entryId === entry.entryId && timeOf(before).getTime() === timeOf(entry).getTime()
+        );
+      };
+      if (next.length === list.length && next.every(kept)) return false;
+      await changeList(next);
+      return true;
     },
     subscribe: subscribers.subscribe,
   };

@@ -7,6 +7,7 @@ import { staged, stagedTogether, writeStaged, type StagedPiece } from '../user-s
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import { deriveStreak, type DerivedStreak, type StreakState } from './streak';
+import type { ReadsAgain } from '../read-again';
 import type { XpLog, XpLogChange } from './xp-log';
 import { activeDaysOf } from './xp-log-fold';
 
@@ -68,7 +69,7 @@ export async function openActiveDays({
   clock: Clock;
   xpLog: Pick<XpLog, 'days' | 'freeze' | 'subscribe' | 'resetMarker'>;
   analytics: Pick<Analytics, 'track'>;
-}): Promise<ActiveDays> {
+}): Promise<ActiveDays & ReadsAgain> {
   const xpOn = edition.isFeatureEnabled('xpLog');
   const recorded = new Set((await userState.list(activeDayRecords)).keys());
   let reported = await userState.read(streakBrokenReported);
@@ -152,6 +153,19 @@ export async function openActiveDays({
     },
     recordToday: () => inTurn(recordToday),
     todayChange,
+    /**
+     * Reads the recorded days again (ADR 0237), beside those kept: a day is
+     * only ever recorded, so today's change staged meanwhile is never undone.
+     * The Streak break reported is this device's alone and is not read.
+     */
+    async readAgain() {
+      const read = await userState.list(activeDayRecords);
+      const added = [...read.keys()].filter((day) => !recorded.has(day));
+      for (const day of added) recorded.add(day);
+      if (added.length === 0) return false;
+      tell('read-again');
+      return true;
+    },
     subscribe: subscribers.subscribe,
   };
 }

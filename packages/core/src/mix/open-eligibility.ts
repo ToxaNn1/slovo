@@ -1,6 +1,7 @@
 import { openHiddenEntries, type HiddenEntries } from './hidden-entries';
 import type { Clock, ContentReadPort } from '../ports';
 import type { Subject } from '../subject';
+import type { ReadsAgain } from '../read-again';
 import type { UserState } from '../user-state/user-state';
 import { createEntries, type Entries } from '../entries/entries';
 import { createEntryRows, type EntryRows } from '../entries/entry-row';
@@ -15,9 +16,9 @@ import {
 export interface Eligibility {
   readonly entries: Entries;
   readonly rows: EntryRows;
-  readonly mix: Mix;
-  readonly rarityRange: RarityRangeSetting;
-  readonly hiddenEntries: HiddenEntries;
+  readonly mix: Mix & ReadsAgain;
+  readonly rarityRange: RarityRangeSetting & ReadsAgain;
+  readonly hiddenEntries: HiddenEntries & ReadsAgain;
   /**
    * Holds the following of eligibility until the call it returns releases it:
    * a change of the Mix, the Rarity Range or the Hidden Entries is written

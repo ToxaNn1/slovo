@@ -17,6 +17,7 @@ Proposed by ticket #2753 (spec #2747, feed 1 and backend 5). Status: **accepted*
 - **The Reader's Place** may stay where it is (it already outlives a reopen, ADR 0013); nothing needs it moved.
 - **Reopen stays for a new Edition or a sign-out only**, where the whole user state is another one.
 - `useUndo` and `Opening.opened()` in undo paths then become unneeded and go in the same change.
+- **In force for the sync trigger first** (#2753): a sync that wrote calls `changedOutside()`, and a failed one is logged and falls back to the reopen; the Patch and the Feature Switches keep the reopen, `busy()` and `useUndo` until a later ticket moves them.
 
 ## Backend: one pure merge, no second adapter
 

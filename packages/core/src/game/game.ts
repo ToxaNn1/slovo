@@ -21,6 +21,7 @@ import { createStartGame } from './game-start';
 import type { GameState } from './game-state';
 import type { GameRecords } from './game-xp';
 import { createMoveOn } from './move-on';
+import type { ReadsAgain } from '../read-again';
 import { createRoundPlanner, createStartPlanner } from './round-plan';
 
 export type { RoundBlank } from './typed-form';
@@ -183,7 +184,7 @@ export async function openGame({
   returned: Pick<Subject<void>, 'subscribe'>;
   /** Where a Game started and finished go (ADR 0068). */
   analytics?: Pick<Analytics, 'track'>;
-}): Promise<Game> {
+}): Promise<Game & ReadsAgain> {
   const ids = new Set<string>();
   for (const { id } of registered) {
     if (ids.has(id)) throw new Error(`Two Game Modes have the id «${id}»`);
@@ -308,5 +309,6 @@ export async function openGame({
     leave() {
       moves.leave();
     },
+    readAgain: () => inTurn(() => offers.readBest()),
   };
 }

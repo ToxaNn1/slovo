@@ -39,6 +39,8 @@ export interface DeviceSources {
   readonly schedule: Schedule;
   readonly random: Random;
   readonly userState: Opening<StoredUserState>;
+  /** Writes the Widget Snapshot for the device's widget, which the composition does after a read again that changed it (ADR 0237). */
+  readonly writeWidgetSnapshot: (widget: Composition['widget']) => void;
 }
 
 /**

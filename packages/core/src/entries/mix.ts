@@ -14,6 +14,7 @@ import {
   type CategoryKind,
   type MixKind,
 } from './entry-kinds';
+import type { ReadsAgain } from '../read-again';
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { Subject } from '../subject';
 import type { UserState } from '../user-state/user-state';
@@ -560,7 +561,7 @@ export async function openMix({
   categories: CategoryLists;
   userState: UserState;
   eligibility: Pick<Subject<void>, 'publish'>;
-}): Promise<Mix> {
+}): Promise<Mix & ReadsAgain> {
   let choices = await readChoices(userState);
   let state = mixStateOf(categories, edition, choices);
   const subscribers = createSubscribers();
@@ -711,6 +712,27 @@ export async function openMix({
     await change({}, { kindWeights: { ...state.kindWeights, [kind]: weight } });
   }
 
+  /**
+   * Reads the choices again; eligibility is read again only when what the
+   * Mix lets in changed, before the subscribers are told, as a change does.
+   */
+  async function readAgain(): Promise<boolean> {
+    const next = await readChoices(userState);
+    const nextState = mixStateOf(categories, edition, next);
+    choices = next;
+    if (JSON.stringify(nextState) === JSON.stringify(state)) return false;
+    const letIn = (of: MixState) =>
+      JSON.stringify([of.categoryIds, of.correctionCategories.categoryIds, of.kinds]);
+    const eligibilityChanged = letIn(nextState) !== letIn(state);
+    state = nextState;
+    try {
+      if (eligibilityChanged) await eligibility.publish();
+    } finally {
+      subscribers.tell();
+    }
+    return true;
+  }
+
   const inTurn = createInTurn();
 
   return {
@@ -726,6 +748,7 @@ export async function openMix({
     turnAllOn: () => inTurn(turnAllOn),
     setKind: (kind, inMix, weight) => inTurn(() => setKind(kind, inMix, weight)),
     setKindWeight: (kind, weight) => inTurn(() => setKindWeight(kind, weight)),
+    readAgain: () => inTurn(readAgain),
     setQuickQuestionEvery: (quickQuestionEvery) => inTurn(() => change({}, { quickQuestionEvery })),
     hideOptions: (entry) => hideOptionsOf(edition, state, entry),
     outOfMix: () => outOfMixOf(edition, state),

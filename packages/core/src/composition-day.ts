@@ -1,3 +1,4 @@
+import type { ReadsAgain } from './read-again';
 import type { CompositionSession } from './composition-parts';
 import type { Entries } from './entries/entries';
 import type { EntryRows } from './entries/entry-row';
@@ -13,12 +14,12 @@ import { openReaderName, type ReaderName } from './settings/reader-name';
 export interface DayParts {
   readonly cycle: Cycle;
   readonly wordOfTheDay: WordOfTheDay;
-  readonly history: History;
+  readonly history: History & ReadsAgain;
   /** What the Feed records History through. */
   readonly recorder: HistoryRecorder;
-  readonly xpLog: XpLog;
-  readonly readerName: ReaderName;
-  readonly activeDays: ActiveDays;
+  readonly xpLog: XpLog & ReadsAgain;
+  readonly readerName: ReaderName & ReadsAgain;
+  readonly activeDays: ActiveDays & ReadsAgain;
   readonly day: DayChange;
 }
 

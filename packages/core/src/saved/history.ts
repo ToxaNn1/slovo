@@ -3,6 +3,7 @@ import { createInTurn, createSubscribers, newestFirst } from '../in-turn';
 import { dateKeyOf, localDateAfter, localDateOf, todayDate } from '../local-date';
 import type { Clock } from '../ports';
 import { staged, writeStaged, type AnyStagedPiece } from '../user-state/staged-write';
+import type { ReadsAgain } from '../read-again';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 
@@ -98,19 +99,22 @@ export async function openHistory({
   rows: EntryRows;
   userState: UserState;
   clock: Clock;
-}): Promise<{ history: History; recorder: HistoryRecorder }> {
-  const stored = await userState.list(historyRecords);
+}): Promise<{ history: History & ReadsAgain; recorder: HistoryRecorder }> {
+  /** Every record, newest first, also one whose Entry the Language Pack doesn't have: each counts towards the cap. */
+  async function readKept(): Promise<readonly Kept[]> {
+    const stored = await userState.list(historyRecords);
+    const rowOf = await rows.rows(stored.keys());
+    return [...stored]
+      .map(([entryId, { seenAt, wordOfTheDay }]) => ({
+        entryId,
+        seenAt: new Date(seenAt),
+        wordOfTheDay,
+        row: rowOf.get(entryId),
+      }))
+      .sort(newestKept);
+  }
+  let kept = await readKept();
   let cleared: ReadonlyMap<string, ClearedSeen> = await userState.list(clearedRecords);
-  const rowOf = await rows.rows(stored.keys());
-  // Every record counts towards the cap, also one whose Entry the Language Pack doesn't have.
-  let kept: readonly Kept[] = [...stored]
-    .map(([entryId, { seenAt, wordOfTheDay }]) => ({
-      entryId,
-      seenAt: new Date(seenAt),
-      wordOfTheDay,
-      row: rowOf.get(entryId),
-    }))
-    .sort(newestKept);
   const listOf = (from: readonly Kept[]) =>
     from.filter((entry): entry is HistoryEntry => entry.row !== undefined);
   let list = listOf(kept);
@@ -191,6 +195,24 @@ export async function openHistory({
     return counted;
   }
 
+  /** Reads the records again; tells the subscribers when the list changed. */
+  async function readAgain(): Promise<boolean> {
+    const [next, nextCleared] = await Promise.all([readKept(), userState.list(clearedRecords)]);
+    cleared = nextCleared;
+    const same = (entry: Kept, index: number) => {
+      const before = kept[index];
+      return (
+        before?.entryId === entry.entryId &&
+        before.seenAt.getTime() === entry.seenAt.getTime() &&
+        before.wordOfTheDay === entry.wordOfTheDay &&
+        (before.row === undefined) === (entry.row === undefined)
+      );
+    };
+    if (next.length === kept.length && next.every(same)) return false;
+    changeKept(next);
+    return true;
+  }
+
   return {
     history: {
       get list() {
@@ -198,6 +220,7 @@ export async function openHistory({
       },
       clear: () => inTurn(clear),
       cleared: (date) => cleared.get(date) ?? nothingCleared,
+      readAgain: () => inTurn(readAgain),
       subscribe: subscribers.subscribe,
     },
     recorder: {

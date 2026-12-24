@@ -3,6 +3,7 @@ import { createWeeklySnapshot } from './analytics/weekly-snapshot';
 import { countingGameAnswers, countingShellUses } from './community-counters/counted-uses';
 import { countersTurnOf, openCommunityCounters } from './community-counters/counter-deltas';
 import { createEntryEvents, shellAnalytics } from './composition-analytics';
+import { createChangedOutside } from './composition-changed-outside';
 import { closable } from './composition-closable';
 import { openCollectionLinks } from './composition-collection-links';
 import { createAppOpenings, withLinkOpening } from './composition-opening';
@@ -70,6 +71,7 @@ export async function openComposition({
   visit = createVisit(),
   signedIn,
   reportError = leaveUnhandled,
+  writeWidgetSnapshot,
   ...ports
 }: CompositionDependencies): Promise<Composition> {
   const { userState, scheduling, schedule, stopped, close } = closable(ports);
@@ -255,6 +257,20 @@ export async function openComposition({
     knowledge,
     day,
   });
+  const widget = createWidget({
+    edition,
+    entries,
+    favorites,
+    collections,
+    history,
+    onboarding,
+    progress,
+    activeDays,
+    userState,
+    xpLog,
+    clock,
+    opened: openings.from('widget', openedFromOutside),
+  });
   return {
     feed,
     dashboard,
@@ -320,20 +336,7 @@ export async function openComposition({
     openedFromSearch: entryCard,
     entryRow: (entryId) => rows.row(entryId),
     categoryEntries: (of, categoryId) => entries.ofCategory(of, categoryId),
-    widget: createWidget({
-      edition,
-      entries,
-      favorites,
-      collections,
-      history,
-      onboarding,
-      progress,
-      activeDays,
-      userState,
-      xpLog,
-      clock,
-      opened: openings.from('widget', openedFromOutside),
-    }),
+    widget,
     spotlight: createSpotlight({ edition, entries, favorites, collections, wordOfTheDayArchive }),
     analytics: countingShellUses(
       shellAnalytics({
@@ -348,6 +351,33 @@ export async function openComposition({
       }),
       communityCounters,
     ),
+    changedOutside: createChangedOutside({
+      content,
+      userState,
+      // Those that decide eligibility first: the Cycle, the Feed and the Game follow them.
+      // The XP log before the Active Days, and both before the Progress that counts them.
+      modules: [
+        mix,
+        rarityRange,
+        hiddenEntries,
+        favorites,
+        collections,
+        history,
+        knowledge,
+        mood,
+        xpLog,
+        activeDays,
+        progress,
+        wordOfTheDayArchive,
+        readerName,
+      ],
+      game,
+      onboarding,
+      hold,
+      widget,
+      writeWidgetSnapshot,
+      reportError,
+    }),
     close,
   };
 }
