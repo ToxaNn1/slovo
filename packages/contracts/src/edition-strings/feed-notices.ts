@@ -113,7 +113,11 @@ export const FeedNoticesStringsSchema = z.strictObject({
       FirstWeekCardSchema,
       /** Day 4 names where the Mix is. */
       z.strictObject({ title: TextSchema, text: byMixPlaceOf(TextSchema) }),
-      FirstWeekCardSchema,
+      /** Day 5 offers the widget where the phone has it, and else what stands in for it. */
+      z.strictObject({
+        title: TextSchema,
+        text: z.strictObject({ widget: TextSchema, noWidget: TextSchema }),
+      }),
       FirstWeekCardSchema,
     ]),
     /** The text of the seventh day's card. Takes `{count}`, the Streak. */

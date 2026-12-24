@@ -52,7 +52,10 @@ const strings = testStrings({
           title: 'Your Mix',
           text: { tab: 'It is on the Mix tab.', settings: 'It is in Settings, My Mix.' },
         },
-        { title: 'Always near', text: 'Add the widget.' },
+        {
+          title: 'Always near',
+          text: { widget: 'Add the widget.', noWidget: 'Turn the Word of the Day on.' },
+        },
         { title: 'Check yourself', text: 'Turn Self-check on.' },
       ],
       lastDayText: {
@@ -182,7 +185,7 @@ describe('the notification explainer card', () => {
 
 describe('the first-week card', () => {
   it('shows what the app offers on day 1, with «Got it»', async () => {
-    await renderFeed(<FirstWeekCard day={1} streak={undefined} />);
+    await renderFeed(<FirstWeekCard day={1} streak={undefined} widget />);
 
     expect(screen.getByTestId('feed-notice-firstWeek')).toBeTruthy();
     expect(screen.getByText('Know it or not?')).toBeTruthy();
@@ -191,13 +194,13 @@ describe('the first-week card', () => {
   });
 
   it('reads its title and text to VoiceOver as one element, with no stop after a question mark', async () => {
-    await renderFeed(<FirstWeekCard day={1} streak={undefined} />);
+    await renderFeed(<FirstWeekCard day={1} streak={undefined} widget />);
 
     expect(screen.getByLabelText('Know it or not? Tap Know or Don’t know.')).toBeTruthy();
   });
 
   it('puts a stop between a title and its text where the title has none', async () => {
-    await renderFeed(<FirstWeekCard day={7} streak={undefined} />);
+    await renderFeed(<FirstWeekCard day={7} streak={undefined} widget />);
 
     expect(
       screen.getByLabelText('A week with us. Thanks for staying! Come back for new words.'),
@@ -205,41 +208,50 @@ describe('the first-week card', () => {
   });
 
   it('shows the happy Mascot on day 7', async () => {
-    await renderFeed(<FirstWeekCard day={7} streak={undefined} />);
+    await renderFeed(<FirstWeekCard day={7} streak={undefined} widget />);
     expect(screen.getByTestId('mascot-happy')).toBeTruthy();
   });
 
   it('shows no Mascot before day 7', async () => {
-    await renderFeed(<FirstWeekCard day={6} streak={undefined} />);
+    await renderFeed(<FirstWeekCard day={6} streak={undefined} widget />);
     expect(screen.getByText('Check yourself')).toBeTruthy();
     expect(screen.queryByTestId('mascot-happy')).toBeNull();
   });
 
   it('names the Mix tab on day 4 while it is shown, and Settings while it is not (CONTEXT.md, Mix)', async () => {
-    await renderFeed(<FirstWeekCard day={4} streak={undefined} />);
+    await renderFeed(<FirstWeekCard day={4} streak={undefined} widget />);
     expect(screen.getByText('It is on the Mix tab.')).toBeTruthy();
 
-    await renderFeed(<FirstWeekCard day={4} streak={undefined} />, jest.fn(), 'settings');
+    await renderFeed(<FirstWeekCard day={4} streak={undefined} widget />, jest.fn(), 'settings');
     expect(screen.getByText('It is in Settings, My Mix.')).toBeTruthy();
     expect(screen.queryByText('It is on the Mix tab.')).toBeNull();
   });
 
+  it('offers the widget on day 5 only on a phone that has it', async () => {
+    await renderFeed(<FirstWeekCard day={5} streak={undefined} widget />);
+    expect(screen.getByText('Add the widget.')).toBeTruthy();
+
+    await renderFeed(<FirstWeekCard day={5} streak={undefined} widget={false} />);
+    expect(screen.getByText('Turn the Word of the Day on.')).toBeTruthy();
+    expect(screen.queryByText('Add the widget.')).toBeNull();
+  });
+
   it('shows the card of its own day', async () => {
-    await renderFeed(<FirstWeekCard day={6} streak={undefined} />);
+    await renderFeed(<FirstWeekCard day={6} streak={undefined} widget />);
 
     expect(screen.getByText('Check yourself')).toBeTruthy();
     expect(screen.queryByText('Know it or not?')).toBeNull();
   });
 
   it('shows the Streak on day 7', async () => {
-    await renderFeed(<FirstWeekCard day={7} streak={7} />);
+    await renderFeed(<FirstWeekCard day={7} streak={7} widget />);
 
     expect(screen.getByText('A week with us')).toBeTruthy();
     expect(screen.getByText('Thanks for staying! Your streak is 7 days.')).toBeTruthy();
   });
 
   it('names no Streak on day 7 while the Streak is hidden', async () => {
-    await renderFeed(<FirstWeekCard day={7} streak={undefined} />);
+    await renderFeed(<FirstWeekCard day={7} streak={undefined} widget />);
 
     expect(screen.getByText('A week with us')).toBeTruthy();
     expect(screen.getByText('Thanks for staying! Come back for new words.')).toBeTruthy();
@@ -249,7 +261,7 @@ describe('the first-week card', () => {
   it('has no «Got it» outside the Feed’s pager, where there is no next card', async () => {
     await render(
       <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-        <FirstWeekCard day={1} streak={undefined} />
+        <FirstWeekCard day={1} streak={undefined} widget />
       </EditionProvider>,
     );
 
@@ -259,7 +271,7 @@ describe('the first-week card', () => {
 
   it('turns to the next card on «Got it», as a swipe would', async () => {
     const turnToNext = jest.fn();
-    await renderFeed(<FirstWeekCard day={1} streak={undefined} />, turnToNext);
+    await renderFeed(<FirstWeekCard day={1} streak={undefined} widget />, turnToNext);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Got it' }));
 

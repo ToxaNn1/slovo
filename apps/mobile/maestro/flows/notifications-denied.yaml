@@ -30,10 +30,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
         id: notifications-denied
     commands:
       - evalScript: ${output.denied = true}
-      - assertVisible: Сповіщення вимкнено в налаштуваннях iOS.*
+      - assertVisible: Сповіщення вимкнено в налаштуваннях телефона.*
       - assertVisible:
           id: notifications-open-settings
-          text: Відкрити налаштування iOS
+          text: Відкрити налаштування телефона
       # The switch shows off, and no times under it.
       - assertVisible:
           id: notifications-on

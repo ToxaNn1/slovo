@@ -390,12 +390,7 @@ describe('Settings › Віджети', () => {
 describe.each<[Binary, string[]]>([
   [
     'ios',
-    [
-      'settings-sounds',
-      'settings-vibration',
-      'settings-row-notifications',
-      'settings-row-widgets',
-    ],
+    ['settings-sounds', 'settings-vibration', 'settings-row-notifications', 'settings-row-widgets'],
   ],
   ['android', ['settings-sounds', 'settings-vibration', 'settings-row-notifications']],
 ])('Settings › ЗВУК І СПОВІЩЕННЯ on the %s binary', (binary, rows) => {
