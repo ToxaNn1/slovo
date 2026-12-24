@@ -70,7 +70,17 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn: 'Статистика: .*'
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT || '.'}/app-pass-sheet-stats
-- runFlow: app-pass/close-sheet.yaml
+# Android's Back closes a sheet (ticket #2841); iOS has none.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: iOS
+    file: app-pass/close-sheet.yaml
 - runFlow:
     file: app-pass/open.yaml
     env:
@@ -200,6 +210,25 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/game'
       LINK_PATH: 'game'
       SCREEN: game
+# Android's Back in a Round asks «Вийти з гри?» as the ✕ does (ticket #2841).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: game-mode-guess-word
+      - tapOn:
+          id: game-mode-guess-word-play
+      - assertVisible:
+          id: game-round
+      - pressKey: back
+      - assertVisible:
+          id: game-exit-dialog-message
+      - takeScreenshot: ${OUT || '.'}/app-pass-game-back
+      - tapOn:
+          id: game-exit-dialog-destructive
+      - assertVisible:
+          id: game-modes
 - runFlow:
     file: app-pass/open.yaml
     env:
@@ -417,6 +446,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/notifications'
       LINK_PATH: 'settings/notifications'
       SCREEN: notifications
+# Android's Back leaves a screen for the one under it (ticket #2841).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          id: notifications
 - runFlow:
     file: app-pass/open.yaml
     env:
