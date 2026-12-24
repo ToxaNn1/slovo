@@ -172,7 +172,7 @@ describe("Google's own sign-in sheet behind «Увійти через Google»",
 describe('«Увійти через Google» on Android', () => {
   const googleSheet = createGoogleSignInSheet(GoogleSignin, ANDROID);
 
-  it("hands the Account the token Google gives for the web client id, after checking Google Play services", async () => {
+  it('hands the Account the token Google gives for the web client id, after checking Google Play services', async () => {
     googleSdk.signIn = () =>
       Promise.resolve({
         type: 'success',
