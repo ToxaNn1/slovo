@@ -21,14 +21,15 @@ appId: app.slovo.uk
 - tapOn:
     id: tab-home
 - waitForAnimationToEnd
-# A tap on the Profile's gear while its tab still slides in opens nothing: try again.
-- retry:
-    maxRetries: 2
-    commands:
-      - runFlow:
-          file: ../open-settings-row.yaml
-          env:
-            ROW: settings-row-notifications
+# Settings by its link: on some runs the development client's floating
+# button shows over the Profile's gear and takes its tap.
+- openLink: slovo://settings
+- assertVisible:
+    id: settings
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-notifications
 - assertNotVisible:
     id: settings-row-widgets
 - takeScreenshot: settings-sound
