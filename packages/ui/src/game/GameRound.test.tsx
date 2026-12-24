@@ -519,7 +519,7 @@ async function renderRound(
   start: PlayingGame = first,
   onOpenLetter: () => void = jest.fn(),
 ) {
-  await render(
+  return render(
     <SafeAreaProvider initialMetrics={metrics}>
       <EditionProvider edition={{ locale: 'en' }} strings={strings}>
         <HapticsProvider haptics={haptics}>
@@ -1286,6 +1286,44 @@ describe('GameRound', () => {
       expect(promptText()).toHaveStyle({ fontSize: 26 });
     });
 
+    // Owner 24.12 (iPhone SE): a long Definition was cut over the empty room kept for the banner.
+    it('gives a long question the banner’s room until the answer, then takes it back', async () => {
+      const { rerender } = await render(<TimedRound game={timed} timeLeft={60_000} />);
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 600));
+      });
+      const animated = () => getAnimatedStyle(screen.getByTestId('game-banner-room'));
+      expect(animated().flexShrink).toBeGreaterThan(1000);
+      expect(animated().minHeight).toBe(0);
+
+      const shown = answeredPick(timed, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await rerender(<TimedRound game={{ ...shown, banner: true }} timeLeft={59_000} />);
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 1000));
+      });
+      expect(animated().minHeight).toBeGreaterThan(0);
+      expect(animated().minHeight).toBe(animated().height);
+    });
+
+    it('ends a question whose room the banner took on a whole line', async () => {
+      const shown = answeredPick(timed, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await render(<TimedRound game={{ ...shown, banner: true }} timeLeft={59_000} />);
+      await fireEvent(screen.getByTestId('game-round-scroll'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 540 } },
+      });
+      const question = screen.getByTestId('game-question-scroll');
+      await fireEvent(question, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 343, height: 100 } },
+      });
+      await fireEvent(question, 'contentSizeChange', 343, 200);
+
+      expect(screen.getByText('open and honest')).toHaveStyle({ fontSize: 17 });
+      // Two lines of the 100 points, at the text's largest scale, 1.5.
+      expect(screen.getByTestId('game-question-scroll')).toHaveStyle({ maxHeight: 2 * 22.9 * 1.5 });
+    });
+
     it('plays no lost Life after a wrong answer: the Game has no Lives', async () => {
       impactMedium.mockClear();
       const { rerender } = await render(<TimedRound game={timed} timeLeft={60_000} />);
@@ -1474,6 +1512,86 @@ describe('GameRound', () => {
       }
     });
 
+    // Owner 24.12 (iPhone SE): «МИМО» covered the last option, as the scroll ran before the room had grown.
+    it('sets a question of five lines or more in the smaller face on the smallest phone alone', async () => {
+      const window = Dimensions.get('window');
+      const prompt = 'a long question '.repeat(8).trim();
+      const long = { ...first, round: { ...first.round, prompt } };
+      const tall = await renderRound(jest.fn(), jest.fn(), long);
+      expect(screen.getByText(prompt)).toHaveStyle({ fontSize: 26 });
+      await tall.unmount();
+
+      Dimensions.set({ window: { ...window, height: 667 } });
+      try {
+        await renderRound(jest.fn(), jest.fn(), long);
+        expect(screen.getByText(prompt)).toHaveStyle({ fontSize: 17 });
+      } finally {
+        Dimensions.set({ window });
+      }
+    });
+
+    describe('a Round taller than the room over its banner', () => {
+      const layout = (y: number, height: number) => ({
+        nativeEvent: { layout: { x: 0, y, width: 375, height } },
+      });
+      const labelOpacity = () => styleOf(screen.getByTestId('game-round-label')).opacity;
+      const answeredTall = async (contentHeight: number) => {
+        const shown = answeredPick(first, { form: 'pick', option: 0 });
+        if (shown.status !== 'answered') throw new Error('Not answered');
+        await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
+        const scroll = screen.getByTestId('game-round-scroll');
+        await fireEvent(scroll, 'layout', layout(0, 560));
+        await fireEvent(screen.getByTestId('game-question-top'), 'layout', layout(12, 0));
+        await fireEvent(screen.getByTestId('game-round-label'), 'layout', layout(12, 14));
+        await fireEvent(scroll, 'contentSizeChange', 375, 565);
+        await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', layout(0, 160));
+        const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+        await fireEvent(scroll, 'contentSizeChange', 375, contentHeight);
+        await wait(1000);
+        const last = scrollTo.mock.lastCall;
+        scrollTo.mockRestore();
+        return last;
+      };
+
+      it('rises to its foot once the room has grown, its label whole', async () => {
+        expect(await answeredTall(570)).toEqual([{ y: 10, animated: true }]);
+        expect(labelOpacity()).toBe(1);
+      });
+
+      it('hides the label it rises past, so none is cut in half', async () => {
+        expect(await answeredTall(580)).toEqual([{ y: 20, animated: true }]);
+        expect(labelOpacity()).toBe(0);
+      });
+
+      it('rises no further than its question, which stays in sight', async () => {
+        expect(await answeredTall(700)).toEqual([{ y: 26 + space[5], animated: true }]);
+      });
+
+      // Owner 24.12 (iPhone SE, largest text): a right option low in the list stayed under «МИМО».
+      it('rises past its question when the right option would stay under the banner', async () => {
+        const shown = answeredPick(first, { form: 'pick', option: 0 });
+        if (shown.status !== 'answered') throw new Error('Not answered');
+        await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
+        const scroll = screen.getByTestId('game-round-scroll');
+        await fireEvent(scroll, 'layout', layout(0, 560));
+        await fireEvent(screen.getByTestId('game-question-top'), 'layout', layout(12, 0));
+        await fireEvent(screen.getByTestId('game-round-label'), 'layout', layout(12, 14));
+        await fireEvent(screen.getByTestId('game-options'), 'layout', layout(200, 420));
+        await fireEvent(
+          screen.getByTestId(`game-option-${String(CORRECT)}-place`),
+          'layout',
+          layout(220, 100),
+        );
+        await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', layout(0, 160));
+        const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+        await fireEvent(scroll, 'contentSizeChange', 375, 800);
+
+        // The option's foot at 520 stands on the banner's top, at 400 of the 560.
+        expect(scrollTo).toHaveBeenLastCalledWith({ y: 120, animated: true });
+        scrollTo.mockRestore();
+      });
+    });
+
     it('keeps the room of a taller banner under a shorter one, so a later answer moves nothing (app pass 07.12)', async () => {
       const shown = answeredPick(first, { form: 'pick', option: 0 });
       if (shown.status !== 'answered') throw new Error('Not answered');
@@ -1646,6 +1764,32 @@ describe('GameRound', () => {
         ),
       ).toBe(line);
     });
+
+    // Owner 24.12 (iPhone SE): «МИМО» repeated a long right answer and covered the lower options.
+    it.each([
+      ['repeats a short right answer', 'candid', true],
+      ['leaves out a long one, which its options show', 'a person who says what they think', false],
+    ])(
+      '%s in the banner of a wrong answer, and VoiceOver reads it',
+      async (_, answer, repeated) => {
+        const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+        const reader = jest
+          .spyOn(AccessibilityInfo, 'isScreenReaderEnabled')
+          .mockResolvedValue(true);
+        const shown = answeredPick(first, { form: 'pick', option: 0 });
+        if (shown.status !== 'answered') throw new Error('Not answered');
+        await renderRound(jest.fn(), jest.fn(), {
+          ...shown,
+          banner: true,
+          answered: { kind: 'wrong', answer, lastLife: false },
+        });
+
+        expect(screen.queryByTestId('game-answer-banner-line') !== null).toBe(repeated);
+        expect(announce).toHaveBeenCalledWith(expect.stringContaining(answer), { queue: true });
+        announce.mockClear();
+        reader.mockResolvedValue(false);
+      },
+    );
 
     it('lights the right option under the banner of a wrong answer too, as the vowel Round does (owner 07.12)', async () => {
       const shown = answeredPick(first, { form: 'pick', option: 0 });
