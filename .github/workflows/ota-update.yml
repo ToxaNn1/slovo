@@ -2,8 +2,10 @@ name: OTA update
 
 # Publishes an unsigned OTA update of the one app, every Edition inside it, to
 # one of its two Update channels, `beta` or `production`, for a Rollout share
-# of its readers (ADR 0167). Started by hand only: Actions → OTA update
-# → Run workflow. Publishing is never a side effect of merging, so there is no
+# of its readers (ADR 0167). One run reaches each platform, iOS and Android,
+# whose newest build on the channel has the update's runtime version; a
+# platform with no build there is skipped with a notice (apps/mobile/
+# ota-plan.ts). Started by hand only: Actions → OTA update → Run workflow. Publishing is never a side effect of merging, so there is no
 # push trigger and no schedule. Three actions:
 #
 # - publish: builds a new update against a Deployment address and publishes it
@@ -151,12 +153,13 @@ jobs:
             'env -u EXPO_TOKEN EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" pnpm --dir ../.. build:pack' \
             --non-interactive
 
-      # Against the production Deployment the bundle takes the EAS
-      # environment as it is. Against any other address it takes that address
-      # and no PostHog key, so the app sends no Analytics from staging (ADR
-      # 0168), and its message carries the mark a promotion refuses.
-      - name: Publish the update
+      # The update reaches only builds of its runtime version, so for each
+      # platform it must match that platform's newest finished build on the
+      # channel. A platform with no build there is skipped with a notice; a
+      # build of another runtime version publishes nothing (ota-plan.ts).
+      - name: Match the update to each platform's newest build
         if: ${{ inputs.action == 'publish' }}
+        id: platforms
         working-directory: apps/mobile
         shell: bash
         env:
@@ -172,6 +175,49 @@ jobs:
             echo "::error::The secret SENTRY_AUTH_TOKEN is not set; without it the update's runtime version matches no build"
             exit 1
           fi
+          for platform in ios android; do
+            build=$(pnpm exec eas build:list --platform "$platform" --channel "$CHANNEL" \
+              --status finished --limit 1 --json --non-interactive 2>/dev/null \
+              | jq -r '.[0].runtime.version // empty')
+            if [[ "$PRODUCTION" == "true" ]]; then
+              fingerprint=$(pnpm exec eas fingerprint:generate --platform "$platform" \
+                --environment "$EAS_ENVIRONMENT" --json 2>/dev/null)
+            else
+              export PLATFORM="$platform"
+              fingerprint=$(pnpm exec eas env:exec "$EAS_ENVIRONMENT" \
+                'env -u EXPO_PUBLIC_POSTHOG_KEY EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" \
+                  pnpm exec eas fingerprint:generate --platform "$PLATFORM" --json' \
+                --non-interactive 2>/dev/null)
+            fi
+            # eas-cli prints a line on the loaded variables before the JSON.
+            fingerprint=$(printf '%s\n' "$fingerprint" | sed -n '/^{/,$p' | jq -r '.hash // empty')
+            if [[ -n "$build" && -z "$fingerprint" ]]; then
+              echo "::error::Could not work out the update's $platform runtime version; nothing is published"
+              exit 1
+            fi
+            upper=${platform^^}
+            export "BUILD_$upper=$build" "UPDATE_$upper=$fingerprint"
+            echo "$platform: update ${fingerprint:-unknown}, newest build on $CHANNEL ${build:-none}"
+          done
+          pnpm exec tsx ota-plan.ts platforms
+
+      # Against the production Deployment the bundle takes the EAS
+      # environment as it is. Against any other address it takes that address
+      # and no PostHog key, so the app sends no Analytics from staging (ADR
+      # 0168), and its message carries the mark a promotion refuses. One
+      # update group holds an update for each platform matched above.
+      - name: Publish the update
+        if: ${{ inputs.action == 'publish' }}
+        working-directory: apps/mobile
+        shell: bash
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          ADDRESS: ${{ steps.plan.outputs.address }}
+          PRODUCTION: ${{ steps.plan.outputs.production }}
+          PLATFORM: ${{ steps.platforms.outputs.platform }}
+          PLATFORMS: ${{ steps.platforms.outputs.platforms }}
+        run: |
           # EAS takes a share of 1 to 99 per cent; a whole rollout is the
           # update without one.
           if [[ "$((10#$ROLLOUT))" == "100" ]]; then
@@ -179,32 +225,10 @@ jobs:
           else
             export ROLLOUT_FLAG="--rollout-percentage $((10#$ROLLOUT))"
           fi
-          # The update reaches only builds of its runtime version, so it must
-          # match the newest finished iOS build on the channel; otherwise
-          # nothing is published.
-          build=$(pnpm exec eas build:list --platform ios --channel "$CHANNEL" \
-            --status finished --limit 1 --json --non-interactive 2>/dev/null \
-            | jq -r '.[0].runtime.version // empty')
-          if [[ "$PRODUCTION" == "true" ]]; then
-            fingerprint=$(pnpm exec eas fingerprint:generate --platform ios \
-              --environment "$EAS_ENVIRONMENT" --json 2>/dev/null)
-          else
-            fingerprint=$(pnpm exec eas env:exec "$EAS_ENVIRONMENT" \
-              'env -u EXPO_PUBLIC_POSTHOG_KEY EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" \
-                pnpm exec eas fingerprint:generate --platform ios --json' \
-              --non-interactive 2>/dev/null)
-          fi
-          # eas-cli prints a line on the loaded variables before the JSON.
-          fingerprint=$(printf '%s\n' "$fingerprint" | sed -n '/^{/,$p' | jq -r '.hash')
-          if [[ -z "$build" || "$fingerprint" != "$build" ]]; then
-            echo "::error::The update's runtime version ${fingerprint:-unknown} does not match the newest iOS build on $CHANNEL (${build:-none}); nothing is published"
-            exit 1
-          fi
-          echo "Runtime version $fingerprint matches the newest iOS build on $CHANNEL."
           if [[ "$PRODUCTION" == "true" ]]; then
             pnpm exec eas update \
               --channel "$CHANNEL" \
-              --platform ios \
+              --platform "$PLATFORM" \
               --message "$MESSAGE" \
               $ROLLOUT_FLAG \
               --environment "$EAS_ENVIRONMENT" \
@@ -216,7 +240,7 @@ jobs:
               'env -u EXPO_PUBLIC_POSTHOG_KEY EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" \
                 pnpm exec eas update \
                   --channel "$CHANNEL" \
-                  --platform ios \
+                  --platform "$PLATFORM" \
                   --message "$MESSAGE" \
                   $ROLLOUT_FLAG \
                   --non-interactive \
@@ -228,15 +252,16 @@ jobs:
           echo "Update group: $group"
           echo "Update id: $ids"
           {
-            echo "Published to the channel \`$CHANNEL\` for $ROLLOUT% of its readers, built against \`$ADDRESS\`."
+            echo "Published to the channel \`$CHANNEL\` for $ROLLOUT% of its readers on $PLATFORMS, built against \`$ADDRESS\`."
             echo
             echo "- Update group: \`$group\` (run again with it to widen the rollout or, from beta, to promote it)"
             echo "- Update id: \`$ids\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The update's source maps, which `eas update` left in dist/, go to
-      # Sentry so a crash in this update shows readable stacks (ADR 0048);
-      # each bundle carries the debug id its map is matched by. Without the
+      # The update's source maps, which `eas update` left in dist/ for each
+      # platform it published, go to Sentry so a crash in this update shows
+      # readable stacks (ADR 0048); each platform's bundle carries the debug
+      # id its map is matched by. Without the
       # secret SENTRY_AUTH_TOKEN or the variables SENTRY_ORG and
       # SENTRY_PROJECT the upload is skipped with a line in the log, and the
       # published update stands either way.
@@ -281,15 +306,23 @@ jobs:
             echo "::error::The update group $UPDATE_GROUP was built against another Deployment than production: $source_message"
             exit 1
           fi
-          # The group reaches only production builds of its runtime version.
-          runtime=$(jq -r '.[0].runtimeVersion' "$RUNNER_TEMP/source.json")
-          build=$(pnpm exec eas build:list --platform ios --channel production \
-            --status finished --limit 1 --json --non-interactive 2>/dev/null \
-            | jq -r '.[0].runtime.version // empty')
-          if [[ -z "$build" || "$runtime" != "$build" ]]; then
-            echo "::error::The update group's runtime version $runtime does not match the newest iOS build on production (${build:-none})"
-            exit 1
-          fi
+          # The group reaches only production builds of its runtime version:
+          # for each platform, its update in the group must match that
+          # platform's newest production build. A platform with no build
+          # there, or with no update in the group, is skipped with a notice.
+          for platform in ios android; do
+            runtime=$(jq -r --arg p "$platform" \
+              '[.[] | select(.platform == $p)][0].runtimeVersion // empty' "$RUNNER_TEMP/source.json")
+            build=$(pnpm exec eas build:list --platform "$platform" --channel production \
+              --status finished --limit 1 --json --non-interactive 2>/dev/null \
+              | jq -r '.[0].runtime.version // empty')
+            upper=${platform^^}
+            export "BUILD_$upper=$build" "UPDATE_$upper=$runtime"
+            echo "$platform: update group ${runtime:-none}, newest build on production ${build:-none}"
+          done
+          GITHUB_OUTPUT="$RUNNER_TEMP/platforms" pnpm exec tsx ota-plan.ts platforms
+          platform=$(sed -n 's/^platform=//p' "$RUNNER_TEMP/platforms")
+          platforms=$(sed -n 's/^platforms=//p' "$RUNNER_TEMP/platforms")
           # EAS takes a share of 1 to 99 per cent; a whole rollout is the
           # update without one.
           rollout_flag=()
@@ -299,7 +332,7 @@ jobs:
           pnpm exec eas update:republish \
             --group "$UPDATE_GROUP" \
             --destination-channel production \
-            --platform ios \
+            --platform "$platform" \
             --message "$source_message" \
             "${rollout_flag[@]}" \
             --non-interactive \
@@ -307,7 +340,7 @@ jobs:
           group=$(jq -r '.[0].group' "$RUNNER_TEMP/update.json")
           echo "Update group on production: $group"
           {
-            echo "Promoted the beta update group \`$UPDATE_GROUP\` to \`production\` for $ROLLOUT% of its readers."
+            echo "Promoted the beta update group \`$UPDATE_GROUP\` to \`production\` for $ROLLOUT% of its readers on $platforms."
             echo
             echo "- Update group on production: \`$group\` (widen it with this id)"
           } >> "$GITHUB_STEP_SUMMARY"
