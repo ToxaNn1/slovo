@@ -25,6 +25,7 @@ appId: app.slovo.uk
     id: '.*-comment'
 
 # Settings › Сповіщення: «Слово» opens the clock dialog; «Скасувати» keeps the time.
+- waitForAnimationToEnd
 - runFlow:
     file: ../open-settings-row.yaml
     env:
@@ -63,6 +64,14 @@ appId: app.slovo.uk
 - assertNotVisible:
     id: notifications
 - takeScreenshot: 2841-back-screen
+# Settings opens over the Profile: Back again shows the tabs.
+- runFlow:
+    when:
+      notVisible:
+        id: tab-game
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
 
 # Back in a Round asks first; Back again plays on; «Вийти» leaves the Game.
 - tapOn:
