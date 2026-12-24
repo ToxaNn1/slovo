@@ -5,7 +5,8 @@
  * keeps the Session; 0.8.9: Google's sign-in SDK; 0.8.15: the app's own
  * Spotlight module; 0.9: Expo's Apple authentication module, and the
  * application and updates modules About reports the build with; 1.0:
- * `expo-audio`, which plays the Interface sounds), which a
+ * `expo-audio`, which plays the Interface sounds; 1.0 on Android: the app's own
+ * share chooser), which a
  * dev client built before that batch lacks.
  */
 export type NativeModuleName =
@@ -21,7 +22,8 @@ export type NativeModuleName =
   | 'application'
   | 'updates'
   | 'spotlight'
-  | 'audio';
+  | 'audio'
+  | 'shareChooser';
 
 /** How to tell whether the installed binary has each native module. A probe may throw. */
 export type NativeModuleProbes = Record<NativeModuleName, () => boolean>;
