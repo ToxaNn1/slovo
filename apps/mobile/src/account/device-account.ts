@@ -1,10 +1,15 @@
 import { openAccount, type Account } from '@slovo/core';
 import { uuid } from 'expo';
+import { Platform } from 'react-native';
 
 import { nativeModules } from '../device/device-native-modules';
 import type { DevicePorts } from '../shell-value';
 import { createAppleSignInSheet, noAppleSignInSheet } from './apple-sign-in-sheet';
-import { createGoogleSignInSheet, noGoogleSignInSheet } from './google-sign-in-sheet';
+import {
+  createGoogleSignInSheet,
+  noGoogleSignInSheet,
+  type GoogleClient,
+} from './google-sign-in-sheet';
 import { createSessionStore } from './session-store';
 
 /**
@@ -20,7 +25,11 @@ const keychain = nativeModules.load(
 
 type GoogleSdkModule = typeof import('@react-native-google-signin/google-signin');
 
-const clientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+/** The build's Google client id for this platform: its iOS one on iOS, its web one on Android. */
+const clientId =
+  Platform.OS === 'android'
+    ? process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
+    : process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
 /**
  * Google's sign-in SDK, or undefined while the installed binary lacks its
@@ -34,9 +43,10 @@ const googleSdk = nativeModules.load(
 );
 
 /**
- * The build's Google client id for iOS (ADR 0047), from its environment and
- * never the repository, or undefined when the build has none or its binary
- * lacks Google's SDK. «Увійти через Google» shows only with one.
+ * The build's Google client id for this platform (ADR 0047), from its
+ * environment and never the repository: the one for iOS on iOS, the web one
+ * on Android. Undefined when the build has none or its binary lacks Google's
+ * SDK; «Увійти через Google» shows only with one.
  */
 export const googleClientId: string | undefined =
   clientId === undefined || clientId === '' || googleSdk === undefined ? undefined : clientId;
@@ -48,7 +58,14 @@ export const googleClientId: string | undefined =
 const googleSignInSheet =
   googleClientId === undefined || googleSdk === undefined
     ? noGoogleSignInSheet
-    : createGoogleSignInSheet(googleSdk, googleClientId);
+    : createGoogleSignInSheet(googleSdk, googleClientOf(googleClientId));
+
+/** The app's OAuth client at Google on this platform, by its client id there. */
+function googleClientOf(id: string): GoogleClient {
+  return Platform.OS === 'android'
+    ? { platform: 'android', webClientId: id }
+    : { platform: 'ios', iosClientId: id };
+}
 
 type AppleAuthenticationModule = typeof import('expo-apple-authentication');
 
