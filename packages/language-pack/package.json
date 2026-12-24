@@ -15,7 +15,8 @@
     "build-pack": "tsx --disable-warning=ExperimentalWarning src/cli.ts",
     "lint": "eslint .",
     "typecheck": "tsc --build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mutation": "stryker run"
   },
   "dependencies": {
     "@slovo/content-rules": "workspace:*",
@@ -25,6 +26,8 @@
   },
   "devDependencies": {
     "@slovo/config": "workspace:*",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.17.0",

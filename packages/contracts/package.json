@@ -16,11 +16,14 @@
     "describe-api": "tsx src/api/describe-command.ts",
     "lint": "eslint .",
     "typecheck": "tsc --build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mutation": "stryker run"
   },
   "devDependencies": {
     "@orpc/server": "^1.17.3",
     "@slovo/config": "workspace:*",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.17.0",
