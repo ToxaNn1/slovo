@@ -1,0 +1,76 @@
+# Sharing a file on Android (#2842): a Share Card, in Story and in Square,
+# and the Data export each open the system chooser with their file, and Back
+# brings the reader to where they were. The chooser is drawn by Android, so
+# the flow waits for the app to leave the screen and screenshots what shows.
+# Starts on the Feed, after launch.yaml (README.md).
+appId: app.slovo.uk
+---
+# A Share Card in each format.
+- evalScript: ${output.formats = ['story', 'square']}
+- repeat:
+    times: 2
+    commands:
+      - evalScript: ${output.format = output.formats.shift()}
+      - tapOn:
+          id: tab-home
+      - runFlow: ../open-entry-menu.yaml
+      - tapOn:
+          id: entry-menu-share
+      - extendedWaitUntil:
+          visible:
+            id: share-preview
+          timeout: 10000
+      - tapOn:
+          id: share-format-${output.format}
+      - assertVisible:
+          id: share-format-${output.format}
+          selected: true
+      - waitForAnimationToEnd
+      - takeScreenshot: share-card-${output.format}
+      - tapOn:
+          id: share-sheet-share
+      - extendedWaitUntil:
+          notVisible:
+            id: share-sheet-share
+          timeout: 10000
+          optional: true
+      - waitForAnimationToEnd
+      - takeScreenshot: share-chooser-${output.format}
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: corner-actions-more
+          timeout: 10000
+      - assertNotVisible:
+          id: share-toast
+# The Data export, from Settings → Конфіденційність.
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-privacy
+- tapOn:
+    id: settings-row-privacy
+- extendedWaitUntil:
+    visible:
+      id: privacy-data-export
+    timeout: 10000
+- tapOn:
+    id: privacy-data-export
+- extendedWaitUntil:
+    notVisible:
+      id: privacy-data-export
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: share-chooser-data-export
+- back
+- extendedWaitUntil:
+    visible:
+      id: privacy-data-export
+    timeout: 10000
+- assertNotVisible:
+    id: privacy-data-export-failed
+- takeScreenshot: share-data-export-back
+- tapOn:
+    id: privacy-back
+- runFlow: ../leave-settings.yaml
