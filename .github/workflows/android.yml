@@ -154,8 +154,12 @@ jobs:
 
       - name: Install the emulator and its system image
         run: |
+          # The emulator's QEMU links PulseAudio even with -no-audio.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libpulse0 > /dev/null
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager --install emulator "$SYSTEM_IMAGE" > /dev/null
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/avd" >> "$GITHUB_ENV"
           emulator -version | head -1
       - name: Install Maestro
         run: |
@@ -177,8 +181,10 @@ jobs:
           for phone in "small 720 1280 320" "large 1344 2992 480"; do
             read -r name width height density <<< "$phone"
             echo "::group::$name ($width×$height px, $density dpi)"
-            echo no | avdmanager create avd --force --name "$name" --package "$SYSTEM_IMAGE" --device pixel_6 > /dev/null
-            config="$HOME/.android/avd/$name.avd/config.ini"
+            mkdir -p "$ANDROID_AVD_HOME"
+            echo no | avdmanager create avd --force --name "$name" --package "$SYSTEM_IMAGE" \
+              --path "$ANDROID_AVD_HOME/$name.avd"
+            config="$ANDROID_AVD_HOME/$name.avd/config.ini"
             sed -i -E '/^(hw\.lcd\.(width|height|density)|skin\.(name|path)|hw\.ramSize|disk\.dataPartition\.size|hw\.keyboard)=/d' "$config"
             printf '%s\n' "hw.lcd.width=$width" "hw.lcd.height=$height" "hw.lcd.density=$density" \
               "skin.name=${width}x${height}" "skin.path=_no_skin" "hw.ramSize=4096" \
