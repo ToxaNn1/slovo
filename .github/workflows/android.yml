@@ -1,0 +1,307 @@
+name: Android
+
+# Builds the Android development client on a Linux runner, without EAS, and
+# runs launch.yaml on an emulator in the smallest and the largest phone size,
+# in the light and the dark Theme, with Metro and the backend (ADR 0226, 0238).
+# A second job compiles the release bundle with no secrets and lists its
+# permissions. Started by hand (Actions → Android → Run workflow) or by a push
+# to a branch of the Android spec, so a cloud session can start it too. It uses
+# only local dev values; the backend's AUTH_SECRET is made fresh on each run.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/2834-*
+      - '*/28[3-5][0-9]-*'
+    paths:
+      - .github/workflows/android.yml
+      - .github/actions/setup/**
+      - pnpm-lock.yaml
+      - apps/mobile/**
+      - apps/backend/**
+      - packages/**
+      - editions/uk/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  MAESTRO_VERSION: 2.11.0
+  # sha256 of that release's maestro.zip; the install step refuses any other.
+  MAESTRO_SHA256: 5384593cb4e7a106489e75a821d157dd43f4e438df6bc308b72e82c685e1283a
+  MAESTRO_CLI_NO_ANALYTICS: 1
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
+  DATABASE_URL: postgres://slovo:slovo@localhost:5432/slovo
+  PORT: 8787
+  METRO_PORT: 8081
+  # The emulator's own system image: the newest API level the target SDK covers.
+  SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
+  ARTIFACTS: ${{ github.workspace }}/android-artifacts
+  GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx6g
+
+jobs:
+  launch:
+    name: Emulator build and launch.yaml
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: slovo
+          POSTGRES_PASSWORD: slovo
+          POSTGRES_DB: slovo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username=slovo --dbname=slovo"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      # The emulator reaches the runner's localhost through `adb reverse`.
+      EXPO_PUBLIC_SLOVO_API_URL: http://localhost:8787
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Use JDK 17 and the SDK tools
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          mkdir -p "$ARTIFACTS/screenshots"
+      # The emulator runs only with hardware acceleration.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The native project, from the app config, as EAS makes it.
+      - name: Prebuild the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      # The development client changes only with a native change; the
+      # JavaScript comes from Metro. A cached app skips the native build.
+      - name: Restore the development client
+        id: app-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/app
+          key: >-
+            emulator-app-${{ runner.os }}-${{ runner.arch }}-${{
+            hashFiles('.github/workflows/android.yml', 'pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**',
+            'editions/uk/edition.json', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
+      - name: Restore the Gradle home
+        if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-debug-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**') }}
+          restore-keys: gradle-debug-${{ runner.os }}-
+      # Only the emulator's ABI: the other three would only slow the build.
+      - name: Build the development client for the emulator
+        if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
+        working-directory: apps/mobile/android
+        run: |
+          if ! ./gradlew app:assembleDebug -PreactNativeArchitectures=x86_64 \
+            > "$ARTIFACTS/gradle.log" 2>&1; then
+            grep -E '^e: |error:|FAILURE|What went wrong' -A3 "$ARTIFACTS/gradle.log" | head -60
+            tail -40 "$ARTIFACTS/gradle.log"
+            exit 1
+          fi
+          grep -E 'BUILD SUCCESSFUL|actionable tasks' "$ARTIFACTS/gradle.log"
+          mkdir -p "$RUNNER_TEMP/app"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app/"
+          ls -l "$RUNNER_TEMP/app"
+
+      - name: Start the backend
+        run: |
+          pnpm --filter @slovo/backend db:migrate
+          AUTH_SECRET="$(openssl rand -base64 32)" \
+            nohup pnpm --filter @slovo/backend start > "$ARTIFACTS/backend.log" 2>&1 &
+          for _ in $(seq 60); do curl -fs "http://localhost:$PORT/health" && exit 0; sleep 1; done
+          echo "::error::The backend did not answer /health in 60 s"; exit 1
+      # The pack the bundle carries, built from the snapshot of the backend
+      # started above, as an EAS build builds it from the Deployment's.
+      - name: Build the Language Pack from the backend's snapshot
+        run: |
+          pnpm --silent content import --edition uk --snapshot editions/uk/seed-snapshot.json
+          pnpm build:pack
+      - name: Start Metro
+        working-directory: apps/mobile
+        run: |
+          CI=1 nohup pnpm start --port "$METRO_PORT" > "$ARTIFACTS/metro.log" 2>&1 &
+          for _ in $(seq 120); do
+            curl -fs "http://localhost:$METRO_PORT/status" | grep -q running && break
+            sleep 1
+          done
+          # Bundle the app once now, so the development client finds it ready.
+          curl -fs -o "$ARTIFACTS/manifest.json" -H 'expo-platform: android' \
+            -H 'accept: application/expo+json,application/json' "http://localhost:$METRO_PORT"
+          bundle="$(node -p 'require(process.argv[1]).launchAsset.url' "$ARTIFACTS/manifest.json")"
+          echo "Bundling $bundle"
+          time curl -fs -o /dev/null --max-time 600 "$bundle"
+
+      - name: Install the emulator and its system image
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install emulator "$SYSTEM_IMAGE" > /dev/null
+          emulator -version | head -1
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum --check --strict --quiet -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      # Each phone: a fresh emulator, the app installed, launch.yaml once in
+      # each Theme (the system's night mode, which the app follows), and a
+      # screenshot of the screen the flow ends on. A failed flow still leaves
+      # its screenshot; the step fails at the end.
+      - name: Run launch.yaml on the smallest and the largest phone
+        working-directory: apps/mobile
+        run: |
+          failed=0
+          # name width height density: 360×640 dp, and 448×997 dp (Pixel Pro XL class).
+          for phone in "small 720 1280 320" "large 1344 2992 480"; do
+            read -r name width height density <<< "$phone"
+            echo "::group::$name ($width×$height px, $density dpi)"
+            echo no | avdmanager create avd --force --name "$name" --package "$SYSTEM_IMAGE" --device pixel_6 > /dev/null
+            config="$HOME/.android/avd/$name.avd/config.ini"
+            sed -i -E '/^(hw\.lcd\.(width|height|density)|skin\.(name|path)|hw\.ramSize|disk\.dataPartition\.size|hw\.keyboard)=/d' "$config"
+            printf '%s\n' "hw.lcd.width=$width" "hw.lcd.height=$height" "hw.lcd.density=$density" \
+              "skin.name=${width}x${height}" "skin.path=_no_skin" "hw.ramSize=4096" \
+              "disk.dataPartition.size=6G" "hw.keyboard=yes" >> "$config"
+            emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot \
+              -gpu swiftshader_indirect -camera-back none -camera-front none \
+              > "$ARTIFACTS/emulator-$name.log" 2>&1 &
+            adb wait-for-device
+            for _ in $(seq 180); do
+              [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+              sleep 2
+            done
+            for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+              adb shell settings put global "$scale" 0
+            done
+            adb reverse tcp:"$METRO_PORT" tcp:"$METRO_PORT"
+            adb reverse tcp:"$PORT" tcp:"$PORT"
+            adb install -r -g "$RUNNER_TEMP/app/app-debug.apk"
+            adb shell wm size
+            adb shell wm density
+            for theme in light dark; do
+              if [ "$theme" = dark ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
+              adb shell am force-stop app.slovo.uk
+              run="$name-$theme"
+              if ! maestro --device emulator-5554 test maestro/launch.yaml \
+                -e METRO_URL="http://localhost:$METRO_PORT" \
+                --format junit --output "$ARTIFACTS/report-$run.xml" \
+                --test-output-dir "$ARTIFACTS/maestro-$run" \
+                --debug-output "$ARTIFACTS/maestro-$run" --flatten-debug-output; then
+                echo "::error::launch.yaml failed on $run"
+                failed=1
+              fi
+              sleep 2
+              adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run.png"
+            done
+            adb logcat -d > "$ARTIFACTS/logcat-$name.txt" || true
+            adb emu kill || true
+            for _ in $(seq 30); do adb devices | grep -q emulator || break; sleep 2; done
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+      - name: Upload the screenshots and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-launch
+          path: android-artifacts
+          retention-days: 14
+
+  release:
+    name: Release bundle with no secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: slovo
+          POSTGRES_PASSWORD: slovo
+          POSTGRES_DB: slovo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username=slovo --dbname=slovo"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      # The production profile's public values from eas.json; no secret is set,
+      # so Sentry skips its upload and Gradle signs with the template's debug key.
+      EAS_BUILD_PROFILE: production
+      EXPO_PUBLIC_SLOVO_API_URL: https://api.slovoapp.org
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Use JDK 17
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          mkdir -p "$ARTIFACTS"
+      - name: Build the Language Pack from the seed snapshot
+        run: |
+          pnpm --filter @slovo/backend db:migrate
+          pnpm --silent content import --edition uk --snapshot editions/uk/seed-snapshot.json
+          pnpm build:pack
+      - name: Prebuild the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Restore the Gradle home
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-release-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**') }}
+          restore-keys: gradle-release-${{ runner.os }}-
+      - name: Build the release bundle
+        working-directory: apps/mobile/android
+        run: |
+          if ! ./gradlew app:bundleRelease > "$ARTIFACTS/gradle-release.log" 2>&1; then
+            grep -E '^e: |error:|FAILURE|What went wrong' -A3 "$ARTIFACTS/gradle-release.log" | head -60
+            tail -40 "$ARTIFACTS/gradle-release.log"
+            exit 1
+          fi
+          grep -E 'BUILD SUCCESSFUL|actionable tasks' "$ARTIFACTS/gradle-release.log"
+      - name: Print the bundle's size and permissions
+        working-directory: apps/mobile/android/app/build
+        run: |
+          {
+            echo "## Release bundle"
+            ls -l outputs/bundle/release/*.aab | awk '{ printf "%s: %.1f MB (%d bytes)\n", $NF, $5 / 1048576, $5 }'
+            echo
+            echo "## Permissions of the merged manifest"
+            manifest="$(find intermediates -path '*merged_manifest*release*' -name AndroidManifest.xml | head -1)"
+            echo "($manifest)"
+            grep -oE '<uses-permission(-sdk-23)? [^>]*android:name="[^"]+"' "$manifest" \
+              | sed -E 's/.*android:name="([^"]+)"/\1/' | sort -u
+          } | tee "$ARTIFACTS/release.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$ARTIFACTS/release.md"
+      - name: Upload the release report and log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release
+          path: android-artifacts
+          retention-days: 14
