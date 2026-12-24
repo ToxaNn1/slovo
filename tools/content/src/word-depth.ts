@@ -1,6 +1,6 @@
 /**
- * Writes the approved rows of a word-depth review file (a Short Definition or
- * an etymology per row, drafted for the owner's БУЛО / СТАЛО) through the
+ * Writes the approved rows of a word-depth review file (a Short Definition, an
+ * etymology or a Word History per row, drafted for the owner's БУЛО / СТАЛО) through the
  * content write API the admin uses, one `edit` per Word in one batch:
  *
  *   pnpm content word-depth <review.json> --edition <id> [--apply] [--description <text>]
@@ -21,7 +21,7 @@ import { refusalLines } from './api';
 import { withoutId } from './input';
 import type { Io } from './writes';
 
-export const WORD_DEPTH_FIELDS = ['shortDefinition', 'etymology'] as const;
+export const WORD_DEPTH_FIELDS = ['shortDefinition', 'etymology', 'history'] as const;
 
 export const WordDepthRowSchema = z.object({
   id: z.string().regex(/^w_[a-z0-9]+$/),
