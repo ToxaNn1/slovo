@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -80,6 +80,8 @@ export function BottomSheet({
         animationType="none"
         onDismiss={slide.onModalDismiss}
         supportedOrientations={['portrait']}
+        statusBarTranslucent
+        navigationBarTranslucent
       />
     );
   }
@@ -89,11 +91,16 @@ export function BottomSheet({
       animationType="none"
       onRequestClose={onClose ?? (() => undefined)}
       supportedOrientations={['portrait']}
+      // Android draws the sheet edge to edge, under the status and the navigation bars, as iOS does.
+      statusBarTranslucent
+      navigationBarTranslucent
     >
       <View style={styles.root} testID={testID}>
         <BottomSheetScrim onClose={onClose} testID={testID} scrimStyle={slide.scrimStyle} />
+        {/* The padding keeps the field above the keyboard on both platforms: an edge-to-edge
+            window on Android is not resized for it, and one that is gets no padding. */}
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
           style={[styles.avoiding, { paddingTop: insets.top + space[2] }]}
         >
           <BottomSheetPanel

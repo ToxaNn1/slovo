@@ -9,7 +9,7 @@ import type {
 } from '@slovo/core';
 import { answerBanner, answerOutcome, askedOutcome, sentences } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import {
   type LayoutChangeEvent,
   ScrollView,
@@ -87,6 +87,7 @@ export function GameRound({
   mascot,
   onWaitFor = noWait,
   onReportRound,
+  backPresses,
 }: {
   game: CurrentGame;
   /** The Game Mode's title, which the Round's header shows in caps. */
@@ -112,6 +113,12 @@ export function GameRound({
    * options (ticket #2697); none while Mistake Reports are off.
    */
   onReportRound?: ((round: ReportableRound) => void) | undefined;
+  /**
+   * The device's Back presses (Android's): each asks «Вийти з гри?» as the ✕
+   * does. Subscribes a taker that returns true when it took the press, and
+   * returns the call that stops it. None on a device without Back.
+   */
+  backPresses?: ((take: () => boolean) => () => void) | undefined;
 }) {
   const { strings } = useEdition();
   const mascotShown = useMascotShown();
@@ -125,6 +132,11 @@ export function GameRound({
     setAskingState(now);
     onExitAsked?.(now);
   };
+  const askOnBack = useEffectEvent(() => {
+    setAsking(true);
+    return true;
+  });
+  useEffect(() => backPresses?.(() => askOnBack()), [backPresses]);
   // The options of a new Round take no tap while they rise in, so a fast tap meant for the Round
   // before, or its «Далі», never answers this one (app pass 06.12).
   const holdOptions = useTapHold(motion.cascade.duration, round.number);

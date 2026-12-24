@@ -1,12 +1,13 @@
 import { fill, ScreenEnter, TabBarButton, type IconName } from '@slovo/ui';
 import { tabBar } from '@slovo/ui/tokens';
-import { router, Tabs, useIsFocused, usePathname } from 'expo-router';
+import { router, Tabs, useIsFocused, usePathname, useRootNavigationState } from 'expo-router';
 import { BottomTabBar } from 'expo-router/js-tabs';
 import { getFocusedRouteNameFromRoute, useNavigationState } from 'expo-router/react-navigation';
 import {
   Activity,
   createContext,
   use,
+  useEffect,
   useLayoutEffect,
   useState,
   useSyncExternalStore,
@@ -15,6 +16,7 @@ import {
 } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { deviceBack } from '@/device/device-back';
 import { editionStrings } from '@/edition/edition';
 import { useGameOn } from '@/game/game';
 import type { Tab } from '@/shown';
@@ -379,6 +381,38 @@ function FocusedEnter({ route, children }: Pick<ScreenLayoutProps, 'route' | 'ch
  * first screen and hides over everything a tab or a link pushes: an Entry,
  * Search, the Daily Crossword, a Game's Round and its result.
  */
+/** The tabs' first screens, and the Feed, where Android's Back leaves the app. */
+const tabRoots: ReadonlySet<string> = new Set([
+  '(home)',
+  'feed',
+  'game',
+  'mix',
+  'saved',
+  'settings',
+]);
+
+/**
+ * Android's Back on a tab's first screen leaves the app, as on any Android
+ * app, rather than going to the tab opened before; anywhere else the way back
+ * leads where it did. A Game on keeps it for its Round, which asks first.
+ * The press is taken anew after each navigation, so it comes before the
+ * navigation's own.
+ */
+function useBackLeavesFromTabRoots(gameOn: boolean): void {
+  const root = useRootNavigationState();
+  useEffect(
+    () =>
+      deviceBack.onPress(() => {
+        const focused = root.routes[root.index];
+        if (focused === undefined || !tabRoots.has(focused.name)) return false;
+        if ((focused.name === 'game' && gameOn) || (focused.state?.index ?? 0) > 0) return false;
+        deviceBack.leave();
+        return true;
+      }),
+    [root, gameOn],
+  );
+}
+
 export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
   const shown = useShown();
   const inEffect = useEditionInEffect();
@@ -389,6 +423,7 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
   );
   /** While a Game is on, its Round or its result fills the Game tab. */
   const gameOn = useGameOn();
+  useBackLeavesFromTabRoots(gameOn);
   const barHeight = useTabBarHeight();
   const tabBarStyle = overScreens(screenOptions.tabBarStyle, barHeight);
   const bar = barStates(tabBarStyle);

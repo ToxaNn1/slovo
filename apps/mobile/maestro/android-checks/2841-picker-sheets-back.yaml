@@ -1,0 +1,106 @@
+# Ticket #2841: the Android controls. A sheet with a field keeps it above the
+# keyboard and draws edge to edge; Back hides the keyboard, then closes the
+# sheet. A Notification time opens the system's clock dialog in the 24-hour
+# form. Back leaves a screen, asks «Вийти з гри?» in a Round as its ✕ does,
+# and leaves the app from a tab's first screen. Starts on the Feed.
+appId: app.slovo.uk
+---
+# The error report of the Feed's card, its comment field tapped.
+- tapOn: 'Більше дій'
+- waitForAnimationToEnd
+- tapOn: 'Повідомити про помилку'
+- waitForAnimationToEnd
+- tapOn:
+    id: '.*-comment'
+- waitForAnimationToEnd
+- assertVisible:
+    id: '.*-comment'
+- takeScreenshot: 2841-sheet-keyboard
+- pressKey: back
+- waitForAnimationToEnd
+- takeScreenshot: 2841-sheet-no-keyboard
+- pressKey: back
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: '.*-comment'
+
+# Settings › Сповіщення: «Слово» opens the clock dialog; «Скасувати» keeps the time.
+- waitForAnimationToEnd
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-notifications
+- tapOn:
+    id: settings-row-notifications
+- assertVisible:
+    id: notifications
+- runFlow:
+    when:
+      visible:
+        id: notifications-on
+        checked: false
+    commands:
+      - tapOn:
+          id: notifications-on
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: Дозволити|Allow
+          commands:
+            - tapOn: Дозволити|Allow
+            - waitForAnimationToEnd
+- tapOn:
+    id: notifications-word
+- waitForAnimationToEnd
+- assertVisible: Готово
+- takeScreenshot: 2841-clock-dialog
+- tapOn: Скасувати
+- waitForAnimationToEnd
+- assertVisible:
+    id: notifications-word
+# Back leaves the screen for the Settings under it.
+- pressKey: back
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: notifications
+- takeScreenshot: 2841-back-screen
+# Settings opens over the Profile: Back again shows the tabs.
+- runFlow:
+    when:
+      notVisible:
+        id: tab-game
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
+
+# Back in a Round asks first; Back again plays on; «Вийти» leaves the Game.
+- tapOn:
+    id: tab-game
+- assertVisible:
+    id: game-modes
+- tapOn:
+    id: game-mode-guess-word
+- tapOn:
+    id: game-mode-guess-word-play
+- assertVisible:
+    id: game-round
+- pressKey: back
+- waitForAnimationToEnd
+- assertVisible:
+    id: game-exit-dialog-message
+- takeScreenshot: 2841-back-game
+- pressKey: back
+- waitForAnimationToEnd
+- assertVisible:
+    id: game-round
+- tapOn:
+    id: game-exit
+- tapOn:
+    id: game-exit-dialog-destructive
+- assertVisible:
+    id: game-modes
+# Back on a tab's first screen leaves the app.
+- pressKey: back
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: game-modes

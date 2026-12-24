@@ -733,6 +733,42 @@ describe('«Звідки ви дізналися?»', () => {
   });
 });
 
+// Ticket #2841: Android's Back goes one step back in the onboarding.
+describe('a step back', () => {
+  it('shows the step before, numbered as before, and from the Rarity Test «Рівень»', async () => {
+    const { app } = await run();
+    await app.onboarding.next();
+    await app.onboarding.next();
+    await app.onboarding.answer('dont-know');
+
+    await app.onboarding.back();
+    expect(stepOf(app)).toMatchObject({ kind: 'level', number: 3, total: 6 });
+    await app.onboarding.back();
+    expect(stepOf(app)).toMatchObject({ kind: 'firstWord', number: 2, total: 6 });
+    await app.onboarding.back();
+    expect(stepOf(app)).toMatchObject({ kind: 'welcome', number: 1, total: 6 });
+  });
+
+  it('stays on the first step, and does nothing once finished', async () => {
+    const { app } = await run();
+    await app.onboarding.back();
+    expect(stepOf(app)).toMatchObject({ kind: 'welcome', number: 1 });
+
+    await app.onboarding.finish();
+    await app.onboarding.back();
+    expect(app.onboarding.state.status).toBe('finished');
+  });
+
+  it('goes on again from the step it went back to', async () => {
+    const { app } = await run();
+    await app.onboarding.next();
+    await app.onboarding.next();
+    await app.onboarding.back();
+    await app.onboarding.next();
+    expect(stepOf(app)).toMatchObject({ kind: 'level', number: 3 });
+  });
+});
+
 describe('the onboarding, step by step', () => {
   it('leaves out the first Word while there is no Word of the Day', async () => {
     const { app } = await run({ pack: createMemoryContentPort({ words: [] }) });
