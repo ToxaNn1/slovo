@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import type { Platform } from '@slovo/contracts';
 import type { Clock, FeatureSwitch, Random, Schedule } from '@slovo/core';
 import { createFakeBackend, seedUserState } from '@slovo/core/testing';
 
@@ -68,7 +69,12 @@ const userStateInMemory = () =>
 function shellOverFakes({
   userState = userStateInMemory(),
   rulesNeverAnswer = false,
-}: { userState?: DeviceSources['userState']; rulesNeverAnswer?: boolean } = {}) {
+  platform = 'ios',
+}: {
+  userState?: DeviceSources['userState'];
+  rulesNeverAnswer?: boolean;
+  platform?: Platform;
+} = {}) {
   const fake = createFakeBackend({ clock });
   const shell = createShell(edition.id, {
     backend: rulesNeverAnswer
@@ -81,6 +87,7 @@ function shellOverFakes({
     schedule: atOnce,
     random,
     userState,
+    device: { appVersion: '1.2.3', platform, updateChannel: undefined },
     writeWidgetSnapshot: () => undefined,
   });
   /** Turns `features` off on the backend, and the Shell asks for the switches as at a return to the foreground. */
@@ -158,6 +165,25 @@ describe('the Shell of the device', () => {
 
     expect((await shell.account?.opened())?.state.status).toBe('signed-out');
     await expect(shell.sync?.opened()).rejects.toThrow('sync');
+  });
+
+  it('turns the Account off by a Rule for Android on an Android phone and leaves an iPhone as it was', async () => {
+    const android = shellOverFakes({ platform: 'android' });
+    const iPhone = shellOverFakes({ platform: 'ios' });
+    for (const { fake, shell } of [android, iPhone]) {
+      fake.switches.setRules([
+        {
+          id: 'android-account',
+          feature: 'account',
+          verdict: 'off',
+          targets: { platform: 'android' },
+        },
+      ]);
+      await (await shell.remoteSwitches.opened()).ask();
+    }
+
+    await expect(android.shell.account?.opened()).rejects.toThrow('account');
+    expect((await iPhone.shell.account?.opened())?.state.status).toBe('signed-out');
   });
 
   it('opens the Account and Sync once they are switched back on remotely', async () => {

@@ -945,6 +945,16 @@ describe('app config', () => {
     );
   });
 
+  /** What Sentry's Android Gradle plugin uploads of a store build beside the source map. */
+  const ANDROID_SYMBOLS = {
+    enableAndroidGradlePlugin: true,
+    includeProguardMapping: true,
+    autoUploadProguardMapping: true,
+    uploadNativeSymbols: true,
+    autoUploadNativeSymbols: true,
+    includeNativeSources: true,
+  };
+
   it("uploads the build's dSYM and source map to the Sentry project the environment names", () => {
     vi.stubEnv('SENTRY_ORG', 'slovo-org');
     vi.stubEnv('SENTRY_PROJECT', 'slovo-app');
@@ -954,6 +964,7 @@ describe('app config', () => {
       organization: 'slovo-org',
       project: 'slovo-app',
       disableAutoUpload: false,
+      experimental_android: ANDROID_SYMBOLS,
     });
   });
 
@@ -974,6 +985,7 @@ describe('app config', () => {
 
     expect(pluginOptions(appConfig(context), '@sentry/react-native/expo')).toEqual({
       disableAutoUpload: true,
+      experimental_android: ANDROID_SYMBOLS,
     });
   });
 
