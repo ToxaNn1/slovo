@@ -28,6 +28,9 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 
 // The code of one shard: about 1,600 mutants of the Core, an hour of a runner.
 const SHARD_BYTES = 140_000;
+// The backend's tests run on Postgres, and a mutant of it takes about three
+// times as long.
+const SHARD_BYTES_OF = { 'apps/backend': 50_000 };
 
 const USAGE =
   'Usage: node scripts/mutation-shards.mjs plan | files <workspace> <shard> <of> | report <dir>';
@@ -65,9 +68,9 @@ async function mutatedFiles(workspace) {
     .sort((a, b) => b.bytes - a.bytes || (a.file < b.file ? -1 : 1));
 }
 
-function shardCount(files) {
+function shardCount(workspace, files) {
   const bytes = files.reduce((sum, file) => sum + file.bytes, 0);
-  return Math.max(1, Math.ceil(bytes / SHARD_BYTES));
+  return Math.max(1, Math.ceil(bytes / (SHARD_BYTES_OF[workspace] ?? SHARD_BYTES)));
 }
 
 // Each file goes to the lightest shard so far, the heaviest file first, so
@@ -88,7 +91,7 @@ const artifactOf = (workspace, shard) => `mutation-${slugOf(workspace)}-${shard}
 async function plan() {
   const matrix = [];
   for (const workspace of workspaces()) {
-    const of = shardCount(await mutatedFiles(workspace));
+    const of = shardCount(workspace, await mutatedFiles(workspace));
     for (let shard = 1; shard <= of; shard += 1) {
       matrix.push({ workspace, shard, of, artifact: artifactOf(workspace, shard) });
     }
@@ -139,7 +142,7 @@ async function report(dir) {
   if (found.length === 0) passed = false;
   for (const workspace of found) {
     const config = await configOf(workspace);
-    const of = shardCount(await mutatedFiles(workspace));
+    const of = shardCount(workspace, await mutatedFiles(workspace));
     const missing = [];
     let merged = { files: {} };
     for (let shard = 1; shard <= of; shard += 1) {

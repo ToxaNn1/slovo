@@ -15,7 +15,7 @@ export default {
     'src/**/*.ts',
     '!src/**/*.test.ts',
     '!src/**/*.test-support.ts',
-    '!src/test-support.ts',
+    '!src/**/test-support.ts',
     '!src/testing.ts',
     '!src/fakes/**',
     '!src/**/*.d.ts',
