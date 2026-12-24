@@ -1,7 +1,7 @@
 name: Mutation testing
 
-# Stryker over every workspace that has a stryker.config.js (the Core): it
-# changes the code one mutant at a time and checks that a test fails. Too slow
+# Stryker over every workspace that has a stryker.config.js: it changes the
+# code one mutant at a time and checks that a test fails. Too slow
 # for a pull request, so it runs weekly on `main` and on demand. A full run is
 # about ten hours of one runner, more than a job may last, so it is cut into
 # shards (scripts/mutation-shards.mjs), each a job on its own runner. The job
@@ -46,6 +46,24 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    # The backend's tests need a Postgres, as in CI; a shard of another
+    # workspace starts it all the same, for seconds.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: slovo
+          POSTGRES_PASSWORD: slovo
+          POSTGRES_DB: slovo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username=slovo --dbname=slovo"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://slovo:slovo@localhost:5432/slovo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

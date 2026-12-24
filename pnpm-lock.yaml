@@ -409,6 +409,12 @@ importers:
       '@slovo/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@stryker-mutator/core':
+        specifier: 10.1.1
+        version: 10.1.1(@types/node@22.20.8)
+      '@stryker-mutator/vitest-runner':
+        specifier: 10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.8))(vitest@5.1.2)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -590,6 +596,12 @@ importers:
       '@slovo/jest-resolver':
         specifier: workspace:*
         version: link:../../tools/jest-resolver
+      '@stryker-mutator/core':
+        specifier: 10.1.1
+        version: 10.1.1(@types/node@22.20.8)
+      '@stryker-mutator/vitest-runner':
+        specifier: 10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.8))(vitest@5.1.2)
       '@testing-library/react-native':
         specifier: 14.1.1
         version: 14.1.1(jest@30.5.2(@types/node@22.20.8)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@22.20.8)(typescript@6.0.3)))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(test-renderer@1.3.3(@types/react@19.3.4)(react@19.3.0))
@@ -934,6 +946,12 @@ importers:
       '@slovo/config':
         specifier: workspace:*
         version: link:../config
+      '@stryker-mutator/core':
+        specifier: 10.1.1
+        version: 10.1.1(@types/node@22.20.8)
+      '@stryker-mutator/vitest-runner':
+        specifier: 10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.8))(vitest@5.1.2)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -977,6 +995,12 @@ importers:
       '@slovo/config':
         specifier: workspace:*
         version: link:../config
+      '@stryker-mutator/core':
+        specifier: 10.1.1
+        version: 10.1.1(@types/node@22.20.8)
+      '@stryker-mutator/vitest-runner':
+        specifier: 10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.8))(vitest@5.1.2)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -1051,6 +1075,12 @@ importers:
       '@slovo/config':
         specifier: workspace:*
         version: link:../config
+      '@stryker-mutator/core':
+        specifier: 10.1.1
+        version: 10.1.1(@types/node@22.20.8)
+      '@stryker-mutator/vitest-runner':
+        specifier: 10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.8))(vitest@5.1.2)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -1250,6 +1280,12 @@ importers:
       '@slovo/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@stryker-mutator/core':
+        specifier: 10.1.1
+        version: 10.1.1(@types/node@22.20.8)
+      '@stryker-mutator/vitest-runner':
+        specifier: 10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.8))(vitest@5.1.2)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -1292,6 +1328,12 @@ importers:
       '@slovo/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@stryker-mutator/core':
+        specifier: 10.1.1
+        version: 10.1.1(@types/node@22.20.8)
+      '@stryker-mutator/vitest-runner':
+        specifier: 10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.8))(vitest@5.1.2)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8

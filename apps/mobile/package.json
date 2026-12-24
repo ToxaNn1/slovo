@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run && jest",
     "eas-build-post-install": "pnpm --dir ../.. build:pack",
-    "test:smoke": "maestro test maestro/smoke.yaml"
+    "test:smoke": "maestro test maestro/smoke.yaml",
+    "mutation": "stryker run"
   },
   "dependencies": {
     "@bacons/apple-targets": "^5.0.0",
@@ -68,6 +69,8 @@
     "@react-native/jest-preset": "0.88.1",
     "@slovo/config": "workspace:*",
     "@slovo/jest-resolver": "workspace:*",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@testing-library/react-native": "14.1.1",
     "@types/babel__core": "7.20.5",
     "@types/node": "^22.20.8",
