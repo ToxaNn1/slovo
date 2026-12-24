@@ -35,6 +35,7 @@ import { useSubscribed } from '../opening';
 import { rarityTestQuestionOf, useApplyRarityTest } from '../mix/rarity-test';
 import { deviceClock } from '../device/device-clock';
 import { dateOfTime, timeOfDay } from '../notifications/notification-scheduler';
+import { deviceBack } from '../device/device-back';
 import { TimePickerSheet, timePickerAvailable } from '../notifications/time-picker';
 
 const { onboarding: strings } = editionStrings;
@@ -66,6 +67,16 @@ export function Onboarding() {
   const { onboarding } = useComposition();
   const state = useSubscribed(onboarding, (module) => module.state);
   const { colors } = useTokens();
+  const stepNumber = state.status === 'open' ? state.step.number : undefined;
+  // Android's Back goes one step back; the first step leaves it to the tabs, which leave the app.
+  // Taken anew on each step, so it comes before the navigation's own.
+  useEffect(() => {
+    if (stepNumber === undefined || stepNumber === 1) return undefined;
+    return deviceBack.onPress(() => {
+      void keep('the onboarding', onboarding.back());
+      return true;
+    });
+  }, [stepNumber, onboarding]);
   if (state.status === 'finished') return null;
   const { step } = state;
   const next = () => {
