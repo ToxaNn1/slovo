@@ -170,9 +170,11 @@ export function collectionPage(
       <p class="note">${strings.page.snapshot}</p>
       ${sections}
       <a class="open" href="${appLink}">${strings.page.open}</a>
-      ${googlePlay === undefined
-        ? html`<p class="note">${strings.page.testFlight}</p>`
-        : html`<p class="note"><a href="${googlePlay}">${strings.page.googlePlay}</a></p>`}`,
+      ${
+        googlePlay === undefined
+          ? html`<p class="note">${strings.page.testFlight}</p>`
+          : html`<p class="note"><a href="${googlePlay}">${strings.page.googlePlay}</a></p>`
+      }`,
   );
 }
 

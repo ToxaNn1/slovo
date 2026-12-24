@@ -105,8 +105,6 @@ export function routeCollectionLinkPages(
     const android = /\bAndroid\b/.test(c.req.header('user-agent') ?? '');
     const googlePlay =
       android && appConfig.onGooglePlay ? googlePlayAddress(appConfig.bundleId) : undefined;
-    return c.html(
-      collectionPage(edition, appConfig.scheme, id, found.link, entries, googlePlay),
-    );
+    return c.html(collectionPage(edition, appConfig.scheme, id, found.link, entries, googlePlay));
   });
 }
