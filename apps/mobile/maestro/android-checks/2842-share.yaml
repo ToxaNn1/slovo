@@ -43,13 +43,14 @@ appId: app.slovo.uk
           timeout: 10000
       - assertNotVisible:
           id: share-toast
-# The Data export, from Settings → Конфіденційність.
+# The Data export, on Конфіденційність, opened by its link: the way there
+# through the Profile is the app pass's to check.
+- openLink: slovo://settings/privacy
 - runFlow:
-    file: ../open-settings-row.yaml
-    env:
-      ROW: settings-row-privacy
-- tapOn:
-    id: settings-row-privacy
+    when:
+      visible: Open|Відкрити
+    commands:
+      - tapOn: Open|Відкрити
 - extendedWaitUntil:
     visible:
       id: privacy-data-export
@@ -71,6 +72,3 @@ appId: app.slovo.uk
 - assertNotVisible:
     id: privacy-data-export-failed
 - takeScreenshot: share-data-export-back
-- tapOn:
-    id: privacy-back
-- runFlow: ../leave-settings.yaml
