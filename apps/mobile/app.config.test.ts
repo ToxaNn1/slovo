@@ -266,6 +266,92 @@ describe('app config', () => {
     expect(config.ios?.infoPlist?.['CFBundleDevelopmentRegion']).toBe('uk');
   });
 
+  describe('Android (ADR 0238)', () => {
+    it('names the Android package by the bundle id, one id in both stores', () => {
+      expect(appConfig(context).android?.package).toBe(app.config.bundleId);
+    });
+
+    it('draws the adaptive icon from the AppConfig: the wedge on its red, and a monochrome layer for a themed icon', () => {
+      const { adaptiveIcon } = appConfig(context).android ?? {};
+
+      expect(adaptiveIcon).toEqual({
+        foregroundImage: '../../editions/uk/assets/android-icon-foreground.png',
+        backgroundColor: '#FF3B2F',
+        monochromeImage: '../../editions/uk/assets/android-icon-monochrome.png',
+      });
+    });
+
+    it('fails clearly when a layer of the adaptive icon is missing', () => {
+      const missing = repoWithEdition(() => undefined, {
+        editApp: (config) => {
+          config['adaptiveIcon'] = {
+            ...(config['adaptiveIcon'] as Record<string, unknown>),
+            monochrome: 'editions/uk/assets/missing.png',
+          };
+        },
+      });
+
+      expect(() => appConfig(missing)).toThrow(
+        /adaptive icon.*editions\/uk\/assets\/missing\.png/s,
+      );
+    });
+
+    it('resizes the screen above the keyboard', () => {
+      expect(appConfig(context).android?.softwareKeyboardLayoutMode).toBe('resize');
+    });
+
+    it('asks only for what the app uses: the network, notifications, their return after a restart and vibration', () => {
+      expect(appConfig(context).android?.permissions).toEqual([
+        'android.permission.INTERNET',
+        'android.permission.POST_NOTIFICATIONS',
+        'android.permission.RECEIVE_BOOT_COMPLETED',
+        'android.permission.VIBRATE',
+      ]);
+    });
+
+    it('drops the storage, overlay and microphone permissions its libraries would bring, and every exact alarm', () => {
+      expect(appConfig(context).android?.blockedPermissions).toEqual([
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.RECORD_AUDIO',
+        'android.permission.SCHEDULE_EXACT_ALARM',
+        'android.permission.USE_EXACT_ALARM',
+      ]);
+    });
+
+    it('gives the widget extension the Team ID, so the Apple targets plugin has nothing to warn about on an Android prebuild', () => {
+      expect(pluginOptions(appConfig(context), '@bacons/apple-targets')).toMatchObject({
+        appleTeamId: app.config.appleTeamId,
+      });
+    });
+
+    it('refuses a release build for Android of an app with the placeholder domain and no Team ID, as for iOS', () => {
+      vi.stubEnv('EAS_BUILD_PLATFORM', 'android');
+      vi.stubEnv('EAS_BUILD_PROFILE', 'production');
+      vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
+
+      expect(() =>
+        appConfig(
+          repoWithEdition(() => undefined, {
+            editApp: (config) => {
+              config['domain'] = 'slovo.example';
+              config['appleTeamId'] = '';
+            },
+          }),
+        ),
+      ).toThrow(/app\/app\.json › domain.*app\/app\.json › appleTeamId/s);
+    });
+
+    it('refuses a notification sound whose name is not an Android resource name', () => {
+      const named = repoWithEdition((config) => {
+        config['notificationSound'] = 'Notification-Sound.wav';
+      });
+
+      expect(() => appConfig(named)).toThrow(/notificationSound.*lower-case/s);
+    });
+  });
+
   it('carries the version of the milestone the code belongs to (ADR 0044)', () => {
     expect(appConfig(context).version).toBe('1.0.1');
   });
@@ -525,7 +611,7 @@ describe('app config', () => {
   });
 
   it('adds the widget extension from apps/widget', () => {
-    expect(pluginOptions(appConfig(context), '@bacons/apple-targets')).toEqual({
+    expect(pluginOptions(appConfig(context), '@bacons/apple-targets')).toMatchObject({
       root: '..',
       match: 'widget',
     });
