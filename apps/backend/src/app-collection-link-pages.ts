@@ -1,4 +1,4 @@
-import { CollectionLinkIdSchema, type AppConfig } from '@slovo/contracts';
+import { CollectionLinkIdSchema, googlePlayAddress, type AppConfig } from '@slovo/contracts';
 import type { Edition } from '@slovo/server-core';
 import type { Hono } from 'hono';
 
@@ -101,6 +101,12 @@ export function routeCollectionLinkPages(
     if (!wellFormed) return c.html(unavailablePage(edition), 400);
     if (found?.ok !== true || !here) return c.html(unavailablePage(edition), 404);
     const entries = await contentStore.entries(found.link.edition, found.link.entryIds);
-    return c.html(collectionPage(edition, appConfig.scheme, id, found.link, entries));
+    // An Android visitor is offered the app's Google Play page once the app is there.
+    const android = /\bAndroid\b/.test(c.req.header('user-agent') ?? '');
+    const googlePlay =
+      android && appConfig.onGooglePlay ? googlePlayAddress(appConfig.bundleId) : undefined;
+    return c.html(
+      collectionPage(edition, appConfig.scheme, id, found.link, entries, googlePlay),
+    );
   });
 }
