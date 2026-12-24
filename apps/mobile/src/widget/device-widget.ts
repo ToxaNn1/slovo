@@ -1,8 +1,21 @@
 import { systemRandom } from '@slovo/core';
+import { requireNativeModule } from 'expo';
 
 import { nativeModules } from '../device/device-native-modules';
 import { appGroup } from '../edition/edition';
 import { createWidgetLinkKey, type WidgetDevice } from './widget-snapshot';
+
+/** The app's own native module that asks iOS for time in the background (`modules/background-time`). */
+interface BackgroundTimeModule {
+  /** Starts an ask and returns its id. */
+  begin(): number;
+  end(id: number): void;
+}
+
+/** Undefined when the installed binary was built before the module: a write then runs without the ask. */
+const backgroundTime = nativeModules.load('backgroundTime', () =>
+  requireNativeModule<BackgroundTimeModule>('SlovoBackgroundTime'),
+);
 
 /**
  * The device's side of the widget: the App Group's container through
@@ -40,6 +53,12 @@ export const deviceWidget = nativeModules.load('widget', (): WidgetDevice => {
     },
     reloadTimelines() {
       ExtensionStorage.reloadWidget();
+    },
+    holdBackground() {
+      const id = backgroundTime?.begin();
+      return () => {
+        if (id !== undefined) backgroundTime?.end(id);
+      };
     },
   };
 });

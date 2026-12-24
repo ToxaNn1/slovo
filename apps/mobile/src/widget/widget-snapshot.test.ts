@@ -40,6 +40,8 @@ function fakeDevice() {
   const files = new Map<string, string>();
   const steps: string[] = [];
   const failure: { failing?: 'write' | 'replace' | undefined } = {};
+  /** The holds on the background not released yet, and how many steps had happened at the last release. */
+  const held = { count: 0, stepsAtRelease: 0 };
   const device: WidgetDevice = {
     container: {
       async write(name, text) {
@@ -64,8 +66,15 @@ function fakeDevice() {
     reloadTimelines() {
       steps.push('reload');
     },
+    holdBackground() {
+      held.count += 1;
+      return () => {
+        held.count -= 1;
+        held.stepsAtRelease = steps.length;
+      };
+    },
   };
-  return { device, files, steps, failure };
+  return { device, files, steps, failure, held };
 }
 
 /** The link key of the writer's snapshots in the tests that don't look at it. */
@@ -116,6 +125,35 @@ describe('writing the Widget Snapshot into the App Group', () => {
       `rename ${STAGED_WIDGET_SNAPSHOT_FILE} over ${WIDGET_SNAPSHOT_FILE}`,
       'reload',
     ]);
+  });
+
+  it('holds the app awake from the ask to the end of the write, so iOS suspends none half done', async () => {
+    const { device, steps, held } = fakeDevice();
+
+    createWidgetSnapshotWriter(
+      device,
+      linkKey,
+    )(() => Promise.resolve(snapshotAt('2026-10-16T06:00:00.000Z')));
+
+    expect(held.count).toBe(1);
+    await settled();
+    expect(steps.at(-1)).toBe('reload');
+    expect(held).toEqual({ count: 0, stepsAtRelease: 3 });
+  });
+
+  it('lets the app sleep after a write that failed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { device, failure, held } = fakeDevice();
+    failure.failing = 'write';
+
+    createWidgetSnapshotWriter(
+      device,
+      linkKey,
+    )(() => Promise.resolve(snapshotAt('2026-10-16T06:00:00.000Z')));
+
+    expect(held.count).toBe(1);
+    await settled();
+    expect(held.count).toBe(0);
   });
 
   it('writes the snapshot of that moment each time it is asked', async () => {

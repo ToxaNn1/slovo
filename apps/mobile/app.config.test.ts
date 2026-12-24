@@ -625,8 +625,8 @@ describe('app config', () => {
     expect(appConfig(context).plugins).toContain('@react-native-community/datetimepicker');
   });
 
-  it('links the local Spotlight module, with its handler of a tap on a search result, into the native app', () => {
-    // What Expo's autolinking hands the native build of this app.
+  /** What Expo's autolinking hands the native build of this app. */
+  function linkedModules() {
     const resolved = JSON.parse(
       execFileSync(
         join(context.projectRoot, 'node_modules/.bin/expo-modules-autolinking'),
@@ -641,11 +641,23 @@ describe('app config', () => {
         appDelegateSubscribers: string[];
       }[];
     };
+    return resolved.modules;
+  }
 
-    expect(resolved.modules.find(({ packageName }) => packageName === 'spotlight')).toMatchObject({
+  it('links the local Spotlight module, with its handler of a tap on a search result, into the native app', () => {
+    expect(linkedModules().find(({ packageName }) => packageName === 'spotlight')).toMatchObject({
       pods: [{ podName: 'SlovoSpotlight' }],
       modules: [{ class: 'SpotlightModule' }],
       appDelegateSubscribers: ['SpotlightAppDelegateSubscriber'],
+    });
+  });
+
+  it('links the local background time module into the native app', () => {
+    expect(
+      linkedModules().find(({ packageName }) => packageName === 'background-time'),
+    ).toMatchObject({
+      pods: [{ podName: 'SlovoBackgroundTime' }],
+      modules: [{ class: 'BackgroundTimeModule' }],
     });
   });
 

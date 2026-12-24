@@ -17,6 +17,8 @@ import { createNativeModules } from './native-module';
  * installed build with `expo-application` and the update it runs with
  * `expo-updates`. The iPhone search needs the app's own Spotlight module
  * (`modules/spotlight`). The Interface sounds play with `expo-audio`.
+ * The widget's write on the way to the background holds the app awake with
+ * the app's own module (`modules/background-time`).
  */
 export const nativeModules = createNativeModules({
   notifications: () =>
@@ -38,4 +40,5 @@ export const nativeModules = createNativeModules({
   updates: () => requireOptionalNativeModule('ExpoUpdates') !== null,
   spotlight: () => requireOptionalNativeModule('SlovoSpotlight') !== null,
   audio: () => requireOptionalNativeModule('ExpoAudio') !== null,
+  backgroundTime: () => requireOptionalNativeModule('SlovoBackgroundTime') !== null,
 });

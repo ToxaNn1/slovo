@@ -32,6 +32,11 @@ export interface WidgetDevice {
   readonly container: SharedContainer;
   /** Asks WidgetKit to reload the SLOVO widget's timelines. */
   reloadTimelines(): void;
+  /**
+   * Asks iOS to keep the app running if it goes to the background, until the
+   * returned call.
+   */
+  holdBackground(): () => void;
 }
 
 /**
@@ -44,7 +49,10 @@ export interface WidgetDevice {
  * the last good file and the next write tries again. Writes run one after the
  * other, each building its snapshot in its turn, so an older snapshot never
  * lands last. A snapshot the Core doesn't build, as the widget's Feature
- * Switch is off, writes nothing and asks for no reload. Each snapshot carries
+ * Switch is off, writes nothing and asks for no reload. The app is held awake
+ * from the ask to the end of its write: iOS suspended it in the middle of the
+ * write on the way to the background, and the widget kept the old snapshot
+ * until the next open. Each snapshot carries
  * `linkKey`, the key the widget's links carry. Without `device` (a
  * dev client built before the 0.6 batch) nothing is built or written.
  */
@@ -70,7 +78,8 @@ export function createWidgetSnapshotWriter(
   }
 
   return (snapshot) => {
-    writing = writing.then(() => writeOnce(snapshot));
+    const release = widget.holdBackground();
+    writing = writing.then(() => writeOnce(snapshot)).finally(release);
   };
 }
 
