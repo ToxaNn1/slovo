@@ -1,4 +1,4 @@
-import { CollectionLinkIdSchema, type AppConfig } from '@slovo/contracts';
+import { CollectionLinkIdSchema, googlePlayAddress, type AppConfig } from '@slovo/contracts';
 import type { Edition } from '@slovo/server-core';
 import type { Hono } from 'hono';
 
@@ -8,6 +8,7 @@ import {
   APP_SITE_ASSOCIATION_PATH,
   appSiteAssociation,
 } from './collection-links/app-site-association';
+import { ASSET_LINKS_PATH, assetLinks } from './collection-links/asset-links';
 import { collectionPage, unavailablePage } from './collection-links/collection-page';
 
 /** What the Collection Link pages are built from. */
@@ -38,6 +39,21 @@ export function routeAppSiteAssociation(
   );
   if (association !== undefined) {
     app.get(APP_SITE_ASSOCIATION_PATH, (c) => c.json(association));
+  }
+}
+
+/**
+ * The file that lets the Android app open its Collection Links.
+ * While no signing certificate is named there is none, so the path is not found.
+ */
+export function routeAssetLinks(
+  app: Hono<AppEnv>,
+  appConfig: AppConfig,
+  fingerprints: readonly string[],
+) {
+  const links = assetLinks(appConfig, fingerprints);
+  if (links !== undefined) {
+    app.get(ASSET_LINKS_PATH, (c) => c.json(links));
   }
 }
 
@@ -85,6 +101,10 @@ export function routeCollectionLinkPages(
     if (!wellFormed) return c.html(unavailablePage(edition), 400);
     if (found?.ok !== true || !here) return c.html(unavailablePage(edition), 404);
     const entries = await contentStore.entries(found.link.edition, found.link.entryIds);
-    return c.html(collectionPage(edition, appConfig.scheme, id, found.link, entries));
+    // An Android visitor is offered the app's Google Play page once the app is there.
+    const android = /\bAndroid\b/.test(c.req.header('user-agent') ?? '');
+    const googlePlay =
+      android && appConfig.onGooglePlay ? googlePlayAddress(appConfig.bundleId) : undefined;
+    return c.html(collectionPage(edition, appConfig.scheme, id, found.link, entries, googlePlay));
   });
 }

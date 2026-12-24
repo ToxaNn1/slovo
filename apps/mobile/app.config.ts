@@ -72,12 +72,30 @@ function appSplash(app: AppFolder): SplashPluginOptions {
 /**
  * The Android side of the one app (ADR 0238): the package is the bundle id,
  * the icon is the AppConfig's adaptive icon, and the permissions are only
- * those the app uses. Notifications ask for no exact alarm.
+ * those the app uses. Notifications ask for no exact alarm. Each Edition's
+ * Collection Links, `https://<domain>/<edition>/c/<id>`, open in the app,
+ * verified against the domain's assetlinks.json (ADR 0065).
  */
-function androidConfig(app: AppFolder, projectRoot: string): NonNullable<ExpoConfig['android']> {
+function androidConfig(
+  app: AppFolder,
+  projectRoot: string,
+  editionIds: readonly string[],
+): NonNullable<ExpoConfig['android']> {
   const { foreground, monochrome, backgroundColor } = app.adaptiveIcon();
   return {
     package: app.config.bundleId,
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: editionIds.map((id) => ({
+          scheme: 'https',
+          host: app.config.domain,
+          pathPrefix: `/${id}/c/`,
+        })),
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
     adaptiveIcon: {
       foregroundImage: relative(projectRoot, foreground),
       backgroundColor,
@@ -488,7 +506,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         'com.apple.developer.applesignin': ['Default'],
       },
     },
-    android: androidConfig(app, projectRoot),
+    android: androidConfig(app, projectRoot, listEditions(join(repoDir, 'editions'))),
     // The App Intents' titles, which their Swift code names by key.
     locales: {
       [language ?? edition.config.locale]: {

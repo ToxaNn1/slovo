@@ -1,6 +1,7 @@
 export {
   AppConfigSchema,
   editionSite,
+  googlePlayAddress,
   DomainSchema,
   appReleaseProblems,
   type AppConfig,

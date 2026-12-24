@@ -4,6 +4,7 @@
   "bundleId": "app.slovo.uk",
   "appleTeamId": "J22TJ2CDTU",
   "appStoreConnectAppId": "6839821318",
+  "onGooglePlay": false,
   "domain": "slovoapp.org",
   "icon": "editions/uk/assets/icon.png",
   "adaptiveIcon": {
