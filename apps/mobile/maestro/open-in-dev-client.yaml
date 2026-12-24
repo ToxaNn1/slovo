@@ -31,6 +31,13 @@ appId: ${APP_ID || 'app.slovo.uk'}
         id: ${READY_ID || 'feed-card-.*|gestures-hint-dismiss'}
     times: 24
     commands:
+      # On Android the link can land while the development client is still
+      # starting and leave it on its own home screen: open the link again.
+      - runFlow:
+          when:
+            visible: Fetch development servers
+          commands:
+            - openLink: ${output.devClientLink}
       - runFlow:
           file: dismiss-dev-menu.yaml
       # «Пропустити» skips one step; «До слів», from the second step on, ends the onboarding.
