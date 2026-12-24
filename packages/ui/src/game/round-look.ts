@@ -45,9 +45,10 @@ export interface RoundLook {
   /**
    * The Round whose question, taller than its room, scrolls in itself, so the options under it stay in
    * sight: in a timed Game's Round, where the clock runs while the reader scrolls (app pass 07.12, A-19).
-   * Each Round's question starts at its top (owner pass 08.12). None where the question never scrolls.
+   * Each Round's question starts at its top (owner pass 08.12). Once `answered`, the banner takes
+   * room from it, and it shows whole lines alone. None where the question never scrolls.
    */
-  readonly questionScrolls: { readonly round: number } | undefined;
+  readonly questionScrolls: { readonly round: number; readonly answered: boolean } | undefined;
 }
 
 export const RoundLookContext = createContext<RoundLook>({
