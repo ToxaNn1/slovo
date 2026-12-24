@@ -372,6 +372,8 @@ export async function openComposition({
         readerName,
       ],
       game,
+      onboarding,
+      hold,
       widget,
       writeWidgetSnapshot,
       reportError,

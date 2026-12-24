@@ -1,4 +1,6 @@
 import type { Game } from './game/game';
+import type { Eligibility } from './mix/open-eligibility';
+import type { Onboarding } from './onboarding/onboarding';
 import type { ContentReadPort } from './ports';
 import type { ReadsAgain } from './read-again';
 import { createInTurn } from './in-turn';
@@ -13,7 +15,11 @@ import type { Widget } from './widget/widget';
  * them again in place, in the order given: those that decide eligibility
  * first, so the Cycle, the Feed and the Game follow them before the rest
  * reads. The Game in play is read once it ends, as a reopen waited for it.
- * After a read that changed something the Widget Snapshot is written again.
+ * Under the open onboarding the records are read at once, so its answers
+ * change what is kept now, but what follows eligibility waits for its end:
+ * that reads every eligible Entry again, which would stall the reader's taps.
+ * After a read that changed something the Widget Snapshot is written again,
+ * and once more when the onboarding it waited for ends.
  * A step that fails leaves the others to run; the call then rejects with
  * the first error, and the next call reads that module again. Two calls run
  * one after the other.
@@ -23,6 +29,8 @@ export function createChangedOutside({
   userState,
   modules,
   game,
+  onboarding,
+  hold,
   widget,
   writeWidgetSnapshot,
   reportError,
@@ -32,6 +40,9 @@ export function createChangedOutside({
   /** The modules that read again at once, in their order. */
   modules: readonly ReadsAgain[];
   game: Pick<Game, 'state' | 'subscribe'> & ReadsAgain;
+  onboarding: Pick<Onboarding, 'state' | 'subscribe'>;
+  /** Holds the following of eligibility while the onboarding is open. */
+  hold: Eligibility['hold'];
   widget: Widget;
   writeWidgetSnapshot: ((widget: Widget) => void) | undefined;
   reportError: (error: unknown) => void;
@@ -54,8 +65,25 @@ export function createChangedOutside({
     gameWaiting.catch(reportError);
   }
 
+  /** Whether a hold already waits for the open onboarding to end. */
+  let heldForOnboarding = false;
+
+  /** Keeps the hold until the open onboarding ends, then writes the Widget Snapshot over what followed. */
+  function releaseOnceOnboardingEnds(release: () => Promise<void>): void {
+    heldForOnboarding = true;
+    const stop = onboarding.subscribe(() => {
+      if (onboarding.state.status === 'open') return;
+      stop();
+      heldForOnboarding = false;
+      release()
+        .then(() => writeWidgetSnapshot?.(widget))
+        .catch(reportError);
+    });
+  }
+
   return () =>
     inTurn(async () => {
+      const release = onboarding.state.status === 'open' ? hold() : undefined;
       /** The first step that failed: the rest still run, so one store that cannot be read leaves no other module behind. */
       let failed: { error: unknown } | undefined;
       const step = async <T>(work: () => Promise<T>): Promise<T | undefined> => {
@@ -73,6 +101,11 @@ export function createChangedOutside({
       }
       if (game.state.current === undefined) await step(() => game.readAgain());
       else readGameOnceItEnds();
+      if (release !== undefined) {
+        const waits = changed && !heldForOnboarding && onboarding.state.status === 'open';
+        if (waits) releaseOnceOnboardingEnds(release);
+        else await release();
+      }
       if (changed) writeWidgetSnapshot?.(widget);
       if (failed !== undefined) throw failed.error;
     });

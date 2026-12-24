@@ -7,6 +7,14 @@ import { settle } from './test-support';
 import { twoDevices } from './composition-changed-outside.test-support';
 
 const favoriteIds = (app: Composition) => app.favorites.list.map(({ entryId }) => entryId).sort();
+const cardIds = (app: Composition) => app.feed.cards.map((card) => card.entryId);
+
+/** A Word on a card of the Feed past the one on screen. */
+function laterCard(app: Composition): string {
+  const entryId = cardIds(app).at(-1);
+  if (entryId === undefined) throw new Error('The Feed has no card');
+  return entryId;
+}
 
 describe('changedOutside', () => {
   it('reads Favorites again and tells their subscribers', async () => {
@@ -60,12 +68,45 @@ describe('changedOutside', () => {
 
   it('reads the Hidden Entries again, and the Feed follows them', async () => {
     const { app, other } = await twoDevices();
+    await app.onboarding.finish();
+    const entryId = laterCard(app);
 
-    await other.hide({ kind: 'entry', entryId: 'w_04' });
+    await other.hide({ kind: 'entry', entryId });
     await app.changedOutside();
 
-    expect(app.hiddenEntries.has('w_04')).toBe(true);
-    expect(app.feed.cards.some((card) => card.entryId === 'w_04')).toBe(false);
+    expect(app.hiddenEntries.has(entryId)).toBe(true);
+    expect(cardIds(app)).not.toContain(entryId);
+  });
+
+  it('reads the records at once under the open onboarding, and the Feed follows them once it ends', async () => {
+    const writeWidgetSnapshot = vi.fn();
+    const { app, other } = await twoDevices(writeWidgetSnapshot);
+    const entryId = laterCard(app);
+
+    await other.hide({ kind: 'entry', entryId });
+    await app.changedOutside();
+    await app.changedOutside();
+    await app.onboarding.next();
+
+    expect(app.hiddenEntries.has(entryId)).toBe(true);
+    expect(cardIds(app)).toContain(entryId);
+    expect(writeWidgetSnapshot).toHaveBeenCalledTimes(1);
+
+    await app.onboarding.finish();
+    await vi.waitFor(() => {
+      expect(cardIds(app)).not.toContain(entryId);
+      expect(writeWidgetSnapshot).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('follows a change of the open onboarding at once when the read before it changed nothing', async () => {
+    const { app } = await twoDevices();
+    const entryId = laterCard(app);
+
+    await app.changedOutside();
+    await app.hiddenEntries.hide(entryId);
+
+    expect(cardIds(app)).not.toContain(entryId);
   });
 
   it('keeps an Entry hidden while the Hidden Entries are read again', async () => {
