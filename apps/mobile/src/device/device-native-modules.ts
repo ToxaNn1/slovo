@@ -1,12 +1,14 @@
 import { requireOptionalNativeModule } from 'expo';
 import { TurboModuleRegistry, UIManager } from 'react-native';
 
+import { devicePlatform } from './device-platform';
+import { timePickerPresent } from './device-time-picker';
 import { createNativeModules } from './native-module';
 
 /**
  * The native modules the installed binary has, looked up in its registries:
- * the Expo modules by name, the time picker, a native view, in the view
- * manager registry, and the view capture of the Share Card in the module
+ * the Expo modules by name, the time picker, a native view on iOS in the view
+ * manager registry and a module on Android in the module registry, and the view capture of the Share Card in the module
  * registry. The widget needs two: `expo-file-system` for the App Group's
  * container and the Apple targets' storage module, which asks WidgetKit to
  * reload. Sharing needs the view capture, with `expo-file-system` to move
@@ -22,7 +24,11 @@ export const nativeModules = createNativeModules({
   notifications: () =>
     requireOptionalNativeModule('ExpoNotificationScheduler') !== null &&
     requireOptionalNativeModule('ExpoNotificationPermissionsModule') !== null,
-  timePicker: () => UIManager.hasViewManagerConfig('RNDateTimePicker'),
+  timePicker: () =>
+    timePickerPresent(devicePlatform, {
+      hasViewManager: (name) => UIManager.hasViewManagerConfig(name),
+      hasModule: (name) => TurboModuleRegistry.get(name) !== null,
+    }),
   widget: () =>
     requireOptionalNativeModule('FileSystem') !== null &&
     requireOptionalNativeModule('ExtensionStorage') !== null,
