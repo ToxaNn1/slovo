@@ -1,3 +1,4 @@
+import type { Platform } from '@slovo/contracts';
 import type { ErrorEvent, TransactionEvent } from '@sentry/react-native';
 
 import { logWarning, reportLoggedErrorsTo } from './log';
@@ -85,6 +86,15 @@ function withoutPersonalData({
 }
 
 /**
+ * The event tagged with the platform the app runs on (`ios`, `android`), so
+ * Sentry and Якість read Android beside iOS by one tag.
+ */
+function onPlatform<E extends ErrorEvent | TransactionEvent>(event: E, platform: Platform): E {
+  event.tags = { ...event.tags, platform };
+  return event;
+}
+
+/**
  * The app start with nothing personal: no user, request, breadcrumbs, device
  * or server name, and only its own spans. Any other transaction is dropped,
  * so a screen, a tap or a request never leaves the phone.
@@ -156,11 +166,13 @@ function loadSentry(): CrashReportsSdk {
  * traced, ended by `appLoaded` once the first screen is drawn: no screen,
  * navigation, tap or network request, and no trace header on any request.
  * Sentry gets no personal data: no default PII, user, IP address, email or
- * Account id, no breadcrumbs, and no session replay.
+ * Account id, no breadcrumbs, and no session replay. Each report and app start
+ * is tagged with the platform the app runs on, `platform`.
  */
 export function startCrashReports(
   dsn: string | undefined,
   channel: string | null,
+  platform: Platform,
   load = loadSentry,
 ): CrashReports {
   const parsed = parsedDsn(dsn);
@@ -191,8 +203,11 @@ export function startCrashReports(
       // Its own transaction, ended by `appLoaded`, with no screen to hang on.
       sentry.appStartIntegration({ standalone: true }),
     ],
-    beforeSend: withoutPersonalData,
-    beforeSendTransaction: appStartOnly,
+    beforeSend: (event) => onPlatform(withoutPersonalData(event), platform),
+    beforeSendTransaction: (event) => {
+      const appStart = appStartOnly(event);
+      return appStart === null ? null : onPlatform(appStart, platform);
+    },
     // Every report and session leaves the phone through the native SDK; when it
     // does not start, Sentry gets nothing and says nothing, so the log does.
     onReady: ({ didCallNativeInit }) => {

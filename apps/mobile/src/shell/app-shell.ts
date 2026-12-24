@@ -1,3 +1,4 @@
+import type { Platform } from '@slovo/contracts';
 import {
   createReaderPlace,
   openCounterSending,
@@ -9,6 +10,7 @@ import {
   statisticsConsentFor,
   systemRandom,
   type Account,
+  type AnalyticsPort,
   type AnalyticsSink,
   type Edition,
   type FeatureSwitch,
@@ -29,12 +31,19 @@ import { keep } from '../keep';
 import { activeEditionId, edition } from '../edition/edition';
 import { openOnce, type Opening } from '../opening';
 import { settingsOpening } from '../settings/settings';
-import { deviceAnalytics } from '../analytics/posthog-analytics';
+import { postHogAnalytics } from '../analytics/posthog-analytics';
 import { shareCardOnDevice, shareFileOnDevice } from '../share/device-share';
 import { storedUserStateOpening } from '../user-state/stored-user-state';
 import type { DevicePorts, DeviceSources, EditionSwitches, Shell } from '../shell-value';
 import { editionAtLaunch } from '../edition/edition-at-launch';
 import { writeDeviceWidgetSnapshot } from '../widget/device-widget-snapshot';
+
+/** The app's Analytics port, made once for the platform it runs on: one PostHog client whatever Edition opens. */
+let analyticsPort: AnalyticsPort | undefined;
+function deviceAnalytics(platform: Platform): AnalyticsPort {
+  analyticsPort ??= postHogAnalytics(process.env.EXPO_PUBLIC_POSTHOG_KEY, platform);
+  return analyticsPort;
+}
 
 /** The device's own sources for an Edition: its backend, clock, schedule, randomness, stored user state and widget. */
 function deviceSources(editionId: string): DeviceSources {
@@ -44,6 +53,7 @@ function deviceSources(editionId: string): DeviceSources {
     schedule: systemSchedule,
     random: systemRandom,
     userState: storedUserStateOpening(editionId),
+    device: deviceFacts,
     writeWidgetSnapshot: writeDeviceWidgetSnapshot,
   };
 }
@@ -114,7 +124,7 @@ export function createShell(
   const factsOf =
     (id: string): (() => ReaderFacts) =>
     () => ({
-      ...deviceFacts,
+      ...sources.device,
       region: phoneRegion(),
       signedIn: openAccount?.state.status === 'signed-in',
       installId: id,
@@ -197,7 +207,7 @@ export function createShell(
         facts: { ...factsOf(id)(), clock: sources.clock, clockOffsetMs: 0 },
       });
       return {
-        port: deviceAnalytics,
+        port: deviceAnalytics(sources.device.platform),
         switches: {
           installId: id,
           get verdicts() {
@@ -279,7 +289,7 @@ export function createShell(
     mistakeReports: over(ports, 'Could not open Mistake Reports', async (opened) =>
       openMistakeReports({
         ...opened,
-        appVersion: deviceFacts.appVersion,
+        appVersion: sources.device.appVersion,
         contentVersion: (await languagePack.opened()).contentVersion,
         account: reportsAccount,
       }),
