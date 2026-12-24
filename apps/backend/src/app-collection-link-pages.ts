@@ -8,6 +8,7 @@ import {
   APP_SITE_ASSOCIATION_PATH,
   appSiteAssociation,
 } from './collection-links/app-site-association';
+import { ASSET_LINKS_PATH, assetLinks } from './collection-links/asset-links';
 import { collectionPage, unavailablePage } from './collection-links/collection-page';
 
 /** What the Collection Link pages are built from. */
@@ -38,6 +39,21 @@ export function routeAppSiteAssociation(
   );
   if (association !== undefined) {
     app.get(APP_SITE_ASSOCIATION_PATH, (c) => c.json(association));
+  }
+}
+
+/**
+ * The file that lets the Android app open its Collection Links.
+ * While no signing certificate is named there is none, so the path is not found.
+ */
+export function routeAssetLinks(
+  app: Hono<AppEnv>,
+  appConfig: AppConfig,
+  fingerprints: readonly string[],
+) {
+  const links = assetLinks(appConfig, fingerprints);
+  if (links !== undefined) {
+    app.get(ASSET_LINKS_PATH, (c) => c.json(links));
   }
 }
 
