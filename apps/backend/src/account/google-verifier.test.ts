@@ -74,13 +74,16 @@ function googleKeysEndpoint(keys: GoogleKey[]) {
  * the keys from the endpoint and reads the time from the clock, the test's
  * unless another is given.
  */
-async function backendWithGoogle(clock: Clock = systemClock) {
+async function backendWithGoogle(
+  clock: Clock = systemClock,
+  clientIds: readonly string[] = [TEST_GOOGLE_CLIENT_ID],
+) {
   const key = await googleKey();
   const keys = [key];
   const endpoint = googleKeysEndpoint(keys);
   const backend = testApp({
     google: createGoogleVerifier({
-      clientIds: [TEST_GOOGLE_CLIENT_ID],
+      clientIds,
       fetch: endpoint.fetch,
       clock,
     }),
@@ -91,6 +94,31 @@ async function backendWithGoogle(clock: Clock = systemClock) {
 }
 
 const newEmail = () => `reader-${randomUUID()}@example.com`;
+
+/** A client id of the shape Google gives a web application, as the Android app asks for tokens with; no real one. */
+const WEB_CLIENT_ID = '123456789012-web.apps.googleusercontent.com';
+
+describe("A token from the Android app, whose audience is SLOVO's web client id", () => {
+  it('signs in when the web client id is listed', async () => {
+    const { key, signIn } = await backendWithGoogle(systemClock, [
+      TEST_GOOGLE_CLIENT_ID,
+      WEB_CLIENT_ID,
+    ]);
+    const email = newEmail();
+
+    await expect(
+      signIn(await tokenOf(key, email, { audience: WEB_CLIENT_ID })),
+    ).resolves.toMatchObject({ email });
+  });
+
+  it('is refused as FOREIGN_AUDIENCE when only the iOS client id is listed', async () => {
+    const { key, signIn } = await backendWithGoogle();
+
+    await expect(
+      signIn(await tokenOf(key, newEmail(), { audience: WEB_CLIENT_ID })),
+    ).rejects.toMatchObject({ code: 'FOREIGN_AUDIENCE' });
+  });
+});
 
 describe("Google's keys", () => {
   it('are fetched once from Google for two sign-ins', async () => {
