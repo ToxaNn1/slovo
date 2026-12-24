@@ -12,10 +12,19 @@ import {
   createTestDatabase,
   silentLogger,
   testApp,
+  testAppConfig,
   testDatabaseUrl,
   testEditions,
   publishedAtOnce,
 } from '../test-support';
+
+const ANDROID =
+  'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
+const PLAY_LINE = 'Завантажити SLOVO з Google Play';
+const TESTFLIGHT_LINE =
+  'SLOVO поки що в бета-тестуванні: застосунок можна встановити через TestFlight.';
 
 const HTML = { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
 
@@ -37,11 +46,11 @@ describe('the web page of a Collection Link', () => {
    * A backend serving a copy of the UA Edition under the id with its
    * content imported, and a link shared on it.
    */
-  async function shared(entryIds: string[], edition = 'uk') {
+  async function shared(entryIds: string[], edition = 'uk', app = testAppConfig) {
     // The UA Edition is always there, so a link of another Edition can be asked for under its path.
     const folder = testEditions([...new Set(['uk', edition])]);
     const { editionDir, snapshot } = folder.content(edition);
-    const backend = testApp({ editions: folder.read() });
+    const backend = testApp({ editions: folder.read(), app });
     // The tests of the file share the database, so each import takes the place of the last.
     const imported = await backend.importSnapshot(edition, editionDir, snapshot, {
       override: true,
@@ -135,6 +144,47 @@ describe('the web page of a Collection Link', () => {
     });
     return { ...backend, agent, batchId, id };
   }
+
+  describe('the store it offers', () => {
+    const onPlay = { ...testAppConfig, bundleId: 'app.slovo.uk', onGooglePlay: true };
+
+    it("offers an Android visitor the app's Google Play page once the app is on Google Play", async () => {
+      const { request, id } = await shared(['w_00g2ap'], 'uk', onPlay);
+
+      const page = await (
+        await request(`/uk/c/${id}`, { headers: { ...HTML, 'user-agent': ANDROID } })
+      ).text();
+
+      expect(page).toContain(
+        '<a href="https://play.google.com/store/apps/details?id=app.slovo.uk">',
+      );
+      expect(textOf(page)).toContain(PLAY_LINE);
+      expect(textOf(page)).not.toContain(TESTFLIGHT_LINE);
+    });
+
+    it('keeps the TestFlight line for an Android visitor while the app is not on Google Play', async () => {
+      const app = { ...testAppConfig, onGooglePlay: false };
+      const { request, id } = await shared(['w_00g2ap'], 'uk', app);
+
+      const page = await (
+        await request(`/uk/c/${id}`, { headers: { ...HTML, 'user-agent': ANDROID } })
+      ).text();
+
+      expect(textOf(page)).toContain(TESTFLIGHT_LINE);
+      expect(textOf(page)).not.toContain(PLAY_LINE);
+    });
+
+    it('keeps the TestFlight line for an iPhone visitor', async () => {
+      const { request, id } = await shared(['w_00g2ap'], 'uk', onPlay);
+
+      const page = await (
+        await request(`/uk/c/${id}`, { headers: { ...HTML, 'user-agent': IPHONE } })
+      ).text();
+
+      expect(textOf(page)).toContain(TESTFLIGHT_LINE);
+      expect(textOf(page)).not.toContain(PLAY_LINE);
+    });
+  });
 
   it("dresses the page in the Edition's look: its colours and its fonts, served next to the page", async () => {
     const { request, id } = await shared(['w_00g2ap']);

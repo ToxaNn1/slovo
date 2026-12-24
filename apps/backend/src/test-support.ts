@@ -735,6 +735,8 @@ interface TestAppOptions {
   readonly trustedProxyHops?: number;
   /** The secret header value the app's Cloudflare zone sets; none unless given. */
   readonly edgeSecret?: string | undefined;
+  /** The Android app's signing certificate fingerprints; none unless given. */
+  readonly androidCertFingerprints?: readonly string[];
   /** The built owner admin app's folder; none unless given. */
   readonly adminDist?: string;
   /** GitHub, for Розробка; a fake GitHub unless given. */
@@ -772,6 +774,7 @@ export function testApp({
   random = systemRandom,
   trustedProxyHops = 0,
   edgeSecret,
+  androidCertFingerprints = [],
   adminDist,
   github = createFakeGitHub(),
   eas = createFakeEas(),
@@ -819,6 +822,7 @@ export function testApp({
     timings: { served: (request) => served.push(request) },
     trustedProxyHops,
     edgeSecret,
+    androidCertFingerprints,
     adminDist,
     github,
     eas,

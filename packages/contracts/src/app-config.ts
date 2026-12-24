@@ -91,6 +91,12 @@ export const AppConfigSchema = z
       .string()
       .regex(/^(\d+)?$/, 'Expected the App Store Connect app id, a number'),
     /**
+     * Whether the app is out on Google Play, so its Play page exists: the
+     * Collection Link page offers it to an Android visitor. False until the
+     * owner turns it on after the first release there.
+     */
+    onGooglePlay: z.boolean(),
+    /**
      * The app's one domain (ADR 0065), which its associated domains entitlement
      * claims. `slovo.example` until the name is chosen; a release build refuses
      * a placeholder.
@@ -136,6 +142,10 @@ export type AppConfig = z.infer<typeof AppConfigSchema>;
  * (ADR 0065): its legal pages and Collection Links live under it.
  */
 export const editionSite = (domain: string, editionId: string) => `https://${domain}/${editionId}`;
+
+/** The app's page on Google Play, by its Android package, the bundle id (ADR 0238). */
+export const googlePlayAddress = (bundleId: string) =>
+  `https://play.google.com/store/apps/details?id=${bundleId}`;
 
 /** A field of a config that a release build refuses, and why. */
 export interface ReleaseProblem<Field extends string> {

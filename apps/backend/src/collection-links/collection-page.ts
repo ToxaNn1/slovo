@@ -132,7 +132,8 @@ function page(
  * The web page of a Collection Link: the Collection's name, the
  * Entries of the link the Edition's tables have, by kind in the link's order,
  * the line that it is a snapshot, the link that opens it in the app and the
- * TestFlight line. It shows what the link stores and nothing more.
+ * TestFlight line, or the link to the app's Google Play page when the
+ * visitor is given one. It shows what the link stores and nothing more.
  */
 export function collectionPage(
   edition: Edition,
@@ -140,6 +141,7 @@ export function collectionPage(
   id: string,
   link: CollectionLink,
   entries: readonly Entry[],
+  googlePlay?: string,
 ) {
   const strings = edition.strings.collections.link;
   const inLinkOrder = [...entries].sort(
@@ -168,7 +170,11 @@ export function collectionPage(
       <p class="note">${strings.page.snapshot}</p>
       ${sections}
       <a class="open" href="${appLink}">${strings.page.open}</a>
-      <p class="note">${strings.page.testFlight}</p>`,
+      ${
+        googlePlay === undefined
+          ? html`<p class="note">${strings.page.testFlight}</p>`
+          : html`<p class="note"><a href="${googlePlay}">${strings.page.googlePlay}</a></p>`
+      }`,
   );
 }
 

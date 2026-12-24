@@ -1,4 +1,4 @@
-import type { Platform } from '@slovo/contracts';
+import { googlePlayAddress, type Platform } from '@slovo/contracts';
 import { Linking } from 'react-native';
 
 import { logError } from '../diagnostics/log';
@@ -11,7 +11,7 @@ import { appStore } from '../edition/edition';
  */
 export function storeAddress(platform: Platform, store = appStore): string {
   if (platform === 'android') {
-    return `https://play.google.com/store/apps/details?id=${store.bundleId}`;
+    return googlePlayAddress(store.bundleId);
   }
   return store.appStoreConnectAppId === ''
     ? `https://apps.apple.com/search?term=${encodeURIComponent(store.name)}`
