@@ -67,6 +67,14 @@ const OF_READER = `distinct_id = {installId} AND properties.${P.edition} IN {edi
 /** A read of one reader's page, but its Variants. */
 type ReaderQuery = Extract<AnalyticsQuery, { readonly limit: number; readonly installId: string }>;
 
+/**
+ * A reader's key as `anonymousReaderKey` builds it: the Install id, the
+ * Editions, the first and last event, the Відвідини, and the platform of the
+ * newest event that names one, by its own `platform` or else PostHog's `$os`
+ * for the events sent before it, lowercased (`ios`, `android`).
+ */
+const READER_KEY = `concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.${P.edition}))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = '${E.sessionStarted}')), ' ', lower(coalesce(nullIf(argMaxIf(toString(properties.${P.platform}), timestamp, properties.${P.platform} IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os), timestamp, properties.$os IS NOT NULL), ''), '')))`;
+
 /** The HogQL of a read of one reader's page, each a key and a count per row. */
 function readerHogQl(
   { kind }: ReaderQuery,
@@ -78,7 +86,7 @@ function readerHogQl(
     case 'readerSeen':
       // The key as `anonymousReaderKey` builds it, as the list's.
       return {
-        sql: `SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.${P.edition}))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = '${E.sessionStarted}'))) AS key, count() FROM events WHERE ${OF_READER} GROUP BY distinct_id LIMIT {limit}`,
+        sql: `SELECT ${READER_KEY} AS key, count() FROM events WHERE ${OF_READER} GROUP BY distinct_id LIMIT {limit}`,
         values,
       };
     case 'readerVisits':
@@ -148,7 +156,7 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     // Each reader by the Install id, the key built as `anonymousReaderKey`
     // builds it; past the limit, the readers least lately seen are left out.
     return {
-      sql: `SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.${P.edition}))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = '${E.sessionStarted}'))) AS key, count() FROM events WHERE properties.${P.edition} IN {editions} GROUP BY distinct_id ORDER BY max(timestamp) DESC LIMIT {limit}`,
+      sql: `SELECT ${READER_KEY} AS key, count() FROM events WHERE properties.${P.edition} IN {editions} GROUP BY distinct_id ORDER BY max(timestamp) DESC LIMIT {limit}`,
       values: { editions, limit: ANONYMOUS_READERS_LIMIT },
     };
   }
