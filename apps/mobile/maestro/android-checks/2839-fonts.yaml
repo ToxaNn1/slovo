@@ -35,9 +35,13 @@ appId: app.slovo.uk
     id: game-to-games
 - assertVisible:
     id: game-modes
-- runFlow:
-    file: ../open-settings-row.yaml
-    env:
-      ROW: settings-row-daily-goal
+# By its link: in the dark Theme the development client's floating button sits
+# over the Profile's Settings tile and takes the tap.
+- openLink: slovo://settings
+- runFlow: ../dismiss-dev-menu.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-row-daily-goal
+    centerElement: true
+- waitForAnimationToEnd
 - takeScreenshot: 2839-settings
-- runFlow: ../leave-settings.yaml
