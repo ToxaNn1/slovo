@@ -3,6 +3,12 @@
 // with the ink wedge `polygon(0 0,100% 22%,100% 78%,0 100%)`, 12 by 18 in a
 // 38 square, centred. Opaque RGB, as the App Store asks.
 //
+// It also writes the two layers of the Android adaptive icon, the same size:
+// android-icon-foreground.png, the ink wedge alone on transparency (the
+// AppConfig gives the red behind it), and android-icon-monochrome.png, the
+// wedge in white for the launcher to tint as a themed icon. The wedge spans
+// 47% of the height, inside the 61% the launcher never masks.
+//
 //   node editions/uk/assets/generate-icon.mjs
 //
 // The output is deterministic: the same script writes the same bytes.
@@ -28,20 +34,26 @@ function inWedge(x, y) {
   return v >= 0.22 * u && v <= 1 - 0.22 * u;
 }
 
-const rows = Buffer.alloc((SIZE * 3 + 1) * SIZE);
-for (let y = 0; y < SIZE; y += 1) {
-  const row = y * (SIZE * 3 + 1);
-  for (let x = 0; x < SIZE; x += 1) {
-    let covered = 0;
-    for (let sy = 0; sy < SAMPLES; sy += 1)
-      for (let sx = 0; sx < SAMPLES; sx += 1)
-        if (inWedge(x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES)) covered += 1;
-    const share = covered / SAMPLES ** 2;
-    for (let channel = 0; channel < 3; channel += 1)
-      rows[row + 1 + x * 3 + channel] = Math.round(
-        RED[channel] * (1 - share) + INK[channel] * share,
-      );
+/** The share of a pixel the wedge covers, from 0 to 1. */
+function coverage(x, y) {
+  let covered = 0;
+  for (let sy = 0; sy < SAMPLES; sy += 1)
+    for (let sx = 0; sx < SAMPLES; sx += 1)
+      if (inWedge(x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES)) covered += 1;
+  return covered / SAMPLES ** 2;
+}
+
+/** The scanlines of an image, each pixel's channels given by `pixel` from the wedge's coverage. */
+function scanlines(channels, pixel) {
+  const rows = Buffer.alloc((SIZE * channels + 1) * SIZE);
+  for (let y = 0; y < SIZE; y += 1) {
+    const row = y * (SIZE * channels + 1);
+    for (let x = 0; x < SIZE; x += 1)
+      pixel(coverage(x, y)).forEach((value, channel) => {
+        rows[row + 1 + x * channels + channel] = value;
+      });
   }
+  return rows;
 }
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
@@ -65,18 +77,38 @@ function chunk(type, data) {
   return Buffer.concat([length, body, crc]);
 }
 
-const header = Buffer.alloc(13);
-header.writeUInt32BE(SIZE, 0);
-header.writeUInt32BE(SIZE, 4);
-header.writeUInt8(8, 8); // bits per channel
-header.writeUInt8(2, 9); // RGB, no alpha
+/** Writes a PNG next to this script: colour type 2 is RGB, 6 is RGB with alpha. */
+function writePng(name, colourType, rows) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(SIZE, 0);
+  header.writeUInt32BE(SIZE, 4);
+  header.writeUInt8(8, 8); // bits per channel
+  header.writeUInt8(colourType, 9);
+  writeFileSync(
+    fileURLToPath(new URL(name, import.meta.url)),
+    Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk('IHDR', header),
+      chunk('IDAT', deflateSync(rows, { level: 9 })),
+      chunk('IEND', Buffer.alloc(0)),
+    ]),
+  );
+}
 
-writeFileSync(
-  fileURLToPath(new URL('icon.png', import.meta.url)),
-  Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(rows, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ]),
+writePng(
+  'icon.png',
+  2,
+  scanlines(3, (share) =>
+    RED.map((red, channel) => Math.round(red * (1 - share) + INK[channel] * share)),
+  ),
+);
+writePng(
+  'android-icon-foreground.png',
+  6,
+  scanlines(4, (share) => [...INK, Math.round(255 * share)]),
+);
+writePng(
+  'android-icon-monochrome.png',
+  6,
+  scanlines(4, (share) => [255, 255, 255, Math.round(255 * share)]),
 );

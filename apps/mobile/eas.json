@@ -12,6 +12,10 @@
       "ios": {
         "simulator": true
       },
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleDebug"
+      },
       "env": {
         "EXPO_PUBLIC_SLOVO_API_URL": "https://api.slovoapp.org"
       }
@@ -21,6 +25,9 @@
       "autoIncrement": true,
       "environment": "production",
       "channel": "beta",
+      "android": {
+        "buildType": "app-bundle"
+      },
       "node": "22.23.4",
       "pnpm": "12.11.2"
     },
@@ -29,6 +36,9 @@
       "autoIncrement": true,
       "environment": "production",
       "channel": "production",
+      "android": {
+        "buildType": "app-bundle"
+      },
       "node": "22.23.4",
       "pnpm": "12.11.2"
     }

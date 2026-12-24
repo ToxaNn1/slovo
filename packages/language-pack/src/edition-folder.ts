@@ -115,6 +115,8 @@ export interface AppFolder {
   path(file: 'icon' | 'splash'): string;
   /** The native splash, checked against its contract. */
   splash(): SplashDecor;
+  /** The Android adaptive icon, its two layers as paths whether or not they are there. */
+  adaptiveIcon(): { foreground: string; monochrome: string; backgroundColor: string };
 }
 
 /**
@@ -145,6 +147,14 @@ export function openAppConfig(
       const splash = parseFile(repoDir, config.splash, SplashDecorSchema);
       if (!splash.ok) throw fail(splash.errors);
       return splash.value;
+    },
+    adaptiveIcon() {
+      const { foreground, monochrome, backgroundColor } = config.adaptiveIcon;
+      return {
+        foreground: join(repoDir, foreground),
+        monochrome: join(repoDir, monochrome),
+        backgroundColor,
+      };
     },
   };
 }

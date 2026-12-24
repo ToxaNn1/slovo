@@ -12,6 +12,8 @@ const manifest: unknown = JSON.parse(
 const app = openAppConfig(REPO_DIR).config;
 const { development, release } = app.buildProfiles.ios;
 const stores = Object.entries(release);
+const android = app.buildProfiles.android;
+const androidStores = Object.entries(android.release);
 
 function buildProfileNames(): string[] {
   if (typeof eas !== 'object' || eas === null || !('build' in eas)) return [];
@@ -20,9 +22,40 @@ function buildProfileNames(): string[] {
 }
 
 describe('eas.json', () => {
-  it('has exactly the build profiles the AppConfig names, one of each kind for iOS', () => {
-    expect(buildProfileNames()).toEqual([development, release.beta, release.production]);
+  it('has exactly the build profiles the AppConfig names, one of each kind for each platform', () => {
+    const named = [development, release.beta, release.production];
+    const androidNamed = [android.development, android.release.beta, android.release.production];
+
+    expect(buildProfileNames()).toEqual([...new Set([...named, ...androidNamed])]);
   });
+
+  it('builds a debug APK of the development client for Android, to install on an emulator', () => {
+    expect(eas).toMatchObject({
+      build: {
+        [android.development]: {
+          developmentClient: true,
+          android: { buildType: 'apk', gradleCommand: ':app:assembleDebug' },
+        },
+      },
+    });
+  });
+
+  it.each(androidStores)(
+    'builds an app bundle for Google Play from the production environment, bound to the Update channel %s (ADR 0167)',
+    (channel, profile) => {
+      expect(eas).toMatchObject({
+        build: {
+          [profile]: {
+            distribution: 'store',
+            autoIncrement: true,
+            environment: 'production',
+            channel,
+            android: { buildType: 'app-bundle' },
+          },
+        },
+      });
+    },
+  );
 
   it('names no Edition in any build profile, so every build is the one app (ADR 0065)', () => {
     expect(JSON.stringify(eas)).not.toMatch(/SLOVO_EDITION/);
