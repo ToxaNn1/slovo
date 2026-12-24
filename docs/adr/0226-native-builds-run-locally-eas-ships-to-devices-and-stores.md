@@ -4,7 +4,7 @@ summary: The development machine builds and runs the iOS app locally; EAS Build 
 
 # Native builds run locally; EAS ships to devices and stores
 
-Owner decision of 2026-12-05. ADR 0004 (native builds in EAS cloud) is merged into this ADR.
+Owner decision of 2026-12-05. ADR 0004 (native builds in EAS cloud) is merged into this ADR. ADR 0238 adds a Linux runner that builds the Android development client and runs Maestro on an emulator.
 
 **Why.** Native builds used to run only in EAS, because the old laptop was pinned to an Xcode that could not build or upload the app. The development machine now runs a current macOS and Xcode, so the reason is gone, while waiting for a cloud build for every native check costs hours and a share of 15 iOS builds a month.
 
