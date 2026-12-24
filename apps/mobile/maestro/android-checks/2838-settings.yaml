@@ -1,12 +1,34 @@
-# #2838: on Android nothing leads to a feature the phone lacks. Settings has
-# no «Віджети» row under «ЗВУК І СПОВІЩЕННЯ», and SLOVO ID offers no Sign in
-# with Apple. Starts on the Feed, where `launch.yaml` ends.
+# #2838: on Android nothing leads to a feature the phone lacks. A walk
+# through the tabs (the run's logcat shows no missing module), then Settings
+# has no «Віджети» row under «ЗВУК І СПОВІЩЕННЯ», and SLOVO ID offers no Sign
+# in with Apple. Starts on the Feed, where `launch.yaml` ends.
 appId: app.slovo.uk
 ---
-- runFlow:
-    file: ../open-settings-row.yaml
-    env:
-      ROW: settings-row-notifications
+- tapOn:
+    id: tab-game
+- waitForAnimationToEnd
+# The Mix tab is there while its switch is on.
+- tapOn:
+    id: tab-mix
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    id: tab-saved
+- waitForAnimationToEnd
+- tapOn:
+    id: tab-settings
+- waitForAnimationToEnd
+- tapOn:
+    id: tab-home
+- waitForAnimationToEnd
+# A tap on the Profile's gear while its tab still slides in opens nothing: try again.
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          file: ../open-settings-row.yaml
+          env:
+            ROW: settings-row-notifications
 - assertNotVisible:
     id: settings-row-widgets
 - takeScreenshot: settings-sound
