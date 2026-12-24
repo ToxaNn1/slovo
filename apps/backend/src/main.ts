@@ -104,6 +104,7 @@ const app = createApp({
   timings: sentry,
   trustedProxyHops: config.TRUSTED_PROXY_HOPS,
   edgeSecret: config.EDGE_SECRET,
+  androidCertFingerprints: config.ANDROID_CERT_FINGERPRINTS,
   adminDist: existsSync(join(adminDist, 'index.html')) ? adminDist : undefined,
   // Студія Рупора, off while its variables are unset (ADR 0219).
   studio: config.studio && {

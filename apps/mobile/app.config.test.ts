@@ -296,6 +296,23 @@ describe('app config', () => {
       );
     });
 
+    it("opens each Edition's Collection Links of the app's domain in the app, verified against the domain", () => {
+      const otherDomain = repoWithEdition(() => undefined, {
+        editApp: (config) => {
+          config['domain'] = 'links.slovo.test';
+        },
+      });
+
+      expect(appConfig(otherDomain).android?.intentFilters).toEqual([
+        {
+          action: 'VIEW',
+          autoVerify: true,
+          data: [{ scheme: 'https', host: 'links.slovo.test', pathPrefix: '/uk/c/' }],
+          category: ['BROWSABLE', 'DEFAULT'],
+        },
+      ]);
+    });
+
     it('resizes the screen above the keyboard', () => {
       expect(appConfig(context).android?.softwareKeyboardLayoutMode).toBe('resize');
     });

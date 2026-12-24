@@ -75,6 +75,11 @@ export interface AppDependencies {
    * answers every request and takes the client by `trustedProxyHops`.
    */
   readonly edgeSecret: string | undefined;
+  /**
+   * The SHA-256 fingerprints of the Android app's signing certificates, which
+   * the assetlinks.json file names. None serves no file.
+   */
+  readonly androidCertFingerprints: readonly string[];
   /** Where Якість reads Sentry's numbers. */
   readonly sentry: SentryReader;
   /** Where «Сервіси» reads each Service's usage, by the Service's name. */
