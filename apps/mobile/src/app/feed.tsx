@@ -29,6 +29,7 @@ import { type FeedCard, type FeedNoticeCard } from '@slovo/core';
 import { memo, useCallback, useRef, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { nativeModules } from '@/device/device-native-modules';
 import { edition, editionStrings } from '@/edition/edition';
 import { useEntrySlots } from '@/entries/entry-actions';
 import { useOpenScreen } from '@/use-open-screen';
@@ -391,7 +392,14 @@ function NoticePage({
         />,
       );
     case 'firstWeek':
-      return page(CENTRED, <FirstWeekCard day={card.firstWeekDay} streak={card.streak} />);
+      return page(
+        CENTRED,
+        <FirstWeekCard
+          day={card.firstWeekDay}
+          streak={card.streak}
+          widget={nativeModules.has('widget')}
+        />,
+      );
     case 'levelMilestone':
       return page(CENTRED, <LevelMilestoneCard level={card.level} name={card.name} />);
     case 'saveProgress':

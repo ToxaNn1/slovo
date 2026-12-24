@@ -1,0 +1,29 @@
+# #2838: on Android nothing leads to a feature the phone lacks. Settings has
+# no «Віджети» row under «ЗВУК І СПОВІЩЕННЯ», and SLOVO ID offers no Sign in
+# with Apple. Starts on the Feed, where `launch.yaml` ends.
+appId: app.slovo.uk
+---
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-notifications
+- assertNotVisible:
+    id: settings-row-widgets
+- takeScreenshot: settings-sound
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-account
+- takeScreenshot: settings-account-group
+- tapOn:
+    id: settings-row-account
+# With no sign-in on offer the row opens nothing: the screenshots stop at Settings.
+- runFlow:
+    when:
+      visible:
+        id: account
+    commands:
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          id: account-apple
+      - takeScreenshot: slovo-id
