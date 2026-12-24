@@ -46,7 +46,7 @@ env:
 
 jobs:
   launch:
-    name: Emulator build and launch.yaml
+    name: Emulator build, launch.yaml and the Android checks
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     services:
@@ -235,6 +235,23 @@ jobs:
               fi
               sleep 2
               adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run.png"
+              # A ticket's own look: each flow in maestro/android-checks runs after
+              # launch.yaml in this phone and Theme. Its takeScreenshot files land in
+              # its test output folder; the screen it ends on is screenshotted too.
+              for check in maestro/android-checks/*.yaml; do
+                [ -e "$check" ] || continue
+                flow=$(basename "$check" .yaml)
+                if ! maestro --device emulator-5554 test "$check" \
+                  -e METRO_URL="http://localhost:$METRO_PORT" \
+                  --format junit --output "$ARTIFACTS/report-$run-$flow.xml" \
+                  --test-output-dir "$ARTIFACTS/maestro-$run-$flow" \
+                  --debug-output "$ARTIFACTS/maestro-$run-$flow" --flatten-debug-output; then
+                  echo "::error::$flow failed on $run"
+                  failed=1
+                fi
+                sleep 2
+                adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run-$flow.png"
+              done
             done
             adb logcat -d > "$ARTIFACTS/logcat-$name.txt" || true
             adb emu kill || true
