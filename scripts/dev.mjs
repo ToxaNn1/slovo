@@ -17,7 +17,7 @@
 // PORT (backend, default 8787) and
 // SLOVO_METRO_PORT (default 8082, the port `pnpm smoke:halves` expects).
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
