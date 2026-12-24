@@ -178,6 +178,13 @@ export interface Onboarding {
    * onboarding unfinished.
    */
   finish(): Promise<void>;
+  /**
+   * Shows the step before the one on screen, for Android's Back: the Rarity
+   * Test goes back to «Рівень». What the reader answered stays as it is, and
+   * the step shown takes a new answer. The first step, a finished onboarding
+   * or a call while another ends the step does nothing.
+   */
+  back(): Promise<void>;
   /** Calls `listener` after each change of the state. Returns the call that stops it. */
   subscribe(listener: () => void): () => void;
 }
@@ -472,6 +479,13 @@ export async function openOnboarding({
       endStep(async ({ kind }) => {
         await countSkipped(kind);
         await keepFinished(true);
+      }),
+    back: () =>
+      endStep(({ kind }) => {
+        const index = steps.indexOf(kind === 'rarityTest' ? 'level' : kind);
+        const step = stepAt(kind === 'rarityTest' ? index : index - 1);
+        if (step !== undefined) show(step);
+        return Promise.resolve();
       }),
     subscribe: subscribers.subscribe,
   };
