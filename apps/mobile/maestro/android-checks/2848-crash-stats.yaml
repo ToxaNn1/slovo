@@ -1,0 +1,17 @@
+# #2848: the Android build that carries Sentry's Android Gradle plugin and
+# sends its platform with every report and event still opens, and «Про
+# застосунок» shows the version and build that name its Sentry release.
+# Starts on the Feed, where launch.yaml ends.
+appId: app.slovo.uk
+---
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-about
+- tapOn:
+    id: settings-row-about
+- extendedWaitUntil:
+    visible:
+      id: about-version
+    timeout: 10000
+- takeScreenshot: about

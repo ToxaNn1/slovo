@@ -389,6 +389,7 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
                 firstSeenAt: seen,
                 lastSeenAt: seen,
                 visits: 1,
+                platform: 'ios',
               }),
               count: 1,
             },

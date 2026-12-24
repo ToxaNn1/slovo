@@ -105,14 +105,19 @@ export const ANALYTICS_PROPERTY = selfNamed({
   entryPoint: 'entryPoint',
   edition: 'edition',
   signedIn: 'signedIn',
+  platform: 'platform',
 });
 
 export type AnalyticsPropertyName = keyof typeof ANALYTICS_PROPERTY;
 
-/** The properties of the reader that go with every event (ADR 0068, 0225). */
+/**
+ * The properties of the reader that go with every event (ADR 0068, 0225): the
+ * Edition, whether signed in, and the platform the app runs on (`ios`, `android`).
+ */
 export const ANALYTICS_READER_PROPERTIES = [
   ANALYTICS_PROPERTY.edition,
   ANALYTICS_PROPERTY.signedIn,
+  ANALYTICS_PROPERTY.platform,
 ] as const;
 
 /** The prefix of the property that names the Variant of a Feature Switch under test (ADR 0089). */

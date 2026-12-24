@@ -1,3 +1,4 @@
+import { PlatformSchema, type Platform } from '@slovo/contracts';
 import type { AnonymousReader } from '@slovo/contracts/admin-api';
 
 import type { AnalyticsRow } from '../ports';
@@ -15,6 +16,8 @@ export interface AnonymousReaderKeyParts {
   readonly firstSeenAt: Date;
   readonly lastSeenAt: Date;
   readonly visits: number;
+  /** The platform of the reader's newest event, or null when it said none. */
+  readonly platform: Platform | null;
 }
 
 const seconds = (date: Date) => String(Math.floor(date.getTime() / 1000));
@@ -22,7 +25,8 @@ const seconds = (date: Date) => String(Math.floor(date.getTime() / 1000));
 /**
  * The key of a reader's `anonymousReaders` row, which PostHog's read builds
  * the same way: the Install id, the Editions by commas, the first and last
- * event in Unix seconds and the Відвідини, one space apart.
+ * event in Unix seconds, the Відвідини and the platform (empty for none), one
+ * space apart.
  */
 export const anonymousReaderKey = (reader: AnonymousReaderKeyParts): string =>
   [
@@ -31,14 +35,22 @@ export const anonymousReaderKey = (reader: AnonymousReaderKeyParts): string =>
     seconds(reader.firstSeenAt),
     seconds(reader.lastSeenAt),
     String(reader.visits),
+    reader.platform ?? '',
   ].join(' ');
 
 const COUNT = /^\d+$/;
 
 /** The reader of a row, or none for a row whose key is not `anonymousReaderKey`'s. */
 export function readerOf({ key, count }: AnalyticsRow): AnonymousReader | undefined {
-  const [installId = '', editions = '', first = '', last = '', visits = '', ...rest] =
-    key.split(' ');
+  const [
+    installId = '',
+    editions = '',
+    first = '',
+    last = '',
+    visits = '',
+    platform = '',
+    ...rest
+  ] = key.split(' ');
   if (installId === '' || rest.length > 0) return undefined;
   if (![first, last, visits].every((part) => COUNT.test(part))) return undefined;
   return {
@@ -48,6 +60,7 @@ export function readerOf({ key, count }: AnalyticsRow): AnonymousReader | undefi
     lastSeenAt: new Date(Number(last) * 1000).toISOString(),
     visits: Number(visits),
     events: count,
+    platform: PlatformSchema.safeParse(platform).data ?? null,
   };
 }
 
