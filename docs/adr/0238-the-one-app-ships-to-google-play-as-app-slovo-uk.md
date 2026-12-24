@@ -1,0 +1,31 @@
+---
+summary: Accepted 24.12.2026. The one app ships to Google Play as `app.slovo.uk` from the same code and version as iOS; the first Android release has no widget, App Intents, Spotlight or Sign in with Apple; a manual GitHub Actions workflow on a Linux runner builds the Android development client and runs the Maestro pass on an emulator with screenshots; EAS Build makes only the builds that leave CI, on the owner's word; Android work changes the iOS fingerprint once, with the next iOS store build (amends 0226).
+---
+
+# The one app ships to Google Play as app.slovo.uk
+
+Proposed by spec #2834 (Android release) and recorded by ticket #2836. Status: **accepted** by the owner on 24.12.2026 (the package name, and the one change of the iOS fingerprint).
+
+**Why.** ADR 0001 and 0065 intend an Android app, but nothing says how it is named, built or checked. The owner has no Android phone and wants no Android Studio on the laptop, and most work runs in cloud sessions, which have no emulator.
+
+## Decision
+
+- **One id.** The Android package is the AppConfig's `bundleId`, `app.slovo.uk`, the same id as in the App Store. The AppConfig names the Android build profiles (one development profile and one store profile per Update channel, ADR 0167) and the adaptive icon (a foreground layer, its background colour and a monochrome layer for a themed icon). The splash is the plain colour of each Theme, as on iOS.
+- **The first release is the app without its Apple-only parts.** No widget, App Intents, Spotlight or Sign in with Apple; the widget comes second. The Apple-only config plugins stay silent on an Android prebuild.
+- **Only the permissions the app uses.** The network, notifications, their return after a restart, and vibration. Notifications ask for no exact-alarm permission; the storage, overlay and microphone permissions that libraries bring are removed.
+- **The look happens in CI.** A manual GitHub Actions workflow on a Linux runner builds the Android development client and runs the Maestro pass on an emulator, with screenshots. A real phone confirms what an emulator cannot: notification timing, sound, haptics, speech, Google sign-in.
+- **EAS Build** makes only the builds that leave CI (a Play upload), on the owner's word: a debug APK for development, an app bundle for `beta` and `production`, with the version code kept remotely as the iOS build number.
+- Amends ADR 0226: CI gains a Linux runner for Android.
+
+## Considered options
+
+- EAS Build for every look: rejected, each look would cost a build and an hour.
+- A local emulator: rejected for now, the owner's choice.
+- A package name after the domain (`org.slovoapp…`): rejected, one id for both stores keeps one field and the links already written.
+- Keeping the iOS fingerprint unchanged: rejected. `@expo/fingerprint` hashes the whole public Expo config as one source for every platform, so any `android` key changes the iOS hash. A fingerprint transform that drops `android` for iOS, or Android settings written by mods instead of config keys, would be fragile (eas-cli, Xcode and Gradle compute the fingerprint in separate processes) and a mistake there breaks OTA updates silently (ADR 0167).
+
+## Consequences
+
+- The iOS fingerprint changes once, from `5f1795e21ea19eb32dc3d66f999ac667a6a54823` to `1b335cf080f03042a11e16d20c12bec09c38d69f`. The Android integration branch reaches `main` only together with the next iOS store build (1.0.2); until then iOS 1.0.1 keeps getting OTA updates from `main` without it, and `ota-update.yml` refuses an update whose fingerprint matches no iOS build.
+- A native ticket checks the iOS fingerprint and names any change in its report.
+- The Play closed test adds at least 14 days between the first upload and production.

@@ -70,6 +70,42 @@ function appSplash(app: AppFolder): SplashPluginOptions {
 }
 
 /**
+ * The Android side of the one app (ADR 0238): the package is the bundle id,
+ * the icon is the AppConfig's adaptive icon, and the permissions are only
+ * those the app uses. Notifications ask for no exact alarm.
+ */
+function androidConfig(app: AppFolder, projectRoot: string): NonNullable<ExpoConfig['android']> {
+  const { foreground, monochrome, backgroundColor } = app.adaptiveIcon();
+  return {
+    package: app.config.bundleId,
+    adaptiveIcon: {
+      foregroundImage: relative(projectRoot, foreground),
+      backgroundColor,
+      monochromeImage: relative(projectRoot, monochrome),
+    },
+    // The screen shrinks above the keyboard, so a focused field stays in view.
+    softwareKeyboardLayoutMode: 'resize',
+    permissions: [
+      'android.permission.INTERNET',
+      'android.permission.POST_NOTIFICATIONS',
+      // Scheduled reminders come back after the phone restarts.
+      'android.permission.RECEIVE_BOOT_COMPLETED',
+      'android.permission.VIBRATE',
+    ],
+    blockedPermissions: [
+      // expo-file-system and the prebuild template bring these; the app keeps
+      // its files in its own folder and draws over no other app.
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.RECORD_AUDIO',
+      'android.permission.SCHEDULE_EXACT_ALARM',
+      'android.permission.USE_EXACT_ALARM',
+    ],
+  };
+}
+
+/**
  * The Edition's notification sound, which the expo-notifications plugin bundles
  * so a local notification can name it. The file is checked here, at build time,
  * because iOS falls back to the default sound without a word when the format is
@@ -385,6 +421,10 @@ function openApp(repoDir: string, build: Build): AppFolder {
   });
   const icon = app.path('icon');
   if (!existsSync(icon)) throw new Error(`The app has no icon: expected ${icon}`);
+  const { foreground, monochrome } = app.adaptiveIcon();
+  for (const layer of [foreground, monochrome]) {
+    if (!existsSync(layer)) throw new Error(`The app's adaptive icon has no layer ${layer}`);
+  }
   return app;
 }
 
@@ -395,7 +435,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   const repoDir = join(projectRoot, '../..');
   const app = openApp(repoDir, build);
   const edition = bundledEdition(join(repoDir, 'editions'), app);
-  const { name, scheme, bundleId, appGroup, domain } = app.config;
+  const { name, scheme, bundleId, appGroup, domain, appleTeamId } = app.config;
   const [language] = edition.config.locale.split('-');
 
   const widget = widgetEdition(edition, app.config);
@@ -448,6 +488,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         'com.apple.developer.applesignin': ['Default'],
       },
     },
+    android: androidConfig(app, projectRoot),
     // The App Intents' titles, which their Swift code names by key.
     locales: {
       [language ?? edition.config.locale]: {
@@ -469,7 +510,8 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       '@react-native-community/datetimepicker',
       ['expo-build-properties', { ios: { deploymentTarget: '17.0' } }],
       // The widget extension, from apps/widget/expo-target.config.json.
-      ['@bacons/apple-targets', { root: '..', match: 'widget' }],
+      // The Team ID signs the extension and keeps the plugin quiet on an Android prebuild.
+      ['@bacons/apple-targets', { root: '..', match: 'widget', appleTeamId }],
       sentry(),
       ...googleSignIn(),
     ],
