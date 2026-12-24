@@ -9,12 +9,13 @@ import {
   WidgetGuideSteps,
   WidgetPreviews,
 } from '@slovo/ui';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCompositionRead } from '@/composition';
+import { nativeModules } from '@/device/device-native-modules';
 import { editionStrings } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
 
@@ -44,6 +45,12 @@ function previewWordOf(snapshot: WidgetSnapshot | undefined) {
  * previews off, the home-screen steps alone.
  */
 export default function WidgetsScreen() {
+  // No widget on a binary without its modules (Android for now): a link here lands on Settings.
+  if (!nativeModules.has('widget')) return <Redirect href="/settings" />;
+  return <WidgetGuide />;
+}
+
+function WidgetGuide() {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();

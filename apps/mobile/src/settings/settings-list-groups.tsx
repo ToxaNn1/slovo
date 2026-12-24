@@ -3,6 +3,7 @@ import { ChoiceRow, SettingsGroup, SettingsRow, space, useHaptics } from '@slovo
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { nativeModules } from '@/device/device-native-modules';
 import { editionStrings } from '@/edition/edition';
 import type { SettingsListBase } from '@/settings/settings-list-state';
 
@@ -78,7 +79,10 @@ export function LookGroup({ current, update, edition, openScreen }: SettingsList
   );
 }
 
-/** «Звук»: the sounds, the narrator's voice, the vibration, the notifications and the widgets. */
+/**
+ * «Звук»: the sounds, the narrator's voice, the vibration, the notifications
+ * and the widgets, where the binary has the widget.
+ */
 export function SoundGroup({
   current,
   update,
@@ -145,18 +149,21 @@ export function SoundGroup({
             },
           }}
         />
-        <SettingsRow
-          testID="settings-row-widgets"
-          icon="widgets"
-          label={strings.rows.widgets}
-          subtitle={subtitles.widgets}
-          end={{
-            kind: 'chevron',
-            onPress: () => {
-              openScreen('/settings/widgets');
-            },
-          }}
-        />
+        {/* The widget is the iPhone's for now: a binary without its modules has no row to it. */}
+        {nativeModules.has('widget') && (
+          <SettingsRow
+            testID="settings-row-widgets"
+            icon="widgets"
+            label={strings.rows.widgets}
+            subtitle={subtitles.widgets}
+            end={{
+              kind: 'chevron',
+              onPress: () => {
+                openScreen('/settings/widgets');
+              },
+            }}
+          />
+        )}
       </SettingsGroup>
     </SettingsSection>
   );
