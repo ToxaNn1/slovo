@@ -64,7 +64,7 @@ describe('the Edition config notification sound', () => {
     expect(edition().error).toBeUndefined();
   });
 
-  it.each(['notification.wav', 'pluck.caf', 'pluck-2.aiff'])('accepts the file %s', (file) => {
+  it.each(['notification.wav', 'pluck.caf', 'pluck_2.aiff'])('accepts the file %s', (file) => {
     expect(edition(file).error).toBeUndefined();
   });
 
@@ -75,6 +75,9 @@ describe('the Edition config notification sound', () => {
     ['a path', 'sounds/notification.wav'],
     ['an upward path', '../notification.wav'],
     ['only an extension', '.wav'],
+    ['a name with a hyphen, which Android resources cannot hold', 'pluck-2.aiff'],
+    ['a name with a capital letter, which Android resources cannot hold', 'Notification.wav'],
+    ['a name starting with a digit, which Android resources cannot hold', '2pluck.caf'],
   ])('refuses %s', (_, file) => {
     expect(edition(file).success).toBe(false);
   });

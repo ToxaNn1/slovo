@@ -1,6 +1,6 @@
 # Assets of the UA Edition
 
-- `icon.png`: the app icon, the design's app mark (a red square with the ink wedge), written by `generate-icon.mjs` (run it with `node`). Changing it needs a new development build.
+- `icon.png`: the app icon, the design's app mark (a red square with the ink wedge), written by `generate-icon.mjs`, with the two layers of the Android adaptive icon, `android-icon-foreground.png` (the ink wedge on transparency) and `android-icon-monochrome.png` (the wedge in white) (run it with `node`). Changing it needs a new development build.
 - `fonts/`: the Edition's own fonts, described in [`fonts/README.md`](fonts/README.md). Unbounded and Onest, its word and UI families, and the Word of the Day font (ADR 0006).
 - `sounds/`: the four Interface sounds, `shout`, `right`, `wrong` and `tap` as `.wav` files, written by `generate-interface-sounds.mjs` from the design's oscillator settings (run it with `node`). The app bundles each file the Edition brings and plays it with `expo-audio`, behind the `sounds` Feature Switch and «Звуки».
 - `notification.wav`: the sound of notifications, named by `notificationSound` in `edition.json`. The app config checks that it is a `.caf`, `.wav` or `.aiff` file of at most 30 seconds, which are the limits of iOS, and the `expo-notifications` plugin bundles it. Changing it needs a new development build.

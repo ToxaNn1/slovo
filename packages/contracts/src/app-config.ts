@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { HexColorSchema } from './shared';
+
 /**
  * A domain such as `slovo.example`: dot-separated lower-case labels of letters,
  * digits and inner hyphens, ending in a top-level domain of letters.
@@ -46,6 +48,12 @@ const RepoFileSchema = z
 /** The name of an EAS build profile in `eas.json`. */
 const BuildProfileSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, 'Expected an EAS build profile');
 
+/** The EAS build profiles of one platform: one development profile and one store profile per Update channel. */
+const PlatformBuildProfilesSchema = z.strictObject({
+  development: BuildProfileSchema,
+  release: z.strictObject({ beta: BuildProfileSchema, production: BuildProfileSchema }),
+});
+
 /**
  * The Update channels of the app (ADR 0167): `production` for readers and
  * `beta` for the owner's testers. A store build listens to the one its build
@@ -90,6 +98,16 @@ export const AppConfigSchema = z
     domain: DomainSchema,
     /** The app icon, a 1024×1024 PNG. */
     icon: RepoFileSchema,
+    /**
+     * The Android adaptive icon: the app mark drawn on a transparent layer, its
+     * background colour behind it, and a one-colour layer the launcher tints
+     * for a themed icon.
+     */
+    adaptiveIcon: z.strictObject({
+      foreground: RepoFileSchema,
+      backgroundColor: HexColorSchema,
+      monochrome: RepoFileSchema,
+    }),
     /** The native splash, a `splash.json` of its colour in each Theme. */
     splash: RepoFileSchema,
     /**
@@ -103,10 +121,8 @@ export const AppConfigSchema = z
      * store profile per Update channel, which `eas.json` binds to it (ADR 0167).
      */
     buildProfiles: z.strictObject({
-      ios: z.strictObject({
-        development: BuildProfileSchema,
-        release: z.strictObject({ beta: BuildProfileSchema, production: BuildProfileSchema }),
-      }),
+      ios: PlatformBuildProfilesSchema,
+      android: PlatformBuildProfilesSchema,
     }),
   })
   // The App Group the app shares with its widget, derived from the
