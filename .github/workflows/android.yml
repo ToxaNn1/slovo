@@ -90,9 +90,10 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       # The development client changes only with a native change; the
       # JavaScript comes from Metro. A cached app skips the native build.
+      # Restored and saved in two steps, so a failed flow keeps the built app.
       - name: Restore the development client
         id: app-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/app
           key: >-
@@ -100,8 +101,9 @@ jobs:
             hashFiles('.github/workflows/android.yml', 'pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**',
             'editions/uk/edition.json', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
       - name: Restore the Gradle home
+        id: gradle-cache
         if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -123,6 +125,20 @@ jobs:
           mkdir -p "$RUNNER_TEMP/app"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app/"
           ls -l "$RUNNER_TEMP/app"
+      - name: Save the development client
+        if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/app
+          key: ${{ steps.app-cache.outputs.cache-primary-key }}
+      - name: Save the Gradle home
+        if: ${{ steps.app-cache.outputs.cache-hit != 'true' && steps.gradle-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Start the backend
         run: |
