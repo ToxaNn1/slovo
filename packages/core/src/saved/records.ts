@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { declareRecords, InstantSchema } from '../user-state/user-state-record';
+import { declareRecord, declareRecords, InstantSchema } from '../user-state/user-state-record';
 
 /** The records of Favorites, Collections, History and the Word of the Day archive. */
 export const savedRecords = {
@@ -13,6 +13,13 @@ export const savedRecords = {
   wordOfTheDayArchive: declareRecords('wordOfTheDayArchive.', z.string().min(1)),
   /** The Entries in Favorites, one record per Entry, by Entry id: the instant it was added. */
   favorites: declareRecords('favorites.', InstantSchema),
+  /**
+   * The order the reader picked for Favorites (`favoritesSelect`); absent is
+   * the newest first. It stays on the device, as the owner asked (25.12).
+   */
+  favoritesOrder: declareRecord('favoritesOrder', z.enum(['newest', 'oldest', 'alphabet']), {
+    sync: 'device-only',
+  }),
   /** The Collections, one record per Collection, by Collection id: its name and the instant it was created. */
   collections: declareRecords(
     'collections.',

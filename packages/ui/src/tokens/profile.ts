@@ -693,3 +693,13 @@ export const profileTypeRoles = {
   /** A day's number on its tile of the Active Days calendar. */
   calendarDay: withTextSize('number', role('word', '800', 15, 18.5)),
 } as const satisfies Record<string, TypeRoleSpec>;
+
+/**
+ * Favorites' tools (`favoritesSelect`): the small chevron after the order
+ * above the list, as the mock-up of 25.12 draws it, and the bar of the
+ * ticked rows' actions under the list.
+ */
+export const favoritesTools = {
+  chevron: { width: 11, height: 7, stroke: 2 },
+  barGap: 10,
+} as const;

@@ -500,6 +500,18 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Добіркою можна поділитися посиланням, яке відкриє її копію.',
     group: 'content',
   },
+  /** Favorites' order («Спершу нові», «Спершу давні», «За абеткою», kept on the device) and «Вибрати»: several rows at once to a Collection or out, with one undo; off, newest first and one at a time. */
+  favoritesSelect: {
+    name: 'Порядок і вибір в Улюбленому',
+    line: 'В Улюбленому можна змінити порядок і вибрати кілька слів, щоб перенести до колекції чи прибрати.',
+    group: 'content',
+  },
+  /** The reader's Own Words: the tab «Мої слова» in «Збережене», Review, «Перевір себе», Collections and Search; off, they are absent and kept. */
+  ownWords: {
+    name: 'Мої слова',
+    line: 'Читач записує власні слова зі значенням і вчить їх разом зі словами SLOVO.',
+    group: 'content',
+  },
   /** A Word from the widget's link takes the place of the open Entry, so «Назад» returns to the Feed. */
   replaceOpenEntry: {
     name: 'Слово з віджета',

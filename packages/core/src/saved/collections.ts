@@ -165,6 +165,11 @@ export interface Collections {
    * Collection that doesn't exist, are skipped.
    */
   add(collectionId: string, entryId: string): Promise<void>;
+  /**
+   * Adds the Entries to the Collection in one change, as of now, as `add`
+   * does each, and resolves to how many went in.
+   */
+  addMany(collectionId: string, entryIds: readonly string[]): Promise<number>;
   /** Takes the Entry out of the Collection. */
   remove(collectionId: string, entryId: string): Promise<void>;
   /** Calls `listener` after each change of the list. Returns the call that stops it. */
@@ -526,6 +531,26 @@ export async function openCollections({
     change({ ...collection, filed: new Map([...collection.filed, [entryId, { addedAt, row }]]) });
   }
 
+  async function addMany(collectionId: string, entryIds: readonly string[]): Promise<number> {
+    const collection = collections.get(collectionId);
+    if (collection === undefined) return 0;
+    const fresh = [...new Set(entryIds)].filter((entryId) => !collection.filed.has(entryId));
+    const rowOf = await rows.rows(fresh);
+    const addedAt = clock.now();
+    const filed = new Map(collection.filed);
+    const changes = new Map<string, string | undefined>();
+    for (const entryId of fresh) {
+      const row = rowOf.get(entryId);
+      if (row === undefined) continue;
+      filed.set(entryId, { addedAt, row });
+      mergeInto(changes, entryRecord(collectionId, entryId).change(addedAt.toISOString()));
+    }
+    if (changes.size === 0) return 0;
+    await write(changes);
+    change({ ...collection, filed });
+    return changes.size;
+  }
+
   async function remove(collectionId: string, entryId: string): Promise<void> {
     const collection = collections.get(collectionId);
     if (collection?.filed.has(entryId) !== true) return;
@@ -573,6 +598,7 @@ export async function openCollections({
     delete: (collectionId) => inTurn(() => deleteCollection(collectionId)),
     restore: (deleted) => inTurn(() => restore(deleted)),
     add: (collectionId, entryId) => inTurn(() => add(collectionId, entryId)),
+    addMany: (collectionId, entryIds) => inTurn(() => addMany(collectionId, entryIds)),
     remove: (collectionId, entryId) => inTurn(() => remove(collectionId, entryId)),
     readAgain: () => inTurn(readAgain),
     subscribe: subscribers.subscribe,

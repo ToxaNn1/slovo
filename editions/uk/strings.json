@@ -614,6 +614,32 @@
       "date": "{day}.{month}",
       "dateInYear": "{day}.{month}.{year}"
     },
+    "order": {
+      "title": "Порядок",
+      "newest": "Спершу нові",
+      "oldest": "Спершу давні",
+      "alphabet": "За абеткою",
+      "label": "Порядок: {order}"
+    },
+    "select": {
+      "start": "Вибрати",
+      "done": "Готово",
+      "toCollection": "До колекції",
+      "remove": "Прибрати",
+      "withCount": "{action} · {count}",
+      "chosen": {
+        "one": "Вибрано {count} запис",
+        "few": "Вибрано {count} записи",
+        "many": "Вибрано {count} записів",
+        "other": "Вибрано {count} запису"
+      },
+      "removed": {
+        "one": "Прибрано {count} запис.",
+        "few": "Прибрано {count} записи.",
+        "many": "Прибрано {count} записів.",
+        "other": "Прибрано {count} запису."
+      }
+    },
     "empty": {
       "title": "Тут поки порожньо",
       "message": "Торкнися ♥︎ на картці слова у Стрічці — і воно оселиться тут.",
