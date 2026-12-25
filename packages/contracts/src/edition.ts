@@ -7,6 +7,7 @@ import { NotificationSoundFileSchema } from './notification-sound';
 import { OriginLanguageSchema } from './origin-language';
 import { PartOfSpeechSchema } from './word';
 import {
+  EntryTextSchema,
   hasNoRepeats,
   HexColorSchema,
   KebabCaseIdSchema,
@@ -872,6 +873,18 @@ export const EditionConfigSchema = z
       .array(KebabCaseIdSchema)
       .min(3, { error: 'The Dashboard lists three to five moods' })
       .max(5, { error: 'The Dashboard lists three to five moods' }),
+    /**
+     * The made-up words the Vocabulary Size Test mixes in among the Words, in
+     * the Edition's language, each written as a Lemma is but with no Stress:
+     * real-looking, yet in no dictionary, dialect or list of surnames, and
+     * never a Lemma of the Language Pack. The test needs 8 a draw; without
+     * the list it draws nothing.
+     */
+    vocabularySizeMadeUpWords: z
+      .array(EntryTextSchema)
+      .min(8)
+      .refine(hasNoRepeats, 'Expected each made-up word once')
+      .optional(),
     /**
      * The letters Search reads as another, each lower-case letter
      * to the one it reads as, such as ґ to г: the Edition owns them, so the

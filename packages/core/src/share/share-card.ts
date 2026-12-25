@@ -11,6 +11,8 @@ import type { Clock } from '../ports';
 import { sentences } from '../sentences';
 import { withoutStress } from '../entries/stress';
 import { stressLabel } from '../entries/stress-label';
+import type { VocabularySizeKept } from '../vocabulary-size/records';
+import { estimateText, totalText } from '../vocabulary-size/vocabulary-size-texts';
 
 /** How many members of a Synonym Row its Share Card shows. */
 const SHARED_MEMBERS = 6;
@@ -38,7 +40,11 @@ export type ShareCardSubject =
     }
   | { readonly level: Pick<LevelState, 'level' | 'name'>; readonly date: string }
   | { readonly badge: Extract<BadgeState, { readonly earned: true }> }
-  | { readonly streak: number; readonly date: string };
+  | { readonly streak: number; readonly date: string }
+  | {
+      /** A Vocabulary Size Test's result, on the day it was taken. */
+      readonly vocabularySize: Pick<VocabularySizeKept, 'estimate' | 'total' | 'date'>;
+    };
 
 /**
  * The blocks of a Share Card, by what it shows, each text final, with its
@@ -95,13 +101,13 @@ export type ShareCardBody =
       )[];
     }
   | {
-      /** A Level reached, a Badge earned or a Streak milestone. */
+      /** A Level reached, a Badge earned, a Streak milestone or a Vocabulary Size Test's result. */
       readonly kind: 'milestone';
       /** E.g. «Новий рівень у SLOVO». */
       readonly title: string;
-      /** The Level's number, the Badge's name or the Streak's length. */
+      /** The Level's number, the Badge's name, the Streak's length or the estimate. */
       readonly headline: string;
-      /** The Level's name; undefined for a Badge or a Streak. */
+      /** The Level's name, or what the estimate is out of; undefined for a Badge or a Streak. */
       readonly detail: string | undefined;
     };
 
@@ -131,6 +137,7 @@ export type ShareCardStrings = Pick<
   | 'idiomCard'
   | 'synonymRowCard'
   | 'tipCard'
+  | 'vocabularySize'
 >;
 
 /**
@@ -171,6 +178,22 @@ export function buildShareCardContent(
       headline: pluralCount(locale)(strings.share.streak.headline, streak),
       detail: undefined,
     });
+  }
+  if ('vocabularySize' in subject) {
+    const { estimate, total, date } = subject.vocabularySize;
+    const texts = strings.share.vocabularySize;
+    const title = texts.title;
+    const headline = estimateText(estimate, strings);
+    const detail = fill(texts.detail, { of: totalText(total, strings, locale) });
+    return {
+      ...milestoneContent(`vocabularySize:${String(estimate)}:${date}`, date, strings, {
+        title,
+        headline,
+        detail,
+      }),
+      // The three lines are one sentence, so they are read as one.
+      label: sentences([dayText(date, strings), `${title} ${headline} ${detail}`]),
+    };
   }
   const { card } = subject;
   const model = card.model;

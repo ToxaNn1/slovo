@@ -211,6 +211,19 @@ export {
   type RarityTestResult,
   type RarityTestWord,
 } from './mix/rarity-test';
+export type {
+  VocabularySize,
+  VocabularySizeItem,
+  VocabularySizeKept,
+  VocabularySizeOutcome,
+  VocabularySizeResult,
+  VocabularySizeRun,
+} from './vocabulary-size/vocabulary-size';
+export {
+  changeText as vocabularySizeChangeText,
+  estimateText as vocabularySizeEstimateText,
+  totalText as vocabularySizeTotalText,
+} from './vocabulary-size/vocabulary-size-texts';
 // The shell keeps the Session in memory on a development client without the Keychain.
 export { createMemorySessionStore } from './account/memory-session-store';
 export { type CollectionShareRefusal } from './collection-links/share-collection';

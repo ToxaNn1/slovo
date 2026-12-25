@@ -20,7 +20,7 @@ import { userStateRecords } from '../user-state-schema';
 
 /** Which Share Card the reader shared, as its Analytics event says (ADR 0068). */
 export type ShareCardKind =
-  'entry' | 'weeklyRecap' | 'level' | 'badge' | 'streak' | 'dailyCrossword';
+  'entry' | 'weeklyRecap' | 'level' | 'badge' | 'streak' | 'dailyCrossword' | 'vocabularySize';
 
 /** What an event about one Entry tells of it: its kind, its rarity and its Category, where it has them. */
 export interface EntryEventProperties {
@@ -105,6 +105,11 @@ export type AnalyticsEvents = Catalogued<{
    * `crosswordSolveTime` is off.
    */
   readonly dailyCrosswordSolved: { readonly date: string; readonly durationSeconds?: number };
+  /**
+   * The reader finished the Vocabulary Size Test: its estimate as the result
+   * shows it, rounded, and how many of its made-up words they tapped.
+   */
+  readonly vocabularySizeFinished: { readonly estimate: number; readonly madeUpTapped: number };
   /** The reader answered an Entry due for Review. */
   readonly reviewAnswered: EntryEventProperties & { readonly mark: 'known' | 'unknown' };
   /**

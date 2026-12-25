@@ -25,6 +25,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/word/[entryId]': 'Головна › Запис',
   '/game': 'Ігри',
   '/game/crossword': 'Щоденний кросворд',
+  '/game/vocabulary-size': 'Ігри › Скільки слів ти знаєш?',
   '/mix': 'Теми',
   '/mix/category/[categoryId]': 'Теми › Категорія',
   '/search': 'Пошук',
@@ -58,6 +59,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/streak-break': 'Перерва',
   '/settings/test-profile': 'Тестовий профіль',
   '/settings/text-size': 'Шрифт і розмір',
+  '/settings/vocabulary-size': 'Налаштування › Скільки слів ти знаєш?',
   '/settings/widgets': 'Віджети',
 };
 
@@ -278,6 +280,7 @@ const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   gameAbandoned: 'Гру покинуто',
   pickAnswered: 'Відповідь із вибором',
   dailyCrosswordSolved: 'Кросворд дня розв’язано',
+  vocabularySizeFinished: 'Тест «Скільки слів ти знаєш?» пройдено',
   reviewAnswered: 'Відповідь на повторення',
   quickQuestionAnswered: 'Відповідь на швидке запитання',
   moodChosen: 'Настрій обрано',
