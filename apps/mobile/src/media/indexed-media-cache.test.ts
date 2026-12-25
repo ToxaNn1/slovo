@@ -87,4 +87,21 @@ describe('the device media cache', () => {
     expect(await cache.files()).toEqual([{ path: 'a', size: 5, usedAt: at(0) }]);
     expect(await cache.get('a')).toBe('file://a');
   });
+
+  it('leaves no file outside the saved index when saving the index fails', async () => {
+    const saved = memoryDisk();
+    let failing = false;
+    const cache = createIndexedMediaCache({
+      ...saved.disk,
+      writeIndex: (text) =>
+        failing ? Promise.reject(new Error('The disk is full')) : saved.disk.writeIndex(text),
+    });
+    await cache.put('a', new Uint8Array(5), at(0));
+    failing = true;
+
+    await expect(cache.put('b', new Uint8Array(7), at(1))).rejects.toThrow('The disk is full');
+
+    expect([...saved.files.keys()]).toEqual(Object.keys(JSON.parse(saved.index() ?? '{}')));
+    expect(await cache.files()).toEqual([{ path: 'a', size: 5, usedAt: at(0) }]);
+  });
 });

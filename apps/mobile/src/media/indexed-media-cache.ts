@@ -52,13 +52,23 @@ export function createIndexedMediaCache(disk: MediaDisk): MediaCache {
   /** The last change queued; each change waits for it, then saves the index it answers. */
   let changes: Promise<unknown> = Promise.resolve();
 
-  function change(next: (current: Index) => Promise<Index>): Promise<void> {
+  /**
+   * Runs a change and saves the index it answers. The index in memory moves
+   * only once that save succeeds; when it fails, `undo` takes back what the
+   * change wrote to the disk, so no file is left outside the saved index.
+   */
+  function change(next: (current: Index) => Promise<Index>, undo?: () => void): Promise<void> {
     const run = changes.then(async () => {
       const current = await read();
       const saved = await next(current);
       if (saved === current) return;
+      try {
+        await disk.writeIndex(JSON.stringify(saved));
+      } catch (error) {
+        undo?.();
+        throw error;
+      }
       index = Promise.resolve(saved);
-      await disk.writeIndex(JSON.stringify(saved));
     });
     changes = run.catch(() => undefined);
     return run;
@@ -70,10 +80,13 @@ export function createIndexedMediaCache(disk: MediaDisk): MediaCache {
       return known === undefined ? undefined : disk.uriOf(path);
     },
     put: (path, bytes, usedAt) =>
-      change(async (current) => {
-        await disk.write(path, bytes);
-        return { ...current, [path]: { size: bytes.length, usedAt: usedAt.toISOString() } };
-      }),
+      change(
+        async (current) => {
+          await disk.write(path, bytes);
+          return { ...current, [path]: { size: bytes.length, usedAt: usedAt.toISOString() } };
+        },
+        () => disk.remove(path),
+      ),
     touch: (path, usedAt) =>
       change((current) => {
         const known = current[path];
