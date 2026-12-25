@@ -697,6 +697,26 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'games',
     dependsOn: ['game'],
   },
+  /**
+   * «Грати» on a Collection, Favorites and History: a Game in a mode with a
+   * Round limit that asks only the list's Eligible Entries; off while `game` is.
+   */
+  listGame: {
+    name: 'Гра зі списку',
+    line: 'Кнопка «Грати» у збірці, улюблених та історії запускає гру лише на словах цього списку.',
+    group: 'games',
+    dependsOn: ['game'],
+  },
+  /**
+   * Flashcards, «Картки»: Words to flip and swipe Known or Unknown, from the
+   * Games hub and from a list; off while `game` or `knowledge` is.
+   */
+  flashcards: {
+    name: 'Картки',
+    line: 'Картки зі словами: торкнись, щоб побачити значення, і свайпни «Знаю» або «Не знаю».',
+    group: 'games',
+    dependsOn: ['game', 'knowledge'],
+  },
   /** The toast on a tap of a Game Mode that cannot be played, which keeps its normal look; off while `game` is. */
   gameModeToast: {
     name: 'Підказка про недоступну гру',
