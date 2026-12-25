@@ -49,8 +49,6 @@ export interface PlatformDrawing {
    * sits in its own 24 points and would draw over the labels.
    */
   readonly homeIndicatorOverlap: number;
-  /** Whether each screen sets the status bar (iOS asks the view controller), or one bar for the app does. */
-  readonly statusBarByScreen: boolean;
 }
 
 const drawings: Record<DrawnOn, PlatformDrawing> = {
@@ -58,14 +56,11 @@ const drawings: Record<DrawnOn, PlatformDrawing> = {
     tightLine: 'foot',
     fontSizeRounding: 'exact',
     homeIndicatorOverlap: 19,
-    statusBarByScreen: true,
   },
   android: {
     tightLine: 'centred',
     fontSizeRounding: 'upToPixel',
     homeIndicatorOverlap: 0,
-    // react-native-screens sets light icons for any screen that names no style.
-    statusBarByScreen: false,
   },
 };
 

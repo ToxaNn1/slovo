@@ -72,9 +72,8 @@ function Tabs() {
 
   return (
     <>
-      {/* On iOS each stack's screens set the status bar (`ScreenStack`) and this one asks again
-          on a Theme change, for the tab screens and the sheets over them; on Android this one
-          sets it for the whole app. */}
+      {/* Each stack's screens set the status bar (`ScreenStack`) and this one asks again on a
+          Theme change, for the tab screens and the sheets over them. */}
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       {/* Android's navigation buttons follow the Theme too, light over the dark one; iOS has no such bar. */}
       <NavigationBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
