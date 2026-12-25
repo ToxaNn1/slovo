@@ -1,0 +1,137 @@
+# Google Play kit
+
+Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0238), ready to paste. The texts are the live App Store copy ([app-store.md](app-store.md)) adapted to Google Play's limits and to the first Android release, which has no widget (ADR 0238). SLOVO is free: no text speaks of payment, a subscription or a price (ADR 0233), so the App Store's «SLOVO безкоштовний.» is left out. Graphics are in [google-play/](google-play/), made by [frames.py](frames.py) from the Android app pass (android.yml run 51793743525, artifact `android-launch`, large emulator, light Theme).
+
+## Store listing (Ukrainian, default language `uk-UA`)
+
+### App name (30)
+
+`SLOVO: слово дня українською` (28)
+
+### Short description (80)
+
+`Рідкісні українські слова щодня: наголос, тлумачення, кросворд дня та ігри` (74)
+
+### Full description (4000)
+
+1305 characters.
+
+```text
+Мова багатша, ніж ти думаєш. SLOVO повертає рідкісні й забуті українські слова — ті, яких ти ще не чув.
+
+Щоранку на тебе чекає Слово дня: тлумачення, наголос і приклад вживання. Слова відбираємо з академічних словників української мови, а тлумачення й приклади пишемо власні.
+
+Гортай Стрічку рідкісних слів, як новини. Хочеш почути, як слово звучить? Торкнись голосу — і диктор прочитає його вголос (озвучку поступово додаємо до всіх слів).
+
+Слово запам’ятовується, коли з ним граєш. Кросворд дня щодня новий, а на вкладці «Ігри» слова стають грою: де наголос, пари, анаграми, обери правильне, на час.
+
+Збирай слова, які зачепили, у свої колекції. Повторення через 1, 3, 7, 30 і 90 днів повертають слово саме тоді, коли воно почне забуватись, — доки не стане твоїм.
+
+Що є в SLOVO:
+— Слово дня з тлумаченням, наголосом і прикладом
+— Стрічка рідкісних слів, яку можна підлаштувати під себе
+— Кросворд дня та ігри на наголос і значення
+— «Як правильно?»: наголоси, кальки й суржик без нудних правил
+— Колекції та повторення за розкладом
+— Слово дня в сповіщенні у зручний для тебе час
+— Стрічка, ігри й колекції працюють без інтернету
+
+Акаунт необов’язковий: без нього все працює на телефоні. Увійди поштою або через Google — і колекції, повторення й прогрес не загубляться при зміні телефона.
+
+Тримай слово.
+```
+
+### Contact details
+
+- Email: support@slovoapp.org (the address the site and the app give for help).
+- Website: https://slovoapp.org
+- Privacy policy: https://slovoapp.org/uk/privacy
+
+## Graphics
+
+| File                                | Size      | Play field         |
+| ----------------------------------- | --------- | ------------------ |
+| `google-play/icon-512.png`          | 512×512   | App icon           |
+| `google-play/feature-graphic.png`   | 1024×500  | Feature graphic    |
+| `google-play/01-slovo-dnya.png`     | 1080×1920 | Phone screenshot 1 |
+| `google-play/02-strichka.png`       | 1080×1920 | Phone screenshot 2 |
+| `google-play/03-igry.png`           | 1080×1920 | Phone screenshot 3 |
+| `google-play/04-obery-pravylne.png` | 1080×1920 | Phone screenshot 4 |
+| `google-play/05-yak-pravylno.png`   | 1080×1920 | Phone screenshot 5 |
+| `google-play/06-kolektsii.png`      | 1080×1920 | Phone screenshot 6 |
+
+Captions, in order: «Одне рідкісне слово щодня», «Гортай Стрічку, як новини», «Слова стають грою», «Як сказати краще?», «Наголоси, кальки й суржик», «Збирай свої колекції слів»; the feature graphic says «SLOVO» and «Слова, яких ти ще не чув». The App Store's «Кросворд дня — щодня новий», «Де наголос? Перевір себе» and «Слово на екрані блокування» have no Android shot: the app pass has no crossword or stress round on screen, and Android has no widget. Frames are 9:16 because Play refuses screenshots longer than 2:1 (the App Store's are 1206×2622). Rebuild: `python3 -I docs/store/frames.py docs/store/google-play <spec.json>` (the spec format is in the script).
+
+## App content forms
+
+Each answer names its source. «Privacy» is the privacy policy, `editions/uk/legal/privacy.md`, live at https://slovoapp.org/uk/privacy.
+
+### Privacy policy
+
+https://slovoapp.org/uk/privacy (live, 200 on 25.12).
+
+### Ads
+
+**No, the app contains no ads.** Privacy, «Чого SLOVO не робить»: «Не використовує рекламних ідентифікаторів і не показує реклами»; `apps/mobile/package.json` has no ad SDK.
+
+### Advertising ID
+
+**No.** Privacy, «Коротко» and «Чого SLOVO не робить»; no ad or attribution SDK. Check after the first store build that the merged manifest has no `com.google.android.gms.permission.AD_ID`; if a library adds it, block it in `apps/mobile/app.config.ts` `blockedPermissions`.
+
+### App access
+
+**All functionality is available without special access.** The Account is optional (privacy, «Без Акаунта SLOVO»: «Акаунт SLOVO — необовʼязковий»); signing in only adds Sync. Anyone can make an Account with an email code or Google, so no test credentials are needed.
+
+### Target audience and content
+
+- Age groups: **13–15, 16–17, 18+.** Privacy, «Діти»: SLOVO does not ask for or know a reader's age. Leaving out under 13 keeps the app out of the Families policy, which PostHog and Sentry would have to meet.
+- Appeals to children: **No.** The App Store rates it 9+ and the content is a dictionary of rare words.
+
+### Content rating (IARC questionnaire)
+
+- Category: **Reference, News, or Educational.** The App Store's primary category is Education.
+- Violence, fear, sexuality, gambling, drugs, alcohol, tobacco: **No.**
+- Crude humour or mild bad language: **Yes, mild and infrequent.** Some Entries are coarse or rude words; the App Store page carries «Infrequent/Mild Profanity or Crude Humour».
+- Users interact or exchange content: **No** chat or messages. Sharing a Collection Link sends a public snapshot of a collection name and its Entries (privacy, «Посилання на колекцію»); answer **Yes** to «shares user-provided content» if the form asks it apart.
+- Shares the user's location: **No.** Privacy: «Не визначає ваше місцезнаходження».
+- Digital purchases: **No** (ADR 0233).
+- Unrestricted internet access (a browser): **No.**
+
+Expected rating: PEGI 7 or 12, USK 6, ESRB Everyone 10+ (the result is IARC's, not ours).
+
+### Government apps, financial features, health, news
+
+None. SLOVO is not a government, financial, health or news app.
+
+### Data safety
+
+Overview:
+
+- Collects or shares any required user data types: **Yes.**
+- All data encrypted in transit: **Yes.** Every request goes over HTTPS to slovoapp.org (Cloudflare), PostHog EU, Sentry EU and Expo.
+- Users can ask for their data to be deleted: **Yes.** In the app: Налаштування → Акаунт SLOVO → Видалити Акаунт SLOVO (privacy, «Як видалити Акаунт SLOVO»). Web: https://slovoapp.org/uk/delete-account, from `editions/uk/legal/delete-account.md`, which goes live when spec #2834 reaches `main` (404 on 25.12).
+- Shared data: **none.** Every processor (Railway, Neon, ZeptoMail, Cloudflare, Sentry, PostHog, Expo) is a service provider acting for SLOVO, which Play does not count as sharing (privacy, «Хто обробляє дані»). Google sign-in is the reader's own choice.
+
+Collected data types:
+
+| Play category → type                        | Collected | Optional | Purposes                              | Source in privacy                                                                                       |
+| ------------------------------------------- | --------- | -------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Personal info → Email address               | Yes       | Yes      | App functionality, Account management | «Акаунт SLOVO і синхронізація»: email for sign-in and Sync; email codes through ZeptoMail               |
+| Personal info → Name                        | Yes       | Yes      | App functionality                     | «Коротко»: the name, if the reader gives one, is synced                                                 |
+| Personal info → User IDs                    | Yes       | Yes      | Account management                    | «Акаунт SLOVO і синхронізація»: the Google (or Apple) account number to know the reader again           |
+| App activity → App interactions             | Yes       | Yes      | Analytics                             | «Анонімна статистика використання»: PostHog events, off under the «Анонімна статистика» switch          |
+| App activity → In-app search history        | Yes       | Yes      | Analytics                             | «Слова, яких не знайшов пошук»: one-word searches that found nothing, under the same switch             |
+| App activity → Other user-generated content | Yes       | Yes      | App functionality                     | «Повідомлення про помилку» (comment), «Посилання на колекцію» (collection name)                         |
+| App activity → Other actions                | Yes       | Yes      | App functionality                     | «Акаунт SLOVO і синхронізація»: favourites, collections, «Знаю» / «Не знаю», Streak and XP, when synced |
+| App info and performance → Crash logs       | Yes       | No       | Analytics                             | «Звіти про збої й швидкість»: Sentry crash reports with no personal data                                |
+| App info and performance → Diagnostics      | Yes       | No       | Analytics                             | «Звіти про збої й швидкість»: launch sessions and launch time in Sentry                                 |
+| Device or other IDs                         | Yes       | No       | App functionality, Analytics          | «Оновлення застосунку» (Expo's EAS-Client-ID), Sentry's session id, PostHog's random id                 |
+
+Ephemeral processing: leave **No** for every type (the data is stored).
+
+Not collected: location, financial info, health, messages, photos and videos, audio, files, calendar, contacts, web browsing (privacy, «Чого SLOVO не робить»; `apps/mobile/app.config.ts` asks only `INTERNET`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and `VIBRATE`, and blocks `RECORD_AUDIO` and storage).
+
+### Store settings
+
+- App or game: **App.** Category: **Education** (the App Store's primary category). Tags: Education, Reference, Language learning if offered.
+- Countries: **the App Store's set.** On 25.12 the App Store page answers in UA, US, GB, CA, NO, CH, TR, IL, JP, AU, RU, BY, KZ and MD, and not in any EU country checked (PL, DE, FR, IT, ES, NL, CZ, AT, LT, EE). The repo records no choice of countries. Default: every country except the 27 EU states, the same as the App Store, until the owner decides on the EU and on Russia and Belarus.
