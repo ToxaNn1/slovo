@@ -42,7 +42,7 @@ const { appIntentTitles, writeAppIntents } = tsxRequire(
   './plugins/app-intents.ts',
   import.meta.url,
 ) as typeof AppIntents;
-const { readFontFamily } = tsxRequire(
+const { readFontFamily, readFontWeight } = tsxRequire(
   './plugins/font-family.ts',
   import.meta.url,
 ) as typeof FontFamily;
@@ -181,6 +181,46 @@ function editionNotificationSounds(edition: EditionFolder, projectRoot: string):
     );
   }
   return [relative(projectRoot, file)];
+}
+
+/** An Android font family as the `expo-font` config plugin declares it. */
+interface AndroidFontFamily {
+  fontFamily: string;
+  fontDefinitions: { path: string; weight: number }[];
+}
+
+/**
+ * The Edition's fonts as Android font families. Android finds an embedded
+ * font by its file name alone, so a text set in a family and a weight (ADR
+ * 0006) would draw in the system font; declared as families, each file is
+ * the family it names inside at the weight it names inside, as iOS reads
+ * them, and Android picks the face by the text's `fontWeight`.
+ */
+function androidFontFamilies(edition: EditionFolder, projectRoot: string): AndroidFontFamily[] {
+  const families = new Map<string, Map<number, string>>();
+  for (const file of edition.fonts()) {
+    const bytes = readFileSync(file);
+    const family = readFontFamily(bytes);
+    const weight = readFontWeight(bytes);
+    if (family === undefined || weight === undefined) {
+      throw new Error(`${file} has no family name or weight: is it a font?`);
+    }
+    const faces = families.get(family) ?? new Map<number, string>();
+    const taken = faces.get(weight);
+    if (taken !== undefined) {
+      throw new Error(
+        `${taken} and ${file} are both the family ${family} at weight ${String(weight)}, which Android cannot tell apart; remove one of them`,
+      );
+    }
+    families.set(family, faces.set(weight, file));
+  }
+  return [...families].map(([family, faces]) => ({
+    // eslint-disable-next-line no-restricted-syntax -- the expo-font plugin's option, not a text style
+    fontFamily: family,
+    fontDefinitions: [...faces]
+      .toSorted(([a], [b]) => a - b)
+      .map(([weight, file]) => ({ path: relative(projectRoot, file), weight })),
+  }));
 }
 
 /**
@@ -542,7 +582,14 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       'expo-router',
       'expo-sqlite',
       // The Edition's fonts, embedded in the native app; the Core brings none (ADR 0006).
-      ['expo-font', { fonts: edition.fonts().map((font) => relative(projectRoot, font)) }],
+      // iOS knows each by the family inside it, Android by the families declared here.
+      [
+        'expo-font',
+        {
+          ios: { fonts: edition.fonts().map((font) => relative(projectRoot, font)) },
+          android: { fonts: androidFontFamilies(edition, projectRoot) },
+        },
+      ],
       ['expo-splash-screen', appSplash(app)],
       ['expo-notifications', { sounds: editionNotificationSounds(edition, projectRoot) }],
       // The Interface sounds play in the foreground only and record nothing.

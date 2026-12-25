@@ -1,0 +1,47 @@
+# #2839: the Edition's two families in each weight the type roles set, and the
+# stress mark over its vowel, on a Feed card, the Word of the Day, a Game and
+# Settings. Starts on the Feed, where launch.yaml ends; leaves no Game in play.
+appId: app.slovo.uk
+---
+- tapOn:
+    id: tab-home
+- waitForAnimationToEnd
+# The first card of the day is the Word of the Day, set in its own font.
+- takeScreenshot: 2839-word-of-the-day
+- swipe:
+    direction: UP
+- waitForAnimationToEnd
+- takeScreenshot: 2839-feed-card
+- tapOn:
+    id: tab-game
+- assertVisible:
+    id: game-modes
+- takeScreenshot: 2839-game-modes
+- scrollUntilVisible:
+    element:
+      id: game-mode-correction
+    direction: DOWN
+- tapOn:
+    id: game-mode-correction
+- takeScreenshot: 2839-game-mode
+- tapOn:
+    id: game-mode-correction-play
+- assertVisible:
+    id: game-round
+- takeScreenshot: 2839-game-round
+- runFlow: ../play-to-end.yaml
+- takeScreenshot: 2839-game-end
+- tapOn:
+    id: game-to-games
+- assertVisible:
+    id: game-modes
+# By its link: in the dark Theme the development client's floating button sits
+# over the Profile's Settings tile and takes the tap.
+- openLink: slovo://settings
+- runFlow: ../dismiss-dev-menu.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-row-daily-goal
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: 2839-settings

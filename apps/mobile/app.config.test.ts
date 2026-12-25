@@ -5,12 +5,13 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
 import {
@@ -22,6 +23,7 @@ import {
   REPO_DIR,
   type EditionFolder,
 } from '@slovo/language-pack/edition';
+import { designTokens, typeRoles } from '@slovo/ui/tokens';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { compileModsAsync } from 'expo/config-plugins';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -119,6 +121,14 @@ function editJson(file: string, edit: (json: Record<string, unknown>) => unknown
     file,
     JSON.stringify(edit(JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>)),
   );
+}
+
+/** The options the config passes to `expo-font`. */
+interface FontOptions {
+  ios: { fonts: string[] };
+  android: {
+    fonts: { fontFamily: string; fontDefinitions: { path?: string; weight: number }[] }[];
+  };
 }
 
 /** The options the config passes to the named config plugin. */
@@ -221,11 +231,16 @@ function fontWithNames(
     table.writeUInt16BE(offset, record + 10);
     offset += texts[index]?.length ?? 0;
   });
-  const header = Buffer.alloc(12 + 16);
-  header.writeUInt16BE(1, 4);
-  header.write('name', 12, 'latin1');
+  // An OS/2 table that names the Black weight, as the font the test replaces does.
+  const os2 = Buffer.alloc(6);
+  os2.writeUInt16BE(900, 4);
+  const header = Buffer.alloc(12 + 2 * 16);
+  header.writeUInt16BE(2, 4);
+  header.write('OS/2', 12, 'latin1');
   header.writeUInt32BE(header.length, 12 + 8);
-  return Buffer.concat([header, table, ...texts]);
+  header.write('name', 12 + 16, 'latin1');
+  header.writeUInt32BE(header.length + os2.length, 12 + 16 + 8);
+  return Buffer.concat([header, os2, table, ...texts]);
 }
 
 describe('app config', () => {
@@ -473,8 +488,8 @@ describe('app config', () => {
     expect(appConfig(repoWithEdition(() => undefined)).ios?.bundleIdentifier).toBe('app.slovo.uk');
   });
 
-  it("embeds the Edition's fonts in the native app", () => {
-    const { fonts } = pluginOptions(appConfig(context), 'expo-font') as { fonts: string[] };
+  it("embeds the Edition's fonts in the iOS app, which knows each by the family in its file", () => {
+    const { fonts } = (pluginOptions(appConfig(context), 'expo-font') as FontOptions).ios;
 
     expect(fonts).toEqual(
       [
@@ -490,6 +505,90 @@ describe('app config', () => {
     );
   });
 
+  describe('Android fonts', () => {
+    /** The Android families the config declares, each as its weights and the file drawn at each. */
+    function androidFamilies(repo: ConfigContext = context) {
+      const { android } = pluginOptions(appConfig(repo), 'expo-font') as FontOptions;
+      return Object.fromEntries(
+        android.fonts.map(({ fontFamily, fontDefinitions }) => [
+          fontFamily,
+          Object.fromEntries(
+            fontDefinitions.map(({ weight, path }) => [weight, basename(path ?? '')]),
+          ),
+        ]),
+      );
+    }
+
+    it('declares every family of the tokens and the Word of the Day font, each weight drawn by its own file', () => {
+      const families = androidFamilies();
+      const tokens = designTokens(ukrainian.readIfPresent('tokens') ?? {});
+
+      expect(Object.keys(families).toSorted()).toEqual(
+        [...new Set([...Object.values(tokens.fontFamilies), 'Unbounded'])].toSorted(),
+      );
+      expect(families).toEqual({
+        Onest: {
+          400: 'Onest-Regular.ttf',
+          500: 'Onest-Medium.ttf',
+          600: 'Onest-SemiBold.ttf',
+          700: 'Onest-Bold.ttf',
+        },
+        Unbounded: {
+          400: 'Unbounded-Regular.ttf',
+          600: 'Unbounded-SemiBold.ttf',
+          800: 'Unbounded-ExtraBold.ttf',
+          900: 'Unbounded-Black.ttf',
+        },
+      });
+    });
+
+    it('has a face at or next to every weight a type role sets in its family', () => {
+      const families = androidFamilies();
+      const tokens = designTokens(ukrainian.readIfPresent('tokens') ?? {});
+
+      for (const { family, weight } of Object.values(typeRoles)) {
+        const weights = Object.keys(families[tokens.fontFamilies[family] ?? ''] ?? {}).map(Number);
+        const nearest = Math.min(...weights.map((face) => Math.abs(face - Number(weight))));
+        expect(nearest, `${family} ${weight}`).toBeLessThanOrEqual(100);
+      }
+    });
+
+    it('takes the family and the weight from the font file, not from its name', () => {
+      const repo = repoWithEdition(() => undefined, {
+        change: (edition) => {
+          const fonts = join(edition.dir, FONTS_DIR);
+          renameSync(join(fonts, 'Onest-Bold.ttf'), join(fonts, 'Plain.ttf'));
+        },
+      });
+
+      expect(androidFamilies(repo)['Onest']).toMatchObject({ 700: 'Plain.ttf' });
+    });
+
+    it('declares each font file once and no other file', () => {
+      const { android } = pluginOptions(appConfig(context), 'expo-font') as FontOptions;
+      const paths = android.fonts.flatMap(({ fontDefinitions }) =>
+        fontDefinitions.map(({ path }) => path),
+      );
+
+      expect(paths.toSorted()).toEqual(
+        (pluginOptions(appConfig(context), 'expo-font') as FontOptions).ios.fonts,
+      );
+    });
+
+    it('fails clearly when two font files of one family have the same weight', () => {
+      const repo = repoWithEdition(() => undefined, {
+        change: (edition) => {
+          const fonts = join(edition.dir, FONTS_DIR);
+          cpSync(join(fonts, 'Onest-Bold.ttf'), join(fonts, 'Onest-Heavy.ttf'));
+        },
+      });
+
+      expect(() => appConfig(repo)).toThrow(
+        /Onest-Bold\.ttf and .*Onest-Heavy\.ttf are both the family Onest at weight 700/,
+      );
+    });
+  });
+
   it('refuses an Edition that brings no fonts, since its Word of the Day font is then missing', () => {
     const repo = repoWithEdition(() => undefined, {
       change: (edition) => {
@@ -502,7 +601,7 @@ describe('app config', () => {
 
   it('embeds the Word of the Day font and passes its family on to the app, naming no Edition', () => {
     const config = appConfig(context);
-    const { fonts } = pluginOptions(config, 'expo-font') as { fonts: string[] };
+    const { fonts } = (pluginOptions(config, 'expo-font') as FontOptions).ios;
 
     expect(fonts).toContain('../../editions/uk/assets/fonts/Unbounded-Black.ttf');
     // The app learns its active Edition at launch (ADR 0065), not from the build.
