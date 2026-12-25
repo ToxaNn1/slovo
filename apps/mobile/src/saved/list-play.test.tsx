@@ -1,0 +1,155 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import type { Word } from '@slovo/contracts';
+import { openComposition, systemRandom, type Composition } from '@slovo/core';
+import { createMemoryContentPort, loadEdition, seedUserState } from '@slovo/core/testing';
+import { Slot } from 'expo-router';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+
+import FavoritesScreen from '../app/saved/favorites';
+import ListFlashcardsScreen from '../app/saved/flashcards';
+import SavedLayout from '../app/saved/_layout';
+import ListGameScreen from '../app/saved/play';
+import { activeEditionFiles } from '../edition/edition';
+import { opened, testShell } from '../shell/test-support';
+import { renderApp } from '../shell/test-app';
+import { layOutSheets } from '../shell/test-render';
+import { screenSettled } from '../use-open-screen';
+
+const word = (index: number): Word => ({
+  kind: 'word',
+  id: `w_test${String(index)}`,
+  lemma: `слово${String(index)}`,
+  stress: [2],
+  partOfSpeech: 'noun',
+  primaryDefinition: `The meaning of test${String(index)}.`,
+  extraDefinitions: [],
+  examples: [],
+  synonyms: [],
+  antonyms: [],
+  registers: [],
+  categoryId: 'nature',
+  rarity: 3,
+  sources: [{ title: 'Test source' }],
+  correctionIds: [],
+  outOfGame: false,
+  retired: false,
+});
+
+let composition: Composition;
+
+beforeEach(async () => {
+  jest.useFakeTimers();
+  composition = await openComposition({
+    content: createMemoryContentPort({
+      categories: [{ id: 'nature', displayName: 'Природа', description: 'Природа.', tone: 'loud' }],
+      words: Array.from({ length: 15 }, (_, index) => word(index)),
+    }),
+    edition: loadEdition(activeEditionFiles.config),
+    userState: await seedUserState(),
+    clock: { now: () => new Date('2026-10-29T09:00:00Z'), timeZone: () => 'Europe/Kyiv' },
+    random: systemRandom,
+  });
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+  screenSettled();
+});
+
+async function settle(action: () => unknown = () => undefined) {
+  await act(async () => {
+    await action();
+    await jest.advanceTimersByTimeAsync(1_000);
+  });
+}
+
+/** Opens Favorites holding the first `count` Words over the real stack of Saved. */
+async function openFavorites(count: number) {
+  for (let index = 0; index < count; index += 1) {
+    await composition.favorites.toggle(`w_test${String(index)}`);
+  }
+  const app = await renderApp(
+    {
+      _layout: () => <Slot />,
+      'saved/_layout': SavedLayout,
+      'saved/index': () => null,
+      'saved/favorites/index': FavoritesScreen,
+      'saved/play': ListGameScreen,
+      'saved/flashcards': ListFlashcardsScreen,
+    },
+    { initialUrl: '/saved/favorites', shell: testShell({ composition: opened(composition) }) },
+  );
+  await settle();
+  return app;
+}
+
+/** Taps «Грати» and a choice of its sheet, and lets the sheet slide away. */
+async function play(key: string) {
+  await fireEvent.press(screen.getByTestId('list-play-button'));
+  await layOutSheets();
+  await settle(() => fireEvent.press(screen.getByTestId(`list-play-${key}`)));
+  await settle();
+}
+
+describe('«Грати» on a list', () => {
+  it('is not there while the list holds fewer than 5 Words', async () => {
+    await openFavorites(4);
+
+    expect(screen.getByTestId('favorites')).toBeTruthy();
+    expect(screen.queryByTestId('list-play-button')).toBeNull();
+  });
+
+  it('plays a List Game of the list, and its ✕ leaves it and goes back', async () => {
+    const app = await openFavorites(6);
+    await play('guess-word');
+
+    expect(app.getPathname()).toBe('/saved/play');
+    expect(screen.getByTestId('game-progress')).toBeTruthy();
+    expect(composition.game.state.current?.list).toHaveLength(6);
+
+    await fireEvent.press(screen.getByTestId('game-exit'));
+    await settle(() => fireEvent.press(screen.getByTestId('game-exit-dialog-destructive')));
+
+    expect(app.getPathname()).toBe('/saved/favorites');
+    expect(composition.game.state.current).toBeUndefined();
+  });
+
+  it('deals Flashcards of the list, keeps the answer of a card left at once, and leaves the deal', async () => {
+    const app = await openFavorites(6);
+    await play('flashcards');
+    expect(app.getPathname()).toBe('/saved/flashcards');
+    const first = composition.flashcards.state?.cards[0]?.id ?? '';
+
+    await settle(() => {
+      composition.flashcards.flip();
+    });
+    await act(async () => {
+      await fireEvent(screen.getByTestId('word-lemma'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'known' },
+      });
+    });
+    await settle(() => fireEvent.press(screen.getByTestId('game-exit')));
+
+    expect(composition.knowledge.isKnown(first)).toBe(true);
+    expect(app.getPathname()).toBe('/saved/favorites');
+    expect(composition.flashcards.state).toBeUndefined();
+  });
+
+  it('ends Flashcards on what was known and unknown, and deals the unknown again', async () => {
+    const app = await openFavorites(5);
+    await play('flashcards');
+
+    for (let card = 0; card < 5; card += 1) {
+      await settle(async () => {
+        composition.flashcards.flip();
+        await composition.flashcards.answer(card === 0 ? 'unknown' : 'known');
+      });
+    }
+
+    expect(screen.getByTestId('flashcards-known').props['accessibilityLabel']).toBe('Знаю: 4');
+    expect(screen.getByText('До списку')).toBeTruthy();
+    await settle(() => fireEvent.press(screen.getByTestId('flashcards-again')));
+    expect(screen.getByText('Картки · 1/1')).toBeTruthy();
+    expect(app.getPathname()).toBe('/saved/flashcards');
+  });
+});
