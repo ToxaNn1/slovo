@@ -11,6 +11,7 @@ import {
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { rarityTestLayout } from '@slovo/ui/tokens';
 import { Stack } from 'expo-router';
+import { Text } from 'react-native';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
@@ -142,6 +143,7 @@ async function renderSettings(
       'settings/index': SettingsScreen,
       'settings/rarity-test': RarityTestScreen,
       'settings/mix': MixScreen,
+      'settings/vocabulary-size': () => <Text testID="vocabulary-size-route">test</Text>,
     },
     { shell, initialUrl },
   );
@@ -293,5 +295,35 @@ describe('Settings › «Пройти тест ще раз»', () => {
     await renderSettings();
 
     expect(screen.queryByRole('button', { name: new RegExp(rarityTest.retake) })).toBeNull();
+  });
+});
+
+describe('Settings › «Скільки слів ти знаєш?»', () => {
+  const { card } = editionStrings.vocabularySize;
+  const { featureSwitches, ...rest } = config as { featureSwitches: Record<string, string> };
+  /** The UA Edition as it ships, the tab «Мікс» off, so the row is in Settings. */
+  const withTest = () =>
+    loadEdition({
+      ...rest,
+      featureSwitches: { ...featureSwitches, account: 'off', mixTab: 'off', vocabularySize: 'on' },
+    });
+
+  it("takes the Rarity Test row's place and opens the Vocabulary Size Test", async () => {
+    await openWith(withTest());
+    await renderSettings();
+
+    expect(screen.queryByRole('button', { name: new RegExp(rarityTest.retake) })).toBeNull();
+    await open(card.title);
+
+    expect(screen.getByTestId('vocabulary-size-route')).toBeOnTheScreen();
+  });
+
+  it('shows its line under the title', async () => {
+    await openWith(withTest());
+    await renderSettings();
+
+    expect(screen.getByTestId('settings-row-vocabulary-size')).toHaveTextContent(
+      new RegExp(card.line),
+    );
   });
 });
