@@ -38,14 +38,14 @@ async function prebuild(accent: { light: string; dark: string }) {
 }
 
 describe("Android's clock dialog", () => {
-  it('opens in a dialog theme of its own, set on the app theme', async () => {
+  it("opens in a dialog theme of its own, the platform's overlay over the app theme", async () => {
     const { styles } = await prebuild({ light: '#FF3B2F', dark: '#FF5247' });
 
     expect(styles).toMatch(
       /<style name="AppTheme"[^>]*>.*<item name="android:timePickerDialogTheme">@style\/ClockDialogTheme<\/item>.*<\/style>/,
     );
     expect(styles).toContain(
-      '<style name="ClockDialogTheme" parent="Theme.AppCompat.DayNight.Dialog.Alert">',
+      '<style name="ClockDialogTheme" parent="android:ThemeOverlay.Material.Dialog.Alert">',
     );
   });
 
@@ -53,7 +53,6 @@ describe("Android's clock dialog", () => {
     const { styles } = await prebuild({ light: '#FF3B2F', dark: '#FF5247' });
     const theme = /<style name="ClockDialogTheme".*?<\/style>/.exec(styles)?.[0];
 
-    expect(theme).toContain('<item name="colorAccent">@color/clockDialogAccent</item>');
     expect(theme).toContain('<item name="android:colorAccent">@color/clockDialogAccent</item>');
   });
 
