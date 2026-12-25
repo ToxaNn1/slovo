@@ -11191,6 +11191,30 @@
                           ],
                           "type": "string"
                         },
+                        "appIcons": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "wallpapers": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "dailyWallpaper": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "collectionLinks": {
                           "enum": [
                             "on",
@@ -11829,6 +11853,9 @@
                         "calligraphy",
                         "spotlight",
                         "appIntents",
+                        "appIcons",
+                        "wallpapers",
+                        "dailyWallpaper",
                         "collectionLinks",
                         "replaceOpenEntry",
                         "mixKindWeights",
@@ -13035,6 +13062,30 @@
                           ],
                           "type": "string"
                         },
+                        "appIcons": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "wallpapers": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "dailyWallpaper": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "collectionLinks": {
                           "enum": [
                             "on",
@@ -13673,6 +13724,9 @@
                         "calligraphy",
                         "spotlight",
                         "appIntents",
+                        "appIcons",
+                        "wallpapers",
+                        "dailyWallpaper",
                         "collectionLinks",
                         "replaceOpenEntry",
                         "mixKindWeights",
@@ -14803,6 +14857,30 @@
                           ],
                           "type": "string"
                         },
+                        "appIcons": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "wallpapers": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "dailyWallpaper": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "collectionLinks": {
                           "enum": [
                             "on",
@@ -15441,6 +15519,9 @@
                         "calligraphy",
                         "spotlight",
                         "appIntents",
+                        "appIcons",
+                        "wallpapers",
+                        "dailyWallpaper",
                         "collectionLinks",
                         "replaceOpenEntry",
                         "mixKindWeights",
