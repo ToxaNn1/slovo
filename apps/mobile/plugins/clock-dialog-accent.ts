@@ -34,12 +34,11 @@ export function withClockDialogAccent(
   });
   return withAndroidStyles(withDark, (mod) => {
     const parent = { name: THEME, parent: 'android:ThemeOverlay.Material.Dialog.Alert' };
-    const styles = assignStylesValue(mod.modResults, {
-      add: true,
-      parent,
-      name: 'android:colorAccent',
-      value: `@color/${COLOR}`,
-    });
+    // The accent draws the header and the buttons; the hand takes the activated control colour.
+    let styles = mod.modResults;
+    for (const name of ['android:colorAccent', 'android:colorControlActivated']) {
+      styles = assignStylesValue(styles, { add: true, parent, name, value: `@color/${COLOR}` });
+    }
     mod.modResults = assignStylesValue(styles, {
       add: true,
       parent: getAppThemeGroup(),

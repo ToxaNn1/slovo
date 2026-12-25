@@ -54,6 +54,9 @@ describe("Android's clock dialog", () => {
     const theme = /<style name="ClockDialogTheme".*?<\/style>/.exec(styles)?.[0];
 
     expect(theme).toContain('<item name="android:colorAccent">@color/clockDialogAccent</item>');
+    expect(theme).toContain(
+      '<item name="android:colorControlActivated">@color/clockDialogAccent</item>',
+    );
   });
 
   it('takes the light accent in the light Theme and the dark one in the dark Theme', async () => {
