@@ -99,4 +99,28 @@ describe('the subscription backend: claude -p', () => {
     await expect(call(fakeClaude('', 1))).rejects.toThrow(/boom/);
     await expect(call(fakeClaude('not json'))).rejects.toThrow(/claude -p/);
   });
+  it('puts the schema after the prompt, a blank line between', async () => {
+    const claude = fakeClaude(result('  {"fits": true}\n'));
+    const answer = await subscriptionModel('m', claude).complete({
+      system: '',
+      prompt: 'P',
+      schema: SCHEMA,
+    });
+    expect(claude.calls[0]?.input).toBe(
+      `P\n\nAnswer only with one JSON object that follows this JSON schema, no other text:\n${JSON.stringify(SCHEMA)}`,
+    );
+    expect(answer.text).toBe('{"fits": true}');
+  });
+
+  it('says what a failed process printed, and the start of output that is not its JSON', async () => {
+    const call = (claude: Run) =>
+      subscriptionModel('m', claude).complete({ system: '', prompt: '', schema: SCHEMA });
+    const quiet: Run = () => Promise.resolve({ status: 1, stdout: '  out  ', stderr: '  ' });
+    await expect(call(quiet)).rejects.toThrow(/^claude -p exited 1: out$/);
+    const long = 'x'.repeat(200);
+    await expect(call(fakeClaude(long))).rejects.toThrow(
+      new RegExp(`^claude -p printed no result JSON: x{120}$`),
+    );
+    await expect(call(fakeClaude('{"result": 1}'))).rejects.toThrow(/printed no result JSON/);
+  });
 });
