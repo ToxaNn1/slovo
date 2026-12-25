@@ -1,0 +1,98 @@
+# #2845: tight lines, shadows and the system bars on Android. A Feed card, the
+# tab bar over the gesture bar on Теми, the games title, a mode's button, the
+# game's end, the letter wheel, then the Feed and the game's end again at the
+# largest text size. Starts on the Feed, where launch.yaml ends; leaves the
+# text size as it found it and no Game in play.
+appId: app.slovo.uk
+---
+- tapOn:
+    id: tab-home
+- waitForAnimationToEnd
+- takeScreenshot: 2845-feed-card
+- tapOn:
+    id: tab-mix
+- waitForAnimationToEnd
+- takeScreenshot: 2845-mix-tabs
+- tapOn:
+    id: tab-game
+- assertVisible:
+    id: game-modes
+- takeScreenshot: 2845-games-title
+- scrollUntilVisible:
+    element:
+      id: game-mode-correction
+    direction: DOWN
+- tapOn:
+    id: game-mode-correction
+- waitForAnimationToEnd
+- takeScreenshot: 2845-button
+- tapOn:
+    id: game-mode-correction-play
+- assertVisible:
+    id: game-round
+- runFlow: ../play-to-end.yaml
+- takeScreenshot: 2845-game-end
+- tapOn:
+    id: game-to-games
+- assertVisible:
+    id: game-modes
+- openLink: slovo://game/crossword
+- runFlow: ../dismiss-dev-menu.yaml
+- extendedWaitUntil:
+    visible:
+      id: daily-crossword-screen
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 2845-letter-wheel
+# The largest text size, by Settings' link: in the dark Theme the development
+# client's floating button sits over the Profile's Settings tile.
+- openLink: slovo://settings
+- runFlow: ../dismiss-dev-menu.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-row-text-size
+    centerElement: true
+- tapOn:
+    id: settings-row-text-size
+- tapOn:
+    id: text-size-largest
+- tapOn:
+    id: text-size-back
+- runFlow: ../leave-settings.yaml
+- tapOn:
+    id: tab-home
+- waitForAnimationToEnd
+- takeScreenshot: 2845-feed-card-largest
+- tapOn:
+    id: tab-game
+- assertVisible:
+    id: game-modes
+- takeScreenshot: 2845-games-title-largest
+- scrollUntilVisible:
+    element:
+      id: game-mode-correction
+    direction: DOWN
+- tapOn:
+    id: game-mode-correction
+- tapOn:
+    id: game-mode-correction-play
+- assertVisible:
+    id: game-round
+- runFlow: ../play-to-end.yaml
+- takeScreenshot: 2845-game-end-largest
+- tapOn:
+    id: game-to-games
+- openLink: slovo://settings
+- runFlow: ../dismiss-dev-menu.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-row-text-size
+    centerElement: true
+- tapOn:
+    id: settings-row-text-size
+- tapOn:
+    id: text-size-system
+- tapOn:
+    id: text-size-back
+- runFlow: ../leave-settings.yaml
