@@ -82,6 +82,11 @@ export interface TextComparison {
    * Edition that names none.
    */
   isReflexive(lemma: string): boolean;
+  /**
+   * The word in lower case without the reflexive ending `isReflexive` finds
+   * («знатися» → «знати»); in lower case as it is when it has none.
+   */
+  withoutReflexiveEnding(word: string): string;
   /** The text in lower case, by the Edition's locale, as every Comparison Key folds it. */
   lowerCase(text: string): string;
   /** The text in upper case, by the Edition's locale. */
@@ -176,7 +181,7 @@ export function createTextComparison({
     ),
     definition: keptPerText((text) => typedAnswer(text).replace(/\s+/g, ' ')),
   };
-  /** The reflexive ending a word given as its typed-answer key ends in, after letters of its own. */
+  /** The reflexive ending a word given in lower case, with no Stress mark, ends in, after letters of its own. */
   const reflexiveEndingsLowerCase = reflexiveEndings.map(lowerCase);
   const reflexiveEndingOf = (plain: string): string | undefined =>
     reflexiveEndingsLowerCase.find(
@@ -189,6 +194,10 @@ export function createTextComparison({
     find,
     isApostrophe,
     isReflexive: (lemma) => reflexiveEndingOf(typedAnswer(lemma)) !== undefined,
+    withoutReflexiveEnding: (word) => {
+      const plain = lowerCase(word);
+      return plain.slice(0, plain.length - (reflexiveEndingOf(plain)?.length ?? 0));
+    },
     lowerCase,
     upperCase,
     apostrophe,

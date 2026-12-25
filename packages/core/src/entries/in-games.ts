@@ -18,9 +18,9 @@ export const inGames = (entry: Playable): boolean => entry.outOfGame !== true;
 export const ofGames = <E extends Playable>(entries: readonly E[]): readonly E[] =>
   entries.filter(inGames);
 
-/** The eligible Entries of a kind the games may use; a refusal stays as it is. */
+/** The eligible Entries of a kind the games may use, the live ones as they are; a refusal stays as it is. */
 export function eligibleInGames<E extends AskableEntry>(
   eligible: EligibleOfKind<E>,
 ): EligibleOfKind<E> {
-  return 'refusal' in eligible ? eligible : { entries: ofGames(eligible.entries) };
+  return 'refusal' in eligible ? eligible : { ...eligible, entries: ofGames(eligible.entries) };
 }

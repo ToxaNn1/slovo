@@ -124,7 +124,7 @@ describe('the Idioms of the UA Edition', () => {
     const ids = await pack.listIds('idiom');
 
     expect((await entries.eligible()).idioms).toEqual(ids);
-    expect(await entries.eligibleOfKind('idiom')).toEqual({
+    expect(await entries.eligibleOfKind('idiom')).toMatchObject({
       entries: await Promise.all(ids.map((id) => entries.get(id))),
     });
   });

@@ -63,7 +63,19 @@ export type KindRefusal = `${MixKindName}-out-of-mix`;
 
 /** The eligible Entries of one kind, or why the kind, as a whole, is not eligible. */
 export type EligibleOfKind<E extends AskableEntry = ShownEntry> =
-  { readonly entries: readonly E[] } | { readonly refusal: KindRefusal };
+  | {
+      readonly entries: readonly E[];
+      /**
+       * Every live Entry of each kind asked for, a list per kind, the ones the
+       * reader's choices leave out too, each list the same one until a Patch:
+       * what a Game Mode checks its options against (see `RoundInput`).
+       */
+      readonly live?: LiveEntries;
+    }
+  | { readonly refusal: KindRefusal };
+
+/** The live Entries of some kinds, a list per kind. */
+export type LiveEntries = readonly (readonly AskableEntry[])[];
 
 /**
  * The Entries of the Language Pack as this Edition and this user may see
@@ -288,6 +300,9 @@ export function createEntries({
     readOnce(async () => new Map((await readLive[kind]()).map((entry) => [entry.id, entry]))),
   );
 
+  /** The same live Entries as a list, the same list until a Patch. */
+  const liveList = tableOfKinds((kind) => readOnce(async () => [...(await live[kind]()).values()]));
+
   /** The ids of the live Entries of each Category of a kind with Categories, each read once. */
   const idsByCategory = new Map<string, () => Promise<readonly string[]>>();
   function idsOfCategory(kind: CategoryKind, categoryId: string): Promise<readonly string[]> {
@@ -413,6 +428,7 @@ export function createEntries({
       entry !== undefined && kinds.includes(entry.kind);
     const [ids, ...entries] = await Promise.all([eligible(), ...kinds.map((each) => live[each]())]);
     return {
+      live: await Promise.all(kinds.map((each) => liveList[each]())),
       entries: kinds.flatMap((each, index) =>
         idsOfKind(each, ids).flatMap((id) => {
           const entry = entries[index]?.get(id);
