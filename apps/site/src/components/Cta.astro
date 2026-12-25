@@ -1,6 +1,7 @@
 ---
 import { appStoreLink } from '../site-path';
 import AppStoreBadge from './AppStoreBadge.astro';
+import GooglePlayBadge from './GooglePlayBadge.astro';
 import LetterTiles, { type Tile } from './LetterTiles.astro';
 import Mascot from './Mascot.astro';
 import Sky from './Sky.astro';
@@ -43,10 +44,11 @@ const tiles: Tile[] = [
         <br />
         <em class="text-red not-italic glow">слово.</em>
       </h2>
-      <div class="flex items-center gap-5">
-        <span class="breathe relative">
+      <div class="flex flex-wrap items-center gap-5">
+        <span data-store-badge="ios" class="breathe relative">
           <AppStoreBadge href={appStoreLink('site_cta')} ground="coal" />
         </span>
+        <GooglePlayBadge campaign="site_cta" />
         <!-- On a computer the reader scans the code with the phone; on a phone the button is enough. -->
         <img
           src={`${base}app-store-qr.svg`}

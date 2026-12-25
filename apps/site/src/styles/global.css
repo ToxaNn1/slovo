@@ -263,3 +263,14 @@
     opacity: 0.6;
   }
 }
+
+/*
+ * Once SLOVO is on Google Play, Base.astro marks <html> with the visitor's
+ * store: a phone sees its own store's badge alone, a computer both, its header
+ * buttons without the «Завантажити». Before that nothing is marked.
+ */
+[data-store='android'] [data-store-badge='ios'],
+[data-store='ios'] [data-store-badge='android'],
+[data-store='other'] [data-store-prefix] {
+  display: none;
+}
