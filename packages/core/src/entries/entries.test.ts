@@ -203,7 +203,7 @@ describe('the Entries', () => {
       const entries = open({ idiomsSwitch: false });
 
       expect((await entries.eligible()).idioms).toEqual([]);
-      expect(await entries.eligibleOfKind('idiom')).toEqual({ entries: [] });
+      expect(entriesOf(await entries.eligibleOfKind('idiom'))).toEqual([]);
     });
 
     it('hold no place-name Idiom when the Edition turns place names off, the other Idioms kept', async () => {
@@ -259,7 +259,7 @@ describe('the Entries', () => {
       });
 
       expect((await entries.eligible()).idioms).toEqual([]);
-      expect(await entries.eligibleOfKind('idiom')).toEqual({ entries: [] });
+      expect(entriesOf(await entries.eligibleOfKind('idiom'))).toEqual([]);
     });
 
     it('leave out every Hidden Entry, read afresh on every call', async () => {
@@ -275,7 +275,7 @@ describe('the Entries', () => {
         synonymRows: ['r_walk'],
         tips: ['t_comma'],
       });
-      expect(await entries.eligibleOfKind('idiom')).toEqual({ entries: [idioms[1]] });
+      expect(entriesOf(await entries.eligibleOfKind('idiom'))).toEqual([idioms[1]]);
 
       await hiddenEntries.restore('w_talkative');
 
@@ -349,7 +349,7 @@ describe('the Entries', () => {
       await mix.setKind('idiom', true);
 
       expect((await entries.eligible()).idioms).toEqual(['i_lazy', 'i_place']);
-      expect(await entries.eligibleOfKind('idiom')).toEqual({ entries: idioms.slice(0, 2) });
+      expect(entriesOf(await entries.eligibleOfKind('idiom'))).toEqual(idioms.slice(0, 2));
     });
 
     it('say that Idioms are out of the Mix whether or not the Edition turns them on', async () => {

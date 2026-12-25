@@ -147,7 +147,7 @@ export function createRoundPlanner(deps: RoundPlannerDeps): RoundPlanner {
   return (mode, ofKind, count = roundsToPlanOf(mode), asked = new Set(), from = 1) => {
     if ('refusal' in ofKind) return ofKind;
     const rounds: PlannedRound[] = [];
-    const steps = planning(mode, ofKind.entries, count, asked, from);
+    const steps = planning(mode, ofKind, count, asked, from);
     for (let step = steps.next(); ; step = steps.next()) {
       if (step.done === true) return step.value ? { rounds } : { refusal: 'too-few-entries' };
       rounds.push(step.value);
@@ -178,7 +178,7 @@ export function createStartPlanner(deps: RoundPlannerDeps): StartPlanner {
   const planning = createRoundPlanning(deps);
   return (mode, ofKind) => {
     if ('refusal' in ofKind) return ofKind;
-    const steps = planning(mode, ofKind.entries, roundsToPlanOf(mode), new Set(), 1);
+    const steps = planning(mode, ofKind, roundsToPlanOf(mode), new Set(), 1);
     const built: PlannedRound[] = [];
     let ended = false;
     const at = (place: number): PlannedRound | undefined => {
@@ -217,7 +217,7 @@ function createRoundPlanning({
 }: RoundPlannerDeps) {
   return function* planning(
     mode: GameMode,
-    eligible: readonly AskableEntry[],
+    { entries: eligible, live }: Exclude<EligibleOfKind<AskableEntry>, { refusal: unknown }>,
     count: number,
     asked: ReadonlySet<string>,
     from: number,
@@ -231,6 +231,7 @@ function createRoundPlanning({
       mode.buildRound({
         answer,
         eligible,
+        live,
         get next() {
           return eligible.filter((entry) => entry !== answer);
         },
@@ -299,6 +300,7 @@ function createRoundPlanning({
       const round = mode.buildRound({
         answer,
         eligible,
+        live,
         get next() {
           return nextOf().next;
         },
