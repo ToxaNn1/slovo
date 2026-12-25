@@ -45,6 +45,7 @@ export {
   type EntryLinkSource,
 } from './entries/entry-links';
 export { buildEntryRow, type EntryRowModel } from './entries/entry-row';
+export { OWN_WORD_PARTS_OF_SPEECH } from './own-words/records';
 export {
   OWN_WORD_MEANING_MAX_LENGTH,
   OWN_WORD_TEXT_MAX_LENGTH,
