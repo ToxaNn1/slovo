@@ -8,6 +8,7 @@ import { EditionProvider, FontSizeProvider } from '@slovo/ui';
 import { CardGroundContext, CardTabs } from './CardTabs';
 import { useWholeBlock, WholeLinesText } from '../primitives/WholeLines';
 import { useWordTextSizes } from '../providers/FontSizeProvider';
+import { TapsProvider, type ControlTapped } from '../providers/TapsProvider';
 import { testStrings } from '../test-strings';
 import { ExampleMark } from './ExampleMark';
 import { WordHistory } from './WordCard';
@@ -25,7 +26,7 @@ const names: Record<Key, string> = {
   history: 'Word history',
 };
 
-async function renderTabs(sources?: readonly string[]) {
+async function renderTabs(sources?: readonly string[], tapped: ControlTapped = () => undefined) {
   // The opened tab scrolls in a gesture-handler scroll view, which needs the app's gesture root.
   await render(
     <GestureHandlerRootView>
@@ -40,9 +41,11 @@ async function renderTabs(sources?: readonly string[]) {
           },
         })}
       >
-        <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]} sources={sources}>
-          {(tab) => <Text>{names[tab.key]} content</Text>}
-        </CardTabs>
+        <TapsProvider tapped={tapped}>
+          <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]} sources={sources}>
+            {(tab) => <Text>{names[tab.key]} content</Text>}
+          </CardTabs>
+        </TapsProvider>
       </EditionProvider>
     </GestureHandlerRootView>,
   );
@@ -121,6 +124,24 @@ describe("an Entry card's tab content", () => {
     expect(screen.getByText('Example content')).toBeOnTheScreen();
     expect(screen.queryByText('Essence content')).toBeNull();
     expect(screen.queryByText('Word history content')).toBeNull();
+  });
+
+  it("tells each tap of a tab by the tab's test ID, the source tab too, and nothing before a tap", async () => {
+    const tapped = jest.fn<ControlTapped>();
+    await renderTabs(['Dictionary'], tapped);
+    expect(tapped).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('word-tab-example'));
+    await fireEvent.press(screen.getByTestId('word-tab-history'));
+    await fireEvent.press(screen.getByTestId('word-tab-source'));
+
+    expect(tapped.mock.calls).toEqual([
+      ['word-tab-example'],
+      ['word-tab-history'],
+      ['word-tab-source'],
+    ]);
+    // The tap still opens its tab.
+    expect(screen.getByTestId('word-source-0')).toBeOnTheScreen();
   });
 });
 
