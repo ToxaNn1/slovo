@@ -27,6 +27,7 @@ import { mixKindRecords, userStateRecords } from '../user-state-schema';
 export interface MixEdition {
   readonly userSettingDefaults: Pick<UserSettingDefaults, 'mix'>;
   readonly isFeatureEnabled: Edition['isFeatureEnabled'];
+  readonly subcategories: Edition['subcategories'];
 }
 
 /** The kinds of Entry with Categories, in the Mix screen's order. */
@@ -62,6 +63,14 @@ export interface CategoriesInMix {
  * rules. `categoriesInMix` reads either list by kind.
  */
 export interface MixState extends CategoriesInMix {
+  /**
+   * The Subcategories taken out of each Category of Words in the Mix, by
+   * Category id (ADR 0238): only a Category in the Mix in part has a row, and
+   * none has while the `subcategories` switch is off.
+   */
+  readonly subcategoriesOut: Readonly<Record<string, readonly string[]>>;
+  /** The one Subcategory left in of the last Category of Words in the Mix, which can't be taken out. */
+  readonly lastSubcategoryId: string | undefined;
   /** The Categories of Corrections, in or out one by one under Corrections as a whole. */
   readonly correctionCategories: CategoriesInMix;
   /** Whether each kind of Entry, as a whole, is in the Mix: Corrections, Idioms, Synonym Rows and Tips. */
@@ -139,7 +148,7 @@ export interface MixChip {
 export interface MixScreen {
   /** The chip of every Category of Words in the Language Pack, in its order. */
   readonly categories: readonly MixChip[];
-  /** Whether every Category of Words is in the Mix, which is when «Усі» is on. */
+  /** Whether every Category of Words is in the Mix with all its Subcategories, which is when «Усі» is on. */
   readonly allOn: boolean;
   /** The switch of each kind of Entry as a whole the Edition turns on, in the Mix's order. */
   readonly kinds: readonly { readonly entryKind: MixKind; readonly on: boolean }[];
@@ -189,6 +198,25 @@ export interface Mix {
    * the Language Pack is skipped.
    */
   setCategories(categoryIds: readonly string[], inMix: boolean, of?: CategoryKind): Promise<void>;
+  /**
+   * Puts the Subcategory of a Category of Words in the Mix (`inMix`) or takes
+   * it out (ADR 0238), as `subcategoryStep` says. Resolves to whether it
+   * stands as asked now: the last Subcategory of the last Category is refused,
+   * and so is one the Category doesn't have, and any while the switch is off.
+   */
+  setSubcategory(categoryId: string, subcategoryId: string, inMix: boolean): Promise<boolean>;
+  /**
+   * How a Category that stands so stands once the Subcategory is put in or
+   * taken out, or nothing when that is refused, the last Category aside. One
+   * put in a Category outside the Mix brings the Category in with its others
+   * out; the last one taken out takes the Category out.
+   */
+  subcategoryStep(
+    from: CategoryStanding,
+    categoryId: string,
+    subcategoryId: string,
+    inMix: boolean,
+  ): CategoryStanding | undefined;
   /** Puts the Category of the kind's list, the Words' unless given, back in the Mix. One the list doesn't have is skipped. */
   putBack(categoryId: string, of?: CategoryKind): Promise<void>;
   /** Puts every Category, of Words and of Corrections, in the Mix at once. The kinds as a whole stay as they are. */
@@ -243,8 +271,11 @@ const CATEGORY_LISTS: Readonly<
   },
 };
 
-const { mixKindWeights: kindWeightRecords, mixQuickQuestion: quickQuestionRecord } =
-  userStateRecords;
+const {
+  mixKindWeights: kindWeightRecords,
+  mixQuickQuestion: quickQuestionRecord,
+  mixSubcategories: subcategoryRecords,
+} = userStateRecords;
 
 /** The Categories of the Language Pack, each kind's list. */
 type CategoryLists = Readonly<Record<CategoryKind, readonly Category[]>>;
@@ -255,10 +286,16 @@ type CategoryChoices = Readonly<Record<CategoryKind, ReadonlyMap<string, boolean
 /** The places in the Mix the user chose: by Category of each list, by kind of Entry as a whole. */
 interface MixChoices {
   readonly categories: CategoryChoices;
+  /** Whether each Subcategory is in, by `subcategoryKey`; one without a choice is. */
+  readonly subcategories: ReadonlyMap<string, boolean>;
   readonly kinds: Readonly<Record<MixKind, boolean | undefined>>;
   readonly kindWeights: ReadonlyMap<string, MixKindWeight>;
   readonly quickQuestionEvery: QuickQuestionEvery | undefined;
 }
+
+/** The id of a Subcategory's record: no id holds a `.`. */
+const subcategoryKey = (categoryId: string, subcategoryId: string) =>
+  `${categoryId}.${subcategoryId}`;
 
 /** A record over each kind of Entry with Categories, from what `of` gives for it. */
 function eachList<T>(of: (kind: CategoryKind) => T): Readonly<Record<CategoryKind, T>> {
@@ -334,6 +371,50 @@ export function categoryPlace(
   const list = categoriesInMix(state, of);
   if (!list.allCategories.some(({ id }) => id === categoryId)) return undefined;
   return placeIn(list, categoryId);
+}
+
+/** A Category of Words in the Mix or out, with its Subcategories taken out; none while it is out. */
+export interface CategoryStanding {
+  readonly inMix: boolean;
+  readonly subcategoriesOut: readonly string[];
+}
+
+/** How much of a Category of Words is in the Mix: all of it, a part (some Subcategories are out), or none. */
+export type CategoryShare = 'all' | 'part' | 'none';
+
+/** The share of a Category that stands so. */
+export function shareOf({ inMix, subcategoriesOut }: CategoryStanding): CategoryShare {
+  if (!inMix) return 'none';
+  return subcategoriesOut.length > 0 ? 'part' : 'all';
+}
+
+/** How the Category of Words stands in the Mix. */
+export function categoryStanding(state: MixState, categoryId: string): CategoryStanding {
+  return {
+    inMix: state.categoryIds.includes(categoryId),
+    subcategoriesOut: state.subcategoriesOut[categoryId] ?? [],
+  };
+}
+
+/** How much of the Category of Words is in the Mix (`CategoryShare`). */
+export function categoryShare(state: MixState, categoryId: string): CategoryShare {
+  return shareOf(categoryStanding(state, categoryId));
+}
+
+/** Where a Subcategory stands in the Mix: in, in as the last one of the last Category, which can't be taken out, or out. */
+export type SubcategoryPlace = 'in' | 'last' | 'out';
+
+/** Where the Subcategory of the Category of Words stands in the Mix. */
+export function subcategoryPlace(
+  state: MixState,
+  categoryId: string,
+  subcategoryId: string,
+): SubcategoryPlace {
+  const { inMix, subcategoriesOut } = categoryStanding(state, categoryId);
+  if (!inMix || subcategoriesOut.includes(subcategoryId)) return 'out';
+  return state.lastCategoryId === categoryId && state.lastSubcategoryId === subcategoryId
+    ? 'last'
+    : 'in';
 }
 
 /**
@@ -454,7 +535,7 @@ function screenOf(edition: Pick<Edition, 'isFeatureEnabled'>, state: MixState): 
     }));
   return {
     categories: chips('word'),
-    allOn: state.hiddenCategories.length === 0,
+    allOn: state.hiddenCategories.length === 0 && Object.keys(state.subcategoriesOut).length === 0,
     kinds: MIX_KINDS.filter((kind) => kindOn(edition, kind)).map((entryKind) => ({
       entryKind,
       on: state.kinds[entryKind],
@@ -516,11 +597,53 @@ function categoriesInMixOf(
   };
 }
 
+/** The Subcategories the Category of Words has while their switch is on, by id in their order. */
+function subcategoryIdsOf(edition: MixEdition, categoryId: string): readonly string[] {
+  if (!edition.isFeatureEnabled('subcategories')) return [];
+  return (edition.subcategories[categoryId] ?? []).map(({ id }) => id);
+}
+
+/**
+ * The Subcategories out of each Category in the Mix. Taking out the last one
+ * takes the Category out, but two devices that each took out others could
+ * leave a Category in with none of them; then all are in, as `categoriesInMixOf`
+ * does for the Categories, and nothing is written for it.
+ */
+function subcategoriesOutOf(
+  words: CategoriesInMix,
+  edition: MixEdition,
+  choices: MixChoices,
+): Pick<MixState, 'subcategoriesOut' | 'lastSubcategoryId'> {
+  const outOf = (categoryId: string) => {
+    const ids = subcategoryIdsOf(edition, categoryId);
+    const out = ids.filter(
+      (id) => choices.subcategories.get(subcategoryKey(categoryId, id)) === false,
+    );
+    return out.length < ids.length ? out : [];
+  };
+  const subcategoriesOut = Object.fromEntries(
+    words.categoryIds.flatMap((id) => {
+      const out = outOf(id);
+      return out.length === 0 ? [] : [[id, out]];
+    }),
+  );
+  const last = words.lastCategoryId;
+  const left =
+    last === undefined
+      ? []
+      : subcategoryIdsOf(edition, last).filter(
+          (id) => subcategoriesOut[last]?.includes(id) !== true,
+        );
+  return { subcategoriesOut, lastSubcategoryId: left.length === 1 ? left[0] : undefined };
+}
+
 /** The Mix of the user's choices over the Edition's default Mix, for the Language Pack's Categories. */
 function mixStateOf(lists: CategoryLists, edition: MixEdition, choices: MixChoices): MixState {
   const { mix } = edition.userSettingDefaults;
+  const words = categoriesInMixOf(lists.word, edition, choices, 'word');
   return {
-    ...categoriesInMixOf(lists.word, edition, choices, 'word'),
+    ...words,
+    ...subcategoriesOutOf(words, edition, choices),
     correctionCategories: categoriesInMixOf(lists.correction, edition, choices, 'correction'),
     kinds: tableOfMixKinds((kind) => choices.kinds[kind] ?? mix.kinds[kind]),
     kindWeights: tableOfMixKinds(
@@ -531,14 +654,16 @@ function mixStateOf(lists: CategoryLists, edition: MixEdition, choices: MixChoic
 }
 
 async function readChoices(userState: Pick<UserState, 'list' | 'read'>): Promise<MixChoices> {
-  const [lists, read, kindWeights, quickQuestionEvery] = await Promise.all([
+  const [lists, read, subcategories, kindWeights, quickQuestionEvery] = await Promise.all([
     Promise.all(CATEGORY_KINDS.map((kind) => userState.list(CATEGORY_LISTS[kind].records))),
     Promise.all(MIX_KINDS.map((kind) => userState.read(mixKindRecords[kind]))),
+    userState.list(subcategoryRecords),
     userState.list(kindWeightRecords),
     userState.read(quickQuestionRecord),
   ]);
   return {
     categories: eachList((kind) => lists[CATEGORY_KINDS.indexOf(kind)] ?? new Map()),
+    subcategories,
     kinds: tableOfMixKinds((kind) => read[MIX_KINDS.indexOf(kind)]),
     kindWeights,
     quickQuestionEvery,
@@ -575,7 +700,8 @@ export async function openMix({
    * the subscribers last, so one told of the new state finds eligibility read
    * again. The state follows the written change even when reading
    * eligibility again fails; the next change or the next app session reads
-   * it again.
+   * it again. A Category of Words given a place is in or out whole, its
+   * Subcategories' records gone, but for those `subcategoriesOut` names.
    */
   async function change(
     places: Partial<Record<CategoryKind, ReadonlyMap<string, boolean>>>,
@@ -583,10 +709,12 @@ export async function openMix({
       kinds = state.kinds,
       kindWeights = state.kindWeights,
       quickQuestionEvery = state.quickQuestionEvery,
+      subcategoriesOut = [],
     }: {
       kinds?: KindsInMix;
       kindWeights?: MixKindWeights;
       quickQuestionEvery?: QuickQuestionEvery;
+      subcategoriesOut?: readonly string[];
     } = {},
   ): Promise<void> {
     const writes = new Map<string, string | undefined>();
@@ -606,6 +734,20 @@ export async function openMix({
       }
       return next;
     });
+    const subcategories = new Map(choices.subcategories);
+    for (const categoryId of places.word?.keys() ?? []) {
+      const out = new Set(subcategoriesOut.map((id) => subcategoryKey(categoryId, id)));
+      const kept = [...subcategories.keys()].filter((id) => id.startsWith(`${categoryId}.`));
+      for (const id of new Set([...kept, ...out])) {
+        const place = out.has(id) ? false : undefined;
+        if (subcategories.get(id) === place) continue;
+        if (place === undefined) subcategories.delete(id);
+        else subcategories.set(id, place);
+        for (const [key, value] of subcategoryRecords.record(id).change(place)) {
+          writes.set(key, value);
+        }
+      }
+    }
     for (const kind of MIX_KINDS) {
       if (kinds[kind] === state.kinds[kind]) continue;
       for (const [key, value] of mixKindRecords[kind].change(kinds[kind])) writes.set(key, value);
@@ -630,6 +772,7 @@ export async function openMix({
     await userState.write(writes);
     const next: MixChoices = {
       categories: changed,
+      subcategories,
       kinds: tableOfMixKinds((kind) =>
         kinds[kind] === state.kinds[kind] ? choices.kinds[kind] : kinds[kind],
       ),
@@ -671,7 +814,9 @@ export async function openMix({
   async function putBack(categoryId: string, of: CategoryKind): Promise<void> {
     if (
       !isCategory(categoryId, of) ||
-      categoriesInMix(state, of).categoryIds.includes(categoryId)
+      (of === 'word'
+        ? categoryShare(state, categoryId) === 'all'
+        : state.correctionCategories.categoryIds.includes(categoryId))
     ) {
       return;
     }
@@ -691,6 +836,33 @@ export async function openMix({
     const out = categoriesTakenOut(categoriesInMix(state, of).categoryIds, known);
     if (out.length === 0) return;
     await change({ [of]: new Map(out.map((id) => [id, false])) });
+  }
+
+  const subcategoryStep: Mix['subcategoryStep'] = (from, categoryId, subcategoryId, inMix) => {
+    const ids = subcategoryIdsOf(edition, categoryId);
+    if (!isCategory(categoryId, 'word') || !ids.includes(subcategoryId)) return undefined;
+    const isOut = (id: string) =>
+      id === subcategoryId ? !inMix : !from.inMix || from.subcategoriesOut.includes(id);
+    const out = ids.filter(isOut);
+    return out.length === ids.length
+      ? { inMix: false, subcategoriesOut: [] }
+      : { inMix: true, subcategoriesOut: out };
+  };
+
+  async function setSubcategory(
+    categoryId: string,
+    subcategoryId: string,
+    inMix: boolean,
+  ): Promise<boolean> {
+    const from = categoryStanding(state, categoryId);
+    const next = subcategoryStep(from, categoryId, subcategoryId, inMix);
+    if (next === undefined) return false;
+    if (!next.inMix) return takeOut(categoryId, 'word');
+    await change(
+      { word: new Map([[categoryId, true]]) },
+      { subcategoriesOut: next.subcategoriesOut },
+    );
+    return true;
   }
 
   async function turnAllOn(): Promise<void> {
@@ -722,7 +894,12 @@ export async function openMix({
     choices = next;
     if (JSON.stringify(nextState) === JSON.stringify(state)) return false;
     const letIn = (of: MixState) =>
-      JSON.stringify([of.categoryIds, of.correctionCategories.categoryIds, of.kinds]);
+      JSON.stringify([
+        of.categoryIds,
+        of.subcategoriesOut,
+        of.correctionCategories.categoryIds,
+        of.kinds,
+      ]);
     const eligibilityChanged = letIn(nextState) !== letIn(state);
     state = nextState;
     try {
@@ -744,6 +921,9 @@ export async function openMix({
       inTurn(() => setCategory(categoryId, inMix, of)),
     setCategories: (categoryIds, inMix, of = 'word') =>
       inTurn(() => setCategories(categoryIds, inMix, of)),
+    setSubcategory: (categoryId, subcategoryId, inMix) =>
+      inTurn(() => setSubcategory(categoryId, subcategoryId, inMix)),
+    subcategoryStep,
     putBack: (categoryId, of = 'word') => inTurn(() => putBack(categoryId, of)),
     turnAllOn: () => inTurn(turnAllOn),
     setKind: (kind, inMix, weight) => inTurn(() => setKind(kind, inMix, weight)),

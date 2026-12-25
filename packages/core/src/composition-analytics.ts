@@ -105,7 +105,9 @@ export function shellAnalytics({
         await analytics.track('featureUsed', { feature }).catch(() => undefined);
     },
     async subcategoryViewed(categoryId, subcategoryId) {
-      await analytics.track('subcategoryViewed', { categoryId, subcategoryId }).catch(() => undefined);
+      await analytics
+        .track('subcategoryViewed', { categoryId, subcategoryId })
+        .catch(() => undefined);
     },
     async controlTapped(screen, control) {
       if (isControlId(control))
