@@ -48,7 +48,7 @@ export interface Headword {
 }
 
 /** The headword as its type role sets it, in the `word` family. */
-const roleHeadword: Headword = {
+export const roleHeadword: Headword = {
   family: undefined,
   weight: undefined,
   sizeScale: 1,

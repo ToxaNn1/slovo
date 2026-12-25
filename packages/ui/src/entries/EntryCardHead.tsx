@@ -249,6 +249,7 @@ function CardTitle({
         size={titleSize(role, lemmaSize)}
         typeRole={role}
         testID={title.ids.title}
+        headword
         stepped
         lines={title.dominant ? 1 : 3}
         falling={undefined}
@@ -317,6 +318,7 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
           size={{ fontSize, lineHeight: fontSize * wordLineHeight.lemma }}
           typeRole="heroWord"
           testID="entry-panel-title"
+          headword
           lines={panelHeadline.lines}
           stepped
           ellipsis
@@ -427,6 +429,7 @@ export function WordHeadline({
           size={lemmaSize}
           typeRole="heroWord"
           testID="word-lemma"
+          headword
           falling={falling}
           accessibilityRole="header"
           // The voices skip the Stress mark, so VoiceOver also says where it falls.

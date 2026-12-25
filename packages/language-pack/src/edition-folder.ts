@@ -58,6 +58,8 @@ const FILES = {
 const ASSETS_DIR = 'assets';
 /** Where an Edition keeps the fonts the app embeds. */
 export const FONTS_DIR = 'assets/fonts';
+/** Where an Edition keeps the Word Fonts the app loads from JavaScript, not embedded in the build. */
+export const WORD_FONTS_DIR = 'assets/word-fonts';
 /** Where an Edition keeps its legal pages, one Markdown file per page (ADR 0049). */
 const LEGAL_DIR = 'legal';
 
@@ -200,6 +202,8 @@ export interface EditionFiles {
   asset(name: string): string;
   /** Every font file the Edition brings, in code-unit order. */
   fonts(): string[];
+  /** Every Word Font file the Edition brings besides the default, in code-unit order. */
+  wordFonts(): string[];
   /** Every legal page the Edition brings, its Markdown files, in code-unit order (ADR 0049). */
   legalPages(): string[];
 }
@@ -407,14 +411,8 @@ export function editionFiles(dir: string): EditionFiles {
     read,
     readIfPresent: (file) => (existsSync(join(dir, FILES[file])) ? read(file) : undefined),
     asset: (name) => join(dir, ASSETS_DIR, name),
-    fonts() {
-      const fontsDir = join(dir, FONTS_DIR);
-      if (!existsSync(fontsDir)) return [];
-      return readdirSync(fontsDir)
-        .filter((file) => /\.(otf|ttf)$/.test(file))
-        .toSorted()
-        .map((file) => join(fontsDir, file));
-    },
+    fonts: () => fontFiles(join(dir, FONTS_DIR)),
+    wordFonts: () => fontFiles(join(dir, WORD_FONTS_DIR)),
     legalPages() {
       const legalDir = join(dir, LEGAL_DIR);
       if (!existsSync(legalDir)) return [];
@@ -512,4 +510,13 @@ function parseFile<T>(
   }
   const result = parseAgainst(schema, file, json, { isEntry: false });
   return result.ok ? result : { ok: false, errors: buildErrorsOf(result.refusals) };
+}
+
+/** The font files of a folder, in code-unit order; none without the folder. */
+function fontFiles(fontsDir: string): string[] {
+  if (!existsSync(fontsDir)) return [];
+  return readdirSync(fontsDir)
+    .filter((file) => /\.(otf|ttf)$/.test(file))
+    .toSorted()
+    .map((file) => join(fontsDir, file));
 }

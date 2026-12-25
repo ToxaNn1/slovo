@@ -14,6 +14,8 @@ import { useTokens } from '../providers/TokensProvider';
 import {
   badgeShareMark,
   halftone,
+  headwordFace,
+  roleHeadword,
   roleAt,
   shareCardDrawing,
   shareCardLayout,
@@ -161,6 +163,8 @@ function FittedCard({
   /** A size of the design's text, shrunk with the rest of the text. */
   const text = (size: number) => size * unit * textScale;
   const headlineSize = isEntry(body) ? layout.type.entryHeadline : layout.type.headline;
+  // A Correction shows two forms, not a headword, so its forms keep one font.
+  const wordFont = isEntry(body) && body.kind !== 'correction' ? tokens.headword : roleHeadword;
   const headline = (value: string) => (
     <Text
       {...roleTextSize('shareHeadline')}
@@ -169,9 +173,10 @@ function FittedCard({
       }}
       style={[
         typeStyle('shareHeadline', tokens),
+        headwordFace(wordFont),
         {
-          ...roleAt('shareHeadline', text(headlineSize) * headlineScale),
-          letterSpacing: shareCardDrawing.tracking.headline * unit,
+          ...roleAt('shareHeadline', text(headlineSize) * headlineScale * wordFont.sizeScale),
+          letterSpacing: shareCardDrawing.tracking.headline * wordFont.trackingScale * unit,
           color: paint.ink,
         },
       ]}

@@ -6,6 +6,7 @@ import { edition as shippedEdition, editionTokenFile } from '@/edition/edition';
 import { useSubscribed, type Source } from '@/opening';
 import { useShell } from '@/shell-value';
 import { useSettings } from '@/settings/settings';
+import { useWordFontReady } from '@/settings/word-font';
 
 /** The Edition as it shipped, a source that never changes, until the remote switches open. */
 const shipped: Source & { readonly edition: Edition } = {
@@ -27,12 +28,17 @@ export function useAppearanceTokens(): DesignTokens {
   const edition = useSubscribed(switches, (source) => source.edition);
   const setsOn = edition.isFeatureEnabled('colorSets');
   const fontsOn = edition.isFeatureEnabled('wordFonts');
+  const chosenFont = fontsOn
+    ? editionTokenFile.wordFonts?.slice(1).find(({ id }) => id === wordFont)
+    : undefined;
+  const fontReady = useWordFontReady(chosenFont?.family);
+  const fontId = fontReady ? chosenFont?.id : undefined;
   return useMemo(
     () =>
       appearanceTokens(editionTokenFile, {
         colorSet: setsOn ? colorSet : undefined,
-        wordFont: fontsOn ? wordFont : undefined,
+        wordFont: fontId,
       }),
-    [colorSet, wordFont, setsOn, fontsOn],
+    [colorSet, setsOn, fontId],
   );
 }

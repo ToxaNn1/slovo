@@ -52,3 +52,9 @@ declare module 'slovo-editions/fonts' {
   const fonts: Readonly<Record<string, number>>;
   export default fonts;
 }
+
+/** The asset id of every Word Font besides the default, by its family in `tokens.json`. */
+declare module 'slovo-editions/word-fonts' {
+  const wordFonts: Readonly<Record<string, number>>;
+  export default wordFonts;
+}
