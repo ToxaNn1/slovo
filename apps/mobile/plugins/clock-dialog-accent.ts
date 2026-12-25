@@ -13,7 +13,10 @@ const THEME = 'ClockDialogTheme';
  * Draws Android's clock dialog, which sets a Notification time, in the
  * Theme's accent, `light` and `dark`, rather than the system's teal: its
  * header, its hand and its buttons take the accent of the dialog theme the
- * app theme names for every time picker dialog.
+ * app theme names for every time picker dialog. The dialog is the platform's
+ * own, not AppCompat's, so its theme is the platform's overlay over the app
+ * theme: AppCompat's dialog background is a white shape only an AppCompat
+ * dialog tints, white under the dark Theme's clock.
  */
 export function withClockDialogAccent(
   config: ExpoConfig,
@@ -30,11 +33,13 @@ export function withClockDialogAccent(
     return mod;
   });
   return withAndroidStyles(withDark, (mod) => {
-    const parent = { name: THEME, parent: 'Theme.AppCompat.DayNight.Dialog.Alert' };
-    let styles = mod.modResults;
-    for (const name of ['colorAccent', 'android:colorAccent']) {
-      styles = assignStylesValue(styles, { add: true, parent, name, value: `@color/${COLOR}` });
-    }
+    const parent = { name: THEME, parent: 'android:ThemeOverlay.Material.Dialog.Alert' };
+    const styles = assignStylesValue(mod.modResults, {
+      add: true,
+      parent,
+      name: 'android:colorAccent',
+      value: `@color/${COLOR}`,
+    });
     mod.modResults = assignStylesValue(styles, {
       add: true,
       parent: getAppThemeGroup(),
