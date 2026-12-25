@@ -176,8 +176,9 @@ function ModeScreen({
   const [kept] = useState(() => keptGameMode());
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const chosen = chosenGameMode(modes, { picked, kept });
-  // The mode whose rules show, before its first Game or from its card's «i».
+  // The mode whose rules show, before its first Game or from its card's «i»; it stays while their sheet slides away.
   const [rulesOf, setRulesOf] = useState<GameModeOffer | undefined>(undefined);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const rules =
     rulesOf === undefined ? undefined : gameModeStrings(strings.modes, rulesOf.modeId).rules;
   const start = useCallback(
@@ -196,20 +197,21 @@ function ModeScreen({
     },
     [modes, mixPlace, onStart, showToast, toast],
   );
+  const openRules = useCallback((offer: GameModeOffer) => {
+    setRulesOf(offer);
+    setRulesOpen(true);
+  }, []);
   const play = useCallback(
     (offer: GameModeOffer) => {
       const unseen =
         offer.canStart &&
         gameModeStrings(strings.modes, offer.modeId).rules !== undefined &&
         !gameRulesSeen(offer.modeId);
-      if (unseen) setRulesOf(offer);
+      if (unseen) openRules(offer);
       else start(offer);
     },
-    [start],
+    [openRules, start],
   );
-  const openRules = useCallback((offer: GameModeOffer) => {
-    setRulesOf(offer);
-  }, []);
   const pick = useCallback((modeId: string) => {
     setPicked(modeId);
     keepGameMode(modeId);
@@ -271,18 +273,18 @@ function ModeScreen({
         </View>
       </ScrollView>
       <GameRulesSheet
-        visible={rules !== undefined}
+        visible={rulesOpen}
         title={strings.rules.title}
         rules={rules ?? []}
         start={strings.rules.start}
         onStart={() => {
           if (rulesOf === undefined) return;
           seeGameRules(rulesOf.modeId);
-          setRulesOf(undefined);
+          setRulesOpen(false);
           start(rulesOf);
         }}
         onClose={() => {
-          setRulesOf(undefined);
+          setRulesOpen(false);
         }}
       />
     </View>
