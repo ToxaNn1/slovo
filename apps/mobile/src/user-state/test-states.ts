@@ -266,7 +266,17 @@ const SENDS_NOTHING: UserStateFacts = { shareCounters: false };
  * The Game Modes the profiles' Games were played in, the Profile's own first:
  * those the UA Edition has on. A mode off keeps its Best result, unread.
  */
-const GAME_MODES = ['guess-word', 'stress', 'timed', 'correction', 'idiom-meaning', 'anglicism'];
+const GAME_MODES = [
+  'guess-word',
+  'stress',
+  'timed',
+  'correction',
+  'idiom-meaning',
+  'anglicism',
+  'word-definition',
+  'synonyms',
+  'fill-gap',
+];
 
 /** A finished Game `days` ago: its Round XP and its finish XP, as the Game awards them. */
 function game(calendar: Calendar, id: string, days: number, mode: string, right: number) {

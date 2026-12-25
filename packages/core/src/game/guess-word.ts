@@ -87,7 +87,7 @@ export const fitsDefinitionOf = (comparison: TextComparison, word: Word, other: 
  * primary Definition: read once for the list, as every Round of a plan is
  * built over the same eligible Entries, so a Round never walks them all.
  */
-const eligibleWordsOf = keptPerEntry(
+export const eligibleWordsOf = keptPerEntry(
   (comparison: TextComparison, eligible: readonly AskableEntry[]) => {
     const words = eligible.filter((entry): entry is Word => entry.kind === 'word');
     /** The one Word with each primary Definition, or that several have it; read on the first typed Round. */
@@ -176,17 +176,19 @@ const typedRound = (word: Word): RoundContent => ({
 /** What stands for the Lemma in an Example with a gap. */
 const GAP = '…';
 
+/** An Example of a Word with a gap where its Lemma stands, the gap marked. */
+export interface ExampleGap {
+  readonly prompt: string;
+  readonly highlight: TextRange;
+  readonly example: Example;
+}
+
 /**
  * The first Example of the Word with its Lemma as written once, which a gap
- * takes the place of, for a Round from `GAP_ROUNDS.first` to `GAP_ROUNDS.last`;
- * nothing in another Round or without such an Example.
+ * takes the place of, and in which no other word of its root stands
+ * (`holdsRootOf`); nothing without such an Example.
  */
-function gapIn(
-  word: Word,
-  round: number,
-  comparison: TextComparison,
-): { prompt: string; highlight: TextRange; example: Example } | undefined {
-  if (round < GAP_ROUNDS.first || round > GAP_ROUNDS.last) return undefined;
+export function gapIn(word: Word, comparison: TextComparison): ExampleGap | undefined {
   for (const example of word.examples) {
     const { text } = example;
     const found = comparison.find(text, word.lemma, { wholeWord: true });
@@ -219,7 +221,7 @@ function roundOf<T extends Word | Idiom>(
     gap,
     shunned,
   }: {
-    readonly gap?: ReturnType<typeof gapIn>;
+    readonly gap?: ExampleGap;
     readonly shunned?: (candidate: T, picked: readonly T[]) => boolean;
   } = {},
 ): RoundContent | undefined {
@@ -244,6 +246,54 @@ function roundOf<T extends Word | Idiom>(
   };
 }
 
+/**
+ * The pick Round of «Вгадай слово» that asks the Word by its primary
+ * Definition, or by the Example with a gap given, and offers four Lemmas with
+ * their Stress (see `guessWord`): the three Distractors of its part of
+ * speech, its Distractor pool first, never one that fits where it stands;
+ * only when nothing else is left, one of its root or like it, of another
+ * option's or of the sentence asked. Nothing when three can't be found.
+ */
+export function lemmaPickRound({
+  answer,
+  eligible,
+  random,
+  comparison,
+  gap,
+}: {
+  answer: Word;
+  eligible: readonly AskableEntry[];
+  random: Random;
+  comparison: TextComparison;
+  gap: ExampleGap | undefined;
+}): RoundContent | undefined {
+  const { words } = eligibleWordsOf(comparison, eligible);
+  const asked = readingOf(comparison, answer);
+  // A Word that fits where the answer stands, itself too, is no Distractor.
+  const fits = (word: Word) => readAsFitting(asked, readingOf(comparison, word));
+  const order = poolFirst(
+    answer,
+    eligible,
+    (entry): entry is Word => entry.kind === 'word' && !fits(entry),
+    distractorOrder(answer, words, random, comparison, fits),
+    random,
+  );
+  // A Lemma of the answer's root or like it, of another option's or of the sentence asked reads as a hint.
+  const shunned = (other: Word, picked: readonly Word[]) =>
+    [answer, ...picked].some(
+      ({ lemma }) =>
+        sharesRoot(comparison, lemma, other.lemma) || looksAlike(comparison, lemma, other.lemma),
+    ) ||
+    (gap !== undefined && holdsRootOf(comparison, gap.prompt, other.lemma));
+  return roundOf(
+    answer,
+    order,
+    wordOptions,
+    random,
+    gap === undefined ? { shunned } : { gap, shunned },
+  );
+}
+
 /** How many Synonym Rows must be eligible for any of them to play (spec #730). */
 const ROWS_TO_PLAY = 4;
 
@@ -258,8 +308,9 @@ const rowTextOf = (comparison: TextComparison, { text }: SynonymRowDominant) =>
   comparison.key(text, 'definition');
 
 /**
- * The Round that asks for a synonym of the row's dominant: one of its
- * members, drawn at random, is right, and the three Distractors are members
+ * The Round that asks for a synonym of the row's dominant, each option as
+ * `optionOf` shows a word of a row, by default with its Stress
+ * (`rowWordOption`): one of its members, drawn at random, is right, and the three Distractors are members
  * of three other rows, one of each, whose text is not in the row asked, nor
  * another option's. Rows carry no part of speech, so a reader can't reject a
  * Distractor by its form: from each row it offers the member whose text
@@ -268,11 +319,12 @@ const rowTextOf = (comparison: TextComparison, { text }: SynonymRowDominant) =>
  * Nothing with fewer than `ROWS_TO_PLAY` eligible rows, or fewer than three
  * such members.
  */
-function synonymRound(
+export function synonymRound(
   answer: SynonymRow,
   eligible: readonly AskableEntry[],
   random: Random,
   comparison: TextComparison,
+  optionOf: (word: SynonymRowDominant) => RoundOption = rowWordOption,
 ): RoundContent | undefined {
   const textOf = (word: SynonymRowDominant) => rowTextOf(comparison, word);
   const others = eligible.filter(
@@ -312,7 +364,7 @@ function synonymRound(
     form: 'pick',
     prompt: rowWordOption(answer.dominant).text,
     labelKind: 'synonymRow',
-    options: options.map(({ member }) => rowWordOption(member)),
+    options: options.map(({ member }) => optionOf(member)),
     keys: options.map(({ rowId }) => rowId),
     correct,
     sheet: { answer: rowWordOption(right), example: answer.example },
@@ -386,34 +438,16 @@ export const guessWord: GameMode = {
   asks: definitionPicksAsk,
   buildRound({ answer, eligible, round, random, comparison }) {
     if (answer.kind === 'word') {
-      const { words, sharesDefinition } = eligibleWordsOf(comparison, eligible);
+      const { sharesDefinition } = eligibleWordsOf(comparison, eligible);
       if (round >= FIRST_TYPED_ROUND && !sharesDefinition(answer)) return typedRound(answer);
-      const asked = readingOf(comparison, answer);
-      // A Word that fits where the answer stands, itself too, is no Distractor.
-      const fits = (word: Word) => readAsFitting(asked, readingOf(comparison, word));
-      const order = poolFirst(
+      const inGapRounds = round >= GAP_ROUNDS.first && round <= GAP_ROUNDS.last;
+      return lemmaPickRound({
         answer,
         eligible,
-        (entry): entry is Word => entry.kind === 'word' && !fits(entry),
-        distractorOrder(answer, words, random, comparison, fits),
         random,
-      );
-      const gap = gapIn(answer, round, comparison);
-      // A Lemma of the answer's root or like it, of another option's or of the sentence asked reads as a hint.
-      const shunned = (other: Word, picked: readonly Word[]) =>
-        [answer, ...picked].some(
-          ({ lemma }) =>
-            sharesRoot(comparison, lemma, other.lemma) ||
-            looksAlike(comparison, lemma, other.lemma),
-        ) ||
-        (gap !== undefined && holdsRootOf(comparison, gap.prompt, other.lemma));
-      return roundOf(
-        answer,
-        order,
-        wordOptions,
-        random,
-        gap === undefined ? { shunned } : { gap, shunned },
-      );
+        comparison,
+        gap: inGapRounds ? gapIn(answer, comparison) : undefined,
+      });
     }
     if (answer.kind === 'synonymRow') return synonymRound(answer, eligible, random, comparison);
     if (answer.kind === 'tip') return tipRound(answer, random);
