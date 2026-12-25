@@ -229,15 +229,69 @@ function checkRecord(
       { file: record.file, today: editionDate },
     );
   }
+  const near = concernedBy(set, record);
   // The rules of one Entry alone give the other records what they gave before, so only the record's run.
-  const before = new Set(checkSet(config, set, today, () => false).map(keyOf));
-  const after = checkSet(config, withRecord(set, record), today, (file) => file === record.file);
+  const before = new Set(checkSet(config, near, today, () => false).map(keyOf));
+  const after = checkSet(config, withRecord(near, record), today, (file) => file === record.file);
   return [
     ...after.filter((refusal) => refusal.file === record.file || !before.has(keyOf(refusal))),
     ...writtenCorrectionRarity(record),
     ...writtenDistractorPool(set, record),
     ...retiredInCrosswordDays(set, record, editionDate),
   ];
+}
+
+/** The ids of the other records a record names. */
+function namedIn(record: Exclude<AuthoredRecord, { kind: 'crosswordDay' }>): readonly string[] {
+  switch (record.kind) {
+    case 'word': {
+      const { correctionIds, replacedBy } = record.entry;
+      return replacedBy === undefined ? correctionIds : [...correctionIds, replacedBy];
+    }
+    case 'synonymRow': {
+      const { dominant, members } = record.entry;
+      return [dominant, ...members].flatMap(({ wordId }) => (wordId === undefined ? [] : [wordId]));
+    }
+    case 'curatedCollection':
+      return record.entry.entryIds;
+    case 'correction':
+    case 'idiom':
+    case 'tip':
+      return [];
+  }
+}
+
+/**
+ * The part of the set a save of the record can be refused over, in the set's
+ * order: the records of its id, those it names, the Curated Collections that
+ * name it, and those a rule compares it with (the Words of its primary
+ * Definition, the Idioms). A save adds or replaces a record and never takes
+ * one away, so the rest keeps the refusals it had, the Crossword days too.
+ * Checking the whole set for each save made a big Batch too slow to publish.
+ *
+ * A new rule across records must have the records it compares here.
+ */
+function concernedBy(
+  set: ContentSet,
+  record: Exclude<AuthoredRecord, { kind: 'crosswordDay' }>,
+): ContentSet {
+  const { id } = record.entry;
+  const ids = new Set([id, ...namedIn(record)]);
+  const named = <T extends { readonly id: string }>(records: readonly Authored<T>[]) =>
+    records.filter(({ entry }) => ids.has(entry.id));
+  const definition = record.kind === 'word' ? record.entry.primaryDefinition.trim() : undefined;
+  return {
+    words: set.words.filter(
+      ({ entry }) => ids.has(entry.id) || entry.primaryDefinition.trim() === definition,
+    ),
+    corrections: named(set.corrections),
+    idioms: record.kind === 'idiom' ? set.idioms : named(set.idioms),
+    synonymRows: named(set.synonymRows),
+    tips: named(set.tips),
+    curatedCollections: set.curatedCollections.filter(
+      ({ entry }) => entry.id === id || entry.entryIds.includes(id),
+    ),
+  };
 }
 
 /**
