@@ -7,10 +7,10 @@ import { layOutRoom, measureLines } from './text-fit.testing';
 import { widthScale } from './TextFit';
 import { testStrings } from '../test-strings';
 
-function renderTitle(title: string, lines?: number) {
+function renderTitle(title: string, oneLine = false) {
   return render(
     <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
-      <SheetTitle numberOfLines={lines} testID="title">
+      <SheetTitle oneLine={oneLine} testID="title">
         {title}
       </SheetTitle>
     </EditionProvider>,
@@ -45,13 +45,27 @@ describe("a bottom sheet's title", () => {
     expect(screen.getByTestId('title')).toHaveStyle({ fontSize: 19 * widthScale(250, 500) });
   });
 
-  it('keeps a one-line title whole, shrinking it before it ends in «…»', async () => {
-    await renderTitle('Misanthropically', 1);
+  it('shrinks a one-line title until the whole phrase fits its line (#2868: Android cut «ПОМИЛКУ»)', async () => {
+    await renderTitle('Report a mistake', true);
 
-    await fitTitle(300, 400);
+    // A one-line title is measured as one line, so its whole width sets the scale.
+    expect(
+      screen.getByTestId('title-words', { includeHiddenElements: true }).props['children'],
+    ).toBe('Report a mistake');
+    await fitTitle(250, 400);
 
     const title = screen.getByTestId('title');
     expect(title.props['numberOfLines']).toBe(1);
-    expect(title.props['adjustsFontSizeToFit']).toBe(true);
+    expect(title).toHaveStyle({ fontSize: 19 * widthScale(250, 400) });
+  });
+
+  it('shrinks a one-line title to half its size at most, then ends it in «…»', async () => {
+    await renderTitle('Report a mistake', true);
+
+    await fitTitle(250, 1000);
+
+    const title = screen.getByTestId('title');
+    expect(title).toHaveStyle({ fontSize: 19 * 0.5 });
+    expect(title.props['ellipsizeMode']).toBe('tail');
   });
 });

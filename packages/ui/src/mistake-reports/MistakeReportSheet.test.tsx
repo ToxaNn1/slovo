@@ -68,7 +68,7 @@ describe('MistakeReportSheet', () => {
 
     const title = screen.getByRole('header', { name: 'Report a mistake' });
     expect(title).toHaveProp('numberOfLines', 1);
-    expect(title).toHaveProp('adjustsFontSizeToFit', true);
+    expect(title).toHaveProp('ellipsizeMode', 'tail');
   });
 
   it('sends the chosen type with the comment as typed', async () => {
