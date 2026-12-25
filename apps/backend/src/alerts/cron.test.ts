@@ -296,6 +296,25 @@ describe('the Cron service', () => {
     ]);
   });
 
+  // Bug hunt 25.12, finding 6: the digest reads the content queue too.
+  it('still sends the alerts when the digest cannot be read, and tries the digest again', async () => {
+    // 07:00 UTC is 10:00 in Kyiv in summer (UTC+3).
+    const run = cron('2027-08-10T07:00:00Z');
+    run.failBatches();
+    run.failHealth();
+    await run.run();
+    run.at('2027-08-10T14:00:00Z');
+    run.sentry('crashFree', 99.4);
+    await run.run();
+
+    expect(run.alerts()).toEqual([
+      { kind: 'checks-failed', checks: ['backend-down', 'batch-size'] },
+      { kind: 'crash-free', percent: 99.4, threshold: 99.5 },
+    ]);
+    expect(run.sent.filter(({ kind }) => kind === 'digest')).toEqual([]);
+    expect(run.failures).toContain('daily digest failed');
+  });
+
   it('tells the owner once a Kyiv day when the whole run fails, and still fails', async () => {
     const run = cron('2027-04-05T03:00:00Z');
     run.failRun(true);

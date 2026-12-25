@@ -313,14 +313,20 @@ export function createMonitor({
     async run() {
       const now = clock.now();
       for (const [alert, key] of await check(now)) await store.keep(alert, now, key);
-      const { day, minutes } = kyiv(now);
-      if (minutes >= DIGEST_MINUTES && !(await store.digestSent(day))) {
-        const digest = await digestOf(now, shiftDay(day, -1));
-        if (await chat.send({ kind: 'digest', digest })) await store.keepDigest(day, now);
-      }
       for (const kept of await store.unsent(new Date(now.getTime() - DAY))) {
         if (await chat.send({ kind: 'alert', alert: kept.alert })) {
           await store.markSent(kept.id, now);
+        }
+      }
+      // After the alerts, and on its own: a digest that can't be read keeps
+      // no alert back, and is tried again next run (bug hunt 25.12, finding 6).
+      const { day, minutes } = kyiv(now);
+      if (minutes >= DIGEST_MINUTES && !(await store.digestSent(day))) {
+        try {
+          const digest = await digestOf(now, shiftDay(day, -1));
+          if (await chat.send({ kind: 'digest', digest })) await store.keepDigest(day, now);
+        } catch (error) {
+          logFailure('daily digest failed', error);
         }
       }
     },
