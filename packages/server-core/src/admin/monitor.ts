@@ -251,17 +251,19 @@ export function createMonitor({
       },
       'service-limit': async () => {
         if (now.getUTCMinutes() >= USAGE_RUN_MINUTES) return [];
-        const period = now.toISOString().slice(0, 7);
-        return (await usage.all()).flatMap(({ name, usage: read }): [Alert, string][] =>
-          read.state === 'read' && read.reading.kind !== 'cron'
-            ? read.reading.usage
-                .filter(nearLimit)
-                .map((limit) => [
-                  { kind: 'service-limit', service: name, period, usage: limit },
-                  `service-limit:${name}:${limit.name}:${period}`,
-                ])
-            : [],
-        );
+        const month = now.toISOString().slice(0, 7);
+        return (await usage.all()).flatMap(({ name, usage: read }): [Alert, string][] => {
+          if (read.state !== 'read' || read.reading.kind === 'cron') return [];
+          // Keyed by the cycle the usage counts in, so a cycle alerts once (bug hunt 25.12, finding 5).
+          const { cycleStart } = read.reading;
+          const period = cycleStart === undefined ? month : cycleStart.toISOString().slice(0, 10);
+          return read.reading.usage
+            .filter(nearLimit)
+            .map((limit) => [
+              { kind: 'service-limit', service: name, period, usage: limit },
+              `service-limit:${name}:${limit.name}:${period}`,
+            ]);
+        });
       },
     };
 

@@ -73,7 +73,10 @@ export type Alert =
       readonly threshold: number;
     }
   | {
-      /** A limit of a Service's plan used to 90 % or more in the period, a UTC month `YYYY-MM`. */
+      /**
+       * A limit of a Service's plan used to 90 % or more in the period: a UTC
+       * month `YYYY-MM`, or the billing cycle from its first day `YYYY-MM-DD`.
+       */
       readonly kind: 'service-limit';
       readonly service: string;
       readonly period: string;
