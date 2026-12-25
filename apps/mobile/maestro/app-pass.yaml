@@ -328,6 +328,19 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/saved/collections/[collectionId]/[entryId]'
       TILE: 'collection-row-.+'
       SCREEN: entry-screen
+# An Own Word the reader has not: the screen says so.
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/saved/own-words/[ownWordId]'
+      LINK_PATH: 'saved/own-words/own-none'
+      SCREEN: own-word-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/search/own-words/[ownWordId]'
+      LINK_PATH: 'search/own-words/own-none'
+      SCREEN: own-word-screen
 # A Collection Link no Account shared: the screen says so.
 - runFlow:
     file: app-pass/open.yaml

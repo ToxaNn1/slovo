@@ -14,6 +14,7 @@ import { Text } from 'react-native';
 
 import SavedLayout from '../app/saved/_layout';
 import SavedScreen from '../app/saved/index';
+import SavedOwnWordScreen from '../app/saved/own-words/[ownWordId]';
 import { activeEditionFiles } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
 import { opened, switchedTo, testShell } from '../shell/test-support';
@@ -94,6 +95,7 @@ async function openApp(url: string, off: readonly FeatureSwitch[] = []) {
       'search/index': () => <Text>Search</Text>,
       'saved/_layout': SavedLayout,
       'saved/index': SavedScreen,
+      'saved/own-words/[ownWordId]': SavedOwnWordScreen,
     },
     {
       shell: testShell({
@@ -162,5 +164,35 @@ describe('the Saved tab', () => {
 
     expect(screen.getByTestId('saved')).toBeTruthy();
     expect(screen.queryByTestId('saved-search')).toBeNull();
+  });
+
+  it('keeps a word the reader writes in «Мої слова», opens it, and brings it back from a delete', async () => {
+    const app = await openApp('/saved?list=own-words');
+    expect(screen.getByTestId('own-words-empty')).toBeOnTheScreen();
+
+    await settle(() => fireEvent.press(screen.getByTestId('own-words-add')));
+    await settle(() => fireEvent.changeText(screen.getByTestId('own-word-text'), 'накастлик'));
+    await settle(() => fireEvent.changeText(screen.getByTestId('own-word-meaning'), 'Тумбочка.'));
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-save')));
+    const [word] = composition.ownWords.list;
+    expect(word).toMatchObject({ text: 'накастлик', meaning: 'Тумбочка.' });
+
+    const id = word?.ownWordId ?? '';
+    await settle(() => fireEvent.press(screen.getByTestId(`own-word-row-${id}`)));
+    expect(app.pathname()).toBe(`/saved/own-words/${id}`);
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-delete')));
+    expect(composition.ownWords.list).toEqual([]);
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-undo')));
+    expect(composition.ownWords.get(id)).toMatchObject({ text: 'накастлик' });
+  });
+
+  it('says a word the reader has not is gone', async () => {
+    await openApp('/saved/own-words/own-none');
+    expect(screen.getByTestId('own-word-gone')).toBeOnTheScreen();
+  });
+
+  it('has no «Мої слова» while Own Words are off', async () => {
+    await openApp('/saved', ['ownWords']);
+    expect(screen.queryByTestId('saved-own-words')).toBeNull();
   });
 });
