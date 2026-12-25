@@ -246,9 +246,7 @@ describe('a sum.in.ua article', () => {
   });
 
   it('keeps the first homonym number and skips other marks in the grammar zone', async () => {
-    const [article] = await articlesOf(
-      `<p>${headline('КОСА')} 2 <sup>1</sup> 3, и, Волосся.</p>`,
-    );
+    const [article] = await articlesOf(`<p>${headline('КОСА')} 2 <sup>1</sup> 3, и, Волосся.</p>`);
 
     expect(article?.homonymNumber).toBe(2);
     expect(article?.definitions).toEqual([{ text: 'Волосся.', labels: [] }]);

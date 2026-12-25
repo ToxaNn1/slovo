@@ -129,7 +129,7 @@ describe('sourceLemmas: known Lemmas', () => {
         ['бабак\tnoun:anim:m:v_naz', 'кіт\tnoun:anim:m:v_naz', 'вуй\tnoun:anim:m:v_naz'],
         { excludeLists: ['# a comment кіт\nбабак# no blank before the comment\n   вуй ? 3\n\n'] },
       ),
-    ).toEqual(["кіт"]);
+    ).toEqual(['кіт']);
   });
 });
 
