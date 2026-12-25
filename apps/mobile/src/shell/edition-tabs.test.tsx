@@ -16,6 +16,8 @@ import * as homeLayout from '../app/(home)/_layout';
 import * as mixLayout from '../app/mix/_layout';
 import * as settingsLayout from '../app/settings/_layout';
 import { EditionTabs } from './edition-tabs';
+import { StatsPillAndSheet } from '../progress/progress';
+import { layOutSheets } from './test-render';
 import { opened, settingsAt, switchedTo, testShell } from './test-support';
 
 /** The home indicator of an iPhone with Face ID. */
@@ -739,5 +741,41 @@ describe('a tab out of sight (memory pass, 19.11)', () => {
     await settle(() => fireEvent.press(screen.getByText(tabs.profile)));
 
     expect(seen.at(-1)).toBe(false);
+  });
+});
+
+describe('«Грати зараз» on the stats sheet', () => {
+  const statsOnFeed = { '(home)/index': () => <StatsPillAndSheet /> };
+  const stats = editionStrings.stats;
+
+  async function openStats() {
+    await settle(() => fireEvent.press(screen.getByTestId('stats-pill')));
+    await layOutSheets();
+    await settle(() => undefined);
+  }
+
+  it('closes the sheet and opens the Game tab, with no Game started', async () => {
+    await renderTabs('/', edition, statsOnFeed);
+    await openStats();
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: stats.playNow })));
+
+    expect(await screen.findByText('Games')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: stats.playNow })).not.toBeOnTheScreen();
+  });
+
+  it('is left out while the Game is off', async () => {
+    await renderTabs(
+      '/',
+      {
+        ...edition,
+        isFeatureEnabled: (feature) => feature !== 'game' && edition.isFeatureEnabled(feature),
+      },
+      statsOnFeed,
+    );
+    await openStats();
+
+    expect(screen.getByTestId('stats-sheet-close')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: stats.playNow })).not.toBeOnTheScreen();
   });
 });
