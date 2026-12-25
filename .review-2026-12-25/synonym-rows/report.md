@@ -69,7 +69,7 @@ Before writing, about 90 dominants were skipped: near-doubles of live rows (e.g.
 
 - Dialect and russianism calls were made by the reviewers from their knowledge of the norm, not checked against a second dictionary; kept but worth a glance: «мент» (мить), «одіватися» (одягатися), «вільгий» (вогкий, noted as dialect in its shade note).
 - «шукати» keeps reflexive members (дошукуватися, довбатися); «соромитися» and a few others sit at exactly 5 members.
-- Two senses of one dominant are separate rows for: відкривати, голова, добре, міняти, нести, палити, погано, пхати→штовхати, співати, спритний, штовхати, їсти.
+- Two senses of one dominant are separate rows for: відкривати, погано, кінець, сухий, спритний, співати, ламати, голова, палити, добре, штовхати, міняти, нести.
 
 ## Owner's handbook
 
