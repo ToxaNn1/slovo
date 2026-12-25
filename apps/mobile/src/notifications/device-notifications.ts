@@ -1,8 +1,9 @@
 import { isRunningInExpoGo } from 'expo';
+import { Platform } from 'react-native';
 import type { NotificationKind } from '@slovo/core';
 
 import { nativeModules } from '../device/device-native-modules';
-import { activeEditionId } from '../edition/edition';
+import { activeEditionId, edition, editionStrings } from '../edition/edition';
 import {
   createNotificationScheduler,
   onNotificationTap,
@@ -21,9 +22,17 @@ const notifications = nativeModules.load(
 );
 
 /** The notification scheduler the composition plans on: the device's, or one that stays not asked. */
-export const deviceNotificationScheduler = createNotificationScheduler(notifications, {
-  inExpoGo: isRunningInExpoGo(),
-});
+export const deviceNotificationScheduler = createNotificationScheduler(
+  notifications,
+  Platform.OS === 'android'
+    ? {
+        platform: 'android',
+        inExpoGo: isRunningInExpoGo(),
+        editionSound: edition.notificationSound,
+        channels: editionStrings.notifications.channels,
+      }
+    : { platform: 'ios', inExpoGo: isRunningInExpoGo() },
+);
 
 /** Calls `open` with the link of each active Edition's notification the reader taps; returns the call that stops it. */
 export const onDeviceNotificationTap = (

@@ -114,6 +114,12 @@ export const AppConfigSchema = z
       backgroundColor: HexColorSchema,
       monochrome: RepoFileSchema,
     }),
+    /**
+     * Android's small notification icon: the app mark in white on
+     * transparency, which Android tints with the adaptive icon's background
+     * colour.
+     */
+    notificationIcon: RepoFileSchema,
     /** The native splash, a `splash.json` of its colour in each Theme. */
     splash: RepoFileSchema,
     /**

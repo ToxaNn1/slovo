@@ -701,10 +701,24 @@ describe('app config', () => {
     );
   });
 
-  it('bundles the notification sound of the Edition through expo-notifications', () => {
+  it("bundles the Edition's notification sound and Android's small icon in the accent through expo-notifications", () => {
     expect(pluginOptions(appConfig(context), 'expo-notifications')).toEqual({
+      icon: '../../editions/uk/assets/notification-icon.png',
+      color: '#FF3B2F',
       sounds: ['../../editions/uk/assets/notification.wav'],
     });
+  });
+
+  it('fails clearly when the notification icon is missing', () => {
+    const missing = repoWithEdition(() => undefined, {
+      editApp: (config) => {
+        config['notificationIcon'] = 'editions/uk/assets/missing.png';
+      },
+    });
+
+    expect(() => appConfig(missing)).toThrow(
+      /notification icon.*editions\/uk\/assets\/missing\.png/s,
+    );
   });
 
   it('links the audio of the Interface sounds without the microphone or background playback', () => {
@@ -720,7 +734,9 @@ describe('app config', () => {
       delete config['notificationSound'];
     });
 
-    expect(pluginOptions(appConfig(withoutSound), 'expo-notifications')).toEqual({ sounds: [] });
+    expect(pluginOptions(appConfig(withoutSound), 'expo-notifications')).toMatchObject({
+      sounds: [],
+    });
   });
 
   it('shares the App Group derived from the bundle id between the app and the widget', () => {
