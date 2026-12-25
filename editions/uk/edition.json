@@ -113,6 +113,9 @@
     "gameTimed": "on",
     "gameIdiomMeaning": "on",
     "gameAnglicism": "on",
+    "gameWordDefinition": "on",
+    "gameSynonyms": "on",
+    "gameFillGap": "on",
     "gameBuildIdiom": "off",
     "gameTypeWord": "off",
     "gameAnagram": "off",
@@ -840,7 +843,17 @@
       "family": "first-wins",
       "condition": {
         "kind": "gameWin",
-        "modes": ["guess-word", "type-word", "by-letters", "anagram", "origin", "pairs"]
+        "modes": [
+          "guess-word",
+          "type-word",
+          "by-letters",
+          "anagram",
+          "origin",
+          "pairs",
+          "word-definition",
+          "synonyms",
+          "fill-gap"
+        ]
       },
       "conditionText": "Виграй гру зі словами"
     },
