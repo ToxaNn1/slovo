@@ -1,9 +1,14 @@
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
 import type { ExpoConfig } from 'expo/config';
 import {
   AndroidConfig,
   withAndroidColors,
   withAndroidColorsNight,
   withAndroidStyles,
+  withDangerousMod,
+  XML,
 } from 'expo/config-plugins';
 
 const COLOR = 'clockDialogAccent';
@@ -19,8 +24,9 @@ const CLOCK = 'ClockDialogTimePicker';
  * theme: AppCompat's dialog background is a white shape only an AppCompat
  * dialog tints, white under the dark Theme's clock. The dark platform clock
  * draws its header grey, whatever the accent, so the dialog theme names a
- * clock style of its own whose header is the accent in both Themes; the
- * dialog's ground stays the platform's.
+ * clock style of its own whose header is the accent: over the platform's
+ * light clock in `values`, over its dark one in `values-night`, so the
+ * dialog's ground stays the platform's in each Theme.
  */
 export function withClockDialogAccent(
   config: ExpoConfig,
@@ -36,19 +42,30 @@ export function withClockDialogAccent(
     mod.modResults = assignColorValue(mod.modResults, { name: COLOR, value: accent.dark });
     return mod;
   });
-  return withAndroidStyles(withDark, (mod) => {
+  const withNightClock = withDangerousMod(withDark, [
+    'android',
+    async (mod) => {
+      const dir = join(mod.modRequest.platformProjectRoot, 'app/src/main/res/values-night');
+      const path = join(dir, 'styles.xml');
+      mkdirSync(dir, { recursive: true });
+      const styles: AndroidConfig.Resources.ResourceXML = existsSync(path)
+        ? await AndroidConfig.Resources.readResourcesXMLAsync({ path })
+        : { resources: {} };
+      await XML.writeXMLAsync({
+        path,
+        xml: withAccentHeader(styles, 'android:Widget.Material.TimePicker'),
+      });
+      return mod;
+    },
+  ]);
+  return withAndroidStyles(withNightClock, (mod) => {
     const parent = { name: THEME, parent: 'android:ThemeOverlay.Material.Dialog.Alert' };
     // The accent draws the header and the buttons; the hand takes the activated control colour.
     let styles = mod.modResults;
     for (const name of ['android:colorAccent', 'android:colorControlActivated']) {
       styles = assignStylesValue(styles, { add: true, parent, name, value: `@color/${COLOR}` });
     }
-    styles = assignStylesValue(styles, {
-      add: true,
-      parent: { name: CLOCK, parent: 'android:Widget.Material.TimePicker' },
-      name: 'android:headerBackground',
-      value: `@color/${COLOR}`,
-    });
+    styles = withAccentHeader(styles, 'android:Widget.Material.Light.TimePicker');
     styles = assignStylesValue(styles, {
       add: true,
       parent,
@@ -62,5 +79,18 @@ export function withClockDialogAccent(
       value: `@style/${THEME}`,
     });
     return mod;
+  });
+}
+
+/** The clock style of the dialog: the platform's clock of a Theme, its header the accent. */
+function withAccentHeader(
+  styles: AndroidConfig.Resources.ResourceXML,
+  platformClock: string,
+): AndroidConfig.Resources.ResourceXML {
+  return AndroidConfig.Styles.assignStylesValue(styles, {
+    add: true,
+    parent: { name: CLOCK, parent: platformClock },
+    name: 'android:headerBackground',
+    value: `@color/${COLOR}`,
   });
 }
