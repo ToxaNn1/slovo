@@ -1583,7 +1583,7 @@
       "toasts": {
         "added": "Добірка «{name}» тепер у твоїх Колекціях."
       },
-      "feedKicker": "Добірка\u00a0· {name}\u00a0· {place}\u00a0з\u00a0{of}"
+      "feedKicker": "Добірка · {name} · {place} з {of}"
     },
     "categories": {
       "title": "Категорії",
@@ -1611,7 +1611,7 @@
       "inMix": "У ТЕМАХ",
       "known": "ЗНАЮ {x} З {n}",
       "knownStamp": "ЗНАЮ",
-      "feedKicker": "Категорія\u00a0· {name}\u00a0· {place}\u00a0з\u00a0{of}",
+      "feedKicker": "Категорія · {name} · {place} з {of}",
       "toasts": {
         "added": "«{name}» тепер у твоїх темах.",
         "removed": "«{name}» прибрано з твоїх тем."
@@ -2026,6 +2026,32 @@
       "xp": "Досвід",
       "xpCount": "+{count} XP",
       "best": "Рекорд"
+    },
+    "listPlay": {
+      "button": "Грати",
+      "hint": "Обрати гру зі слів цього списку",
+      "title": "Грати зі списку",
+      "cancel": "Скасувати"
+    },
+    "flashcards": {
+      "glyph": "⧉",
+      "title": "Картки",
+      "oneLiner": "Згадай значення — і гортай: знаю чи ні",
+      "tooFew": "Потрібно щонайменше 5 слів",
+      "progress": "Картки · {at}/{total}",
+      "flip": "Торкнись, щоб побачити значення",
+      "flipAction": "Перевернути картку",
+      "hint": {
+        "unknown": "← Не знаю",
+        "known": "Знаю →"
+      },
+      "end": {
+        "known": "Знаю",
+        "unknown": "Не знаю",
+        "unknownList": "Повторити",
+        "again": "Повторити ці {count}",
+        "toList": "До списку"
+      }
     },
     "finals": {
       "again": "Ще раз!",
