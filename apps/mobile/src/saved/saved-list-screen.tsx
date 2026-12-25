@@ -34,19 +34,22 @@ const backRow: Record<TitleAside['kind'], 'countBack' | 'bar' | 'bareBack'> = {
 
 /**
  * A Saved list on its own screen: a back link to Saved with the list's tool
- * beside it, the title with its aside, then the list, which draws the header
+ * beside it, the title with its aside, «Грати» where it plays, then the list, which draws the header
  * over its rows.
  */
 export function SavedListScreen({
   name,
   title,
   aside,
+  play,
   list,
 }: {
   /** Names the screen's test IDs, e.g. `favorites-back` and `favorites-count`. */
   readonly name: string;
   readonly title: string;
   readonly aside: TitleAside;
+  /** «Грати» of the list, under its title; none on a list that plays nothing. */
+  readonly play?: ReactElement;
   readonly list: (header: ListHeader) => ReactElement;
 }) {
   const { colors } = useTokens();
@@ -65,6 +68,7 @@ export function SavedListScreen({
         {tool}
       </View>
       <TitleRow name={name} title={title} aside={aside} />
+      {play}
     </>
   );
 
