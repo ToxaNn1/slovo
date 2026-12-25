@@ -181,11 +181,14 @@ function answered(game: PlayingGame, given: GivenAnswer): PlayingGame {
   return answeredPick(game, given);
 }
 
+/** The Game with the countdown, which an answered Game never holds, left out. */
+const counted = ({ countdown: _countdown, ...game }: PlayingGame) => game;
+
 /** The Game with its pick Round answered with the option at that place. */
 function answeredPick(game: PlayingGame, given: GivenAnswer): PlayingGame {
   const chosen = given.form === 'pick' ? given.option : -1;
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -267,7 +270,7 @@ function answeredVowel(game: PlayingGame, chosen: number): PlayingGame {
   if (held === undefined) throw new Error(`No vowel Round is «${round.prompt}»`);
   const right = held.stressed.includes(chosen);
   return {
-    ...game,
+    ...counted(game),
     round: { ...round, answer: { form: 'vowel', chosen, right, ...held } },
     lives: right || game.lives === undefined ? game.lives : game.lives - 1,
     status: 'answered',
@@ -346,7 +349,7 @@ function answeredPair(game: PlayingGame, word: number, definition: number): Play
   const correct = OWN_DEFINITION[word] ?? -1;
   const right = definition === correct;
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -392,7 +395,7 @@ const typedRound: PlayingGame = {
 function answeredTyped(game: PlayingGame, typed: string): PlayingGame {
   const right = typed === TYPED;
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -452,7 +455,7 @@ const chipsRound: PlayingGame = {
 function answeredChips(game: PlayingGame, chosen: readonly number[]): PlayingGame {
   const right = chosen.every((place, index) => CHIPS[place] === ANAGRAM[index]);
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
