@@ -1,0 +1,21 @@
+[
+  {
+    "id": "w_qjnhmf",
+    "lemma": "винар",
+    "history": "Ще в 1970-х словник знав винаря лише як застарілого власника винної крамниці. Тепер слово ожило в новому значенні: так звуть винороба, і новий академічний словник ілюструє його прикладами з газет і журналів.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#винар",
+      "https://goroh.pp.ua/Тлумачення/винар"
+    ]
+  },
+  {
+    "id": "w_rw6ygm",
+    "lemma": "аршин",
+    "history": "У другій половині XVI століття аршин поступово витіснив у торгівлі давній лікоть. Декрет 1918 року запровадив метричну систему з переходом у 1919–1922 роках, і аршин вийшов з ужитку.",
+    "sourceUrls": [
+      "https://ru.wikipedia.org/wiki/Аршин",
+      "https://uk.wikipedia.org/wiki/Метрична_система",
+      "https://uk.wikipedia.org/wiki/Аршин"
+    ]
+  }
+]
