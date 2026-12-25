@@ -285,6 +285,62 @@ test('the Word form has no JSON: vowels, labelled choices, rows with + and ×, r
   });
 });
 
+test('a Word takes a Subcategory of its own Category, cleared once the Category changes', async () => {
+  server.use(
+    override('editionCard', () => ({
+      ...FIXTURES.editionCard,
+      categories: [
+        {
+          id: 'old-crafts',
+          displayName: 'Старі ремесла',
+          description: 'Ремесла.',
+          tone: 'loud',
+          subcategories: [
+            { id: 'pottery', displayName: 'Гончарство' },
+            { id: 'weaving', displayName: 'Ткацтво' },
+          ],
+        },
+        {
+          id: 'clothes',
+          displayName: 'Одяг',
+          description: 'Вбрання.',
+          tone: 'loud',
+          subcategories: [{ id: 'hats', displayName: 'Шапки' }],
+        },
+      ],
+    })),
+  );
+  const bodies = edits(() => FIXTURES.content.edit);
+  const user = await openWord();
+  const field = screen.getByLabelText('Підкатегорія');
+  const offered = () =>
+    within(field)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+  await within(field).findByRole('option', { name: 'Ткацтво' });
+  expect(offered()).toEqual(['—', 'Гончарство', 'Ткацтво']);
+
+  await user.selectOptions(field, 'Ткацтво');
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+  await waitFor(() => {
+    expect(bodies).toHaveLength(1);
+  });
+  expect(bodies[0]?.['fields']).toMatchObject({
+    categoryId: 'old-crafts',
+    subcategoryId: 'weaving',
+  });
+
+  await user.selectOptions(screen.getByLabelText('Категорія'), 'Одяг');
+  expect(offered()).toEqual(['—', 'Шапки']);
+  expect(field).toHaveProperty('value', '');
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+  await waitFor(() => {
+    expect(bodies).toHaveLength(2);
+  });
+  expect(bodies[1]?.['fields']).toMatchObject({ categoryId: 'clothes' });
+  expect(bodies[1]?.['fields']).not.toHaveProperty('subcategoryId');
+});
+
 test("a Word's Distractor pool is a list of ids that a save sends as edited", async () => {
   const bodies = edits(() => FIXTURES.content.edit);
   const user = await openWord();
