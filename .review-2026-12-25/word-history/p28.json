@@ -1,0 +1,39 @@
+[
+  {
+    "id": "w_6xdx8f",
+    "lemma": "мортира",
+    "history": "Мортири стояли на озброєнні з XV до середини XIX століття, а давніше їх звали ще мущирами. Окремі мортири стріляли й у світових війнах, але згодом їхню роботу перебрали гаубиці й міномети, і слово застаріло.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Мортира",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#мортира"
+    ]
+  },
+  {
+    "id": "w_6zy1i1",
+    "lemma": "солтис",
+    "history": "Колись солтиса ставив пан головою села на німецькому праві, і до XVI століття ця посада переходила в спадок. У західноукраїнських селах солтиси правили до 1939 року, а в сучасній Польщі такий сільський староста є й досі.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Солтис",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#солтис"
+    ]
+  },
+  {
+    "id": "w_7198ac",
+    "lemma": "чинш",
+    "history": "На українських землях чинш платили з XIV століття, і скасування кріпацтва його не зупинило. У 1886–1889 роках уряд звелів чиншовикам викупити землю або взяти її в оренду, а міський чинш зник аж після 1917 року.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Чинш",
+      "https://uk.wikipedia.org/wiki/Чиншові_селяни"
+    ]
+  },
+  {
+    "id": "w_7dad9h",
+    "lemma": "дисидент",
+    "history": "Спершу дисидентами звали тих, хто відступив від панівної віри, у Польщі передусім протестантів. У СРСР так почали називати противників влади, проте радянський академічний словник подав лише давнє, церковне значення.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#дисидент",
+      "https://goroh.pp.ua/Тлумачення/дисидент",
+      "https://uk.wikipedia.org/wiki/Дисидент"
+    ]
+  }
+]
