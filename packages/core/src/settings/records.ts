@@ -70,6 +70,19 @@ export const settingsRecords = {
    */
   narratorVoice: declareRecord('settings.narratorVoice', z.string().min(1)),
   /**
+   * The id of the Colour Set the reader chose on «Кольори». It syncs last
+   * write wins like the Theme (ADR 0041); without it, or for an id the Edition
+   * no longer declares, the Edition's default set draws. A new key needs no
+   * migration, and an older app keeps it without reading it.
+   */
+  colorSet: declareRecord('settings.colorSet', z.string().min(1)),
+  /**
+   * The id of the Word Font the reader chose on «Кольори». It syncs last write
+   * wins like the Theme (ADR 0041); without it, or for an id the Edition no
+   * longer declares, the Edition's default Word Font draws.
+   */
+  wordFont: declareRecord('settings.wordFont', z.string().min(1)),
+  /**
    * The Rarity Range the user chose (ADR 0156), «від 1 до 5» to «лише 3», the
    * one «Рідкість» setting every surface obeys; without it, from 1 to the
    * Edition's default top. It syncs last write wins like the Theme (ADR 0041),

@@ -45,6 +45,18 @@ export interface UserSettings {
    * default.
    */
   readonly narratorVoice: string;
+  /**
+   * The id of the Colour Set the app is drawn in: the reader's choice, else
+   * the Edition's default. The app draws the default for an id the Edition no
+   * longer declares.
+   */
+  readonly colorSet: string;
+  /**
+   * The id of the Word Font an Entry's headword is set in: the reader's
+   * choice, else the Edition's default, which is also drawn for an id the
+   * Edition no longer declares.
+   */
+  readonly wordFont: string;
 }
 
 /**
@@ -56,8 +68,17 @@ export interface UserSettings {
  */
 export type SettingsDefaults = Omit<
   UserSettings,
-  'noCounters' | 'selfCheck' | 'seasonalDecor' | 'shareCounters' | 'sounds' | 'reduceMotion'
->;
+  | 'noCounters'
+  | 'selfCheck'
+  | 'seasonalDecor'
+  | 'shareCounters'
+  | 'sounds'
+  | 'reduceMotion'
+  | 'colorSet'
+  | 'wordFont'
+> &
+  /** The Edition's first Colour Set and Word Font; without them, `default`, which draws its default look. */
+  Partial<Pick<UserSettings, 'colorSet' | 'wordFont'>>;
 
 /** The user's settings: their own choices over the Edition's defaults. */
 export interface Settings {
@@ -127,6 +148,8 @@ export function createSettings({
     shareCounters: consent?.asks() !== true,
     sounds: true,
     reduceMotion: false,
+    colorSet: defaults.colorSet ?? 'default',
+    wordFont: defaults.wordFont ?? 'default',
   };
 
   const keys: ReadonlySet<string> = new Set(
@@ -141,6 +164,8 @@ export function createSettings({
       userStateRecords.shareCounters,
       userStateRecords.reduceMotion,
       userStateRecords.narratorVoice,
+      userStateRecords.colorSet,
+      userStateRecords.wordFont,
     ].map(({ key }) => key),
   );
 
@@ -156,6 +181,8 @@ export function createSettings({
       shareCounters: await sharesStatistics(userState, consent),
       reduceMotion: (await userState.read(userStateRecords.reduceMotion)) ?? all.reduceMotion,
       narratorVoice: (await userState.read(userStateRecords.narratorVoice)) ?? all.narratorVoice,
+      colorSet: (await userState.read(userStateRecords.colorSet)) ?? all.colorSet,
+      wordFont: (await userState.read(userStateRecords.wordFont)) ?? all.wordFont,
     };
   }
 
@@ -197,6 +224,8 @@ export function createSettings({
             ...('narratorVoice' in changes
               ? userStateRecords.narratorVoice.change(changes.narratorVoice)
               : []),
+            ...('colorSet' in changes ? userStateRecords.colorSet.change(changes.colorSet) : []),
+            ...('wordFont' in changes ? userStateRecords.wordFont.change(changes.wordFont) : []),
             ...(changes.shareCounters === false ? await forgetUnsentCounters(userState) : []),
           ]),
         ),

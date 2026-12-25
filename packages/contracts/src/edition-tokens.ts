@@ -86,6 +86,25 @@ export const ColorSetSchema = z.strictObject({
 
 export type ColorSet = z.infer<typeof ColorSetSchema>;
 
+/**
+ * One Word Font (CONTEXT.md, Word Font): the face an Entry's own headword is
+ * drawn in where it is the display title. Only the headword takes it.
+ */
+export const WordFontSchema = z.strictObject({
+  /** The font's id, kept as the reader's choice; its name is in the Edition strings. */
+  id: z.string().regex(/^[a-z][a-zA-Z0-9]*$/),
+  /** The family name the app loads the font under. */
+  family: z.string().min(1),
+  /** The weight it is set in; without it, the weight of the headword's type role. */
+  weight: z.enum(['800', '900']).optional(),
+  /** How much larger than the type role it is set, for a face whose letters are smaller. */
+  sizeScale: z.number().min(0.8).max(1.3),
+  /** The share of the type role's tracking it keeps, for a face that needs less. */
+  trackingScale: z.number().min(0).max(1),
+});
+
+export type WordFont = z.infer<typeof WordFontSchema>;
+
 const sameColors = (first: ColorTokens, second: ColorTokens): boolean =>
   ColorTokensSchema.keyof().options.every((role) => first[role] === second[role]);
 
@@ -103,6 +122,12 @@ export const EditionTokensSchema = z
      * the default.
      */
     colorSets: z.array(ColorSetSchema).min(1).optional(),
+    /**
+     * The Word Fonts on «Кольори», in their order. The first is the default and
+     * is the `word` family as it is; an id the reader kept that is not here
+     * draws the default.
+     */
+    wordFonts: z.array(WordFontSchema).min(1).optional(),
     /** Font family names: `word` for Lemmas, Definitions and Examples, `ui` for the rest. */
     fontFamilies: z.strictObject({ word: z.string().min(1), ui: z.string().min(1) }).optional(),
     radii: z
@@ -115,7 +140,29 @@ export const EditionTokensSchema = z
       })
       .optional(),
   })
-  .superRefine(({ colors, colorSets }, context) => {
+  .superRefine(({ colors, colorSets, fontFamilies, wordFonts }, context) => {
+    if (wordFonts !== undefined) {
+      const fontIds = wordFonts.map(({ id }) => id);
+      if (new Set(fontIds).size !== fontIds.length)
+        context.addIssue({
+          code: 'custom',
+          path: ['wordFonts'],
+          message: 'Two Word Fonts share an id',
+        });
+      const [poster] = wordFonts;
+      if (
+        poster !== undefined &&
+        (poster.family !== fontFamilies?.word ||
+          poster.weight !== undefined ||
+          poster.sizeScale !== 1 ||
+          poster.trackingScale !== 1)
+      )
+        context.addIssue({
+          code: 'custom',
+          path: ['wordFonts', 0],
+          message: 'The first Word Font is the default and must be the `word` family as it is',
+        });
+    }
     if (colorSets === undefined) return;
     const ids = colorSets.map(({ id }) => id);
     if (new Set(ids).size !== ids.length)

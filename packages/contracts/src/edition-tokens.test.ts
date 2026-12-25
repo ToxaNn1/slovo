@@ -61,3 +61,38 @@ describe('the colour sets of an Edition', () => {
     ).toBe(false);
   });
 });
+
+describe('the Word Fonts of an Edition', () => {
+  const fontFamilies = { word: 'Unbounded', ui: 'Onest' };
+  const poster = { id: 'poster', family: 'Unbounded', sizeScale: 1, trackingScale: 1 };
+  const book = {
+    id: 'book',
+    family: 'Literata',
+    weight: '800',
+    sizeScale: 1.12,
+    trackingScale: 0.33,
+  };
+
+  it('accepts Word Fonts whose first one is the word family as it is', () => {
+    expect(EditionTokensSchema.safeParse({ fontFamilies, wordFonts: [poster, book] }).success).toBe(
+      true,
+    );
+  });
+
+  it('refuses a first Word Font that changes how the word family draws', () => {
+    expect(
+      EditionTokensSchema.safeParse({ fontFamilies, wordFonts: [{ ...poster, sizeScale: 1.1 }] })
+        .success,
+    ).toBe(false);
+    expect(EditionTokensSchema.safeParse({ fontFamilies, wordFonts: [book] }).success).toBe(false);
+  });
+
+  it('refuses two Word Fonts with one id', () => {
+    expect(
+      EditionTokensSchema.safeParse({
+        fontFamilies,
+        wordFonts: [poster, { ...book, id: 'poster' }],
+      }).success,
+    ).toBe(false);
+  });
+});

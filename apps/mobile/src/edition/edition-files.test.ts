@@ -1841,10 +1841,10 @@ describe('Edition design tokens', () => {
     },
   );
 
-  it('the UA Edition supplies its own colours, colour sets, type families and radii', () => {
+  it('the UA Edition supplies its own colours, colour sets, type families, radii and Word Fonts', () => {
     const tokens = EditionTokensSchema.parse(readJson('uk', 'tokens'));
 
-    expect(Object.keys(tokens).sort()).toEqual(['colorSets', 'colors', 'fontFamilies', 'radii']);
+    expect(Object.keys(tokens).sort()).toEqual(['colorSets', 'colors', 'fontFamilies', 'radii', 'wordFonts']);
   });
 
   it.each([

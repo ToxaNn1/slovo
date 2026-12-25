@@ -142,10 +142,12 @@ export {
   ColorSetSchema,
   ColorTokensSchema,
   EditionTokensSchema,
+  WordFontSchema,
   type ColorRole,
   type ColorSet,
   type ColorTokens,
   type EditionTokens,
+  type WordFont,
 } from './edition-tokens';
 export {
   CorrectionIdSchema,
