@@ -201,7 +201,7 @@ export function Overview() {
   const owner = useSignedInAdmin()?.role === 'owner';
 
   const analytics = useQuery({
-    ...analyticsOverviewQuery(postHogScopeOf(editionId, days, 'all')),
+    ...analyticsOverviewQuery(postHogScopeOf(editionId, days, 'all', 'all')),
     ...live,
   });
   const readers = useQuery({ ...readerCountsQuery(editionId, days), ...live });

@@ -13,6 +13,7 @@ import type * as AppIntents from './plugins/app-intents';
 import type * as FontFamily from './plugins/font-family';
 import type * as NotificationSound from './plugins/notification-sound';
 import type * as SplashBackground from './plugins/splash-background';
+import type * as ClockDialogAccent from './plugins/clock-dialog-accent';
 import type * as WidgetExtension from './plugins/widget-extension';
 
 type EditionFolder = EditionFolders.EditionFolder;
@@ -54,11 +55,21 @@ const { withSplashBackground } = tsxRequire(
   './plugins/splash-background.ts',
   import.meta.url,
 ) as typeof SplashBackground;
+const { withClockDialogAccent } = tsxRequire(
+  './plugins/clock-dialog-accent.ts',
+  import.meta.url,
+) as typeof ClockDialogAccent;
 const { designTokens } = tsxRequire('@slovo/ui/tokens', import.meta.url) as typeof UiTokens;
 const { writeWidgetExtension } = tsxRequire(
   './plugins/widget-extension.ts',
   import.meta.url,
 ) as typeof WidgetExtension;
+
+/** The Edition's accent in each Theme, for the native controls the app does not draw. */
+function editionAccent(edition: EditionFolder): { light: string; dark: string } {
+  const { colors } = designTokens(edition.readIfPresent('tokens') ?? {});
+  return { light: colors.light.accent, dark: colors.dark.accent };
+}
 
 /** The native splash the AppConfig names: a plain colour in each Theme. */
 function appSplash(app: AppFolder): SplashPluginOptions {
@@ -526,6 +537,9 @@ function openApp(repoDir: string, build: Build): AppFolder {
   });
   const icon = app.path('icon');
   if (!existsSync(icon)) throw new Error(`The app has no icon: expected ${icon}`);
+  const notificationIcon = app.path('notificationIcon');
+  if (!existsSync(notificationIcon))
+    throw new Error(`The app has no notification icon: expected ${notificationIcon}`);
   const { foreground, monochrome } = app.adaptiveIcon();
   for (const layer of [foreground, monochrome]) {
     if (!existsSync(layer)) throw new Error(`The app's adaptive icon has no layer ${layer}`);
@@ -613,7 +627,15 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         },
       ],
       ['expo-splash-screen', appSplash(app)],
-      ['expo-notifications', { sounds: editionNotificationSounds(edition, projectRoot) }],
+      // Android's small notification icon, tinted with the accent of the adaptive icon.
+      [
+        'expo-notifications',
+        {
+          icon: relative(projectRoot, app.path('notificationIcon')),
+          color: app.config.adaptiveIcon.backgroundColor,
+          sounds: editionNotificationSounds(edition, projectRoot),
+        },
+      ],
       // The Interface sounds play in the foreground only and record nothing.
       [
         'expo-audio',
@@ -636,7 +658,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   return withAppIntents(
     withWidgetExtension(
       // The launch screen in the splash colour, once expo-splash-screen has written it.
-      withSplashBackground(expoConfig),
+      withSplashBackground(withClockDialogAccent(expoConfig, editionAccent(edition))),
       join(projectRoot, '../widget'),
       widget,
     ),

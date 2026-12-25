@@ -10,6 +10,7 @@ import wordFont from '@fontsource-variable/unbounded/files/unbounded-cyrillic-wg
 import InAppHint from '../components/InAppHint.astro';
 import { landingEdition } from '../landing-edition';
 import { APP_STORE_ID } from '../site-path';
+import { googlePlayLink } from '../stores';
 import { themeVariables } from '../theme';
 
 interface Props {
@@ -101,6 +102,22 @@ const ogImage = new URL('/og.png', Astro.site).href;
         document.addEventListener('astro:after-swap', markInApp);
       })();
     </script>
+    <!-- Once SLOVO is on Google Play, the visitor's store (stores.ts) marks <html> before the
+         first paint, so a phone sees only its own store's badges (global.css). -->
+    {googlePlayLink('site_header') !== undefined && <script is:inline>
+      (() => {
+        const ua = navigator.userAgent;
+        const mark = () => {
+          document.documentElement.dataset.store = /Android/i.test(ua)
+            ? 'android'
+            : /iPhone|iPad|iPod/i.test(ua)
+              ? 'ios'
+              : 'other';
+        };
+        mark();
+        document.addEventListener('astro:after-swap', mark);
+      })();
+    </script>}
     <!-- A visitor from a social profile's short link (social-source.ts): the network rides
          along in every App Store link's campaign, on this page and the next ones. -->
     <script>
@@ -115,7 +132,7 @@ const ogImage = new URL('/og.png', Astro.site).href;
         } catch {}
         if (source === null) return;
         for (const link of document.querySelectorAll<HTMLAnchorElement>(
-          'a[href^="https://apps.apple.com/"]',
+          'a[href^="https://apps.apple.com/"], a[href^="https://play.google.com/"]',
         )) {
           link.href = withSocialSource(link.href, source);
         }

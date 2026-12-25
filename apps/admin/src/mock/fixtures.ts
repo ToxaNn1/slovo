@@ -651,7 +651,13 @@ export const FIXTURES: AdminApiOutputs = {
     ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
-  readerCounts: { registered: 312, unregisteredAtLeast: 845, statisticsOff: 27, syncing: 198 },
+  readerCounts: {
+    registered: 312,
+    unregisteredAtLeast: 845,
+    activeByPlatform: { ios: 1021, android: 136 },
+    statisticsOff: 27,
+    syncing: 198,
+  },
   landingVisits: {
     state: 'ready',
     visits: 50,
