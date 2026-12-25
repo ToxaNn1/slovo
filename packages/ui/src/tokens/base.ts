@@ -172,8 +172,6 @@ export const baseTypeRoles = {
   progressCount: withTextSize('number', role('ui', '600', 15, 15)),
   /** A Badge's date or progress under its mark on the Badges screen. */
   badgeProgress: role('ui', '500', 12, 14.2),
-  /** The Level and the XP to the next name under the Profile's Levels row. */
-  ladderLine: role('word', '700', 12, 14.2, 1.5, 'uppercase'),
   /** The Entry's Lemma over a sheet, such as the Collection sheet. */
   sheetLemma: role('word', '600', 19, 22.8),
   /** What the reader types in a field. */
