@@ -143,6 +143,34 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Віджет, який видно на заблокованому екрані.',
     group: 'widgets',
   },
+  /** The widget's buttons: the heart, the sound and the share button on an Entry, `buttons` in the Widget Snapshot. Off while `widget` is. */
+  widgetButtons: {
+    name: 'Кнопки у віджеті',
+    line: 'На віджеті є кнопки: серце, звук і «Поділитися».',
+    group: 'widgets',
+    dependsOn: ['widget'],
+  },
+  /** The Widget Quiz: a question on a Definition with 4 Words to choose from, `quiz` in the Widget Snapshot. Off while `widget` is. */
+  widgetQuiz: {
+    name: 'Вікторина у віджеті',
+    line: 'Віджет питає значення слова й пропонує 4 варіанти відповіді.',
+    group: 'widgets',
+    dependsOn: ['widget'],
+  },
+  /** Category mode and the «Нове слово» frequency: the widget shows the Words of one Word Category, `categories` in the Widget Snapshot. Off while `widget` is. */
+  widgetCategoryMode: {
+    name: 'Категорії у віджеті',
+    line: 'Віджет показує слова однієї категорії, а читач обирає, як часто зʼявляється нове слово.',
+    group: 'widgets',
+    dependsOn: ['widget'],
+  },
+  /** The Pinned Word: «Закріпити на віджеті» on an Entry keeps it on every home-screen widget for 24 hours, `pinned` in the Widget Snapshot. Off while `widget` is. */
+  widgetPin: {
+    name: 'Закріплене слово',
+    line: 'Слово можна закріпити на віджеті на добу.',
+    group: 'widgets',
+    dependsOn: ['widget'],
+  },
   /** Share Cards: the buttons that make and share an image of an Entry. */
   shareCards: {
     name: 'Картки для поширення',
