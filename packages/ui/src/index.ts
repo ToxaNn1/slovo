@@ -74,6 +74,8 @@ export { GameRound, QuickQuestionRound } from './game/GameRound';
 export { TypedAnswer, type TypedAnswerBlank } from './game/TypedAnswer';
 export { OrderedChips } from './game/OrderedChips';
 export { PairsGrid } from './game/PairsGrid';
+export { GameCountdown } from './game/GameCountdown';
+export { GameRulesSheet } from './game/GameRulesSheet';
 export { GameTimer } from './game/GameTimer';
 export type { CrossingGridCell, CrosswordPlace } from './game/CrossingGrid';
 export { DailyCrosswordBoard, type DailyCrosswordBoardPlay } from './game/DailyCrosswordBoard';

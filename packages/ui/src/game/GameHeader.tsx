@@ -83,7 +83,15 @@ export function GameHeader({
    * The play time left of a timed Game and its whole time, in milliseconds,
    * and whether its clock runs; none in another Game.
    */
-  time: { left: number; limit: number; running: boolean } | undefined;
+  time:
+    | {
+        left: number;
+        limit: number;
+        running: boolean;
+        /** The play time the Round just answered took, with its number; none while no mistake shows. */
+        lost?: { ms: number; round: number } | undefined;
+      }
+    | undefined;
   onExit: () => void;
 }) {
   const tokens = useTokens();
@@ -160,9 +168,12 @@ export function GameHeader({
           remainingMs={time.left}
           totalMs={time.limit}
           running={time.running}
+          lost={time.lost}
           texts={{
             remaining: (seconds) => count(words.timer, seconds),
             shown: (seconds) => fill(words.timerShown, { seconds: String(seconds) }),
+            lostSpoken: (seconds) => count(words.timeLostLabel, seconds),
+            lostShown: (seconds) => fill(words.timeLost, { seconds: String(seconds) }),
           }}
           testID="game-timer"
         />
