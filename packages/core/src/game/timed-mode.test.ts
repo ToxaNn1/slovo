@@ -5,6 +5,7 @@ import type { Word } from '@slovo/contracts';
 import {
   buildGameReview,
   openComposition,
+  type AnalyticsPort,
   type Composition,
   type CurrentGame,
   type Round,
@@ -12,7 +13,14 @@ import {
 } from '../index';
 import { createMemoryContentPort } from '../testing';
 import { answerOutcome, gameEndOutcome } from './game';
-import { fakeClock, optionsOf, seededRandom, testEdition, word } from '../test-support';
+import {
+  analyticsInto,
+  fakeClock,
+  optionsOf,
+  seededRandom,
+  testEdition,
+  word,
+} from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 /** A Word with an Example that holds its Lemma, which «Вгадай слово» would ask with a gap in Rounds 6–10. */
@@ -78,12 +86,14 @@ async function run({
   words = allWords,
   categoryIds = ['test'],
   time = handTime(),
+  analytics,
 }: {
   seed?: number;
   off?: readonly string[];
   words?: readonly Word[];
   categoryIds?: readonly string[];
   time?: ReturnType<typeof handTime>;
+  analytics?: AnalyticsPort;
 } = {}): Promise<Composition> {
   const app = await openComposition({
     content: createMemoryContentPort({ words: [...words] }),
@@ -95,6 +105,7 @@ async function run({
     clock: time.clock,
     schedule: time.schedule,
     random: seededRandom(seed),
+    ...(analytics === undefined ? {} : { analytics: analyticsInto(analytics) }),
   });
   clocks.set(app, time);
   const planning = () => app.game.state.modes.some((offer) => 'planning' in offer);
@@ -724,6 +735,38 @@ describe('the countdown of «На час»', () => {
 
     expect(app.game.state.current).toBeUndefined();
     expect(app.game.state.bestResults['timed']).toBeUndefined();
+  });
+
+  // Review 25.12: with the countdown in it, a Game read 3 seconds longer than before it.
+  it('counts into no duration the analytics get, of a Game finished, left or left under it', async () => {
+    const ended: unknown[] = [];
+    const time = handTime();
+    const app = await run({
+      time,
+      analytics: {
+        track: (event, properties) => {
+          if (event === 'gameFinished' || event === 'gameAbandoned')
+            ended.push([event, properties]);
+        },
+        stop: () => undefined,
+      },
+    });
+
+    await begin(app);
+    await pass(app, time, 60_000);
+    await begin(app);
+    await pass(app, time, 10_000);
+    app.game.leave();
+    await app.game.start('timed');
+    await pass(app, time, 2_000);
+    app.game.leave();
+    await app.game.next();
+
+    expect(ended).toMatchObject([
+      ['gameFinished', { durationSeconds: 60 }],
+      ['gameAbandoned', { durationSeconds: 10 }],
+      ['gameAbandoned', { durationSeconds: 0 }],
+    ]);
   });
 
   it('comes before no other Game Mode', async () => {
