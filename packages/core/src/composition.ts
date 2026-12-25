@@ -27,6 +27,7 @@ import { openChosenMix } from './mix/chosen-mix';
 import { createHiding } from './mix/hiding';
 import { openEligibility } from './mix/open-eligibility';
 import { createRarityTest } from './mix/rarity-test';
+import { createVocabularySize } from './vocabulary-size/vocabulary-size';
 import { openOnboarding } from './onboarding/onboarding';
 import { openStoreReview } from './store-review/store-review';
 import { openStreakBreak } from './progress/streak-break';
@@ -236,6 +237,15 @@ export async function openComposition({
   });
   // Once the day is turned to, so the welcome shows today's Word of the Day.
   const rarityTest = createRarityTest({ edition, entries, rarityRange, random });
+  const vocabularySize = createVocabularySize({
+    edition,
+    entries,
+    rarityRange,
+    userState,
+    clock,
+    random,
+    analytics,
+  });
   const onboarding = await openOnboarding({
     edition,
     userState,
@@ -317,6 +327,7 @@ export async function openComposition({
     search: withNoResultEvent(searchSendingMisses(), analytics),
     recentQueries: createRecentQueries({ comparison, userState }),
     rarityTest,
+    vocabularySize,
     rarityRange,
     dailyCrossword: openDailyCrossword({
       entries,

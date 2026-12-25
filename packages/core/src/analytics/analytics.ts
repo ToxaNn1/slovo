@@ -105,6 +105,11 @@ export type AnalyticsEvents = Catalogued<{
    * `crosswordSolveTime` is off.
    */
   readonly dailyCrosswordSolved: { readonly date: string; readonly durationSeconds?: number };
+  /**
+   * The reader finished the Vocabulary Size Test: its estimate as the result
+   * shows it, rounded, and how many of its made-up words they tapped.
+   */
+  readonly vocabularySizeFinished: { readonly estimate: number; readonly madeUpTapped: number };
   /** The reader answered an Entry due for Review. */
   readonly reviewAnswered: EntryEventProperties & { readonly mark: 'known' | 'unknown' };
   /**

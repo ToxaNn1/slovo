@@ -1362,6 +1362,43 @@
     "done": "ГОТОВО",
     "again": "Перевірити рівень ще раз"
   },
+  "vocabularySize": {
+    "card": {
+      "title": "Скільки слів ти знаєш?",
+      "line": "Дві хвилини, і дізнаєшся.",
+      "start": "Перевірити",
+      "last": "Минулого разу — близько {estimate} слів",
+      "again": "Перевірити ще раз"
+    },
+    "close": "Закрити тест",
+    "progress": "Список {n} з {total}",
+    "title": "Торкнись слів, які знаєш",
+    "hint": "Не певен — не торкайся.",
+    "next": "Далі",
+    "announcement": "Список {n} з {total}",
+    "digitGroup": " ",
+    "result": {
+      "lead": "Ти знаєш близько",
+      "ofThousands": {
+        "one": "із {count} тисячі слів SLOVO",
+        "few": "із {count} тисяч слів SLOVO",
+        "many": "із {count} тисяч слів SLOVO",
+        "other": "із {count} тисячі слів SLOVO"
+      },
+      "ofWords": {
+        "one": "із {count} слова SLOVO",
+        "few": "із {count} слів SLOVO",
+        "many": "із {count} слів SLOVO",
+        "other": "із {count} слова SLOVO"
+      },
+      "up": "+{change} від минулого разу, {date}",
+      "same": "Стільки ж, як минулого разу, {date}",
+      "down": "На {change} менше, ніж {date}. Так буває: щоразу інші слова",
+      "rarity": "Рідкість тепер: {range}",
+      "share": "Поділитися",
+      "done": "Готово"
+    }
+  },
   "feedNotices": {
     "weeklyRecap": {
       "title": "Твій тиждень",
@@ -1584,7 +1621,7 @@
       "toasts": {
         "added": "Добірка «{name}» тепер у твоїх Колекціях."
       },
-      "feedKicker": "Добірка\u00a0· {name}\u00a0· {place}\u00a0з\u00a0{of}"
+      "feedKicker": "Добірка · {name} · {place} з {of}"
     },
     "categories": {
       "title": "Категорії",
@@ -1612,7 +1649,7 @@
       "inMix": "У ТЕМАХ",
       "known": "ЗНАЮ {x} З {n}",
       "knownStamp": "ЗНАЮ",
-      "feedKicker": "Категорія\u00a0· {name}\u00a0· {place}\u00a0з\u00a0{of}",
+      "feedKicker": "Категорія · {name} · {place} з {of}",
       "toasts": {
         "added": "«{name}» тепер у твоїх темах.",
         "removed": "«{name}» прибрано з твоїх тем."
@@ -2154,6 +2191,11 @@
         "many": "{count} днів поспіль",
         "other": "{count} дня поспіль"
       }
+    },
+    "vocabularySize": {
+      "title": "Я знаю близько",
+      "detail": "{of}. А ти скільки?",
+      "fileName": "SLOVO — скільки слів я знаю"
     }
   },
   "account": {

@@ -20,6 +20,7 @@ import type { ChosenMix } from './mix/chosen-mix';
 import type { HiddenEntries } from './mix/hidden-entries';
 import type { Hiding } from './mix/hiding';
 import type { RarityTest } from './mix/rarity-test';
+import type { VocabularySize } from './vocabulary-size/vocabulary-size';
 import type { MoodCheckIns } from './mood/mood';
 import type { Notifications } from './notifications/notifications';
 import type { Onboarding } from './onboarding/onboarding';
@@ -158,6 +159,12 @@ export interface Composition extends Hiding {
   readonly recentQueries: RecentQueries;
   /** The Rarity Test, which draws the Words it asks about and sets the Rarity Range by the answers. */
   readonly rarityTest: RarityTest;
+  /**
+   * The Vocabulary Size Test «Скільки слів ти знаєш?», which estimates how
+   * many Words of the Language Pack the reader knows and sets the top of the
+   * Rarity Range.
+   */
+  readonly vocabularySize: VocabularySize;
   /** The Rarity Range, the one «Рідкість» setting every surface obeys. */
   readonly rarityRange: RarityRangeSetting;
   /**

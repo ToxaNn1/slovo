@@ -121,6 +121,7 @@
     "dailyCrossword": "off",
     "search": "on",
     "rarityTest": "on",
+    "vocabularySize": "on",
     "weeklyRecap": "on",
     "yesterday": "on",
     "wordOfTheDayArchive": "on",
