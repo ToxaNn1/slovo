@@ -132,6 +132,8 @@ export const recentQueryDrawing = {
 /** The text field's drawing (design `XSettings`): its box, and the border a problem draws. */
 export const textFieldDrawing = {
   height: 58,
+  /** A field of several lines before it grows. */
+  tallHeight: 84,
   radius: 15,
   border: 2.5,
 } as const;

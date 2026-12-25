@@ -703,3 +703,16 @@ export const favoritesTools = {
   chevron: { width: 11, height: 7, stroke: 2 },
   barGap: 10,
 } as const;
+
+/**
+ * An Own Word's form and screen (`ownWords`): the gap between the form's
+ * chips, the notice of a Word the Edition has, which is as tall as a tap
+ * area, and the gaps of the word's screen.
+ */
+export const ownWordDrawing = {
+  chipGap: 8,
+  notice: { radius: 14, paddingVertical: 11, paddingHorizontal: 14, gap: 12 },
+  titleTop: 18,
+  meaningTop: 22,
+  buttonGap: 10,
+} as const;
