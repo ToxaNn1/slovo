@@ -20,20 +20,35 @@ enum EditionInfo {
   static let lockScreenWidget =
     Bundle.main.object(forInfoDictionaryKey: "SLOVOLockScreenWidget") as? Bool ?? false
 
+  /// Whether the Edition offers the Widget Quiz, as its Feature Switch was at build time.
+  static let widgetQuiz = Bundle.main.object(forInfoDictionaryKey: "SLOVOWidgetQuiz") as? Bool ?? false
+
   /// The link that opens an Entry in the app or, without one (an empty or
   /// broken state), the app's root, which is the Feed. It carries the
   /// snapshot's `key`, without which the app opens it as a plain link: the
   /// Entry is not Seen. Each link names the Edition. With `play`, the app
   /// also reads the Entry's Word once as it opens: the large widget's link and
-  /// the medium widget's ▶ (`linkPlays` in the Core).
-  static func url(opening entry: WidgetEntry?, key: String?, play: Bool = false) -> URL? {
+  /// the ▶ (`linkPlays` in the Core). With `share`, the app opens the share
+  /// sheet of the Entry as it opens: the widget's share button.
+  static func url(
+    opening entry: WidgetEntry?, key: String?, play: Bool = false, share: Bool = false
+  ) -> URL? {
+    url(openingId: entry?.id, key: key, play: play, share: share)
+  }
+
+  /// The link that opens the Entry with `id`, as `url(opening:)` does.
+  static func url(
+    openingId id: String?, key: String?, play: Bool = false, share: Bool = false
+  ) -> URL? {
     guard let scheme = urlScheme, let editionId else { return nil }
-    guard let entry else { return URL(string: "\(scheme)://?edition=\(editionId)") }
+    guard let id else { return URL(string: "\(scheme)://?edition=\(editionId)") }
     let keyParam = key.map { "&key=\($0)" } ?? ""
     let playParam = play ? "&play=1" : ""
+    let shareParam = share ? "&share=1" : ""
     return URL(
       string:
-        "\(scheme)://entry/\(entry.id)?from=widget\(keyParam)\(playParam)&edition=\(editionId)")
+        "\(scheme)://entry/\(id)?from=widget\(keyParam)\(playParam)\(shareParam)&edition=\(editionId)"
+    )
   }
 
   /// The Edition's word font at `size`, in the upright face nearest `weight`.

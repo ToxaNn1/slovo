@@ -8,5 +8,6 @@ let package = Package(
   targets: [
     .target(name: "WidgetDay"),
     .testTarget(name: "WidgetDayTests", dependencies: ["WidgetDay"]),
+    .testTarget(name: "WidgetPackageTests", dependencies: ["WidgetDay"]),
   ]
 )
