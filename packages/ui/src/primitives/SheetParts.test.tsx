@@ -45,7 +45,7 @@ describe("a bottom sheet's title", () => {
     expect(screen.getByTestId('title')).toHaveStyle({ fontSize: 19 * widthScale(250, 500) });
   });
 
-  it('shrinks a one-line title until the whole phrase fits its line (#2868: Android cut «ПОМИЛКУ»)', async () => {
+  it('shrinks a one-line title until the whole phrase fits its line (#2868: Android cut its second line)', async () => {
     await renderTitle('Report a mistake', true);
 
     // A one-line title is measured as one line, so its whole width sets the scale.
