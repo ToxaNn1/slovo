@@ -1,0 +1,16 @@
+# Tickets #2861, #2867, #2868, #2869, #2870: the stress mark over its vowel and
+# texts that break only between words and show whole on Android.
+appId: app.slovo.uk
+---
+- openLink: slovo://feed
+- runFlow: ../dismiss-dev-menu.yaml
+- waitForAnimationToEnd
+- takeScreenshot: 2869-feed-stress
+- openLink: slovo://categories
+- runFlow: ../dismiss-dev-menu.yaml
+- waitForAnimationToEnd
+- takeScreenshot: 2869-categories
+- openLink: slovo://correction-categories
+- runFlow: ../dismiss-dev-menu.yaml
+- waitForAnimationToEnd
+- takeScreenshot: 2869-correction-categories

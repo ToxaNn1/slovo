@@ -111,7 +111,7 @@ export function RailScreenHero({
                   />
                 )}
               </View>
-              <Text {...voice} testID={`${id}-kicker`} style={text('railKicker')}>
+              <Text {...voice} testID={`${id}-kicker`} style={[text('railKicker'), styles.kicker]}>
                 {kicker}
               </Text>
             </View>
@@ -320,6 +320,8 @@ const styles = StyleSheet.create({
   },
   progressRow: { paddingBottom: place.bottom },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: place.column.kickerGap },
+  // A kicker too long for the row wraps inside the screen's margins (#2870).
+  kicker: { flexShrink: 1 },
   icon: {
     width: place.icon.side,
     height: place.icon.side,
