@@ -121,9 +121,7 @@ export function MistakeReportSheet(
     <BottomSheet visible={visible} onClose={onClose} testID={testID}>
       {/* Above the scroll, so the title stays in sight while the keyboard is up, and on one line
           on every phone: «ПОВІДОМИТИ ПРО ПОМИЛКУ» wrapped even on the largest (QA 10.12). */}
-      <SheetTitle numberOfLines={1}>
-        {about === 'options' ? sheet.roundTitle : sheet.action}
-      </SheetTitle>
+      <SheetTitle oneLine>{about === 'options' ? sheet.roundTitle : sheet.action}</SheetTitle>
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
@@ -183,7 +181,11 @@ export function MistakeReportSheet(
               {...roleTextSize('fieldLabel')}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
-              style={[typeStyle('fieldLabel', tokens), { color: colors.muted }]}
+              style={[
+                typeStyle('fieldLabel', tokens),
+                styles.commentLabel,
+                { color: colors.muted },
+              ]}
             >
               {commentLabel}
             </Text>
@@ -266,6 +268,8 @@ const styles = StyleSheet.create({
   // With no types above it, the field starts right under the title.
   commentAlone: { marginTop: 0 },
   commentHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: space[3] },
+  // At the largest text size the label wraps, so the counter beside it stays whole.
+  commentLabel: { flexShrink: 1 },
   field: {
     minHeight: minTouchTarget * 2,
     borderWidth: mistakeReportField.border,
