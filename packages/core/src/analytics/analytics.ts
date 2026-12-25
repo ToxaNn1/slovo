@@ -20,7 +20,7 @@ import { userStateRecords } from '../user-state-schema';
 
 /** Which Share Card the reader shared, as its Analytics event says (ADR 0068). */
 export type ShareCardKind =
-  'entry' | 'weeklyRecap' | 'level' | 'badge' | 'streak' | 'dailyCrossword';
+  'entry' | 'weeklyRecap' | 'level' | 'badge' | 'streak' | 'dailyCrossword' | 'vocabularySize';
 
 /** What an event about one Entry tells of it: its kind, its rarity and its Category, where it has them. */
 export interface EntryEventProperties {
