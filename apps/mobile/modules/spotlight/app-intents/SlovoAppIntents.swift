@@ -2,7 +2,7 @@ import AppIntents
 import UIKit
 import UniformTypeIdentifiers
 
-// The App Intents open the app on a route, but «Шпалери зі словом дня»,
+// The App Intents open the app on a route, but the daily wallpaper intent,
 // which hands a Shortcuts automation today's picture. The prebuild
 // (plugins/app-intents.ts) copies this file and DailyWallpaperDay.swift into
 // the app's target, beside the App Shortcuts it makes from the Edition's
@@ -34,7 +34,7 @@ struct WordOfTheDayIntent: AppIntent {
   }
 }
 
-/// Why «Шпалери зі словом дня» has no picture, in the app's Localizable.strings.
+/// Why the daily wallpaper intent has no picture, in the app's Localizable.strings.
 enum DailyWallpaperError: Error, CustomLocalizedStringResourceConvertible {
   /// The daily wallpaper file has no picture for today.
   case noWordToday
@@ -42,7 +42,7 @@ enum DailyWallpaperError: Error, CustomLocalizedStringResourceConvertible {
   var localizedStringResource: LocalizedStringResource { "appIntents.dailyWallpaper.noWord" }
 }
 
-/// «Шпалери зі словом дня»: today's picture (by the local date) from the
+/// The daily wallpaper intent: today's picture (by the local date) from the
 /// daily wallpaper file in the App Group, as a file for the set-wallpaper
 /// action of a Shortcuts automation. It runs in the background without
 /// opening the app and reads only the App Group, so it works offline.

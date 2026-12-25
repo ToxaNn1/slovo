@@ -43,7 +43,7 @@ const { alternateIconBuildSettings, alternateIconSets, readAppIcons } = tsxRequi
   './plugins/app-icons.ts',
   import.meta.url,
 ) as typeof AppIcons;
-const { appIntentTitles, writeAppIntents } = tsxRequire(
+const { appIntentTitles, dailyWallpaperIntentTexts, writeAppIntents } = tsxRequire(
   './plugins/app-intents.ts',
   import.meta.url,
 ) as typeof AppIntents;
@@ -496,10 +496,15 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         'com.apple.developer.applesignin': ['Default'],
       },
     },
-    // The App Intents' titles, which their Swift code names by key.
+    // The App Intents' titles and texts, which their Swift code names by key.
     locales: {
       [language ?? edition.config.locale]: {
-        ios: { 'Localizable.strings': appIntentTitles(appIntents.strings) },
+        ios: {
+          'Localizable.strings': {
+            ...appIntentTitles(appIntents.strings),
+            ...dailyWallpaperIntentTexts(strings.share.wallpaper.daily),
+          },
+        },
       },
     },
     plugins: [

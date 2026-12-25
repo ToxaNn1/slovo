@@ -55,7 +55,7 @@ export const APP_INTENTS_SOURCE = fileURLToPath(
 /** The intents' file in the native project. */
 const APP_INTENTS_FILE = 'SlovoAppIntents.swift';
 
-/** The Foundation-only logic of «Шпалери зі словом дня», kept in git beside the intents. */
+/** The Foundation-only logic of the daily wallpaper intent, kept in git beside the intents. */
 export const DAILY_WALLPAPER_SOURCE = fileURLToPath(
   new URL('../modules/spotlight/app-intents/DailyWallpaperDay.swift', import.meta.url),
 );
@@ -136,6 +136,20 @@ export function appIntentTitles(strings: EditionStrings['appIntents']): Record<s
   return Object.fromEntries(
     INTENT_KEYS.map((key) => [titleKey(key), stringsText(strings[key].title)]),
   );
+}
+
+/**
+ * The texts of the daily wallpaper intent in the app's `Localizable.strings`:
+ * its title and its error when there is no picture for today, by the keys
+ * `SlovoAppIntents.swift` names. It has no App Shortcut: Shortcuts lists it as an action.
+ */
+export function dailyWallpaperIntentTexts(
+  strings: EditionStrings['share']['wallpaper']['daily'],
+): Record<string, string> {
+  return {
+    'appIntents.dailyWallpaper': stringsText(strings.intentTitle),
+    'appIntents.dailyWallpaper.noWord': stringsText(strings.noWordToday),
+  };
 }
 
 /**

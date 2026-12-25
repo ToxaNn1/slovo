@@ -14,7 +14,7 @@ struct DailyWallpaperFile: Decodable, Hashable {
   let days: [Day]
 }
 
-/// Which picture the intent «Шпалери зі словом дня» hands over on a local
+/// Which picture the daily wallpaper intent hands over on a local
 /// day. Only Foundation, so its tests run without Xcode (`apps/widget-tests`).
 enum DailyWallpaperDay {
   static let fileName = "daily-wallpaper.json"

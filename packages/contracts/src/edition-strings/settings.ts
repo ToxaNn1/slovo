@@ -83,6 +83,8 @@ export const SettingsStringsSchema = z.strictObject({
     widgets: TextSchema,
     /** The row that opens the app icon screen, e.g. «Іконка застосунку». */
     appIcon: TextSchema,
+    /** The row that opens the daily wallpaper screen, e.g. «Шпалери». */
+    wallpaper: TextSchema,
     /** The row that opens the Account screen, e.g. «Акаунт і синхронізація». */
     account: TextSchema,
     /** The row that opens the privacy screen, e.g. «Конфіденційність». */
@@ -97,6 +99,7 @@ export const SettingsStringsSchema = z.strictObject({
     widgets: TextSchema,
     textSize: TextSchema,
     appIcon: TextSchema,
+    wallpaper: TextSchema,
     dailyGoal: TextSchema,
     selfCheck: TextSchema,
     myMix: TextSchema,
@@ -144,6 +147,13 @@ export const SettingsStringsSchema = z.strictObject({
       large: TextSchema,
       lockScreen: TextSchema,
     }),
+  }),
+  /** The daily wallpaper screen: its title, the line under it, the steps of the Shortcuts automation and the button that opens Shortcuts. */
+  wallpaper: z.strictObject({
+    title: TextSchema,
+    intro: TextSchema,
+    steps: z.array(TextSchema).min(1),
+    openShortcuts: TextSchema,
   }),
   /** The privacy screen «Конфіденційність» (ADR 0135): the one switch of ADR 0068 and the Data export. */
   privacy: z.strictObject({

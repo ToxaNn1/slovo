@@ -751,6 +751,9 @@ describe('app config', () => {
     const titles = {
       'appIntents.wordOfTheDay': 'Слово дня',
       'appIntents.openGame': 'Відкрити гру',
+      'appIntents.dailyWallpaper': 'Шпалери зі словом дня',
+      'appIntents.dailyWallpaper.noWord':
+        'Слова дня для шпалер на сьогодні ще немає. Відкрий SLOVO, і воно зʼявиться.',
     };
 
     expect(appConfig(context).locales).toEqual({ uk: { ios: { 'Localizable.strings': titles } } });
