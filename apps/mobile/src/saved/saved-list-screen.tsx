@@ -8,6 +8,7 @@ import {
   useEdition,
   useTokens,
   DigitText,
+  UndoToastProvider,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import type { ReactElement } from 'react';
@@ -74,7 +75,7 @@ export function SavedListScreen({
 
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.background }]}>
-      {list(header)}
+      <UndoToastProvider>{list(header)}</UndoToastProvider>
     </SafeAreaView>
   );
 }

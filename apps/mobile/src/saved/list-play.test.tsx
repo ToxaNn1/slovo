@@ -100,6 +100,26 @@ describe('«Грати» on a list', () => {
     expect(screen.queryByTestId('list-play-button')).toBeNull();
   });
 
+  it('goes once a hidden Word leaves fewer than 5 to ask, and comes back with it', async () => {
+    await openFavorites(5);
+    expect(screen.getByTestId('list-play-button')).toBeTruthy();
+
+    await settle(() => composition.hiddenEntries.hide('w_test0'));
+    expect(screen.queryByTestId('list-play-button')).toBeNull();
+
+    await settle(() => composition.hiddenEntries.restore('w_test0'));
+    expect(screen.getByTestId('list-play-button')).toBeTruthy();
+  });
+
+  it('says why when the choice can start no longer', async () => {
+    const app = await openFavorites(5);
+    jest.spyOn(composition.flashcards, 'start').mockResolvedValue(undefined);
+    await play('flashcards');
+
+    expect(app.getPathname()).toBe('/saved/favorites');
+    expect(screen.getByText('Потрібно щонайменше 5 слів')).toBeTruthy();
+  });
+
   it('plays a List Game of the list, and its ✕ leaves it and goes back', async () => {
     const app = await openFavorites(6);
     await play('guess-word');
