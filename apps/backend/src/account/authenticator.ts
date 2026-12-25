@@ -253,7 +253,6 @@ export function createAuthenticator(
     return { account: accountRecord(account), signInMethods: recordedOf(methods) };
   }
 
-  /** The tries spent on the code waiting for the email; none when no code waits. */
   /**
    * The tries spent on the code waiting for the email: `expired` for a code
    * kept past its time, `out` for no row, which is also what a check sent at

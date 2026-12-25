@@ -282,6 +282,38 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     ).toBe('Правка Агента після власника.');
   });
 
+  it('retires the record as the owner left it, not as an older Draft of the Batch had it', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, second } = await heldBatch(client, agent);
+    const own = await owner.admin.content.openBatch({ editionId: 'uk' });
+    await owner.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId: own.batchId,
+      recordVersion: 1,
+      fields: { ...second, primaryDefinition: 'Правка власника.' },
+    });
+    await agent.admin.content.retire({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId,
+      recordVersion: 2,
+    });
+
+    await owner.admin.contentQueue.publishBatch({
+      batchId,
+      records: [{ kind: 'word', id: second.id }],
+      reason: 'Вилучення',
+    });
+
+    expect((await snapshotOf(client)).words.find(({ id }) => id === second.id)).toMatchObject({
+      retired: true,
+      primaryDefinition: 'Правка власника.',
+    });
+  });
+
   it('skips a Draft the checks now refuse: a retire naming a new Word left unticked', async () => {
     const { client, agent, owner } = await heldBackend();
     const { batchId, created, third } = await heldBatch(client, agent);

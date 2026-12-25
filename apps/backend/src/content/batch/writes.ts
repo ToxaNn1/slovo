@@ -94,7 +94,9 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
         if (live === undefined) throw new Refused({ ok: false, reason: 'not-found' });
         if (live.recordVersion !== change.recordVersion)
           throw new Refused(staleAt(live.recordVersion));
-        current = draft === undefined ? live : { ...live, fields: draft.fields };
+        // A Draft of an older version says nothing of what the record says since.
+        current =
+          draft?.baseVersion === live.recordVersion ? { ...live, fields: draft.fields } : live;
       }
     }
     const recordVersion = (live?.recordVersion ?? 0) + 1;
