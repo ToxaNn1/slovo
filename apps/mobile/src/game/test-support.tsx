@@ -34,6 +34,7 @@ import {
 import { CROSSING_LEMMAS } from './crossing-crossword.test-support';
 import { seeGameRules } from './game-rules-seen';
 import { keepGameMode } from './kept-game-mode';
+import { screenSettled } from '../use-open-screen';
 
 const { config } = activeEditionFiles;
 
@@ -532,7 +533,7 @@ function readsSlowly() {
   jest.spyOn(performance, 'now').mockImplementation(() => (now += 1_000));
 }
 
-/** Puts the screen back as a test finds it: the app in the foreground, no events, no mode kept on the hub, the composition opened afresh. */
+/** Puts the screen back as a test finds it: the app in the foreground, no events, no mode kept on the hub, no screen still opening, the composition opened afresh. */
 export async function resetGameScreen() {
   readsSlowly();
   keepGameMode('');
@@ -540,5 +541,6 @@ export async function resetGameScreen() {
   mockInForeground = true;
   events = [];
   mockRouted.length = 0;
+  screenSettled();
   await open();
 }

@@ -1,0 +1,61 @@
+import { EditionProvider, ListPlaySheet } from '@slovo/ui';
+import { describe, expect, it, jest } from '@jest/globals';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { testStrings } from '../test-strings';
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
+const strings = testStrings({
+  game: { listPlay: { title: 'Play from the list', cancel: 'Cancel' } },
+});
+
+async function renderSheet() {
+  const onChoose = jest.fn();
+  const onCancel = jest.fn();
+  await render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <ListPlaySheet
+          visible
+          choices={[
+            { key: 'flashcards', title: 'Flashcards', line: 'Known or not' },
+            { key: 'stress', title: 'Stress', line: 'Find the vowel' },
+          ]}
+          onChoose={onChoose}
+          onCancel={onCancel}
+        />
+      </EditionProvider>
+    </SafeAreaProvider>,
+  );
+  return { onChoose, onCancel };
+}
+
+describe('ListPlaySheet', () => {
+  it('lists its choices in their order under the title, each read with its line, and the cancel button last', async () => {
+    await renderSheet();
+
+    expect(screen.getByText('Play from the list')).toBeOnTheScreen();
+    expect(
+      screen
+        .getAllByRole('button', { name: /^(Flashcards|Stress|Cancel)/ })
+        .map((row) => String(row.props['accessibilityLabel'])),
+    ).toEqual(['Flashcards. Known or not', 'Stress. Find the vowel', 'Cancel']);
+  });
+
+  it('asks for the choice tapped, and only cancels on the cancel button', async () => {
+    const { onChoose, onCancel } = await renderSheet();
+
+    await fireEvent.press(screen.getByTestId('list-play-stress'));
+    expect(onChoose.mock.calls).toEqual([['stress']]);
+    expect(onCancel).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onChoose).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});

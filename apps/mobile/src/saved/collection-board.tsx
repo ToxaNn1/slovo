@@ -28,6 +28,7 @@ import { editionStrings } from '@/edition/edition';
 import { useCollectionChanges, useCollectionEntries } from '@/saved/collections';
 import { useCollectionShareSheet } from '@/saved/collection-sharing';
 import { handDeleteUndo } from '@/saved/collection-undo';
+import { ListPlay } from '@/saved/list-play';
 import { createMenuFollowUp } from '@/saved/menu-follow-up';
 import { ListTopButton } from '@/shell/list-top';
 import { useOpenEntry } from '@/entry-ahead';
@@ -38,7 +39,7 @@ const { toasts } = collectionStrings;
 
 /**
  * A Collection in the board style (board 09): the back tile and
- * «⋯» over the Collection's name and «N слів», its Entries newest first as
+ * «⋯» over the Collection's name and «N слів», «Грати» when something can start from it, its Entries newest first as
  * rows with a chevron, and «Поділитися посиланням» at the foot while
  * Collection Links are on and the Collection holds an Entry. «⋯» opens the
  * Collection menu (share in the share sheet, rename in the name sheet,
@@ -190,6 +191,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
             }}
           />
         )}
+        ListHeaderComponent={<ListPlay entryIds={shown.map(({ entryId }) => entryId)} />}
         ListEmptyComponent={
           collection === undefined ? undefined : (
             <EmptyState

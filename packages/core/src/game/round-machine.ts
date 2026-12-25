@@ -119,6 +119,11 @@ export interface GameRounds {
   readonly roundsPassed: number;
   /** The mode's Round limit (`GAME_ROUNDS` by default); none in a mode without one. */
   readonly roundLimit: number | undefined;
+  /**
+   * The ids of the list a List Game asks about, as it started: a Collection,
+   * Favorites or History; none in a Game from the Games hub.
+   */
+  readonly list?: readonly string[];
   /** The Lives left, from the Lives the Game started with to 0; none in a mode without Lives. */
   readonly lives: number | undefined;
   /** The mode's Lives, which the Game starts with; none in a mode without Lives. */
@@ -208,6 +213,8 @@ export interface RoundRules {
   readonly planRounds: RoundPlanner;
   /** How the Edition compares a typed answer. */
   readonly comparison: TextComparison;
+  /** The ids of the list a List Game asks about; none in a Game from the Games hub. */
+  readonly list?: readonly string[];
 }
 
 /**
@@ -296,7 +303,7 @@ export function plannedAt(
 
 /** The Game at its first Round, with every Life; nothing without a Round planned. */
 export function firstGame(
-  { mode, lives }: RoundRules,
+  { mode, lives, list }: RoundRules,
   { rounds }: RoundsPlan,
 ): (PlayingGame & { readonly status: 'playing' }) | undefined {
   const first = rounds[0];
@@ -311,6 +318,7 @@ export function firstGame(
     livesAtStart: lives,
     played: [],
     status: 'playing',
+    ...(list === undefined ? {} : { list }),
   };
 }
 

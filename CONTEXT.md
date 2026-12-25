@@ -624,6 +624,14 @@ _Avoid_: High score, top score
 The result screen's plain list «Огляд раундів» of every played Round in order, in every Game Mode: ✓ or ✗ and the word; each pair of «Пари» is one row. A row neither expands nor opens the Entry. Its answers are kept only until the result screen and are not stored.
 _Avoid_: Mistakes list, answer log
 
+**List Game**:
+A Game started by «Грати» on a Collection, Favorites or History: it asks only the Eligible Entries of that list, its Distractors still from every eligible Entry. It needs 5 Entries the Game Mode can ask, and has as many Rounds as it can ask, 15 at most; only a Game Mode with a Round limit and no time limit plays one, never «Виживання» or «На час». It keeps no Best result and earns only the XP of its right Rounds, no finish or best bonus. «Ще раз!» plays the same list again; leaving returns to it. Behind the `listGame` Feature Switch.
+_Avoid_: Custom game, list quiz
+
+**Flashcards**:
+«Картки»: a deal of up to 15 Eligible Words, shuffled, each shown with its Lemma, flipped by a tap to its meaning and answered only by the Feed's swipe, right «Знаю», left «Не знаю», which writes the same Knowledge Mark as a Feed swipe at once; leaving midway keeps the answers. From the Games hub it deals from History when History holds 15 Eligible Words, else from all; from a list's «Грати», that list's Words. Needs 5. Its end shows the Words known and unknown and deals the unknown again. Not a Game: no Lives, no Best result, no Game XP. Behind the `flashcards` Feature Switch.
+_Avoid_: Cards game, flip cards, deck
+
 **Daily Crossword**:
 «Кросворд дня»: one 5×5 crossing crossword a day, the same for every reader with the same Rarity Range on a local date. Its blocks leave runs of white cells, each run a Word within the Rarity Range, Hidden Entries included, numbered where it starts; across and down Words cross and share their letters, and a few crossing cells come pre-filled. One clue at a time, the current Word's primary Definition, is entered on the Letter Wheel. Solving it earns XP once a day; it is not a Game.
 _Avoid_: Daily puzzle, crossword game, Word of the Day

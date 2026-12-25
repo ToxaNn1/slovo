@@ -188,6 +188,8 @@
     "crosswordBadgeStamp": "off",
     "gameRoundMascot": "off",
     "gameModeToast": "on",
+    "listGame": "on",
+    "flashcards": "on",
     "notificationFarewell": "on",
     "notificationExplainer": "on",
     "notificationTimeStep": "on",

@@ -13,6 +13,11 @@ function useHistoryList(): readonly HistoryEntry[] {
   return useSubscribed(useComposition().history, ({ list }) => list);
 }
 
+/** The ids of the Entries in History, newest first, kept up to date. */
+export function useHistoryIds(): readonly string[] {
+  return useHistoryList().map(({ entryId }) => entryId);
+}
+
 /**
  * Clears History. A change that could not be kept is logged and leaves History
  * as it was.

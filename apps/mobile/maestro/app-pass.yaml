@@ -212,6 +212,13 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/game/vocabulary-size'
       LINK_PATH: 'game/vocabulary-size'
       SCREEN: vocabulary-size-list|game
+# Flashcards and a List Game open only once dealt or started: with none on, each link goes back.
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/game/flashcards'
+      LINK_PATH: 'game/flashcards'
+      SCREEN: flashcards-screen|game
 
 # Теми (the Mix), the centre tab (CONTEXT.md, Mix)
 - runFlow:
@@ -294,6 +301,18 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/saved/collections'
       LINK_PATH: 'saved/collections'
       SCREEN: collections
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/saved/play'
+      LINK_PATH: 'saved/play'
+      SCREEN: list-game|saved
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/saved/flashcards'
+      LINK_PATH: 'saved/flashcards'
+      SCREEN: flashcards-screen|saved
 # A Collection's screen from its card, and an Entry from its row: with no
 # Collection on the simulator both are passed over, but under `--state
 # full-saved` (`COLLECTION`) both are required.

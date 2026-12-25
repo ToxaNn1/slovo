@@ -11463,6 +11463,22 @@
                           ],
                           "type": "string"
                         },
+                        "listGame": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "flashcards": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "gameModeToast": {
                           "enum": [
                             "on",
@@ -11895,6 +11911,8 @@
                         "crosswordSolvedScreen",
                         "crosswordBadgeStamp",
                         "gameRoundMascot",
+                        "listGame",
+                        "flashcards",
                         "gameModeToast",
                         "notificationFarewell",
                         "notificationExplainer",
@@ -13343,6 +13361,22 @@
                           ],
                           "type": "string"
                         },
+                        "listGame": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "flashcards": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "gameModeToast": {
                           "enum": [
                             "on",
@@ -13775,6 +13809,8 @@
                         "crosswordSolvedScreen",
                         "crosswordBadgeStamp",
                         "gameRoundMascot",
+                        "listGame",
+                        "flashcards",
                         "gameModeToast",
                         "notificationFarewell",
                         "notificationExplainer",
@@ -15147,6 +15183,22 @@
                           ],
                           "type": "string"
                         },
+                        "listGame": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "flashcards": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "gameModeToast": {
                           "enum": [
                             "on",
@@ -15579,6 +15631,8 @@
                         "crosswordSolvedScreen",
                         "crosswordBadgeStamp",
                         "gameRoundMascot",
+                        "listGame",
+                        "flashcards",
                         "gameModeToast",
                         "notificationFarewell",
                         "notificationExplainer",
