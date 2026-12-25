@@ -1,5 +1,6 @@
 import type { Entries, EntryIds } from '../entries/entries';
 import type { Random } from '../ports';
+import type { ReadsAgain } from '../read-again';
 import { NOTHING_STAGED, type StagedPiece } from '../user-state/staged-write';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
@@ -29,8 +30,12 @@ export interface Cycle {
   markSeen(entryId: string): StagedPiece;
   /**
    * The change that starts a new Cycle: nothing Seen, the Entries eligible
-   * now, in a new shuffle from a new seed drawn from the random port. `order`
-   * is the new Cycle's order.
+   * now, in a new shuffle from a new seed drawn from the random port, with
+   * the id after the further of this Cycle and the one stored; it deletes
+   * the Seen marks of the Cycles it ends. When the user state holds a
+   * further Cycle with Entries not Seen in it, as another device started,
+   * the change writes nothing and takes that Cycle. `order` is the
+   * new Cycle's Entries not Seen yet, in its order.
    */
   start(): Promise<StagedPiece & { readonly order: EntryIds }>;
   /**
@@ -44,6 +49,11 @@ export interface Cycle {
 }
 
 const { cycle: cycleRecord, seen: seenRecords } = userStateRecords;
+
+/** The ids of the Seen marks of the Cycle with the id. */
+function seenIn(marks: ReadonlyMap<string, number>, cycleId: number): string[] {
+  return [...marks].flatMap(([id, seenInCycle]) => (seenInCycle === cycleId ? [id] : []));
+}
 
 /** A seed for the shuffle of a new Cycle. */
 function drawSeed(random: Random): number {
@@ -113,7 +123,7 @@ export async function openCycle({
   random: Random;
   /** The ids of the Words whose media the app bundles as Starter Media. */
   starterWords: readonly string[];
-}): Promise<Cycle> {
+}): Promise<Cycle & ReadsAgain> {
   const starters = new Set(starterWords);
   /** The Entries in the order of the Cycle with the id and the seed. */
   function orderOf(ids: EntryIds, { id, seed }: { id: number; seed: number }): EntryIds {
@@ -134,11 +144,7 @@ export async function openCycle({
   if (stored === undefined) await userState.write(cycleRecord.change(cycle));
   let order = orderOf(await entries.eligible(), cycle);
   // Only the marks of this Cycle; one of another Cycle reads as not Seen.
-  const seen = new Set(
-    [...(await userState.list(seenRecords))].flatMap(([id, seenIn]) =>
-      seenIn === cycle.id ? [id] : [],
-    ),
-  );
+  const seen = new Set(seenIn(await userState.list(seenRecords), cycle.id));
 
   /**
    * The unseen Entries, kept until the order or the Seen marks change: the
@@ -191,17 +197,41 @@ export async function openCycle({
       };
     },
     async start() {
-      const started = { id: cycle.id + 1, seed: drawSeed(random) };
+      const stored = await userState.read(cycleRecord);
       const read = await readEligible();
+      const marks = await userState.list(seenRecords);
+      // A further Cycle another device started, with Entries left to See, is taken, not ended.
+      if (stored !== undefined && stored.id > cycle.id) {
+        const takenOrder = orderOf(read.eligible, stored);
+        const takenSeen = new Set(seenIn(marks, stored.id));
+        const left = eachList(takenOrder, (list) => list.filter((id) => !takenSeen.has(id)));
+        if (allLists(left).some((list) => list.length > 0)) {
+          return {
+            order: left,
+            changes: new Map(),
+            commit() {
+              order = read.keepIfLatest() ? takenOrder : orderOf(order, stored);
+              cycle = stored;
+              seen.clear();
+              for (const id of takenSeen) seen.add(id);
+              seenChanges += 1;
+            },
+          };
+        }
+      }
+      const ended = Math.max(cycle.id, stored?.id ?? 0);
+      const started = { id: ended + 1, seed: drawSeed(random) };
       const startedOrder = orderOf(read.eligible, started);
-      // Every Seen record, also any kept by another Cycle over the user state
-      // or brought from another Cycle by a device.
-      const seenIds = (await userState.list(seenRecords)).keys();
+      // Every Seen mark of the Cycles it ends, also any kept by another Cycle
+      // over the user state or brought from another Cycle by a device.
+      const endedIds = [...marks].flatMap(([id, seenInCycle]) =>
+        seenInCycle <= ended ? [id] : [],
+      );
       return {
         order: startedOrder,
         changes: new Map([
           ...cycleRecord.change(started),
-          ...[...seenIds].flatMap((id) => [...seenRecords.record(id).change(undefined)]),
+          ...endedIds.flatMap((id) => [...seenRecords.record(id).change(undefined)]),
         ]),
         commit() {
           // Entries read again since are covered with the new seed.
@@ -215,6 +245,25 @@ export async function openCycle({
     async readEligibleAgain() {
       const read = await readEligible();
       if (read.keepIfLatest()) order = orderOf(read.eligible, cycle);
+    },
+    // A Cycle stored further, or the same with the Account's seed, as a sync
+    // pull writes them, is taken with its Seen marks; the marks of this Cycle
+    // another device wrote join those Seen here. Covers the same Entries.
+    async readAgain() {
+      const stored = await userState.read(cycleRecord);
+      const marks = await userState.list(seenRecords);
+      if (stored === undefined || stored.id < cycle.id) return false;
+      const taken = stored.id > cycle.id || stored.seed !== cycle.seed;
+      if (taken) {
+        order = orderOf(order, stored);
+        if (stored.id > cycle.id) seen.clear();
+        cycle = stored;
+      }
+      const before = seen.size;
+      for (const id of seenIn(marks, cycle.id)) seen.add(id);
+      if (!taken && seen.size === before) return false;
+      seenChanges += 1;
+      return true;
     },
   };
 }

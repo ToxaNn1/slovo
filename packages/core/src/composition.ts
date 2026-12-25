@@ -360,6 +360,7 @@ export async function openComposition({
         mix,
         rarityRange,
         hiddenEntries,
+        cycle,
         favorites,
         collections,
         history,
