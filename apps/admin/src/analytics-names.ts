@@ -270,6 +270,7 @@ const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   pronunciationPlayed: 'Прослухано вимову',
   wordHistoryOpened: 'Відкрито історію слова',
   screenViewed: 'Перегляд екрана',
+  subcategoryViewed: 'Перегляд підкатегорії',
   freezeUsed: 'Використано заморозку',
   streakBroken: 'Серію обірвано',
   breakStarted: 'Почато перерву',
