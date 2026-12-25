@@ -168,7 +168,7 @@ function schedulerOn(
       await notifications.setNotificationChannelAsync(channelIds.system, {
         name: channels.system,
         importance: AndroidImportance.DEFAULT,
-        sound: 'default',
+        // No sound named: the channel plays the phone's, as Android reads any name as a file.
       });
       await notifications.setNotificationChannelAsync(channelIds.silent, {
         name: channels.silent,
