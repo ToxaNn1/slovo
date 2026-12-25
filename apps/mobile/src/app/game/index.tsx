@@ -176,8 +176,12 @@ function ModeScreen({
   const [kept] = useState(() => keptGameMode());
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const chosen = chosenGameMode(modes, { picked, kept });
-  // The mode whose rules show, before its first Game or from its card's «i».
+  // The mode whose rules show, before its first Game or from its card's «i»; kept while their
+  // sheet slides away, so it leaves with its lines.
   const [rulesOf, setRulesOf] = useState<GameModeOffer | undefined>(undefined);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  // The mode «Почати» starts once the sheet is off the screen, which goes with this one.
+  const starting = useRef<GameModeOffer>(undefined);
   const rules =
     rulesOf === undefined ? undefined : gameModeStrings(strings.modes, rulesOf.modeId).rules;
   const start = useCallback(
@@ -196,20 +200,21 @@ function ModeScreen({
     },
     [modes, mixPlace, onStart, showToast, toast],
   );
+  const openRules = useCallback((offer: GameModeOffer) => {
+    setRulesOf(offer);
+    setRulesOpen(true);
+  }, []);
   const play = useCallback(
     (offer: GameModeOffer) => {
       const unseen =
         offer.canStart &&
         gameModeStrings(strings.modes, offer.modeId).rules !== undefined &&
         !gameRulesSeen(offer.modeId);
-      if (unseen) setRulesOf(offer);
+      if (unseen) openRules(offer);
       else start(offer);
     },
-    [start],
+    [openRules, start],
   );
-  const openRules = useCallback((offer: GameModeOffer) => {
-    setRulesOf(offer);
-  }, []);
   const pick = useCallback((modeId: string) => {
     setPicked(modeId);
     keepGameMode(modeId);
@@ -271,18 +276,23 @@ function ModeScreen({
         </View>
       </ScrollView>
       <GameRulesSheet
-        visible={rules !== undefined}
+        visible={rulesOpen && rules !== undefined}
         title={strings.rules.title}
         rules={rules ?? []}
         start={strings.rules.start}
         onStart={() => {
           if (rulesOf === undefined) return;
           seeGameRules(rulesOf.modeId);
-          setRulesOf(undefined);
-          start(rulesOf);
+          starting.current = rulesOf;
+          setRulesOpen(false);
         }}
         onClose={() => {
-          setRulesOf(undefined);
+          setRulesOpen(false);
+        }}
+        onDismissed={() => {
+          const offer = starting.current;
+          starting.current = undefined;
+          if (offer !== undefined) start(offer);
         }}
       />
     </View>

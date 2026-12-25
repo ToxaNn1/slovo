@@ -24,6 +24,8 @@ import {
   pass,
   resetGameScreen,
   startMode,
+  startTimed,
+  neverSawTheRules,
 } from './test-support';
 
 /** The number of the Word a Round of «Звідки слово» shows: «слово{n}» is the Entry of «test{n}». */
@@ -635,11 +637,7 @@ describe('the Game screen', () => {
     it('starts from its card and races 60 seconds with the timer on top, a mistake moving on, to «Фініш»', async () => {
       await renderScreen();
 
-      await startMode('timed');
-
-      await waitFor(() => {
-        expect(timerLabel()).toBe('лишилося 60 секунд');
-      });
+      await startTimed();
       expect(screen.getByTestId('game-timer')).toHaveTextContent('60 с');
       expect(screen.getByTestId('game-progress')).toHaveTextContent('Пройдено: 0');
       expect(screen.queryByTestId('game-lives')).toBeNull();
@@ -666,15 +664,15 @@ describe('the Game screen', () => {
         expect(screen.queryByTestId('game-answer-banner')).toBeNull();
       });
       expect(screen.getAllByTestId(/^game-option-\d+$/)).toHaveLength(4);
-      // No play time went under the banners.
-      expect(screen.getByTestId('game-timer')).toHaveTextContent('60 с');
+      // No play time went under the banners; the mistake took its 3 seconds.
+      expect(screen.getByTestId('game-timer')).toHaveTextContent('57 с');
 
       await pass(5_000);
 
-      expect(timerLabel()).toBe('лишилося 55 секунд');
-      expect(screen.getByTestId('game-timer')).toHaveTextContent('55 с');
+      expect(timerLabel()).toBe('лишилися 52 секунди');
+      expect(screen.getByTestId('game-timer')).toHaveTextContent('52 с');
 
-      await pass(55_000);
+      await pass(52_000);
 
       await waitFor(() => {
         expect(screen.getByTestId('game-end-time-up')).toBeOnTheScreen();
@@ -690,10 +688,7 @@ describe('the Game screen', () => {
       });
       await renderScreen();
 
-      await startMode('timed');
-      await waitFor(() => {
-        expect(timerLabel()).toBe('лишилося 60 секунд');
-      });
+      await startTimed();
       await pickTheWordOfThePrompt();
       await pass(550);
       await pickAnotherWord();
@@ -712,10 +707,7 @@ describe('the Game screen', () => {
 
     it('stops the timer while the app is in the background, and runs it on from there on return', async () => {
       await renderScreen();
-      await startMode('timed');
-      await waitFor(() => {
-        expect(timerLabel()).toBe('лишилося 60 секунд');
-      });
+      await startTimed();
       await pass(5_000);
 
       await moveApp('background');
@@ -740,10 +732,7 @@ describe('the Game screen', () => {
     // QA 10.12: the clock ran on under «Вийти з гри?».
     it('stops the timer while «Вийти з гри?» asks, and runs it on from there on «Залишитись»', async () => {
       await renderScreen();
-      await startMode('timed');
-      await waitFor(() => {
-        expect(timerLabel()).toBe('лишилося 60 секунд');
-      });
+      await startTimed();
       await pass(5_000);
 
       await fireEvent.press(screen.getByTestId('game-exit'));
@@ -758,13 +747,78 @@ describe('the Game screen', () => {
       expect(timerLabel()).toBe('лишилося 50 секунд');
     });
 
+    describe('its rules', () => {
+      beforeEach(neverSawTheRules);
+
+      const tapPlay = () => fireEvent.press(screen.getByTestId('game-mode-timed-play'));
+      const rulesShow = async () => {
+        await waitFor(() => {
+          expect(screen.getByTestId('game-rules')).toBeOnTheScreen();
+        });
+        expect(screen.getByText('Помилка забирає 3 секунди.')).toBeOnTheScreen();
+      };
+      /** Lets the sheet slide away. */
+      const rulesGone = async () => {
+        await pass(1_000);
+        await waitFor(() => {
+          expect(screen.queryByTestId('game-rules')).toBeNull();
+        });
+      };
+
+      it('shows them before the first Game alone, and «Почати» starts its countdown once their sheet has gone', async () => {
+        await renderScreen();
+        await startMode('timed');
+        await rulesShow();
+        expect(screen.queryByTestId('game-countdown')).toBeNull();
+
+        await fireEvent.press(screen.getByTestId('game-rules-start'));
+        // The hub stays under the sheet while it slides away.
+        expect(screen.getByTestId('game-modes')).toBeOnTheScreen();
+        await rulesGone();
+        await waitFor(() => {
+          expect(screen.getByTestId('game-countdown')).toHaveTextContent('3');
+        });
+
+        await fireEvent.press(screen.getByTestId('game-exit'));
+        await fireEvent.press(screen.getByTestId('game-exit-dialog-destructive'));
+        await waitFor(() => {
+          expect(screen.getByTestId('game-modes')).toBeOnTheScreen();
+        });
+        await tapPlay();
+        await waitFor(() => {
+          expect(screen.getByTestId('game-countdown')).toBeOnTheScreen();
+        });
+        expect(screen.queryByTestId('game-rules')).toBeNull();
+      });
+
+      it('starts no Game when they are closed, and shows them again at the next «Грати»', async () => {
+        await renderScreen();
+        await startMode('timed');
+        await rulesShow();
+
+        await fireEvent(screen.getByTestId('game-rules-panel'), 'accessibilityEscape');
+        await rulesGone();
+
+        expect(screen.queryByTestId('game-countdown')).toBeNull();
+        expect(screen.getByTestId('game-modes')).toBeOnTheScreen();
+        await tapPlay();
+        await rulesShow();
+      });
+
+      it('opens them from its card’s «i» on a device that has seen them', async () => {
+        await resetGameScreen();
+        await renderScreen();
+        await fireEvent.press(screen.getByTestId('game-mode-timed'));
+        await fireEvent.press(screen.getByRole('button', { name: /^Правила/ }));
+
+        await rulesShow();
+      });
+    });
+
     // QA 10.12: a Game that ran out with no answer said «0 з 0 влучань».
     it('ends a Game with no answer given in time without «0 з 0»', async () => {
       await renderScreen();
-      await startMode('timed');
-      await waitFor(() => {
-        expect(timerLabel()).toBe('лишилося 60 секунд');
-      });
+      await startTimed();
       await pass(60_000);
 
       await waitFor(() => {
