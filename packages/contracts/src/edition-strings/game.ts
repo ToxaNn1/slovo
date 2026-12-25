@@ -312,8 +312,12 @@ export const GameStringsSchema = z.strictObject({
     tooFew: TextSchema,
     /** The label in the header, e.g. «Картки · 4/15». Takes `{at}`, the card on show, and `{total}`. */
     progress: templateOf('at', 'total'),
+    /** The same for VoiceOver, e.g. «Картка 4 з 15». */
+    progressLabel: templateOf('at', 'total'),
     /** Under the Lemma on the front, e.g. «Торкнись, щоб побачити значення». */
     flip: TextSchema,
+    /** What a tap on the front does, for VoiceOver, with no gesture named, e.g. «Показує значення». */
+    flipHint: TextSchema,
     /** The flip as a VoiceOver action, e.g. «Перевернути картку». */
     flipAction: TextSchema,
     /** The hint line under a flipped card, left and right. */
@@ -325,8 +329,8 @@ export const GameStringsSchema = z.strictObject({
       unknown: TextSchema,
       /** The title over the unknown Lemmas, e.g. «Повторити». */
       unknownList: TextSchema,
-      /** Deals the unknown again, e.g. «Повторити ці 4». Takes `{count}`. */
-      again: templateOf('count'),
+      /** Deals the unknown again, e.g. «Повторити ці 4», «Повторити 1 слово». */
+      again: PluralSchema,
       /** Goes back to the list they came from, e.g. «До списку». */
       toList: TextSchema,
     }),
