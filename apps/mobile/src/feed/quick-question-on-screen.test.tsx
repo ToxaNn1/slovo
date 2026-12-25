@@ -248,7 +248,7 @@ describe('the Quick Question on the Feed', () => {
         .slice(0, longest);
     // A draw that walks through the Quick Question's sources rather than always taking the first.
     let draws = 0;
-    const random = { next: () => ((draws += 1) * 0.37) % 1 };
+    const random = { next: () => ((draws += 1) * 0.61803) % 1 };
     await open(
       { onboardingFinished: '2026-09-01T09:00:00Z', mixQuickQuestion: 6 },
       { definition, random },
