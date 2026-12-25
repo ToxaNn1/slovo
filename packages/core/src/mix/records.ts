@@ -56,7 +56,7 @@ export const mixRecords = {
    */
   mixCorrectionCategories: declareRecords('mix.correctionCategories.', z.boolean()),
   /**
-   * The Subcategories the user took out of a Category in the Mix (ADR 0238),
+   * The Subcategories the user took out of a Category in the Mix (ADR 0239),
    * one record per Subcategory under `<Category id>.<Subcategory id>`: `false`,
    * and no record once it is back in. An app before them skips the key and
    * reads the Categories as ever.

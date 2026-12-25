@@ -189,7 +189,7 @@ export function checkEntries(
       fail('word-category', 'categoryId', `Unknown Category "${word.categoryId}"`);
     }
 
-    // A Word's Subcategory is one of its own Category's (ADR 0238); none is valid.
+    // A Word's Subcategory is one of its own Category's (ADR 0239); none is valid.
     if (
       word.subcategoryId !== undefined &&
       subcategoryIds.get(word.categoryId)?.has(word.subcategoryId) !== true

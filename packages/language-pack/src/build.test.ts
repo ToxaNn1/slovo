@@ -501,7 +501,7 @@ describe('the build of a fixture Edition from its snapshot', () => {
     // pool: it names 6 other Words, more than the fixture has, and `apply-patch.test.ts`
     // round-trips it too. And the day its wrong options were checked: it steers the next check
     // only, so the pack never carries it (ADR 0232). And the Subcategory: the fixture's
-    // Categories have none, and `apply-patch.test.ts` round-trips it (ADR 0238).
+    // Categories have none, and `apply-patch.test.ts` round-trips it (ADR 0239).
     expect(Object.keys(authored).toSorted()).toEqual(
       Object.keys(WordSchema.shape)
         .filter(

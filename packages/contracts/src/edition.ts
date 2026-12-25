@@ -59,7 +59,7 @@ export const CategorySchema = z.discriminatedUnion('tone', [
 
 export type Category = z.infer<typeof CategorySchema>;
 
-/** A Subcategory of a Category of Words (ADR 0238): its id, unique in the Category, and its name in the Edition's language. */
+/** A Subcategory of a Category of Words (ADR 0239): its id, unique in the Category, and its name in the Edition's language. */
 export const SubcategorySchema = z.strictObject({
   id: KebabCaseIdSchema,
   displayName: z.string().min(1),
@@ -79,7 +79,7 @@ const subcategoriesField = z
 
 /**
  * A Category of Words as the Edition config holds it: a Category with, at
- * most, its Subcategories in their order (ADR 0238). They stay in the config
+ * most, its Subcategories in their order (ADR 0239). They stay in the config
  * and the app's bundle: the pack and the Patch carry the Category alone
  * (`categoryAlone`), so an app before them reads every Patch.
  */

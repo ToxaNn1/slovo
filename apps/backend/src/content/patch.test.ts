@@ -82,7 +82,7 @@ const NO_RECORDS = {
   curatedCollections: [],
   crosswordDays: [],
   // Every Patch carries the Edition's whole lists of Categories (#2685), each
-  // without its Subcategories, which an app before them would refuse (ADR 0238).
+  // without its Subcategories, which an app before them would refuse (ADR 0239).
   categories: ukrainianFolder.config.categories.map(categoryAlone),
   correctionCategories: ukrainianFolder.config.correctionCategories,
 };

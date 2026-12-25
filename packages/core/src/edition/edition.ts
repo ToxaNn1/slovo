@@ -76,7 +76,7 @@ export interface Edition extends AsRead<Omit<EditionConfig, Reshaped | LeftToThe
   readonly narratorVoiceSample: NarratorVoiceSample;
   /**
    * The Subcategories of each Category of Words that has them, by Category id,
-   * in their order (ADR 0238). The config and the app's bundle carry them; the
+   * in their order (ADR 0239). The config and the app's bundle carry them; the
    * Language Pack carries the Categories alone. In effect only while the
    * `subcategories` switch is.
    */

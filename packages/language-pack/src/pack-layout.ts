@@ -68,7 +68,7 @@ CREATE TABLE words (
   -- 1 when the editor keeps the Word out of every game (ADR 0232); a build before it never reads
   -- or writes the column, so a Word it writes stays in.
   out_of_game INTEGER NOT NULL DEFAULT 0,
-  -- The Word's Subcategory within its Category (ADR 0238); a build before it neither reads nor
+  -- The Word's Subcategory within its Category (ADR 0239); a build before it neither reads nor
   -- writes the column.
   subcategory_id TEXT
 ) WITHOUT ROWID;
@@ -377,7 +377,7 @@ CREATE TABLE media_illustrations (
  * (ADR 0217), and the Word's `aspect` column, and the table
  * `correction_distractors` (ADR 0228), and the table `entry_distractors` of
  * Distractor pools (ADR 0232), and the `out_of_game` column of Words and
- * Idioms (ADR 0232), and the Word's `subcategory_id` column (ADR 0238),
+ * Idioms (ADR 0232), and the Word's `subcategory_id` column (ADR 0239),
  * which `openPack` requires alike. A build before
  * `out_of_game` neither reads nor writes it: its default keeps a Word or an
  * Idiom that build writes in the games.

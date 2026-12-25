@@ -8,7 +8,7 @@ import { useEditionInEffect } from '@/edition/remote-switches';
 /**
  * A Category's Feed, from a tap on a Word of its screen, opened
  * on the Word `from`, of the Subcategory `subcategory` alone when given
- * (ADR 0238), drawn afresh for each `open`, as this hidden tab stays
+ * (ADR 0239), drawn afresh for each `open`, as this hidden tab stays
  * mounted. An id the Language Pack or the Category doesn't have, or
  * `categoryFeed` off, returns to the Dashboard.
  */

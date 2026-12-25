@@ -65,7 +65,7 @@ export interface CategoriesInMix {
 export interface MixState extends CategoriesInMix {
   /**
    * The Subcategories taken out of each Category of Words in the Mix, by
-   * Category id (ADR 0238): only a Category in the Mix in part has a row, and
+   * Category id (ADR 0239): only a Category in the Mix in part has a row, and
    * none has while the `subcategories` switch is off.
    */
   readonly subcategoriesOut: Readonly<Record<string, readonly string[]>>;
@@ -200,7 +200,7 @@ export interface Mix {
   setCategories(categoryIds: readonly string[], inMix: boolean, of?: CategoryKind): Promise<void>;
   /**
    * Puts the Subcategory of a Category of Words in the Mix (`inMix`) or takes
-   * it out (ADR 0238), as `subcategoryStep` says. Resolves to whether it
+   * it out (ADR 0239), as `subcategoryStep` says. Resolves to whether it
    * stands as asked now: the last Subcategory of the last Category is refused,
    * and so is one the Category doesn't have, and any while the switch is off.
    */

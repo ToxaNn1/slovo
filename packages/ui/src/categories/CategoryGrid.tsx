@@ -125,7 +125,7 @@ export function CategoryGrid({
 
 /**
  * A few tiles in two columns, under a hero in place of a board-style screen's
- * cards (`RailBoard`'s `empty`), as a Category's Subcategories (ADR 0238):
+ * cards (`RailBoard`'s `empty`), as a Category's Subcategories (ADR 0239):
  * each in the tone and the shape pair of its position, as in k1, with its
  * count, cascading in one after another. A tile opens its id.
  */

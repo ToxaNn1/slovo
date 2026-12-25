@@ -984,7 +984,7 @@ const EditionCardSchema = z.object({
   id: EditionIdSchema,
   displayName: z.string().min(1),
   locale: z.string(),
-  /** The Categories of Words with their Subcategories (ADR 0238), which the Word editor offers. */
+  /** The Categories of Words with their Subcategories (ADR 0239), which the Word editor offers. */
   categories: z.array(WordCategorySchema),
   correctionCategories: z.array(CategorySchema),
   levels: LevelsSchema,

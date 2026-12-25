@@ -19,7 +19,7 @@ import { buildUkrainianPack, ukrainian, ukrainianFolder, ukrainianSnapshot } fro
 const NEW_CATEGORY = 'misc';
 
 const snapshot = ukrainianSnapshot();
-// A Patch carries each Category without its Subcategories (ADR 0238).
+// A Patch carries each Category without its Subcategories (ADR 0239).
 const categories = ukrainianFolder.config.categories.map(categoryAlone);
 const { correctionCategories } = ukrainianFolder.config;
 let dir: string;
