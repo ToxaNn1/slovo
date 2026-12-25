@@ -12,7 +12,7 @@ Files only: nothing was written to the content database. `pNN.json` = `[{id, lem
 ## Checks
 - `pnpm content check word` on the 181 full Word records with the new field: no refusal except `unique-lemma` against the record's own id (`check` treats every record as a new add; an edit would not hit it).
 - Shape fix after the check: six lone Roman numerals (Петро I, X століття …) spelled out, facts unchanged (mixed-script rule).
-- Hosts: news.telegraf.com.ua answered 403/429 once and was left alone. Dictionary pages went only through the tools/sourcing polite client; СУМ-11 from its pinned release.
+- Hosts: news.telegraf.com.ua was reported blocked by two writers and was left alone. Dictionary pages went only through the tools/sourcing polite client; СУМ-11 from its pinned release.
 
 ## Ten best
 - благий (p13): a full reversal from "good" to "worn-out, bad", explained by taboo naming.
