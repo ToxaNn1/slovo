@@ -1,5 +1,7 @@
 # On the emulator the Feed opens on the first week's card, «Знаю чи не знаю?»,
-# over the Word's card: «Зрозуміло» closes it (#2846). Android only.
+# over the Word's card: «Зрозуміло» closes it (#2846). A Later Question may then
+# take the top of the Feed (the Daily Goal's «Скільки слів на день?» after a
+# few days of the pass): «Пізніше» puts it off. Android only.
 appId: app.slovo.uk
 ---
 - runFlow:
@@ -9,3 +11,16 @@ appId: app.slovo.uk
     commands:
       - tapOn: 'Зрозуміло|ЗРОЗУМІЛО'
       - waitForAnimationToEnd
+- repeat:
+    while:
+      visible:
+        id: 'later-question-.*-later'
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - tapOn:
+                id: 'later-question-.*-later'
+            - waitForAnimationToEnd
