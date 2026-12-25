@@ -40,14 +40,15 @@ export type CollectionCardAction = Pick<RowAction, 'name' | 'accessibilityLabel'
  * lines at most and how many Entries it holds. The cards take their fill in
  * turn by their place, red, ink, then sunken, and their mark in turn too. A
  * tap opens the Collection, a long press its menu; the actions go to
- * VoiceOver as custom actions.
+ * VoiceOver as custom actions. «Мої слова» wears the card too, with neither: it
+ * cannot be renamed, deleted or shared.
  */
 export function CollectionCard({
   index,
   name,
   count,
   accessibilityLabel,
-  actions,
+  actions = [],
   onPress,
   onLongPress,
   testID,
@@ -59,11 +60,11 @@ export function CollectionCard({
   count: string;
   /** The Collection as VoiceOver reads it, e.g. «Для листів, 17 слів». */
   accessibilityLabel: string;
-  actions: readonly CollectionCardAction[];
+  actions?: readonly CollectionCardAction[];
   /** Opens the Collection. */
   onPress: () => void;
   /** Opens the Collection's menu. */
-  onLongPress: () => void;
+  onLongPress?: () => void;
   testID?: string;
 }) {
   const tokens = useTokens();

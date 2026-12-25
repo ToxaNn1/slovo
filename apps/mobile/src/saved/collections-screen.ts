@@ -1,14 +1,21 @@
 import { fill, type EditionStrings, type Plural } from '@slovo/contracts';
 import { withoutStress, type Collection } from '@slovo/core';
 
+/** Whether a Collection has something to share: with only Own Words in it, sharing is not offered at all. */
+export type CollectionSharing = 'offered' | 'empty' | 'none';
+
+export function sharingOf({ count, entryCount }: Collection): CollectionSharing {
+  if (entryCount > 0) return 'offered';
+  return count === 0 ? 'empty' : 'none';
+}
+
 /** A Collection's card on the Collections screen. */
 export interface CollectionRowModel {
   readonly id: string;
   readonly name: string;
   /** How many Entries it holds, in the Edition's plural form. */
   readonly count: string;
-  /** Whether it holds no Entries, so it has nothing to share. */
-  readonly empty: boolean;
+  readonly sharing: CollectionSharing;
   /**
    * What VoiceOver reads for the card: the name, the count and the newest
    * Lemmas, without the Stress mark the voices break a word at.
@@ -29,13 +36,14 @@ export function collectionRows({
   count: (forms: Plural, count: number) => string;
 }): readonly CollectionRowModel[] {
   const { screen } = strings;
-  return collections.map(({ id, name, count: total, newestLemmas }) => {
+  return collections.map((collection) => {
+    const { id, name, count: total, newestLemmas } = collection;
     const entries = count(strings.count, total);
     return {
       id,
       name,
       count: entries,
-      empty: total === 0,
+      sharing: sharingOf(collection),
       accessibilityLabel:
         newestLemmas.length === 0
           ? fill(strings.collectionLabel, { name, count: entries })

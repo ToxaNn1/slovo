@@ -26,7 +26,14 @@ const strings = testStrings({
 });
 
 function collection(id: string, name: string, count: number): Collection {
-  return { id, name, count, createdAt: new Date('2026-11-01T10:00:00Z'), newestLemmas: [] };
+  return {
+    id,
+    name,
+    count,
+    entryCount: count,
+    createdAt: new Date('2026-11-01T10:00:00Z'),
+    newestLemmas: [],
+  };
 }
 
 type Create = (name: string) => Promise<string | undefined>;

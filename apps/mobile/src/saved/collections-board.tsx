@@ -1,4 +1,6 @@
 import { MascotAs } from '@/mascot/mascot';
+import { fill } from '@slovo/contracts';
+import { withoutStress } from '@slovo/core';
 import {
   CollectionCard,
   collectionCard,
@@ -12,10 +14,11 @@ import {
   space,
   TakenOut,
   useListScroll,
+  useEdition,
   useHaptics,
   useUndoToast,
 } from '@slovo/ui';
-import { memo, useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { editionStrings } from '@/edition/edition';
@@ -26,33 +29,37 @@ import { useCollectionChanges, useCollectionRows } from '@/saved/collections';
 import type { CollectionRowModel } from '@/saved/collections-screen';
 import type { ListHeader } from '@/saved/list-header';
 import { createMenuFollowUp } from '@/saved/menu-follow-up';
+import { ShowOwnWordsTab, useOwnWordList } from '@/saved/own-words';
 import { ListTopButton } from '@/shell/list-top';
 
-const { collections: collectionStrings } = editionStrings;
+const { collections: collectionStrings, ownWords: ownWordStrings } = editionStrings;
 const strings = collectionStrings.screen;
 
 /** What the name sheet names: a new Collection, or the one being renamed. */
 type Naming = { readonly kind: 'new' } | { readonly kind: 'rename'; readonly id: string };
 
-/** A cell of the grid: the dashed «Нова колекція» card first, then a Collection's card. */
+/** A cell of the grid: «Мої слова» first while there are any, the dashed «Нова колекція» card, then a Collection's card. */
 type Cell =
+  | { readonly kind: 'ownWords' }
   | { readonly kind: 'new' }
   | { readonly kind: 'collection'; readonly index: number; readonly row: CollectionRowModel };
 
 /**
  * Collections in the board style (board 09): two columns of cards,
- * the dashed «Нова колекція» first, then the Collections newest first in the
+ * «Мої слова» first while the reader has Own Words (mock-up 10.1 Б), the dashed
+ * «Нова колекція», then the Collections newest first in the
  * tones by position. A tap opens a Collection; a long press (or VoiceOver's
- * action) opens its menu: share while Collection Links are on, rename in the
+ * action) opens its menu, which «Мої слова» has not: share while Collection Links are on, rename in the
  * name sheet (with a toast once the sheet has slid away), delete after the delete sheet, with the undo
  * toast, also of a Collection deleted on its own screen. «Нова колекція»
  * opens the name sheet; the Collection it makes opens, empty, with a toast,
  * once the sheet has slid away. No
- * Collections: the empty state, whose button opens the name sheet too. Needs
+ * Collections and no Own Words: the empty state, whose button opens the name sheet too. Needs
  * an `UndoToastProvider` above it.
  */
 export function CollectionsBoard({ header }: { header: ListHeader }) {
   const rows = useCollectionRows();
+  const ownWordsShown = useOwnWordList().length > 0;
   const scroll = useListScroll<FlatList<Cell>>();
   const { list: listRef, onScroll } = scroll;
   const { create, rename, remove } = useCollectionChanges();
@@ -140,11 +147,17 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
   };
 
   const cells: readonly Cell[] =
-    rows.length === 0
+    rows.length === 0 && !ownWordsShown
       ? []
       : [
+          ...(ownWordsShown ? [{ kind: 'ownWords' as const }] : []),
           { kind: 'new' },
-          ...rows.map((row, index) => ({ kind: 'collection' as const, index, row })),
+          // «Мої слова» takes the first tone, so no card beside it wears the same.
+          ...rows.map((row, place) => ({
+            kind: 'collection' as const,
+            index: ownWordsShown ? place + 1 : place,
+            row,
+          })),
         ];
 
   return (
@@ -156,12 +169,14 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
         onScroll={onScroll}
         testID="collections"
         data={cells}
-        keyExtractor={(cell) => (cell.kind === 'new' ? 'new' : cell.row.id)}
+        keyExtractor={(cell) => (cell.kind === 'collection' ? cell.row.id : cell.kind)}
         numColumns={2}
         columnWrapperStyle={styles.row}
         renderItem={({ item, index }) => (
           <View style={[styles.cell, index % 2 === 0 ? styles.leftCell : styles.rightCell]}>
-            {item.kind === 'new' ? (
+            {item.kind === 'ownWords' ? (
+              <OwnWordsCard />
+            ) : item.kind === 'new' ? (
               <NewCollectionCard testID="collections-add" label={strings.add} onPress={startNew} />
             ) : (
               <TakenOut
@@ -208,10 +223,10 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
         title={menu?.name ?? ''}
         copy={strings.menu}
         share={
-          sharingAvailable
+          sharingAvailable && menu?.sharing !== 'none'
             ? {
                 label: collectionStrings.link.share,
-                disabled: menu?.empty ?? true,
+                disabled: menu?.sharing !== 'offered',
                 disabledHint: collectionStrings.entries.empty.title,
                 onPress: choose(afterMenu.chooseShare),
               }
@@ -257,6 +272,37 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
       />
       <CollectionShareSheet testID="collections-share-sheet" {...shareSheet} />
     </>
+  );
+}
+
+/** How many of the newest Own Words VoiceOver names, as a Collection's card does. */
+const NAMED = 3;
+
+/** «Мої слова» among the Collections: a tap opens its tab, or its own screen where there are no tabs. */
+function OwnWordsCard() {
+  const list = useOwnWordList();
+  const { count } = useEdition();
+  const showTab = useContext(ShowOwnWordsTab);
+  const openScreen = useOpenScreen();
+  const total = count(ownWordStrings.count, list.length);
+  return (
+    <CollectionCard
+      index={0}
+      testID="collection-card-own-words"
+      name={ownWordStrings.title}
+      count={total}
+      accessibilityLabel={fill(strings.rowLabel, {
+        name: ownWordStrings.title,
+        count: total,
+        lemmas: withoutStress(
+          list
+            .slice(0, NAMED)
+            .map(({ text }) => text)
+            .join(', '),
+        ),
+      })}
+      onPress={showTab ?? (() => openScreen('/saved/own-words'))}
+    />
   );
 }
 

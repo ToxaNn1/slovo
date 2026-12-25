@@ -73,7 +73,7 @@ interface ListRowProps {
   /** A button after the text, outside the row's own tap. */
   accessory?: ReactNode;
   onPress?: () => void;
-  actions?: readonly EntryRowAction[];
+  actions?: readonly EntryRowAction[] | undefined;
   /**
    * Whether the row is ticked, while its list picks several: a checkbox takes
    * the day's place, a tap ticks it and the swipe actions rest.

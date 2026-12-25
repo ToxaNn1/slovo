@@ -186,6 +186,28 @@ describe('the Saved tab', () => {
     expect(composition.ownWords.get(id)).toMatchObject({ text: 'накастлик' });
   });
 
+  it('puts «Мої слова» first in Collections, with no menu, and opens the tab from it each time', async () => {
+    await openApp('/saved?list=collections');
+    expect(screen.getByTestId('collections-empty')).toBeOnTheScreen();
+
+    await settle(() =>
+      composition.ownWords.add({ text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' }),
+    );
+    expect(screen.queryByTestId('collections-empty')).toBeNull();
+    expect(screen.getByTestId('collections-add')).toBeOnTheScreen();
+    const card = () => screen.getByRole('button', { name: 'Мої слова, 1 слово: накастлик' });
+    await settle(() => fireEvent(card(), 'longPress'));
+    expect(screen.queryByTestId('collections-menu-rename')).toBeNull();
+    expect(card()).toHaveProp('accessibilityActions', []);
+
+    for (let time = 0; time < 2; time += 1) {
+      await settle(() => fireEvent.press(card()));
+      expect(screen.getByTestId('saved-own-words')).toBeSelected();
+      expect(screen.getByTestId('own-words')).toBeOnTheScreen();
+      await settle(() => fireEvent.press(screen.getByTestId('saved-collections')));
+    }
+  });
+
   it('says a word the reader has not is gone', async () => {
     await openApp('/saved/own-words/own-none');
     expect(screen.getByTestId('own-word-gone')).toBeOnTheScreen();
