@@ -1,7 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Platform,
   StyleSheet,
   Text,
   View,
@@ -97,10 +96,7 @@ export function Button({
   const inSheet = useContext(InSheetContext);
   const { fontScale } = useWindowDimensions();
   // iOS draws the label's tight line high, so its capitals sat over the tile's middle (owner, 07.12).
-  const drop =
-    Platform.OS === 'ios'
-      ? tightLineDrop('buttonLabel') * Math.min(fontScale, fontScaleCap.number)
-      : 0;
+  const drop = tightLineDrop('buttonLabel') * Math.min(fontScale, fontScaleCap.number);
   const height = size === 'large' && inSheet ? buttonHeightInSheet : buttonHeight[size];
   // A disabled primary button takes the neutral tile: dimmed, the red one left its
   // label too faint on the cream (app pass 29.11).

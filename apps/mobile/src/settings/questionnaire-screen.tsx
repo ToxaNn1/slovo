@@ -96,7 +96,7 @@ export function QuestionnaireScreen() {
       >
         {questions.map(({ question, title }) => (
           <View key={question} style={styles.section}>
-            <SectionLabel>{title}</SectionLabel>
+            <SectionLabel role="questionLabel">{title}</SectionLabel>
             <View style={styles.chips}>
               {questionnaire.options[question].map(({ id, label }) => (
                 <Chip
@@ -114,7 +114,9 @@ export function QuestionnaireScreen() {
         ))}
         {shown.interests && (
           <View style={styles.section}>
-            <SectionLabel>{feedNotices.laterQuestions.interests.title}</SectionLabel>
+            <SectionLabel role="questionLabel">
+              {feedNotices.laterQuestions.interests.title}
+            </SectionLabel>
             <InterestChips
               testIDPrefix="questionnaire"
               picked={interests}

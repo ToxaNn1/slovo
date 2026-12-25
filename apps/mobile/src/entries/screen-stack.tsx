@@ -34,6 +34,8 @@ export function ScreenStack({ initialRouteName }: { initialRouteName?: string })
   return (
     <Stack
       {...(initialRouteName === undefined ? {} : { initialRouteName })}
+      // Every screen names its status bar, on Android too: once any screen has named one
+      // (the Entry's), react-native-screens gives light icons to each screen naming none.
       screenOptions={{ headerShown: false, statusBarStyle }}
       screenLayout={({ route, children }) => (
         // One shape for every screen, so a change of the room never remounts the first one.

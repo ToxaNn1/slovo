@@ -16,6 +16,7 @@ import { onboardingTypeRoles } from './onboarding';
 import { settingsTypeRoles } from './settings';
 import { shareTypeRoles } from './share';
 import { fontScaleCap } from './type-role';
+import { drawnOn, platformDrawing, type DrawnOn } from './platform';
 
 export const typeRoles = {
   ...baseTypeRoles,
@@ -47,11 +48,12 @@ const WORD_ASCENT = 0.995;
  * font; iOS lays it from the line's foot, keeping the whole descent there, so
  * the glyphs ride half the difference high: «ВИПРАВЛЕННЯ» sat a point and a
  * third over the middle of the corner tiles beside it. A text that must sit
- * level with something beside it moves down by this much on iOS.
+ * level with something beside it moves down by this much. Android centres
+ * the line as CSS does (`platformDrawing`), so there the drop is 0.
  */
-export function tightLineDrop(name: TypeRole): number {
+export function tightLineDrop(name: TypeRole, on: DrawnOn = drawnOn): number {
   const { family, size, lineHeight } = typeRoles[name];
-  if (family !== 'word') return 0;
+  if (family !== 'word' || platformDrawing(on).tightLine === 'centred') return 0;
   const drop = ((WORD_ASCENT + WORD_DESCENT) * size - lineHeight) / 2;
   return drop > 0 ? Math.round(drop * 100) / 100 : 0;
 }
