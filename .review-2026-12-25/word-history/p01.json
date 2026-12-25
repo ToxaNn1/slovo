@@ -14,22 +14,5 @@
     "sourceUrls": [
       "https://uk.wikipedia.org/wiki/Характерники"
     ]
-  },
-  {
-    "id": "w_3jejwr",
-    "lemma": "боярство",
-    "history": "За литовських і польських часів вища знать стала зватися панами чи земʼянами, а стара назва бояри лишилася за дрібними військовими слугами. У Московії титул боярина формально не скасували, але з початку XVIII століття ним більше нікого не жалували.",
-    "sourceUrls": [
-      "https://uk.wikipedia.org/wiki/Бояри"
-    ]
-  },
-  {
-    "id": "w_7b8j7h",
-    "lemma": "депеша",
-    "history": "Колись депешею звали й телеграму. Це значення застаріло, і тепер слово лишилося за терміновим офіційним повідомленням чи донесенням.",
-    "sourceUrls": [
-      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#депеша",
-      "https://goroh.pp.ua/Тлумачення/депеша"
-    ]
   }
 ]
