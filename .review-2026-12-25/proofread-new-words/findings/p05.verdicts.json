@@ -1,0 +1,104 @@
+[
+  {
+    "n": 0,
+    "verdict": "refuted",
+    "source": "goroh: Словозміна",
+    "note": "дозвільни́й = який дозволяє; дозві́льний = бездіяльний. Entry stress fits its sense."
+  },
+  {
+    "n": 1,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists бігом, yet it is a broader word without the slow-trot sense."
+  },
+  {
+    "n": 2,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists бігма, yet it is broader: plain running, not slow trot."
+  },
+  {
+    "n": 3,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists бігцем, yet it implies speed, unlike неквапний труськом."
+  },
+  {
+    "n": 4,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "«бігом коротких кроків» is ungrammatical; «бігом, короткими кроками» is correct."
+  },
+  {
+    "n": 5,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "знічев'я is in the academic row; its second sense is «несподівано, зненацька»."
+  },
+  {
+    "n": 6,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "відразу stands in the academic synonym row «раптом, враз»."
+  },
+  {
+    "n": 7,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "спотайна (розм.) is in the academic row; means also «зненацька»."
+  },
+  {
+    "n": 8,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "дрюччя is a collective noun (зб.), not a synonym of singular дрюк."
+  },
+  {
+    "n": 9,
+    "verdict": "refuted",
+    "source": "goroh: Словозміна",
+    "note": "Dictionary gives double stress кі́птя́вий; both variants are valid."
+  },
+  {
+    "n": 10,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "Typographic ’ differs from the apostrophe ʼ used across the Entries."
+  },
+  {
+    "n": 11,
+    "verdict": "refuted",
+    "source": "goroh: Тлумачення",
+    "note": "СУМ-20: живе у північній частині Євразії і Північної Америки; fix drops Євразія."
+  },
+  {
+    "n": 12,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "довгуватий means somewhat long; contradicts «довгий аж до підлоги»."
+  },
+  {
+    "n": 13,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "довгенький is in the dictionary row, but means only fairly long."
+  },
+  {
+    "n": 14,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Dictionary marks додільний розм.; СУМ-20 gives no dialectal label."
+  },
+  {
+    "n": 15,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists безпорадний for «стан», but it means helpless, not hopeless."
+  },
+  {
+    "n": 16,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists розпачливий; it also means «безнадійний, безвихідний» of a situation."
+  }
+]

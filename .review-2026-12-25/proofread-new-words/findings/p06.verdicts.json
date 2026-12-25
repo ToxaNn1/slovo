@@ -1,0 +1,44 @@
+[
+ {
+  "n": 0,
+  "verdict": "confirmed",
+  "source": "goroh: Словозміна",
+  "note": "СУМ and examples use it as adjective (кітна вівця); ВЕСУМ also lists a noun."
+ },
+ {
+  "n": 1,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ-20 has this psychological sense of локус; removing drops a valid sense."
+ },
+ {
+  "n": 2,
+  "verdict": "confirmed",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ-20 gives no grammar sense for приставка; the term is префікс."
+ },
+ {
+  "n": 3,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Дженджуристий means foppish, dandyish, not frivolous."
+ },
+ {
+  "n": 4,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ-20: легкодухий also «те саме, що легковажний»."
+ },
+ {
+  "n": 5,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "Караванський: «сердюк гетьмана» only; historical soldier, not a general guardian."
+ },
+ {
+  "n": 6,
+  "verdict": "refuted",
+  "source": "goroh: Синонімія",
+  "note": "Караванський: могильник (жук) = мертвоїд; Entry has the beetle sense."
+ }
+]

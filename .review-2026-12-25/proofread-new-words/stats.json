@@ -1,0 +1,59 @@
+{
+ "portions": [
+  "p01",
+  "p02",
+  "p03",
+  "p04",
+  "p05",
+  "p06",
+  "p07",
+  "p08",
+  "p12",
+  "p13",
+  "p14"
+ ],
+ "words": 440,
+ "findings": 134,
+ "was_not_found_dropped": 0,
+ "verdicts": {
+  "confirmed": 72,
+  "unclear": 16,
+  "refuted": 46
+ },
+ "classes": {
+  "typo": {
+   "confirmed": 4,
+   "unclear": 1,
+   "total": 5
+  },
+  "synonym": {
+   "unclear": 12,
+   "refuted": 26,
+   "confirmed": 64,
+   "total": 102
+  },
+  "meaning": {
+   "unclear": 2,
+   "refuted": 7,
+   "total": 9
+  },
+  "example": {
+   "unclear": 1,
+   "refuted": 1,
+   "total": 2
+  },
+  "stress": {
+   "refuted": 10,
+   "total": 10
+  },
+  "grammar": {
+   "confirmed": 3,
+   "total": 3
+  },
+  "tag": {
+   "refuted": 2,
+   "confirmed": 1,
+   "total": 3
+  }
+ }
+}

@@ -1,0 +1,92 @@
+[
+ {
+  "n": 0,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "Only poetic «син народу»; alone it is not a synonym."
+ },
+ {
+  "n": 1,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "Чинник means factor; Караванський's diaspora use misleads."
+ },
+ {
+  "n": 2,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "Голова fits only «речник парламенту», a sense the Entry lacks."
+ },
+ {
+  "n": 3,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Соратник is a comrade-in-arms, not a spokesperson."
+ },
+ {
+  "n": 4,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ-11 defines it exactly so: initial letters of lines."
+ },
+ {
+  "n": 5,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "Example matches the СУМ-11 definition (початкові літери рядків)."
+ },
+ {
+  "n": 6,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Якнайголосніше fits only shouting; not a synonym of щомога."
+ },
+ {
+  "n": 7,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ-20: нерозважливий рідко = нерозважний 2 (нерозважлива нудьга); fits second sense."
+ },
+ {
+  "n": 8,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Горілка is the hypernym, not a synonym of this drink."
+ },
+ {
+  "n": 9,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Зубрівка is a different specific drink."
+ },
+ {
+  "n": 10,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Сливовиця is a different specific drink."
+ },
+ {
+  "n": 11,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Самогон is a different drink, not спотикач."
+ },
+ {
+  "n": 12,
+  "verdict": "refuted",
+  "source": "goroh: Словозміна",
+  "note": "Словники України give double stress ку́та́с; fix drops a valid variant."
+ },
+ {
+  "n": 13,
+  "verdict": "refuted",
+  "source": "goroh: Синонімія",
+  "note": "Synonym dictionary: ко́гу́т діал. «оздоба з півнячого пір'я» in кутас row."
+ },
+ {
+  "n": 14,
+  "verdict": "refuted",
+  "source": "goroh: Синонімія",
+  "note": "Караванський: черв'як (техн.) = шнек; valid technical synonym."
+ }
+]

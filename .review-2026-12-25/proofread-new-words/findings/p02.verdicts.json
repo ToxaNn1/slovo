@@ -1,0 +1,38 @@
+[
+  {
+    "n": 0,
+    "verdict": "confirmed",
+    "source": "goroh: Тлумачення, Синонімія",
+    "note": "Метелик is a different tie type; the row lists it, examples contrast them."
+  },
+  {
+    "n": 1,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "«Малинок» is a typo carried from Караванський's row; the word is малюнок."
+  },
+  {
+    "n": 2,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Караванський gives екземпляр only as «пор.» cross-reference, not a synonym."
+  },
+  {
+    "n": 3,
+    "verdict": "unclear",
+    "source": "goroh: Тлумачення",
+    "note": "СУМ-11 gives the generator sense; real usage is voltage stabiliser. Add, not replace."
+  },
+  {
+    "n": 4,
+    "verdict": "unclear",
+    "source": "goroh: Тлумачення",
+    "note": "Depends on n3: example matches СУМ-11 sense, fix matches the real technical sense."
+  },
+  {
+    "n": 5,
+    "verdict": "refuted",
+    "source": "goroh: Словозміна",
+    "note": "Словники України give проби́йголова in all forms; the Entry's stress is right."
+  }
+]

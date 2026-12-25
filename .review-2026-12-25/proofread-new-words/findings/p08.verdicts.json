@@ -1,0 +1,80 @@
+[
+ {
+  "n": 0,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Пастух is the hypernym used in the definition, not a synonym."
+ },
+ {
+  "n": 1,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Emigrant is not a newcomer; spelling with ґ is also nonstandard."
+ },
+ {
+  "n": 2,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Колоніст is a settler of a colony, not a novice or newcomer."
+ },
+ {
+  "n": 3,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ-20: чужинець also «чужа, нетутешня, захожа людина»; same as kept нетутешній."
+ },
+ {
+  "n": 4,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ-20: заброда «прибула звідки-небудь, нетутешня»; same as kept зайда."
+ },
+ {
+  "n": 5,
+  "verdict": "confirmed",
+  "source": "goroh: Тлумачення",
+  "note": "Палестина means locality, land; not a dwelling."
+ },
+ {
+  "n": 6,
+  "verdict": "confirmed",
+  "source": "goroh: Тлумачення",
+  "note": "Палестина means locality, land; житло is not a synonym."
+ },
+ {
+  "n": 7,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Договір is the hypernym, not a synonym."
+ },
+ {
+  "n": 8,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Угода is the hypernym used in the definition."
+ },
+ {
+  "n": 9,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Вимпел is a narrow pennant, a different kind of flag."
+ },
+ {
+  "n": 10,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Closing » has no opening pair in the quote."
+ },
+ {
+  "n": 11,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Пискатий means big-mouthed, lippy; not fearless."
+ },
+ {
+  "n": 12,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ-20: зухвалий also «відчайдушно сміливий»."
+ }
+]

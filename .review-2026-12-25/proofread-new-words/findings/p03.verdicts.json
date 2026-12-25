@@ -1,0 +1,152 @@
+[
+  {
+    "n": 0,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "Прядиво is mainly hemp fibre; its second sense equals пряжа, a hypernym."
+  },
+  {
+    "n": 1,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Починок is yarn wound on a spindle, not embroidery wool thread."
+  },
+  {
+    "n": 2,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Пряжа is an acceptable near-synonym (hypernym) listed in the synonym row."
+  },
+  {
+    "n": 3,
+    "verdict": "refuted",
+    "source": "goroh: Тлумачення",
+    "note": "Entry is true though less precise; fix drops «тонка» given by СУМ."
+  },
+  {
+    "n": 4,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Плата is a bare hypernym; Караванський qualifies it «за морський вантаж»."
+  },
+  {
+    "n": 5,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Кривавий belongs to the colour sense, absent from the Entry."
+  },
+  {
+    "n": 6,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Кров'яний belongs to the colour sense, absent from the Entry."
+  },
+  {
+    "n": 7,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Багряний is a colour synonym, not «ruddy-faced» or «energetic»."
+  },
+  {
+    "n": 8,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Червонястий describes colour, not a healthy ruddy person."
+  },
+  {
+    "n": 9,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Червоненький describes colour, not a healthy ruddy person."
+  },
+  {
+    "n": 10,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Майдан is a special term for an ancient burial site, not a grave pit."
+  },
+  {
+    "n": 11,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Паркет contradicts the Entry's earthen or clay floor."
+  },
+  {
+    "n": 12,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Тіснина is a narrow steep gorge, not a flat lowland."
+  },
+  {
+    "n": 13,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Курган is a high mound over an ancient burial, not a dug grave."
+  },
+  {
+    "n": 14,
+    "verdict": "refuted",
+    "source": "own knowledge",
+    "note": "Домовина also means «могила» figuratively (СУМ), so it fits the grave sense."
+  },
+  {
+    "n": 15,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Гробниця is a built tomb structure, not a dug grave pit."
+  },
+  {
+    "n": 16,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Поміст is a plank floor; the Entry's floor is earthen or clay."
+  },
+  {
+    "n": 17,
+    "verdict": "refuted",
+    "source": "goroh: Словозміна",
+    "note": "Dictionary stress is цюрко́м; the Entry is right."
+  },
+  {
+    "n": 18,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Калач is a specific wheat bread, not daily bread in general."
+  },
+  {
+    "n": 19,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Яшник is barley bread specifically, not a synonym of daily bread."
+  },
+  {
+    "n": 20,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Книш is a specific kind of bread, not daily bread in general."
+  },
+  {
+    "n": 21,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Булка is a specific white loaf, not daily bread in general."
+  },
+  {
+    "n": 22,
+    "verdict": "refuted",
+    "source": "goroh: Тлумачення",
+    "note": "СУМ-20 gives this musical sense; removing it drops a valid sense."
+  },
+  {
+    "n": 23,
+    "verdict": "refuted",
+    "source": "goroh: Словозміна",
+    "note": "Словники України give поли́гач; полига́ч (Грінченко) is at most a variant."
+  },
+  {
+    "n": 24,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "Асистент is a neutral official helper, not an accomplice in bad deeds."
+  }
+]
