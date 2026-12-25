@@ -396,11 +396,13 @@ type RouteState = NonNullable<NavigatorState['routes'][number]['state']>;
 
 /**
  * The tabs' own state in the app's navigation state: the router wraps them in
- * a root stack of its own, so it is the first focused state holding the Dashboard.
+ * a root stack of its own, so it is the first focused state that names the
+ * Dashboard. Its routes may not hold it: a state a link opens (slovo://feed)
+ * holds only the routes opened since.
  */
 function tabsState(root: NavigatorState | RouteState): NavigatorState | RouteState | undefined {
   let state: NavigatorState | RouteState | undefined = root;
-  while (state !== undefined && !state.routes.some((route) => route.name === '(home)')) {
+  while (state !== undefined && !(state.routeNames ?? []).includes('(home)')) {
     state = state.routes[state.index ?? 0]?.state;
   }
   return state;
