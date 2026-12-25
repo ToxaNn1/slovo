@@ -8,6 +8,7 @@ import {
 
 const COLOR = 'clockDialogAccent';
 const THEME = 'ClockDialogTheme';
+const CLOCK = 'ClockDialogTimePicker';
 
 /**
  * Draws Android's clock dialog, which sets a Notification time, in the
@@ -16,7 +17,10 @@ const THEME = 'ClockDialogTheme';
  * app theme names for every time picker dialog. The dialog is the platform's
  * own, not AppCompat's, so its theme is the platform's overlay over the app
  * theme: AppCompat's dialog background is a white shape only an AppCompat
- * dialog tints, white under the dark Theme's clock.
+ * dialog tints, white under the dark Theme's clock. The dark platform clock
+ * draws its header grey, whatever the accent, so the dialog theme names a
+ * clock style of its own whose header is the accent in both Themes; the
+ * dialog's ground stays the platform's.
  */
 export function withClockDialogAccent(
   config: ExpoConfig,
@@ -39,6 +43,18 @@ export function withClockDialogAccent(
     for (const name of ['android:colorAccent', 'android:colorControlActivated']) {
       styles = assignStylesValue(styles, { add: true, parent, name, value: `@color/${COLOR}` });
     }
+    styles = assignStylesValue(styles, {
+      add: true,
+      parent: { name: CLOCK, parent: 'android:Widget.Material.TimePicker' },
+      name: 'android:headerBackground',
+      value: `@color/${COLOR}`,
+    });
+    styles = assignStylesValue(styles, {
+      add: true,
+      parent,
+      name: 'android:timePickerStyle',
+      value: `@style/${CLOCK}`,
+    });
     mod.modResults = assignStylesValue(styles, {
       add: true,
       parent: getAppThemeGroup(),

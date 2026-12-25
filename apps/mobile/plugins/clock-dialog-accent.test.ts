@@ -59,6 +59,20 @@ describe("Android's clock dialog", () => {
     );
   });
 
+  it('draws the header in the accent in the dark Theme too, through a clock style of its own', async () => {
+    const { styles } = await prebuild({ light: '#FF3B2F', dark: '#FF5247' });
+    const theme = /<style name="ClockDialogTheme".*?<\/style>/.exec(styles)?.[0];
+    const clock = /<style name="ClockDialogTimePicker".*?<\/style>/.exec(styles)?.[0];
+
+    expect(theme).toContain(
+      '<item name="android:timePickerStyle">@style/ClockDialogTimePicker</item>',
+    );
+    expect(clock).toContain('parent="android:Widget.Material.TimePicker"');
+    expect(clock).toContain(
+      '<item name="android:headerBackground">@color/clockDialogAccent</item>',
+    );
+  });
+
   it('takes the light accent in the light Theme and the dark one in the dark Theme', async () => {
     const { colors, nightColors } = await prebuild({ light: '#FF3B2F', dark: '#FF5247' });
 
