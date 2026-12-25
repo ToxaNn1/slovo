@@ -1844,8 +1844,27 @@ describe('Edition design tokens', () => {
   it('the UA Edition supplies its own colours, colour sets, type families, radii and Word Fonts', () => {
     const tokens = EditionTokensSchema.parse(readJson('uk', 'tokens'));
 
-    expect(Object.keys(tokens).sort()).toEqual(['colorSets', 'colors', 'fontFamilies', 'radii', 'wordFonts']);
+    expect(Object.keys(tokens).sort()).toEqual([
+      'colorSets',
+      'colors',
+      'fontFamilies',
+      'radii',
+      'wordFonts',
+    ]);
   });
+
+  it.each(editions.filter((edition) => has(edition, 'tokens')))(
+    'the %s Edition names every Colour Set and Word Font in its strings, and nothing else',
+    (edition) => {
+      const tokens = EditionTokensSchema.parse(readJson(edition, 'tokens'));
+      const { colors } = EditionStringsSchema.parse(readJson(edition, 'strings')).settings;
+      const ids = (choices: readonly { id: string }[] | undefined) =>
+        (choices ?? []).map(({ id }) => id).sort();
+
+      expect(Object.keys(colors.sets).sort()).toEqual(ids(tokens.colorSets));
+      expect(Object.keys(colors.fonts).sort()).toEqual(ids(tokens.wordFonts));
+    },
+  );
 
   it.each([
     ['a colour that is not #RRGGBB or rgba()', { colors: { light: { ink: 'red' } } }],

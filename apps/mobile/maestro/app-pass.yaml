@@ -390,6 +390,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - runFlow:
     file: app-pass/open.yaml
     env:
+      ROUTE: '/settings/colors'
+      LINK_PATH: 'settings/colors'
+      SCREEN: colors-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
       ROUTE: '/settings/daily-goal'
       LINK_PATH: 'settings/daily-goal'
       SCREEN: daily-goal-screen
