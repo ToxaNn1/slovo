@@ -2174,13 +2174,16 @@ describe('the fonts of the word and UI families', () => {
     const files = Object.fromEntries(
       [
         'Unbounded-Regular',
+        'Unbounded-Medium',
         'Unbounded-SemiBold',
+        'Unbounded-Bold',
         'Unbounded-ExtraBold',
         'Unbounded-Black',
         'Onest-Regular',
         'Onest-Medium',
         'Onest-SemiBold',
         'Onest-Bold',
+        'Onest-ExtraBold',
       ].map((name) => [`${name}.ttf`, readFileSync(join(ukFonts, `${name}.ttf`))]),
     );
     const editionDir = withFamilies(files);

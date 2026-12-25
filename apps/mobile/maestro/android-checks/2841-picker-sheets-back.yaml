@@ -2,7 +2,7 @@
 # keyboard and draws edge to edge; Back hides the keyboard, then closes the
 # sheet. A Notification time opens the system's clock dialog in the 24-hour
 # form. Back leaves a screen, asks «Вийти з гри?» in a Round as its ✕ does,
-# and leaves the app from a tab's first screen. Starts on the Feed.
+# and on a tab's first screen goes back in the tabs' history (#2857). Starts on the Feed.
 appId: app.slovo.uk
 ---
 # The error report of the Feed's card, its comment field tapped.
@@ -99,7 +99,7 @@ appId: app.slovo.uk
     id: game-exit-dialog-destructive
 - assertVisible:
     id: game-modes
-# Back on a tab's first screen leaves the app.
+# Back on a tab's first screen goes to the tab opened before (#2857).
 - pressKey: back
 - waitForAnimationToEnd
 - assertNotVisible:
