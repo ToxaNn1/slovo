@@ -2169,6 +2169,41 @@ describe('the fonts of the word and UI families', () => {
     ]);
   });
 
+  it('refuses a Word Font with no file, or whose file lacks a letter of the alphabet', () => {
+    const editionDir = withFamilies({
+      'Display-Regular.ttf': fontWith(everyCharacter),
+      'Sans-Regular.ttf': fontWith(everyCharacter),
+    });
+    mkdirSync(join(editionDir, 'assets/word-fonts'));
+    writeFileSync(
+      join(editionDir, 'assets/word-fonts/Book-Bold.ttf'),
+      fontWith(everyCharacter.replace('ї', '')),
+    );
+    const wordFont = { sizeScale: 1, trackingScale: 1 };
+    writeFileSync(
+      join(editionDir, 'tokens.json'),
+      JSON.stringify({
+        fontFamilies: { word: 'Display', ui: 'Sans' },
+        wordFonts: [
+          { ...wordFont, id: 'poster', family: 'Display' },
+          { ...wordFont, id: 'book', family: 'Book-Bold' },
+          { ...wordFont, id: 'plain', family: 'Plain-Bold' },
+        ],
+      }),
+    );
+
+    expect(familyErrorsOf(editionDir)).toEqual([
+      expect.objectContaining({
+        field: 'wordFonts.1.family',
+        message: 'assets/word-fonts/Book-Bold.ttf has no glyph for ї',
+      }),
+      expect.objectContaining({
+        field: 'wordFonts.2.family',
+        message: 'No font file Plain-Bold.ttf in assets/word-fonts/',
+      }),
+    ]);
+  });
+
   it('passes the UA Edition: Unbounded and Onest set its alphabet', () => {
     const ukFonts = fileURLToPath(new URL('../../../editions/uk/assets/fonts', import.meta.url));
     const files = Object.fromEntries(

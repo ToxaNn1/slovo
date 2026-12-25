@@ -152,11 +152,17 @@ const pluralRulesModule = () =>
  * The fonts of every bundled Edition by file name without the extension, for
  * Expo Go, which lacks the fonts the `expo-font` plugin embeds in a build.
  */
-const fontsModule = () =>
+const fontsModule = () => fontFilesModule('fonts.js', (edition) => edition.fonts());
+
+/** The Word Fonts besides the default, which every build loads from JavaScript. */
+const wordFontsModule = () => fontFilesModule('word-fonts.js', (edition) => edition.wordFonts());
+
+/** A module of font files by name without the extension. */
+const fontFilesModule = (fileName, filesOf) =>
   generated(
-    'fonts.js',
+    fileName,
     `module.exports = {\n${editions
-      .flatMap((edition) => edition.fonts())
+      .flatMap(filesOf)
       .map((font) => `  ${JSON.stringify(basename(font, extname(font)))}: ${required(font)},`)
       .join('\n')}\n};\n`,
   );
@@ -166,6 +172,7 @@ const generatedModules = {
   'slovo-editions': registryModule(),
   'slovo-editions/plural-rules': pluralRulesModule(),
   'slovo-editions/fonts': fontsModule(),
+  'slovo-editions/word-fonts': wordFontsModule(),
 };
 
 module.exports = appMetroConfig(__dirname, { ...appModules, ...generatedModules });

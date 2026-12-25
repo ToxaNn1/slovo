@@ -6,7 +6,7 @@
  * scales a role itself.
  */
 
-import { baseTypeRoles, textSizeSteps, type DesignTokens } from './base';
+import { baseTypeRoles, textSizeSteps, type DesignTokens, type Headword } from './base';
 import { chromeTypeRoles } from './chrome';
 import { feedTypeRoles } from './feed';
 import { entryTypeRoles } from './entry';
@@ -114,6 +114,14 @@ export function typeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamili
     letterSpacing,
     textTransform,
     ...capitalMarkStyle(name),
+  };
+}
+
+/** The family and weight a Word Font lays over a type role's style; nothing for the default font. */
+export function headwordFace({ family, weight }: Headword) {
+  return {
+    ...(family === undefined ? {} : { fontFamily: family }),
+    ...(weight === undefined ? {} : { fontWeight: weight }),
   };
 }
 

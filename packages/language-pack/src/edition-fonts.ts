@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, dirname } from 'node:path';
 
 import type { EditionConfig, EditionTokens } from '@slovo/contracts';
 import { STRESS_MARK } from '@slovo/core';
 
 import type { BuildError } from './build-error';
-import { FONTS_DIR } from './edition-folder';
+import { FONTS_DIR, WORD_FONTS_DIR } from './edition-folder';
 
 /**
  * Why the Edition's fonts can't set its text: the Word of
@@ -16,12 +16,14 @@ import { FONTS_DIR } from './edition-folder';
  * Word of the Day font and the word family, also need the Stress mark of an
  * Edition that marks Stress. A family is found by its files' names, which
  * are their PostScript names: `Unbounded-Black.ttf` is of the family
- * `Unbounded`. Each refusal names every missing character.
+ * `Unbounded`. A Word Font besides the default needs the one file named after
+ * its family among `wordFonts`, held to what sets a Lemma. Each refusal names every missing character.
  */
 export function editionFontErrors(
   config: EditionConfig,
   tokens: EditionTokens | undefined,
   fonts: readonly string[],
+  wordFonts: readonly string[],
 ): BuildError[] {
   const errors: BuildError[] = [];
   const name = config.wordOfTheDayFont;
@@ -42,6 +44,15 @@ export function editionFontErrors(
     if (files.length === 0) refuse(`No font file of the family ${family} in ${FONTS_DIR}/`);
     for (const file of files) glyphErrors(file, config, role === 'word').forEach(refuse);
   }
+  (tokens?.wordFonts ?? []).forEach(({ family }, index) => {
+    // The first is the `word` family itself, checked above.
+    if (index === 0) return;
+    const refuse = (message: string) =>
+      errors.push({ file: 'tokens.json', field: `wordFonts.${String(index)}.family`, message });
+    const file = wordFonts.find((font) => basename(font) === `${family}.ttf`);
+    if (file === undefined) refuse(`No font file ${family}.ttf in ${WORD_FONTS_DIR}/`);
+    else glyphErrors(file, config, true).forEach(refuse);
+  });
   return errors;
 }
 
@@ -51,7 +62,8 @@ function glyphErrors(
   { locale, languageTraits }: EditionConfig,
   setsLemmas: boolean,
 ): string[] {
-  const shown = `${FONTS_DIR}/${basename(path)}`;
+  const folder = basename(dirname(path)) === basename(WORD_FONTS_DIR) ? WORD_FONTS_DIR : FONTS_DIR;
+  const shown = `${folder}/${basename(path)}`;
   const hasGlyph = characterMap(readFileSync(path));
   if (hasGlyph === undefined) return [`${shown} is not a TrueType or OpenType font`];
   const characters = [
