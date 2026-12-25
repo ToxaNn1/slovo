@@ -35,10 +35,8 @@ const { EditionFolderError, listEditions, openAppConfig, openEditionWithoutRecor
 ) as typeof EditionFolders;
 const { loadDecor } = tsxRequire('@slovo/core', import.meta.url) as typeof Core;
 const { UpdateChannelSchema } = tsxRequire('@slovo/contracts', import.meta.url) as typeof Contracts;
-const { IOSConfig, withDangerousMod, withXcodeProject } = tsxRequire(
-  'expo/config-plugins',
-  import.meta.url,
-) as typeof ConfigPlugins;
+const { AndroidConfig, IOSConfig, withAndroidStyles, withDangerousMod, withXcodeProject } =
+  tsxRequire('expo/config-plugins', import.meta.url) as typeof ConfigPlugins;
 const { appIntentTitles, writeAppIntents } = tsxRequire(
   './plugins/app-intents.ts',
   import.meta.url,
@@ -194,6 +192,40 @@ function editionNotificationSounds(edition: EditionFolder, projectRoot: string):
     );
   }
   return [relative(projectRoot, file)];
+}
+
+/** The app theme's `TextView` style. */
+const MEASURED_TEXT_VIEW = 'MeasuredTextView';
+
+/**
+ * Lays every text out on Android as React Native measured it. React Native
+ * measures a text by its glyphs' advances, then draws it in a `TextView`; on
+ * Android 15 and later, for an app that targets SDK 35 or later, a `TextView`
+ * breaks its lines by the glyphs' drawn bounds and sets them at the elegant
+ * height. A heavy face's last letter reaches past its advance, so a line that
+ * measured whole wrapped in the view: a word broke inside itself («Мист /
+ * ецтво»), a label lost its end («✓ У», «суржи») and a wrapped title its
+ * second line (#2867, #2868, #2869, #2870). The app theme's `TextView` style
+ * turns both off, as React Native's own layout has them. It lives here, not in
+ * `./plugins`: the fingerprint hashes every module the app config loads, and
+ * an Android resource must leave the iOS runtime version as it is.
+ */
+export function withMeasuredTextView(config: ExpoConfig): ExpoConfig {
+  const { assignStylesValue, getAppThemeGroup } = AndroidConfig.Styles;
+  return withAndroidStyles(config, (mod) => {
+    const parent = { name: MEASURED_TEXT_VIEW, parent: 'android:Widget.Material.TextView' };
+    let styles = mod.modResults;
+    for (const name of ['android:useBoundsForWidth', 'android:elegantTextHeight']) {
+      styles = assignStylesValue(styles, { add: true, parent, name, value: 'false' });
+    }
+    mod.modResults = assignStylesValue(styles, {
+      add: true,
+      parent: getAppThemeGroup(),
+      name: 'android:textViewStyle',
+      value: `@style/${MEASURED_TEXT_VIEW}`,
+    });
+    return mod;
+  });
 }
 
 /** An Android font family as the `expo-font` config plugin declares it. */
@@ -658,7 +690,9 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   return withAppIntents(
     withWidgetExtension(
       // The launch screen in the splash colour, once expo-splash-screen has written it.
-      withSplashBackground(withClockDialogAccent(expoConfig, editionAccent(edition))),
+      withSplashBackground(
+        withMeasuredTextView(withClockDialogAccent(expoConfig, editionAccent(edition))),
+      ),
       join(projectRoot, '../widget'),
       widget,
     ),

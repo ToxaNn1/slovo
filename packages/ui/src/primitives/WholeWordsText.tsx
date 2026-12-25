@@ -1,10 +1,10 @@
 import type { TextRange } from '@slovo/core';
 import { useState } from 'react';
 import {
+  Platform,
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
   type StyleProp,
   type TextProps,
   type TextStyle,
@@ -12,13 +12,12 @@ import {
 
 import { WholeLinesText } from './WholeLines';
 import { shortWordsHeld } from './unwidowed';
-import { UnseenMeasure, useTextFit } from './TextFit';
+import { fontPixelsPerPoint, shrunkFontSize, UnseenMeasure, useTextFit } from './TextFit';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
 import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './FallingMarks';
 import { FlyingText, type FlyingTextOf } from './FlyingText';
 import {
   capitalMarkRoom,
-  drawnFontSize,
   roleSize,
   titleScale,
   typeRoles,
@@ -221,19 +220,10 @@ export function WholeWordsText({
           }),
     ...(ellipsis || floored ? { ellipsizeMode: 'tail' as const } : {}),
   };
-  // Android rounds a size up to a whole pixel: a word shrunk to fit its line would draw a little
-  // wider than measured and break inside it («НЕ ЗДАВАЙ/СЯ!»), so the size is given down to one.
-  const { scale: density, fontScale } = useWindowDimensions();
-  const cap = props.maxFontSizeMultiplier;
-  const followed =
-    props.allowFontScaling === false
-      ? 1
-      : cap !== undefined && cap >= 1
-        ? Math.min(fontScale, cap)
-        : fontScale;
+  const pixelsPerPoint = fontPixelsPerPoint(props);
   const sized = (at: number) => {
     const drawn = {
-      fontSize: drawnFontSize(size.fontSize * at, density * followed),
+      fontSize: shrunkFontSize(size.fontSize, at, pixelsPerPoint),
       lineHeight: size.lineHeight * at,
     };
     const room = capitalMarkRoom(typeRole, drawn);
@@ -255,14 +245,23 @@ export function WholeWordsText({
     maxFontSizeMultiplier: props.maxFontSizeMultiplier,
   };
 
+  // On Android a mark drawn apart from its letter would stand after it (#2861), so the marks stay
+  // in place there and do not fall.
+  const falls = Platform.OS === 'android' ? undefined : falling;
+  // Android breaks no line after a hyphen before a letter, as iOS does: a zero-width space there
+  // lets it (#2869), or «Слова-хамелеони» broke inside its second word.
+  const broken =
+    hyphenBreaks && Platform.OS === 'android' ? text.replace(/-(?=\p{L})/gu, '-\u200B') : text;
   // The text as drawn: marks that fall on their own left clear, stressed letters in their style.
   const shown =
-    falling !== undefined ? (
-      withMarks(text, falling.mark, clearMarks, stressed?.style)
+    falls !== undefined ? (
+      withMarks(text, falls.mark, clearMarks, stressed?.style)
+    ) : falling !== undefined && stressed === undefined ? (
+      text
     ) : stressed !== undefined ? (
       withMarks(text, stressed.mark, stressed.style, stressed.style)
     ) : highlight === undefined ? (
-      text
+      broken
     ) : (
       <>
         {text.slice(0, highlight.range.start)}
@@ -281,10 +280,10 @@ export function WholeWordsText({
       >
         {shown}
       </WholeLinesText>
-      {falling === undefined ? null : (
+      {falls === undefined ? null : (
         <FallingMarks
           text={text}
-          falling={falling}
+          falling={falls}
           fontSize={size.fontSize * ratio}
           textProps={textProps}
           style={textStyle}
@@ -330,7 +329,7 @@ export function WholeWordsText({
             }}
             style={[style, sized(ratio)]}
           >
-            {text}
+            {broken}
           </Text>
         </UnseenMeasure>
       )}
