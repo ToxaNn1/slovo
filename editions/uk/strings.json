@@ -1583,7 +1583,7 @@
       "toasts": {
         "added": "Добірка «{name}» тепер у твоїх Колекціях."
       },
-      "feedKicker": "Добірка · {name} · {place} з {of}"
+      "feedKicker": "Добірка\u00a0· {name}\u00a0· {place}\u00a0з\u00a0{of}"
     },
     "categories": {
       "title": "Категорії",
@@ -1611,7 +1611,7 @@
       "inMix": "У ТЕМАХ",
       "known": "ЗНАЮ {x} З {n}",
       "knownStamp": "ЗНАЮ",
-      "feedKicker": "Категорія · {name} · {place} з {of}",
+      "feedKicker": "Категорія\u00a0· {name}\u00a0· {place}\u00a0з\u00a0{of}",
       "toasts": {
         "added": "«{name}» тепер у твоїх темах.",
         "removed": "«{name}» прибрано з твоїх тем."
