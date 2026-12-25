@@ -324,14 +324,21 @@ export function synonymRound(
   eligible: readonly AskableEntry[],
   random: Random,
   comparison: TextComparison,
-  optionOf: (word: SynonymRowDominant) => RoundOption = rowWordOption,
+  {
+    optionOf = rowWordOption,
+    offers = () => true,
+  }: {
+    readonly optionOf?: (word: SynonymRowDominant) => RoundOption;
+    /** Whether the Round may offer the member, right or wrong; any when left out. */
+    readonly offers?: (member: SynonymRowDominant) => boolean;
+  } = {},
 ): RoundContent | undefined {
   const textOf = (word: SynonymRowDominant) => rowTextOf(comparison, word);
   const others = eligible.filter(
     (entry): entry is SynonymRow => entry.kind === 'synonymRow' && entry.id !== answer.id,
   );
   if (others.length + 1 < ROWS_TO_PLAY) return undefined;
-  const [right] = shuffled(answer.members, random);
+  const [right] = shuffled(answer.members.filter(offers), random);
   if (right === undefined) return undefined;
   const ending = right.text.toLowerCase();
   const textOfMember = (member: SynonymRowDominant) => member.text.toLowerCase();
@@ -339,7 +346,7 @@ export function synonymRound(
   /** The row's members not yet taken, the best fit first, random within a tier. */
   const freeOf = (row: SynonymRow) => [
     ...byEnding(
-      row.members.filter((each) => !taken.has(textOf(each))),
+      row.members.filter((each) => offers(each) && !taken.has(textOf(each))),
       ending,
       textOfMember,
       random,

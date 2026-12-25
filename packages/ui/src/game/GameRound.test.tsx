@@ -2371,6 +2371,28 @@ describe('QuickQuestionRound', () => {
     });
   });
 
+  it('reads the gap of an Example aloud as a gap, not as a highlight', async () => {
+    const prompt = 'She gave a … account of the evening.';
+    const gap = { start: 11, end: 12 };
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <GestureHandlerRootView>
+          <HapticsProvider haptics={haptics}>
+            <QuickQuestionRound
+              title="Quick question"
+              round={{ ...askedOf(tip), prompt, highlight: gap, gap, nonStandardForm: undefined }}
+              label="Fill the gap"
+              answer={undefined}
+              onAnswer={jest.fn()}
+            />
+          </HapticsProvider>
+        </GestureHandlerRootView>
+      </EditionProvider>,
+    );
+
+    expect(screen.getByLabelText(/She gave a gap account of the evening\./)).toBeOnTheScreen();
+  });
+
   it('asks a Tip its own question under the Tip’s label, not the mode’s', async () => {
     await renderTip(tip);
 
