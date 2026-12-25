@@ -161,7 +161,7 @@ function FlipCard({
       : {
           transform: [
             { perspective: 1200 },
-            { rotateY: `${interpolate(turn.value, [0, 1], [0, 180])}deg` },
+            { rotateY: `${String(interpolate(turn.value, [0, 1], [0, 180]))}deg` },
           ],
           opacity: turn.value < 0.5 ? 1 : 0,
         },
@@ -172,7 +172,7 @@ function FlipCard({
       : {
           transform: [
             { perspective: 1200 },
-            { rotateY: `${interpolate(turn.value, [0, 1], [180, 360])}deg` },
+            { rotateY: `${String(interpolate(turn.value, [0, 1], [180, 360]))}deg` },
           ],
           opacity: turn.value < 0.5 ? 0 : 1,
         },
