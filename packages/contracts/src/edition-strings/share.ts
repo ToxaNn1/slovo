@@ -50,4 +50,13 @@ export const ShareStringsSchema = z.strictObject({
     /** The Streak's length in every plural form, e.g. «7 днів поспіль». Takes `{count}`. */
     headline: pluralOf(),
   }),
+  /** The Share Card of a Vocabulary Size Test's result. */
+  vocabularySize: z.strictObject({
+    /** Over the number, e.g. «Я знаю близько». */
+    title: TextSchema,
+    /** Under the number, e.g. «із 18 тисяч слів SLOVO. А ти скільки?». Takes `{of}`, the result's `ofThousands` or `ofWords`. */
+    detail: templateOf('of'),
+    /** The image file's name without its extension, e.g. «SLOVO — скільки слів я знаю». */
+    fileName: TextSchema,
+  }),
 });

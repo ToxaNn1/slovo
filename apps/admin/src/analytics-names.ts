@@ -278,6 +278,7 @@ const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   gameAbandoned: 'Гру покинуто',
   pickAnswered: 'Відповідь із вибором',
   dailyCrosswordSolved: 'Кросворд дня розв’язано',
+  vocabularySizeFinished: 'Тест «Скільки слів ти знаєш?» пройдено',
   reviewAnswered: 'Відповідь на повторення',
   quickQuestionAnswered: 'Відповідь на швидке запитання',
   moodChosen: 'Настрій обрано',

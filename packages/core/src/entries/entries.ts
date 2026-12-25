@@ -102,6 +102,12 @@ export interface Entries {
    */
   wordsInRarityRange(): Promise<readonly Word[]>;
   /**
+   * Every live Word of the Language Pack, in its order, the Mix, the Rarity
+   * Range and the Hidden Entries aside: the Words the Vocabulary Size Test
+   * counts. Read from the Language Pack once per Patch.
+   */
+  liveWords(): Promise<readonly Word[]>;
+  /**
    * Every live Correction that is not Hidden, in the Language Pack's order,
    * the Mix aside, for the Correction Types rail. Read afresh on
    * every call, as `eligible` reads.
@@ -442,6 +448,14 @@ export function createEntries({
     });
   }
 
+  async function liveWords(): Promise<readonly Word[]> {
+    const [words, ids] = await Promise.all([live.word(), listIds.word()]);
+    return ids.flatMap((id) => {
+      const entry = words.get(id);
+      return entry?.kind === 'word' ? [entry] : [];
+    });
+  }
+
   async function ofCategory<Kind extends CategoryKind>(
     of: Kind,
     categoryId: string,
@@ -466,6 +480,7 @@ export function createEntries({
     eligible,
     eligibleWordsOfAnyRarity,
     wordsInRarityRange,
+    liveWords,
     liveCorrections,
     ofCategory,
     eligibleOfKind,
