@@ -85,7 +85,9 @@ export function createIndexedMediaCache(disk: MediaDisk): MediaCache {
           await disk.write(path, bytes);
           return { ...current, [path]: { size: bytes.length, usedAt: usedAt.toISOString() } };
         },
-        () => disk.remove(path),
+        () => {
+          disk.remove(path);
+        },
       ),
     touch: (path, usedAt) =>
       change((current) => {

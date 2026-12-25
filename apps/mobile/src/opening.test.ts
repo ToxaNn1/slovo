@@ -465,11 +465,11 @@ describe('a binding', () => {
 
 /** An opening whose every value can write, and which reads a value again on `readAgain`. */
 function writingOpens(readAgain = vi.fn((_value: Opened) => Promise.resolve())) {
-  const opens: { open: ReturnType<typeof deferred<void>>; value: Opened }[] = [];
+  const opens: { open: ReturnType<typeof deferred<undefined>>; value: Opened }[] = [];
   const onError = vi.fn();
   const opening = openOnce(
     (written) => {
-      const open = deferred<void>();
+      const open = deferred<undefined>();
       const value: Opened = { name: `value ${String(opens.length)}`, write: written };
       opens.push({ open, value });
       return open.promise.then(() => value);
@@ -489,7 +489,7 @@ describe('a write while the opening reopens, or through a value it replaced', ()
   it('is read again in the new value before its subscribers have it', async () => {
     const { opening, opens, readAgain } = writingOpens();
     opening.subscribe(vi.fn());
-    opens[0]?.open.resolve();
+    opens[0]?.open.resolve(undefined);
     await settle();
     const seen: string[] = [];
     opening.subscribe(() => {
@@ -500,7 +500,7 @@ describe('a write while the opening reopens, or through a value it replaced', ()
     const reopened = opening.reopen();
     await settle();
     opens[0]?.value.write();
-    opens[1]?.open.resolve();
+    opens[1]?.open.resolve(undefined);
     await reopened;
 
     expect(readAgain.mock.calls).toEqual([[opens[1]?.value]]);
@@ -508,15 +508,15 @@ describe('a write while the opening reopens, or through a value it replaced', ()
   });
 
   it('through a replaced value is read again in the value open now, which `latest` waits for', async () => {
-    const reading = deferred<void>();
+    const reading = deferred<undefined>();
     const readAgain = vi.fn((_value: Opened) => reading.promise);
     const { opening, opens } = writingOpens(readAgain);
     opening.subscribe(vi.fn());
-    opens[0]?.open.resolve();
+    opens[0]?.open.resolve(undefined);
     await settle();
     const reopened = opening.reopen();
     await settle();
-    opens[1]?.open.resolve();
+    opens[1]?.open.resolve(undefined);
     await reopened;
 
     opens[0]?.value.write();
@@ -525,7 +525,7 @@ describe('a write while the opening reopens, or through a value it replaced', ()
     await settle();
     expect(readAgain.mock.calls).toEqual([[opens[1]?.value]]);
     expect(latest).toBeUndefined();
-    reading.resolve();
+    reading.resolve(undefined);
     await settle();
 
     expect(latest).toBe(opens[1]?.value);
@@ -534,13 +534,13 @@ describe('a write while the opening reopens, or through a value it replaced', ()
   it('is not read again when the value open now or the one opening writes', async () => {
     const { opening, opens, readAgain } = writingOpens();
     opening.subscribe(vi.fn());
-    opens[0]?.open.resolve();
+    opens[0]?.open.resolve(undefined);
     await settle();
     opens[0]?.value.write();
     const reopened = opening.reopen();
     await settle();
     opens[1]?.value.write();
-    opens[1]?.open.resolve();
+    opens[1]?.open.resolve(undefined);
     await reopened;
     opens[1]?.value.write();
     await settle();
@@ -552,12 +552,12 @@ describe('a write while the opening reopens, or through a value it replaced', ()
     const failure = new Error('the user state is busy');
     const { opening, opens, onError } = writingOpens(vi.fn(() => Promise.reject(failure)));
     opening.subscribe(vi.fn());
-    opens[0]?.open.resolve();
+    opens[0]?.open.resolve(undefined);
     await settle();
     const reopened = opening.reopen();
     await settle();
     opens[0]?.value.write();
-    opens[1]?.open.resolve();
+    opens[1]?.open.resolve(undefined);
     await reopened;
 
     expect(onError).toHaveBeenCalledWith(failure);

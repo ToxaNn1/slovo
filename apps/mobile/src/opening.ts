@@ -99,7 +99,12 @@ export function openOnce<T>(
   /** Opens a value whose writes say which `open` made it. */
   function openOne(): { by: object; value: Promise<T> } {
     const by = {};
-    return { by, value: open(() => wrote(by)) };
+    return {
+      by,
+      value: open(() => {
+        wrote(by);
+      }),
+    };
   }
 
   function wrote(by: object): void {

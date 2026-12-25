@@ -101,7 +101,8 @@ describe('the device media cache', () => {
 
     await expect(cache.put('b', new Uint8Array(7), at(1))).rejects.toThrow('The disk is full');
 
-    expect([...saved.files.keys()]).toEqual(Object.keys(JSON.parse(saved.index() ?? '{}')));
+    const reopened = await createIndexedMediaCache({ ...saved.disk }).files();
+    expect([...saved.files.keys()]).toEqual(reopened.map(({ path }) => path));
     expect(await cache.files()).toEqual([{ path: 'a', size: 5, usedAt: at(0) }]);
   });
 });

@@ -131,7 +131,7 @@ function loadingSdk() {
   return {
     sdk,
     sent,
-    async load() {
+    load: async () => {
       for (const step of waiting.splice(0)) step();
       loaded();
       await ready;

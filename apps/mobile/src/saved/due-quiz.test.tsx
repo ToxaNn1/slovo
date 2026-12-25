@@ -120,9 +120,13 @@ describe('the Due Quiz hook', () => {
       .spyOn(composition.dueQuiz, 'answerAll')
       .mockRejectedValueOnce(new Error('database is locked'));
 
-    await settled(() => hook.result.current.settle());
+    await settled(() => {
+      hook.result.current.settle();
+    });
     expect(JSON.parse(kept.get('dueQuiz.held') ?? '[]')).toHaveLength(1);
-    await settled(() => hook.result.current.settle());
+    await settled(() => {
+      hook.result.current.settle();
+    });
 
     expect(JSON.parse(kept.get('dueQuiz.held') ?? '[]')).toEqual([]);
     expect(composition.knowledge.isKnown('w_one')).toBe(true);

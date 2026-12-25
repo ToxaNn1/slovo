@@ -7,7 +7,7 @@ import { openPackContentStore } from './pack-content-store';
 /** The pack as its metadata stands, and whether its next read of the state fails. */
 const pack = vi.hoisted(() => ({
   contentVersion: 1,
-  etag: 'etag-1' as string | undefined,
+  etag: 'etag-1',
   failNextRead: false,
 }));
 
