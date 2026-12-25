@@ -295,6 +295,10 @@ _Avoid_: Deleted collection, archived collection
 A list of Entries the user created and named; an Entry may be in many Collections. A Collection can be shared by a Collection Link, and «Додати собі» on a Collection Link, and «+ Додати» on a Curated Collection, copy it as the reader's own Collection, which syncs like any other; a copy of a Curated Collection remembers its source.
 _Avoid_: Folder, playlist, list
 
+**Own Word**:
+A word the reader wrote down, «Мої слова»: a text, a meaning and a part of speech («Іменник», «Дієслово», «Прикметник», «Прислівник», «Інше»). Not an Entry: it has no rarity, Stress, forms, pictures or sound. It starts Unknown and comes back for Review by the same steps; its text leaves the device only in the reader's own Sync and Data export (ADR 0239).
+_Avoid_: Custom word, user word, personal Entry
+
 **Collection Link**:
 An immutable, never-expiring snapshot of a Collection on the server (its name and its Entry ids in order) behind `https://<domain>/<edition>/c/<id>` (the app's domain, the Edition's path), made by «Поділитися посиланням». Later edits to the Collection never reach it; sharing again makes a new link. Neither side needs an Account.
 _Avoid_: Share link, invite

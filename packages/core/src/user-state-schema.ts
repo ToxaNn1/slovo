@@ -16,6 +16,7 @@ import { mixKindRecords, mixRecords } from './mix/records';
 import { moodRecords } from './mood/records';
 import { notificationRecords } from './notifications/records';
 import { onboardingRecords } from './onboarding/records';
+import { ownWordRecords } from './own-words/records';
 import { progressRecords } from './progress/records';
 import { questionnaireRecords } from './questionnaire/records';
 import { savedRecords } from './saved/records';
@@ -102,6 +103,7 @@ const domains = [
   savedRecords,
   mixRecords,
   knowledgeRecords,
+  ownWordRecords,
   progressRecords,
   notificationRecords,
   onboardingRecords,
@@ -130,6 +132,7 @@ export const userStateRecords = {
   ...savedRecords,
   ...mixRecords,
   ...knowledgeRecords,
+  ...ownWordRecords,
   ...progressRecords,
   ...notificationRecords,
   ...onboardingRecords,
