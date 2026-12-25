@@ -236,6 +236,9 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
       { modeId: 'correction', entryKind: 'correction', group: 'meaning', canStart: true },
       { modeId: 'stress', entryKind: 'word', group: 'sound', canStart: true },
       { modeId: 'anglicism', entryKind: 'correction', group: 'new', canStart: true },
+      { modeId: 'word-definition', entryKind: 'word', group: 'meaning', canStart: true },
+      { modeId: 'synonyms', entryKind: 'word', group: 'meaning', canStart: true },
+      { modeId: 'fill-gap', entryKind: 'word', group: 'meaning', canStart: true },
       {
         modeId: 'idiom-meaning',
         entryKind: 'idiom',

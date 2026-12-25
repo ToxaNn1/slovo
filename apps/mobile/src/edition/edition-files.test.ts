@@ -168,6 +168,9 @@ describe('the 0.8.12 Game strings', () => {
       origin: 'Звідки слово',
       correction: 'Обери правильне',
       anglicism: 'Англіцизми',
+      'word-definition': 'Значення слова',
+      synonyms: 'Синоніми',
+      'fill-gap': 'Встав слово',
       'idiom-meaning': 'Фразеологізми',
       'build-idiom': 'Склади вислів',
       survival: 'Виживання',
@@ -1113,6 +1116,9 @@ describe('the board «slogo game last» strings (spec #1880)', () => {
       origin: 'З якої мови прийшло слово?',
       correction: 'Як кажуть українською',
       anglicism: 'Заміни англіцизм українським',
+      'word-definition': 'Слово є. Що воно означає?',
+      synonyms: 'Знайди слово, близьке за значенням.',
+      'fill-gap': 'У реченні пропуск. Яке слово тут?',
       'idiom-meaning': 'Вгадай, що означає вислів',
       'build-idiom': 'Читаєш значення — складаєш вислів.',
       survival: 'Три життя. Як далеко зайдеш?',
@@ -1167,11 +1173,11 @@ describe('the UA Edition addresses the reader with «ти»', () => {
    * The «ви» forms, as whole words: the pronouns, the plural imperatives
    * («оберіть», «спробуйте», «торкніться», «позначте», «перевірте») and the plural present and future
    * («знаєте», «оберете», «торкнетеся»). Only words that merely end like a verb
-   * («навіть», «відкрите») are not «ви» forms. No text is an exception.
+   * («навіть», «відкрите», «стоїть») are not «ви» forms. No text is an exception.
    */
   const vyWord =
     /(?<![а-яіїєґʼ'’])(ви|вас|вам|вами|ваш[а-яіїє]*|[а-яіїєґʼ'’]+(іть|їть|йте|ьте|ете|єте|ите|їте|[бвгґджзклмнпрфхцчшщ]те)(ся|сь)?)(?![а-яіїєґʼ'’])/giu;
-  const notVerbs = new Set(['навіть', 'відкрите', 'закрите', 'вкрите', 'сите']);
+  const notVerbs = new Set(['навіть', 'відкрите', 'закрите', 'вкрите', 'сите', 'стоїть']);
   const vy = {
     test: (text: string) =>
       [...text.matchAll(vyWord)].some(([word]) => !notVerbs.has(word.toLowerCase())),
@@ -1524,6 +1530,9 @@ describe('the strings of each Game Mode', () => {
       'origin',
       'correction',
       'anglicism',
+      'word-definition',
+      'synonyms',
+      'fill-gap',
       'idiom-meaning',
       'build-idiom',
       'survival',
@@ -2164,7 +2173,17 @@ describe('the Badge texts', () => {
         symbol: 'Сл',
         condition: {
           kind: 'gameWin',
-          modes: ['guess-word', 'type-word', 'by-letters', 'anagram', 'origin', 'pairs'],
+          modes: [
+            'guess-word',
+            'type-word',
+            'by-letters',
+            'anagram',
+            'origin',
+            'pairs',
+            'word-definition',
+            'synonyms',
+            'fill-gap',
+          ],
         },
       },
       {

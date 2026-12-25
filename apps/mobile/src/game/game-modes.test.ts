@@ -329,7 +329,7 @@ describe("the toast on a mode that can't start", () => {
 const HUB_GROUPS = [
   [undefined, ['guess-word']],
   ['Звук', ['stress']],
-  ['Значення', ['correction', 'pairs', 'idiom-meaning']],
+  ['Значення', ['correction', 'pairs', 'word-definition', 'synonyms', 'fill-gap', 'idiom-meaning']],
   ['Букви', ['anagram']],
   ['Швидкість', ['timed']],
   ['Нове', ['by-letters', 'type-word', 'origin', 'anglicism', 'build-idiom', 'survival']],
@@ -369,7 +369,10 @@ describe('the groups of the modes on offer', () => {
 
     expect(shapeOf(gameModeGroups(app.game.state.modes, strings))).toEqual([
       [undefined, ['guess-word']],
-      ['Значення', ['correction', 'pairs', 'idiom-meaning']],
+      [
+        'Значення',
+        ['correction', 'pairs', 'word-definition', 'synonyms', 'fill-gap', 'idiom-meaning'],
+      ],
       ['Букви', ['anagram']],
       ['Швидкість', ['timed']],
       ['Нове', ['by-letters', 'type-word', 'origin', 'anglicism', 'build-idiom', 'survival']],
@@ -381,7 +384,7 @@ describe('the groups of the modes on offer', () => {
 
     expect(shapeOf(gameModeGroups(app.game.state.modes, strings))).toEqual([
       [undefined, ['guess-word']],
-      ['Значення', ['pairs', 'idiom-meaning']],
+      ['Значення', ['pairs', 'word-definition', 'synonyms', 'fill-gap', 'idiom-meaning']],
       ['Букви', ['anagram']],
       ['Швидкість', ['timed']],
       ['Нове', ['by-letters', 'origin', 'build-idiom']],
