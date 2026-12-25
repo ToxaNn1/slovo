@@ -1,0 +1,19 @@
+[
+  {
+    "id": "w_nffnga",
+    "lemma": "холуй",
+    "history": "Колись холуєм звали лакея чи слугу. Це значення застаріло, а з нього виросло переносне: тепер так зневажливо кажуть про того, хто запопадливо плазує перед сильнішим.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#холуй"
+    ]
+  },
+  {
+    "id": "w_niwdtk",
+    "lemma": "турнюр",
+    "history": "Турнюри почали носити наприкінці 1860-х, коли минала мода на криноліни. Великі турнюри вийшли з моди 1889 року, а до 1905-го зникли й малі разом із корсетами, тож і слово застаріло.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Турнюр",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#турнюр"
+    ]
+  }
+]
