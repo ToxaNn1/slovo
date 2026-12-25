@@ -368,7 +368,7 @@ export function shape(): string[] {
     .map((node): unknown => node.props['testID'] ?? node.props['children'])
     .map(String)
     .map((id) => id.replace(/-play$/, ''))
-    .filter((id) => id !== 'daily-crossword');
+    .filter((id) => id !== 'daily-crossword' && id !== 'vocabulary-size-card');
 }
 
 /** A pairs grid's cells with the ones gone, which VoiceOver skips, so that a place counts them too. */

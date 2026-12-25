@@ -332,7 +332,7 @@ export const FEATURE_SWITCHES = catalogue({
     name: 'Скільки слів ти знаєш',
     line: 'Тест із чотирьох списків слів, що оцінює, скільки слів SLOVO знає читач.',
     group: 'games',
-    dependsOn: ['game'],
+    dependsOn: ['game', 'rarityCeiling'],
   },
   /** The Weekly Recap «Твій тиждень»: the Monday Feed Notice about the week before. */
   weeklyRecap: {

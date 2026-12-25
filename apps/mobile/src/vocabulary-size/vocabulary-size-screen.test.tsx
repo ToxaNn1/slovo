@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { RARITIES, type Rarity, type Word } from '@slovo/contracts';
+import { openComposition, systemRandom, type Composition, type Edition } from '@slovo/core';
+import { createMemoryContentPort, loadEdition, seedUserState } from '@slovo/core/testing';
+import { Stack } from 'expo-router';
+import { act, fireEvent, screen, within } from 'expo-router/testing-library';
+
+import GameScreen from '../app/game';
+import VocabularySizeGameRoute from '../app/game/vocabulary-size';
+import SettingsScreen from '../app/settings';
+import VocabularySizeSettingsRoute from '../app/settings/vocabulary-size';
+import { activeEditionFiles, editionStrings } from '../edition/edition';
+import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
+import { renderApp } from '../shell/test-app';
+import { screenSettled } from '../use-open-screen';
+
+jest.mock('../account/account', () => ({ useAccountInEffect: () => undefined }));
+jest.mock('../notifications/notifications', () => ({ useNotificationsSummary: () => '' }));
+
+const { vocabularySize: strings, rarityTest } = editionStrings;
+const { config } = activeEditionFiles;
+
+/** The UA Edition as it ships, with the switches given set. */
+function editionWith(switches: Record<string, 'on' | 'off'> = {}): Edition {
+  const { featureSwitches, ...rest } = config as { featureSwitches: Record<string, string> };
+  return loadEdition({
+    ...rest,
+    featureSwitches: { ...featureSwitches, account: 'off', ...switches },
+  });
+}
+
+const LETTERS = 'абвгдежзиклмнопрст';
+
+/** 18 Words of each rarity, no two of one root. */
+const words: Word[] = RARITIES.flatMap((rarity: Rarity) =>
+  Array.from({ length: LETTERS.length }, (_, index): Word => {
+    const lemma = `${LETTERS[rarity] ?? ''}${LETTERS[index] ?? ''}щока`;
+    return {
+      kind: 'word',
+      id: `w_${lemma}`,
+      lemma,
+      stress: [1],
+      partOfSpeech: 'noun',
+      primaryDefinition: `Значення ${lemma}.`,
+      extraDefinitions: [],
+      examples: [],
+      synonyms: [],
+      antonyms: [],
+      registers: [],
+      categoryId: 'nature',
+      rarity,
+      sources: [{ title: 'Словник' }],
+      correctionIds: [],
+      outOfGame: false,
+      retired: false,
+    };
+  }),
+);
+const lemmas = new Set(words.map(({ lemma }) => lemma));
+
+let composition: Composition;
+let edition: Edition;
+
+async function openWith(inEffect: Edition) {
+  edition = inEffect;
+  composition = await openComposition({
+    content: createMemoryContentPort({
+      categories: [{ id: 'nature', displayName: 'Природа', description: 'Природа.', tone: 'loud' }],
+      words,
+    }),
+    edition,
+    userState: await seedUserState(),
+    clock: { now: () => new Date('2026-10-27T09:00:00Z'), timeZone: () => 'Europe/Kyiv' },
+    random: systemRandom,
+  });
+}
+
+/** Lets the Core's reads and writes and the renders after them finish. */
+async function settle() {
+  for (let turn = 0; turn < 10; turn += 1) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
+
+async function renderAt(initialUrl: '/game' | '/settings') {
+  const shell = testShell({
+    composition: opened(composition),
+    remoteSwitches: switchedTo(edition),
+    settings: await settingsAt(),
+  });
+  await renderApp(
+    {
+      _layout: () => <Stack screenOptions={{ headerShown: false }} />,
+      'game/index': GameScreen,
+      'game/vocabulary-size': VocabularySizeGameRoute,
+      'settings/index': SettingsScreen,
+      'settings/vocabulary-size': VocabularySizeSettingsRoute,
+    },
+    { shell, initialUrl },
+  );
+  await settle();
+}
+
+/** Presses the control and lets the screen it opens draw. */
+async function press(testID: string) {
+  screenSettled();
+  await fireEvent.press(screen.getByTestId(testID));
+  await settle();
+}
+
+/** The words of the list shown, by their test ID. */
+const listed = () =>
+  within(screen.getByTestId('vocabulary-size-list'))
+    .getAllByTestId(/^vocabulary-size-list-word-[\d.]+$/)
+    .map((chip) => ({
+      id: String(chip.props['testID']),
+      text: String(chip.props['accessibilityLabel']),
+    }));
+
+/** Goes through the 4 lists, tapping the words `knows` says yes to. */
+async function take(knows: (text: string) => boolean) {
+  for (let list = 0; list < 4; list += 1) {
+    for (const { id, text } of listed()) {
+      if (knows(text)) await fireEvent.press(screen.getByTestId(id));
+    }
+    await press('vocabulary-size-list-next');
+  }
+}
+
+beforeEach(async () => {
+  await openWith(editionWith());
+});
+
+describe('the Vocabulary Size Test in the app', () => {
+  it('opens from its card on the hub and leaves the number of its result there', async () => {
+    await renderAt('/game');
+    expect(
+      within(screen.getByTestId('vocabulary-size-card')).getByText(strings.card.start),
+    ).toBeTruthy();
+
+    await press('vocabulary-size-card');
+    expect(screen.getByText('Список 1 з 4')).toBeOnTheScreen();
+    expect(listed()).toHaveLength(16);
+    await take((text) => lemmas.has(text));
+
+    expect(screen.getByTestId('vocabulary-size-result-estimate')).toBeOnTheScreen();
+    await press('vocabulary-size-result-done');
+
+    const card = within(screen.getByTestId('vocabulary-size-card'));
+    expect(card.getByText(strings.card.again)).toBeTruthy();
+    expect(card.queryByText(strings.card.line)).toBeNull();
+  });
+
+  it('sets the top of the Rarity Range to the rarest Words known', async () => {
+    await renderAt('/game');
+    await press('vocabulary-size-card');
+    await take((text) => words.some(({ lemma, rarity }) => lemma === text && rarity <= 3));
+
+    expect(composition.rarityRange.state).toEqual({ from: 1, to: 3 });
+  });
+
+  it('keeps nothing when the reader leaves halfway', async () => {
+    await composition.rarityRange.set({ from: 1, to: 4 });
+    await renderAt('/game');
+    await press('vocabulary-size-card');
+    await press('vocabulary-size-list-next');
+    await press('vocabulary-size-list-close');
+
+    expect(composition.rarityRange.state).toEqual({ from: 1, to: 4 });
+    expect(await composition.vocabularySize.last()).toBeUndefined();
+    expect(screen.getByTestId('vocabulary-size-card')).toBeOnTheScreen();
+  });
+
+  it('takes the place of the Rarity Test in Settings', async () => {
+    await renderAt('/settings');
+
+    expect(screen.queryByText(rarityTest.retake)).toBeNull();
+    await press('settings-row-vocabulary-size');
+    expect(screen.getByText('Список 1 з 4')).toBeOnTheScreen();
+  });
+
+  it('leaves the hub, and the Rarity Test back in Settings, while it is off', async () => {
+    await openWith(editionWith({ vocabularySize: 'off' }));
+    await renderAt('/game');
+    expect(screen.queryByTestId('vocabulary-size-card')).toBeNull();
+    await screen.unmount();
+
+    await renderAt('/settings');
+    expect(screen.queryByTestId('settings-row-vocabulary-size')).toBeNull();
+    expect(screen.getByText(rarityTest.retake)).toBeOnTheScreen();
+  });
+});
