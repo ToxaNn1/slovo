@@ -11,7 +11,7 @@ const SENTRY_ERRORS_LIMIT = 5000;
 const POSTHOG_EVENTS_LIMIT = 1_000_000;
 
 /** The first moment of the clock's month, in UTC, as the providers count a month. */
-function monthStart(clock: Clock): Date {
+export function monthStart(clock: Clock): Date {
   const now = clock.now();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
@@ -29,8 +29,16 @@ export const CALENDAR_MONTH: BillingDay = () => Promise.resolve(null);
  * Власник's billing day stands in; with none set, the calendar month.
  */
 export async function billingCycleStart(clock: Clock, billingDay: BillingDay): Promise<Date> {
+  return (await ownBillingCycleStart(clock, billingDay)) ?? monthStart(clock);
+}
+
+/** The start of the billing cycle `now` is in by the billing day set, or none with none set. */
+export async function ownBillingCycleStart(
+  clock: Clock,
+  billingDay: BillingDay,
+): Promise<Date | undefined> {
   const day = await billingDay();
-  if (day === null) return monthStart(clock);
+  if (day === null) return undefined;
   const now = clock.now();
   const chargeIn = (year: number, month: number) =>
     new Date(
@@ -40,14 +48,22 @@ export async function billingCycleStart(clock: Clock, billingDay: BillingDay): P
   return thisMonth <= now ? thisMonth : chargeIn(now.getUTCFullYear(), now.getUTCMonth() - 1);
 }
 
-/** A metered reading of one limit. */
+/** A metered reading of one limit, counted from `cycleStart` when a billing day is set. */
 function metered(
   name: string,
   unit: string,
   used: number,
   limit: number,
+  cycleStart?: Date,
 ): SourceRead<ServiceReading> {
-  return { ok: true, value: { kind: 'metered', usage: [{ name, unit, used, limit }] } };
+  const usage = [{ name, unit, used, limit }];
+  return {
+    ok: true,
+    value:
+      cycleStart === undefined
+        ? { kind: 'metered', usage }
+        : { kind: 'metered', usage, cycleStart },
+  };
 }
 
 /** The organization's stats: one group, its accepted quantity. */
@@ -80,12 +96,13 @@ export function createSentryUsage({
   return {
     async read() {
       const url = new URL(`/api/0/organizations/${encodeURIComponent(org)}/stats_v2/`, baseUrl);
+      const cycleStart = await ownBillingCycleStart(clock, billingDay);
       const params = {
         field: 'sum(quantity)',
         category: 'error',
         outcome: 'accepted',
         interval: '1d',
-        start: (await billingCycleStart(clock, billingDay)).toISOString(),
+        start: (cycleStart ?? monthStart(clock)).toISOString(),
         end: clock.now().toISOString(),
       };
       for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
@@ -101,7 +118,7 @@ export function createSentryUsage({
         (sum, group) => sum + group.totals['sum(quantity)'],
         0,
       );
-      return metered('errors', 'events', used, SENTRY_ERRORS_LIMIT);
+      return metered('errors', 'events', used, SENTRY_ERRORS_LIMIT, cycleStart);
     },
   };
 }

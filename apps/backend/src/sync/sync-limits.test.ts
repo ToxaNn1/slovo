@@ -102,6 +102,35 @@ type RecordValue = Parameters<ApiClient['sync']['push']>[0]['changes'][number]['
 /** A JSON value of arrays nested `depth` levels deep, as JSON.parse reads it. */
 const nested = (depth: number) => JSON.parse('['.repeat(depth) + ']'.repeat(depth)) as RecordValue;
 
+// Bug hunt 25.12, finding 4: Postgres keeps neither in jsonb or text.
+describe('a record of a push with a lone surrogate or U+0000', () => {
+  it('is BAD_REQUEST, not a failure, and nothing of the push is kept', async () => {
+    const { signIn } = syncing();
+    const { device } = await signIn();
+    const now = Date.now();
+    const unkept = [
+      { key: 'collection', value: { name: 'Мої \ud83d' } },
+      { key: 'note', value: '\udc00 кінець' },
+      { key: 'nul', value: 'a\u0000b' },
+      { key: 'a\u0000', value: true },
+      { key: 'object key', value: { 'a\u0000': 1 } },
+    ];
+
+    for (const { key, value } of unkept) {
+      await expect(
+        device.sync.push({
+          editionId: 'uk',
+          changes: [
+            { key: 'fits', value: '😀 ціле', changedAt: now },
+            { key, value, changedAt: now },
+          ],
+        }),
+      ).rejects.toMatchObject(badRequest);
+    }
+    await expect(pullAll(device)).resolves.toMatchObject({ records: [] });
+  });
+});
+
 describe('a record of a push with a value nested deeper than 32 levels', () => {
   it('is BAD_REQUEST, and nothing of the push is kept or reported', async () => {
     const { signIn, reports } = syncing();

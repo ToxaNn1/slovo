@@ -39,5 +39,12 @@ export function takeSnapshotRead(
   { rateLimits, clock }: { rateLimits: RateLimits; clock: Clock },
   ip: string,
 ): Promise<TooManyRequests | undefined> {
-  return countRequest(rateLimits, `contentSnapshot:${ip}`, SNAPSHOT_LIMIT, clock.now());
+  return countRequest(rateLimits, snapshotKey(ip), SNAPSHOT_LIMIT, clock.now());
 }
+
+/** Gives a read taken back, for a request the contract's handler answers and counts itself. */
+export function giveBackSnapshotRead({ rateLimits }: { rateLimits: RateLimits }, ip: string) {
+  return rateLimits.giveBack(snapshotKey(ip), 1);
+}
+
+const snapshotKey = (ip: string) => `contentSnapshot:${ip}`;

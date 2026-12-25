@@ -130,6 +130,22 @@ describe('a repeat of a Sign-in code request within a minute', () => {
     });
   });
 
+  // Bug hunt 25.12, finding 7: the app tries again while the first email is still on its way.
+  it('sends one email when two requests come at once, and its code signs in', async () => {
+    const { client, mailer } = testApp();
+    const email = newEmail();
+
+    await Promise.all([
+      client.account.requestCode({ email, editionId: 'uk' }),
+      client.account.requestCode({ email, editionId: 'uk' }),
+    ]);
+
+    expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(1);
+    await expect(
+      client.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ email });
+  });
+
   it('counts nothing against the codes an email may get in an hour', async () => {
     const { client, mailer } = testApp();
     const email = newEmail();

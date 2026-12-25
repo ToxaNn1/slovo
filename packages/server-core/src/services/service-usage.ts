@@ -21,11 +21,18 @@ export type RailwaySpendPart = 'cpu' | 'memory' | 'egress' | 'disk';
  * and its spend by each part Railway bills, a Cron its last run and its next.
  */
 export type ServiceReading =
-  | { readonly kind: 'metered'; readonly usage: readonly LimitUsage[] }
+  | {
+      readonly kind: 'metered';
+      readonly usage: readonly LimitUsage[];
+      /** The first moment of the billing cycle the usage counts from; none for the UTC month. */
+      readonly cycleStart?: Date;
+    }
   | {
       readonly kind: 'railway';
       readonly state: 'online' | 'offline';
       readonly usage: readonly LimitUsage[];
+      /** The first moment of the billing cycle the usage counts from; none for the UTC month. */
+      readonly cycleStart?: Date;
       /** This month's spend of each part, in USD rounded to cents. */
       readonly spendParts: readonly { readonly part: RailwaySpendPart; readonly usd: number }[];
     }
