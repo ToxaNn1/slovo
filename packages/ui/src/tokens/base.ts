@@ -168,6 +168,12 @@ export const baseTypeRoles = {
   crosswordKey: role('ui', '700', 15, 18, 0, 'uppercase'),
   /** The capitalised label over a group of controls or a card's section. */
   sectionLabel: role('word', '800', 12, 12, 1, 'uppercase'),
+  /**
+   * A question set as a section label, such as the Questionnaire's «Який у тебе
+   * словниковий запас?»: it runs to two lines on a 360-point phone, so its line
+   * is opened past the capitals' font to keep the lines apart.
+   */
+  questionLabel: role('word', '800', 12, 15, 1, 'uppercase'),
   /** How far a run of questions has come, such as «4 з 10» of the Rarity Test. */
   progressCount: withTextSize('number', role('ui', '600', 15, 15)),
   /** A Badge's date or progress under its mark on the Badges screen. */
