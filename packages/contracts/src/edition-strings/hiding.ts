@@ -21,6 +21,8 @@ export const HidingStringsSchema = z.strictObject({
     tips: TextSchema,
     cancel: TextSchema,
   }),
+  /** The «Не подобається» button of a card's corner, which hides this Entry in one tap. */
+  dislike: TextSchema,
   /** The undo toast after hiding an Entry. Takes `{title}`, what the Entry's row leads with. */
   entryHidden: templateOf('title'),
   /** The undo toast after hiding a Category. Takes `{category}`, its name. */

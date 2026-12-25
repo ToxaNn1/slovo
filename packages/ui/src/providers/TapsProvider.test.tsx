@@ -1,5 +1,6 @@
 import {
   Button,
+  DislikeButton,
   EditionProvider,
   IconButton,
   PressedTile,
@@ -10,13 +11,17 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
+import { ActionRowLookProvider } from '../primitives/ActionTile';
 import { testStrings } from '../test-strings';
 
 /** Renders the controls under a `TapsProvider` that keeps the control of every tap. */
 async function renderWithTaps(children: ReactNode) {
   const taps: string[] = [];
   await render(
-    <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+    <EditionProvider
+      edition={{ locale: 'en' }}
+      strings={testStrings({ hiding: { dislike: 'Dislike' } })}
+    >
       <TapsProvider
         tapped={(control) => {
           taps.push(control);
@@ -45,6 +50,9 @@ describe('a tap of a named control', () => {
         <PressedTile onPress={jest.fn()} accessibilityLabel="Tile" testID="mix-tile">
           <Text>Tile</Text>
         </PressedTile>
+        <ActionRowLookProvider value="corner">
+          <DislikeButton onPress={jest.fn()} />
+        </ActionRowLookProvider>
       </>,
     );
 
@@ -52,8 +60,9 @@ describe('a tap of a named control', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     await fireEvent.press(screen.getByRole('tab', { name: 'Saved' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Tile' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Dislike' }));
 
-    expect(taps).toEqual(['entry-save', 'close', 'tab-saved', 'mix-tile']);
+    expect(taps).toEqual(['entry-save', 'close', 'tab-saved', 'mix-tile', 'dislike-button']);
   });
 
   it('still acts on the press it tells of', async () => {
@@ -82,7 +91,10 @@ describe('a tap of a named control', () => {
   it('acts on a press with no TapsProvider above', async () => {
     const onPress = jest.fn();
     await render(
-      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+      <EditionProvider
+        edition={{ locale: 'en' }}
+        strings={testStrings({ hiding: { dislike: 'Dislike' } })}
+      >
         <Button label="Share" onPress={onPress} testID="share" />
       </EditionProvider>,
     );
