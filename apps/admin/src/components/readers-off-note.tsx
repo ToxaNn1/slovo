@@ -2,7 +2,8 @@ import { useReadersOffHint } from '../readers-filter';
 
 /**
  * The line under a card read from the backend's own tables while Аналітика's
- * readers filter is not «Усі»: those tables count every reader. Nothing for «Усі».
+ * readers or platform filter is not «Усі»: those tables count every reader of
+ * both platforms. Nothing while both are «Усі».
  */
 export function ReadersOffNote({ className = '' }: { readonly className?: string }) {
   const hint = useReadersOffHint();

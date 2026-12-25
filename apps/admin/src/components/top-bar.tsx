@@ -9,13 +9,15 @@ import {
   KeptOnFilterChangeSchema,
   PERIOD_LABELS,
   PERIODS,
+  PLATFORM_LABELS,
+  PLATFORMS,
   QUALITY_CAP_HINT,
   QUALITY_DAY_LABEL,
   qualityPeriod,
   READERS,
   READERS_LABELS,
 } from '../filters';
-import { useReaders } from '../readers-filter';
+import { usePlatform, useReaders } from '../readers-filter';
 import { editionsQuery } from '../queries';
 import { useWide } from '../screen-width';
 import { sectionsOf } from '../sections';
@@ -166,9 +168,39 @@ function ReadersSegment() {
   );
 }
 
+/** Аналітика's platform filter beside the readers: «Усі», iOS or Android, written to the URL. */
+function PlatformSegment() {
+  const platform = usePlatform();
+  const navigate = useNavigate();
+  return (
+    <div role="group" aria-label="Платформа" className={SEGMENT}>
+      {PLATFORMS.map((option) => (
+        <Button
+          variant="bare"
+          key={option}
+          type="button"
+          aria-pressed={platform === option}
+          onClick={() => {
+            void navigate({
+              to: '/analytics',
+              search: (previous) => ({
+                ...previous,
+                platform: option === 'all' ? undefined : option,
+              }),
+            });
+          }}
+          className={SEGMENT_BUTTON}
+        >
+          {PLATFORM_LABELS[option]}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The global period filter as the hero's segment; Якість caps it at Sentry's
- * 30 days. Аналітика has its readers filter beside it.
+ * 30 days. Аналітика has its readers and platform filters beside it.
  */
 export function PeriodSegment() {
   const search = useSearch({ from: '__root__' });
@@ -186,6 +218,7 @@ export function PeriodSegment() {
         <span className="text-xs font-medium text-subtle">{QUALITY_CAP_HINT}</span>
       ) : null}
       {onAnalytics ? <ReadersSegment /> : null}
+      {onAnalytics ? <PlatformSegment /> : null}
       <div
         role="group"
         aria-label="Період"
