@@ -94,6 +94,9 @@ const strings = testStrings({
       typed: { label: 'Your answer', submit: 'Check' },
       timer: { one: '{count} second left', other: '{count} seconds left' },
       timerShown: '{seconds} s',
+      timeLost: '−{seconds} s',
+      timeLostLabel: { one: 'minus {count} second', other: 'minus {count} seconds' },
+      countdown: 'Starts in {seconds}',
       prompts: {
         meaning: '“{word}” means…',
         instead: 'instead of “{wrong}”',
@@ -181,11 +184,14 @@ function answered(game: PlayingGame, given: GivenAnswer): PlayingGame {
   return answeredPick(game, given);
 }
 
+/** The Game with the countdown, which an answered Game never holds, left out. */
+const counted = ({ countdown: _countdown, ...game }: PlayingGame) => game;
+
 /** The Game with its pick Round answered with the option at that place. */
 function answeredPick(game: PlayingGame, given: GivenAnswer): PlayingGame {
   const chosen = given.form === 'pick' ? given.option : -1;
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -267,7 +273,7 @@ function answeredVowel(game: PlayingGame, chosen: number): PlayingGame {
   if (held === undefined) throw new Error(`No vowel Round is «${round.prompt}»`);
   const right = held.stressed.includes(chosen);
   return {
-    ...game,
+    ...counted(game),
     round: { ...round, answer: { form: 'vowel', chosen, right, ...held } },
     lives: right || game.lives === undefined ? game.lives : game.lives - 1,
     status: 'answered',
@@ -346,7 +352,7 @@ function answeredPair(game: PlayingGame, word: number, definition: number): Play
   const correct = OWN_DEFINITION[word] ?? -1;
   const right = definition === correct;
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -392,7 +398,7 @@ const typedRound: PlayingGame = {
 function answeredTyped(game: PlayingGame, typed: string): PlayingGame {
   const right = typed === TYPED;
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -452,7 +458,7 @@ const chipsRound: PlayingGame = {
 function answeredChips(game: PlayingGame, chosen: readonly number[]): PlayingGame {
   const right = chosen.every((place, index) => CHIPS[place] === ANAGRAM[index]);
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -1199,6 +1205,40 @@ describe('GameRound', () => {
         played: [...game.played, { ...round, answer, entry, right }],
       };
     }
+
+    it('shows the countdown in place of the Round until it ends, with its ✕', async () => {
+      const counting: PlayingGame = {
+        ...timed,
+        time: { left: 60_000, endsAt: undefined },
+        countdown: { left: 3000, endsAt: new Date('2026-10-26T09:00:03Z') },
+      };
+      await render(<TimedRound game={counting} timeLeft={60_000} />);
+
+      expect(screen.getByTestId('game-countdown')).toHaveTextContent('3');
+      expect(screen.queryByText('open and honest')).not.toBeOnTheScreen();
+      expect(screen.queryByText('candid')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Leave the Game' })).toBeOnTheScreen();
+
+      await screen.rerender(<TimedRound game={timed} timeLeft={60_000} />);
+
+      expect(screen.queryByTestId('game-countdown')).not.toBeOnTheScreen();
+      expect(screen.getByText('open and honest')).toBeOnTheScreen();
+    });
+
+    it('shows the time a mistake took by the timer while its answer shows', async () => {
+      const wrong = answeredPick(timed, { form: 'pick', option: 0 });
+      const lost: PlayingGame =
+        wrong.status === 'answered' && wrong.answered.kind === 'wrong'
+          ? { ...wrong, answered: { ...wrong.answered, timeLost: 3000 } }
+          : wrong;
+      await render(<TimedRound game={lost} timeLeft={37_000} />);
+
+      expect(screen.getByTestId('game-timer-lost')).toHaveTextContent('−3 s');
+
+      await screen.rerender(<TimedRound game={movedOn(timed, false)} timeLeft={37_000} />);
+
+      expect(screen.queryByTestId('game-timer-lost')).not.toBeOnTheScreen();
+    });
 
     it('shows the time left in its own row under the Rounds passed, and no Lives', async () => {
       await render(<TimedRound game={timed} timeLeft={39_200} />);

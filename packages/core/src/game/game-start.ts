@@ -52,11 +52,15 @@ export function createStartGame({
   planRounds: RoundPlanner;
   /** Plans the Rounds of the Game at its start: the first at once, each later one when the Game reaches it. */
   planStart: StartPlanner;
-  /** Whether an answered Round shows its answer banner, which moves the Game on by itself. */
+  /**
+   * Whether an answered Round shows its answer banner, which moves the Game
+   * on by itself; a mode's countdown, which ends by itself too, comes only
+   * with it.
+   */
   banner: boolean;
   awards: Pick<GameAwards, 'start'>;
   analytics: Pick<GameAnalytics, 'started'>;
-  time: Pick<PlayTime, 'run' | 'stop'>;
+  time: Pick<PlayTime, 'run' | 'stop' | 'count'>;
   moveOn: Pick<MoveOn, 'stop'>;
   session: GameSession;
 }): StartGame {
@@ -99,10 +103,21 @@ export function createStartGame({
     time.stop();
     moveOn.stop();
     const timeLimit = timeLimitOf(mode, edition);
-    const first =
+    const countdown = banner ? mode.countdown : undefined;
+    const timed =
       firstRound && timeLimit !== undefined
-        ? { ...firstRound, timeLimit, time: time.run(timeLimit) }
+        ? {
+            ...firstRound,
+            timeLimit,
+            // The clock waits for the countdown, if any.
+            time:
+              countdown === undefined
+                ? time.run(timeLimit)
+                : { left: timeLimit, endsAt: undefined },
+          }
         : firstRound;
+    const first =
+      timed && countdown !== undefined ? { ...timed, countdown: time.count(countdown) } : timed;
     session.change({ ...session.state, modes: modesNow, current: first });
     if (first === undefined) return;
     awards.start();

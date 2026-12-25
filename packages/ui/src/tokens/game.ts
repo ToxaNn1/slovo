@@ -41,6 +41,8 @@ export const gameHub = {
     depth: 4,
     gap: 6,
     button: { height: 46, paddingHorizontal: 22, radius: 13, marginTop: 6 },
+    /** The «i» that opens a mode's rules: a ring by the name, its tap area grown to 44. */
+    rules: { side: 28, border: 2, hitSlop: 8 },
   },
   tag: { paddingHorizontal: 8, paddingVertical: 5, skew: '-8deg' },
   titleSkew: '-6deg',
@@ -352,7 +354,7 @@ export const vowelButtonsLayout = {
  * The Game timer: the height of its skewed bar, from the design, and the
  * seconds' width, so the bar keeps its length as they count down.
  */
-export const gameTimerLayout = { barHeight: 10, secondsWidth: 40 } as const;
+export const gameTimerLayout = { barHeight: 10, secondsWidth: 40, lostPadding: 4 } as const;
 
 /** A blank of the typed answer: its width and the thickness of the line it stands on. */
 export const typedAnswerLayout = {
@@ -481,6 +483,8 @@ export const gameTypeRoles = {
   resultTitle: role('word', '900', 44, 41.8, -1.5),
   /** `resultTitle` whose text grows up to the number cap with the phone's text size. */
   posterResultTitle: withTextSize('number', role('word', '900', 44, 41.8, -1.5)),
+  /** The big number of the countdown before a Game, 3, 2, 1. */
+  countdownNumber: withTextSize('number', role('word', '900', 140, 140)),
   /** The line under the title of the Game's result. */
   resultLine: role('ui', '700', 15, 18.8),
   /** The name of a setting tile on «Мої Теми», «РІДКІСТЬ». */

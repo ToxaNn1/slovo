@@ -20,7 +20,8 @@ import {
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderApp } from '../shell/test-app';
 import GameScreen from '../app/game';
-import { activeEditionFiles } from '../edition/edition';
+import { deviceAppStore } from '../edition/device-app-store';
+import { activeEditionFiles, edition } from '../edition/edition';
 import type { ShareCard, Shell } from '../shell-value';
 import {
   GAMES_BOARD_SWITCHES,
@@ -356,9 +357,19 @@ export async function renderScreen({
 }
 
 /** Chooses the mode on the hub and taps its «Грати». */
-export async function startMode(modeId: string) {
+export async function tapPlay(modeId: string) {
   await fireEvent.press(screen.getByTestId(`game-mode-${modeId}`));
   await fireEvent.press(screen.getByTestId(`game-mode-${modeId}-play`));
+}
+
+/** Starts a Game in the mode from the hub, past the rules it shows once and its countdown, to its first Round. */
+export async function startMode(modeId: string) {
+  await tapPlay(modeId);
+  if (screen.queryByTestId('game-rules-start') !== null) {
+    await fireEvent.press(screen.getByTestId('game-rules-start'));
+  }
+  // The countdown runs on the faked timers alone: without a schedule the Core counts none.
+  if (screen.queryByTestId('game-countdown') !== null) await pass(3_000);
 }
 
 /** The titles over the mode rows and the mode rows, top to bottom, as VoiceOver meets them; the chosen row reads as its «Грати». */
@@ -513,10 +524,11 @@ function readsSlowly() {
   jest.spyOn(performance, 'now').mockImplementation(() => (now += 1_000));
 }
 
-/** Puts the screen back as a test finds it: the app in the foreground, no events, no mode kept on the hub, the composition opened afresh. */
+/** Puts the screen back as a test finds it: the app in the foreground, no events, no mode kept on the hub, no rules shown yet, the composition opened afresh. */
 export async function resetGameScreen() {
   readsSlowly();
   keepGameMode('');
+  deviceAppStore.set(`gameRulesSeen.${edition.id}.timed`, '');
   mockInForeground = true;
   events = [];
   mockRouted.length = 0;

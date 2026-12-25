@@ -174,10 +174,13 @@ const withLives: PlayingGame = {
 };
 const withoutLives: PlayingGame = { ...withLives, lives: undefined, livesAtStart: undefined };
 
+/** The Game with the countdown, which an answered Game never holds, left out. */
+const counted = ({ countdown: _countdown, ...game }: PlayingGame) => game;
+
 /** The Game with its Round answered, as the Core answers it. */
 function answered(game: PlayingGame, right: boolean): PlayingGame {
   return {
-    ...game,
+    ...counted(game),
     round: { ...game.round, answer: judged(right) },
     lives: right || game.lives === undefined ? game.lives : game.lives - 1,
     status: 'answered',

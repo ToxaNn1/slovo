@@ -18,7 +18,13 @@ const forms = (noun: string) => ({
 });
 
 const strings = testStrings({
-  game: { round: { progress: '{passed} of {total}' } },
+  game: {
+    round: { progress: '{passed} of {total}' },
+    modes: {
+      'guess-word': { title: 'Guess the word' },
+      timed: { title: 'Timed' },
+    },
+  },
   stats: {
     title: 'Stats',
     close: 'Close',
@@ -29,8 +35,9 @@ const strings = testStrings({
     seenToday: plural('seen today'),
     favorites: 'favorites',
     inCollections: plural('in collections'),
-    gameBest: plural('best game'),
-    gameBestLabel: plural('best game'),
+    gameBests: 'Best games',
+    gameBestOf: '{n} of {total}',
+    playNow: 'Play now',
     known: 'know {counts}',
     knownJoiner: ' · ',
     knownByKind: {
@@ -54,7 +61,7 @@ const progress: ProgressState = {
   seenToday: 4,
   favorites: 7,
   inCollections: 3,
-  bestResult: undefined,
+  gameBests: [],
   known: { word: 0, correction: 0, idiom: 0, synonymRow: 0, tip: 0 },
   dueToday: 0,
 };
@@ -120,6 +127,53 @@ describe('StatsSheet', () => {
     expect(screen.queryByTestId('stats-streak')).not.toBeOnTheScreen();
     expect(screen.queryByText('best streak 30')).not.toBeOnTheScreen();
     expect(screen.getByTestId('stats-favorites')).toBeOnTheScreen();
+  });
+
+  it('draws a row of each Game Mode with a Best result, out of its Round limit or bare', async () => {
+    await renderInEdition(
+      <StatsSheet
+        visible
+        stats={{
+          ...progress,
+          gameBests: [
+            { modeId: 'guess-word', best: { result: 12, of: 15 } },
+            { modeId: 'timed', best: { result: 16 } },
+          ],
+        }}
+        onClose={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText('Best games')).toBeOnTheScreen();
+    expect(screen.getByTestId('stats-game-best-guess-word')).toHaveAccessibleName(
+      'Guess the word: 12 of 15',
+    );
+    // «На час» has no Round limit: its record is no part of 15.
+    expect(screen.getByTestId('stats-game-best-timed')).toHaveAccessibleName('Timed: 16');
+    expect(screen.queryByText('16 of 15')).not.toBeOnTheScreen();
+  });
+
+  it('draws no Best results before a Game has finished', async () => {
+    await renderInEdition(<StatsSheet visible stats={progress} onClose={() => undefined} />);
+
+    expect(screen.queryByText('Best games')).not.toBeOnTheScreen();
+  });
+
+  it('plays from «Play now», and draws no such button without a way to play', async () => {
+    const onPlay = jest.fn();
+    await renderInEdition(
+      <StatsSheet visible stats={progress} onClose={() => undefined} onPlay={onPlay} />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Play now' }));
+
+    expect(onPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws no «Play now» while the Game is off', async () => {
+    await renderInEdition(<StatsSheet visible stats={progress} onClose={() => undefined} />);
+
+    expect(screen.queryByRole('button', { name: 'Play now' })).not.toBeOnTheScreen();
   });
 
   // Spec #461: the knowledge rows, in the plural forms of Ukrainian.

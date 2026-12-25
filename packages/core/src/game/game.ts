@@ -222,6 +222,12 @@ export async function openGame({
       // A write that fails leaves the Game to end on its next answer.
       inTurn(() => moves.timeUp(ran)).catch(() => undefined);
     },
+    countedDown(ran) {
+      inTurn(() => {
+        moves.countedDown(ran);
+        return Promise.resolve();
+      }).catch(() => undefined);
+    },
   });
   const moveOn = createMoveOn({ schedule, moveOn: (shown) => inTurn(() => moves.moveOn(shown)) });
   const gameAnalytics = createGameAnalytics({ clock, analytics });

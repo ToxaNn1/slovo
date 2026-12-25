@@ -41,6 +41,7 @@ import { AnswerBanner, BannerRoom, bannerFoot, GivingBannerRoom, RoundLabel } fr
 import { useShortRound } from './round-short';
 import { AnswerSheet, cardLine } from './AnswerSheet';
 import { ChipsRound } from './ChipsRound';
+import { GameCountdown } from './GameCountdown';
 import { GameHeader } from './GameHeader';
 import { PairsRound } from './PairsRound';
 import { PagerScrollView } from '../primitives/VerticalPager';
@@ -73,6 +74,10 @@ import { VowelRound } from './VowelRound';
  * without the Round's number and none in the modes the board
  * heads in ink, the options at the bottom; the Mascot, when given, stands
  * beside the question, waiting, glad, wincing or sad at the last Life lost.
+ * In a mode with a countdown, it stands in the Round's room, 3, 2, 1, under
+ * the header with its ✕, before the first Round shows; in a mode where a
+ * mistake costs time, the time it took, «−3 с», stands by the timer while
+ * its answer shows.
  */
 export function GameRound({
   game,
@@ -84,6 +89,7 @@ export function GameRound({
   onOpenLetter,
   title,
   timeLeft,
+  countdownLeft,
   mascot,
   onWaitFor = noWait,
   onReportRound,
@@ -103,6 +109,8 @@ export function GameRound({
   onOpenLetter: () => void;
   /** The play time left now in a timed Game, as the screen ticks it; the Game's own when none. */
   timeLeft?: number | undefined;
+  /** The countdown left now before the Game's first Round, as the screen ticks it; the Game's own when none. */
+  countdownLeft?: number | undefined;
   /** Draws the Mascot beside the question in a state at a width (`gameRoundMascot`); no Mascot if none. */
   mascot?: ((look: { state: MascotState; width: number }) => ReactNode) | undefined;
   /** Hands the Game what the banner waits for besides its delay: VoiceOver reading it. */
@@ -153,6 +161,8 @@ export function GameRound({
   const bannerShown = bannerAt.at === 'shown';
   const bannerAhead = bannerAt.at !== 'none';
   const timed = game.time !== undefined;
+  // The countdown before the first Round, in a mode with one: no Round shows until it ends.
+  const counting = game.status === 'playing' ? game.countdown : undefined;
   // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
   const fitted = timed && round.form === 'pick' && viewport > 0;
   const bannerRoom = bannerAhead ? (banner?.height ?? bannerGuess) : undefined;
@@ -242,125 +252,143 @@ export function GameRound({
                 left: timeLeft ?? game.time.left,
                 limit: game.timeLimit,
                 running: game.time.endsAt !== undefined,
+                lost:
+                  game.status === 'answered' &&
+                  game.answered.kind === 'wrong' &&
+                  game.answered.timeLost !== undefined
+                    ? { ms: game.answered.timeLost, round: round.number }
+                    : undefined,
               }
         }
         onExit={() => {
           setAsking(true);
         }}
       />
-      {/* The answer banner's tap anywhere covers the body alone, never the ✕ over it (app pass 06.12). */}
-      <View testID="game-round-body" style={styles.screen}>
-        {/* The mode and the Round stand still over the scroll, so no answer moves them out of sight (app pass 07.12, A-13). */}
-        {kickerPinned && (
-          <View style={[styles.kickerBar, short && styles.shortKickerBar]}>
-            <RoundKicker kicker={look.kicker} />
-          </View>
-        )}
-        <ScrollView
-          ref={scroll}
-          testID="game-round-scroll"
-          onLayout={({ nativeEvent }) => {
-            setViewport(nativeEvent.layout.height);
-          }}
-          onContentSizeChange={(_, height) => {
-            contentHeight.current = height;
-            rise();
-          }}
-          showsVerticalScrollIndicator={false}
-          showsHorizontalScrollIndicator={false}
-          // A typed Round's «Перевірити» checks at the first tap, the keyboard still up (app pass 07.12, B-12).
-          keyboardShouldPersistTaps="handled"
-          scrollEnabled={!fitted}
-          contentContainerStyle={[
-            styles.round,
-            round.form !== 'pick' && styles.roundWithoutOptions,
-            short && styles.shortRound,
-            short && round.form !== 'pick' && styles.shortRoundWithoutOptions,
-            kickerPinned && (short ? styles.shortUnderKicker : styles.underKicker),
-            fitted && { height: viewport },
-          ]}
-        >
-          {/* The question of a pick Round stands in the middle of the room over its options (owner 06.12). */}
-          {round.form === 'pick' && (
-            <View testID="game-room-over" style={[styles.room, short && styles.shortRoom]} />
+      {/* The countdown stands in the Round's room; its ✕ leaves as in a Round. */}
+      {counting !== undefined ? (
+        <GameCountdown
+          testID="game-countdown"
+          remainingMs={countdownLeft ?? counting.left}
+          spoken={(seconds) => fill(strings.game.round.countdown, { seconds: String(seconds) })}
+        />
+      ) : (
+        /* The answer banner's tap anywhere covers the body alone, never the ✕ over it (app pass 06.12). */
+        <View testID="game-round-body" style={styles.screen}>
+          {/* The mode and the Round stand still over the scroll, so no answer moves them out of sight (app pass 07.12, A-13). */}
+          {kickerPinned && (
+            <View style={[styles.kickerBar, short && styles.shortKickerBar]}>
+              <RoundKicker kicker={look.kicker} />
+            </View>
           )}
-          {/* Where the question's label starts: a Round that rises past it hides it. */}
-          <View
-            testID="game-question-top"
+          <ScrollView
+            ref={scroll}
+            testID="game-round-scroll"
             onLayout={({ nativeEvent }) => {
-              setQuestionTop(nativeEvent.layout.y);
+              setViewport(nativeEvent.layout.height);
             }}
-            style={[styles.questionTop, short && styles.shortQuestionTop]}
-          />
-          {labelShown && (
-            <RoundLabel gone={bannerMeasured && labelGoneIn === round.number} onFoot={setLabelFoot}>
-              <RoundHead
-                label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
-                heading={round.form === 'vowel' || round.form === 'pairs'}
-                testID={round.form === 'pairs' ? 'game-prompt' : undefined}
+            onContentSizeChange={(_, height) => {
+              contentHeight.current = height;
+              rise();
+            }}
+            showsVerticalScrollIndicator={false}
+            showsHorizontalScrollIndicator={false}
+            // A typed Round's «Перевірити» checks at the first tap, the keyboard still up (app pass 07.12, B-12).
+            keyboardShouldPersistTaps="handled"
+            scrollEnabled={!fitted}
+            contentContainerStyle={[
+              styles.round,
+              round.form !== 'pick' && styles.roundWithoutOptions,
+              short && styles.shortRound,
+              short && round.form !== 'pick' && styles.shortRoundWithoutOptions,
+              kickerPinned && (short ? styles.shortUnderKicker : styles.underKicker),
+              fitted && { height: viewport },
+            ]}
+          >
+            {/* The question of a pick Round stands in the middle of the room over its options (owner 06.12). */}
+            {round.form === 'pick' && (
+              <View testID="game-room-over" style={[styles.room, short && styles.shortRoom]} />
+            )}
+            {/* Where the question's label starts: a Round that rises past it hides it. */}
+            <View
+              testID="game-question-top"
+              onLayout={({ nativeEvent }) => {
+                setQuestionTop(nativeEvent.layout.y);
+              }}
+              style={[styles.questionTop, short && styles.shortQuestionTop]}
+            />
+            {labelShown && (
+              <RoundLabel
+                gone={bannerMeasured && labelGoneIn === round.number}
+                onFoot={setLabelFoot}
+              >
+                <RoundHead
+                  label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
+                  heading={round.form === 'vowel' || round.form === 'pairs'}
+                  testID={round.form === 'pairs' ? 'game-prompt' : undefined}
+                />
+              </RoundLabel>
+            )}
+            <RoundLookContext.Provider value={look}>
+              <FormRound
+                round={round}
+                label={asked.label}
+                card={card}
+                onAnswer={answerRound}
+                onOpenLetter={onOpenLetter}
+                onRightFoot={(foot) => {
+                  setRightFoot({ round: round.number, foot });
+                }}
               />
-            </RoundLabel>
-          )}
-          <RoundLookContext.Provider value={look}>
-            <FormRound
-              round={round}
-              label={asked.label}
-              card={card}
-              onAnswer={answerRound}
-              onOpenLetter={onOpenLetter}
-              onRightFoot={(foot) => {
-                setRightFoot({ round: round.number, foot });
+            </RoundLookContext.Provider>
+            {/* The Round's own padding at its foot already keeps the options off the banner's top. */}
+            {bannerRoom !== undefined &&
+              (timed && round.form === 'pick' ? (
+                <GivingBannerRoom
+                  key={round.number}
+                  height={Math.max(0, bannerRoom - roundPadding)}
+                  shown={bannerShown}
+                />
+              ) : (
+                <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
+              ))}
+          </ScrollView>
+          {game.status === 'answered' && bannerShown ? (
+            <AnswerBanner
+              key={round.number}
+              answered={game.answered}
+              answerInOptions={round.form === 'pick'}
+              praise={game.played.filter(({ right }) => right).length - 1}
+              onWaitFor={onWaitFor}
+              onNext={bannerAt.movesOn === 'on-next' ? onNext : undefined}
+              onTap={onNext}
+              onReport={
+                onReportRound === undefined || game.reportable === undefined
+                  ? undefined
+                  : () => {
+                      if (game.reportable !== undefined) onReportRound(game.reportable);
+                    }
+              }
+              onHeight={(height) => {
+                // The room never shrinks in a Game: a right answer's shorter banner leaves the next
+                // wrong one its room, so it moves nothing (app pass 07.12, A-13).
+                setBanner((last) => ({
+                  round: round.number,
+                  height: Math.max(height, last?.height ?? bannerGuess),
+                  own: height,
+                }));
               }}
             />
-          </RoundLookContext.Provider>
-          {/* The Round's own padding at its foot already keeps the options off the banner's top. */}
-          {bannerRoom !== undefined &&
-            (timed && round.form === 'pick' ? (
-              <GivingBannerRoom
-                key={round.number}
-                height={Math.max(0, bannerRoom - roundPadding)}
-                shown={bannerShown}
-              />
-            ) : (
-              <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
-            ))}
-        </ScrollView>
-        {game.status === 'answered' && bannerShown ? (
-          <AnswerBanner
-            key={round.number}
-            answered={game.answered}
-            answerInOptions={round.form === 'pick'}
-            praise={game.played.filter(({ right }) => right).length - 1}
-            onWaitFor={onWaitFor}
-            onNext={bannerAt.movesOn === 'on-next' ? onNext : undefined}
-            onTap={onNext}
-            onReport={
-              onReportRound === undefined || game.reportable === undefined
-                ? undefined
-                : () => {
-                    if (game.reportable !== undefined) onReportRound(game.reportable);
-                  }
-            }
-            onHeight={(height) => {
-              // The room never shrinks in a Game: a right answer's shorter banner leaves the next
-              // wrong one its room, so it moves nothing (app pass 07.12, A-13).
-              setBanner((last) => ({
-                round: round.number,
-                height: Math.max(height, last?.height ?? bannerGuess),
-                own: height,
-              }));
-            }}
-          />
-        ) : (
-          <AnswerSheet
-            answer={answer}
-            line={
-              answer === undefined ? undefined : cardLine(answer.sheet, game.played.at(-1)?.entry)
-            }
-            onNext={onNext}
-          />
-        )}
-      </View>
+          ) : (
+            <AnswerSheet
+              answer={answer}
+              line={
+                answer === undefined ? undefined : cardLine(answer.sheet, game.played.at(-1)?.entry)
+              }
+              onNext={onNext}
+            />
+          )}
+        </View>
+      )}
       <ConfirmationDialog
         visible={asking}
         title={exit.title}
