@@ -6,6 +6,8 @@ import {
   type Tip,
   type WidgetEntry,
   type WidgetSnapshot,
+  type WidgetWish,
+  type Word,
 } from '@slovo/contracts';
 
 import type { Collections } from '../saved/collections';
@@ -22,10 +24,16 @@ import type { ActiveDays } from '../progress/active-days';
 import type { Progress } from '../progress/progress';
 import type { XpLog } from '../progress/xp-log';
 import type { UserState } from '../user-state/user-state';
+import { userStateRecords } from '../user-state-schema';
 import { readCountersShown } from '../settings/counters-shown';
 import type { Clock, Random } from '../ports';
-import { shuffled } from '../shuffled';
+import type { TextComparisonEdition } from '../text/text-comparison';
 import { withoutStress } from '../entries/stress';
+import { drawn, drawnByCategory } from './widget-draw';
+import { widgetQuizOf } from './widget-quiz';
+
+export { WIDGET_ALL_ENTRIES_LIMIT } from './widget-draw';
+export { WIDGET_QUIZ_STOCK } from './widget-quiz';
 
 /**
  * What the home-screen widget shows, decided by the Core, so the widget holds
@@ -49,7 +57,11 @@ export interface Widget {
    * лічильників» hides it, and under the same rule today's Daily Goal, which
    * the round lock-screen widget draws as a ring, once the reader set one. A
    * Word carries its first example for the large widget. It says whether the
-   * lock-screen widget is on.
+   * lock-screen widget is on. Each part of the widget's package is there
+   * only while its Feature Switch is on: that the buttons are on; the Word
+   * Categories of Category mode, for which the draw gives every Word Category
+   * its share; the stock of the Widget Quiz; and the Pinned Word, while it is
+   * pinned and Eligible.
    */
   snapshot(strings: EditionStrings['notificationBody']): Promise<WidgetSnapshot | undefined>;
   /**
@@ -61,18 +73,43 @@ export interface Widget {
    * id the Language Pack doesn't have: the Feed opens instead.
    */
   opened(entryId: string): Promise<AnyEntryCard | undefined>;
+  /**
+   * Applies the wishes the widget wrote, through Favorites: for each Entry
+   * the wish with the latest `at` wins, the later in the list of two at one
+   * instant; it adds the Entry when the reader wants it among the Favorites
+   * and it isn't, and takes it out when they don't and it is. Applying the
+   * same wishes again changes nothing, and no wish gives XP, knowledge or an
+   * Active Day. The app writes the Widget Snapshot again afterwards.
+   */
+  applyWishes(wishes: readonly WidgetWish[]): Promise<void>;
+  /**
+   * Pins the Entry as the Pinned Word of this device for `PINNED_WORD_MS`
+   * from now, in place of the one pinned before. Nothing while the Pinned
+   * Word's Feature Switch is off or for an id the Language Pack doesn't have.
+   */
+  pin(entryId: string): Promise<void>;
+  /** Unpins the Pinned Word, if there is one. */
+  unpin(): Promise<void>;
+  /**
+   * The Pinned Word and the instant until which it stays pinned; none once
+   * that instant came, and none while its Feature Switch is off.
+   */
+  pinned(): Promise<PinnedWord | undefined>;
 }
 
-/**
- * How many Eligible Entries the mode of all Entries carries. iOS stops a widget
- * that takes over about 30 MB, and reading the whole Language Pack (19 700
- * Entries, 10 MB) takes over 40; this many take about 5. The widget shows at
- * most 288 a day, and every write draws others.
- */
-export const WIDGET_ALL_ENTRIES_LIMIT = 1000;
+/** The Entry pinned to the widgets and the instant until which it is. */
+export interface PinnedWord {
+  readonly entryId: string;
+  readonly until: Date;
+}
+
+/** How long a Pinned Word stays pinned: 24 hours. */
+export const PINNED_WORD_MS = 24 * 60 * 60 * 1000;
 
 /** The eligible Entries of a kind, or none when the kind as a whole is out. */
 const entriesOf = (eligible: EligibleOfKind) => ('entries' in eligible ? eligible.entries : []);
+
+const isWord = (entry: ShownEntry): entry is Word => entry.kind === 'word';
 
 /**
  * An Entry as the widget shows it: what its row in a list leads with, then
@@ -119,12 +156,15 @@ function wordOfTheDaySeenOn(history: History, clock: Clock): string | undefined 
   return seen === undefined ? undefined : dateKeyOf(localDateOf(seen.seenAt, clock));
 }
 
-/** The ids of at most `WIDGET_ALL_ENTRIES_LIMIT` of the Entries, drawn at random and kept in their order. */
-function drawn(eligible: readonly WidgetEntry[], random: Random): string[] {
-  const ids = eligible.map(({ id }) => id);
-  if (ids.length <= WIDGET_ALL_ENTRIES_LIMIT) return ids;
-  const kept = new Set(shuffled(ids, random).slice(0, WIDGET_ALL_ENTRIES_LIMIT));
-  return ids.filter((id) => kept.has(id));
+/** For each Entry the wishes name, whether the latest of them wants it among the Favorites. */
+function latestWishes(wishes: readonly WidgetWish[]): Map<string, boolean> {
+  const latest = new Map<string, { at: number; favorite: boolean }>();
+  for (const { entryId, favorite, at } of wishes) {
+    const instant = Date.parse(at);
+    const known = latest.get(entryId);
+    if (known === undefined || instant >= known.at) latest.set(entryId, { at: instant, favorite });
+  }
+  return new Map([...latest].map(([entryId, { favorite }]) => [entryId, favorite]));
 }
 
 type WidgetStreak = NonNullable<WidgetSnapshot['streak']>;
@@ -181,7 +221,7 @@ export function createWidget({
   random,
   opened,
 }: {
-  edition: Pick<Edition, 'id' | 'isFeatureEnabled'>;
+  edition: Pick<Edition, 'id' | 'isFeatureEnabled'> & TextComparisonEdition;
   entries: Entries;
   favorites: Favorites;
   collections: Collections;
@@ -189,20 +229,33 @@ export function createWidget({
   onboarding: Onboarding;
   progress: Pick<Progress, 'state'>;
   activeDays: Pick<ActiveDays, 'streakTomorrow'>;
-  userState: Pick<UserState, 'read'>;
+  userState: Pick<UserState, 'read' | 'write'>;
   xpLog: Pick<XpLog, 'state'>;
   clock: Clock;
   random: Random;
   opened: Widget['opened'];
 }): Widget {
+  async function pinned(): Promise<PinnedWord | undefined> {
+    if (!edition.isFeatureEnabled('widgetPin')) return undefined;
+    const kept = await userState.read(userStateRecords.widgetPinned);
+    if (kept === undefined) return undefined;
+    const until = new Date(Date.parse(kept.at) + PINNED_WORD_MS);
+    return clock.now().getTime() < until.getTime() ? { entryId: kept.entryId, until } : undefined;
+  }
   return {
     async snapshot(strings) {
       if (!edition.isFeatureEnabled('widget')) return undefined;
-      const eligible = await eligibleWidgetEntries(entries, strings);
+      const { words, shown: eligible } = await eligibleShown(entries, strings);
       const eligibleIds = new Set(eligible.map(({ id }) => id));
       const onlyEligible = (kept: readonly { entryId: string }[]) =>
         kept.map(({ entryId }) => entryId).filter((id) => eligibleIds.has(id));
-      const allEntries = drawn(eligible, random);
+      const ids = eligible.map(({ id }) => id);
+      const byCategory = edition.isFeatureEnabled('widgetCategoryMode')
+        ? drawnByCategory({ ids, words, categories: await entries.categories(), random })
+        : undefined;
+      const allEntries = byCategory?.allEntries ?? drawn(ids, random);
+      const pin = await pinned();
+      const keptPin = pin !== undefined && eligibleIds.has(pin.entryId) ? pin : undefined;
       const keptFavorites = onlyEligible(favorites.list);
       const keptCollections = collections.list.map(({ id, name }) => ({
         id,
@@ -213,7 +266,11 @@ export function createWidget({
         ...allEntries,
         ...keptFavorites,
         ...keptCollections.flatMap(({ entryIds }) => entryIds),
+        ...(keptPin === undefined ? [] : [keptPin.entryId]),
       ]);
+      const quiz = edition.isFeatureEnabled('widgetQuiz')
+        ? widgetQuizOf({ words, shown: (id) => shownIds.has(id), edition, random })
+        : undefined;
       const seenOn = edition.isFeatureEnabled('wordOfTheDay')
         ? wordOfTheDaySeenOn(history, clock)
         : undefined;
@@ -233,21 +290,39 @@ export function createWidget({
         ...(streak === undefined ? {} : { streak }),
         ...(dailyGoal === undefined ? {} : { dailyGoal }),
         ...(edition.isFeatureEnabled('lockScreenWidget') ? { lockScreenWidget: true } : {}),
+        ...(edition.isFeatureEnabled('widgetButtons') ? { buttons: true } : {}),
+        ...(byCategory === undefined ? {} : { categories: byCategory.categories }),
+        ...(quiz === undefined ? {} : { quiz }),
+        ...(keptPin === undefined
+          ? {}
+          : { pinned: { entryId: keptPin.entryId, until: keptPin.until.toISOString() } }),
       };
     },
     opened,
+    async applyWishes(wishes) {
+      for (const [entryId, favorite] of latestWishes(wishes)) {
+        if (favorite === favorites.has(entryId)) continue;
+        if (favorite) await favorites.add(entryId);
+        else await favorites.remove(entryId);
+      }
+    },
+    async pin(entryId) {
+      if (!edition.isFeatureEnabled('widgetPin')) return;
+      if (!(await entries.getManyOfAnyKind([entryId])).has(entryId)) return;
+      await userState.write(
+        userStateRecords.widgetPinned.change({ entryId, at: clock.now().toISOString() }),
+      );
+    },
+    unpin: () => userState.write(userStateRecords.widgetPinned.change(undefined)),
+    pinned,
   };
 }
 
-/**
- * Every Eligible Entry as the widget shows it, each once, Words, Corrections
- * and Idioms first, then Synonym Rows and Tips, each kind in the order
- * `eligible` gives. The Spotlight Snapshot shows its Entries the same way.
- */
-export async function eligibleWidgetEntries(
+/** Every Eligible Word, and every Eligible Entry as `eligibleWidgetEntries` gives them. */
+async function eligibleShown(
   entries: Entries,
   strings: EditionStrings['notificationBody'],
-): Promise<WidgetEntry[]> {
+): Promise<{ words: readonly Word[]; shown: WidgetEntry[] }> {
   const [words, corrections, idioms, { synonymRows, tips }] = await Promise.all([
     entries.eligibleOfKind('word'),
     entries.eligibleOfKind('correction'),
@@ -261,8 +336,23 @@ export async function eligibleWidgetEntries(
     const entry = read.get(id);
     return entry !== undefined && isRowOrTip(entry) ? [entry] : [];
   });
-  return [
-    ...[...entriesOf(words), ...entriesOf(corrections), ...entriesOf(idioms)].map(widgetEntry),
-    ...rowsAndTips.map((entry) => widgetRowOrTip(entry, strings)),
-  ];
+  return {
+    words: entriesOf(words).filter(isWord),
+    shown: [
+      ...[...entriesOf(words), ...entriesOf(corrections), ...entriesOf(idioms)].map(widgetEntry),
+      ...rowsAndTips.map((entry) => widgetRowOrTip(entry, strings)),
+    ],
+  };
+}
+
+/**
+ * Every Eligible Entry as the widget shows it, each once, Words, Corrections
+ * and Idioms first, then Synonym Rows and Tips, each kind in the order
+ * `eligible` gives. The Spotlight Snapshot shows its Entries the same way.
+ */
+export async function eligibleWidgetEntries(
+  entries: Entries,
+  strings: EditionStrings['notificationBody'],
+): Promise<WidgetEntry[]> {
+  return (await eligibleShown(entries, strings)).shown;
 }
