@@ -1,8 +1,9 @@
 import type { EntryKind } from '@slovo/contracts';
-import { GAME_ROUNDS, type ProgressState } from '@slovo/core';
+import type { ProgressState } from '@slovo/core';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
+import { Button, ButtonsInSheet } from '../primitives/Button';
 import { IconButton } from '../primitives/IconButton';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { knownLine } from './known-line';
@@ -63,8 +64,10 @@ function Count({
  * The stats sheet the Stats pill opens, in the cards of XSaved's Streak
  * screens (`statsSheetLayout`): the big Streak with its Best Streak on an ink
  * card, then, each on its own card, the Entries Seen
- * today, the Favorites count, the Entries in Collections and the best Game
- * result once a Game has finished, each in the Edition's plural form, and
+ * today, the Favorites count and the Entries in Collections, each in the
+ * Edition's plural form, then the Best result of each Game Mode with one, in
+ * the order the modes register («12 з 15» out of a Round limit, a bare «16»
+ * without one, as the Game hub has it), and
  * under them the Known count of each kind of Entry shown, and the Entries
  * due for Review today, unless the knowledge rows are hidden, then the days
  * by Mood once a Mood was chosen: the Known counts two by two under «ЗНАЮ»
@@ -76,7 +79,8 @@ function Count({
  * down on content scrolled lower scrolls it up first), a tap outside or
  * VoiceOver's escape gesture, and
  * with Reduce Motion it appears without sliding. While the reader hides the
- * Streak, the Streak with its Best Streak is left out. Needs a
+ * Streak, the Streak with its Best Streak is left out. «Грати зараз», given
+ * a way to play, ends the sheet; with the Game off there is none. Needs a
  * `SafeAreaProvider` above it.
  */
 export function StatsSheet({
@@ -86,6 +90,7 @@ export function StatsSheet({
   knowledge = ['word', 'correction', 'idiom'],
   moodDays = [],
   onClose,
+  onPlay,
 }: {
   visible: boolean;
   stats: ProgressState;
@@ -95,6 +100,8 @@ export function StatsSheet({
   /** The days each Mood was chosen on, in display order; without a chosen day the row is left out. */
   moodDays?: readonly MoodDays[];
   onClose: () => void;
+  /** Opens the Game tab, from «Грати зараз»; none while the Game is off, and the button is left out. */
+  onPlay?: (() => void) | undefined;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
@@ -103,7 +110,14 @@ export function StatsSheet({
   const words = strings.stats;
   const streak = count(words.streak, stats.streak);
   const bestStreak = fill(words.bestStreak, { count: String(stats.bestStreak) });
-  const { bestResult } = stats;
+  const bests = stats.gameBests.flatMap(({ modeId, best }) => {
+    const title = strings.game.modes[modeId]?.title;
+    if (title === undefined) return [];
+    const n = String(best.result);
+    const result =
+      best.of === undefined ? n : fill(words.gameBestOf, { n, total: String(best.of) });
+    return [{ modeId, title, result }];
+  });
   const moods = moodLine(words, moodDays, count);
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="stats-sheet">
@@ -176,21 +190,45 @@ export function StatsSheet({
             value={stats.inCollections}
             label={count(words.inCollections, stats.inCollections)}
           />
-          {bestResult === undefined ? null : (
-            <Count
-              testID="stats-game-best"
-              stacked={stacked}
-              value={fill(strings.game.round.progress, {
-                passed: String(bestResult),
-                total: String(GAME_ROUNDS),
-              })}
-              label={count(words.gameBest, bestResult)}
-              spoken={fill(count(words.gameBestLabel, bestResult), {
-                total: String(GAME_ROUNDS),
-              })}
-            />
-          )}
         </View>
+        {bests.length > 0 && (
+          <View
+            testID="stats-game-bests"
+            style={[styles.lines, { backgroundColor: colors.surfaceSunken }]}
+          >
+            <Text
+              {...roleTextSize('statsKicker')}
+              {...voice}
+              accessibilityRole="header"
+              style={[typeStyle('statsKicker', tokens), styles.kicker, { color: colors.muted }]}
+            >
+              {words.gameBests}
+            </Text>
+            {bests.map(({ modeId, title, result }) => (
+              <View
+                key={modeId}
+                testID={`stats-game-best-${modeId}`}
+                accessible
+                accessibilityLabel={`${title}: ${result}`}
+                {...voice}
+                style={[styles.best, stacked && styles.bestStacked]}
+              >
+                <Text
+                  {...roleTextSize('statsLine')}
+                  style={[typeStyle('statsLine', tokens), styles.bestTitle, { color: colors.ink }]}
+                >
+                  {title}
+                </Text>
+                <Text
+                  {...roleTextSize('statsLine')}
+                  style={[typeStyle('statsLine', tokens), { color: colors.ink }]}
+                >
+                  {result}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
         {knowledge !== 'none' && (
           <View
             testID="stats-known"
@@ -249,6 +287,11 @@ export function StatsSheet({
             )}
           </View>
         )}
+        {onPlay !== undefined && (
+          <ButtonsInSheet>
+            <Button label={words.playNow} onPress={onPlay} testID="stats-play-now" />
+          </ButtonsInSheet>
+        )}
       </SheetScrollView>
     </BottomSheet>
   );
@@ -287,6 +330,10 @@ const styles = StyleSheet.create({
   },
   countStacked: { flexBasis: '100%' },
   kicker: { textTransform: 'uppercase' },
+  // A mode's name at the start of its row, its record at the end; under it with a large text.
+  best: { flexDirection: 'row', justifyContent: 'space-between', gap: space[3] },
+  bestStacked: { flexDirection: 'column', gap: 0 },
+  bestTitle: { flexShrink: 1 },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space[4] },
   // Two kinds a row, each its number over its name.
   kind: { flexBasis: '50%', gap: space[1], paddingRight: space[3] },

@@ -112,9 +112,10 @@ describe('the 0.5 UI strings group', () => {
       Object.entries(group as Record<string, unknown>).filter(([name]) => name !== key),
     );
   it.each([
-    ['stats.gameBest', { ...strings, stats: without(strings['stats'], 'gameBest') }],
-    ['stats.gameBestLabel', { ...strings, stats: without(strings['stats'], 'gameBestLabel') }],
-  ])('the UA Edition needs %s, the best result', (path, stringsWithout) => {
+    ['stats.gameBests', { ...strings, stats: without(strings['stats'], 'gameBests') }],
+    ['stats.gameBestOf', { ...strings, stats: without(strings['stats'], 'gameBestOf') }],
+    ['stats.playNow', { ...strings, stats: without(strings['stats'], 'playNow') }],
+  ])('the UA Edition needs %s, for the Best results', (path, stringsWithout) => {
     const result = EditionStringsSchema.safeParse(stringsWithout);
 
     expect(result.error?.issues.map((issue) => issue.path.join('.'))).toContain(path);

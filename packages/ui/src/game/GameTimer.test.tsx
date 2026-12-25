@@ -8,16 +8,29 @@ import { testStrings } from '../test-strings';
 const texts = {
   remaining: (seconds: number) => `${String(seconds)} seconds left`,
   shown: (seconds: number) => `${String(seconds)} s`,
+  lostSpoken: (seconds: number) => `minus ${String(seconds)} seconds`,
+  lostShown: (seconds: number) => `−${String(seconds)} s`,
 };
 
-function Timer({ remainingMs, running = false }: { remainingMs: number; running?: boolean }) {
+function Timer({
+  remainingMs,
+  running = false,
+  lost,
+  fresh = false,
+}: {
+  remainingMs: number;
+  running?: boolean;
+  lost?: { ms: number; round: number };
+  fresh?: boolean;
+}) {
   return (
     <EditionProvider edition={{ locale: 'uk' }} strings={testStrings({})}>
       <GameTimer
         remainingMs={remainingMs}
         totalMs={60_000}
         running={running}
-        texts={texts}
+        lost={lost}
+        texts={fresh ? { ...texts, lostSpoken: (seconds) => texts.lostSpoken(seconds) } : texts}
         testID="timer"
       />
     </EditionProvider>
@@ -38,6 +51,24 @@ describe('GameTimer', () => {
 
     expect(screen.getByText('40 s')).toBeTruthy();
     expect(screen.getByLabelText('40 seconds left')).toBeTruthy();
+  });
+
+  it('shows the time a mistake took and reads it once a mistake', async () => {
+    const view = await render(<Timer remainingMs={40_000} lost={{ ms: 3000, round: 4 }} />);
+    // Drawn again with new texts, as the header draws them each time.
+    await view.rerender(<Timer remainingMs={39_000} lost={{ ms: 3000, round: 4 }} fresh />);
+
+    expect(screen.getByText('−3 s')).toBeTruthy();
+    expect(announce.mock.calls.map(([text]) => text)).toEqual(['minus 3 seconds']);
+
+    await view.rerender(<Timer remainingMs={39_000} />);
+    expect(screen.queryByText('−3 s')).toBeNull();
+
+    await view.rerender(<Timer remainingMs={36_000} lost={{ ms: 3000, round: 6 }} />);
+    expect(announce.mock.calls.map(([text]) => text)).toEqual([
+      'minus 3 seconds',
+      'minus 3 seconds',
+    ]);
   });
 
   it('never shows less than none', async () => {

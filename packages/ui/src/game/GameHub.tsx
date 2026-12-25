@@ -16,6 +16,7 @@ import {
   disabledOpacity,
   gameHub,
   pressedFade,
+  space,
   typeStyle,
   withAlpha,
   roleTextSize,
@@ -151,6 +152,7 @@ export function GameHubMode({
   play,
   onChoose,
   onPlay,
+  rules,
   testID,
   cascadeIndex,
 }: {
@@ -166,6 +168,8 @@ export function GameHubMode({
   play: string;
   onChoose: () => void;
   onPlay: () => void;
+  /** The «i» on the chosen card, which opens the mode's rules, with what VoiceOver reads for it; none for a mode without rules. */
+  rules?: { label: string; onOpen: () => void } | undefined;
   testID?: string;
   /** The row's place among the rows that cascade in; it shows at once without one. */
   cascadeIndex?: number;
@@ -232,6 +236,7 @@ export function GameHubMode({
           note={note}
           play={play}
           onPlay={onPlay}
+          rules={rules}
           testID={testID}
         />
       ) : (
@@ -269,13 +274,14 @@ export function GameHubMode({
   return cascadeIndex === undefined ? row : <CascadeIn index={cascadeIndex}>{row}</CascadeIn>;
 }
 
-/** The chosen mode's red card under its halftone, with its texts and «ГРАТИ». */
+/** The chosen mode's red card under its halftone, with its texts, «ГРАТИ» and, given rules, the «i» that opens them. */
 function ChosenCard({
   title,
   line,
   note,
   play,
   onPlay,
+  rules,
   testID,
 }: {
   title: string;
@@ -283,6 +289,7 @@ function ChosenCard({
   note: string | undefined;
   play: string;
   onPlay: () => void;
+  rules: { label: string; onOpen: () => void } | undefined;
   testID: string | undefined;
 }) {
   const tokens = useTokens();
@@ -303,13 +310,41 @@ function ChosenCard({
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${dots})`} />
       </Svg>
-      <Text
-        {...roleTextSize('hubCardName')}
-        {...voice}
-        style={[typeStyle('hubCardName', tokens), styles.slanted, { color: light.ink }]}
-      >
-        {title}
-      </Text>
+      <View style={styles.cardHead}>
+        <Text
+          {...roleTextSize('hubCardName')}
+          {...voice}
+          style={[
+            typeStyle('hubCardName', tokens),
+            styles.slanted,
+            styles.cardName,
+            { color: light.ink },
+          ]}
+        >
+          {title}
+        </Text>
+        {rules !== undefined && (
+          <Pressable
+            testID={testID === undefined ? undefined : `${testID}-rules`}
+            accessibilityRole="button"
+            accessibilityLabel={sentences([rules.label, title])}
+            {...voice}
+            hitSlop={card.rules.hitSlop}
+            onPress={rules.onOpen}
+            style={({ pressed }) => [
+              styles.rules,
+              { borderColor: light.ink, opacity: pressed ? pressedFade : 1 },
+            ]}
+          >
+            <Text
+              {...roleTextSize('hubButton')}
+              style={[typeStyle('hubButton', tokens), { color: light.ink }]}
+            >
+              i
+            </Text>
+          </Pressable>
+        )}
+      </View>
       <Text
         {...roleTextSize('hubCardLine')}
         {...voice}
@@ -412,6 +447,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: card.depth,
     overflow: 'hidden',
     gap: card.gap,
+  },
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+  cardName: { flex: 1 },
+  rules: {
+    width: card.rules.side,
+    height: card.rules.side,
+    borderRadius: card.rules.side / 2,
+    borderWidth: card.rules.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   play: {
     alignSelf: 'flex-start',

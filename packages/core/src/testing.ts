@@ -56,6 +56,7 @@ export { fillGapMode } from './game/fill-gap-mode';
 export { guessWord } from './game/guess-word';
 export { originMode } from './game/origin-mode';
 export { pairsMode } from './game/pairs-mode';
+export { GAME_ROUNDS } from './game/round-plan';
 export { stressMode } from './game/stress-mode';
 export { survivalMode } from './game/survival-mode';
 export { synonymsMode } from './game/synonyms-mode';

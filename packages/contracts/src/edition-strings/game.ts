@@ -30,6 +30,11 @@ const GameModeStringsSchema = z.strictObject({
     /** Tips out of the reader's Mix; only a mode that asks about Tips alone meets it. */
     'tips-out-of-mix': MaybeByMixPlaceSchema.optional(),
   }),
+  /**
+   * The mode's rules, one short line each, e.g. «60 секунд, без життів.»: shown
+   * once before its first Game and on its card's «i»; a mode without them shows none.
+   */
+  rules: z.array(TextSchema).min(1).optional(),
 });
 
 /** The texts of the Game: the mode screen, a Round, its answer sheet and the result screen. */
@@ -253,6 +258,21 @@ export const GameStringsSchema = z.strictObject({
     timer: PluralSchema,
     /** The seconds left as the timer shows them, e.g. «40 с». Takes `{seconds}`. */
     timerShown: TextSchema,
+    /** The play time a mistake took, beside the timer, e.g. «−3 с». Takes `{seconds}`. */
+    timeLost: templateOf('seconds'),
+    /** What VoiceOver reads of the play time a mistake took, e.g. «мінус 3 секунди». Takes `{count}`, the seconds. */
+    timeLostLabel: PluralSchema,
+    /** What VoiceOver reads as the countdown before a Game starts, e.g. «Старт через 3». Takes `{seconds}`. */
+    countdown: templateOf('seconds'),
+  }),
+  /** The rules of a mode that has them: the sheet before its first Game and its card's «i». */
+  rules: z.strictObject({
+    /** The sheet's title, e.g. «Як грати». */
+    title: TextSchema,
+    /** The one button, which starts the Game, e.g. «Почати». */
+    start: TextSchema,
+    /** What VoiceOver reads for the «i» on the opened card, e.g. «Правила». */
+    open: TextSchema,
   }),
   /** The ✕ that leaves a Game and its confirmation, a system alert. */
   exit: z.strictObject({

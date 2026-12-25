@@ -4,14 +4,13 @@ import type { Correction, CorrectionType } from '@slovo/contracts';
 
 import {
   buildGameReview,
-  GAME_ROUNDS,
   openComposition,
   type Composition,
   type CurrentGame,
   type Round,
   type RoundOption,
 } from '../index';
-import { createMemoryContentPort } from '../testing';
+import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
 import { optionsOf, seededRandom, testComparison, testEdition } from '../test-support';
 import { createTextComparison } from '../text/text-comparison';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';

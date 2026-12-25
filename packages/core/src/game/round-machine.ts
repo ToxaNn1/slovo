@@ -141,7 +141,13 @@ export interface GameRounds {
  */
 export type AnsweredRound =
   | { readonly kind: 'right'; readonly xp: number | undefined }
-  | { readonly kind: 'wrong'; readonly answer: string; readonly lastLife: boolean };
+  | {
+      readonly kind: 'wrong';
+      readonly answer: string;
+      readonly lastLife: boolean;
+      /** The play time the mistake took, in milliseconds, in a mode where a mistake costs time. */
+      readonly timeLost?: number;
+    };
 
 /**
  * A pick Round answered, as a report of its options names it (ticket #2697):
@@ -160,10 +166,20 @@ export type PlayingGame = GameRounds & {
   /** A Game in play has no end yet. */
   readonly end?: never;
 } & (
-    | { readonly status: 'playing'; readonly answered?: never }
+    | {
+        readonly status: 'playing';
+        readonly answered?: never;
+        /**
+         * The countdown before the first Round, while it lasts, in a mode
+         * with one: the Round takes no answer and the play time stands until
+         * it ends.
+         */
+        readonly countdown?: GameTime;
+      }
     | {
         readonly status: 'answered';
         readonly answered: AnsweredRound;
+        readonly countdown?: never;
         /** The answered pick Round for a report of its options, «Погане питання?»; none for a Round in another form. */
         readonly reportable?: ReportableRound;
         /**
@@ -282,7 +298,7 @@ export function plannedAt(
 export function firstGame(
   { mode, lives }: RoundRules,
   { rounds }: RoundsPlan,
-): PlayingGame | undefined {
+): (PlayingGame & { readonly status: 'playing' }) | undefined {
   const first = rounds[0];
   if (first === undefined) return undefined;
   return {
@@ -363,8 +379,9 @@ export function answerRound(
   const { answer, entry } = judged;
   const lives = answer.right || game.lives === undefined ? game.lives : game.lives - 1;
   const reportable = reportableOf(mode.id, at.planned.content, entry.id, answer);
+  const { countdown: _countdown, ...asked } = game;
   const answered: PlayingGame = {
-    ...game,
+    ...asked,
     round: { ...game.round, answer },
     played: [...game.played, { ...game.round, answer, entry, right: answer.right, ...reportable }],
     lives,
