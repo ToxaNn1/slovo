@@ -370,6 +370,7 @@ export const FIXTURES: AdminApiOutputs = {
         lastSeenAt: '2026-11-08T18:45:00.000Z',
         visits: 14,
         events: 386,
+        platform: 'ios',
       },
     ],
     total: 1,
@@ -383,6 +384,7 @@ export const FIXTURES: AdminApiOutputs = {
       lastSeenAt: '2026-11-08T18:45:00.000Z',
       visits: 14,
       events: 386,
+      platform: 'ios',
       visitPage: {
         visits: [
           { beganAt: '2026-11-08T18:30:00.000Z', seconds: 900 },

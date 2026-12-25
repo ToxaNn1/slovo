@@ -347,6 +347,21 @@ function environmentVariable(name: string): string | undefined {
 }
 
 /**
+ * Sentry's Android Gradle plugin on every Android build, so a store build
+ * uploads its R8 mapping and native symbols beside the bundle's source map and
+ * an Android crash reads as plainly as an iOS one. It uploads only when the
+ * build uploads at all (`disableAutoUpload` off); no other part of it runs.
+ */
+const ANDROID_SYMBOLS = {
+  enableAndroidGradlePlugin: true,
+  includeProguardMapping: true,
+  autoUploadProguardMapping: true,
+  uploadNativeSymbols: true,
+  autoUploadNativeSymbols: true,
+  includeNativeSources: true,
+};
+
+/**
  * Sentry's build phases (ADR 0048), which upload the dSYM and the bundle's
  * source map so a crash report shows readable stacks. The org and project come
  * from the build's environment and the auth token, read by sentry-cli itself,
@@ -360,7 +375,12 @@ function sentry(): NonNullable<ExpoConfig['plugins']>[number] {
   const upload = named && environmentVariable('SENTRY_AUTH_TOKEN') !== undefined;
   return [
     '@sentry/react-native/expo',
-    named ? { organization, project, disableAutoUpload: !upload } : { disableAutoUpload: true },
+    {
+      ...(named
+        ? { organization, project, disableAutoUpload: !upload }
+        : { disableAutoUpload: true }),
+      experimental_android: ANDROID_SYMBOLS,
+    },
   ];
 }
 

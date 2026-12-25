@@ -917,6 +917,8 @@ export const AnonymousReaderSchema = z.object({
   visits: z.number().int().nonnegative(),
   /** Every Analytics event of the reader. */
   events: z.number().int().nonnegative(),
+  /** The platform of the reader's newest event, or null when it said none. */
+  platform: PlatformSchema.nullable(),
 });
 export type AnonymousReader = z.infer<typeof AnonymousReaderSchema>;
 

@@ -403,6 +403,7 @@ function anonymousReadersBackend() {
       lastSeenAt: '2026-11-08T18:45:00.000Z',
       visits: i === 0 ? 14 : 1,
       events: i === 0 ? 386 : 2,
+      platform: i === 0 ? 'android' : i === 1 ? null : 'ios',
     }),
   );
   server.use(
@@ -431,6 +432,11 @@ test('a Власник sees the anonymous readers a page at a time, each by its 
   expect(within(first).getByText(/2026.*20:45/)).toBeDefined();
   expect(within(first).getByText('14')).toBeDefined();
   expect(within(first).getByText('386')).toBeDefined();
+  expect(within(first).getByText('Android')).toBeDefined();
+  expect(within(block.getByRole('row', { name: /Читач №00000001/ })).getByText('—')).toBeDefined();
+  expect(
+    within(block.getByRole('row', { name: /Читач №00000002/ })).getByText('iOS'),
+  ).toBeDefined();
   expect(block.getAllByRole('row', { name: /Читач №/ })).toHaveLength(50);
   expect(block.getByText('1–50 з 51')).toBeDefined();
 
