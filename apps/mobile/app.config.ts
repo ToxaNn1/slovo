@@ -476,6 +476,9 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         // The local Spotlight module (`modules/spotlight`) opens a
         // tapped search result as the link `<scheme>://<route>`.
         SlovoLinkScheme: scheme,
+        // «Шпалери зі словом дня» (`modules/spotlight/app-intents`) reads the
+        // daily wallpaper file from this App Group.
+        SlovoAppGroup: appGroup,
         // The local Photos module (`modules/photos`) adds a Share Card's image to
         // the photo library; the app never reads it, so it has no text for that.
         NSPhotoLibraryAddUsageDescription: strings.share.photosPermission,

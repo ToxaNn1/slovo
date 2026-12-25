@@ -28,7 +28,7 @@ import { compileModsAsync } from 'expo/config-plugins';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import appConfig from './app.config';
-import { APP_INTENTS_SOURCE } from './plugins/app-intents';
+import { APP_INTENTS_SOURCE, DAILY_WALLPAPER_SOURCE } from './plugins/app-intents';
 import { wav } from './plugins/wav-builder';
 
 const context: ConfigContext = {
@@ -346,6 +346,8 @@ describe('app config', () => {
       'group.app.slovo.next',
     ]);
     expect(config.ios?.infoPlist?.['SlovoLinkScheme']).toBe('slovo');
+    // «Шпалери зі словом дня» reads the daily wallpaper file from the renamed app's App Group.
+    expect(config.ios?.infoPlist?.['SlovoAppGroup']).toBe('group.app.slovo.next');
   });
 
   it('rejects a config whose id differs from its folder name', () => {
@@ -708,15 +710,20 @@ describe('app config', () => {
     const sources = /isa = PBXSourcesBuildPhase;[^}]*files = \(([^)]*)\)/.exec(project)?.[1] ?? '';
     expect(sources.match(/\/\* (\S+) in Sources \*\//g)).toEqual([
       '/* SlovoAppIntents.swift in Sources */',
+      '/* DailyWallpaperDay.swift in Sources */',
       '/* SlovoAppShortcuts.swift in Sources */',
     ]);
     expect(readFileSync(join(iosDir, 'SLOVO/SlovoAppIntents.swift'), 'utf8')).toBe(
       readFileSync(APP_INTENTS_SOURCE, 'utf8'),
     );
+    expect(readFileSync(join(iosDir, 'SLOVO/DailyWallpaperDay.swift'), 'utf8')).toBe(
+      readFileSync(DAILY_WALLPAPER_SOURCE, 'utf8'),
+    );
     // The app's group names no folder, as in Expo's template, so Xcode finds each file by its path from `ios`.
     const references = [...project.matchAll(/isa = PBXFileReference;[^}]*\bpath = "?([^";]+)"?;/g)];
     expect(references.map(([, path]) => path)).toEqual([
       'SLOVO/SlovoAppIntents.swift',
+      'SLOVO/DailyWallpaperDay.swift',
       'SLOVO/SlovoAppShortcuts.swift',
     ]);
   });
