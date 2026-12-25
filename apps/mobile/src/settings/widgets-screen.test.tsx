@@ -12,6 +12,19 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual<object>('expo-router'),
   useRouter: () => ({ back: () => undefined }),
 }));
+// The iPhone's binary, which has the widget's native modules.
+jest.mock('../device/device-native-modules', () => {
+  const { nativeModules } = jest.requireActual<typeof import('../device/device-native-modules')>(
+    '../device/device-native-modules',
+  );
+  return {
+    nativeModules: {
+      ...nativeModules,
+      has: (name: Parameters<typeof nativeModules.has>[0]) =>
+        name === 'widget' || nativeModules.has(name),
+    },
+  };
+});
 
 const { config } = activeEditionFiles;
 
