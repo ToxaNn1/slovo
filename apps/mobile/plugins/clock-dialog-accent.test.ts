@@ -34,6 +34,7 @@ async function prebuild(accent: { light: string; dark: string }) {
     styles: read('values/styles.xml'),
     colors: read('values/colors.xml'),
     nightColors: read('values-night/colors.xml'),
+    nightStyles: read('values-night/styles.xml'),
   };
 }
 
@@ -57,6 +58,21 @@ describe("Android's clock dialog", () => {
     expect(theme).toContain(
       '<item name="android:colorControlActivated">@color/clockDialogAccent</item>',
     );
+  });
+
+  it('draws the header in the accent in both Themes, on the light clock in the light Theme and the dark one in the dark', async () => {
+    const { styles, nightStyles } = await prebuild({ light: '#FF3B2F', dark: '#FF5247' });
+    const theme = /<style name="ClockDialogTheme".*?<\/style>/.exec(styles)?.[0];
+    const clock = (xml: string) => /<style name="ClockDialogTimePicker".*?<\/style>/.exec(xml)?.[0];
+    const header = '<item name="android:headerBackground">@color/clockDialogAccent</item>';
+
+    expect(theme).toContain(
+      '<item name="android:timePickerStyle">@style/ClockDialogTimePicker</item>',
+    );
+    expect(clock(styles)).toContain('parent="android:Widget.Material.Light.TimePicker"');
+    expect(clock(styles)).toContain(header);
+    expect(clock(nightStyles)).toContain('parent="android:Widget.Material.TimePicker"');
+    expect(clock(nightStyles)).toContain(header);
   });
 
   it('takes the light accent in the light Theme and the dark one in the dark Theme', async () => {
