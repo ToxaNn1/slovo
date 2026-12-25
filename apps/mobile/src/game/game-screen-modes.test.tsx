@@ -813,6 +813,30 @@ describe('the Game screen', () => {
 
         await rulesShow();
       });
+
+      it('has an «i» in no other mode', async () => {
+        await renderScreen();
+        await fireEvent.press(screen.getByTestId('game-mode-guess-word'));
+
+        expect(screen.queryByRole('button', { name: /^Правила/ })).toBeNull();
+      });
+    });
+
+    it('counts 3, 2, 1 before the first Round, its 60 seconds untouched', async () => {
+      await renderScreen();
+      await startMode('timed');
+
+      for (const second of ['3', '2', '1']) {
+        await waitFor(() => {
+          expect(screen.getByTestId('game-countdown')).toHaveTextContent(second);
+        });
+        expect(screen.queryByTestId('game-option-0')).toBeNull();
+        await pass(1_000);
+      }
+
+      expect(screen.queryByTestId('game-countdown')).toBeNull();
+      expect(screen.getByTestId('game-option-0')).toBeOnTheScreen();
+      expect(timerLabel()).toBe('лишилося 60 секунд');
     });
 
     // QA 10.12: a Game that ran out with no answer said «0 з 0 влучань».

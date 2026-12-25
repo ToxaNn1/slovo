@@ -16,7 +16,6 @@ import {
   buildGameReview,
   createGameHaptics,
   createHaptics,
-  GAME_ROUNDS,
   insteadOf,
   openComposition,
   withoutStress,
@@ -37,7 +36,7 @@ import { SEEN_DWELL_MS } from '../feed/feed';
 import { type GameMode } from './game-mode';
 import { type UserStateChanges } from '../ports';
 import { GAME_LIVES } from './game';
-import { createMemoryContentPort } from '../testing';
+import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
 import {
   fakeClock,
   idiom,
