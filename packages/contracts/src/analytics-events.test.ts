@@ -38,6 +38,7 @@ describe('the Analytics event catalogue', () => {
       ['gameAbandoned', ['mode', 'durationSeconds', 'played']],
       ['pickAnswered', ['mode', 'entryId', 'options', 'chosen', 'right']],
       ['dailyCrosswordSolved', ['date', 'durationSeconds']],
+      ['vocabularySizeFinished', ['estimate', 'madeUpTapped']],
       ['reviewAnswered', [...ENTRY, 'mark']],
       ['quickQuestionAnswered', [...ENTRY, 'right', 'mode']],
       ['moodChosen', ['mood']],
