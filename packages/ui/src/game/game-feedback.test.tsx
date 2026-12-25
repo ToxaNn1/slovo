@@ -231,6 +231,7 @@ function QuickQuestion({ kept }: { kept?: QuickQuestionAnswer }) {
 
 /** A Word due, its right meaning the second. */
 const due: DueQuestion = {
+  kind: 'word',
   wordId: 'w1',
   lemma: 'meek',
   stressedVowels: [],

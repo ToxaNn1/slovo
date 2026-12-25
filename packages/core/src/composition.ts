@@ -306,6 +306,7 @@ export async function openComposition({
     dueQuiz: openDueQuiz({
       edition,
       knowledge,
+      ownWords,
       entries,
       hiddenEntries,
       comparison,

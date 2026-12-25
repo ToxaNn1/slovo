@@ -21,7 +21,7 @@ describe('the Due Quiz hook', () => {
 
     const [question] = hook.result.current.questions;
     expect(hook.result.current.questions).toHaveLength(1);
-    expect(question?.lemma).toBe('one');
+    expect(question).toMatchObject({ kind: 'word', lemma: 'one' });
     expect(question?.meanings[question.right]).toBe('The meaning of one.');
 
     await settled(() => {

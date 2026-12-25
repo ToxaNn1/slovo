@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STRESS_MARK, type FeatureSwitch, type Word } from '@slovo/contracts';
 
 import { withoutStress } from '../entries/stress';
-import { openComposition, type Composition } from '../index';
+import { openComposition, type Composition, type DueQuestion } from '../index';
 import { createMemoryContentPort } from '../testing';
 import type { AnalyticsPort } from '../analytics/analytics';
 import { analyticsInto, fakeClock, randomOf, settle, testEdition, word } from '../test-support';
@@ -49,6 +49,10 @@ async function learning(records: Map<string, string>, ids: readonly string[], co
   for (const id of ids) await app.knowledge.set(id, 'unknown');
 }
 
+/** The questions of the Words alone: no Own Word is kept in these tests. */
+const ofWords = (questions: readonly DueQuestion[]) =>
+  questions.filter((question) => question.kind === 'word');
+
 describe('the Due Quiz', () => {
   it('asks the Words due for Review today, in the «Вчу» order, and no Word due later', async () => {
     const records = new Map<string, string>();
@@ -58,7 +62,7 @@ describe('the Due Quiz', () => {
 
     const questions = await app.dueQuiz.questions();
 
-    expect(questions.map(({ wordId, lemma }) => [wordId, withoutStress(lemma)])).toEqual([
+    expect(ofWords(questions).map(({ wordId, lemma }) => [wordId, withoutStress(lemma)])).toEqual([
       ['w_n1', 'n1'],
       ['w_v2', 'v2'],
     ]);
@@ -70,7 +74,7 @@ describe('the Due Quiz', () => {
     await learning(records, ['w_s'], content);
     const app = await run({ records, on: '2026-05-02', content });
 
-    const [question] = await app.dueQuiz.questions();
+    const [question] = ofWords(await app.dueQuiz.questions());
 
     expect(question?.lemma).toBe(`коса${STRESS_MARK}`);
     expect(question?.stressedVowels).toEqual(['а']);
@@ -160,7 +164,7 @@ describe('the Due Quiz', () => {
 
     expect(app.knowledge.state.shown.get('w_n1')).toBe('known');
     expect(app.knowledge.state.due).not.toContain('w_n1');
-    expect((await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_v2']);
+    expect(ofWords(await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_v2']);
   });
 
   it('marks the Word Unknown on another meaning, its Review again in 1 day', async () => {
@@ -256,7 +260,7 @@ describe('the Due Quiz', () => {
 
     await app.rarityRange.set({ from: 4, to: 5 });
 
-    expect((await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_b']);
+    expect(ofWords(await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_b']);
   });
 
   it('orders a Word’s meanings afresh on another local day', async () => {
@@ -300,7 +304,9 @@ describe('the Due Quiz', () => {
     const questions = await app.dueQuiz.questions();
 
     const shown = ['A, in short.', 'The meaning of b.', 'C, in short.'];
-    expect(questions.map(({ wordId, meanings, right }) => [wordId, meanings[right]])).toEqual([
+    expect(
+      ofWords(questions).map(({ wordId, meanings, right }) => [wordId, meanings[right]]),
+    ).toEqual([
       ['w_a', 'A, in short.'],
       ['w_b', 'The meaning of b.'],
     ]);

@@ -54,6 +54,7 @@ const haptics: Haptics = {
 /** Two Words due: the right meaning second, then first. */
 const questions: readonly DueQuestion[] = [
   {
+    kind: 'word',
     wordId: 'w1',
     lemma: 'meek',
     stressedVowels: [],
@@ -61,6 +62,7 @@ const questions: readonly DueQuestion[] = [
     right: 1,
   },
   {
+    kind: 'word',
     wordId: 'w2',
     lemma: 'gaunt',
     stressedVowels: [],
@@ -139,11 +141,26 @@ describe('DueQuizSheet', () => {
 
   it('writes the Lemma with its Stress, which VoiceOver names', async () => {
     const [meek, gaunt] = questions;
-    if (meek === undefined || gaunt === undefined) throw new Error('two questions');
+    if (meek?.kind !== 'word' || gaunt === undefined) throw new Error('two questions');
     await renderSheet([{ ...meek, lemma: `me${STRESS_MARK}ek`, stressedVowels: ['e'] }, gaunt]);
 
     expect(screen.getByTestId('due-quiz-lemma')).toHaveTextContent(`Me${STRESS_MARK}ek`);
     expect(screen.getByRole('header', { name: 'Meek, stress on e' })).toBeVisible();
+  });
+
+  it('writes an Own Word as the reader wrote it, with no Stress to name', async () => {
+    await renderSheet([
+      {
+        kind: 'ownWord',
+        ownWordId: 'own-1',
+        text: 'nightstand',
+        meanings: ['A cloud.', 'By the bed.', 'A coin.'],
+        right: 1,
+      },
+    ]);
+
+    expect(screen.getByTestId('due-quiz-lemma')).toHaveTextContent('Nightstand');
+    expect(screen.getByRole('header', { name: 'Nightstand' })).toBeVisible();
   });
 
   it('asks the first Word: its place, its Lemma, the question and three meanings', async () => {

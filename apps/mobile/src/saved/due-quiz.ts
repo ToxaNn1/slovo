@@ -18,15 +18,26 @@ interface HeldPick {
 /** The key of the picks held in the app-level store, so a pick survives an app kill. */
 const HELD = 'dueQuiz.held';
 
+const quiz = { meanings: z.array(z.string()), right: z.number().int() };
+
 const heldPicks = z.array(
   z.object({
-    question: z.object({
-      wordId: z.string(),
-      lemma: z.string(),
-      stressedVowels: z.array(z.string()),
-      meanings: z.array(z.string()),
-      right: z.number().int(),
-    }),
+    question: z.union([
+      z.object({
+        kind: z.literal('ownWord'),
+        ownWordId: z.string(),
+        text: z.string(),
+        ...quiz,
+      }),
+      z.object({
+        // A pick held by an app before Own Words names no kind.
+        kind: z.literal('word').default('word'),
+        wordId: z.string(),
+        lemma: z.string(),
+        stressedVowels: z.array(z.string()),
+        ...quiz,
+      }),
+    ]),
     option: z.number().int(),
   }),
 );
@@ -62,8 +73,9 @@ export function useDueQuiz(store: AppStore = deviceAppStore): {
   answer: (question: DueQuestion, option: number) => void;
   settle: () => void;
 } {
-  const { knowledge, dueQuiz } = useComposition();
+  const { knowledge, ownWords, dueQuiz } = useComposition();
   const marks = useSubscribed(knowledge, ({ state }) => state);
+  const words = useSubscribed(ownWords, ({ list }) => list);
   const [questions, setQuestions] = useState<readonly DueQuestion[]>([]);
   useEffect(() => {
     let current = true;
@@ -78,7 +90,7 @@ export function useDueQuiz(store: AppStore = deviceAppStore): {
     return () => {
       current = false;
     };
-  }, [dueQuiz, marks]);
+  }, [dueQuiz, marks, words]);
 
   // The picks a run killed before marking them come first.
   const [killed] = useState(() => readHeld(store));
