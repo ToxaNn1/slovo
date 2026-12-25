@@ -262,6 +262,9 @@ jobs:
               for check in maestro/android-checks/*.yaml; do
                 [ -e "$check" ] || continue
                 flow=$(basename "$check" .yaml)
+                # Each check starts on the Feed, wherever the one before it ended.
+                adb shell am start -a android.intent.action.VIEW -d slovo://feed app.slovo.uk > /dev/null
+                sleep 4
                 if ! maestro --device emulator-5554 test "$check" \
                   -e METRO_URL="http://localhost:$METRO_PORT" \
                   --format junit --output "$ARTIFACTS/report-$run-$flow.xml" \
