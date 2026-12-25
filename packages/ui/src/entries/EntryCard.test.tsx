@@ -1044,6 +1044,26 @@ describe('the corner of an Entry card', () => {
     },
   );
 
+  it('drops the Review label whole under the corner when it does not fit beside it', async () => {
+    // Flow 25.12: on the iPhone SE a fourth corner tile broke «ПОВТОРЕННЯ» mid-word.
+    await render(
+      inEdition(
+        <EntryCard
+          card={{ ...wordWithEverything, review: true }}
+          slots={{ corner: cornerMarks, swipe: undefined }}
+        />,
+      ),
+    );
+    const label = () => within(screen.getByTestId('review-label')).getByText(/./);
+    expect(screen.queryByTestId('word-review-row-below')).toBeNull();
+    await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [{}, {}] } });
+
+    const below = screen.getByTestId('word-review-row-below');
+    expect(within(below).getByTestId('review-label')).toBeOnTheScreen();
+    expect(label()).toHaveProp('numberOfLines', 1);
+    expect(screen.getAllByTestId('word-corner')).toHaveLength(1);
+  });
+
   it('has no corner when none is given', async () => {
     await render(inEdition(<EntryCard card={wordWithEverything} />));
 

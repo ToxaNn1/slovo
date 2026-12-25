@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
+import { useTapped } from '../providers/TapsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { actionTile, cornerTile, pressedFade, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile, type TileTone } from './PressedTile';
@@ -105,6 +106,8 @@ export function ActionTile({
   const { ink: keyInk } = useSchemeColors('light');
   const { voice } = useEdition();
   const color = { none: colors.ink, favorite: keyInk, filed: colors.background }[mark];
+  // A corner tile is a bare Pressable, so it tells its tap itself, as a PressedTile does.
+  const cornerPress = useTapped(testID, onPress);
   const common = {
     onPress,
     disabled,
@@ -118,6 +121,7 @@ export function ActionTile({
     return (
       <Pressable
         {...common}
+        onPress={cornerPress}
         accessibilityRole="button"
         hitSlop={cornerTile.hitSlop}
         style={({ pressed }) => [
