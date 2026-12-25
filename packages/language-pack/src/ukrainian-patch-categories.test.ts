@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import type { Word } from '@slovo/contracts';
+import { categoryAlone, type Word } from '@slovo/contracts';
 import { PATCH_FORMAT, type Patch } from '@slovo/contracts/api';
 import { openComposition, type Clock, type Random, type TrackedUserState } from '@slovo/core';
 import { seedUserState } from '@slovo/core/testing';
@@ -19,7 +19,9 @@ import { buildUkrainianPack, ukrainian, ukrainianFolder, ukrainianSnapshot } fro
 const NEW_CATEGORY = 'misc';
 
 const snapshot = ukrainianSnapshot();
-const { categories, correctionCategories } = ukrainianFolder.config;
+// A Patch carries each Category without its Subcategories (ADR 0238).
+const categories = ukrainianFolder.config.categories.map(categoryAlone);
+const { correctionCategories } = ukrainianFolder.config;
 let dir: string;
 let pack: NodeLanguagePack;
 

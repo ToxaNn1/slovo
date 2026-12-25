@@ -14,6 +14,7 @@ export type RuleName =
   | 'unique-tip-answers'
   | 'unique-tip-exceptions'
   | 'word-category'
+  | 'subcategory'
   | 'correction-category'
   /** A Correction's own Distractor is none of its forms, and a stress trap has none (ADR 0228). */
   | 'correction-distractor'

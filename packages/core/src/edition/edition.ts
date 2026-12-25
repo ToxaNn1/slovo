@@ -7,6 +7,7 @@ import {
   type Mood,
   type NarratorVoice,
   type NarratorVoiceSample,
+  type Subcategory,
   type UserSettingDefaultsConfig,
   switchedOn,
 } from '@slovo/contracts';
@@ -73,6 +74,13 @@ export interface Edition extends AsRead<Omit<EditionConfig, Reshaped | LeftToThe
   narratorVoiceOf(chosen: string | undefined): NarratorVoice;
   /** The Word the voice screen reads in every Narrator Voice, and how it shows it. */
   readonly narratorVoiceSample: NarratorVoiceSample;
+  /**
+   * The Subcategories of each Category of Words that has them, by Category id,
+   * in their order (ADR 0238). The config and the app's bundle carry them; the
+   * Language Pack carries the Categories alone. In effect only while the
+   * `subcategories` switch is.
+   */
+  readonly subcategories: Readonly<Record<string, readonly Subcategory[]>>;
   /**
    * Whether the given Core feature is in effect (ADR 0203): by the remote
    * Rules the device read last, else as the Edition shipped it (ADR 0089),
@@ -141,7 +149,7 @@ export function loadShippedEdition(config: unknown): ShippedEdition {
     // Left to the Language Pack build and the app config.
     wordOfTheDayFont: _font,
     widgetPalette: _widgetPalette,
-    categories: _categories,
+    categories: wordCategories,
     correctionCategories: _correctionCategories,
     categoriesRequiringHistory: _requiringHistory,
     contentTargets: _contentTargets,
@@ -170,6 +178,11 @@ export function loadShippedEdition(config: unknown): ShippedEdition {
     narratorVoices: narratorVoices.voices,
     narratorVoiceSample: narratorVoices.sample,
     narratorVoiceOf: (chosen) => voiceOf(chosen) ?? defaultVoice,
+    subcategories: Object.fromEntries(
+      wordCategories.flatMap(({ id, subcategories }) =>
+        subcategories === undefined ? [] : [[id, subcategories]],
+      ),
+    ),
     featureSwitches,
     isShippedOn: switchedOn((feature) => featureSwitches[feature] === 'on'),
   };

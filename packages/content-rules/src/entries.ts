@@ -107,6 +107,12 @@ export function checkEntries(
   // Longest first, so a letter written with several characters wins over its first character.
   const lemmaTokens = [...alphabet, ...lemmaPunctuation].toSorted((a, b) => b.length - a.length);
   const categoryIds = new Set(config.categories.map((category) => category.id));
+  const subcategoryIds = new Map(
+    config.categories.map(({ id, subcategories = [] }) => [
+      id,
+      new Set(subcategories.map((sub) => sub.id)),
+    ]),
+  );
   const correctionCategoryIds = new Set(config.correctionCategories.map(({ id }) => id));
   const categoriesRequiringHistory = new Set(config.categoriesRequiringHistory);
   const originCodes = new Set(config.originLanguages.map(({ code }) => code));
@@ -181,6 +187,18 @@ export function checkEntries(
 
     if (!categoryIds.has(word.categoryId)) {
       fail('word-category', 'categoryId', `Unknown Category "${word.categoryId}"`);
+    }
+
+    // A Word's Subcategory is one of its own Category's (ADR 0238); none is valid.
+    if (
+      word.subcategoryId !== undefined &&
+      subcategoryIds.get(word.categoryId)?.has(word.subcategoryId) !== true
+    ) {
+      fail(
+        'subcategory',
+        'subcategoryId',
+        `Subcategory "${word.subcategoryId}" is not of the Category "${word.categoryId}"`,
+      );
     }
 
     if (word.history === undefined && categoriesRequiringHistory.has(word.categoryId)) {

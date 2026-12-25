@@ -500,7 +500,8 @@ describe('the build of a fixture Edition from its snapshot', () => {
     // fixture's Word is a noun, and `apply-patch.test.ts` round-trips it too. And the Distractor
     // pool: it names 6 other Words, more than the fixture has, and `apply-patch.test.ts`
     // round-trips it too. And the day its wrong options were checked: it steers the next check
-    // only, so the pack never carries it (ADR 0232).
+    // only, so the pack never carries it (ADR 0232). And the Subcategory: the fixture's
+    // Categories have none, and `apply-patch.test.ts` round-trips it (ADR 0238).
     expect(Object.keys(authored).toSorted()).toEqual(
       Object.keys(WordSchema.shape)
         .filter(
@@ -511,6 +512,7 @@ describe('the build of a fixture Edition from its snapshot', () => {
               'aspect',
               'distractorIds',
               'distractorsCheckedOn',
+              'subcategoryId',
             ].includes(field),
         )
         .toSorted(),
