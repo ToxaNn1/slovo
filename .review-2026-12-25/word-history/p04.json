@@ -1,0 +1,86 @@
+[
+  {
+    "id": "w_00hblo",
+    "lemma": "лампада",
+    "history": "У поезії колись лампадою звали будь-який світильник чи лампу. Це значення застаріло, і тепер так кажуть переважно про посудинку з олією та ґнотом перед іконою.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#лампада"
+    ]
+  },
+  {
+    "id": "w_0ecbxx",
+    "lemma": "кватирка",
+    "history": "Колись кватиркою звали ще й просту шибку у вікні, а також чверть кварти, найчастіше горілки. Ці значення застаріли, і слово лишилося за віконною стулкою для провітрювання.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#кватирка"
+    ]
+  },
+  {
+    "id": "w_0k8kml",
+    "lemma": "епіграма",
+    "history": "У давніх греків епіграмою був віршований напис на вівтарі чи постаменті статуї. Уже в римські часи, у Марціала та Ювенала, вона стала дошкульним сатиричним віршем, і саме таке значення живе досі.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Епіграма",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#епіграма"
+    ]
+  },
+  {
+    "id": "w_0qx5v4",
+    "lemma": "словесник",
+    "history": "Колись словесником звали будь-кого з філологічною освітою, а в дореволюційній школі так звали вчителя словесності. Загальне значення застаріло, і тепер словесник — передусім учитель мови й літератури.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#словесник"
+    ]
+  },
+  {
+    "id": "w_0yetom",
+    "lemma": "пелена",
+    "history": "Колись пеленою звали звичайне покривало, але це значення застаріло. Тепер слово живе переважно в переносному сенсі: так кажуть про щось легке й суцільне, що застилає все довкола.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#пелена"
+    ]
+  },
+  {
+    "id": "w_2qcjgg",
+    "lemma": "злотий",
+    "history": "На Правобережній Україні злотим колись звали місцеву монету вартістю 15 копійок. Це значення застаріло, і тепер злотий — лише польська грошова одиниця.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#злотий",
+      "https://goroh.pp.ua/Етимологія/злотий"
+    ]
+  },
+  {
+    "id": "w_2v817n",
+    "lemma": "пересуд",
+    "history": "Колись пересудом звали повторний суд у справі. Це значення застаріло, а слово лишилося за недобрими розмовами про когось за спиною.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#пересуд"
+    ]
+  },
+  {
+    "id": "w_3n6ou1",
+    "lemma": "вершок",
+    "history": "Вершок належав до старої московської системи мір, яку в СРСР вживали до 1924 року. Постанова 1925 року зробила метричну систему обовʼязковою, і вершок вийшов з ужитку.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Російська_система_мір",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#вершок"
+    ]
+  },
+  {
+    "id": "w_4yt7b9",
+    "lemma": "ротонда",
+    "history": "Колись ротондою звали ще й теплу жіночу накидку без рукавів. Це значення застаріло, і тепер ротонда — передусім кругла будівля з колонами.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#ротонда"
+    ]
+  },
+  {
+    "id": "w_5iv3cm",
+    "lemma": "пивниця",
+    "history": "Колись пивницею звали й саму пивоварню, але це значення застаріло. Окрім закладу з пивом, так досі кажуть і про льох, де зберігають напої.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#пивниця",
+      "https://goroh.pp.ua/Тлумачення/пивниця"
+    ]
+  }
+]
