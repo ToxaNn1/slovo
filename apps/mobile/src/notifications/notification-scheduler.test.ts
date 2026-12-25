@@ -283,7 +283,7 @@ describe('the notification scheduler on Android', () => {
 
     expect(module.setNotificationChannelAsync.mock.calls).toEqual([
       ['edition-sound', { name: channels.edition, importance: 3, sound: 'notification.wav' }],
-      ['system-sound', { name: channels.system, importance: 3, sound: 'default' }],
+      ['system-sound', { name: channels.system, importance: 3 }],
       ['silent', { name: channels.silent, importance: 2, sound: null }],
     ]);
     const [created] = module.setNotificationChannelAsync.mock.invocationCallOrder;
