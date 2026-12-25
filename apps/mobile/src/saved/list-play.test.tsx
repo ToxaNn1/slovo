@@ -3,6 +3,8 @@ import type { Word } from '@slovo/contracts';
 import { openComposition, systemRandom, type Composition } from '@slovo/core';
 import { createMemoryContentPort, loadEdition, seedUserState } from '@slovo/core/testing';
 import { Slot } from 'expo-router';
+// First, so the screens animate on the real Reanimated (see test-app.tsx).
+import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import FavoritesScreen from '../app/saved/favorites';
@@ -11,7 +13,6 @@ import SavedLayout from '../app/saved/_layout';
 import ListGameScreen from '../app/saved/play';
 import { activeEditionFiles } from '../edition/edition';
 import { opened, testShell } from '../shell/test-support';
-import { renderApp } from '../shell/test-app';
 import { layOutSheets } from '../shell/test-render';
 import { screenSettled } from '../use-open-screen';
 

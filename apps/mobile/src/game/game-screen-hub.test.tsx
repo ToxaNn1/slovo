@@ -7,6 +7,7 @@ import {
   open,
   sendingShareCard,
   renderScreen,
+  mockRouted,
   shape,
   resetGameScreen,
   startMode,
@@ -62,6 +63,7 @@ describe('the Game screen', () => {
     expect(shape()).toEqual([
       'Ігри',
       'game-mode-guess-word',
+      'game-mode-flashcards',
       'Звук',
       'game-mode-stress',
       'Значення',
@@ -89,6 +91,7 @@ describe('the Game screen', () => {
     expect(shape()).toEqual([
       'Ігри',
       'game-mode-guess-word',
+      'game-mode-flashcards',
       'Звук',
       'game-mode-stress',
       'Значення',
@@ -103,6 +106,43 @@ describe('the Game screen', () => {
       'game-mode-origin',
       'game-mode-build-idiom',
     ]);
+  });
+
+  describe('Flashcards', () => {
+    it('deals them from their row and opens their screen', async () => {
+      await renderScreen();
+
+      await startMode('flashcards');
+
+      expect(mockRouted).toEqual(['push /game/flashcards']);
+      expect(composition.flashcards.state?.status).toBe('playing');
+      expect(composition.game.state.current).toBeUndefined();
+    });
+
+    it('says how many Words they need while there are fewer, and opens nothing', async () => {
+      // 4 of the 15 Words are left.
+      for (let index = 0; index < 11; index += 1) {
+        await composition.hiddenEntries.hide(`w_test${String(index)}`);
+      }
+      await renderScreen();
+      expect(screen.getByText('Потрібно щонайменше 5 слів')).toBeTruthy();
+
+      await startMode('flashcards');
+
+      expect(screen.getByTestId('undo-toast-message')).toHaveTextContent(
+        'Потрібно щонайменше 5 слів',
+      );
+      expect(mockRouted).toEqual([]);
+      expect(composition.flashcards.state).toBeUndefined();
+    });
+
+    it('have no row with their Feature Switch off', async () => {
+      await open({ switchedOff: ['flashcards'] });
+      await renderScreen();
+
+      expect(shape()).toContain('game-mode-guess-word');
+      expect(shape()).not.toContain('game-mode-flashcards');
+    });
   });
 
   describe('as board 06 «Хаб ігор»', () => {
