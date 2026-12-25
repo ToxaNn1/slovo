@@ -476,7 +476,13 @@ describe('the Аналітика reads', () => {
       fetchedAt: new Date().toISOString(),
     });
     expect(app.posthog.asked).toEqual([
-      { kind: 'variants', editionIds: [ids[0]], readers: 'all', platform: 'all', feature: 'dailyGoal' },
+      {
+        kind: 'variants',
+        editionIds: [ids[0]],
+        readers: 'all',
+        platform: 'all',
+        feature: 'dailyGoal',
+      },
     ]);
   });
 

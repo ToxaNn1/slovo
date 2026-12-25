@@ -88,7 +88,13 @@ describe('crash reports', () => {
   it('starts Sentry with the DSN as Sentry reads it when the build gives it with spaces or quotes', () => {
     const sentry = fakeSentry();
 
-    startCrashReports(' "https://key@o1.ingest.de.sentry.io/42"\n', 'beta', 'ios', undefined, sentry.load);
+    startCrashReports(
+      ' "https://key@o1.ingest.de.sentry.io/42"\n',
+      'beta',
+      'ios',
+      undefined,
+      sentry.load,
+    );
 
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({ dsn: 'https://key@o1.ingest.de.sentry.io/42' }),
@@ -112,7 +118,13 @@ describe('crash reports', () => {
   it("says in the device log when Sentry's native SDK did not start, which would drop every report", () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const sentry = fakeSentry();
-    startCrashReports('https://key@o1.ingest.de.sentry.io/42', 'beta', 'ios', undefined, sentry.load);
+    startCrashReports(
+      'https://key@o1.ingest.de.sentry.io/42',
+      'beta',
+      'ios',
+      undefined,
+      sentry.load,
+    );
     const onReady = sentry.init.mock.calls[0]?.[0]?.onReady;
 
     onReady?.({ didCallNativeInit: true });
@@ -125,7 +137,13 @@ describe('crash reports', () => {
   it('starts Sentry with the DSN, and the event sent carries no email, IP, user or Account id', () => {
     const sentry = fakeSentry();
 
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
+    startCrashReports(
+      'https://key@o1.ingest.sentry.io/1',
+      'production',
+      'ios',
+      undefined,
+      sentry.load,
+    );
 
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({ dsn: 'https://key@o1.ingest.sentry.io/1', sendDefaultPii: false }),
@@ -150,7 +168,13 @@ describe('crash reports', () => {
     (platform) => {
       const sentry = fakeSentry();
 
-      startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', platform, undefined, sentry.load);
+      startCrashReports(
+        'https://key@o1.ingest.sentry.io/1',
+        'production',
+        platform,
+        undefined,
+        sentry.load,
+      );
 
       expect(sentry.sent(crash)?.tags).toEqual(expect.objectContaining({ platform }));
       const appStart: TransactionEvent = {
@@ -164,7 +188,13 @@ describe('crash reports', () => {
   it('tracks release-health sessions, so crash-free users are counted, still with no user', () => {
     const sentry = fakeSentry();
 
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
+    startCrashReports(
+      'https://key@o1.ingest.sentry.io/1',
+      'production',
+      'ios',
+      undefined,
+      sentry.load,
+    );
 
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({ enableAutoSessionTracking: true, sendDefaultPii: false }),
@@ -175,7 +205,13 @@ describe('crash reports', () => {
   it("names the environment by the build's update channel, so beta and the App Store stay apart", () => {
     const environmentOf = (channel: string | null) => {
       const sentry = fakeSentry();
-      startCrashReports('https://key@o1.ingest.sentry.io/1', channel, 'ios', undefined, sentry.load);
+      startCrashReports(
+        'https://key@o1.ingest.sentry.io/1',
+        channel,
+        'ios',
+        undefined,
+        sentry.load,
+      );
       return sentry.init.mock.calls[0]?.[0]?.environment;
     };
 
@@ -207,7 +243,13 @@ describe('crash reports', () => {
   it('keeps no breadcrumbs', () => {
     const sentry = fakeSentry();
 
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
+    startCrashReports(
+      'https://key@o1.ingest.sentry.io/1',
+      'production',
+      'ios',
+      undefined,
+      sentry.load,
+    );
 
     expect(sentry.breadcrumbKept()).toBeNull();
   });
@@ -215,7 +257,13 @@ describe('crash reports', () => {
   it('measures app start alone, on a sample of launches, and propagates no trace', () => {
     const sentry = fakeSentry();
 
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
+    startCrashReports(
+      'https://key@o1.ingest.sentry.io/1',
+      'production',
+      'ios',
+      undefined,
+      sentry.load,
+    );
 
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -249,7 +297,13 @@ describe('crash reports', () => {
 
   it('sends an app start with its app start spans alone, and nothing personal', () => {
     const sentry = fakeSentry();
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
+    startCrashReports(
+      'https://key@o1.ingest.sentry.io/1',
+      'production',
+      'ios',
+      undefined,
+      sentry.load,
+    );
     const appStart: TransactionEvent = {
       type: 'transaction',
       transaction: 'App Start',
@@ -296,7 +350,13 @@ describe('crash reports', () => {
 
   it('sends no transaction but the app start', () => {
     const sentry = fakeSentry();
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
+    startCrashReports(
+      'https://key@o1.ingest.sentry.io/1',
+      'production',
+      'ios',
+      undefined,
+      sentry.load,
+    );
 
     const screen: TransactionEvent = {
       type: 'transaction',
