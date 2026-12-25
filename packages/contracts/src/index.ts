@@ -139,9 +139,11 @@ export {
 } from './decor';
 export {
   ColorRoleSchema,
+  ColorSetSchema,
   ColorTokensSchema,
   EditionTokensSchema,
   type ColorRole,
+  type ColorSet,
   type ColorTokens,
   type EditionTokens,
 } from './edition-tokens';

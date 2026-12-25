@@ -1841,10 +1841,10 @@ describe('Edition design tokens', () => {
     },
   );
 
-  it('the UA Edition supplies its own colours, type families and radii', () => {
+  it('the UA Edition supplies its own colours, colour sets, type families and radii', () => {
     const tokens = EditionTokensSchema.parse(readJson('uk', 'tokens'));
 
-    expect(Object.keys(tokens).sort()).toEqual(['colors', 'fontFamilies', 'radii']);
+    expect(Object.keys(tokens).sort()).toEqual(['colorSets', 'colors', 'fontFamilies', 'radii']);
   });
 
   it.each([
@@ -2051,6 +2051,46 @@ describe('WCAG AA contrast of the 0.5 Game screens', () => {
         }
       },
     );
+  });
+});
+
+/** The text roles the design sets on the grounds of every colour set, each pair held to 4.5:1. */
+const colorSetTextPairs: readonly (readonly [
+  text: keyof ColorTokens,
+  behind: keyof ColorTokens,
+])[] = [
+  ...(['ink', 'muted', 'tagline', 'accentText'] as const).flatMap((text) =>
+    (['background', 'surface', 'surfaceSunken', 'tile'] as const).map(
+      (behind) => [text, behind] as const,
+    ),
+  ),
+  // The crossword's selected letter, the text and marks on the accent, and the inverted toast.
+  ['ink', 'highlight'],
+  ['onAccent', 'accent'],
+  ['background', 'ink'],
+  ['surface', 'ink'],
+];
+
+/** Every colour set of every Edition that supplies them. */
+const colorSets = editions
+  .filter((edition) => has(edition, 'tokens'))
+  .flatMap((edition) =>
+    (EditionTokensSchema.parse(readJson(edition, 'tokens')).colorSets ?? []).map(
+      (set) => [`${edition} ${set.id}`, set] as const,
+    ),
+  );
+
+describe('WCAG AA contrast of every colour set', () => {
+  it.each(colorSets)('keeps every text of %s at 4.5:1 or more in both Themes', (_, set) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const colors = set[scheme];
+      for (const [text, behind] of colorSetTextPairs) {
+        expect(
+          contrast(parseColor(colors[text]), over(colors[behind], colors.background)),
+          `${scheme}: ${text} on ${behind}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });
 

@@ -73,23 +73,68 @@ export type ColorRole = z.infer<typeof ColorRoleSchema>;
 const RadiusSchema = z.number().nonnegative();
 
 /**
+ * One colour set (CONTEXT.md, Colour Set): a full palette, a light and a dark
+ * look, that the reader may draw the app in. A colour set is not a Theme: the
+ * Theme picks the look, the colour set the palette.
+ */
+export const ColorSetSchema = z.strictObject({
+  /** The set's id, kept as the reader's choice; its name is in the Edition strings. */
+  id: z.string().regex(/^[a-z][a-zA-Z0-9]*$/),
+  light: ColorTokensSchema,
+  dark: ColorTokensSchema,
+});
+
+export type ColorSet = z.infer<typeof ColorSetSchema>;
+
+const sameColors = (first: ColorTokens, second: ColorTokens): boolean =>
+  ColorTokensSchema.keyof().options.every((role) => first[role] === second[role]);
+
+/**
  * The design tokens an Edition supplies: `editions/<edition>/tokens.json`.
  * Each group is optional; the Core's neutral tokens fill a group the Edition
  * leaves out. Layouts, sizes and touch targets are never tokens (ADR 0006).
  */
-export const EditionTokensSchema = z.strictObject({
-  colors: z.strictObject({ light: ColorTokensSchema, dark: ColorTokensSchema }).optional(),
-  /** Font family names: `word` for Lemmas, Definitions and Examples, `ui` for the rest. */
-  fontFamilies: z.strictObject({ word: z.string().min(1), ui: z.string().min(1) }).optional(),
-  radii: z
-    .strictObject({
-      tile: RadiusSchema,
-      card: RadiusSchema,
-      chip: RadiusSchema,
-      button: RadiusSchema,
-      sheet: RadiusSchema,
-    })
-    .optional(),
-});
+export const EditionTokensSchema = z
+  .strictObject({
+    colors: z.strictObject({ light: ColorTokensSchema, dark: ColorTokensSchema }).optional(),
+    /**
+     * The colour sets on «Кольори», in their order. The first is the default and
+     * is the palette in `colors`; an id the reader kept that is not here draws
+     * the default.
+     */
+    colorSets: z.array(ColorSetSchema).min(1).optional(),
+    /** Font family names: `word` for Lemmas, Definitions and Examples, `ui` for the rest. */
+    fontFamilies: z.strictObject({ word: z.string().min(1), ui: z.string().min(1) }).optional(),
+    radii: z
+      .strictObject({
+        tile: RadiusSchema,
+        card: RadiusSchema,
+        chip: RadiusSchema,
+        button: RadiusSchema,
+        sheet: RadiusSchema,
+      })
+      .optional(),
+  })
+  .superRefine(({ colors, colorSets }, context) => {
+    if (colorSets === undefined) return;
+    const ids = colorSets.map(({ id }) => id);
+    if (new Set(ids).size !== ids.length)
+      context.addIssue({
+        code: 'custom',
+        path: ['colorSets'],
+        message: 'Two colour sets share an id',
+      });
+    const [first] = colorSets;
+    if (
+      colors !== undefined &&
+      first !== undefined &&
+      !(sameColors(first.light, colors.light) && sameColors(first.dark, colors.dark))
+    )
+      context.addIssue({
+        code: 'custom',
+        path: ['colorSets', 0],
+        message: 'The first colour set is the default and must be the palette in `colors`',
+      });
+  });
 
 export type EditionTokens = z.infer<typeof EditionTokensSchema>;
