@@ -154,6 +154,14 @@ _Avoid_: Hook, override, plugin
 Purely visual elements an Edition supplies for the Core to draw: the Mascot's vector, the accessory it wears and the Category pictograms and covers. Decor never carries behaviour. While «Сезонний декор» is on, the Mascot wears the accessory of the local date's Holiday, or else of its Season; nothing else changes with the date.
 _Avoid_: Skin, theme (a Theme is the user's light/dark choice)
 
+**Colour Set**:
+A full palette of an Edition, with a light and a dark look, that the reader picks on «Кольори» and the whole app is drawn in. The Theme picks the look, the Colour Set the palette, so every Colour Set works in both Themes. The Edition's first one is the default and its own palette; it also draws for an id the Edition no longer has. The UA Edition has six: Кіновар, Вохра, Малахіт, Волошка, Барвінок and Мальва.
+_Avoid_: Theme, accent colour, skin, palette on its own
+
+**Word Font**:
+The font an Entry's own headword is drawn in where it is the display title (the Entry, a Synonym Row, the Word of the Day, the share card), picked by the reader under «Шрифт слова» on «Кольори». Definitions, Examples, the interface and a Correction's two forms keep the Edition's fonts. The Edition's first one is the default. The UA Edition has three: Плакатний, Книжний and Простий.
+_Avoid_: Typeface, app font, Text Size
+
 **Season**:
 The meteorological season of the reader's local date: December–February winter, March–May spring, June–August summer, September–November autumn. The Edition supplies a Mascot accessory for each; it changes at local midnight. Paused in the UA Edition in 1.0 with Holiday Decor behind its Feature Switch; the code stays.
 _Avoid_: Time of year, theme
