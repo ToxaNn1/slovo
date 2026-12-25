@@ -70,6 +70,7 @@ export {
   type VocabularySizeListItem,
 } from './vocabulary-size/VocabularySizeList';
 export { VocabularySizeResult } from './vocabulary-size/VocabularySizeResult';
+export { rarityRangeLabel } from './settings/rarity-range-label';
 export { GameHubBand, GameHubMode, GamesTitle, HubTag, type GameHubMark } from './game/GameHub';
 export { useRevealInScroll } from './game/useRevealInScroll';
 export { CrosswordSolvedPoster } from './game/CrosswordSolvedPoster';
