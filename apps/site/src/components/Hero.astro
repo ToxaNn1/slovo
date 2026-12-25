@@ -4,6 +4,7 @@ import { heroWords } from '../hero-words';
 import { siteWords } from '../site-words';
 import { appStoreLink } from '../site-path';
 import AppStoreBadge from './AppStoreBadge.astro';
+import GooglePlayBadge from './GooglePlayBadge.astro';
 import Eyebrow from './Eyebrow.astro';
 
 const { words } = await siteWords();
@@ -38,6 +39,7 @@ const first = gathered[0];
       </p>
       <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
         <AppStoreBadge href={appStoreLink('site_hero')} ground="coal" />
+        <GooglePlayBadge campaign="site_hero" />
         <p class="m-0 text-[15px] leading-[1.4] font-semibold text-cream/75">
           Безкоштовно, лише для iPhone.
         </p>
