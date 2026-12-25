@@ -1,0 +1,39 @@
+[
+  {
+    "id": "w_hzjrgf",
+    "lemma": "благий",
+    "history": "Колись благий означало «добрий, лагідний», але це значення застаріло. Тепер так кажуть про старе, зношене чи кволе. Мовознавці пояснюють цей поворот табу: погане назвали протилежним, добрим словом.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#благий",
+      "https://goroh.pp.ua/Етимологія/благий"
+    ]
+  },
+  {
+    "id": "w_i4sa1e",
+    "lemma": "московка",
+    "history": "Московкою звали жінку, чоловіка якої забрали в москалі, тобто в солдати. З 1793 року рекрут служив 25 років, тож дружина роками жила сама. 1874 року рекрутчину замінили загальною військовою повинністю з коротшою службою.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#московка",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#москаль",
+      "https://uk.wikipedia.org/wiki/Рекрутська_повинність"
+    ]
+  },
+  {
+    "id": "w_i7rqg0",
+    "lemma": "душман",
+    "history": "Колись душманом називали гнобителя, і це значення вже застаріле. Під час афганської війни 1979–1989 років так у розмові стали звати бійців опозиції, які воювали проти урядових і радянських військ.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#душман",
+      "https://goroh.pp.ua/Тлумачення/душман"
+    ]
+  },
+  {
+    "id": "w_kin2ou",
+    "lemma": "шостак",
+    "history": "Шостаком спершу звали польську срібну монету в шість грошів, яку карбували з 1528 року. Останні шостаки Речі Посполитої, уже мідні, вибили у 1794–1795 роках. У XIX столітті так в Україні називали суму в три копійки, що дорівнювала шести грошам.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#шостак",
+      "https://uk.wikipedia.org/wiki/Шостак"
+    ]
+  }
+]
