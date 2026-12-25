@@ -233,25 +233,28 @@ export function createListPlanner(deps: RoundPlannerDeps): ListPlanner {
     const { entries: eligible } = ofKind;
     const listed = (entry: AskableEntry) =>
       list.has(entry.id) && (mode.asks?.(entry, edition) ?? true);
-    const askable = eligible.filter(
-      (answer) =>
-        listed(answer) &&
-        mode.buildRound({
-          answer,
-          eligible,
-          next: eligible.filter((entry) => entry !== answer && listed(entry)),
-          weakNext: new Set(),
-          upTo: GAME_ROUNDS,
-          round: 1,
-          random,
-          edition,
-          comparison,
-        }) !== undefined,
-    ).length;
+    const inList = eligible.filter(listed);
+    // No more Rounds than `GAME_ROUNDS` are asked, so a long list is not built through to its end.
+    let askable = 0;
+    for (const answer of inList) {
+      if (askable === GAME_ROUNDS) break;
+      const round = mode.buildRound({
+        answer,
+        eligible,
+        next: inList.filter((entry) => entry !== answer),
+        weakNext: new Set(),
+        upTo: GAME_ROUNDS,
+        round: 1,
+        random,
+        edition,
+        comparison,
+      });
+      if (round !== undefined) askable += 1;
+    }
     if (askable < LIST_GAME_MIN) return { refusal: 'too-few-entries' };
     const asked: GameMode = {
       ...mode,
-      roundLimit: Math.min(askable, GAME_ROUNDS, roundLimitOf(mode) ?? GAME_ROUNDS),
+      roundLimit: Math.min(askable, roundLimitOf(mode) ?? GAME_ROUNDS),
       asks: listed,
     };
     const plan = planRounds(asked, ofKind);

@@ -57,6 +57,7 @@ const noTurn = () => undefined;
  */
 export function FlashcardsPlay({
   card,
+  turn,
   at,
   total,
   flipped,
@@ -66,6 +67,8 @@ export function FlashcardsPlay({
   onExit,
 }: {
   card: WordCardModel;
+  /** Another number for every card dealt, so each comes in at rest on its front. */
+  turn: number;
   /** The card on show, from 0. */
   at: number;
   total: number;
@@ -103,7 +106,7 @@ export function FlashcardsPlay({
         {fill(texts.progress, { at: String(at + 1), total: String(total) })}
       </Text>
       <View style={styles.place}>
-        <FeedPage page={page}>
+        <FeedPage key={turn} page={page}>
           <SwipeMarks swipe={swipe} concealed={!flipped} correction={false} fill>
             <FlipCard card={card} flipped={flipped} onFlip={onFlip} />
           </SwipeMarks>
