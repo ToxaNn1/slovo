@@ -134,5 +134,12 @@ export function postHogAnalytics(
   };
 }
 
-/** The app's Analytics port. */
-export const deviceAnalytics = postHogAnalytics(process.env.EXPO_PUBLIC_POSTHOG_KEY);
+/**
+ * The app's Analytics port. A build against the Staging Deployment sends
+ * nothing (ADR 0168): eas.json can't blank the key of the EAS environment.
+ */
+export const deviceAnalytics = postHogAnalytics(
+  process.env.EXPO_PUBLIC_SLOVO_API_URL === 'https://staging.slovoapp.org'
+    ? undefined
+    : process.env.EXPO_PUBLIC_POSTHOG_KEY,
+);

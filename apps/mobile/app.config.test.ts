@@ -267,7 +267,7 @@ describe('app config', () => {
   });
 
   it('carries the version of the milestone the code belongs to (ADR 0044)', () => {
-    expect(appConfig(context).version).toBe('1.0.1');
+    expect(appConfig(context).version).toBe('1.1.0');
   });
 
   it('builds for iOS and Android only, so the fingerprint does not depend on react-dom being found', () => {
