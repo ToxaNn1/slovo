@@ -20,6 +20,7 @@ import { createCompositionSubjects } from './composition-parts';
 import { buildDataExport } from './data-export/data-export';
 import { noFeedNotices } from './feed/feed-notices';
 import { openDailyCrossword } from './game/daily-crossword';
+import { openFlashcards } from './game/flashcards';
 import { openGame } from './game/game';
 import { seededRandomOf } from './game/seeded-random';
 import { openDueQuiz } from './knowledge/due-quiz';
@@ -312,6 +313,7 @@ export async function openComposition({
     resume: () => day.resume(),
     notifications,
     game,
+    flashcards: openFlashcards({ edition, entries, history, knowledge, random }),
     onboarding,
     questionnaire: later.questionnaire,
     search: withNoResultEvent(searchSendingMisses(), analytics),

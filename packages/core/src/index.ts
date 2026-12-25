@@ -88,6 +88,12 @@ export {
   type RoundBlank,
 } from './game/game';
 export {
+  FLASHCARDS_CARDS,
+  FLASHCARDS_MIN,
+  type Flashcards,
+  type FlashcardsDeck,
+} from './game/flashcards';
+export {
   GAME_HUB_GROUPS,
   type AnswerSheet,
   type FixedChip,
