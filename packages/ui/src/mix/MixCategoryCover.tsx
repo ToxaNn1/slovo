@@ -1,57 +1,59 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, Pattern, Circle, Polygon } from 'react-native-svg';
+import Svg, {
+  Circle,
+  ClipPath,
+  Defs,
+  Ellipse,
+  G,
+  Line,
+  Path,
+  Pattern,
+  Polygon,
+} from 'react-native-svg';
 
 import { PressedTile } from '../primitives/PressedTile';
-import { TileShape } from '../primitives/TileShape';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { mixScreenDrawing, roleTextSize, typeStyle } from '../tokens';
 import {
-  mixCoverPictograms,
-  mixScreenDrawing,
-  roleTextSize,
-  typeStyle,
-  withAlpha,
-} from '../tokens';
+  coverArtBox,
+  coverArtOf,
+  type CoverArtDraw,
+  type CoverArtShape,
+  type CoverInk,
+} from './category-cover-art';
 
 const { cover } = mixScreenDrawing;
 
 /** The lines a cover's name takes, the room every cover of a group keeps. */
 const NAME_LINES = 2;
-const diamond = [
-  [0.5, 0],
-  [1, 0.5],
-  [0.5, 1],
-  [0, 0.5],
-] as const;
+
+/** The halftone spot the art stands on, in the art's box. */
+const spot = { cx: 70, cy: 95, rx: 58, ry: 13, opacity: 0.7, step: 5, dot: 1.4 } as const;
 
 /**
- * A cover's look: the sunken surface with a red pictogram, red with a cream
- * one, ink with a red one, or `quiet`, the light ink with a cream pictogram
- * and no small shape, for a quiet Category.
+ * A cover's ground: the sunken surface, red, ink, or `quiet`, the light ink
+ * of a quiet Category.
  */
 export type MixCoverTone = 'tile' | 'red' | 'ink' | 'quiet';
 
 /**
- * A Category's cover on «Мої Теми» (board XMix, variant E): a picture of its
- * pictogram over a halftone spot with an offset shadow, its small shape and
- * a check box in the corner, its name under the picture in a box of two
- * lines, so the covers of a group are one height. The pictogram is the
- * board's for the Category's `place` among the Edition's Categories; the
- * small shape is a diamond, or a circle for every second cover of a group
- * (`inGroup`). While the Category is out of the Mix the picture fades to
- * grey and the box empties. A press turns it on or off; a `kept` cover, the
- * last Category in the Mix, still takes the press, so the caller can say why
- * it stays, is not dimmed and reads its hint to VoiceOver. A long press opens the Category's
- * screen when `onLongPress` is given. `size` is the group's: big covers in two columns, small ones
- * in three.
+ * A Category's cover on «Мої Теми» (mock-up A, owner 25.12): the Category's
+ * drawing (`category-cover-art`) over a red halftone spot, a check box in
+ * the corner, its name under the picture in a box of two lines, so the
+ * covers of a group are one height. A Category without a drawing shows a
+ * blank card. While the Category is out of the Mix the picture turns grey
+ * and fades, and the box empties. A press turns it on or off; a `kept`
+ * cover, the last Category in the Mix, still takes the press, so the caller
+ * can say why it stays, is not dimmed and reads its hint to VoiceOver. A
+ * long press opens the Category's screen when `onLongPress` is given.
+ * `size` is the group's: big covers in two columns, small ones in three.
  */
 export const MixCategoryCover = memo(function MixCategoryCover({
   name,
-  place,
-  inGroup,
+  categoryId,
   tone,
   size,
   on,
@@ -62,8 +64,8 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   testID,
 }: {
   name: string;
-  place: number;
-  inGroup: number;
+  /** The Category, whose drawing the cover shows. */
+  categoryId: string;
   tone: MixCoverTone;
   size: 'two' | 'three';
   on: boolean;
@@ -79,45 +81,18 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   const { voice } = useEdition();
   const light = useSchemeColors('light');
   const box = cover[size];
-  const look = {
-    tile: {
-      ground: colors.surfaceSunken,
-      glyph: colors.accent,
-      shadow: colors.ink,
-      dot: withAlpha(colors.accent, 0.6),
-    },
-    red: {
-      ground: colors.accent,
-      glyph: light.background,
-      shadow: light.ink,
-      dot: withAlpha(light.ink, 0.35),
-    },
-    // The board's ink ground is the same dark in both Themes, as the red one is the same red.
-    ink: {
-      ground: light.ink,
-      glyph: colors.accent,
-      shadow: light.background,
-      dot: withAlpha(colors.accent, 0.65),
-    },
-    quiet: {
-      ground: light.ink,
-      glyph: light.background,
-      shadow: withAlpha(light.background, 0.2),
-      dot: 'transparent',
-    },
+  // The board's ink ground is the same dark in both Themes, as the red one is the same red.
+  const ground = {
+    tile: colors.surfaceSunken,
+    red: colors.accent,
+    ink: light.ink,
+    quiet: light.ink,
   }[on ? tone : 'tile'];
   // On a red cover the red box would melt into the ground: its mark is black, the tick light (owner, 30.11).
   const mark =
     tone === 'red'
       ? { box: light.ink, tick: light.background }
       : { box: colors.accent, tick: light.ink };
-  const off = on ? undefined : { glyph: colors.muted, shadow: colors.silhouette };
-  const glyph = off?.glyph ?? look.glyph;
-  const shadow = off?.shadow ?? look.shadow;
-  const dotsId = `${testID}-dots`;
-  const pictogram = mixCoverPictograms[place % mixCoverPictograms.length];
-  const accent = pictogram?.accent;
-  const accentSide = accent?.big === true ? box.bigSmall : box.small;
   const nameRole = size === 'two' ? 'mixCoverName' : 'mixCoverNameSmall';
   const nameType = typeStyle(nameRole, tokens);
   return (
@@ -137,69 +112,18 @@ export const MixCategoryCover = memo(function MixCategoryCover({
       <View
         style={[
           styles.picture,
-          { height: box.height, backgroundColor: look.ground, opacity: on ? 1 : cover.offAlpha },
+          { height: box.height, backgroundColor: ground, opacity: on ? 1 : cover.offAlpha },
         ]}
       >
-        {tone !== 'quiet' && (
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-            <Defs>
-              <Pattern id={dotsId} width={5} height={5} patternUnits="userSpaceOnUse">
-                <Circle cx={2.5} cy={2.5} r={1.3} fill={on ? look.dot : colors.silhouette} />
-              </Pattern>
-            </Defs>
-            <Ellipse cx="50%" cy="79%" rx="34%" ry="12%" fill={`url(#${dotsId})`} />
-          </Svg>
-        )}
-        {pictogram !== undefined && (
-          <View
-            pointerEvents="none"
-            style={[
-              styles.glyph,
-              {
-                width: box.glyph,
-                height: box.glyph,
-                top: box.height * cover.glyphMiddle - box.glyph / 2,
-                marginLeft: -box.glyph / 2,
-              },
-            ]}
-          >
-            <TileShape
-              shape={pictogram.glyph}
-              color={shadow}
-              place={{ side: box.glyph, right: -cover.shadowOffset, top: cover.shadowOffset }}
-            />
-            <TileShape
-              shape={pictogram.glyph}
-              color={glyph}
-              place={{ side: box.glyph, right: 0, top: 0 }}
-            />
-          </View>
-        )}
-        {tone !== 'quiet' && accent !== undefined && (
-          <View
-            pointerEvents="none"
-            style={[
-              styles.small,
-              {
-                left: `${String(accent.left * 100)}%`,
-                top: `${String(accent.top * 100)}%`,
-                width: accentSide,
-                height: accentSide,
-                transform: [{ rotate: `${String(accent.rotate)}deg` }],
-              },
-            ]}
-          >
-            {accent.big || inGroup % 2 === 1 ? (
-              <TileShape
-                shape="circle"
-                color={glyph}
-                place={{ side: accentSide, right: 0, top: 0 }}
-              />
-            ) : (
-              <Wedge points={diamond} color={glyph} width={accentSide} height={accentSide} />
-            )}
-          </View>
-        )}
+        <CoverPicture
+          categoryId={categoryId}
+          on={on}
+          ink={colors.ink}
+          cream={light.background}
+          red={light.accent}
+          dark={light.ink}
+          idPrefix={testID}
+        />
         <View
           testID={`${testID}-check`}
           style={[
@@ -256,11 +180,182 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   );
 });
 
+/**
+ * A cover's picture: the halftone spot and the Category's drawing over it,
+ * in its inks, or all of it grey while the Category is out of the Mix.
+ * Drawn again only when one of its props changes.
+ */
+const CoverPicture = memo(function CoverPicture({
+  categoryId,
+  on,
+  ink,
+  cream,
+  red,
+  dark,
+  idPrefix,
+}: {
+  categoryId: string;
+  on: boolean;
+  /** The Theme's ink. */
+  ink: string;
+  cream: string;
+  red: string;
+  dark: string;
+  /** Makes the picture's pattern and clip ids its own. */
+  idPrefix: string;
+}) {
+  const art = coverArtOf(categoryId);
+  const shapes = useMemo(() => {
+    const inks: Record<CoverInk, string> = { cream, red, dark, ink };
+    const paint = (of: CoverInk) => (on ? inks[of] : greyOf(inks[of]));
+    return art.map((shape, at) => (
+      <ArtShape key={at} shape={shape} paint={paint} id={`${idPrefix}-art-${String(at)}`} />
+    ));
+  }, [art, on, ink, cream, red, dark, idPrefix]);
+  const dotsId = `${idPrefix}-dots`;
+  return (
+    <Svg
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      width="100%"
+      height="100%"
+      viewBox={`0 0 ${String(coverArtBox.width)} ${String(coverArtBox.height)}`}
+    >
+      <Defs>
+        <Pattern id={dotsId} width={spot.step} height={spot.step} patternUnits="userSpaceOnUse">
+          <Circle
+            cx={spot.step / 2}
+            cy={spot.step / 2}
+            r={spot.dot}
+            fill={on ? red : greyOf(red)}
+          />
+        </Pattern>
+      </Defs>
+      <Ellipse
+        cx={spot.cx}
+        cy={spot.cy}
+        rx={spot.rx}
+        ry={spot.ry}
+        fill={`url(#${dotsId})`}
+        opacity={spot.opacity}
+      />
+      {shapes}
+    </Svg>
+  );
+});
+
+/** One shape of a drawing, in the colours `paint` gives its inks. */
+function ArtShape({
+  shape: { draw, fill, stroke, opacity, transform, clip },
+  paint,
+  id,
+}: {
+  shape: CoverArtShape;
+  paint: (ink: CoverInk) => string;
+  /** The shape's test id, and the root of its clip's id. */
+  id: string;
+}) {
+  const clipId = `${id}-clip`;
+  const props: Painted = {
+    testID: id,
+    fill: fill === undefined ? 'none' : paint(fill),
+    ...(stroke !== undefined && {
+      stroke: paint(stroke.ink),
+      strokeWidth: stroke.width,
+      strokeLinecap: stroke.cap ?? 'butt',
+      strokeLinejoin: stroke.join ?? 'miter',
+      ...(stroke.dash !== undefined && { strokeDasharray: [...stroke.dash] }),
+    }),
+    ...(opacity !== undefined && { opacity }),
+    ...(transform !== undefined && { transform }),
+  };
+  const drawn = drawOf(draw, props);
+  if (clip === undefined) return drawn;
+  return (
+    <>
+      <Defs>
+        <ClipPath id={clipId}>
+          <Path d={rectPath(clip)} />
+        </ClipPath>
+      </Defs>
+      <G clipPath={`url(#${clipId})`}>{drawn}</G>
+    </>
+  );
+}
+
+interface Painted {
+  testID: string;
+  fill: string;
+  stroke?: string;
+  strokeWidth?: number;
+  strokeLinecap?: 'butt' | 'round';
+  strokeLinejoin?: 'miter' | 'round';
+  strokeDasharray?: number[];
+  opacity?: number;
+  transform?: string;
+}
+
+function drawOf(draw: CoverArtDraw, props: Painted) {
+  switch (draw.kind) {
+    case 'path':
+      return <Path d={draw.d} {...props} />;
+    case 'polygon':
+      return <Polygon points={draw.points} {...props} />;
+    case 'circle':
+      return <Circle cx={draw.cx} cy={draw.cy} r={draw.r} {...props} />;
+    case 'ellipse':
+      return <Ellipse cx={draw.cx} cy={draw.cy} rx={draw.rx} ry={draw.ry} {...props} />;
+    case 'rect':
+      return <Path d={rectPath(draw)} {...props} />;
+    case 'line':
+      return <Line x1={draw.x1} y1={draw.y1} x2={draw.x2} y2={draw.y2} {...props} />;
+  }
+}
+
+/** A rectangle, its corners rounded by `rx`, as a path. */
+function rectPath({
+  x,
+  y,
+  width,
+  height,
+  rx = 0,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rx?: number | undefined;
+}): string {
+  const r = Math.min(rx, width / 2, height / 2);
+  const arc = (dx: number, dy: number) => (r > 0 ? ['a', r, r, 0, 0, 1, dx, dy] : []);
+  return [
+    ['M', x + r, y, 'h', width - 2 * r],
+    arc(r, r),
+    ['v', height - 2 * r],
+    arc(-r, r),
+    ['h', 2 * r - width],
+    arc(-r, -r),
+    ['v', 2 * r - height],
+    arc(r, -r),
+    ['Z'],
+  ]
+    .flat()
+    .join(' ');
+}
+
+/** A `#rrggbb` colour's grey of the same lightness. */
+function greyOf(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  if (r === undefined || g === undefined || b === undefined || Number.isNaN(r + g + b)) return hex;
+  const grey = Math.round(0.299 * r + 0.587 * g + 0.114 * b)
+    .toString(16)
+    .padStart(2, '0');
+  return `#${grey}${grey}${grey}`;
+}
+
 const styles = StyleSheet.create({
   face: { overflow: 'hidden' },
   picture: { overflow: 'hidden' },
-  glyph: { position: 'absolute', left: '50%' },
-  small: { position: 'absolute' },
   check: {
     position: 'absolute',
     top: cover.check.inset,
