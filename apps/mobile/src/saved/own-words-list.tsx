@@ -65,7 +65,7 @@ export function OwnWordsList({ header }: { header: ListHeader }) {
             {header(null)}
             {list.length > 0 && (
               <View style={styles.add}>
-                <Button testID="own-words-add" label={strings.add} onPress={add} />
+                <Button testID="own-words-add" label={strings.add} icon="plus" onPress={add} />
               </View>
             )}
           </>
@@ -76,7 +76,7 @@ export function OwnWordsList({ header }: { header: ListHeader }) {
             testID="own-words-empty"
             title={strings.empty.title}
             message={strings.empty.message}
-            action={{ label: strings.add, testID: 'own-words-add', onPress: add }}
+            action={{ label: strings.add, icon: 'plus', testID: 'own-words-add', onPress: add }}
           />
         }
         contentContainerStyle={styles.content}

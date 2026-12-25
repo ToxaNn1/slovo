@@ -3,6 +3,7 @@ import {
   EntryRow,
   FeedError,
   LabelChip,
+  OwnWordRow,
   RecentQueries,
   SearchField,
   SearchLabel,
@@ -17,22 +18,34 @@ import {
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Keyboard,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
+import { useEditionInEffect } from '@/edition/remote-switches';
 import { MascotAs } from '@/mascot/mascot';
+import { useOwnWordForm } from '@/saved/own-word-form';
 import { ListTopButton } from '@/shell/list-top';
 import {
   resultLabel,
+  searchEntryHref,
   useOpenSearchResult,
   useRecentQueries,
   useSearchScreen,
   type SearchGroup,
+  type SearchResult,
   type SearchScreenModel,
 } from '@/search/search';
 
-const strings = editionStrings.search;
+const { search: strings, ownWords: ownWordStrings } = editionStrings;
 
 /**
  * Search («Пошук»), from the magnifier of the «Стрічка» header (board 09,
@@ -42,9 +55,10 @@ const strings = editionStrings.search;
  * yet, it shows the shouting Rupor, «Що шукаємо?» and suggested searches,
  * each of which runs on a tap. A query too short
  * reads «Продовжуй вводити»; what it finds comes under «Знайдено», each kind
- * in its group under its chip, «За значенням» last; from 3 letters a query
- * that finds nothing reads «Нічого не знайдено» with the sleeping Rupor. A
- * result opens its Entry card, which makes nothing Seen, and keeps the query
+ * in its group under its chip, «Мої слова» first and «За значенням» last; a query
+ * that finds nothing reads «Нічого не знайдено» with the sleeping Rupor and,
+ * while Own Words are on in effect, «Додати моє слово», whose form opens with the
+ * query. A result opens its Entry card or its Own Word, which makes nothing Seen, and keeps the query
  * among the recent ones. A search that fails shows the error with a retry.
  */
 export default function SearchScreen() {
@@ -55,7 +69,9 @@ export default function SearchScreen() {
   const recent = useRecentQueries(fieldEmpty);
   const { colors } = useTokens();
   const router = useRouter();
-  const scroll = useListScroll<SectionList<SearchGroup['data'][number], SearchGroup>>();
+  const ownWordsShown = useEditionInEffect().isFeatureEnabled('ownWords');
+  const ownWordForm = useOwnWordForm(searchEntryHref);
+  const scroll = useListScroll<SectionList<SearchResult, SearchGroup>>();
   const { list: listRef, onScroll: onListScroll } = scroll;
 
   return (
@@ -64,7 +80,7 @@ export default function SearchScreen() {
       edges={['top']}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      <SectionList<SearchGroup['data'][number], SearchGroup>
+      <SectionList<SearchResult, SearchGroup>
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         ref={listRef}
@@ -73,7 +89,7 @@ export default function SearchScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         sections={!fieldEmpty && model.state === 'found' ? model.groups : []}
-        keyExtractor={({ entryId }) => entryId}
+        keyExtractor={(result) => (result.kind === 'ownWord' ? result.ownWordId : result.entryId)}
         stickySectionHeadersEnabled={false}
         renderSectionHeader={({ section: { name, title } }) => (
           <View style={styles.group}>
@@ -86,16 +102,21 @@ export default function SearchScreen() {
             />
           </View>
         )}
-        renderItem={({ item: row, section: { name } }) => (
-          <EntryRow
-            testID={`${name === 'byMeaning' ? 'search-meaning' : 'search-result'}-${row.entryId}`}
-            row={row}
-            accessibilityLabel={resultLabel(row)}
-            onPress={() => {
-              openResult(row.entryId);
-            }}
-          />
-        )}
+        renderItem={({ item, section: { name } }) => {
+          const onPress = () => {
+            openResult(item);
+          };
+          return item.kind === 'ownWord' ? (
+            <OwnWordRow word={item} onPress={onPress} />
+          ) : (
+            <EntryRow
+              testID={`${name === 'byMeaning' ? 'search-meaning' : 'search-result'}-${item.entryId}`}
+              row={item}
+              accessibilityLabel={resultLabel(item)}
+              onPress={onPress}
+            />
+          );
+        }}
         ListHeaderComponent={
           <>
             <SearchHeader
@@ -124,7 +145,18 @@ export default function SearchScreen() {
               <Welcome onRun={setQuery} />
             ) : undefined
           ) : model.state === 'nothingFound' ? (
-            <NothingFound tooShortForMeaning={model.tooShortForMeaning} />
+            <NothingFound
+              tooShortForMeaning={model.tooShortForMeaning}
+              onAdd={
+                ownWordsShown
+                  ? () => {
+                      // The keyboard of the field would stand over the form.
+                      Keyboard.dismiss();
+                      ownWordForm.add(query.trim());
+                    }
+                  : undefined
+              }
+            />
           ) : model.state === 'failed' ? (
             <FeedError
               title={editionStrings.loadFailed.title}
@@ -137,6 +169,7 @@ export default function SearchScreen() {
         }
       />
       <ListTopButton scroll={scroll} />
+      {ownWordForm.sheet}
     </SafeAreaView>
   );
 }
@@ -204,11 +237,19 @@ function StateLabel({ model }: { model: SearchScreenModel }) {
 
 /**
  * «Нічого не знайдено» with the sleeping Rupor and the hint, for a query that
- * found no Entry; a query too short for «За значенням» also hears that it
+ * found nothing, with «Додати моє слово» while it is offered; a query too short for «За значенням» also hears that it
  * searches from three letters. VoiceOver stays in the field while the reader
  * types, so the screen says it aloud.
  */
-function NothingFound({ tooShortForMeaning }: { tooShortForMeaning: boolean }) {
+function NothingFound({
+  tooShortForMeaning,
+  onAdd,
+}: {
+  tooShortForMeaning: boolean;
+  /** Opens the form of an Own Word; without it nothing is offered. */
+  onAdd: (() => void) | undefined;
+}) {
+  const hint = onAdd === undefined ? strings.nothingFoundHint : ownWordStrings.search.hint;
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(strings.nothingFound);
   }, []);
@@ -217,11 +258,15 @@ function NothingFound({ tooShortForMeaning }: { tooShortForMeaning: boolean }) {
       testID="search-nothing-found"
       mascot={(width) => <MascotAs state="sleeps" width={width} />}
       title={strings.nothingFound}
-      message={
-        tooShortForMeaning
-          ? `${strings.nothingFoundHint} ${strings.nothingFoundShortQueryHint}`
-          : strings.nothingFoundHint
-      }
+      message={tooShortForMeaning ? `${hint} ${strings.nothingFoundShortQueryHint}` : hint}
+      {...(onAdd !== undefined && {
+        action: {
+          label: ownWordStrings.search.add,
+          icon: 'plus' as const,
+          testID: 'search-add-own-word',
+          onPress: onAdd,
+        },
+      })}
     />
   );
 }

@@ -14,6 +14,7 @@ import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   buttonHeight,
+  buttonIcon,
   buttonHeightInSheet,
   fontScaleCap,
   space,
@@ -21,6 +22,7 @@ import {
   typeStyle,
   roleTextSize,
 } from '../tokens';
+import { Icon, type IconName } from './Icon';
 import { PressedTile, type TileTone } from './PressedTile';
 
 /**
@@ -62,6 +64,7 @@ export function Button({
   accessibilityLabel = label,
   accessibilityHint,
   mark,
+  icon,
   onPress,
   busy = false,
   disabled = false,
@@ -79,6 +82,8 @@ export function Button({
   accessibilityHint?: string | undefined;
   /** What goes before the label; VoiceOver reads the label alone. */
   mark?: ReactNode;
+  /** An icon of the set before the label, in the label's colour. */
+  icon?: IconName | undefined;
   /** Told the touch, whose `nativeEvent.timestamp` is when the finger lifted. */
   onPress: (event: GestureResponderEvent) => void;
   /** Whether the request of the button is on the way. */
@@ -137,6 +142,7 @@ export function Button({
       <View style={styles.content}>
         {busy && <ActivityIndicator color={labelColor} />}
         {mark}
+        {icon !== undefined && <Icon name={icon} size={buttonIcon} color={labelColor} />}
         <Text
           {...roleTextSize('buttonLabel')}
           {...voice}

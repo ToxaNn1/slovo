@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
+import { Icon } from '../primitives/Icon';
 import { rowActionProps, type RowAction } from '../primitives/SwipeableRow';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
@@ -115,9 +115,6 @@ export function CollectionCard({
   );
 }
 
-/** The board's «+»: two bars crossing, in a 26 box. */
-const PLUS = '11,0 15,0 15,11 26,11 26,15 15,15 15,26 11,26 11,15 0,15 0,11 11,11';
-
 /**
  * The first card of the Collections grid (board 09): a dashed outline as tall
  * as a Collection's card, the red «+» tile at the top and «Нова колекція» at
@@ -153,9 +150,7 @@ export function NewCollectionCard({
     >
       <View style={[styles.plusEdge, { backgroundColor: colors.accentEdge }]}>
         <View style={[styles.plus, { backgroundColor: colors.accent }]}>
-          <Svg width={plus.glyph} height={plus.glyph} viewBox="0 0 26 26">
-            <Polygon points={PLUS} fill={colors.onAccent} />
-          </Svg>
+          <Icon name="plus" size={plus.glyph} color={colors.onAccent} />
         </View>
       </View>
       <WholeWordsText
