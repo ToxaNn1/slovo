@@ -220,6 +220,7 @@ export {
   correctionTile,
   dashboard,
   designTokens,
+  appearanceTokens,
   feedHeader,
   feedLoading,
   disabledOpacity,
