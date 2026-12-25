@@ -260,6 +260,27 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'games',
     dependsOn: ['game', 'idioms'],
   },
+  /** The Game Mode «Значення слова» (`word-definition`); off while `game` is. */
+  gameWordDefinition: {
+    name: 'Гра «Значення слова»',
+    line: 'Режим, де до слова треба обрати його значення.',
+    group: 'games',
+    dependsOn: ['game'],
+  },
+  /** The Game Mode «Синоніми» (`synonyms`); off while `game` is. */
+  gameSynonyms: {
+    name: 'Гра «Синоніми»',
+    line: 'Режим, де до слова треба обрати синонім.',
+    group: 'games',
+    dependsOn: ['game'],
+  },
+  /** The Game Mode «Встав слово» (`fill-gap`); off while `game` is. */
+  gameFillGap: {
+    name: 'Гра «Встав слово»',
+    line: 'Режим, де в речення з пропуском треба вставити слово.',
+    group: 'games',
+    dependsOn: ['game'],
+  },
   /** The Game Mode «Англіцизми» (`anglicism`); off while `game` is. */
   gameAnglicism: {
     name: 'Гра «Англіцизми»',
