@@ -1,7 +1,7 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -145,10 +145,16 @@ export function OnboardingStepArt({
   const mascotShown = useMascotShown();
   // A short red top lowers the word under «Пропустити» down to the Mascot's
   // horn: the word then ends before the Mascot (app pass 07.12, B-04).
-  const clearOfMascot =
+  const reachesMascot =
     mascotShown &&
     mascot !== undefined &&
     at.shoutTop + typeRoles.stepShout.lineHeight > onboardingLayout.mascot.top;
+  // Once beside the Mascot, the word stays there: narrowed, it shrinks, its marks take less room
+  // over it and it rises clear of the horn, which would widen it again, and on a tall Android
+  // phone it went back and forth for good, a frame at a time broken («СЛО / ВО», #2869).
+  const [beside, setBeside] = useState(false);
+  if (reachesMascot && !beside) setBeside(true);
+  const clearOfMascot = mascotShown && mascot !== undefined && (reachesMascot || beside);
   return (
     <View
       testID="onboarding-art"
