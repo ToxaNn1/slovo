@@ -24,6 +24,7 @@ import { useFavorite } from '../saved/favorites';
 import { useKnowledgeMark } from '../knowledge/marks';
 import { useHide } from '../mix/hiding';
 import { useSendMistakeReport } from '../mistake-report-send';
+import { useDeviceWallpaper } from '../share/device-wallpaper';
 import { sessionShareFormat, shareCardFileName } from '../share/share-card';
 import { useShell, type ShareCard } from '../shell-value';
 import { useEditionInEffect } from '../edition/remote-switches';
@@ -282,6 +283,9 @@ function EntryShareSheet({
 }) {
   const composition = useComposition();
   const content = buildShareCardContent({ card }, editionStrings, edition.locale, deviceClock);
+  const wallpaper = useDeviceWallpaper(() => {
+    void composition.analytics.shareCardShared('entry', card.entryId, 'wallpaper');
+  });
   return (
     <ShareSheet
       visible={visible}
@@ -297,6 +301,7 @@ function EntryShareSheet({
         })
       }
       onClose={onClose}
+      wallpaper={wallpaper}
     />
   );
 }
