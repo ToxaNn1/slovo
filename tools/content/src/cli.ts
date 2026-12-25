@@ -19,6 +19,7 @@
  *   pnpm content blind-check [ids] | --drafts <file | folder> --edition <id> [--snapshot <file>] [--solver <model>] [--writer <model>] [--seed <n>] [--via api|subscription] [--out <dir>]
  *   pnpm content write-distractors [ids] | --all --edition <id> [--snapshot <file>] [--batch <n>] [--rounds <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
  *   pnpm content word-depth <review.json> --edition <id> [--apply] [--description <text>]
+ *   pnpm content subcategories <file.json> --edition <id> [--apply] [--description <text>]
  *   pnpm content write-pools [ids] | --all --kind word|idiom --edition <id> [--snapshot <file>] [--batch <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]
  *   pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos <shares>] [--rarity <shares>] [--rounds 2] [--letters <letters>] [--exclude <list file>]...
  *   pnpm content dedupe words --edition <id> [--apply]
@@ -61,6 +62,8 @@
  * `SLOVO_API_URL` from `~/projects/SLOVO/.env` when the environment lacks them.
  * `dedupe words` finds the Word drafts of the held Batches that an earlier
  * Batch already holds and, with `--apply`, withdraws them (./dedupe.ts).
+ * `subcategories` sets the Subcategory of the Words a JSON file names, a dry
+ * run without `--apply` (./subcategories.ts).
  */
 
 import { spawnSync } from 'node:child_process';
@@ -84,6 +87,7 @@ const TOOL_COMMANDS: ReadonlySet<string> = new Set([
   'rewrite',
   'verify',
   'word-depth',
+  'subcategories',
   'dedupe',
 ]);
 
