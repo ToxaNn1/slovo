@@ -103,7 +103,7 @@ function useResultText(): (known: number, count: number) => string {
 
 /**
  * The Due Quiz sheet (board 09): «1 з N» and a segment per Word,
- * the Lemma, «Що це означає?» and its three meanings marked «А», «Б», «В».
+ * the Lemma, or an Own Word under the title «Моє слово», «Що це означає?» and its three meanings marked «А», «Б», «В».
  * The first pick is the answer, told to `onAnswer`: the right meaning lights
  * red and pops, a wrong pick turns ink, struck through, and shakes, the
  * right one lit too; then «Далі» fades in, or «Готово» after the last Word,
@@ -201,7 +201,7 @@ export function DueQuizSheet({
   return (
     <TitledSheet
       visible={visible}
-      title={texts.title}
+      title={question?.kind === 'ownWord' ? strings.ownWords.one : texts.title}
       cancelLabel={texts.cancel}
       onClose={onClose}
       onDismissed={onDismissed}
