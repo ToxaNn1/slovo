@@ -72,6 +72,8 @@ test('a control whose items the app names itself is named with its item, never i
   expect(controlName('new-level-done')).toBe('Новий рівень: готово');
   expect(controlName('entry-menu-share')).toBe('Меню запису «Поділитися»');
   expect(controlName('narrator-voice-voice-solomiia')).toBe('Голос диктора «Соломія»');
+  expect(controlName('colors-set-malva')).toBe('Набір кольорів «Мальва»');
+  expect(controlName('colors-font-book')).toBe('Шрифт слова «Книжний»');
   expect(controlName('mix-tile-kinds')).toBe('Плитка Тем «Типи карток»');
   expect(controlName('mix-tile-rarity', new Map())).toBe('Плитка Тем «Рідкість»');
   expect(controlName('mix-tile-quickQuestion')).toBe('Плитка Тем «Швидке питання»');
