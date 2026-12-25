@@ -85,6 +85,65 @@ function queueingSdk() {
   };
 }
 
+/**
+ * PostHog's SDK before it has loaded its storage: opting in or out and each
+ * capture wait, in order, until `load`, and `optedOut` answers the state saved.
+ */
+function loadingSdk() {
+  const sent: string[] = [];
+  let queue: string[] = [];
+  let optedOut = false;
+  const waiting: (() => void)[] = [];
+  let loaded: () => void = () => undefined;
+  const ready = new Promise<void>((resolve) => {
+    loaded = resolve;
+  });
+  class PostHog {
+    get optedOut() {
+      return optedOut;
+    }
+    getDistinctId = () => 'install-1';
+    identify = () => undefined;
+    setPersonProperties = () => undefined;
+    capture = (event: string) => {
+      waiting.push(() => {
+        if (!optedOut) queue.push(event);
+      });
+    };
+    optIn = () => {
+      waiting.push(() => {
+        optedOut = false;
+      });
+      return Promise.resolve();
+    };
+    optOut = () => {
+      waiting.push(() => {
+        optedOut = true;
+      });
+      return Promise.resolve();
+    };
+    ready = () => ready;
+    setPersistedProperty = (key: string) => {
+      if (key === 'queue') queue = [];
+    };
+  }
+  const sdk: PostHogSdk = { PostHog, PostHogPersistedProperty: { Queue: 'queue' } };
+  return {
+    sdk,
+    sent,
+    async load() {
+      for (const step of waiting.splice(0)) step();
+      loaded();
+      await ready;
+      await Promise.resolve();
+    },
+    flush: () => {
+      sent.push(...queue);
+      queue = [];
+    },
+  };
+}
+
 const seen = { entryKind: 'word', rarity: 4, categoryId: 'human-body' } as const;
 
 /** The test device, with no switch under test. */
@@ -225,5 +284,18 @@ describe('The PostHog adapter', () => {
     flush();
 
     expect(sent).toEqual(['seen']);
+  });
+
+  it('sends the first event of a reader who shares again before the client has loaded', async () => {
+    const { sdk, sent, load, flush } = loadingSdk();
+    const analytics = postHogAnalytics('phc_test', (apiKey) => createPostHog(apiKey, sdk));
+
+    analytics.track('seen', seen, reader);
+    analytics.stop();
+    analytics.track('laterQuestionAnswered', { question: 'wordGoalChoice', answer: '10' }, reader);
+    await load();
+    flush();
+
+    expect(sent.at(-1)).toBe('laterQuestionAnswered');
   });
 });
