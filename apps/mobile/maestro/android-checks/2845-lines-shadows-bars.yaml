@@ -5,6 +5,28 @@
 # text size as it found it and no Game in play.
 appId: app.slovo.uk
 ---
+# An earlier check may leave a screen over the tabs: back out to them.
+- runFlow:
+    when:
+      notVisible:
+        id: tab-home
+    commands:
+      - back
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: tab-home
+    commands:
+      - back
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: tab-home
+    commands:
+      - back
+      - waitForAnimationToEnd
 - tapOn:
     id: tab-home
 - waitForAnimationToEnd
