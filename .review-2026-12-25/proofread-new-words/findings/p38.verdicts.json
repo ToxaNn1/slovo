@@ -1,0 +1,68 @@
+[
+ {
+  "n": 0,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "архів is an institution; Entry has no such sense, not a secret place"
+ },
+ {
+  "n": 1,
+  "verdict": "refuted",
+  "source": "goroh: Синонімія",
+  "note": "Караванський: сейф for valuables; fits place where things are kept safe"
+ },
+ {
+  "n": 2,
+  "verdict": "refuted",
+  "source": "goroh: Синонімія",
+  "note": "figurative refuge; fits the shelter sense of the Entry"
+ },
+ {
+  "n": 3,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "«щоразу раз на рік» is a tautology; «раз на рік» is right"
+ },
+ {
+  "n": 4,
+  "verdict": "refuted",
+  "source": "goroh: Синонімія",
+  "note": "dictionary gives драча (діал.) as synonym for the tax sense"
+ },
+ {
+  "n": 5,
+  "verdict": "refuted",
+  "source": "goroh: Синонімія",
+  "note": "журнал is the nearest word, named in the definition; Караванський lists it"
+ },
+ {
+  "n": 6,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "плазуючи means crawling, a motion, not a flat position"
+ },
+ {
+  "n": 7,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "по-пластунському is a way of crawling, not lying flat"
+ },
+ {
+  "n": 8,
+  "verdict": "refuted",
+  "source": "goroh: Синонімія",
+  "note": "лежати крижем = spread flat; two dictionaries list it"
+ },
+ {
+  "n": 9,
+  "verdict": "refuted",
+  "source": "goroh: Словозміна",
+  "note": "goroh gives ка́шиця in all forms"
+ },
+ {
+  "n": 10,
+  "verdict": "unclear",
+  "source": "goroh: Синонімія",
+  "note": "Караванський: курінь «на пасіці»; a hut, yet катрага stays in the list"
+ }
+]

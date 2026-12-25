@@ -1,0 +1,20 @@
+[
+ {
+  "n": 0,
+  "verdict": "refuted",
+  "source": "goroh: Словозміна",
+  "note": "goroh gives запро́данець in all forms"
+ },
+ {
+  "n": 1,
+  "verdict": "refuted",
+  "source": "goroh: Словозміна",
+  "note": "goroh gives пови́вач in all forms"
+ },
+ {
+  "n": 2,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "OCR damage: «царі Уже» is «цар! Уже»; not author's spelling"
+ }
+]

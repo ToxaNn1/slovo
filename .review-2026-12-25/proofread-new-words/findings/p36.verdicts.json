@@ -1,0 +1,38 @@
+[
+ {
+  "n": 0,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "кобзар is a cultural analogue, not a synonym of a Norse poet"
+ },
+ {
+  "n": 1,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "трубадур is a Provençal poet; analogue only"
+ },
+ {
+  "n": 2,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "менестрель is a West European medieval singer; analogue only"
+ },
+ {
+  "n": 3,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "підсліпа is one who sees poorly, not blind from birth"
+ },
+ {
+  "n": 4,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "сліпота is a collective noun (blind people), not a person"
+ },
+ {
+  "n": 5,
+  "verdict": "unclear",
+  "source": "own knowledge",
+  "note": "ASCII apostrophe is off-style, but the field itself uses ʼ (U+02BC), not ’"
+ }
+]

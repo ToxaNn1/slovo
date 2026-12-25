@@ -28,33 +28,42 @@
   "p26",
   "p27",
   "p28",
-  "p29"
+  "p29",
+  "p30",
+  "p31",
+  "p32",
+  "p33",
+  "p34",
+  "p35",
+  "p36",
+  "p37",
+  "p38"
  ],
- "words": 1160,
- "findings": 334,
+ "words": 1509,
+ "findings": 466,
  "was_not_found_dropped": 0,
  "verdicts": {
-  "confirmed": 167,
-  "unclear": 30,
-  "refuted": 137
+  "confirmed": 254,
+  "unclear": 37,
+  "refuted": 175
  },
  "classes": {
   "typo": {
-   "confirmed": 7,
-   "unclear": 1,
-   "total": 8
+   "confirmed": 9,
+   "unclear": 3,
+   "total": 12
   },
   "synonym": {
-   "unclear": 23,
-   "refuted": 90,
-   "confirmed": 137,
-   "total": 250
+   "unclear": 28,
+   "refuted": 115,
+   "confirmed": 219,
+   "total": 362
   },
   "meaning": {
    "unclear": 3,
-   "refuted": 13,
-   "confirmed": 3,
-   "total": 19
+   "refuted": 15,
+   "confirmed": 4,
+   "total": 22
   },
   "example": {
    "unclear": 1,
@@ -63,14 +72,14 @@
    "total": 4
   },
   "stress": {
-   "refuted": 23,
+   "refuted": 32,
    "unclear": 1,
-   "total": 24
+   "total": 33
   },
   "grammar": {
-   "confirmed": 9,
-   "refuted": 4,
-   "total": 13
+   "confirmed": 11,
+   "refuted": 6,
+   "total": 17
   },
   "tag": {
    "refuted": 6,

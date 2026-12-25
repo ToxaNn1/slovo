@@ -1,0 +1,80 @@
+[
+ {
+  "n": 0,
+  "verdict": "refuted",
+  "source": "goroh: Словозміна",
+  "note": "Goroh gives чота́; Entry stress is right."
+ },
+ {
+  "n": 1,
+  "verdict": "refuted",
+  "source": "own knowledge",
+  "note": "«Раніше» plus genitive is normative (СУМ: раніше встановленого строку); style only."
+ },
+ {
+  "n": 2,
+  "verdict": "refuted",
+  "source": "goroh: Словозміна",
+  "note": "Goroh gives па́діл, па́долу; Entry stress is right."
+ },
+ {
+  "n": 3,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "Котлован is a dug pit, not a natural small valley."
+ },
+ {
+  "n": 4,
+  "verdict": "confirmed",
+  "source": "goroh: Тлумачення",
+  "note": "Тіснина is a narrow steep gorge; contradicts shallow hollow."
+ },
+ {
+  "n": 5,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "Арктичний means located in the Arctic, not northern direction."
+ },
+ {
+  "n": 6,
+  "verdict": "confirmed",
+  "source": "goroh: Синонімія",
+  "note": "Кросна is dialectal homespun cloth or loom; opposite of factory fabric."
+ },
+ {
+  "n": 7,
+  "verdict": "unclear",
+  "source": "goroh: Синонімія",
+  "note": "Only Караванський lists it; СУМ sense is pendant."
+ },
+ {
+  "n": 8,
+  "verdict": "unclear",
+  "source": "goroh: Синонімія",
+  "note": "Караванський lists it as rare; СУМ sense is cart pole."
+ },
+ {
+  "n": 9,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "Entry def matches СУМ; fix replaces the dictionary sense."
+ },
+ {
+  "n": 10,
+  "verdict": "confirmed",
+  "source": "goroh: Тлумачення",
+  "note": "Комора belongs to a storeroom sense absent from this Entry."
+ },
+ {
+  "n": 11,
+  "verdict": "confirmed",
+  "source": "goroh: Тлумачення",
+  "note": "Спіжарня belongs to a storeroom sense absent from this Entry."
+ },
+ {
+  "n": 12,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ: небокрай poet. equals небо 1; academic synonym row has it."
+ }
+]
