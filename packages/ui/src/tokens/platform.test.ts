@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  hardShadow,
-  platformDrawing,
-  softShadow,
-  tightLineDrop,
-  typeRoles,
-} from '../tokens';
+import { hardShadow, platformDrawing, softShadow, tightLineDrop, typeRoles } from '../tokens';
 
 const tightRoles = [
   'cardKicker',

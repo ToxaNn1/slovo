@@ -16,13 +16,7 @@ import { fontPixelsPerPoint, shrunkFontSize, UnseenMeasure, useTextFit } from '.
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
 import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './FallingMarks';
 import { FlyingText, type FlyingTextOf } from './FlyingText';
-import {
-  capitalMarkRoom,
-  roleSize,
-  titleScale,
-  typeRoles,
-  type TypeRole,
-} from '../tokens';
+import { capitalMarkRoom, roleSize, titleScale, typeRoles, type TypeRole } from '../tokens';
 
 /** How far a text still too big at the smallest step of the scale may shrink to fit its lines. */
 const FLOOR_SHRINK = 0.7;
