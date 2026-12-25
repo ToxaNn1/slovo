@@ -1966,7 +1966,7 @@ describe('the Best result per mode', () => {
 
     expect(app.game.state.bestResults).toEqual({});
     expect(Object.keys(app.game.state.bestResults)).toEqual([]);
-    expect(app.progress.state.bestResult).toBeUndefined();
+    expect(app.progress.state.gameBests).toEqual([]);
     expect([...records.keys()].filter((key) => key.startsWith(gameBest.prefix))).toEqual([]);
   });
 
@@ -2017,8 +2017,11 @@ describe('the Best result per mode', () => {
 
     expect(app.game.state.bestResults).toEqual({ 'guess-word': 7, 'test-lemma': 15 });
     expect(writes).toEqual([gameBest.record('test-lemma').change(15)]);
-    // The stats sheet shows the best over every mode (#2257).
-    expect(app.progress.state.bestResult).toBe(15);
+    // The stats sheet shows each mode's own, out of its own Round limit (owner, 25.12).
+    expect(app.progress.state.gameBests).toEqual([
+      { modeId: 'guess-word', best: { result: 7, of: 15 } },
+      { modeId: 'test-lemma', best: { result: 15, of: 15 } },
+    ]);
 
     // A shorter Game of «Вгадай слово» leaves the other mode's Best result as it is.
     await playGame(app, [3, 4, 5]);
@@ -2126,10 +2129,14 @@ describe('the Best result per mode', () => {
 
     expect(app.history.list).toEqual([]);
     expect(app.game.state.bestResults['guess-word']).toBe(5);
-    expect(app.progress.state.bestResult).toBe(5);
+    expect(app.progress.state.gameBests).toEqual([
+      { modeId: 'guess-word', best: { result: 5, of: 15 } },
+    ]);
     const reopened = await run({ records, time });
     expect(reopened.game.state.bestResults['guess-word']).toBe(5);
-    expect(reopened.progress.state.bestResult).toBe(5);
+    expect(reopened.progress.state.gameBests).toEqual([
+      { modeId: 'guess-word', best: { result: 5, of: 15 } },
+    ]);
   });
 
   it("rides on its mode's offer, out of the mode's Round limit, or bare in a mode with none", async () => {
@@ -2203,7 +2210,10 @@ describe('the Best result per mode', () => {
 
     await playGame(app, [6, 7, 8]);
 
-    expect(app.progress.state).toEqual({ ...before, bestResult: 5 });
+    expect(app.progress.state).toEqual({
+      ...before,
+      gameBests: [{ modeId: 'guess-word', best: { result: 5, of: 15 } }],
+    });
     expect(told).toBe(1);
   });
 
@@ -2216,7 +2226,7 @@ describe('the Best result per mode', () => {
     const app = await run({ records, gameModes: [lemmaMode] });
 
     expect(app.game.state.bestResults).toEqual({});
-    expect(app.progress.state.bestResult).toBeUndefined();
+    expect(app.progress.state.gameBests).toEqual([]);
 
     // The first finished Game sets it: 8 right answers.
     await playGame(app, [9, 10, 11]);
@@ -2230,7 +2240,7 @@ describe('the Best result per mode', () => {
     });
 
     expect(app.game.state.bestResults).toEqual({});
-    expect(app.progress.state.bestResult).toBeUndefined();
+    expect(app.progress.state.gameBests).toEqual([]);
   });
 
   describe('after a Progress reset', () => {

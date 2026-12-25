@@ -251,26 +251,48 @@ describe('The stats sheet’s numbers', () => {
       seenToday: 0,
       favorites: 0,
       inCollections: 0,
+      gameBests: [],
       known: knownCounts(),
       dueToday: 0,
     });
   });
 
-  it('takes the best result over every Game mode, not one mode alone', async () => {
-    const records = new Map<string, string>([
-      ['game.bestRight.guess-word', '10'],
-      ['game.bestRight.timed', '13'],
-    ]);
-    const app = await openComposition({
+  /** The composition over kept Best results, the Feature Switches named in `off` off. */
+  const withBests = async (bests: Record<string, string>, off: readonly string[] = []) =>
+    openComposition({
       content: createMemoryContentPort({ words: [word('w_one'), word('w_two')] }),
-      edition: testEdition(),
-      userState: await openUserState({ port: createMemoryUserStatePort(records) }),
+      edition: testEdition({ isFeatureEnabled: (feature) => !off.includes(feature) }),
+      userState: await openUserState({
+        port: createMemoryUserStatePort(new Map(Object.entries(bests))),
+      }),
       clock: fakeClock().clock,
       random: steppingRandom(),
     });
 
-    expect(app.game.state.bestResults).toEqual({ 'guess-word': 10, timed: 13 });
-    expect(app.progress.state.bestResult).toBe(13);
+  // Owner, 25.12: one number over every mode read a «На час» record of 16 as «16/15».
+  it("keeps each Game Mode's own Best result, out of its own Round limit or bare without one", async () => {
+    const app = await withBests({
+      'game.bestRight.guess-word': '10',
+      'game.bestRight.timed': '16',
+    });
+
+    expect(app.game.state.bestResults).toEqual({ 'guess-word': 10, timed: 16 });
+    expect(app.progress.state.gameBests).toEqual([
+      { modeId: 'guess-word', best: { result: 10, of: 15 } },
+      { modeId: 'timed', best: { result: 16 } },
+    ]);
+  });
+
+  it('leaves out a Game Mode switched off, and every mode with the Game off', async () => {
+    const bests = { 'game.bestRight.guess-word': '10', 'game.bestRight.timed': '16' };
+
+    const timedOff = await withBests(bests, ['gameTimed']);
+    const gameOff = await withBests(bests, ['game']);
+
+    expect(timedOff.progress.state.gameBests).toEqual([
+      { modeId: 'guess-word', best: { result: 10, of: 15 } },
+    ]);
+    expect(gameOff.progress.state.gameBests).toEqual([]);
   });
 
   it('keeps the Entries Seen today when History is cleared, until the next local day', async () => {

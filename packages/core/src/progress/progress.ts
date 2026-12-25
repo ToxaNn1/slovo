@@ -1,6 +1,7 @@
 import type { Collections } from '../saved/collections';
 import type { Favorites } from '../saved/favorites';
 import type { Game } from '../game/game';
+import type { GameModeOffer, OfferedBest } from '../game/game-state';
 import type { History } from '../saved/history';
 import type { Knowledge, KnownCounts } from '../knowledge/knowledge';
 import { createSubscribers } from '../in-turn';
@@ -14,8 +15,8 @@ import { calendarWeeks, lastWeek, type CalendarDay, type CalendarWeek } from './
 /**
  * The reader's progress as it stands, as the stats sheet shows it: the Streak
  * and the Best Streak derived from the Active Days, the counts of the Entries
- * the reader has Seen today and kept, the best Game result, and the counts of
- * the Knowledge Marks.
+ * the reader has Seen today and kept, the Best result of each Game Mode, and
+ * the counts of the Knowledge Marks.
  */
 export interface ProgressState {
   /**
@@ -37,20 +38,27 @@ export interface ProgressState {
   /** The Entries in Collections, each counted once however many Collections it is in. */
   readonly inCollections: number;
   /**
-   * The Best result over every Game mode, which the statistics screen keeps;
-   * none before the first finished Game, or with the Game off.
+   * The Best result of each Game Mode on offer that has one, in the order the
+   * modes are offered, out of its Round limit as its offer has it; none before
+   * the first finished Game, or with the Game off.
    */
-  readonly bestResult: number | undefined;
+  readonly gameBests: readonly GameModeBest[];
   /** The Entries marked Known, by kind, as the Knowledge Marks give them. */
   readonly known: KnownCounts;
   /** The Entries due for Review today, which the Knowledge Marks give with a Hidden Entry left out. */
   readonly dueToday: number;
 }
 
+/** The Best result of one Game Mode, as the stats sheet shows it. */
+export interface GameModeBest {
+  readonly modeId: string;
+  readonly best: OfferedBest;
+}
+
 /**
  * Progress: the Active Days, and the Streak and the Best Streak derived from
  * them, never stored, with the counts of History, Favorites, Collections and
- * the Knowledge Marks and the Game's best result, which it follows as they change. Read from the
+ * the Knowledge Marks and the Best result of each Game Mode, which it follows as they change. Read from the
  * user state once, when it opens, like the Cycle, so open one per app session
  * (the Core composition does).
  */
@@ -82,10 +90,26 @@ const sameState = (one: ProgressState, other: ProgressState) => {
   return Object.entries({ ...one }).every(([key, value]) => others[key] === value);
 };
 
-/** The highest Best result over the modes that have one; none when no mode has one. */
-function bestOf(bestResults: Readonly<Partial<Record<string, number>>>): number | undefined {
-  const results = Object.values(bestResults).filter((best) => best !== undefined);
-  return results.length === 0 ? undefined : Math.max(...results);
+/**
+ * The Best result of each mode on offer that has one, the list `before`
+ * kept while no mode's changed, so the state stays the same object.
+ */
+function bestsOf(
+  offers: readonly GameModeOffer[],
+  before: readonly GameModeBest[],
+): readonly GameModeBest[] {
+  const bests = offers.flatMap(({ modeId, best }) =>
+    best === undefined ? [] : [{ modeId, best }],
+  );
+  const same =
+    bests.length === before.length &&
+    bests.every(({ modeId, best }, at) => {
+      const kept = before[at];
+      return (
+        kept?.modeId === modeId && kept.best.result === best.result && kept.best.of === best.of
+      );
+    });
+  return same ? before : bests;
 }
 
 /**
@@ -132,7 +156,7 @@ export function openProgress({
   }
 
   /** The state as of now, on today's local date in the clock's time zone. */
-  function stateOf(): ProgressState {
+  function stateOf(gameBestsBefore: readonly GameModeBest[] = []): ProgressState {
     return {
       ...activeDays.streak,
       seenToday: seenTodayIn(history.list),
@@ -142,7 +166,7 @@ export function openProgress({
           collections.entries(collection.id).map((entry) => entry.entryId),
         ),
       ).size,
-      bestResult: bestOf(game.state.bestResults),
+      gameBests: bestsOf(game.state.modes, gameBestsBefore),
       known: knowledge.state.known,
       dueToday: knowledge.state.due.length,
     };
@@ -168,7 +192,7 @@ export function openProgress({
    * a number or the calendar's Break or frozen days changed.
    */
   function follow(): void {
-    const next = stateOf();
+    const next = stateOf(state.gameBests);
     const nextMarked = markedDays();
     if (sameState(next, state) && nextMarked === marked) return;
     state = next;
