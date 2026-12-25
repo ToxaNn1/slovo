@@ -96,7 +96,7 @@ export function QuestionnaireScreen() {
       >
         {questions.map(({ question, title }) => (
           <View key={question} style={styles.section}>
-            <SectionLabel style={styles.question}>{title}</SectionLabel>
+            <SectionLabel role="questionLabel">{title}</SectionLabel>
             <View style={styles.chips}>
               {questionnaire.options[question].map(({ id, label }) => (
                 <Chip
@@ -114,7 +114,7 @@ export function QuestionnaireScreen() {
         ))}
         {shown.interests && (
           <View style={styles.section}>
-            <SectionLabel style={styles.question}>
+            <SectionLabel role="questionLabel">
               {feedNotices.laterQuestions.interests.title}
             </SectionLabel>
             <InterestChips
@@ -176,9 +176,6 @@ const styles = StyleSheet.create({
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
   content: { paddingHorizontal: space[5], paddingBottom: space[5] },
   section: { gap: space[3], paddingTop: space[2], paddingBottom: space[5] },
-  // A question runs to two lines on a 360-point phone («ЯКИЙ У ТЕБЕ СЛОВНИКОВИЙ ЗАПАС?»):
-  // the label's line, as tall as its capitals' font, would set the lines all but touching.
-  question: { lineHeight: 15 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   footer: { paddingHorizontal: space[5], paddingVertical: space[4] },
 });

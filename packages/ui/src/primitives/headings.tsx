@@ -36,8 +36,11 @@ export function SectionLabel({
   children,
   style,
   oneLine = false,
+  role = 'sectionLabel',
 }: {
   children: string;
+  /** `questionLabel` for a question that may run to a second line. */
+  role?: 'sectionLabel' | 'questionLabel';
   style?: StyleProp<TextStyle>;
   /** Kept on one line, shrunk to fit rather than broken inside a word, where the room is short. */
   oneLine?: boolean;
@@ -47,11 +50,11 @@ export function SectionLabel({
   // Capped so a long word, «Походження», fits its line whole at the largest text sizes.
   return (
     <Text
-      {...roleTextSize('sectionLabel')}
+      {...roleTextSize(role)}
       accessibilityRole="header"
       {...voice}
       {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true } : {})}
-      style={[typeStyle('sectionLabel', tokens), { color: tokens.colors.muted }, style]}
+      style={[typeStyle(role, tokens), { color: tokens.colors.muted }, style]}
     >
       {children}
     </Text>
