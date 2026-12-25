@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w_dcr590",
+    "lemma": "стація",
+    "history": "Стацію селяни й міщани віддавали борошном, мʼясом та іншими харчами на утримання двору, урядовців і війська. У другій половині XVII і на початку XVIII століття цю повинність поступово замінив грошовий податок.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#стація",
+      "https://uk.wikipedia.org/wiki/Стація"
+    ]
+  },
+  {
+    "id": "w_f718ze",
+    "lemma": "промишляти",
+    "history": "Колись промисел був думкою й турботою, тож промишляти означало піклуватися про когось. Це значення застаріло, і тепер промишляти — це заробляти ремеслом, полюванням чи риболовлею.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#промишляти",
+      "https://goroh.pp.ua/Етимологія/промишляти"
+    ]
+  },
+  {
+    "id": "w_gipir5",
+    "lemma": "законник",
+    "history": "Колись законом звали також віру та її правила, а законником — ченця. Це значення застаріло, і тепер законник — це знавець права або той, хто суворо пильнує законів.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#законник",
+      "https://goroh.pp.ua/Етимологія/законник"
+    ]
+  },
+  {
+    "id": "w_j369ie",
+    "lemma": "мажордом",
+    "history": "У Франкській державі мажордомом звали старшого сановника палацу, і з середини VII століття ця посада набула такої сили, що 751 року мажордом Піпін Короткий сам став королем. В українській мові так ще називали старшого слугу в багатому панському домі.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#мажордом",
+      "https://uk.wikipedia.org/wiki/Майордом"
+    ]
+  }
+]
