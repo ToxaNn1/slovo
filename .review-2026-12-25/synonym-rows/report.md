@@ -21,3 +21,5 @@ Writers p1–p6: 136 rows assembled (p1 16, p2 26, p3 20, p4 25, p5 27, p6 22). 
 ## Step 4: independent check
 
 A fresh reviewer per portion sees the record and its dictionary sense only, never the writer's reasoning: pass, fix or drop. A fixed record is checked once more by another fresh reviewer; a second fix is a drop.
+
+First reviews p1–p7 done: 155 rows → 138 kept (61 fixed, 17 dropped: wave near-doubles, a member of another part of speech, a dominant calqued from Russian).
