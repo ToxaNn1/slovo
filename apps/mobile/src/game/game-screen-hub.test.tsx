@@ -4,6 +4,7 @@ import { systemSchedule } from '@slovo/ui';
 import { solveCrossingWord } from './crossing-crossword.test-support';
 import {
   composition,
+  mockRouted,
   open,
   sendingShareCard,
   renderScreen,
@@ -139,7 +140,9 @@ describe('the Game screen', () => {
         expect(row.getByText(glyph)).toBeTruthy();
         expect(row.getByText(line)).toBeTruthy();
       }
-      expect(screen.queryByText(/[Хх]вилин/)).toBeNull();
+      for (const mode of screen.getAllByTestId(/^game-mode-[a-z-]+$/)) {
+        expect(within(mode).queryByText(/[Хх]вилин/)).toBeNull();
+      }
     });
 
     it('shows the toast on a tap of a mode that cannot be played, and starts nothing', async () => {
@@ -316,6 +319,30 @@ describe('the Game screen', () => {
 
     await screen.findByTestId('game-modes');
     expect(screen.queryByTestId('daily-crossword')).toBeNull();
+  });
+
+  it('puts the Vocabulary Size Test’s card «Скільки слів ти знаєш?» above the Daily Crossword’s, and opens the test', async () => {
+    await open({ crossing: true });
+    await renderScreen();
+
+    const card = await screen.findByTestId('vocabulary-size-card');
+    expect(within(card).getByText('Скільки слів ти знаєш?')).toBeOnTheScreen();
+    expect(within(card).getByText('Перевірити')).toBeOnTheScreen();
+    const cards = within(screen.getByTestId('game-modes'))
+      .getAllByTestId(/^(vocabulary-size-card|daily-crossword)$/)
+      .map((node): unknown => node.props['testID']);
+    expect(cards).toEqual(['vocabulary-size-card', 'daily-crossword']);
+
+    await fireEvent.press(card);
+    expect(mockRouted.at(-1)).toMatch(/\/game\/vocabulary-size$/);
+  });
+
+  it('leaves out the Vocabulary Size Test’s card with its Feature Switch off', async () => {
+    await open({ switchedOff: ['vocabularySize'] });
+    await renderScreen();
+
+    await screen.findByTestId('game-modes');
+    expect(screen.queryByTestId('vocabulary-size-card')).toBeNull();
   });
 
   it('shows the XP earned in all, over every day, beside the title', async () => {
