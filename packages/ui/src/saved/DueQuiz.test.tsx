@@ -34,6 +34,7 @@ const strings = testStrings({
       },
     },
   },
+  ownWords: { one: 'My word' },
   game: { round: { correct: 'Right one', chosen: 'Your pick' } },
   wordCard: { stress: 'stress on {vowels}', stressOr: 'or' },
 });
@@ -161,6 +162,9 @@ describe('DueQuizSheet', () => {
 
     expect(screen.getByTestId('due-quiz-lemma')).toHaveTextContent('Nightstand');
     expect(screen.getByRole('header', { name: 'Nightstand' })).toBeVisible();
+    // The plate says whose word it is, in place of the quiz's own title.
+    expect(screen.getByText('My word')).toBeOnTheScreen();
+    expect(screen.queryByText('Check yourself')).toBeNull();
   });
 
   it('asks the first Word: its place, its Lemma, the question and three meanings', async () => {
