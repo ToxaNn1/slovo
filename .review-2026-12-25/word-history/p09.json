@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w_34asht",
+    "lemma": "народоправство",
+    "history": "1863 року Микола Костомаров назвав цим словом свою працю «Північноруське народоправство». Драгоманов згодом писав, що саме Костомаров розворушив думки про народоправство.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Микола_Костомаров",
+      "https://goroh.pp.ua/Тлумачення/народоправство"
+    ]
+  },
+  {
+    "id": "w_3hxeb0",
+    "lemma": "осадчий",
+    "history": "Наприкінці XVIII століття осадчими звали козацьких старшин, що власним коштом вербували селян на нові землі над Бугом. Тому засновника Федорівки, нинішньої Нової Одеси, осавула Федора Тарана в літературі часто помилково називають Федором Осадчим.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Нова_Одеса",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#осадчий"
+    ]
+  },
+  {
+    "id": "w_3kwub4",
+    "lemma": "вакації",
+    "history": "В одинадцятитомному тлумачному словнику вакації стояли з позначкою застарілого слова. Новий академічний словник цієї позначки вже не ставить, а приклад бере з прози Юрія Андруховича.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#вакації",
+      "https://goroh.pp.ua/Тлумачення/вакації"
+    ]
+  },
+  {
+    "id": "w_3trvt7",
+    "lemma": "кредитка",
+    "history": "Спершу кредиткою звали паперову купюру, казначейський кредитний квиток. Тепер так кажуть про банківську кредитну картку, а старе значення новий академічний словник позначає як застаріле.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#кредитка",
+      "https://goroh.pp.ua/Тлумачення/кредитка"
+    ]
+  }
+]
