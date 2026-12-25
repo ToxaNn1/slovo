@@ -581,6 +581,16 @@ describe('the crossing Daily Crossword', () => {
     expect(app.pathname()).toBe('/game');
   });
 
+  it('goes back to the Game it came from, leaving no second Game screen for Back', async () => {
+    const app = await renderGame({ off: ['dailyCrossword'] });
+    await settle(() => {
+      router.push('/game/crossword');
+    });
+
+    expect(app.pathname()).toBe('/game');
+    expect(router.canGoBack()).toBe(false);
+  });
+
   it('drops «без підказок» from the share line once «Підказка» filled a letter', async () => {
     await renderGame({
       on: ['crosswordSolvedScreen', 'crosswordSolveTime', 'crosswordHint'],
