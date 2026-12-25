@@ -510,6 +510,69 @@ describe('checkWrite', () => {
   });
 });
 
+describe('checkWrite against the records a write has to do with', () => {
+  const dates = { today, editionDate: '2026-11-08' };
+  const writeOf = ({ id, ...fields }: Json) => ({
+    kind: kindOf(String(id)),
+    id: String(id),
+    fields,
+  });
+  const bystander = (index: number, read: () => void) => {
+    const word = parsed(
+      record('w_fx0002', {
+        id: `w_by${String(index).padStart(4, '0')}`,
+        primaryDefinition: `Стороннє слово номер ${String(index)}.`,
+      }),
+    );
+    if (word.kind !== 'word') throw new Error('not a Word');
+    const { lemma } = word.entry;
+    const entry = {
+      ...word.entry,
+      get lemma() {
+        read();
+        return lemma;
+      },
+    };
+    return { ...word, entry };
+  };
+
+  it.each(['w_fx0002', 'c_fx0002', 'i_fx0001', 'r_fx0001', 't_fx0001', 'cc_fx0001'])(
+    'runs no rule on the other Words of the set for a save of %s, so a big Batch stays quick',
+    (id) => {
+      let reads = 0;
+      const others = Array.from({ length: 50 }, (_, index) => bystander(index, () => (reads += 1)));
+      const set = fixtureSet({}, others);
+      reads = 0;
+      expect(checkWrite(config, set, writeOf(record(id)), dates)).toMatchObject({
+        parsed: true,
+        refusals: [],
+      });
+      expect(reads).toBe(0);
+    },
+  );
+
+  it.each<readonly [name: string, id: string, changes: Json, rule: RuleName]>([
+    ['an unknown Correction', 'w_fx0001', { correctionIds: ['c_nosuch'] }, 'word-correction'],
+    [
+      'an unknown replacing Word',
+      'w_fx0001',
+      { retired: true, replacedBy: 'w_nosuch' },
+      'replaced-by',
+    ],
+    ['an unknown Entry', 'cc_fx0001', { entryIds: ['w_nosuch'] }, 'curated-collection-entry'],
+  ])('refuses a save that names %s', (_, id, changes, rule) => {
+    const { refusals } = checkWrite(config, fixtureSet(), writeOf(record(id, changes)), dates);
+    expect(rules(refusals)).toContain(rule);
+  });
+
+  it('names the live Idiom of the same expression', () => {
+    const { expression } = record('i_fx0001');
+    const copy = record('i_fx0001', { id: 'i_fx0099', expression });
+    const { refusals } = checkWrite(config, fixtureSet(), writeOf(copy), dates);
+    expect(refusals).toMatchObject([{ rule: 'unique-expression', entryId: 'i_fx0099' }]);
+  });
+});
+
 describe('checkWrites', () => {
   it('checks each write against the set with the writes before it that passed', () => {
     const seed = record('w_fx0002');
