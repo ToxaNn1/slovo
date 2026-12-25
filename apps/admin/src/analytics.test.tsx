@@ -408,6 +408,7 @@ test('«Огляд» counts the readers, each number with the one line saying wh
   expect(readers.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
     'Зареєстровані312Читачі з SLOVO ID. Фільтр видання на це число не діє: тут усі SLOVO ID.',
     'Без реєстрації≥ 845Активні вчора, за повний день за Києвом, у PostHog мінус зареєстровані. Оцінка знизу: PostHog бачить лише тих, хто ділиться статистикою.',
+    'iOS і Android1\u00a0021iOS136AndroidАктивні вчора, за повний день за Києвом, у PostHog на кожній платформі. Фільтр «Платформа» на це число не діє: тут обидві.',
     'Вимкнули статистику27Скільки разів «Ділитися анонімною статистикою» вимкнули за період. Кожне вимкнення окремо, а не скільки читачів мають її вимкненою зараз.',
     'Із синхронізацією198SLOVO ID із записами синхронізації у вибраних виданнях: це число йде за фільтром видання.',
   ]);
@@ -417,22 +418,26 @@ test('«Огляд» counts the readers, each number with the one line saying wh
   server.events.removeAllListeners();
 });
 
-test('the unregistered estimate says PostHog is down, and the other counts stay', async () => {
+test('the PostHog counts say PostHog is down, and the other counts stay', async () => {
   server.use(
     override('readerCounts', () => ({
       registered: 312,
       unregisteredAtLeast: null,
+      activeByPlatform: null,
       statisticsOff: 27,
       syncing: 198,
     })),
   );
   const { section } = await openAnalytics();
   const readers = within(await section.findByRole('list', { name: 'Читачі' }));
-  const [registered, unregistered, switchOffs, syncing] = readers.getAllByRole('listitem');
+  const [registered, unregistered, byPlatform, switchOffs, syncing] =
+    readers.getAllByRole('listitem');
 
   expect(registered?.textContent).toContain('312');
   expect(unregistered?.textContent).toContain('PostHog недоступний');
   expect(unregistered?.textContent).not.toContain('≥ 0');
+  expect(byPlatform?.textContent).toContain('PostHog недоступний');
+  expect(byPlatform?.textContent).not.toMatch(/\d/);
   expect(switchOffs?.textContent).toContain('27');
   expect(syncing?.textContent).toContain('198');
 });
@@ -871,8 +876,8 @@ test('«Вміст» says when the Words not found are unavailable, and the Comm
 /** What a card of the backend's own tables says while the readers filter is not «Усі». */
 const READERS_OFF = 'Рахує всіх читачів: фільтр «Читачі» тут не діє';
 
-test('every PostHog read of every tab asks for the readers chosen, and the reads of the backend’s own tables do not', async () => {
-  window.history.replaceState(null, '', '/admin/analytics?readers=signedOut');
+test('every PostHog read of every tab asks for the readers and the platform chosen, and the reads of the backend’s own tables do not', async () => {
+  window.history.replaceState(null, '', '/admin/analytics?readers=signedOut&platform=android');
   const requests: URL[] = [];
   server.events.on('request:start', ({ request }) => {
     requests.push(new URL(request.url));
@@ -898,20 +903,28 @@ test('every PostHog read of every tab asks for the readers chosen, and the reads
     ]) {
       expect(read(posthog).length, posthog).toBeGreaterThan(0);
       expect(
-        read(posthog).map(({ searchParams }) => searchParams.get('readers')),
+        read(posthog).map(({ searchParams }) => [
+          searchParams.get('readers'),
+          searchParams.get('platform'),
+        ]),
         posthog,
-      ).toEqual(read(posthog).map(() => 'signedOut'));
+      ).toEqual(read(posthog).map(() => ['signedOut', 'android']));
     }
     const variants = requests.filter(({ pathname }) => pathname.endsWith('/variants'));
     expect(variants.length).toBeGreaterThan(0);
-    expect(variants.map(({ searchParams }) => searchParams.get('readers'))).toEqual(
-      variants.map(() => 'signedOut'),
-    );
+    expect(
+      variants.map(({ searchParams }) => [
+        searchParams.get('readers'),
+        searchParams.get('platform'),
+      ]),
+    ).toEqual(variants.map(() => ['signedOut', 'android']));
     for (const own of ['/reader-counts', '/analytics/content', '/analytics/onboarding']) {
       expect(read(own).length, own).toBeGreaterThan(0);
-      expect(read(own).map(({ searchParams }) => searchParams.has('readers'))).toEqual(
-        read(own).map(() => false),
-      );
+      expect(
+        read(own).map(
+          ({ searchParams }) => searchParams.has('readers') || searchParams.has('platform'),
+        ),
+      ).toEqual(read(own).map(() => false));
     }
   });
   server.events.removeAllListeners();
@@ -926,9 +939,9 @@ test('«Усі» asks the PostHog reads as before, with no readers named', async
   await section.findByRole('figure', { name: 'Активні за днями' });
   const overview = requests.filter(({ pathname }) => pathname.endsWith('/analytics/overview'));
   expect(overview.length).toBeGreaterThan(0);
-  expect(overview.map(({ searchParams }) => searchParams.has('readers'))).toEqual(
-    overview.map(() => false),
-  );
+  expect(
+    overview.map(({ searchParams }) => searchParams.has('readers') || searchParams.has('platform')),
+  ).toEqual(overview.map(() => false));
   expect(screen.queryByText(READERS_OFF)).toBeNull();
   server.events.removeAllListeners();
 });
@@ -967,6 +980,28 @@ test('the cards of the backend’s own tables say the readers filter does not re
   const onboarding = await openTab(user, 'Онбординг і налаштування');
   const answers = await onboarding.findByRole('region', { name: 'Відповіді анкети' });
   expect(within(answers).getByText(READERS_OFF)).toBeDefined();
+});
+
+test('the cards of the backend’s own tables say which of the readers and platform filters do not reach them', async () => {
+  window.history.replaceState(null, '', '/admin/analytics?platform=ios');
+  const { unmount } = render(<Admin />);
+  const overview = within(await screen.findByRole('tabpanel', { name: 'Огляд' }));
+  await overview.findByRole('list', { name: 'Читачі' });
+  expect(
+    overview.getAllByText('Рахує обидві платформи: фільтр «Платформа» тут не діє').length,
+  ).toBeGreaterThan(0);
+  expect(overview.queryByText(READERS_OFF)).toBeNull();
+  unmount();
+
+  window.history.replaceState(null, '', '/admin/analytics?readers=signedIn&platform=android');
+  render(<Admin />);
+  const both = within(await screen.findByRole('tabpanel', { name: 'Огляд' }));
+  await both.findByRole('list', { name: 'Читачі' });
+  expect(
+    both.getAllByText(
+      'Рахує всіх читачів обох платформ: фільтри «Читачі» і «Платформа» тут не діють',
+    ).length,
+  ).toBeGreaterThan(0);
 });
 
 test('«Лендинг» counts the site’s visitors, so it carries no readers note while the reader cards do', async () => {
