@@ -460,6 +460,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/widgets'
       LINK_PATH: 'settings/widgets'
       SCREEN: widget-guide
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/settings/app-icon'
+      LINK_PATH: 'settings/app-icon'
+      SCREEN: app-icon-screen
 
 # Back home.
 - runFlow:
