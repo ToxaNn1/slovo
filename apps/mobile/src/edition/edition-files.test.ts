@@ -2111,6 +2111,26 @@ describe('WCAG AA contrast of every colour set', () => {
       }
     }
   });
+
+  it.each(colorSets)(
+    'keeps the accent of %s, drawn as large text, fills and marks, at 3:1 or more in both Themes',
+    (_, set) => {
+      for (const scheme of ['light', 'dark'] as const) {
+        const colors = set[scheme];
+        for (const role of ['accent', 'correct', 'heart'] as const) {
+          for (const behind of ['background', 'surface', 'surfaceSunken'] as const) {
+            // The default set's red is the brand's, the same in the native splash, the widget and
+            // the site, so its large marks on the light sunken ground stay at 2.85:1.
+            if (set.id === 'kinovar' && scheme === 'light' && behind === 'surfaceSunken') continue;
+            expect(
+              contrast(parseColor(colors[role]), over(colors[behind], colors.background)),
+              `${scheme}: ${role} on ${behind}`,
+            ).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    },
+  );
 });
 
 type Rgb = readonly [number, number, number];

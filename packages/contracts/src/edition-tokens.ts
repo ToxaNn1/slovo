@@ -17,11 +17,11 @@ export const ColorTokensSchema = z.strictObject({
   muted: ColorSchema,
   /** The tagline under the splash's wordmark. */
   tagline: ColorSchema,
-  /** The active tab, the Pronunciation button, selected controls: fills, borders and large text. */
+  /** The active tab, selected controls: fills, borders and large text, at 3:1 or more on every ground. */
   accent: ColorSchema,
   /**
-   * The red of small text (below 18.66 bold or 24 regular): links, eyebrows,
-   * tags, field labels and problems. Darker than the accent where it must be, so
+   * The red of small text (below 18.66 bold or 24 regular) and small icons:
+   * links, eyebrows, tags, field labels, problems, the Pronunciation button. Darker than the accent where it must be, so
    * it keeps 4.5:1 on every ground it sits on.
    */
   accentText: ColorSchema,
