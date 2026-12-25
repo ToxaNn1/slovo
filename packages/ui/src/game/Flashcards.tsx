@@ -83,6 +83,7 @@ export function FlashcardsPlay({
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const texts = strings.game.flashcards;
+  const progress = { at: String(at + 1), total: String(total) };
   const swipe = useMemo(() => ({ mark, onMark: onAnswer }), [mark, onAnswer]);
   const page = useMemo(() => ({ turnToNext: noTurn, turnToNextOnUI: flyOff }), []);
   return (
@@ -101,9 +102,10 @@ export function FlashcardsPlay({
         testID="flashcards-progress"
         {...roleTextSize('eyebrow')}
         {...voice}
+        accessibilityLabel={fill(texts.progressLabel, progress)}
         style={[typeStyle('eyebrow', tokens), styles.progress, { color: colors.muted }]}
       >
-        {fill(texts.progress, { at: String(at + 1), total: String(total) })}
+        {fill(texts.progress, progress)}
       </Text>
       <View style={styles.place}>
         <FeedPage key={turn} page={page}>
@@ -238,7 +240,7 @@ function Front({ card, onFlip }: { card: WordCardModel; onFlip: () => void }) {
       testID="flashcards-front"
       accessibilityRole="button"
       accessibilityLabel={stressLabel(strings.wordCard, card.lemma, card.stressedVowels)}
-      accessibilityHint={texts.flip}
+      accessibilityHint={texts.flipHint}
       accessibilityActions={[{ name: 'activate' }, { name: 'flip', label: texts.flipAction }]}
       onAccessibilityAction={({ nativeEvent }) => {
         if (nativeEvent.actionName === 'activate' || nativeEvent.actionName === 'flip') onFlip();
@@ -328,7 +330,7 @@ export function FlashcardsEnd({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const { strings, voice } = useEdition();
+  const { strings, voice, count } = useEdition();
   const texts = strings.game.flashcards.end;
   return (
     <View testID="flashcards-end" style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -398,7 +400,7 @@ export function FlashcardsEnd({
               ? undefined
               : {
                   testID: 'flashcards-again',
-                  label: fill(texts.again, { count: String(unknown.length) }),
+                  label: count(texts.again, unknown.length),
                   onPress: onAgain,
                 }
           }

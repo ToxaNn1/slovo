@@ -36,14 +36,16 @@ const strings = testStrings({
     round: { progressLabel: '{passed} of {total}', lives: '{count} of {total}' },
     flashcards: {
       progress: 'Cards · {at}/{total}',
+      progressLabel: 'Card {at} of {total}',
       flip: 'Tap to see the meaning',
+      flipHint: 'Shows the meaning',
       flipAction: 'Flip the card',
       hint: { unknown: "← Don't know", known: 'Know →' },
       end: {
         known: 'Know',
         unknown: "Don't know",
         unknownList: 'Repeat',
-        again: 'Repeat these {count}',
+        again: { one: 'Repeat {count} word', other: 'Repeat these {count}' },
       },
     },
   },
@@ -169,6 +171,11 @@ describe('FlashcardsPlay', () => {
     expect(screen.queryByText('Open and honest.', { includeHiddenElements: true })).toBeNull();
     const front = screen.getByTestId('flashcards-front');
     expect(front).toHaveProp('accessibilityLabel', expect.stringContaining('stress on a'));
+    expect(front).toHaveProp('accessibilityHint', 'Shows the meaning');
+    expect(screen.getByTestId('flashcards-progress')).toHaveProp(
+      'accessibilityLabel',
+      'Card 4 of 15',
+    );
 
     await fireEvent.press(front);
     await fireEvent(front, 'accessibilityAction', { nativeEvent: { actionName: 'flip' } });
@@ -209,6 +216,12 @@ describe('FlashcardsEnd', () => {
     expect(onAgain).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByText('To the list'));
     expect(onAway).toHaveBeenCalledTimes(1);
+  });
+
+  it('names a single unknown Word in the singular', async () => {
+    await renderEnd([{ id: 'w1', lemma: 'candid' }]);
+
+    expect(screen.getByText('Repeat 1 word')).toBeOnTheScreen();
   });
 
   it('offers only the way out when every card was known', async () => {
