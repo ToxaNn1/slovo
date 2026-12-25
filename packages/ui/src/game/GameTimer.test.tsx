@@ -17,8 +17,10 @@ function Timer({
   running = false,
   lost,
   fresh = false,
+  totalMs = 60_000,
 }: {
   remainingMs: number;
+  totalMs?: number;
   running?: boolean;
   lost?: { ms: number; round: number };
   fresh?: boolean;
@@ -27,7 +29,7 @@ function Timer({
     <EditionProvider edition={{ locale: 'uk' }} strings={testStrings({})}>
       <GameTimer
         remainingMs={remainingMs}
-        totalMs={60_000}
+        totalMs={totalMs}
         running={running}
         lost={lost}
         texts={fresh ? { ...texts, lostSpoken: (seconds) => texts.lostSpoken(seconds) } : texts}
@@ -134,15 +136,17 @@ describe('GameTimer', () => {
     });
 
     it('empties on its own at the pace of the clock while it runs, with no new time drawn', async () => {
+      // A short whole time keeps the frames the test steps through few (each 16 ms frame runs the
+      // animation in JS), so it holds on a loaded machine; the pace it proves is the same share.
       jest.useFakeTimers();
-      await render(<Timer remainingMs={30_000} running />);
+      await render(<Timer remainingMs={1_000} totalMs={2_000} running />);
       await act(async () => {
-        await jest.advanceTimersByTimeAsync(15_000);
+        await jest.advanceTimersByTimeAsync(500);
       });
 
       expect(barLeft()).toBeCloseTo(0.25, 1);
       await act(async () => {
-        await jest.advanceTimersByTimeAsync(15_000);
+        await jest.advanceTimersByTimeAsync(500);
       });
       expect(barLeft()).toBe(0);
     });
