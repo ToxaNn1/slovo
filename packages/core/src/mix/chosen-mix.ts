@@ -3,10 +3,16 @@ import type { MixKind, MixKindWeight, QuickQuestionEvery } from '@slovo/contract
 import {
   categoriesInMix,
   categoryPlace,
+  categoryStanding,
+  shareOf,
+  subcategoryPlace,
   type CategoryPlace,
+  type CategoryShare,
+  type CategoryStanding,
   type Mix,
   type MixChip,
   type MixScreen,
+  type SubcategoryPlace,
 } from '../entries/mix';
 import { tableOfMixKinds, type CategoryKind } from '../entries/entry-kinds';
 import { createSubscribers } from '../in-turn';
@@ -59,6 +65,15 @@ export interface ChosenMix {
    * (`CategoryPlace`): the one left in is the last, which takes no tap.
    */
   categoryPlace(of: CategoryKind, categoryId: string): CategoryPlace;
+  /** How much of the Category of Words is in the Mix with every choice standing. */
+  categoryShare(categoryId: string): CategoryShare;
+  /**
+   * Puts the Subcategory in the Mix (`inMix`) or takes it out (ADR 0238), as
+   * its own screen toggles it: kept at once, after the Categories chosen before.
+   */
+  chooseSubcategory(categoryId: string, subcategoryId: string, inMix: boolean): Promise<void>;
+  /** Where the Subcategory stands with every choice standing: the last one takes no tap. */
+  subcategoryPlace(categoryId: string, subcategoryId: string): SubcategoryPlace;
   /** Puts the kind of Entry as a whole in the Mix, at a weight when given, or takes it out. */
   chooseKind(kind: MixKind, choice: KindChoice): Promise<void>;
   /** Sets how often the Feed asks a Quick Question. */
@@ -110,11 +125,26 @@ export function openChosenMix({
   const shown = new Map<string, boolean>();
   /** The Categories of Corrections chosen and not yet kept, by id, each shown so, with its change. */
   const corrections = new Map<string, { inMix: boolean; turn: object }>();
+  /** The Categories of Words a Subcategory was chosen in and not yet kept, by id, each shown so, with its change. */
+  const partly = new Map<string, { standing: CategoryStanding; turn: object }>();
   /** Each Category of the kind's list chosen and not yet kept, shown so. */
   const shownOf = (of: CategoryKind) =>
     of === 'word'
-      ? shown
+      ? new Map([
+          ...shown,
+          ...[...partly].map(([id, { standing }]) => [id, standing.inMix] as const),
+        ])
       : new Map([...corrections].map(([id, { inMix }]) => [id, inMix] as const));
+  /** How the Category of Words stands with every choice standing. */
+  function standingOf(categoryId: string): CategoryStanding {
+    const inMix = shown.get(categoryId);
+    return (
+      partly.get(categoryId)?.standing ??
+      (inMix === undefined
+        ? categoryStanding(mix.state, categoryId)
+        : { inMix, subcategoriesOut: [] })
+    );
+  }
   /** The choices since the Mix was last asked to keep them, the last per Category. */
   const waiting = new Map<string, boolean>();
   /** The change that keeps each Category's choice. */
@@ -140,7 +170,7 @@ export function openChosenMix({
         : screen.correctionCategories;
     return {
       ...screen,
-      ...(shown.size > 0 && chosenCategories(screen.categories, shown)),
+      ...(shown.size + partly.size > 0 && chosenWords(screen.categories)),
       correctionCategories,
       kinds: screen.kinds.map(({ entryKind, on }) => {
         const chosen = kinds.get(entryKind)?.choice;
@@ -164,6 +194,14 @@ export function openChosenMix({
         place: on[at] !== true ? 'out' : count === 1 ? 'last' : 'in',
       })),
       allOn: count === chips.length,
+    };
+  }
+
+  /** The Words' chips as chosen, all on only with no Subcategory out. */
+  function chosenWords(chips: readonly MixChip[]): Pick<MixScreen, 'categories' | 'allOn'> {
+    return {
+      ...chosenCategories(chips, shownOf('word')),
+      allOn: chips.every(({ category }) => shareOf(standingOf(category.id)) === 'all'),
     };
   }
 
@@ -220,6 +258,7 @@ export function openChosenMix({
       for (const id of categoryIds) {
         waiting.set(id, inMix);
         shown.set(id, inMix);
+        partly.delete(id);
       }
       // One change, one failure: the first tap a change carries hears that it could
       // not be kept, and the taps after it settle with it, so a caller that logs a
@@ -268,6 +307,33 @@ export function openChosenMix({
       return chosenCategories(chips, chosen).categories.find(
         ({ category }) => category.id === categoryId,
       )?.place;
+    },
+    categoryShare: (categoryId) => shareOf(standingOf(categoryId)),
+    chooseSubcategory(categoryId, subcategoryId, inMix) {
+      const next = mix.subcategoryStep(standingOf(categoryId), categoryId, subcategoryId, inMix);
+      if (next === undefined) return Promise.resolve();
+      // The last Subcategory of the last Category stays in, as the Mix keeps it.
+      if (!next.inMix && chosenMix.categoryPlace('word', categoryId) === 'last') {
+        return Promise.resolve();
+      }
+      const turn = {};
+      partly.set(categoryId, { standing: next, turn });
+      changed();
+      // The Categories still waiting were chosen before, so the Mix is asked for them first.
+      void keepWaiting();
+      return kept(
+        mix.setSubcategory(categoryId, subcategoryId, inMix).finally(() => {
+          if (partly.get(categoryId)?.turn !== turn) return;
+          partly.delete(categoryId);
+          changed();
+        }),
+      );
+    },
+    subcategoryPlace(categoryId, subcategoryId) {
+      const chosen = partly.get(categoryId)?.standing ?? shown.get(categoryId);
+      if (chosen === undefined) return subcategoryPlace(mix.state, categoryId, subcategoryId);
+      const { inMix, subcategoriesOut } = standingOf(categoryId);
+      return inMix && !subcategoriesOut.includes(subcategoryId) ? 'in' : 'out';
     },
     chooseKind(kind, choice) {
       // Each choice is the kind's whole state, so the Mix ends on the last one.

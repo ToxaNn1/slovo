@@ -201,6 +201,8 @@ describe('the Mix', () => {
     const app = await run();
 
     expect(app.mix.state).toEqual({
+      subcategoriesOut: {},
+      lastSubcategoryId: undefined,
       allCategories: categories,
       categoryIds: ['nature', 'speech', 'crafts'],
       correctionCategories: {

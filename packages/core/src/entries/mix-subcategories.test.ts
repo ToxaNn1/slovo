@@ -199,4 +199,50 @@ describe('the Subcategories in the Mix (ADR 0238)', () => {
     expect(app.mix.state.subcategoriesOut).toEqual({ people: ['idlers'] });
     expect(app.chosenMix.subcategoryPlace('people', 'idlers')).toBe('out');
   });
+
+  it('puts all of a Category in from a part of it, by its button and by «Усі»', async () => {
+    const app = await run();
+    await app.mix.setSubcategory('people', 'idlers', false);
+    expect(app.mix.screen().allOn).toBe(false);
+    await app.mix.putBack('people');
+    expect(app.mix.state.subcategoriesOut).toEqual({});
+
+    await app.mix.setSubcategory('people', 'idlers', false);
+    await app.mix.turnAllOn();
+    expect(app.mix.screen().allOn).toBe(true);
+  });
+
+  it('keeps the Subcategories out while another Category or kind changes', async () => {
+    const app = await run();
+    await app.mix.setSubcategory('people', 'idlers', false);
+
+    await app.mix.takeOut('nature');
+    await app.mix.setKind('idiom', false);
+
+    expect(app.mix.state.subcategoriesOut).toEqual({ people: ['idlers'] });
+    expect(subcategoryPlace(app.mix.state, 'people', 'talkers')).toBe('last');
+  });
+
+  it('reads a Category whole when two devices took out all its Subcategories between them', async () => {
+    const records = new Map([
+      ['mix.subcategories.people.idlers', 'false'],
+      ['mix.subcategories.people.talkers', 'false'],
+    ]);
+    const app = await run({ records });
+
+    expect(categoryShare(app.mix.state, 'people')).toBe('all');
+    expect(await offered(app.feed)).toContain('w_idler1');
+  });
+
+  it('keeps a Subcategory chosen right after its Category in that order', async () => {
+    const app = await run({ defaultCategoryIds: ['nature'] });
+
+    const category = app.chosenMix.chooseCategories(['people'], true);
+    const subcategory = app.chosenMix.chooseSubcategory('people', 'idlers', false);
+    expect(app.chosenMix.categoryShare('people')).toBe('part');
+    await Promise.all([category, subcategory]);
+
+    expect(app.mix.state.categoryIds).toEqual(['people', 'nature']);
+    expect(app.mix.state.subcategoriesOut).toEqual({ people: ['idlers'] });
+  });
 });
