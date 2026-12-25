@@ -155,10 +155,14 @@ try {
     );
     if (code !== 0) process.exit(code);
   }
+  // Maestro 2.11 (the Android workflow's) writes a `takeScreenshot` only inside
+  // its test output folder: make that folder --out.
+  const outputArgs = values.platform === 'android' ? ['--test-output-dir', out] : [];
   const args = [
     ...deviceArgs,
     'test',
     '--no-ansi',
+    ...outputArgs,
     join(mobile, 'maestro', 'app-pass.yaml'),
     ...settings.flatMap((setting) => ['-e', setting]),
   ];
