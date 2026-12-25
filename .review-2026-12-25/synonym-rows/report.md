@@ -15,3 +15,9 @@ Status: in progress.
 ## Step 3: drafts
 
 `pnpm source:synonyms` gave 124 ready drafts and many over-long rows (more than 12 members): 408 senses with at least 5 members over 236 dominants. Writers (9 portions) pick one everyday sense per dominant, choose 5–12 members only from that sense's list, take Stress and Word links from the draft unchanged, and write the meaning and shade notes in our own words.
+
+Writers p1–p6: 136 rows assembled (p1 16, p2 26, p3 20, p4 25, p5 27, p6 22). Skipped dominants: near-doubles of live rows, fewer than 5 good members, members without a known Stress, pale rows of rarity 1–2. p7–p9 in progress.
+
+## Step 4: independent check
+
+A fresh reviewer per portion sees the record and its dictionary sense only, never the writer's reasoning: pass, fix or drop. A fixed record is checked once more by another fresh reviewer; a second fix is a drop.
