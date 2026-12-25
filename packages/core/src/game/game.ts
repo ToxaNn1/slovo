@@ -22,7 +22,8 @@ import type { GameState } from './game-state';
 import type { GameRecords } from './game-xp';
 import { createMoveOn } from './move-on';
 import type { ReadsAgain } from '../read-again';
-import { createRoundPlanner, createStartPlanner } from './round-plan';
+import { eligibleInGames } from '../entries/in-games';
+import { createListPlanner, createRoundPlanner, createStartPlanner, listable } from './round-plan';
 
 export type { RoundBlank } from './typed-form';
 export type { GivenAnswer, RoundAnswer } from './answer-forms';
@@ -67,6 +68,23 @@ export interface Game {
    * offer says why, as it did before.
    */
   start(modeId: string): Promise<void>;
+  /**
+   * Starts a List Game in the mode, in place of any Game there is: one that
+   * asks only the Eligible Entries of the list, a Collection's, Favorites or
+   * History, its Distractors still from every eligible Entry. It has as many
+   * Rounds as the mode can ask of the list, 15 at most, and needs 5; it keeps
+   * no Best result and earns only the XP of its right Rounds, none for its
+   * end (`GameRounds.list` says it is one). Nothing changes when the mode
+   * can't start one, or with the `listGame` Feature Switch off.
+   */
+  startList(modeId: string, list: readonly string[]): Promise<void>;
+  /**
+   * The ids of the Game Modes on offer that can start a List Game of the
+   * list, in the order they register: those with a Round limit and no time
+   * limit that can ask at least 5 of its Eligible Entries. None with the
+   * `listGame` Feature Switch off.
+   */
+  listModes(list: readonly string[]): Promise<readonly string[]>;
   /**
    * Answers the current Round in its form: an option picked, a vowel tapped,
    * a pair matched, chips in order or typed text. A wrong answer costs a Life
@@ -204,6 +222,8 @@ export async function openGame({
   /** The one place that decides whether a mode can start, see `createRoundPlanner`. */
   const planners = { history, knowledge, random, edition, comparison };
   const planRounds = createRoundPlanner(planners);
+  const planList = createListPlanner(planners);
+  const listOn = () => edition.isFeatureEnabled('listGame');
   const offers = createGameOffers({
     modes,
     entries,
@@ -232,6 +252,7 @@ export async function openGame({
     modes,
     planRounds,
     planStart: createStartPlanner(planners),
+    planList,
     // With no schedule, nothing moves it on.
     banner: schedule !== undefined,
     awards,
@@ -269,6 +290,20 @@ export async function openGame({
     },
     subscribe: subscribers.subscribe,
     start: (modeId) => inTurn(() => start(modeId)),
+    startList: (modeId, list) => inTurn(() => (listOn() ? start(modeId, list) : Promise.resolve())),
+    async listModes(list) {
+      if (!listOn()) return [];
+      const ids = new Set(list);
+      const can: string[] = [];
+      // One mode after another, so the modes draw from the random source in turn.
+      for (const mode of modes.filter(listable)) {
+        const eligible = eligibleInGames(
+          await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks),
+        );
+        if ('mode' in planList(mode, eligible, ids)) can.push(mode.id);
+      }
+      return can;
+    },
     answer: (given: GivenAnswer) => moves.answer(given),
     next: () => inTurn(() => moves.next()),
     pause: () =>

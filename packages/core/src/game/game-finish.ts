@@ -36,13 +36,20 @@ export function createFinishGame({
   session,
 }: {
   modes: readonly GameMode[];
-  awards: Pick<GameAwards, 'finish'>;
+  awards: Pick<GameAwards, 'finish' | 'finishList'>;
   analytics: Pick<GameAnalytics, 'finished'>;
   session: GameSession;
 }): FinishGame {
   return async function finish(game, ended, lastRound) {
-    const before = session.state.bestResults[ended.modeId];
-    const { right, beaten, xp: earned } = await awards.finish(ended, before, lastRound);
+    // A List Game keeps no Best result: it beats none, whatever it scores.
+    const before = ended.list === undefined ? session.state.bestResults[ended.modeId] : undefined;
+    const {
+      right,
+      beaten,
+      xp: earned,
+    } = ended.list === undefined
+      ? await awards.finish(ended, before, lastRound)
+      : await awards.finishList(ended, lastRound);
     // «НОВИЙ РЕКОРД!» only over a Best result the mode had before: a mode's first Game sets one but beats none (owner, 08.12).
     const newBest = before !== undefined && right > before;
     const over: GameOver = {
