@@ -15,7 +15,8 @@ import { DarkTheme, DefaultTheme, ThemeProvider, usePathname } from 'expo-router
 import { useMemo, type ReactNode } from 'react';
 
 import { ScreenTaps } from './analytics/screen-taps';
-import { edition, editionStrings, editionTokens } from './edition/edition';
+import { edition, editionStrings } from './edition/edition';
+import { useAppearanceTokens } from './settings/appearance';
 import { editionAtLaunch } from './edition/edition-at-launch';
 import { LemmaPronunciation } from './entries/pronunciation-button';
 import { hapticEngine } from './game/haptics';
@@ -94,7 +95,9 @@ function ThemedProviders({ children }: { children: ReactNode }) {
     () => createHaptics({ engine: hapticEngine, vibration: () => vibration }),
     [vibration],
   );
-  const colors = editionTokens.colors[colorScheme];
+  // The reader's Colour Set and Word Font repaint every screen at once.
+  const tokens = useAppearanceTokens();
+  const colors = tokens.colors[colorScheme];
 
   // Screen backgrounds and the tab bar follow the tokens too.
   const navigationTheme = useMemo(() => {
@@ -114,7 +117,7 @@ function ThemedProviders({ children }: { children: ReactNode }) {
   }, [colorScheme, colors]);
 
   return (
-    <TokensProvider tokens={editionTokens} colorScheme={colorScheme}>
+    <TokensProvider tokens={tokens} colorScheme={colorScheme}>
       <ThemeProvider value={navigationTheme}>
         <HapticsProvider haptics={haptics}>{children}</HapticsProvider>
       </ThemeProvider>
