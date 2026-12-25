@@ -1,0 +1,62 @@
+[
+  {
+    "n": 0,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Only a contextual swap in «шати ночі»; matches no sense of the Entry."
+  },
+  {
+    "n": 1,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists it as rare; the Entry has no jewellery sense."
+  },
+  {
+    "n": 2,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "війна (підсил.) is listed for the sense of struggle, quarrel."
+  },
+  {
+    "n": 3,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "лій is fat of cattle and sheep; лярд is pork fat."
+  },
+  {
+    "n": 4,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "жир is a listed broader term; acceptable for cooking fat."
+  },
+  {
+    "n": 5,
+    "verdict": "unclear",
+    "source": "goroh: Словозміна",
+    "note": "Goroh marks feminine; used of men too, Грінченко likely common gender."
+  },
+  {
+    "n": 6,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "«мітити» is unrelated; the root is *mьstь/*mьstiti, so «мстити» fits."
+  },
+  {
+    "n": 7,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists the idiom кров за кров for мста."
+  },
+  {
+    "n": 8,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "цяцька (розм.) is listed for shiny decorations on clothes."
+  },
+  {
+    "n": 9,
+    "verdict": "confirmed",
+    "source": "goroh: Тлумачення",
+    "note": "Dictionaries know торк only as predicative interjection; def and examples need rewriting."
+  }
+]

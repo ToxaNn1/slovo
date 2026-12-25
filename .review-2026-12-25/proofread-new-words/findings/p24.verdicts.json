@@ -1,0 +1,56 @@
+[
+  {
+    "n": 0,
+    "verdict": "refuted",
+    "source": "goroh: Словозміна",
+    "note": "Dictionary stress is петру́ргія, like металу́ргія; the fix is wrong."
+  },
+  {
+    "n": 1,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Listed in the same synonym row; a broader term, still valid."
+  },
+  {
+    "n": 2,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Listed in the same synonym row; a broader term, still valid."
+  },
+  {
+    "n": 3,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Listed in the same synonym row; a broader term, still valid."
+  },
+  {
+    "n": 4,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Dictionary gives гадати in the sense мріяти for марити."
+  },
+  {
+    "n": 5,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists думати; matches the extra sense of thinking of someone."
+  },
+  {
+    "n": 6,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "мріти (розм.) equals мріяти; a valid dictionary synonym."
+  },
+  {
+    "n": 7,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "In the dictionary row, yet грохот is a big coarse industrial sieve."
+  },
+  {
+    "n": 8,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "решетина (розм.) is listed as a synonym for a sieve."
+  }
+]
