@@ -14,7 +14,8 @@ const subtitles = strings.rowSubtitles;
 
 /**
  * «Навчання»: the Daily Goal, the Rarity Range and «Мої Теми» (while the tab
- * «Теми» is hidden), the test retake, the questionnaire, «Перерва», the
+ * «Теми» is hidden), the Vocabulary Size Test or, while it is off, the Rarity
+ * Test's retake, the questionnaire, «Перерва», the
  * counters, «Самоперевірка» and the hidden Entries.
  */
 export function LearningGroup({
@@ -73,7 +74,21 @@ export function LearningGroup({
             }}
           />
         )}
-        {edition.isFeatureEnabled('rarityTest') && (
+        {/* The Vocabulary Size Test sets the Rarity Range too, so its row takes the retake's place. */}
+        {edition.isFeatureEnabled('vocabularySize') ? (
+          <SettingsRow
+            testID="settings-row-vocabulary-size"
+            icon="rarityTest"
+            label={editionStrings.vocabularySize.card.title}
+            subtitle={editionStrings.vocabularySize.card.line}
+            end={{
+              kind: 'chevron',
+              onPress: () => {
+                openScreen('/settings/vocabulary-size');
+              },
+            }}
+          />
+        ) : edition.isFeatureEnabled('rarityTest') ? (
           <SettingsRow
             testID="settings-row-rarity-test"
             icon="rarityTest"
@@ -86,7 +101,7 @@ export function LearningGroup({
               },
             }}
           />
-        )}
+        ) : null}
         {rows.questionnaireShown && (
           <SettingsRow
             testID="settings-row-questionnaire"

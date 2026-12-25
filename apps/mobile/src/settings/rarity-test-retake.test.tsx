@@ -24,7 +24,10 @@ import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support
 
 const { config } = activeEditionFiles;
 
-/** The UA Edition as it ships, with the Feature Switches given off. */
+/**
+ * The UA Edition as it ships, with the Feature Switches given off, and the
+ * Vocabulary Size Test, which takes the retake's place, off too.
+ */
 function editionWithout(...off: FeatureSwitch[]): Edition {
   const { featureSwitches, ...rest } = config as { featureSwitches: Record<string, string> };
   return loadEdition({
@@ -32,6 +35,7 @@ function editionWithout(...off: FeatureSwitch[]): Edition {
     featureSwitches: {
       ...featureSwitches,
       account: 'off',
+      vocabularySize: 'off',
       ...Object.fromEntries(off.map((feature) => [feature, 'off'])),
     },
   });

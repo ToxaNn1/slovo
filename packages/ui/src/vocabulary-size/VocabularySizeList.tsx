@@ -84,7 +84,9 @@ export function VocabularySizeList({
           ))}
         </View>
       </View>
+      {/* Each list starts at its top: a list scrolled to its end leaves the next one there. */}
       <ScrollView
+        key={place}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.content}

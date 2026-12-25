@@ -207,7 +207,7 @@ describe('Settings, as the board', () => {
         'settings-row-daily-goal',
         'settings-rarity',
         'settings-row-my-mix',
-        'settings-row-rarity-test',
+        'settings-row-vocabulary-size',
         'settings-row-questionnaire',
         'settings-row-streak-break',
         'settings-no-counters',
@@ -613,7 +613,7 @@ describe('Settings › Значки', () => {
   it('shows no «Відзнаки» row, no «Показати підказку жестів» row and no «Профіль» row', async () => {
     await renderSettings();
 
-    expect(screen.getByTestId('settings-row-rarity-test')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-row-vocabulary-size')).toBeOnTheScreen();
     expect(screen.queryByTestId('settings-row-badges')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('settings-row-gestures-hint')).not.toBeOnTheScreen();
     // The back tile names the Profile; no row of the list opens it.
