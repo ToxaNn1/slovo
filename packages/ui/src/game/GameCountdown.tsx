@@ -1,7 +1,7 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, {
   ReduceMotion,
@@ -54,25 +54,9 @@ export function GameCountdown({
     AccessibilityInfo.announceForAccessibility(first ? spoken(seconds) : String(seconds));
   }, [seconds, spoken]);
 
-  const reduceMotion = useReduceMotionKnown();
-  /** 0 as the number comes, 1 landed. */
-  const landed = useSharedValue(1);
-  useEffect(() => {
-    if (reduceMotion !== false) return;
-    landed.value = 0;
-    landed.value = withTiming(1, {
-      duration: LAND.duration,
-      easing: ease,
-      reduceMotion: ReduceMotion.Never,
-    });
-  }, [landed, reduceMotion, seconds]);
-  const landing = useAnimatedStyle(() => ({
-    opacity: landed.value,
-    transform: [{ scale: LAND.from - (LAND.from - 1) * landed.value }],
-  }));
   return (
     <View testID={testID} style={styles.room}>
-      <Animated.View style={landing}>
+      <Landing key={seconds}>
         <DigitText
           {...roleTextSize('countdownNumber')}
           accessibilityLabel={String(seconds)}
@@ -81,9 +65,34 @@ export function GameCountdown({
         >
           {String(seconds)}
         </DigitText>
-      </Animated.View>
+      </Landing>
     </View>
   );
+}
+
+/**
+ * One number, landing from larger as it mounts. It is drawn unlanded from its
+ * first frame, so it never shows in full before it lands; with Reduce Motion,
+ * or before the system has answered, it stands still.
+ */
+function Landing({ children }: { children: ReactNode }) {
+  const reduceMotion = useReduceMotionKnown();
+  const [lands] = useState(reduceMotion === false);
+  /** 0 as the number comes, 1 landed. */
+  const landed = useSharedValue(lands ? 0 : 1);
+  useEffect(() => {
+    if (!lands) return;
+    landed.value = withTiming(1, {
+      duration: LAND.duration,
+      easing: ease,
+      reduceMotion: ReduceMotion.Never,
+    });
+  }, [landed, lands]);
+  const landing = useAnimatedStyle(() => ({
+    opacity: landed.value,
+    transform: [{ scale: LAND.from - (LAND.from - 1) * landed.value }],
+  }));
+  return <Animated.View style={landing}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({
