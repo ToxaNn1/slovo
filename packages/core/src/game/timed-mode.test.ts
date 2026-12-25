@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Word } from '@slovo/contracts';
 
@@ -56,6 +56,22 @@ function handTime() {
 }
 
 /** The Core composition of one app run, every Feature Switch on but the answer banner and those turned off. */
+/** The hand clock each composition of the test runs on. */
+const clocks = new WeakMap<Composition, ReturnType<typeof handTime>>();
+
+/** The countdown before a Game of «На час», in milliseconds. */
+const COUNTDOWN = 3_000;
+
+/**
+ * Starts a Game of «На час» and lets its countdown pass, so its first Round
+ * shows and its clock runs.
+ */
+async function begin(app: Composition): Promise<void> {
+  await app.game.start('timed');
+  clocks.get(app)?.advance(COUNTDOWN);
+  await app.game.next();
+}
+
 async function run({
   seed = 7,
   off = [],
@@ -80,6 +96,7 @@ async function run({
     schedule: time.schedule,
     random: seededRandom(seed),
   });
+  clocks.set(app, time);
   const planning = () => app.game.state.modes.some((offer) => 'planning' in offer);
   if (planning()) {
     await new Promise<void>((resolve) => {
@@ -164,7 +181,7 @@ describe('«На час» on offer', () => {
       refusal: 'too-few-entries',
     });
 
-    await app.game.start('timed');
+    await begin(app);
 
     expect(app.game.state.current).toBeUndefined();
   });
@@ -188,7 +205,7 @@ describe('a Game of «На час»', () => {
   it('lasts 60 seconds of play and ends `time-up` after them', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
 
     expect(current(app)).toMatchObject({
       status: 'playing',
@@ -210,7 +227,7 @@ describe('a Game of «На час»', () => {
   it('has no Lives and asks Definition picks of Words', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
 
     expect(current(app)).toMatchObject({
       lives: undefined,
@@ -237,7 +254,7 @@ describe('a Game of «На час»', () => {
 
   it('moves on at once after an answer, right or wrong, with no answer sheet to wait on', async () => {
     const app = await run();
-    await app.game.start('timed');
+    await begin(app);
 
     await pick(app, false);
 
@@ -255,11 +272,11 @@ describe('a Game of «На час»', () => {
     expect(current(app).played.map(({ right }) => right)).toEqual([false, true]);
   });
 
-  it('never ends on mistakes, and asks every eligible Word again once it has asked them all', async () => {
+  it('asks every eligible Word again once it has asked them all', async () => {
     const app = await run();
-    await app.game.start('timed');
+    await begin(app);
 
-    for (let answered = 0; answered < allWords.length + 5; answered += 1) await pick(app, false);
+    for (let answered = 0; answered < allWords.length + 5; answered += 1) await pick(app, true);
 
     expect(current(app)).toMatchObject({ status: 'playing', lives: undefined });
     const ids = current(app).played.map((round) => askedOf(round).id);
@@ -269,7 +286,7 @@ describe('a Game of «На час»', () => {
   it('stops its clock while paused in the background and runs it again on resume', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     await pass(app, time, 5_000);
 
     await app.game.pause();
@@ -296,10 +313,10 @@ describe('a Game of «На час»', () => {
     expect(current(app).status).toBe('time-up');
   });
 
-  it('stops its clock while the answer banner shows and runs it again as the Game moves on', async () => {
+  it('stops its clock while the answer banner shows, 3 seconds taken, and runs it again as the Game moves on', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     await pass(app, time, 5_000);
     const { round } = current(app);
 
@@ -307,16 +324,16 @@ describe('a Game of «На час»', () => {
 
     expect(current(app)).toMatchObject({
       status: 'answered',
-      time: { left: 55_000, endsAt: undefined },
+      time: { left: 52_000, endsAt: undefined },
     });
 
     await pass(app, time, 3_000);
 
     expect(current(app)).not.toHaveProperty('answered');
     expect(current(app).round.number).toBe(2);
-    expect(current(app).time?.left).toBe(55_000);
+    expect(current(app).time?.left).toBe(52_000);
 
-    await pass(app, time, 54_999);
+    await pass(app, time, 51_999);
 
     expect(current(app).status).toBe('playing');
 
@@ -328,7 +345,7 @@ describe('a Game of «На час»', () => {
   it('keeps its clock stopped when the app leaves and comes back under the answer banner', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     await pass(app, time, 5_000);
     await app.game.answer({ form: 'pick', option: wrongOf(current(app).round) });
 
@@ -337,7 +354,7 @@ describe('a Game of «На час»', () => {
 
     expect(current(app)).toMatchObject({
       status: 'answered',
-      time: { left: 55_000, endsAt: undefined },
+      time: { left: 52_000, endsAt: undefined },
     });
 
     await app.game.pause();
@@ -346,21 +363,21 @@ describe('a Game of «На час»', () => {
     expect(current(app)).toMatchObject({
       status: 'playing',
       round: { number: 2 },
-      time: { left: 55_000, endsAt: undefined },
+      time: { left: 52_000, endsAt: undefined },
     });
 
     await app.game.resume();
 
     expect(current(app).time).toEqual({
-      left: 55_000,
-      endsAt: new Date(time.clock.now().getTime() + 55_000),
+      left: 52_000,
+      endsAt: new Date(time.clock.now().getTime() + 52_000),
     });
   });
 
   it('takes no answer once its time is up, even before the schedule ends it', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     await pick(app, true);
     time.moveClock(60_000);
 
@@ -374,7 +391,7 @@ describe('a Game of «На час»', () => {
   it('takes no answer at the very instant its time runs out', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     time.moveClock(60_000);
 
     await pick(app, true);
@@ -385,7 +402,7 @@ describe('a Game of «На час»', () => {
   it('keeps the right answers as its Best result, a bare number on its offer', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     for (const right of [true, false, true, true, false, true]) await pick(app, right);
     await pass(app, time, 60_000);
 
@@ -398,7 +415,7 @@ describe('a Game of «На час»', () => {
       canStart: true,
     });
 
-    await app.game.start('timed');
+    await begin(app);
     await pick(app, true);
     await pass(app, time, 60_000);
 
@@ -408,7 +425,7 @@ describe('a Game of «На час»', () => {
   it('never counts a Game left before its end', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     for (let answered = 0; answered < 3; answered += 1) await pick(app, true);
 
     app.game.leave();
@@ -432,7 +449,7 @@ describe('a Game of «На час»', () => {
       const app = await run({ seed });
       for (const id of weak) await app.knowledge.tap(id, 'unknown');
 
-      await app.game.start('timed');
+      await begin(app);
       for (let round = 0; round < 15; round += 1) await pick(app, true);
       const asked = current(app).played.map((round) => askedOf(round).id);
 
@@ -445,7 +462,7 @@ describe('a Game of «На час»', () => {
 
   it('marks the Word of a wrong pick «Не знаю», moves no Review and lists it in the Game Review', async () => {
     const app = await run();
-    await app.game.start('timed');
+    await begin(app);
     const asked = askedOf(current(app).round);
 
     await pick(app, false);
@@ -461,7 +478,7 @@ describe('the end of «На час»', () => {
   it('is `time-up` once its time runs out, on target with 60% of the answers right', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     for (const right of [true, false, true, false, true]) await pick(app, right);
     await pass(app, time, 60_000);
 
@@ -477,7 +494,7 @@ describe('the end of «На час»', () => {
   it('is off target with fewer than 60% of the answers right, half of them included', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     for (const right of [true, false, true, false, true, false]) await pick(app, right);
     await pass(app, time, 60_000);
 
@@ -492,7 +509,7 @@ describe('the end of «На час»', () => {
   it('states a win for a time-up on target, none off target, and each answer with no Life to lose', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     await pick(app, false);
     expect(answerOutcome(current(app))).toMatchObject({
       kind: 'wrong',
@@ -504,7 +521,7 @@ describe('the end of «На час»', () => {
     if (missed === undefined) throw new Error('The Game is in play');
     expect(gameEndOutcome(missed)).toBeUndefined();
 
-    await app.game.start('timed');
+    await begin(app);
     await pick(app, true);
     await pass(app, time, 60_000);
     const won = current(app).end;
@@ -516,9 +533,204 @@ describe('the end of «На час»', () => {
   it('is off target with no answer at all', async () => {
     const time = handTime();
     const app = await run({ time });
-    await app.game.start('timed');
+    await begin(app);
     await pass(app, time, 60_000);
 
     expect(current(app).end).toMatchObject({ kind: 'time-up', played: 0, onTarget: false });
+  });
+});
+
+// Owner, 25.12: a mistake takes 3 seconds of play, so blind tapping makes no record.
+describe('a mistake in «На час»', () => {
+  it('takes 3 seconds of play, which its answer banner says, and a right answer takes none', async () => {
+    const time = handTime();
+    const app = await run({ time });
+    await begin(app);
+    await pass(app, time, 5_000);
+
+    await app.game.answer({ form: 'pick', option: rightOf(current(app).round) });
+
+    expect(current(app)).toMatchObject({
+      answered: { kind: 'right' },
+      time: { left: 55_000, endsAt: undefined },
+    });
+    expect(current(app)).not.toHaveProperty('answered.timeLost');
+
+    await app.game.next();
+    await app.game.answer({ form: 'pick', option: wrongOf(current(app).round) });
+
+    expect(current(app)).toMatchObject({
+      status: 'answered',
+      answered: { kind: 'wrong', timeLost: 3_000 },
+      time: { left: 52_000, endsAt: undefined },
+    });
+  });
+
+  it('ends a Game of blind wrong taps after 20 of them, with no time passed', async () => {
+    const app = await run();
+    await begin(app);
+
+    for (let answered = 0; answered < 19; answered += 1) await pick(app, false);
+
+    expect(current(app)).toMatchObject({ status: 'playing', time: { left: 3_000 } });
+
+    await pick(app, false);
+
+    expect(current(app)).toMatchObject({ status: 'time-up', time: { left: 0, endsAt: undefined } });
+    expect(current(app).end).toMatchObject({ kind: 'time-up', played: 20, right: 0 });
+    expect(app.game.state.bestResults['timed']).toBe(0);
+  });
+
+  it('with 3 seconds or less left, ends the Game once its answer banner is done', async () => {
+    const time = handTime();
+    const app = await run({ time });
+    await begin(app);
+    await pick(app, true);
+    await pass(app, time, 58_000);
+
+    await app.game.answer({ form: 'pick', option: wrongOf(current(app).round) });
+
+    expect(current(app)).toMatchObject({
+      status: 'answered',
+      answered: { kind: 'wrong', timeLost: 3_000 },
+      time: { left: 0, endsAt: undefined },
+    });
+
+    time.advance(2_999);
+
+    expect(current(app).status).toBe('answered');
+
+    // The banner moves on by itself: no «Далі».
+    time.advance(1);
+    await vi.waitFor(() => {
+      expect(current(app).status).toBe('time-up');
+    });
+
+    expect(current(app)).toMatchObject({ time: { left: 0, endsAt: undefined } });
+    expect(current(app).end).toMatchObject({ kind: 'time-up', played: 2, right: 1 });
+    expect(app.game.state.bestResults['timed']).toBe(1);
+  });
+
+  it('takes no time in a mode with no cost of a mistake', async () => {
+    const app = await run();
+    await app.game.start('guess-word');
+
+    await app.game.answer({ form: 'pick', option: wrongOf(current(app).round) });
+
+    expect(current(app).status).toBe('answered');
+    expect(current(app)).not.toHaveProperty('time');
+    expect(current(app)).not.toHaveProperty('answered.timeLost');
+  });
+});
+
+// Owner, 25.12: a countdown 3-2-1 before every Game of «На час», «Ще раз!» too.
+describe('the countdown of «На час»', () => {
+  it('counts 3 seconds before the first Round, its clock stopped and no answer taken', async () => {
+    const time = handTime();
+    const app = await run({ time });
+
+    await app.game.start('timed');
+
+    const at = time.clock.now().getTime();
+    expect(current(app)).toMatchObject({
+      status: 'playing',
+      countdown: { left: 3_000, endsAt: new Date(at + 3_000) },
+      time: { left: 60_000, endsAt: undefined },
+    });
+
+    await pick(app, true);
+    await pass(app, time, 2_999);
+
+    expect(current(app)).toMatchObject({ played: [], time: { left: 60_000, endsAt: undefined } });
+    expect(current(app)).toHaveProperty('countdown');
+
+    await pass(app, time, 1);
+
+    expect(current(app)).not.toHaveProperty('countdown');
+    expect(current(app).time).toEqual({
+      left: 60_000,
+      endsAt: new Date(time.clock.now().getTime() + 60_000),
+    });
+  });
+
+  it('counts down again before «Ще раз!»', async () => {
+    const time = handTime();
+    const app = await run({ time });
+    await begin(app);
+    await pass(app, time, 60_000);
+
+    await app.game.start('timed');
+
+    expect(current(app)).toMatchObject({
+      status: 'playing',
+      countdown: { left: 3_000 },
+      time: { left: 60_000, endsAt: undefined },
+    });
+  });
+
+  it('stops in the background and runs again from what it had left on resume', async () => {
+    const time = handTime();
+    const app = await run({ time });
+    await app.game.start('timed');
+    await pass(app, time, 1_000);
+
+    await app.game.pause();
+    await pass(app, time, 10_000);
+
+    expect(current(app)).toMatchObject({
+      countdown: { left: 2_000, endsAt: undefined },
+      time: { left: 60_000, endsAt: undefined },
+    });
+
+    await app.game.resume();
+    await pass(app, time, 1_999);
+
+    expect(current(app)).toMatchObject({ countdown: { left: 2_000 } });
+
+    await pass(app, time, 1);
+
+    expect(current(app)).not.toHaveProperty('countdown');
+    expect(current(app).time?.endsAt).toEqual(new Date(time.clock.now().getTime() + 60_000));
+  });
+
+  it('stops while the Game is held and runs again once it is released', async () => {
+    const time = handTime();
+    const app = await run({ time });
+    await app.game.start('timed');
+    await pass(app, time, 1_000);
+
+    const release = app.game.hold();
+    await app.game.next();
+    await pass(app, time, 10_000);
+
+    expect(current(app)).toMatchObject({ countdown: { left: 2_000, endsAt: undefined } });
+
+    release();
+    await app.game.next();
+    await pass(app, time, 2_000);
+
+    expect(current(app)).not.toHaveProperty('countdown');
+    expect(current(app).time?.left).toBe(60_000);
+  });
+
+  it('can be left, and no time up comes after', async () => {
+    const time = handTime();
+    const app = await run({ time });
+    await app.game.start('timed');
+    await pass(app, time, 1_000);
+
+    app.game.leave();
+    await pass(app, time, 70_000);
+
+    expect(app.game.state.current).toBeUndefined();
+    expect(app.game.state.bestResults['timed']).toBeUndefined();
+  });
+
+  it('comes before no other Game Mode', async () => {
+    const app = await run();
+
+    await app.game.start('guess-word');
+
+    expect(current(app)).not.toHaveProperty('countdown');
   });
 });

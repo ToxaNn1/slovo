@@ -170,6 +170,20 @@ export interface GameMode {
    */
   readonly timeLimit?: number | ((edition: GameEdition) => number);
   /**
+   * The play time a wrong answer takes, in milliseconds, in a mode with a
+   * time limit: taken as its answer banner shows, and once the time left is
+   * no more than that, the Game ends as the banner is done. A mistake takes
+   * no time when left out.
+   */
+  readonly mistakeCost?: number;
+  /**
+   * How long the countdown before every Game in the mode lasts, in
+   * milliseconds: its first Round shows, and its clock runs, only after it.
+   * It stops as the play time does, in the background and while the Game is
+   * held. No countdown when left out, or with no schedule to count by.
+   */
+  readonly countdown?: number;
+  /**
    * Whether an answer moves on to the next Round at once, with no answer
    * sheet and no «Далі»; when left out, the Round waits for «Далі».
    */
