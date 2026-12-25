@@ -1,11 +1,16 @@
 # Ticket #2857: Back on a tab's first screen goes to the tab opened before and
 # leaves the app only from the first of them; the clock dialog of a
 # Notification time in the Theme's accent; the eyebrow and the streak in their
-# own faces (Unbounded Bold, Onest ExtraBold). Starts on the Feed.
+# own faces (Unbounded Bold, Onest ExtraBold).
 appId: app.slovo.uk
 ---
-# The streak in the Feed's header pill, set in Onest ExtraBold.
+# The Feed by its link: the flow before this one may end on a screen of Settings.
+- openLink: slovo://feed
+- runFlow: ../dismiss-dev-menu.yaml
 - waitForAnimationToEnd
+- assertVisible:
+    id: tab-home
+# The streak in the Feed's header pill, set in Onest ExtraBold.
 - takeScreenshot: 2857-streak
 
 # The Feed, then the Game, then the Saved: Back walks the tabs' history backwards.
