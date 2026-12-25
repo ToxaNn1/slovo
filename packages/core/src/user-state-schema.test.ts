@@ -420,6 +420,18 @@ const storedIn1_0: readonly (readonly [
   ['historyCleared', '2026-10-30', 'historyCleared.2026-10-30', '{"entries":3,"words":2}'],
   ['weeklySnapshotWeek', undefined, 'analytics.weeklySnapshotWeek', '"2026-10-26"'],
   ['storeReviewAskedAt', undefined, 'storeReview.askedAt', '"2026-10-30T08:15:00.000Z"'],
+  [
+    'ownWords',
+    'own-abc123def456',
+    'ownWords.own-abc123def456',
+    '{"text":"накастлик","meaning":"Тумбочка.","partOfSpeech":"noun","addedAt":"2026-10-30T08:15:00.000Z","editedAt":"2026-10-30T08:15:00.000Z"}',
+  ],
+  [
+    'ownWordKnowledge',
+    'own-abc123def456',
+    'ownWordKnowledge.own-abc123def456',
+    '{"mark":"unknown","step":1,"reviewDay":"2026-10-31","learned":false}',
+  ],
 ];
 
 describe('a user state kept by 1.0', () => {

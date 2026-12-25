@@ -44,6 +44,17 @@ export {
   type EntryLinkSource,
 } from './entries/entry-links';
 export { buildEntryRow, type EntryRowModel } from './entries/entry-row';
+export {
+  OWN_WORD_MEANING_MAX_LENGTH,
+  OWN_WORD_TEXT_MAX_LENGTH,
+  type DeletedOwnWord,
+  type OwnWord,
+  type OwnWordDraft,
+  type OwnWordPartOfSpeech,
+  type OwnWordRefusal,
+  type OwnWordResult,
+  type OwnWords,
+} from './own-words/own-words';
 export { type Favorite, type FavoritesOrder, type RemovedFavorite } from './saved/favorites';
 export {
   createReaderPlace,

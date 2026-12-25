@@ -16,6 +16,7 @@ import { coreGameModes } from './composition-game-modes';
 import { openCompositionKnowledge } from './composition-knowledge';
 import type { Composition } from './composition-interface';
 import { openProgressParts } from './composition-progress';
+import { openOwnWords } from './own-words/own-words';
 import { createCompositionSubjects } from './composition-parts';
 import { buildDataExport } from './data-export/data-export';
 import { noFeedNotices } from './feed/feed-notices';
@@ -192,6 +193,15 @@ export async function openComposition({
     returned,
     analytics,
   });
+  const ownWords = await openOwnWords({
+    edition,
+    userState,
+    clock,
+    random,
+    comparison: session.comparison,
+    dayStarted: session.subjects.dayStarted,
+    xp: xpLog,
+  });
   const { favorites, collections, badges, progress, weeklyRecap } = await openProgressParts({
     session,
     rows,
@@ -330,6 +340,7 @@ export async function openComposition({
       dayTurned,
       eligibility,
     }),
+    ownWords,
     ...createHiding({ rows, hiddenEntries, mix }),
     entryCard,
     openedFromNotification: openings.from('notification', openedFromOutside),
@@ -366,6 +377,7 @@ export async function openComposition({
         collections,
         history,
         knowledge,
+        ownWords,
         mood,
         xpLog,
         activeDays,

@@ -29,6 +29,7 @@ import type { Progress } from './progress/progress';
 import type { StreakBreak } from './progress/streak-break';
 import type { XpLog } from './progress/xp-log';
 import type { Questionnaire } from './questionnaire/questionnaire';
+import type { OwnWords } from './own-words/own-words';
 import type { Collections } from './saved/collections';
 import type { Favorites } from './saved/favorites';
 import type { History } from './saved/history';
@@ -65,6 +66,8 @@ export interface Composition extends Hiding {
   readonly favorites: Favorites;
   /** Collections, which the sheet and the Collections screens change. */
   readonly collections: Collections;
+  /** The reader's Own Words; none with `ownWords` off. */
+  readonly ownWords: OwnWords;
   /** The recipient's side of a Collection Link: its preview and «Додати собі». */
   readonly collectionLinkCopy: CollectionLinkCopy;
   /** The sender's side of a Collection Link: «Поділитися посиланням» of a Collection's menu. */
