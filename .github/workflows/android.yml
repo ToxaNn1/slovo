@@ -7,8 +7,19 @@ name: Android
 # permissions. Started by hand (Actions → Android → Run workflow) or by a push
 # to a branch of the Android spec, so a cloud session can start it too. It uses
 # only local dev values; the backend's AUTH_SECRET is made fresh on each run.
+# The input `pass: full` runs the whole app pass too (#2846): in each phone and
+# Theme, `pnpm app-pass` with nothing saved, then with a full Saved and the
+# largest text size; its screenshots land in the artifact under `app-pass-*/`.
 on:
   workflow_dispatch:
+    inputs:
+      pass:
+        description: 'launch: launch.yaml and the Android checks; full: the whole app pass too'
+        type: choice
+        options:
+          - launch
+          - full
+        default: launch
   push:
     branches:
       - feature/2834-*
@@ -48,7 +59,7 @@ jobs:
   launch:
     name: Emulator build, launch.yaml and the Android checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: ${{ inputs.pass == 'full' && 200 || 90 }}
     services:
       postgres:
         image: postgres:18-alpine
@@ -64,6 +75,7 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     env:
+      PASS: ${{ inputs.pass || 'launch' }}
       # The emulator reaches the runner's localhost through `adb reverse`.
       EXPO_PUBLIC_SLOVO_API_URL: http://localhost:8787
     steps:
@@ -87,7 +99,16 @@ jobs:
       # The native project, from the app config, as EAS makes it.
       - name: Prebuild the Android project
         working-directory: apps/mobile
-        run: npx expo prebuild --platform android --no-install
+        run: |
+          npx expo prebuild --platform android --no-install
+          # The development client's floating tools button, its menu at launch and
+          # its introduction stay off in this build: a later run's link may open the
+          # app without `__expo_disable_fab=1` taking hold (the dark runs), and the
+          # button caught taps meant for the app (Profile's gear). Only this CI
+          # build: a local development build keeps them.
+          manifest=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</application>#<meta-data android:name="EXDevMenuShowFloatingActionButton" android:value="false"/><meta-data android:name="EXDevMenuShowsAtLaunch" android:value="false"/><meta-data android:name="EXDevMenuIsOnboardingFinished" android:value="true"/></application>#' "$manifest"
+          grep -c 'EXDevMenuShowFloatingActionButton' "$manifest"
       # The development client changes only with a native change; the
       # JavaScript comes from Metro. A cached app skips the native build.
       # Restored and saved in two steps, so a failed flow keeps the built app.
@@ -99,7 +120,7 @@ jobs:
           key: >-
             emulator-app-${{ runner.os }}-${{ runner.arch }}-${{
             hashFiles('.github/workflows/android.yml', 'pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**',
-            'editions/uk/edition.json', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
+            'apps/mobile/modules/**', 'editions/uk/edition.json', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
       - name: Restore the Gradle home
         id: gradle-cache
         if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
@@ -252,6 +273,26 @@ jobs:
                 sleep 2
                 adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run-$flow.png"
               done
+              # The whole app pass (input `pass: full`): first with nothing saved,
+              # then with a full Saved in the largest text size, the longest text.
+              # A failed pass keeps the screen it stopped on as `failed.png`.
+              if [ "$PASS" = full ]; then
+                for pass in "empty-saved system" "full-saved largest"; do
+                  read -r state size <<< "$pass"
+                  out="$ARTIFACTS/app-pass-$run-$state"
+                  mkdir -p "$out"
+                  if ! node ../../scripts/app-pass.mjs --platform android --device emulator-5554 \
+                    --metro "$METRO_PORT" --state "$state" --size "$size" --out "$out" > "$out.log" 2>&1; then
+                    echo "::error::the app pass failed on $run ($state)"
+                    grep -E 'FAILED|Element not found|Assertion' "$out.log" | tail -5 || true
+                    adb exec-out screencap -p > "$out/failed.png"
+                    failed=1
+                  fi
+                  tail -3 "$out.log"
+                done
+                maestro --device emulator-5554 test maestro/set-text-size.yaml -e SIZE=system \
+                  > /dev/null 2>&1 || echo "::warning::text size not reset on $run"
+              fi
             done
             adb logcat -d > "$ARTIFACTS/logcat-$name.txt" || true
             adb emu kill || true
