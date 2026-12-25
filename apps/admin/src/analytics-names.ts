@@ -25,6 +25,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/word/[entryId]': 'Головна › Запис',
   '/game': 'Ігри',
   '/game/crossword': 'Щоденний кросворд',
+  '/game/vocabulary-size': 'Ігри › Скільки слів ти знаєш?',
   '/mix': 'Теми',
   '/mix/category/[categoryId]': 'Теми › Категорія',
   '/search': 'Пошук',
@@ -58,6 +59,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/streak-break': 'Перерва',
   '/settings/test-profile': 'Тестовий профіль',
   '/settings/text-size': 'Шрифт і розмір',
+  '/settings/vocabulary-size': 'Налаштування › Скільки слів ти знаєш?',
   '/settings/widgets': 'Віджети',
 };
 
