@@ -55,4 +55,14 @@ describe('a record that fits Sync', () => {
     expect(fitsSyncRecord({ key: 'k', value: 'ґ'.repeat((valueBytes - 2) / 2) })).toBe(true);
     expect(fitsSyncRecord({ key: 'k', value: `${'ґ'.repeat((valueBytes - 2) / 2)}a` })).toBe(false);
   });
+
+  it('takes no key or string of the value that Postgres cannot keep as text', () => {
+    expect(fitsSyncRecord({ key: 'k', value: { name: 'Мої 😀', list: ['ґ'] } })).toBe(true);
+    expect(fitsSyncRecord({ key: 'k', value: { name: 'Мої \ud83d' } })).toBe(false);
+    expect(fitsSyncRecord({ key: 'k', value: ['\udc00'] })).toBe(false);
+    expect(fitsSyncRecord({ key: 'k', value: 'a\u0000b' })).toBe(false);
+    expect(fitsSyncRecord({ key: 'k', value: { 'a\u0000': 1 } })).toBe(false);
+    expect(fitsSyncRecord({ key: 'a\u0000', value: 1 })).toBe(false);
+    expect(fitsSyncRecord({ key: '\ud83d', value: 1 })).toBe(false);
+  });
 });
