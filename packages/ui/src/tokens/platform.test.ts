@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  drawnFontSize,
   hardShadow,
   platformDrawing,
   softShadow,
@@ -67,19 +66,6 @@ describe('a soft shadow', () => {
     expect(softShadow(toast, 'android')).toEqual({
       boxShadow: [{ offsetX: 0, offsetY: 10, blurRadius: 30, color: 'rgba(0, 0, 0, 0.4)' }],
     });
-  });
-});
-
-describe('a font size', () => {
-  it('is given as it is on iOS', () => {
-    expect(drawnFontSize(27.37, 2, 'ios')).toBe(27.37);
-  });
-
-  it('is given down to a whole pixel on Android, so its rounding up never draws it wider', () => {
-    expect(drawnFontSize(27.37, 2, 'android')).toBe(27);
-    expect(drawnFontSize(27.37, 3, 'android')).toBeCloseTo(82 / 3);
-    expect(drawnFontSize(28, 2.625, 'android')).toBeCloseTo(73 / 2.625);
-    expect(drawnFontSize(24, 2, 'android')).toBe(24);
   });
 });
 

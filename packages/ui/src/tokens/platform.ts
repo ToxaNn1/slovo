@@ -18,13 +18,6 @@ export type DrawnOn = 'ios' | 'android';
  */
 export type TightLine = 'foot' | 'centred';
 
-/**
- * How the text engine rounds a font size. `exact`: as given (iOS). `upToPixel`:
- * up to a whole pixel (Android, React Native's `TextAttributeProps`), so a
- * size shrunk to fit draws a little wider than it was measured.
- */
-export type FontSizeRounding = 'exact' | 'upToPixel';
-
 /** A hard shadow: no blur, `depth` points straight below (and `across` to the right). */
 export interface HardShadow {
   readonly depth: number;
@@ -42,7 +35,6 @@ export interface SoftShadow {
 
 export interface PlatformDrawing {
   readonly tightLine: TightLine;
-  readonly fontSizeRounding: FontSizeRounding;
   /**
    * How far the tabs reach into the safe area under them. iOS: 19 points into the
    * home indicator's 34 (owner, 16.11). Android: none, the gesture bar's handle
@@ -54,12 +46,10 @@ export interface PlatformDrawing {
 const drawings: Record<DrawnOn, PlatformDrawing> = {
   ios: {
     tightLine: 'foot',
-    fontSizeRounding: 'exact',
     homeIndicatorOverlap: 19,
   },
   android: {
     tightLine: 'centred',
-    fontSizeRounding: 'upToPixel',
     homeIndicatorOverlap: 0,
   },
 };
@@ -110,16 +100,4 @@ function withOpacity(hex: string, opacity: number): string {
   const value = Number.parseInt(hex.slice(1), 16);
   const channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
   return `rgba(${channels.join(', ')}, ${String(opacity)})`;
-}
-
-/**
- * The font size to give the text engine for `size` drawn at `pixelsPerPoint`
- * (the screen's density times the text size it follows), so that the size it
- * draws is never above `size`: on Android, down to a whole pixel, which its
- * rounding keeps.
- */
-export function drawnFontSize(size: number, pixelsPerPoint: number, on: DrawnOn = drawnOn): number {
-  if (platformDrawing(on).fontSizeRounding === 'exact' || pixelsPerPoint <= 0) return size;
-  // A hair over a whole pixel is that pixel: floating point never costs a pixel.
-  return Math.floor(size * pixelsPerPoint + 1e-6) / pixelsPerPoint;
 }

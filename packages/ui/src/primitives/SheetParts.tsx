@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { space, typeStyle, roleTextSize } from '../tokens';
-import { UnseenMeasure, useTextFit } from './TextFit';
+import { fontPixelsPerPoint, shrunkFontSize, UnseenMeasure, useTextFit } from './TextFit';
 
 /** How far a one-line title shrinks to stay whole before it ends in «…». */
 const ONE_LINE_LEAST = 0.5;
@@ -47,7 +47,7 @@ export function SheetTitle({
   const type = typeStyle('sheetTitle', tokens);
   const ratio = room === undefined ? 1 : (scale ?? 1);
   const sized = {
-    fontSize: type.fontSize * ratio,
+    fontSize: shrunkFontSize(type.fontSize, ratio, fontPixelsPerPoint(roleTextSize('sheetTitle'))),
     lineHeight: type.lineHeight * ratio,
     letterSpacing: type.letterSpacing * ratio,
   };
