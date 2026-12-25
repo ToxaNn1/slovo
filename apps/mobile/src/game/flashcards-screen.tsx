@@ -1,6 +1,7 @@
 import type { FlashcardsDeck } from '@slovo/core';
 import { FlashcardsEnd, FlashcardsPlay, UndoToastProvider, useTokens } from '@slovo/ui';
 import { Stack, useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -22,9 +23,12 @@ export function FlashcardsScreen({ from }: { from: 'hub' | 'list' }) {
   const { colors } = useTokens();
   const { flashcards } = useComposition();
   const deck = useFlashcardsDeck();
+  const leave = useCallback(() => {
+    flashcards.leave();
+  }, [flashcards]);
   usePlayScreen({
     on: deck !== undefined,
-    leave: flashcards.leave,
+    leave,
     home: from === 'hub' ? '/game' : '/saved',
   });
   return (
@@ -58,7 +62,9 @@ function Deal({ dealt, from }: { dealt: FlashcardsDeck; from: 'hub' | 'list' }) 
           label: from === 'hub' ? strings.finals.toGames : strings.flashcards.end.toList,
           onPress: leave,
         }}
-        onAgain={flashcards.again}
+        onAgain={() => {
+          flashcards.again();
+        }}
         mascot={<MascotAs state={deck.unknown.length === 0 ? 'celebrates' : 'happy'} onRed />}
       />
     );

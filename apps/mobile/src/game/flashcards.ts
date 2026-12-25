@@ -49,8 +49,8 @@ export function useDealtCards(
   words: FlashcardsDeck['cards'],
 ): OpeningState<ReadonlyMap<string, WordCardModel>> {
   const read = useCallback(
-    async ({ entryCard }: Composition) => {
-      const cards = await Promise.all(words.map(({ id }) => entryCard(id)));
+    async (composition: Composition) => {
+      const cards = await Promise.all(words.map(({ id }) => composition.entryCard(id)));
       return new Map(
         cards.flatMap((card) =>
           card?.kind === 'word' ? [[card.entryId, card.model] as const] : [],
