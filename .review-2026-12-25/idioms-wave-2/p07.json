@@ -1,0 +1,3133 @@
+[
+ {
+  "expression": "На завидки",
+  "idiomType": "idiom",
+  "primaryDefinition": "Такий гарний чи вдалий, що інші можуть тільки позаздрити.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Сусід звів собі будинок на завидки всій вулиці."
+   },
+   {
+    "text": "Торішній урожай яблук у бабусі вдався на завидки, гілки аж гнулися."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_bh2smb",
+   "i_39vmpc",
+   "i_8lmxeg",
+   "i_1hbabz",
+   "i_ftctso",
+   "i_mui22t",
+   "i_10uw3i",
+   "i_s9l2lz"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Від горшка два вершка",
+  "idiomType": "idiom",
+  "primaryDefinition": "Ще зовсім мала дитина або людина дуже невеликого зросту.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Сам від горшка два вершка, а вже береться повчати старших, як жити."
+   },
+   {
+    "text": "Коли ми познайомилися, він був від горшка два вершка, а тепер вищий за батька."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_nhcs91",
+   "i_unnitn",
+   "i_3g68xj",
+   "i_mogwkk",
+   "i_mbna2p",
+   "i_en2czv",
+   "i_ztmqf1"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Не тямитися",
+  "idiomType": "idiom",
+  "primaryDefinition": "Бути таким схвильованим чи збудженим, що втрачаєш самовладання.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Діти не тямилися від радості, коли побачили під ялинкою щеня."
+   },
+   {
+    "text": "Вона не тямилася від горя й нікого не хотіла слухати того вечора."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_vqooup",
+   "i_fwma6u",
+   "i_pucmhp",
+   "i_9c3xj7",
+   "i_skye2g",
+   "i_fh4xxa",
+   "i_hfbmg6",
+   "i_d7r60p"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Мазати речі медом",
+  "idiomType": "idiom",
+  "primaryDefinition": "Говорити улесливо й солодко, щоб підлеститися та догодити.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Перед начальником він завжди мазав речі медом, а за очі кпив із нього."
+   },
+   {
+    "text": "Не довіряй тому, хто так охоче маже речі медом при першій зустрічі."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_402m2m",
+   "i_okoxfp",
+   "i_110yn8",
+   "i_t8igo3",
+   "i_twoxdo",
+   "i_s6bl8x",
+   "i_pabk55",
+   "i_489ugm"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Потрапити на язик",
+  "idiomType": "idiom",
+  "primaryDefinition": "Стати предметом пересудів, кпинів або дотепів з боку інших.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Краще з нею не сперечатися, бо потрапиш їй на язик — і все село сміятиметься."
+   },
+   {
+    "text": "Після того випадку на весіллі він надовго потрапив на язик сусідкам."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_hfbmg6",
+   "i_ze21kn",
+   "i_lg9b7l",
+   "i_t5cw3a",
+   "i_xp5992",
+   "i_bvdw4k",
+   "i_66cvd9",
+   "i_no386l",
+   "i_vgr184"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Сунути носа в чужі горшки",
+  "idiomType": "idiom",
+  "primaryDefinition": "Втручатися в справи, які тебе зовсім не стосуються.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Тітка звикла сунути носа в чужі горшки, тож про всі сварки в домі знає першою."
+   },
+   {
+    "text": "Не хочу сунути носа в чужі горшки, але мені здається, що ви помиляєтеся."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_g8d339",
+   "i_nvwbrw",
+   "i_v8gh41",
+   "i_07cb93",
+   "i_wbgide",
+   "i_3xjano",
+   "i_qv8oox",
+   "i_xizoub"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Проспівана пісенька",
+  "idiomType": "idiom",
+  "primaryDefinition": "Комусь настав кінець: його успіхам, силі чи навіть життю.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Коли правда про шахрайство випливла, директор зрозумів, що його пісенька проспівана."
+   },
+   {
+    "text": "Колись цей гурт збирав повні зали, але тепер його пісенька проспівана."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_6c05gq",
+   "i_rpib1d",
+   "i_v1buu6",
+   "i_oc64f1",
+   "i_5ap378",
+   "i_p7vw69",
+   "i_fp9fyg"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Закинути гачок",
+  "idiomType": "idiom",
+  "primaryDefinition": "Мати на когось певні розрахунки, намітивши його для своєї вигоди.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Тренер столичного клубу давно закинув гачок на молодого воротаря й не пропускає жодного його матчу."
+   },
+   {
+    "text": "Здається, він закинув гачок на багату вдову, бо щодня носить їй квіти."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_bvdw4k",
+   "i_tx8i21",
+   "i_vgr184",
+   "i_0jw9mk",
+   "i_1mel8q",
+   "i_ze21kn",
+   "i_yatbpx",
+   "i_uvowpi"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Обливатися слізьми",
+  "idiomType": "idiom",
+  "primaryDefinition": "Дуже сильно плакати, не в змозі заспокоїтися від горя чи образи.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Мати обливалася слізьми, проводжаючи сина в далеку дорогу."
+   },
+   {
+    "text": "Дівчинка обливалася слізьми над розбитою чашкою, яку подарувала бабуся."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_hxqqo9",
+   "i_p78n34",
+   "i_aw37t5",
+   "i_fwma6u",
+   "i_110yn8",
+   "i_84j0iz",
+   "i_649u1w",
+   "i_wczf14"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Мов на лопаті вивіз",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про щось зроблене чи сказане недоладно, без жодного обміркування.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Він знову бовкнув при гостях таке, мов на лопаті вивіз, і всі змовкли."
+   },
+   {
+    "text": "Микола склав звіт абияк, мов на лопаті вивіз, тож доведеться переробляти."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 5,
+  "distractorIds": [
+   "i_tvmpza",
+   "i_kqlelp",
+   "i_vwoiep",
+   "i_aiu5i8",
+   "i_xr1ptv",
+   "i_uvuy3f",
+   "i_vohq1i"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Дутеля з'їсти",
+  "idiomType": "idiom",
+  "primaryDefinition": "Померти, загинути; так жартівливо кажуть про чиюсь смерть.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Дід жартував, що не збирається дутеля з'їсти, поки не побачить правнуків."
+   },
+   {
+    "text": "Не лізь на той дах без страховки, бо так і дутеля з'їсти недовго."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 5,
+  "distractorIds": [
+   "i_8jqrpq",
+   "i_fh4xxa",
+   "i_3hvhg5",
+   "i_o4iaxx",
+   "i_dtein2",
+   "i_pabk55",
+   "i_t5cw3a",
+   "i_skye2g",
+   "i_fxnncj"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Як з цапа молока",
+  "idiomType": "idiom",
+  "primaryDefinition": "Жодної користі чи пуття немає від когось або від чогось.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Від нового помічника допомоги, як з цапа молока: тільки п'є каву й гортає телефон."
+   },
+   {
+    "text": "Купили дешевий пилосос, а з нього користі, як з цапа молока."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_a04qkk",
+   "i_emavda",
+   "i_8m8z8r",
+   "i_xr1ptv",
+   "i_qmxwsz",
+   "i_6oidc6",
+   "i_dewdy5",
+   "i_y3tbsa",
+   "i_ar435r",
+   "i_ll1kq7"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Грішна вода",
+  "idiomType": "idiom",
+  "primaryDefinition": "Жартівлива назва горілки.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "На весіллі дядько Петро першим поцікавився, чи буде на столі грішна вода."
+   },
+   {
+    "text": "Після косовиці господар поставив глечик грішної води й покликав сусідів до гурту."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_s324pk",
+   "i_5s1hov",
+   "i_a04qkk"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Зросити кров'ю землю",
+  "idiomType": "idiom",
+  "primaryDefinition": "Бути пораненим або загинути в боротьбі, обороняючи когось чи щось.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Чимало захисників зросили кров'ю рідну землю, щоб місто вистояло."
+   },
+   {
+    "text": "Прадід зросив кров'ю цей степ, тому родина дбайливо доглядає його могилу."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_u8p068",
+   "i_uvowpi",
+   "i_84j0iz",
+   "i_8jqrpq",
+   "i_lys5t8",
+   "i_5978ju"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Плавати мілко",
+  "idiomType": "idiom",
+  "primaryDefinition": "Мати замало знань, хисту чи сили, щоб упоратися з певною справою.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Програміст він здібний, але в бухгалтерії плаває мілко, тож звіт краще доручити іншому."
+   },
+   {
+    "text": "Новий тренер плаває мілко, і досвідчені гравці швидко це помітили."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_8f3kq2",
+   "i_8m8z8r",
+   "i_pucmhp",
+   "i_jgs1cj",
+   "i_0x1zte",
+   "i_t5cw3a",
+   "i_9kvoy5",
+   "i_o4iaxx"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Поки зозуля закує",
+  "idiomType": "idiom",
+  "primaryDefinition": "Аж до приходу весни, коли нарешті стане тепло.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Дрова треба заготовити зараз, а не чекати, поки зозуля закує."
+   },
+   {
+    "text": "Бабуся каже, що розсаду висаджувати зарано: почекаймо, поки зозуля закує."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_l5x6fp",
+   "i_mbna2p",
+   "i_zmokkx",
+   "i_vurg19",
+   "i_6o8g8m"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Випити чашу до дна",
+  "idiomType": "idiom",
+  "primaryDefinition": "Пережити тяжке горе й зазнати найглибших страждань.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Утративши за один рік і дім, і батьків, жінка випила чашу до дна."
+   },
+   {
+    "text": "Він випив свою чашу до дна, але не зневірився й допомагав іншим."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_su9gir",
+   "i_0iba99",
+   "i_dtein2",
+   "i_t2pzo2",
+   "i_hk3hrm",
+   "i_84j0iz",
+   "i_ukwv9m"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Легкий на слово",
+  "idiomType": "idiom",
+  "primaryDefinition": "Охочий до розмов, той, хто говорить багато й залюбки.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Легкий на слово екскурсовод за годину розповів нам безліч кумедних історій."
+   },
+   {
+    "text": "Дід був легкий на слово, тож біля його лавки завжди збиралися слухачі."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_s9l2lz",
+   "i_mui22t",
+   "i_afz91b",
+   "i_66ubeu",
+   "i_qhgrk9",
+   "i_dwobco",
+   "i_ztmqf1"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Вогонь дівка",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про рішучу, веселу й моторну дівчину з сильною вдачею.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Наша Оксана — вогонь дівка: і в походи ходить, і команду за собою веде."
+   },
+   {
+    "text": "Вогонь дівка ця новенька: за тиждень навела лад у всьому відділі."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_kpm69r",
+   "i_wvo5m3",
+   "i_4hyxk2",
+   "i_xdklco",
+   "i_a2v7a1",
+   "i_nwcmrl"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Полуда з очей спала",
+  "idiomType": "idiom",
+  "primaryDefinition": "Хтось нарешті правильно зрозумів те, що досі сприймав хибно.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Коли Іван прочитав ті листи, йому мов полуда з очей спала: давній товариш увесь час його обманював."
+   },
+   {
+    "text": "Після розмови з лікарем у батьків полуда з очей спала, і вони змінили своє рішення."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_4170m6",
+   "i_12fez3",
+   "i_oc64f1",
+   "i_6c05gq",
+   "i_zoet67",
+   "i_v1buu6"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Від щедрот своїх",
+  "idiomType": "idiom",
+  "primaryDefinition": "Даючи стільки, скільки сам захоче й зможе, на власний розсуд.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Кожен сусід від щедрот своїх приніс щось на благодійний ярмарок."
+   },
+   {
+    "text": "Директор від щедрот своїх виділив волонтерам старий бус і трохи пального."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_8m8z8r",
+   "i_okoxfp",
+   "i_ukwv9m",
+   "i_vmpn1g",
+   "i_0x1zte",
+   "i_yatbpx",
+   "i_110yn8",
+   "i_m9p9vf"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Дурний як сак",
+  "idiomType": "idiom",
+  "primaryDefinition": "Зовсім нерозумний, позбавлений навіть крихти кмітливості.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Наш песик дурний як сак, зате добрий і ласкавий до всіх дітей."
+   },
+   {
+    "text": "Не питай у мене поради щодо машин, бо я в цьому дурний як сак."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 5,
+  "distractorIds": [
+   "i_ma8617",
+   "i_p78n34",
+   "i_beriaa",
+   "i_en2czv",
+   "i_lzs088",
+   "i_4ejacc",
+   "i_6dfgas"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Ніби щось загубив",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про людину, що має розгублений, засмучений і пригнічений вигляд.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Після розмови з директором він тиняється коридором, ніби щось загубив."
+   },
+   {
+    "text": "Чого ти сидиш така сумна, ніби щось загубила?"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_qhgrk9",
+   "i_4hyxk2",
+   "i_xdklco",
+   "i_a2v7a1",
+   "i_n5nmga",
+   "i_jzqwtb",
+   "i_06w81i",
+   "i_nwcmrl"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Ловити вухом",
+  "idiomType": "idiom",
+  "primaryDefinition": "Уважно прислухатися, намагаючись не пропустити жодного звуку.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Сторож ловив вухом кожен шерех у темному саду."
+   },
+   {
+    "text": "Діти затихли й ловили вухом, чи не рипнуть двері в сінях."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_3rpw3w",
+   "i_4cdxqs",
+   "i_v2e5xm",
+   "i_xuajwf",
+   "i_su7c3y",
+   "i_n064ls",
+   "i_iinvae",
+   "i_iv0cuu",
+   "i_d97j5d"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Насиджене місце",
+  "idiomType": "idiom",
+  "primaryDefinition": "Житло чи робота, до яких людина звикла за довгі роки.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Нелегко на старість покидати насиджене місце й переїжджати до міста."
+   },
+   {
+    "text": "Він не хотів міняти насиджене місце в бюро на ризиковану нову посаду."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_ab8hz7",
+   "i_z54r6s",
+   "i_jzqwtb",
+   "i_aiu5i8",
+   "i_n064ls",
+   "i_n5nmga",
+   "i_uh85lj",
+   "i_55jq9e"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Покльовувати носом",
+  "idiomType": "idiom",
+  "primaryDefinition": "Дрімати сидячи, раз у раз мимоволі схиляючи голову на груди.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "На нудній лекції половина залу вже покльовувала носом."
+   },
+   {
+    "text": "Дід сидів біля печі й покльовував носом, поки онуки гралися."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_66cvd9",
+   "i_fh4xxa",
+   "i_tx8i21",
+   "i_yc9g7r",
+   "i_vqooup",
+   "i_skye2g",
+   "i_fxnncj",
+   "i_xmsxb2"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Рубати з плеча",
+  "idiomType": "idiom",
+  "primaryDefinition": "Говорити чи діяти прямо, різко й категорично, не добираючи слів.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Нова керівниця не добирає слів і рубає з плеча на кожній нараді."
+   },
+   {
+    "text": "Не рубай з плеча, спершу вислухай, що скажуть сусіди."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_402m2m",
+   "i_110yn8",
+   "i_t8igo3",
+   "i_s6bl8x",
+   "i_twoxdo",
+   "i_7qbvom",
+   "i_8m8z8r",
+   "i_ju2nht"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Жити вовками",
+  "idiomType": "idiom",
+  "primaryDefinition": "Існувати відлюдно, осторонь від людей, самотньо й замкнуто.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Після сварки з ріднею брати почали жити вовками, кожен на своєму хуторі."
+   },
+   {
+    "text": "Годі нам жити вовками, приходь у неділю на гостину."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_66cvd9",
+   "i_hfbmg6",
+   "i_no386l",
+   "i_lg9b7l",
+   "i_fh4xxa",
+   "i_yatbpx",
+   "i_yc9g7r",
+   "i_tx8i21"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Вп'ясти очі",
+  "idiomType": "idiom",
+  "primaryDefinition": "Втупитися в когось або щось пильним, невідривним поглядом.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Малий вп'яв очі у вітрину з тортами й не хотів іти далі."
+   },
+   {
+    "text": "Уся зала вп'яла очі в екран, чекаючи оголошення переможця."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_aw37t5",
+   "i_84j0iz",
+   "i_q0dg9q",
+   "i_ng1bkm",
+   "i_ut3353",
+   "i_yatbpx",
+   "i_hfbmg6",
+   "i_cecsxc"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Спалити мости",
+  "idiomType": "idiom",
+  "primaryDefinition": "Рішуче порвати з минулим, зробивши повернення назад неможливим.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Звільнившись і продавши квартиру, вона спалила мости й поїхала вчитися за кордон."
+   },
+   {
+    "text": "Не поспішай спалювати мости, бо ще можеш захотіти повернутися."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_0gde5e",
+   "i_ng1bkm",
+   "i_mqnbw3",
+   "i_xwtil2",
+   "i_l0543m",
+   "i_5p82lo",
+   "i_fepq1k",
+   "i_a16nq7"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Болюча струна",
+  "idiomType": "idiom",
+  "primaryDefinition": "Найвразливіше місце людини, те, що найдужче її зачіпає.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Згадка про покинуту музику — його болюча струна, тож краще мовчи."
+   },
+   {
+    "text": "Сусідка вміла знайти болючу струну кожного й зачепити її."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_ztmqf1",
+   "i_nu7uf6",
+   "i_9v6rs4",
+   "i_ddobm2"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Сипатися як із мішка",
+  "idiomType": "idiom",
+  "primaryDefinition": "З'являтися безупинно, одне за одним і у великій кількості.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Після оголошення конкурсу листи посипалися як із мішка."
+   },
+   {
+    "text": "На зборах пропозиції сипалися як із мішка, та жодну не записали."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_xusz6y",
+   "i_56z7sw",
+   "i_su7c3y",
+   "i_lg7wi1",
+   "i_0vgil5",
+   "i_9mvtry",
+   "i_dn1sjz"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Гадки не мати",
+  "idiomType": "idiom",
+  "primaryDefinition": "Зовсім не думати про щось, анітрохи цим не перейматися.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Усі довкола метушаться, а вона й гадки не має про якісь клопоти."
+   },
+   {
+    "text": "Він гадки не мав про завтрашній іспит і спокійно пішов на риболовлю."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_6lav4n",
+   "i_cy6pmq",
+   "i_okoxfp",
+   "i_66cvd9",
+   "i_aw37t5",
+   "i_xmsxb2",
+   "i_ze21kn",
+   "i_j5ber0",
+   "i_4170m6",
+   "i_fh4xxa"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Викинути за борт",
+  "idiomType": "idiom",
+  "primaryDefinition": "Позбутися чогось як зайвого, відмовитися від того, що вважають марним.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Нова команда викинула за борт усі старі правила й почала працювати по-своєму."
+   },
+   {
+    "text": "Не поспішай викидати за борт мамині поради, колись вони тобі ще знадобляться."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_qv8oox",
+   "i_xizoub",
+   "i_wbgide",
+   "i_g8d339",
+   "i_lxlsvm",
+   "i_uvowpi",
+   "i_ze21kn"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Тихіший від води, нижчий від трави",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про людину, що поводиться надзвичайно сумирно, покірно й намагається бути непомітною.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Після тієї прочуханки наш кіт тихіший від води, нижчий від трави, на стіл і не дивиться."
+   },
+   {
+    "text": "Зазвичай галасливий Петро на іспиті сидів тихіший від води, нижчий від трави."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_55jq9e",
+   "i_06w81i",
+   "i_emavda",
+   "i_qhgrk9",
+   "i_4hyxk2",
+   "i_xdklco",
+   "i_z36ple",
+   "i_aiu5i8",
+   "i_nwcmrl",
+   "i_k7doxe"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Ставити на одну дошку",
+  "idiomType": "idiom",
+  "primaryDefinition": "Вважати когось рівним іншому, прирівнювати за певними якостями чи заслугами.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Не можна ставити на одну дошку досвідченого майстра й учня, що лише вчора взяв до рук рубанок."
+   },
+   {
+    "text": "Критики поставили молоду поетесу на одну дошку з визнаними класиками."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_bvdw4k",
+   "i_pucmhp",
+   "i_7qbvom",
+   "i_hfbmg6",
+   "i_1mel8q",
+   "i_yatbpx",
+   "i_6mra1x",
+   "i_vgr184",
+   "i_una39o"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Замкнувся світ",
+  "idiomType": "idiom",
+  "primaryDefinition": "Настав кінець життя для когось, людина загинула або померла.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Старий рибалка вийшов у море в шторм, і там, серед високих хвиль, йому замкнувся світ."
+   },
+   {
+    "text": "У легенді мовиться, що князеві замкнувся світ у нерівному бою під стінами фортеці."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_je3jc5",
+   "i_6c05gq",
+   "i_g4bztz",
+   "i_5ap378",
+   "i_4cdxqs",
+   "i_hk3hrm",
+   "i_xr1ptv",
+   "i_mqnbw3"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Поле честі",
+  "idiomType": "idiom",
+  "primaryDefinition": "Місце битви, де воїни виявляють мужність і здобувають славу, а також ратна справа загалом.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Його прадід поліг на полі честі, обороняючи рідне місто від нападників."
+   },
+   {
+    "text": "Молодий лицар мріяв прославитися на полі честі, а не на розкішних бенкетах при дворі."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_7pujih",
+   "i_iuc6r8",
+   "i_qyjtrk"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Пеклом дихати",
+  "idiomType": "idiom",
+  "primaryDefinition": "Ставитися до когось із лютою злістю, страшенно на нього гніватися.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Сусід досі пеклом дише на нас за ту зламану яблуню біля його воріт."
+   },
+   {
+    "text": "Після сварки на зборах голова пеклом дихав на кожного, хто наважився йому заперечити."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_cy6pmq",
+   "i_lg7wi1",
+   "i_n064ls",
+   "i_su7c3y",
+   "i_ze21kn",
+   "i_6mxoey"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Малювати темними фарбами",
+  "idiomType": "idiom",
+  "primaryDefinition": "Показувати когось чи щось у непривабливому світлі, підкреслюючи лише погане.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "У своїх спогадах він малює темними фарбами всіх колишніх колег, наче сам був бездоганним."
+   },
+   {
+    "text": "Не варто малювати майбутнє темними фарбами, адже в нас іще є час усе виправити."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_7qbvom",
+   "i_tx8i21",
+   "i_lg9b7l",
+   "i_t8igo3",
+   "i_489ugm",
+   "i_q0dg9q",
+   "i_twoxdo",
+   "i_s6bl8x",
+   "i_t2pzo2"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Гнути коліна",
+  "idiomType": "idiom",
+  "primaryDefinition": "Принижено коритися сильнішому, догоджати йому й підлещуватися до нього.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Дід завжди казав, що чесна людина не гне колін ні перед багатієм, ні перед начальством."
+   },
+   {
+    "text": "Митець відмовився гнути коліна перед меценатом і сам заробляв на свої виставки."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_swx0ir",
+   "i_1pm2m3",
+   "i_k8n5ly",
+   "i_n9wcid",
+   "i_xuajwf",
+   "i_72v92x",
+   "i_iv0cuu"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Зазирати в чарку",
+  "idiomType": "idiom",
+  "primaryDefinition": "Пити спиртне, особливо частенько й понад міру.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Відколи сусід вийшов на пенсію, він дедалі частіше зазирає в чарку й рідше береться до роботи."
+   },
+   {
+    "text": "Лікар суворо попередив пацієнта, що з таким серцем зазирати в чарку вже не можна."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_pabk55",
+   "i_xmsxb2",
+   "i_b1wec8",
+   "i_t5cw3a",
+   "i_ruit67",
+   "i_9u9vmb",
+   "i_xp5992",
+   "i_lg9b7l",
+   "i_yatbpx"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Голова як решето",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про кепську пам'ять, коли людина нічого не втримує в думках і все швидко забуває.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "У мене голова як решето: знову забув купити хліба, хоч дружина нагадувала двічі."
+   },
+   {
+    "text": "Перед екзаменом у студентки голова як решето, тож вона записує формули на картки."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_55jq9e",
+   "i_vohq1i",
+   "i_xdklco",
+   "i_06w81i",
+   "i_vwoiep",
+   "i_k7doxe",
+   "i_nwcmrl",
+   "i_qhgrk9",
+   "i_emavda"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Триматися на штиках",
+  "idiomType": "idiom",
+  "primaryDefinition": "Існувати лише завдяки збройному примусу, а не підтримці людей.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Влада загарбників трималася на штиках, і щойно гарнізон пішов, вона розсипалася."
+   },
+   {
+    "text": "Режим, що тримається на штиках, рано чи пізно впаде під тиском невдоволених."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_0jw9mk",
+   "i_5iew33",
+   "i_84j0iz",
+   "i_uvowpi",
+   "i_yc9g7r",
+   "i_t5cw3a",
+   "i_xp5992",
+   "i_7qbvom",
+   "i_o4iaxx"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Розуму палата",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про людину надзвичайно мудру й кмітливу, яка багато знає.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "У нашого сусіда розуму палата: і кран полагодить, і задачу з фізики пояснить."
+   },
+   {
+    "text": "Не думай, що в нього розуму палата, просто він уміє гарно й упевнено говорити."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_a2v7a1",
+   "i_kpm69r",
+   "i_06w81i",
+   "i_4hyxk2",
+   "i_vwoiep",
+   "i_6oidc6"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Накласти життям",
+  "idiomType": "idiom",
+  "primaryDefinition": "Загинути, пожертвувавши собою заради чогось важливого.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Чимало добровольців наклали життям, обороняючи рідне місто від ворога."
+   },
+   {
+    "text": "Він був готовий накласти життям за свободу свого краю."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_vqooup",
+   "i_hfuxty",
+   "i_yc9g7r",
+   "i_84j0iz",
+   "i_5iew33",
+   "i_3hvhg5",
+   "i_dtein2",
+   "i_8w42ss",
+   "i_xmsxb2"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Атмосфера згущується",
+  "idiomType": "idiom",
+  "primaryDefinition": "Становище стає дедалі напруженішим, наближається якась біда чи неприємність.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Після перевірки в бухгалтерії атмосфера довкола директора помітно згустилася."
+   },
+   {
+    "text": "Відчуваючи, що атмосфера в родині згущується, Оксана вирішила поговорити з чоловіком."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_b9xcki",
+   "i_idwlbn",
+   "i_a29ic5",
+   "i_hl49y0",
+   "i_t2pzo2",
+   "i_hxqqo9"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Іти шкереберть",
+  "idiomType": "idiom",
+  "primaryDefinition": "Відбуватися зовсім не так, як годиться, порушуючи звичний лад.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Відколи ми переїхали, усе в моєму житті пішло шкереберть."
+   },
+   {
+    "text": "Через зірвану поставку весь графік ремонту йде шкереберть."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_lxlsvm",
+   "i_qv8oox",
+   "i_xizoub",
+   "i_wczf14",
+   "i_07cb93",
+   "i_stsh40",
+   "i_6mra1x",
+   "i_xusz6y",
+   "i_8m8z8r",
+   "i_8w42ss"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Дати тягу",
+  "idiomType": "idiom",
+  "primaryDefinition": "Поспіхом утекти, щоб уникнути небезпеки чи покарання.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Побачивши сторожа, хлопці миттю дали тягу через паркан."
+   },
+   {
+    "text": "Ледве почалася розмова про борги, як Петро непомітно дав тягу."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_8w42ss",
+   "i_lys5t8",
+   "i_y3tbsa",
+   "i_zcf0ra",
+   "i_vqooup",
+   "i_07cb93",
+   "i_fepq1k"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Як у воду дивитися",
+  "idiomType": "idiom",
+  "primaryDefinition": "Наперед знати, як усе станеться, і точно вгадати подальші події.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Бабуся наче у воду дивилася: дощ почався саме тоді, коли ми вийшли з дому."
+   },
+   {
+    "text": "Ти як у воду дивився, коли радив не купувати ті акції."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_30ug9h",
+   "i_t2pzo2",
+   "i_hk3hrm",
+   "i_o4bpkg",
+   "i_79kth9",
+   "i_n7iu3f",
+   "i_a16nq7"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Нам'яти боки",
+  "idiomType": "idiom",
+  "primaryDefinition": "Добряче відлупцювати когось, завдаючи болю ударами.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Якщо ще раз полізеш у чужий сад, сторож тобі добряче боки нам'яне."
+   },
+   {
+    "text": "Хлопці з сусідньої вулиці грозилися нам'яти йому боки за зламаний велосипед."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_aw37t5",
+   "i_j3e94d",
+   "i_0gde5e",
+   "i_pvaj8n",
+   "i_fepq1k",
+   "i_xwtil2",
+   "i_l0543m",
+   "i_mqnbw3"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Мухи не зачепити",
+  "idiomType": "idiom",
+  "primaryDefinition": "Нікому не завдавати навіть найменшої кривди чи образи.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Наш пес тільки гавкає грізно, а насправді й мухи не зачепить."
+   },
+   {
+    "text": "Вона за все життя мухи не зачепила, а її звинувачують у жорстокості."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_cecsxc",
+   "i_0jw9mk",
+   "i_zcf0ra",
+   "i_stsh40",
+   "i_6lav4n",
+   "i_4cdxqs",
+   "i_ze21kn",
+   "i_b7rofa"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Сивий, як голуб",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про людину, чиє волосся з роками геть побіліло.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Дідусь повернувся з довгої подорожі сивий, як голуб, але так само усміхнений."
+   },
+   {
+    "text": "Наш учитель фізики вже сивий, як голуб, а досі щоранку бігає в парку."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_3j9uch",
+   "i_n5nmga",
+   "i_1svd8x",
+   "i_kpm69r",
+   "i_06w81i",
+   "i_jzqwtb",
+   "i_r4ybvr"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Не заростає стежка",
+  "idiomType": "idiom",
+  "primaryDefinition": "Люди й далі приходять до певного місця, шануючи пам'ять про когось.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "До садиби, де жила поетеса, досі не заростає стежка: щоліта сюди їдуть шанувальники."
+   },
+   {
+    "text": "Минуло сто років, а до могили народного майстра не заростає стежка."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_0x1zte",
+   "i_hfbmg6",
+   "i_84j0iz",
+   "i_su9gir",
+   "i_okoxfp",
+   "i_5978ju",
+   "i_lg9b7l"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Пройти чистилище",
+  "idiomType": "idiom",
+  "primaryDefinition": "Витримати низку тяжких випробувань, перш ніж досягти бажаного.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Перш ніж отримати дозвіл на будівництво, ми пройшли справжнє чистилище кабінетів."
+   },
+   {
+    "text": "Кожен новачок у цьому оркестрі мусить пройти чистилище суворих прослуховувань."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_0jw9mk",
+   "i_84j0iz",
+   "i_5iew33",
+   "i_bvdw4k",
+   "i_6mra1x",
+   "i_yatbpx",
+   "i_uvowpi"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Потрапити в тенета",
+  "idiomType": "idiom",
+  "primaryDefinition": "Опинитися в скрутному, небезпечному становищі, з якого важко вибратися.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Довірливий пенсіонер потрапив у тенета шахраїв, які обіцяли швидкий прибуток."
+   },
+   {
+    "text": "Взявши кілька кредитів поспіль, родина потрапила в тенета боргів."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_qv8oox",
+   "i_wbgide",
+   "i_xizoub",
+   "i_g8d339",
+   "i_in0kcu",
+   "i_mqnbw3"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Віддати пальму першості",
+  "idiomType": "idiom",
+  "primaryDefinition": "Визнати когось або щось кращим, вартіснішим за всіх інших.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Журі довго вагалося, але таки віддало пальму першості юній скрипальці з Ужгорода."
+   },
+   {
+    "text": "Серед усіх страв бабусиного столу я віддаю пальму першості вишневим варенникам."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_t5cw3a",
+   "i_l3eh16",
+   "i_0jw9mk",
+   "i_vgr184",
+   "i_tx8i21",
+   "i_84j0iz",
+   "i_uvowpi",
+   "i_ze21kn"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Латання дір",
+  "idiomType": "idiom",
+  "primaryDefinition": "Поспішне й часткове розв'язання нагальних проблем, яке не усуває їхньої причини.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Нинішній бюджет громади — це латання дір, а не план розвитку на роки вперед."
+   },
+   {
+    "text": "Директор утомився від латання дір і нарешті вирішив повністю оновити обладнання."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_7fqpgv",
+   "i_mogwkk",
+   "i_ltya4e",
+   "i_7yp2mu",
+   "i_bwvr0s",
+   "i_iuc6r8",
+   "i_yatbpx",
+   "i_g8d339",
+   "i_8linaq"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Розводити дипломатію",
+  "idiomType": "idiom",
+  "primaryDefinition": "Діяти обачно й ухильно, не показуючи своїх справжніх намірів.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Годі розводити дипломатію, скажи прямо, чи поїдеш ти з нами в гори."
+   },
+   {
+    "text": "Замість чесної відповіді менеджер довго розводив дипломатію, тож ми так нічого й не з'ясували."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_okoxfp",
+   "i_q0dg9q",
+   "i_tx8i21",
+   "i_t8igo3",
+   "i_489ugm",
+   "i_wigai8",
+   "i_8jqrpq"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Секрет полішинеля",
+  "idiomType": "idiom",
+  "primaryDefinition": "Відомості, які вважають прихованими, хоча про них давно знають усі.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Їхній роман у редакції був секретом полішинеля, хоч вони старанно його приховували."
+   },
+   {
+    "text": "Подарунок для мами давно став секретом полішинеля, бо молодший брат усе вибовкав."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_4ejacc",
+   "i_ddobm2",
+   "i_7yp2mu",
+   "i_lswzbd",
+   "i_nyldue",
+   "i_afz91b",
+   "i_znkglh"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Дати цибульки",
+  "idiomType": "idiom",
+  "primaryDefinition": "Добряче відлупцювати когось, провчити кулаками.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Старший брат пообіцяв дати цибульки кожному, хто ще раз зачепить малого."
+   },
+   {
+    "text": "Хлопці з сусідньої вулиці дали задирі цибульки, і той більше не пхався до нашого двору."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 5,
+  "distractorIds": [
+   "i_0gde5e",
+   "i_pvaj8n",
+   "i_j3e94d",
+   "i_fepq1k",
+   "i_5p82lo",
+   "i_mqnbw3",
+   "i_b7rofa"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Чорт наніс",
+  "idiomType": "idiom",
+  "primaryDefinition": "Так кажуть із досадою, коли хтось з'явився невчасно і йому зовсім не раді.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Ми саме сіли пити чай, аж тут чорт наніс сусіда з його нескінченними скаргами."
+   },
+   {
+    "text": "І кого це чорт наніс до нас о шостій ранку в неділю?"
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_aiu5i8",
+   "i_2n32lo",
+   "i_iryhog",
+   "i_ar435r",
+   "i_vwoiep",
+   "i_jzqwtb",
+   "i_qmxwsz",
+   "i_v7cl7o"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Аж пил курить",
+  "idiomType": "idiom",
+  "primaryDefinition": "Дуже завзято, швидко й із великим запалом.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Сусід узявся лагодити паркан так, що аж пил курить."
+   },
+   {
+    "text": "Як підійшли іспити, студенти взялися до науки, аж пил курить."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_6vqcac",
+   "i_zmokkx",
+   "i_sjx8en",
+   "i_iuudbh",
+   "i_ayrfae",
+   "i_mbna2p",
+   "i_9v6rs4"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Ломитися у відчинені двері",
+  "idiomType": "idiom",
+  "primaryDefinition": "Наполегливо доводити те, що всі й так знають і ніхто не заперечує.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Не варто ломитися у відчинені двері: усі вже погодилися, що дах треба лагодити."
+   },
+   {
+    "text": "Доповідач пів години ломився у відчинені двері, переконуючи нас у користі читання."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_su7c3y",
+   "i_swx0ir",
+   "i_1pm2m3",
+   "i_4cdxqs",
+   "i_iv0cuu",
+   "i_z36ple",
+   "i_xbzeur",
+   "i_m2vr7s",
+   "i_v2e5xm",
+   "i_72v92x"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Вибивати дрижаки",
+  "idiomType": "idiom",
+  "primaryDefinition": "Сильно тремтіти всім тілом від холоду чи страху.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "На зупинці ми чекали автобуса цілу годину й уже вибивали дрижаки."
+   },
+   {
+    "text": "Перед першим виступом на сцені він так хвилювався, що аж дрижаки вибивав."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_3rpw3w",
+   "i_aw1isj",
+   "i_4cdxqs",
+   "i_r6erw4",
+   "i_m2vr7s",
+   "i_sxqo9f",
+   "i_d97j5d",
+   "i_n064ls",
+   "i_1pm2m3"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Як на сповіді",
+  "idiomType": "idiom",
+  "primaryDefinition": "Цілком відверто й щиро, нічого не приховуючи від співрозмовника.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Донька розповіла мамі про всі свої шкільні негаразди, як на сповіді."
+   },
+   {
+    "text": "Ми проговорили до ранку, і друг відкрився мені, як на сповіді."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_iid2gg",
+   "i_xqfaa5",
+   "i_2qelkr",
+   "i_q0ctsm",
+   "i_jc6k2u",
+   "i_n1f9cs",
+   "i_mbna2p"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Потрапити в кігті",
+  "idiomType": "idiom",
+  "primaryDefinition": "Опинитися в повній залежності від когось, під його жорстокою владою.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Він позичив гроші в лихварів і незабаром потрапив їм у кігті."
+   },
+   {
+    "text": "Фірма потрапила в кігті нечесного інвестора й зовсім утратила незалежність."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_qv8oox",
+   "i_0nkim7",
+   "i_07cb93",
+   "i_xizoub",
+   "i_wbgide",
+   "i_g8d339",
+   "i_3xjano"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "По живих слідах",
+  "idiomType": "idiom",
+  "primaryDefinition": "Негайно, поки події ще свіжі в пам'яті, не гаючи часу.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Журналіст написав репортаж по живих слідах, ще того ж вечора."
+   },
+   {
+    "text": "Свідків варто опитати по живих слідах, поки вони все добре пам'ятають."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_6dfgas",
+   "i_n1f9cs",
+   "i_szpee9",
+   "i_0makeh",
+   "i_3k3dh8",
+   "i_8xg6c9",
+   "i_dyhuy9",
+   "i_n7iu3f",
+   "i_vizl4t"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "В'їстися в печінки",
+  "idiomType": "idiom",
+  "primaryDefinition": "Страшенно набриднути, остогиднути до краю.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Ця реклама по радіо вже всім в'їлася в печінки."
+   },
+   {
+    "text": "Його нескінченні нарікання на погоду давно в'їлися мені в печінки."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_r6erw4",
+   "i_4cdxqs",
+   "i_3rpw3w",
+   "i_aw1isj",
+   "i_sdurks",
+   "i_beriaa"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Урізати язика",
+  "idiomType": "idiom",
+  "primaryDefinition": "Силою чи погрозами змусити когось замовкнути й не говорити зайвого.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Якщо сусід і далі поширюватиме плітки, громада швидко вріже йому язика."
+   },
+   {
+    "text": "Новий директор урізав язика всім, хто насмілювався критикувати його рішення."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_je3jc5",
+   "i_su9gir",
+   "i_ll1kq7",
+   "i_127e7f",
+   "i_hk3hrm",
+   "i_fxnncj"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Затопити горе в чарці",
+  "idiomType": "idiom",
+  "primaryDefinition": "Пиячити, щоб заглушити важкі переживання й не думати про біду.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Після звільнення він не шукав роботи, а намагався затопити горе в чарці."
+   },
+   {
+    "text": "Мати благала сина не затоплювати горе в чарці, а поговорити з нею."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_nt3kqj",
+   "i_pabk55",
+   "i_xmsxb2",
+   "i_uvowpi",
+   "i_8w42ss"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Блукати очима",
+  "idiomType": "idiom",
+  "primaryDefinition": "Розглядати все довкола, раз у раз перескакуючи поглядом з одного на інше.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Студент блукав очима по аудиторії, ніяк не можучи зосередитися на лекції."
+   },
+   {
+    "text": "Вона довго блукала очима по полицях книгарні, поки не помітила потрібну обкладинку."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_8f3kq2",
+   "i_tx8i21",
+   "i_7qbvom",
+   "i_vgr184",
+   "i_lg9b7l",
+   "i_ze21kn"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Два чоботи на одну ногу",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про двох людей, дуже схожих між собою вдачею, переважно поганою.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Обидва ледачі й хитрі, тож ці компаньйони — два чоботи на одну ногу."
+   },
+   {
+    "text": "Бабуся тільки зітхнула: зять із його братом — два чоботи на одну ногу."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_6oidc6",
+   "i_vohq1i",
+   "i_xdklco",
+   "i_vwoiep",
+   "i_z36ple",
+   "i_4hyxk2",
+   "i_06w81i"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Встати з лівої ноги",
+  "idiomType": "idiom",
+  "primaryDefinition": "Від самого ранку бути в поганому, дратівливому настрої без видимої причини.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Шеф сьогодні встав з лівої ноги, тож краще не нести йому звіт до обіду."
+   },
+   {
+    "text": "Не ображайся на сестру: вона просто встала з лівої ноги й сердиться на всіх."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_n064ls",
+   "i_fh4xxa",
+   "i_ar435r",
+   "i_lxlsvm",
+   "i_aw37t5",
+   "i_skye2g",
+   "i_lg7wi1",
+   "i_ng1bkm",
+   "i_j3e94d"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Відмахуватися руками й ногами",
+  "idiomType": "idiom",
+  "primaryDefinition": "Рішуче відмовлятися від чогось, категорично не погоджуватися на пропозицію.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Коли йому запропонували очолити комісію, він відмахувався руками й ногами."
+   },
+   {
+    "text": "Дід відмахується руками й ногами від смартфона, кажучи, що йому досить старого телефону."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_mqnbw3",
+   "i_5p82lo",
+   "i_l0543m",
+   "i_hmfnla",
+   "i_30ug9h",
+   "i_hb03ta",
+   "i_t5cw3a",
+   "i_8f3kq2"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Город городити",
+  "idiomType": "idiom",
+  "primaryDefinition": "Братися за клопітку справу, яка навряд чи принесе бажаний результат.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Якщо замовник однаково все переробить, то чи варто город городити з цим проєктом?"
+   },
+   {
+    "text": "Не хочу город городити заради кількох гривень знижки на старих меблях."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_wbgide",
+   "i_lxlsvm",
+   "i_6mra1x",
+   "i_fxnncj",
+   "i_0vgil5",
+   "i_5fohmq",
+   "i_xuajwf",
+   "i_d7r60p"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Дійна корова",
+  "idiomType": "idiom",
+  "primaryDefinition": "Джерело постійного прибутку, з якого безупинно тягнуть гроші чи вигоду.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Для власників ця маленька кав'ярня давно стала дійною коровою."
+   },
+   {
+    "text": "Батьки відчували, що для репетиторів вони лише дійна корова, а не партнери."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_jzqwtb",
+   "i_aiu5i8",
+   "i_vwoiep",
+   "i_xr1ptv",
+   "i_z36ple",
+   "i_xdklco",
+   "i_r4ybvr"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Ухопити очима",
+  "idiomType": "idiom",
+  "primaryDefinition": "Швидко помітити щось або когось і зосередити на цьому свою увагу.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "У натовпі на вокзалі вона одразу ухопила очима знайому червону куртку."
+   },
+   {
+    "text": "Досвідчений редактор ухопив очима помилку в заголовку ще до друку."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_1pm2m3",
+   "i_su7c3y",
+   "i_m2vr7s",
+   "i_4cdxqs",
+   "i_n9wcid",
+   "i_k8n5ly",
+   "i_swx0ir",
+   "i_6mxoey"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Метатися у здогадах",
+  "idiomType": "idiom",
+  "primaryDefinition": "Довго й тривожно перебирати припущення, не можучи вибрати жодного.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Діти не відповідали на дзвінки, і мати цілий вечір металася у здогадах."
+   },
+   {
+    "text": "Слідчий метався у здогадах, бо кожен свідок розповідав щось інше."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_k8n5ly",
+   "i_wcgl79",
+   "i_1pm2m3",
+   "i_6mxoey",
+   "i_m2vr7s",
+   "i_iinvae"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Знати всі входи й виходи",
+  "idiomType": "idiom",
+  "primaryDefinition": "Бути до дрібниць обізнаним із якимось місцем, справою чи порядками.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Наша бухгалтерка двадцять років пропрацювала в податковій, тож знає там усі входи й виходи."
+   },
+   {
+    "text": "Попроси Олега провести екскурсію: він знає всі входи й виходи старого міста."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_wigai8",
+   "i_z76xnv",
+   "i_d7r60p",
+   "i_o4iaxx",
+   "i_dtein2",
+   "i_q0dg9q",
+   "i_pabk55",
+   "i_vgr184",
+   "i_t5cw3a",
+   "i_fxnncj"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Вуха насторожилися",
+  "idiomType": "idiom",
+  "primaryDefinition": "Хтось раптом став напружено уважним і почав пильно прислухатися.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Щойно в розмові згадали про премію, у бухгалтера одразу вуха насторожилися."
+   },
+   {
+    "text": "Почувши за стіною своє ім'я, Марійка відклала книжку, і вуха в неї насторожилися."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_6c05gq",
+   "i_ksco3r",
+   "i_oc64f1",
+   "i_fp9fyg",
+   "i_4170m6",
+   "i_rpib1d",
+   "i_v1buu6"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "З пісні слова не викинеш",
+  "idiomType": "proverb",
+  "primaryDefinition": "Що вже сталося, того не змінити й не замовчати, хоч яке воно неприємне.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Шкода, що перший виступ нашої команди вийшов невдалим, але з пісні слова не викинеш."
+   },
+   {
+    "text": "Я б охоче забув ту сварку на весіллі, та з пісні слова не викинеш: так усе й було."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_cbxvte",
+   "i_crnkr1",
+   "i_tqylea",
+   "i_wjke9y",
+   "i_c87whb",
+   "i_7or7lv",
+   "i_fmxt32",
+   "i_cg029z",
+   "i_84p7th"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Скласти кістки",
+  "idiomType": "idiom",
+  "primaryDefinition": "Померти або загинути, часто далеко від дому чи в тяжких обставинах.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Дід боявся, що на чужині доведеться скласти кістки, тому на старість вернувся в рідне село."
+   },
+   {
+    "text": "Скільки моряків склало кістки в цих холодних водах, ніхто вже й не полічить."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_8jqrpq",
+   "i_lys5t8",
+   "i_hfuxty",
+   "i_hfbmg6",
+   "i_84j0iz",
+   "i_0x1zte",
+   "i_1mel8q",
+   "i_s6bl8x",
+   "i_lg9b7l"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Обтерти сльози",
+  "idiomType": "idiom",
+  "primaryDefinition": "Утішити засмученого, допомогти йому заспокоїтися й забути горе.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Після похорону сусідка довго сиділа з удовою, щоб хоч трохи обтерти їй сльози."
+   },
+   {
+    "text": "Волонтери приїхали до погорільців не лише з речами, а й щоб обтерти людям сльози."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_nt3kqj",
+   "i_t8igo3",
+   "i_3hvhg5",
+   "i_127e7f",
+   "i_s6bl8x",
+   "i_t2pzo2",
+   "i_twoxdo",
+   "i_110yn8"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Ні відхреститися, ні відмолитися",
+  "idiomType": "idiom",
+  "primaryDefinition": "Нізащо не вдасться уникнути чогось або позбутися когось набридливого.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Від цього надокучливого родича тепер ні відхреститися, ні відмолитися: щонеділі приходить."
+   },
+   {
+    "text": "Іспит з математики неминучий, від нього ні відхреститися, ні відмолитися, тож сідай учитися."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_su7c3y",
+   "i_4cdxqs",
+   "i_n064ls",
+   "i_v2e5xm",
+   "i_xbzeur",
+   "i_1pm2m3",
+   "i_72v92x",
+   "i_iv0cuu"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Ліс лісом",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про рослини: дуже густі й високі, мов суцільна непрохідна хаща.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Цього літа кукурудза на городі вродила ліс лісом, аж дітей у ній не видно."
+   },
+   {
+    "text": "За тиждень дощів бур'ян біля паркану піднявся ліс лісом, і косити його довелося цілий день."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_2vsww6",
+   "i_aztvsf",
+   "i_en2czv",
+   "i_kpm69r",
+   "i_dwobco"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Прищикнути язика",
+  "idiomType": "idiom",
+  "primaryDefinition": "Змусити когось замовкнути, приборкати його зухвалі балачки.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Староста давно шукав нагоди прищикнути язика тому базіці, що пускав плітки про всіх."
+   },
+   {
+    "text": "Одним влучним запитанням ведуча прищикнула язика самовпевненому гостеві."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 5,
+  "distractorIds": [
+   "i_nt3kqj",
+   "i_t2pzo2",
+   "i_110yn8",
+   "i_twoxdo",
+   "i_ju2nht",
+   "i_hk3hrm",
+   "i_y3tbsa",
+   "i_tx8i21"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Наче води в рот набрали",
+  "idiomType": "idiom",
+  "primaryDefinition": "Про тих, хто раптом цілком замовк і не озивається жодним звуком.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Коли вчителька спитала, хто розбив вікно, учні наче води в рот набрали."
+   },
+   {
+    "text": "На зборах усі сміливо критикували директора, а при ньому наче води в рот набрали."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_vohq1i",
+   "i_xr1ptv",
+   "i_4hyxk2",
+   "i_n5nmga",
+   "i_nwcmrl",
+   "i_55jq9e",
+   "i_p43mem"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Сам не свій",
+  "idiomType": "idiom",
+  "primaryDefinition": "Настільки схвильований чи пригнічений, що втратив спокій і владу над собою.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Відколи донька поїхала на навчання за кордон, мати ходить сама не своя."
+   },
+   {
+    "text": "Перед оголошенням результатів конкурсу Андрій був сам не свій і не міг навіть поїсти."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_lg7wi1",
+   "i_wwqox1",
+   "i_una39o",
+   "i_lg9b7l",
+   "i_jgs1cj",
+   "i_lys5t8",
+   "i_skye2g",
+   "i_hfbmg6"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Ні пришити, ні прилатати",
+  "idiomType": "idiom",
+  "primaryDefinition": "Зовсім недоречно, без жодного зв'язку з тим, про що йдеться.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Посеред наради він раптом заговорив про риболовлю, ні пришити, ні прилатати, і всі розгубилися."
+   },
+   {
+    "text": "Цей розділ у звіті ні пришити, ні прилатати: він ніяк не стосується теми дослідження."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 4,
+  "distractorIds": [
+   "i_en7iue",
+   "i_8linaq",
+   "i_p7vw69",
+   "i_ssdgfl",
+   "i_g2tf8d",
+   "i_iryhog"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Поливати потом землю",
+  "idiomType": "idiom",
+  "primaryDefinition": "Тяжко трудитися на ріллі, вкладаючи в її обробіток усі свої сили.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Батьки все життя поливали потом землю, щоб діти змогли вивчитися в місті."
+   },
+   {
+    "text": "Фермер не хотів поливати потом чужу землю, тому взяв позику й купив власне поле."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_n064ls",
+   "i_72v92x",
+   "i_4cdxqs",
+   "i_n9wcid",
+   "i_wcgl79",
+   "i_iinvae"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Палке серце",
+  "idiomType": "idiom",
+  "primaryDefinition": "Пристрасна, гаряча вдача людини, здатної на сильні й щирі почуття.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "У нашого нового вчителя палке серце: він годинами може розповідати про улюблених поетів."
+   },
+   {
+    "text": "З її палким серцем годі було спокійно дивитися на несправедливість у класі."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_66ubeu",
+   "i_ztmqf1",
+   "i_7sgnyp",
+   "i_o72prc",
+   "i_vwoiep",
+   "i_7pujih"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Світ не клином зійшовся",
+  "idiomType": "idiom",
+  "primaryDefinition": "Є й інші люди, речі чи можливості, тож не варто чіплятися лише за одне.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Не взяли на цю роботу — не біда, світ не клином зійшовся, знайдеш іншу."
+   },
+   {
+    "text": "Вона пішла, але світ не клином зійшовся: ти ще зустрінеш свою людину."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_i51lci",
+   "i_5hotrd",
+   "i_qmxwsz",
+   "i_ltya4e",
+   "i_aiu5i8",
+   "i_znkglh",
+   "i_jxp1jf",
+   "i_dyhuy9"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Права рука не знає, що робить ліва",
+  "idiomType": "idiom",
+  "primaryDefinition": "Дії в межах однієї справи неузгоджені, непослідовні й суперечать одна одній.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "В управлінні права рука не знає, що робить ліва: один відділ дозволяє, а інший забороняє."
+   },
+   {
+    "text": "У нашій команді часто права рука не знає, що робить ліва, тож проєкт знову затримали."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_in8rk8",
+   "i_2qelkr",
+   "i_fw5pt6",
+   "i_aiu5i8",
+   "i_zo23u4",
+   "i_w8hlx6",
+   "i_q0dg9q"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Підносити пілюлю",
+  "idiomType": "idiom",
+  "primaryDefinition": "Завдавати комусь неприємності чи прикрості, часто несподіваної або образливої.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Сусід підніс нам неприємну пілюлю: напередодні свята заявив, що перекриває спільний проїзд."
+   },
+   {
+    "text": "Керівник підніс підлеглим пілюлю, скасувавши обіцяну відпустку в останню мить."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_tx8i21",
+   "i_7qbvom",
+   "i_yatbpx",
+   "i_84j0iz",
+   "i_s6bl8x",
+   "i_489ugm",
+   "i_wbgide",
+   "i_8jqrpq",
+   "i_lg7wi1"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Зашуміла кров",
+  "idiomType": "idiom",
+  "primaryDefinition": "Раптом охопило сильне хвилювання, пристрасть або прилив снаги.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Почувши знайому мелодію з юності, він відчув, як у ньому зашуміла кров."
+   },
+   {
+    "text": "Коли вона всміхнулася йому через усю залу, у хлопця шалено зашуміла кров."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_0j1za6",
+   "i_9u9vmb",
+   "i_hfuxty",
+   "i_6lav4n",
+   "i_ze21kn",
+   "i_swx0ir",
+   "i_hb03ta",
+   "i_qv8oox",
+   "i_9c3xj7",
+   "i_9mvtry"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Прокрустове ложе",
+  "idiomType": "idiom",
+  "primaryDefinition": "Штучна жорстка мірка, під яку силоміць підганяють факти чи явища.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Шкільна програма часто стає прокрустовим ложем, у яке намагаються втиснути всіх учнів."
+   },
+   {
+    "text": "Дослідник не став заганяти свої знахідки в прокрустове ложе старої теорії."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 2,
+  "distractorIds": [
+   "i_iuc6r8",
+   "i_7pujih",
+   "i_5nqjp5",
+   "i_7uqre5",
+   "i_ltya4e"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Терновий вінок",
+  "idiomType": "idiom",
+  "primaryDefinition": "Тяжка доля, сповнена страждань і випробувань, що випали людині чи спільноті.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Чесна журналістика часом стає для людини терновим вінком, а не шляхом до слави."
+   },
+   {
+    "text": "Багатьом митцям доля сплітала терновий вінок, але вони не зрікалися свого покликання."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_iuc6r8",
+   "i_7pujih",
+   "i_znkglh",
+   "i_ddobm2"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Провідна нитка",
+  "idiomType": "idiom",
+  "primaryDefinition": "Головна думка чи засада, що допомагає зорієнтуватися й знайти правильний шлях.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "У складних перемовинах провідною ниткою для неї було просте правило: спершу вислухати іншу сторону."
+   },
+   {
+    "text": "Для молодого лікаря провідною ниткою в роботі була порада старого наставника."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 3,
+  "distractorIds": [
+   "i_iuc6r8",
+   "i_7pujih",
+   "i_5nqjp5",
+   "i_znkglh",
+   "i_7uqre5"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Брати гріх на душу",
+  "idiomType": "idiom",
+  "primaryDefinition": "Свідомо робити щось погане або нечесне, за що потім мучитиме сумління.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Свідок не захотів брати гріх на душу й розповів у суді всю правду."
+   },
+   {
+    "text": "Вона довго вагалася, але так і не взяла гріха на душу й повернула знайдений гаманець."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_aiu5i8",
+   "i_swx0ir",
+   "i_k8n5ly",
+   "i_n9wcid",
+   "i_72v92x",
+   "i_4cdxqs"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Метати бісер перед свиньми",
+  "idiomType": "idiom",
+  "primaryDefinition": "Марно говорити про щось цінне тим, хто не здатен цього зрозуміти чи оцінити.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Годі метати бісер перед свиньми: вони однаково не слухають твоїх аргументів."
+   },
+   {
+    "text": "Читати їм вірші на тій вечірці було все одно що метати бісер перед свиньми."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_4cdxqs",
+   "i_v2e5xm",
+   "i_aiu5i8",
+   "i_su7c3y",
+   "i_iv0cuu",
+   "i_z36ple",
+   "i_6mxoey",
+   "i_n064ls"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Сам чорт не розбере",
+  "idiomType": "idiom",
+  "primaryDefinition": "Усе настільки заплутано, що зрозуміти бодай щось неможливо.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "Цих інструкцій до пральної машини сам чорт не розбере."
+   },
+   {
+    "text": "Хто кому винен у цій давній родинній суперечці — сам чорт не розбере."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_a29ic5",
+   "i_sxta7s",
+   "i_3g68xj",
+   "i_7fqpgv",
+   "i_mbna2p"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ },
+ {
+  "expression": "Яблуку ніде впасти",
+  "idiomType": "idiom",
+  "primaryDefinition": "Дуже тісно, бо зібралося надзвичайно багато людей.",
+  "extraDefinitions": [],
+  "examples": [
+   {
+    "text": "На концерті улюбленого гурту в залі яблуку ніде було впасти."
+   },
+   {
+    "text": "У суботу на ярмарку яблуку ніде впасти: здається, з'їхалася вся округа."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "rarity": 1,
+  "distractorIds": [
+   "i_9v6rs4",
+   "i_mbna2p",
+   "i_t6rxwy",
+   "i_zmokkx",
+   "i_iuudbh",
+   "i_dwlzem",
+   "i_q0ctsm"
+  ],
+  "distractorsCheckedOn": "2026-12-25"
+ }
+]
