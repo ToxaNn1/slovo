@@ -17377,6 +17377,22 @@
             },
             "allowEmptyValue": true,
             "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -17947,6 +17963,22 @@
                 "all",
                 "signedIn",
                 "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
               ],
               "type": "string",
               "default": "all"
@@ -18549,6 +18581,22 @@
             },
             "allowEmptyValue": true,
             "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -18994,6 +19042,22 @@
                 "all",
                 "signedIn",
                 "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
               ],
               "type": "string",
               "default": "all"
@@ -19458,6 +19522,22 @@
                 "all",
                 "signedIn",
                 "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
               ],
               "type": "string",
               "default": "all"
@@ -20162,6 +20242,22 @@
             },
             "allowEmptyValue": true,
             "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -20620,6 +20716,22 @@
                 "all",
                 "signedIn",
                 "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
               ],
               "type": "string",
               "default": "all"
@@ -21252,6 +21364,22 @@
             },
             "allowEmptyValue": true,
             "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -21800,6 +21928,22 @@
                 "all",
                 "signedIn",
                 "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
               ],
               "type": "string",
               "default": "all"
@@ -22378,6 +22522,21 @@
                 "all",
                 "signedIn",
                 "signedOut"
+              ],
+              "type": "string",
+              "default": "all"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "all",
+                "ios",
+                "android"
               ],
               "type": "string",
               "default": "all"
@@ -24643,6 +24802,32 @@
                         }
                       ]
                     },
+                    "activeByPlatform": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ios": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "android": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "ios",
+                            "android"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "statisticsOff": {
                       "type": "integer",
                       "minimum": 0,
@@ -24657,6 +24842,7 @@
                   "required": [
                     "registered",
                     "unregisteredAtLeast",
+                    "activeByPlatform",
                     "statisticsOff",
                     "syncing"
                   ]

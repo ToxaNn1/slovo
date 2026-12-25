@@ -1,9 +1,9 @@
-import type { AnalyticsReaders } from '@slovo/contracts/admin-api';
+import type { AnalyticsPlatform, AnalyticsReaders } from '@slovo/contracts/admin-api';
 import type { AnalyticsQuery, AnalyticsRow, PostHogPort } from '@slovo/server-core';
 
 /**
- * A PostHog for tests: it answers each kind of query, over each readers
- * value, its fixture, and can hold the queries it is given. A query over a
+ * A PostHog for tests: it answers each kind of query, over each readers and
+ * platform value, its fixture, and can hold the queries it is given. A query over a
  * value with no fixture answers no rows, as the events sent before `signedIn`
  * existed count under `all` only.
  */
@@ -12,11 +12,12 @@ export interface FakePostHog extends PostHogPort {
   readonly asked: readonly AnalyticsQuery[];
   /** The queries running now. */
   running(): number;
-  /** Sets the rows a kind of query answers over a readers value, `all` when none is named. */
+  /** Sets the rows a kind of query answers over a readers and a platform value, `all` when none is named. */
   answer(
     kind: AnalyticsQuery['kind'],
     rows: readonly AnalyticsRow[],
     readers?: AnalyticsReaders,
+    platform?: AnalyticsPlatform,
   ): void;
   /** Holds every query from now on until `release`. */
   hold(): void;
@@ -31,8 +32,11 @@ export interface FakePostHog extends PostHogPort {
 export function createFakePostHog(): FakePostHog {
   const asked: AnalyticsQuery[] = [];
   const fixtures = new Map<string, readonly AnalyticsRow[]>();
-  const fixtureOf = (kind: AnalyticsQuery['kind'], readers: AnalyticsReaders) =>
-    `${kind} ${readers}`;
+  const fixtureOf = (
+    kind: AnalyticsQuery['kind'],
+    readers: AnalyticsReaders,
+    platform: AnalyticsPlatform,
+  ) => `${kind} ${readers} ${platform}`;
   const held: (() => void)[] = [];
   let holding = false;
   let isDown = false;
@@ -40,7 +44,8 @@ export function createFakePostHog(): FakePostHog {
   return {
     asked,
     running: () => running,
-    answer: (kind, rows, readers = 'all') => fixtures.set(fixtureOf(kind, readers), rows),
+    answer: (kind, rows, readers = 'all', platform = 'all') =>
+      fixtures.set(fixtureOf(kind, readers, platform), rows),
     hold: () => {
       holding = true;
     },
@@ -59,7 +64,8 @@ export function createFakePostHog(): FakePostHog {
       running -= 1;
       if (isDown) return { ok: false };
       const readers = 'readers' in query ? query.readers : 'all';
-      return { ok: true, rows: fixtures.get(fixtureOf(query.kind, readers)) ?? [] };
+      const platform = 'platform' in query ? query.platform : 'all';
+      return { ok: true, rows: fixtures.get(fixtureOf(query.kind, readers, platform)) ?? [] };
     },
   };
 }

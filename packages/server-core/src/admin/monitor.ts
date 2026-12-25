@@ -124,6 +124,7 @@ export function createMonitor({
       editionIds,
       period: { from, to },
       readers: 'all',
+      platform: 'all',
     });
     if (!answer.ok) return null;
     const days = new Map<string, number>();
@@ -288,6 +289,7 @@ export function createMonitor({
       editionIds,
       period: { from: yesterday, to: yesterday },
       readers: 'all',
+      platform: 'all',
     });
     const active = await activeByDay(yesterday, yesterday);
     const runs = await ciRuns.between(new Date(now.getTime() - 7 * DAY), now);

@@ -86,6 +86,7 @@ describe('the Аналітика reads', () => {
       editionIds: [ids[0]],
       period: PERIOD,
       readers: 'all',
+      platform: 'all',
     });
   });
 
@@ -212,6 +213,7 @@ describe('the Аналітика reads', () => {
       editionIds: [ids[1]],
       period: PERIOD,
       readers: 'all',
+      platform: 'all',
     });
   });
 
@@ -474,7 +476,13 @@ describe('the Аналітика reads', () => {
       fetchedAt: new Date().toISOString(),
     });
     expect(app.posthog.asked).toEqual([
-      { kind: 'variants', editionIds: [ids[0]], readers: 'all', feature: 'dailyGoal' },
+      {
+        kind: 'variants',
+        editionIds: [ids[0]],
+        readers: 'all',
+        platform: 'all',
+        feature: 'dailyGoal',
+      },
     ]);
   });
 
@@ -545,6 +553,45 @@ describe('the readers filter', () => {
     expect((await screens('signedIn')).screens).toEqual([{ key: '/today', count: 2 }]);
     // No event sent signed out: the card has no row, never a 0.
     expect((await screens('signedOut')).screens).toEqual([]);
+  });
+
+  it('ask every query of every PostHog tab over the platform chosen, and over every platform without one', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    for (const platform of ['all', 'ios', 'android'] as const) {
+      for (const read of tabsOfEachKind(client)) {
+        const before = app.posthog.asked.length;
+        await read({ editionId: ids[0], ...PERIOD, platform });
+        const asked = app.posthog.asked.slice(before);
+        expect(asked.length).toBeGreaterThan(0);
+        expect(asked.map((query) => ('platform' in query ? query.platform : 'none'))).toEqual(
+          asked.map(() => platform),
+        );
+      }
+    }
+    for (const read of tabsOfEachKind(client)) {
+      const before = app.posthog.asked.length;
+      await read({ editionId: ids[1], ...PERIOD });
+      const asked = app.posthog.asked.slice(before);
+      expect(asked.map((query) => ('platform' in query ? query.platform : 'none'))).toEqual(
+        asked.map(() => 'all'),
+      );
+    }
+  });
+
+  it('answer each platform its own numbers, and both of them for «Усі»', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('activeByDay', [{ key: '2026-11-01', count: 12 }]);
+    app.posthog.answer('activeByDay', [{ key: '2026-11-01', count: 9 }], 'all', 'ios');
+    app.posthog.answer('activeByDay', [{ key: '2026-11-01', count: 3 }], 'all', 'android');
+    app.posthog.answer('activeByDay', [{ key: '2026-11-01', count: 2 }], 'signedIn', 'android');
+    const active = async (platform?: 'all' | 'ios' | 'android', readers?: 'signedIn') =>
+      (await client.admin.analyticsOverview({ editionId: ids[0], ...PERIOD, platform, readers }))
+        .activeByDay;
+
+    expect(await active()).toEqual(periodRows({ 1: 12 }));
+    expect(await active('ios')).toEqual(periodRows({ 1: 9 }));
+    expect(await active('android')).toEqual(periodRows({ 1: 3 }));
+    expect(await active('android', 'signedIn')).toEqual(periodRows({ 1: 2 }));
   });
 
   it('keep the three values apart in the cache', async () => {
@@ -721,6 +768,10 @@ describe('no Аналітика read', () => {
       'wrong',
       'rightPercent',
       'openings',
+      // The people active yesterday on each platform, counted only.
+      'activeByPlatform',
+      'ios',
+      'android',
     ]);
     expect(keysOf(answers).filter((key) => !allowed.has(key))).toEqual([]);
     const people = stringsOf(answers).filter((text) => /@|^[0-9a-f-]{32,}$|^ins_/i.test(text));
@@ -768,6 +819,7 @@ describe('«Аудиторія»', () => {
         editionIds: [ids[0]],
         period: PERIOD,
         readers: 'all',
+        platform: 'all',
       });
     }
   });
@@ -905,16 +957,36 @@ describe('the reader counts', () => {
       to: '2026-11-08',
     });
 
-    expect(counts).toEqual({ registered: 2, unregisteredAtLeast: 5, statisticsOff: 0, syncing: 0 });
+    expect(counts).toEqual({
+      registered: 2,
+      unregisteredAtLeast: 5,
+      activeByPlatform: { ios: 0, android: 0 },
+      statisticsOff: 0,
+      syncing: 0,
+    });
     expect(app.posthog.asked).toContainEqual({
       kind: 'activeByDay',
       editionIds: [ids[1]],
       period: { from: '2026-11-07', to: '2026-11-07' },
       readers: 'all',
+      platform: 'all',
     });
     await expect(client.admin.readerCounts({ editionId: 'all', ...PERIOD })).resolves.toMatchObject(
       { registered: 2 },
     );
+  });
+
+  it('count the people active yesterday on iOS and on Android apart', async () => {
+    vi.setSystemTime(new Date('2026-11-08T12:00:00Z'));
+    const { app, client, ids } = await readersBackend();
+    app.posthog.answer('activeByDay', [{ key: '2026-11-07', count: 10 }]);
+    app.posthog.answer('activeByDay', [{ key: '2026-11-07', count: 7 }], 'all', 'ios');
+    app.posthog.answer('activeByDay', [{ key: '2026-11-07', count: 3 }], 'all', 'android');
+
+    const counts = await client.admin.readerCounts({ editionId: ids[0], ...PERIOD });
+
+    expect(counts.activeByPlatform).toEqual({ ios: 7, android: 3 });
+    expect(counts.unregisteredAtLeast).toBe(10);
   });
 
   it('never estimate fewer than 0 unregistered readers', async () => {
@@ -927,6 +999,7 @@ describe('the reader counts', () => {
     await expect(client.admin.readerCounts({ editionId: ids[0], ...PERIOD })).resolves.toEqual({
       registered: 2,
       unregisteredAtLeast: 0,
+      activeByPlatform: { ios: 0, android: 0 },
       statisticsOff: 0,
       syncing: 0,
     });
@@ -940,6 +1013,7 @@ describe('the reader counts', () => {
     await expect(client.admin.readerCounts({ editionId: ids[0], ...PERIOD })).resolves.toEqual({
       registered: 1,
       unregisteredAtLeast: null,
+      activeByPlatform: null,
       statisticsOff: 0,
       syncing: 0,
     });
