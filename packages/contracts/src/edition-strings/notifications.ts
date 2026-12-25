@@ -26,6 +26,15 @@ export const NotificationsStringsSchema = z.strictObject({
   cancel: TextSchema,
   /** The switch for the notification sound. */
   sound: TextSchema,
+  /** The names of the Android notification channels in the phone's settings, one per sound. */
+  channels: z.strictObject({
+    /** The channel of the Edition's own sound. */
+    edition: TextSchema,
+    /** The channel of the phone's sound. */
+    system: TextSchema,
+    /** The channel with no sound, for the sound switch off. */
+    silent: TextSchema,
+  }),
   /** When iOS has denied permission. */
   denied: z.strictObject({
     /** The line above the times. */
