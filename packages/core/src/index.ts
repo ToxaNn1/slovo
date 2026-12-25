@@ -12,6 +12,7 @@ export {
   collectionNameLength,
   type Collection,
   type CollectionEntry,
+  type CollectionItem,
   type CollectionNameRefusal,
   type RenameResult,
   type Collections,

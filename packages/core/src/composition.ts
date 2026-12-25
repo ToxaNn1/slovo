@@ -78,7 +78,7 @@ export async function openComposition({
   const { userState, scheduling, schedule, stopped, close } = closable(ports);
   /** Search, sending the backend each query that found nothing while there is one. */
   const searchSendingMisses = () => {
-    const search = createSearch({ content, edition, comparison, userState });
+    const search = createSearch({ content, edition, comparison, userState, ownWords });
     return backend === undefined
       ? search
       : withNotFoundQuery(search, { edition, backend, userState, consent });
@@ -201,6 +201,7 @@ export async function openComposition({
     comparison: session.comparison,
     dayStarted: session.subjects.dayStarted,
     xp: xpLog,
+    analytics,
   });
   const { favorites, collections, badges, progress, weeklyRecap } = await openProgressParts({
     session,
@@ -208,6 +209,7 @@ export async function openComposition({
     history,
     game,
     knowledge,
+    ownWords,
     xpLog,
     activeDays,
     communityCounters,

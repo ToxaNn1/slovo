@@ -537,6 +537,7 @@ describe('The searchNoResult event', () => {
     synonymRows: [],
     tips: [],
     byMeaning: [],
+    ownWords: [],
   };
   const pack = {
     word: word('w_quiet', { lemma: 'сумирний' }),
@@ -552,6 +553,7 @@ describe('The searchNoResult event', () => {
       answers: () => answers,
       answersByMeaning: () => answersByMeaning,
       search: () => Promise.resolve(results),
+      wordOf: () => Promise.resolve(undefined),
     };
     const search = withNoResultEvent(inner, {
       track: (event, properties) => {

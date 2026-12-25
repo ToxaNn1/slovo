@@ -199,7 +199,8 @@ describe('the Data export', () => {
         'game.bestRight.classic': 7,
       }),
     );
-    const ids = (list: readonly { entryId: string }[]) => list.map(({ entryId }) => entryId);
+    const ids = (list: readonly ({ entryId: string } | { ownWordId: string })[]) =>
+      list.map((item) => ('entryId' in item ? item.entryId : item.ownWordId));
 
     expect(ids(exported.favorites)).toEqual(['w_gone', 'w_bura', 'w_vyr']);
     expect(exported.collections.map(({ id, entries }) => [id, ids(entries)])).toEqual([
@@ -218,6 +219,45 @@ describe('the Data export', () => {
     expect(Object.entries(exported.progress.gameBest)).toEqual([
       ['classic', 7],
       ['speed', 3],
+    ]);
+  });
+
+  it('holds the Own Words whole with their marks, and names one in a Collection by its id', async () => {
+    const at = '2026-11-01T10:00:00.000Z';
+    const later = '2026-11-02T10:00:00.000Z';
+    const word = { text: 'тремпель', meaning: 'Вішак.', partOfSpeech: 'noun', editedAt: later };
+    const mark = { mark: 'unknown', step: 1, reviewDay: '2026-11-15', learned: false };
+    const exported = await exportOf(
+      kept({
+        'ownWords.own-b': { ...word, addedAt: later },
+        'ownWords.own-a': { ...word, text: 'кавувати', addedAt: at },
+        'ownWordKnowledge.own-a': { ...mark, markedAt: at },
+        'collections.c1': { name: 'Мої', createdAt: at },
+        'collectionEntries.c1.own-a': later,
+        'collectionEntries.c1.own-gone': at,
+        'collectionEntries.c1.w_ava': at,
+      }),
+    );
+
+    expect(DATA_EXPORT_VERSION).toBe(2);
+    expect(exported.ownWords).toEqual([
+      {
+        ownWordId: 'own-a',
+        ...word,
+        text: 'кавувати',
+        addedAt: at,
+        knowledgeMark: {
+          mark: 'unknown',
+          learned: false,
+          reviewDay: '2026-11-15',
+          markedAt: at,
+        },
+      },
+      { ownWordId: 'own-b', ...word, addedAt: later, knowledgeMark: null },
+    ]);
+    expect(exported.collections[0]?.entries).toEqual([
+      { entryId: 'w_ava', lemma: 'ava', addedAt: at },
+      { ownWordId: 'own-a', addedAt: later },
     ]);
   });
 
@@ -241,6 +281,7 @@ describe('the Data export', () => {
       settings: {},
       favorites: [],
       collections: [],
+      ownWords: [],
       history: [],
       knowledgeMarks: [],
       progress: { activeDays: [], xpLog: [], confirmed: [], gameBest: {} },
