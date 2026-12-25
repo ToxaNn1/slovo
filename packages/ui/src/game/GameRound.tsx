@@ -133,9 +133,14 @@ export function GameRound({
     setAskingState(now);
     onExitAsked?.(now);
   };
+  // The countdown before the first Round, in a mode with one: no Round shows until it ends.
+  const counting = game.status === 'playing' ? game.countdown : undefined;
   // The options of a new Round take no tap while they rise in, so a fast tap meant for the Round
-  // before, or its «Далі», never answers this one (app pass 06.12).
-  const holdOptions = useTapHold(motion.cascade.duration, round.number);
+  // before, its «Далі» or the countdown never answers this one (app pass 06.12).
+  const holdOptions = useTapHold(
+    motion.cascade.duration,
+    counting === undefined ? round.number : 'countdown',
+  );
   const answerRound = (given: GivenAnswer) => {
     if (given.form === 'pick') {
       holdOptions(() => {
@@ -161,8 +166,6 @@ export function GameRound({
   const bannerShown = bannerAt.at === 'shown';
   const bannerAhead = bannerAt.at !== 'none';
   const timed = game.time !== undefined;
-  // The countdown before the first Round, in a mode with one: no Round shows until it ends.
-  const counting = game.status === 'playing' ? game.countdown : undefined;
   // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
   const fitted = timed && round.form === 'pick' && viewport > 0;
   const bannerRoom = bannerAhead ? (banner?.height ?? bannerGuess) : undefined;

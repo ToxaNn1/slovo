@@ -9,7 +9,7 @@ import { roleTextSize, space, typeStyle } from '../tokens';
 
 /**
  * A Game Mode's rules in a bottom sheet: its title, the mode's short lines
- * in order and one button, which starts a Game. It closes without starting
+ * in order and one button for a Game to start. It closes without starting
  * on a swipe down, a tap outside or VoiceOver's escape gesture. Needs a
  * `SafeAreaProvider` above it.
  */
@@ -20,6 +20,7 @@ export function GameRulesSheet({
   start,
   onStart,
   onClose,
+  onDismissed,
 }: {
   visible: boolean;
   /** The sheet's title, such as «Як грати». */
@@ -30,12 +31,14 @@ export function GameRulesSheet({
   start: string;
   onStart: () => void;
   onClose: () => void;
+  /** Runs once the sheet has slid away, whatever closed it. */
+  onDismissed: () => void;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
   return (
-    <BottomSheet visible={visible} onClose={onClose} testID="game-rules">
+    <BottomSheet visible={visible} onClose={onClose} onDismissed={onDismissed} testID="game-rules">
       <SheetTitle>{title}</SheetTitle>
       <View style={styles.rules}>
         {rules.map((line) => (

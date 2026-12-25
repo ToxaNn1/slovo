@@ -60,7 +60,7 @@ export function createGameMoves({
 }: {
   knowledge: Pick<Knowledge, 'answer' | 'confirm'>;
   awards: Pick<GameAwards, 'round' | 'writeRound' | 'earned'>;
-  analytics: Pick<GameAnalytics, 'abandoned' | 'pickAnswered'>;
+  analytics: Pick<GameAnalytics, 'abandoned' | 'countedDown' | 'pickAnswered'>;
   time: Pick<PlayTime, 'run' | 'stop' | 'isOut' | 'clocked' | 'lose'>;
   moveOn: Pick<MoveOn, 'later' | 'stop'>;
   finish: FinishGame;
@@ -88,6 +88,7 @@ export function createGameMoves({
     const game = session.state.current;
     if (game?.status !== 'playing' || game.countdown !== ran) return;
     const { countdown: _countdown, ...counted } = game;
+    analytics.countedDown();
     session.changeCurrent(
       counted.time === undefined ? counted : { ...counted, time: time.run(counted.time.left) },
     );
