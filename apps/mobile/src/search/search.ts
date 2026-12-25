@@ -1,5 +1,5 @@
 import { fill } from '@slovo/contracts';
-import type { Composition, EntryRowModel, SearchResults } from '@slovo/core';
+import type { Composition, EntryRowModel, OwnWord, SearchResults } from '@slovo/core';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useComposition, useCompositionRead } from '../composition';
@@ -7,22 +7,26 @@ import { logError } from '../diagnostics/log';
 import { keep } from '../keep';
 import { editionStrings } from '../edition/edition';
 import { useOpenEntry } from '../entry-ahead';
+import { useOpenScreen } from '../use-open-screen';
 
-/** A group of the Search screen: the kind of Entry its results are. */
-export type SearchGroupName = Exclude<keyof SearchResults, 'ownWords'>;
+/** A group of the Search screen: the reader's Own Words, or the kind of Entry its results are. */
+export type SearchGroupName = keyof SearchResults;
 
-/** One group of results, under its chip («Слова», «Виправлення», …, «За значенням»). */
+/** A result: an Entry's row, or an Own Word. */
+export type SearchResult = EntryRowModel | OwnWord;
+
+/** One group of results, under its chip («Мої слова», «Слова», «Виправлення», …, «За значенням»). */
 export interface SearchGroup {
   readonly name: SearchGroupName;
   readonly title: string;
-  readonly data: readonly EntryRowModel[];
+  readonly data: readonly SearchResult[];
 }
 
 /**
  * What the Search screen shows for a query (board 09, screens 78 and 79):
  * nothing while it searches; «Продовжуй вводити» for a query Search does not
- * answer; under «Знайдено» the groups that found anything, in the order of the
- * kinds, «За значенням» last; «Нічого не знайдено» for a query that found
+ * answer; under «Знайдено» the groups that found anything, «Мої слова» first, then in the order of
+ * the kinds, «За значенням» last; «Нічого не знайдено» for a query that found
  * nothing, saying when it was too short for «За значенням»;
  * the error with a retry for a search that failed.
  */
@@ -33,8 +37,8 @@ export type SearchScreenModel =
   | { readonly state: 'found'; readonly groups: readonly SearchGroup[] }
   | { readonly state: 'nothingFound'; readonly tooShortForMeaning: boolean };
 
-/** The groups in the order the screen shows them. */
-const groupOrder: readonly SearchGroupName[] = [
+/** The groups of Entries in the order the screen shows them. */
+const groupOrder: readonly Exclude<SearchGroupName, 'ownWords'>[] = [
   'words',
   'corrections',
   'idioms',
@@ -44,16 +48,17 @@ const groupOrder: readonly SearchGroupName[] = [
 ];
 
 /** The group of each kind of Entry, whose title names the kind of a result in any group. */
-const groupOfKind: Readonly<Record<EntryRowModel['kind'], Exclude<SearchGroupName, 'byMeaning'>>> =
-  {
-    word: 'words',
-    correction: 'corrections',
-    idiom: 'idioms',
-    synonymRow: 'synonymRows',
-    tip: 'tips',
-  };
+const groupOfKind: Readonly<
+  Record<EntryRowModel['kind'], Exclude<SearchGroupName, 'byMeaning' | 'ownWords'>>
+> = {
+  word: 'words',
+  correction: 'corrections',
+  idiom: 'idioms',
+  synonymRow: 'synonymRows',
+  tip: 'tips',
+};
 
-/** How VoiceOver names a result: the kind of its Entry and its title, «За значенням» too. */
+/** How VoiceOver names an Entry found: its kind and its title, «За значенням» too. */
 export function resultLabel(row: EntryRowModel): string {
   const { groups, resultLabel: label } = editionStrings.search;
   return fill(label, { kind: groups[groupOfKind[row.kind]], text: row.title });
@@ -63,8 +68,8 @@ const searching: SearchScreenModel = { state: 'searching' };
 const keepTyping: SearchScreenModel = { state: 'keepTyping' };
 
 /**
- * The screen's model for a query: each kind's results, then «За значенням»,
- * as Entry rows, the empty groups left out.
+ * The screen's model for a query: the Own Words, each kind's results, then
+ * «За значенням», as Entry rows, the empty groups left out.
  */
 async function searchScreenModel(
   composition: Composition,
@@ -72,7 +77,7 @@ async function searchScreenModel(
 ): Promise<SearchScreenModel> {
   if (!composition.search.answers(query)) return keepTyping;
   const results = await composition.search.search(query);
-  const groups = await Promise.all(
+  const entries = await Promise.all(
     groupOrder.map(async (name) => {
       const rows = await Promise.all(results[name].map(({ id }) => composition.entryRow(id)));
       return {
@@ -82,6 +87,10 @@ async function searchScreenModel(
       };
     }),
   );
+  const groups: readonly SearchGroup[] = [
+    { name: 'ownWords', title: editionStrings.ownWords.title, data: results.ownWords },
+    ...entries,
+  ];
   const found = groups.filter(({ data }) => data.length > 0);
   if (found.length > 0) return { state: 'found', groups: found };
   return {
@@ -89,6 +98,9 @@ async function searchScreenModel(
     tooShortForMeaning: !composition.search.answersByMeaning(query),
   };
 }
+
+/** What the results are read again on: an Own Word added from the form shows among them at once. */
+const ownWordsOf = ({ ownWords }: Composition) => ownWords;
 
 /**
  * The results of the query as typed, read again on each change of it. The
@@ -103,7 +115,7 @@ export function useSearchScreen(query: string): SearchScreenModel {
     }),
     [query],
   );
-  const reading = useCompositionRead(read, 'Could not search');
+  const reading = useCompositionRead(read, 'Could not search', ownWordsOf);
   if (reading.status === 'failed') return { state: 'failed', retry: reading.retry };
   // The results of an earlier query, kept until this one's come, or of one that failed, are not this query's.
   return reading.status === 'ready' && reading.value.query === query
@@ -111,22 +123,26 @@ export function useSearchScreen(query: string): SearchScreenModel {
     : searching;
 }
 
+/** An Entry's card over Search, with the way back named after it. */
+export const searchEntryHref = (entryId: string): string =>
+  `/search/${entryId}?back=${encodeURIComponent(editionStrings.search.title)}`;
+
 /**
- * Opens a result's Entry card over Search, and keeps the query it was opened
- * from among the recent queries. Opening it makes nothing Seen.
+ * Opens a result over Search, an Entry's card or an Own Word's screen, and
+ * keeps the query it was opened from among the recent queries. Opening it
+ * makes nothing Seen.
  */
-export function useOpenSearchResult(query: string): (entryId: string) => void {
+export function useOpenSearchResult(query: string): (result: SearchResult) => void {
   const composition = useComposition();
   const openEntryScreen = useOpenEntry();
+  const openScreen = useOpenScreen();
   return useCallback(
-    (entryId: string) => {
+    (result: SearchResult) => {
       void keep('the recent queries', composition.recentQueries.resultOpened(query));
-      openEntryScreen(
-        entryId,
-        `/search/${entryId}?back=${encodeURIComponent(editionStrings.search.title)}`,
-      );
+      if (result.kind === 'ownWord') openScreen(`/search/own-words/${result.ownWordId}`);
+      else openEntryScreen(result.entryId, searchEntryHref(result.entryId));
     },
-    [composition, openEntryScreen, query],
+    [composition, openEntryScreen, openScreen, query],
   );
 }
 
