@@ -5,7 +5,12 @@ import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { entryCardFrame, tightLineDrop, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
-import { UnseenMeasure, useTextFit } from '../primitives/TextFit';
+import {
+  fontPixelsPerPoint,
+  shrunkFontSize,
+  UnseenMeasure,
+  useTextFit,
+} from '../primitives/TextFit';
 import { usePlateFit } from './KickerRow';
 
 /**
@@ -77,7 +82,11 @@ export function CardKicker({ text, testID }: { text: string; testID: string }) {
   const base = typeStyle('cardKicker', tokens);
   const look = [base, { color: tokens.colors.ink }];
   const sized = {
-    fontSize: base.fontSize * (scale ?? 1),
+    fontSize: shrunkFontSize(
+      base.fontSize,
+      scale ?? 1,
+      fontPixelsPerPoint(roleTextSize('cardKicker')),
+    ),
     lineHeight: base.lineHeight * (scale ?? 1),
     letterSpacing: base.letterSpacing * (scale ?? 1),
   };
