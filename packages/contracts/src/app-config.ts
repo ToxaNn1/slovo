@@ -90,6 +90,8 @@ export const AppConfigSchema = z
     domain: DomainSchema,
     /** The app icon, a 1024×1024 PNG. */
     icon: RepoFileSchema,
+    /** The app icons the reader may choose on iOS, an `app-icons.json` (`AppIconsSchema`). */
+    appIcons: RepoFileSchema,
     /** The native splash, a `splash.json` of its colour in each Theme. */
     splash: RepoFileSchema,
     /**
@@ -114,6 +116,53 @@ export const AppConfigSchema = z
   .transform((config) => ({ ...config, appGroup: `group.${config.bundleId}` }));
 
 export type AppConfig = z.infer<typeof AppConfigSchema>;
+
+/** A colour as `#RRGGBB`. */
+const HexColourSchema = z.string().regex(/^#[0-9A-F]{6}$/, 'Expected a colour as #RRGGBB');
+
+/**
+ * The app icons the reader may choose in Settings › «Іконка застосунку»,
+ * in the order the screen shows them, and the default one, which is the app
+ * icon itself. Each is the SLOVO mark in its colours (the square, the
+ * slanted wedge, the S) or the Mascot on a square. Beside the list lie the
+ * pictures `generate-icon.mjs` draws: `<id>.png` at 1024 × 1024 for iOS and
+ * `<id>-preview.png` for the screen. Its name is the Edition's string
+ * `appIcons.names.<id>`.
+ */
+export const AppIconsSchema = z
+  .strictObject({
+    default: z.string(),
+    icons: z
+      .array(
+        z.union([
+          z.strictObject({
+            id: z.string().regex(/^[a-z][a-z0-9]*$/, 'Expected a lower-case icon id'),
+            mark: z.strictObject({
+              background: HexColourSchema,
+              wedge: HexColourSchema,
+              letter: HexColourSchema,
+            }),
+          }),
+          z.strictObject({
+            id: z.string().regex(/^[a-z][a-z0-9]*$/, 'Expected a lower-case icon id'),
+            mascot: z.strictObject({
+              background: HexColourSchema,
+              body: HexColourSchema,
+              ink: HexColourSchema,
+            }),
+          }),
+        ]),
+      )
+      .min(1),
+  })
+  .refine(({ icons }) => new Set(icons.map(({ id }) => id)).size === icons.length, {
+    message: 'Each icon id must be listed once',
+  })
+  .refine(({ icons, default: id }) => icons.some((icon) => icon.id === id), {
+    message: 'The default icon must be listed',
+  });
+
+export type AppIcons = z.infer<typeof AppIconsSchema>;
 
 /**
  * The site of an Edition under the app's one domain, `https://<domain>/<edition>`

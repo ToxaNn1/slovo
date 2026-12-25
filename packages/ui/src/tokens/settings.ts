@@ -257,3 +257,21 @@ export const settingsTypeRoles = {
   /** An option's label in the list of an option screen. */
   optionLabel: role('ui', '600', 15, 15),
 } as const satisfies Record<string, TypeRoleSpec>;
+
+/**
+ * The app icon screen («Іконка застосунку»), from the owner's mock-up of
+ * 25.12: three icons to a row, each preview 92 points with a 23% corner, the
+ * chosen one ringed in ink across a gap. `previewPixels` is the preview's
+ * picture at 3×, and `iconPixels` the side iOS takes for an app icon.
+ */
+export const appIconDrawing = {
+  preview: 92,
+  previewPixels: 276,
+  iconPixels: 1024,
+  cornerShare: 0.23,
+  ringGap: 4,
+  ringWidth: 3,
+  rowGap: 16,
+  columnGap: 12,
+  labelGap: 9,
+} as const;

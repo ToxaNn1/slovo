@@ -6,6 +6,7 @@
   "appStoreConnectAppId": "6839821318",
   "domain": "slovoapp.org",
   "icon": "editions/uk/assets/icon.png",
+  "appIcons": "editions/uk/assets/app-icons/app-icons.json",
   "splash": "editions/uk/decor/splash.json",
   "defaultEdition": "uk",
   "buildProfiles": {
