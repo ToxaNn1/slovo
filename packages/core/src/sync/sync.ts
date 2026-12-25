@@ -8,8 +8,11 @@ import type { TrackedUserState } from '../user-state/tracked-user-state';
 import { userStateRecords } from '../user-state-schema';
 import { createSyncExchange, refusalOf, type SyncRefusal, type SyncResult } from './exchange';
 
-/** How long after the last tracked write a sync starts, in milliseconds. */
+/** How long after the first tracked write not yet synced a sync starts, in milliseconds. */
 export const SYNC_AFTER_WRITE = 5_000;
+
+/** The least time between the start of a sync and the start of one a write asks for, in milliseconds (ADR 0238). */
+export const SYNC_AFTER_WRITE_EVERY = 60_000;
 
 /** How Sync stands, for the status line of the SLOVO ID screen. */
 export interface SyncState {
@@ -32,8 +35,9 @@ export interface SyncState {
  * Sync (spec #378): the background exchange of the reader's words and
  * progress between this device and the Account, at the right moments. It
  * syncs at launch, on each return to the foreground, when a Session starts,
- * and `SYNC_AFTER_WRITE` after the last tracked write while the app is in the
- * foreground; only with a Session and with the Edition's `account` and `sync`
+ * and after a tracked write in the foreground: `SYNC_AFTER_WRITE` after it,
+ * but `SYNC_AFTER_WRITE_EVERY` after the last sync started at the soonest, or
+ * pushed at once when the app goes to the background (ADR 0238); only with a Session and with the Edition's `account` and `sync`
  * Feature Switches on in effect, read each time. One sync runs at a time;
  * a moment during a sync starts one more after it, once.
  *
@@ -66,7 +70,11 @@ export interface Sync {
   onUserStateChange(listener: () => void): () => void;
   /** The app is in the foreground, at launch or on a return: syncs. */
   foreground(): void;
-  /** The app went to the background: nothing waits to sync until it comes back. */
+  /**
+   * The app went to the background: a write that waits for its sync is pushed
+   * now, without a pull, as far as the device lets the app run on, and nothing
+   * else syncs until it comes back.
+   */
   background(): void;
 }
 
@@ -153,6 +161,9 @@ export async function openSync({
   let endedSessions = 0;
   /** Until when, in milliseconds, nothing syncs, by a 429's `Retry-After`. */
   let heldUntil: number | undefined;
+  /** When, in milliseconds, the last sync started. */
+  let lastStarted: number | undefined;
+  /** Stops the sync a write waits for, while one waits. */
   let cancelAfterWrite: (() => void) | undefined;
   let cancelHeld: (() => void) | undefined;
 
@@ -161,12 +172,19 @@ export async function openSync({
     subscribers.tell();
   }
 
-  /** One sync with the Session, tried again by the one rule while the Session lasts. */
+  /**
+   * One sync with the Session, tried again by the one rule while the Session
+   * lasts. In the background it is a push alone: iOS suspends the app before
+   * the second request of a whole sync goes out (ADR 0238), and the return
+   * pulls.
+   */
   async function syncOnce(): Promise<void> {
     if (!edition.isFeatureEnabled('sync')) return;
     if (!signedIn()) return;
+    const pushOnly = !inForeground;
     const session = endedSessions;
     const ended: SyncResult = { ok: false, reason: 'unauthorized', changed: false };
+    lastStarted = clock.now().getTime();
     change({ running: true });
     /** Whether a pull wrote a record, or may have, in any try. */
     let changed = false;
@@ -178,7 +196,9 @@ export async function openSync({
             // A Session that ended on the way is no more tried; the Account knows it ended.
             const { state: reader } = account;
             if (session !== endedSessions || reader.status !== 'signed-in') return ended;
-            const tried = await exchange.sync(token, reader.email);
+            const tried = await (pushOnly
+              ? exchange.push(token, reader.email)
+              : exchange.sync(token, reader.email));
             changed ||= tried.changed;
             return tried;
           },
@@ -204,6 +224,11 @@ export async function openSync({
         offline: result.reason === 'offline' || result.reason === 'no-answer',
         refused: refusalOf(result.reason),
       });
+      return;
+    }
+    if (pushOnly) {
+      // The time of the last sync stays: this one brought nothing from the Account.
+      change({ running: false, offline: false, refused: undefined });
       return;
     }
     const syncedAt = clock.now();
@@ -270,13 +295,21 @@ export async function openSync({
     startDraining();
   }
 
+  /** How long a write made now waits for its sync, in milliseconds. */
+  function waitAfterWrite(): number {
+    if (lastStarted === undefined) return SYNC_AFTER_WRITE;
+    const left = lastStarted + SYNC_AFTER_WRITE_EVERY - clock.now().getTime();
+    // A device clock set back since the last sync makes no write wait longer than the least time between two.
+    return Math.min(Math.max(SYNC_AFTER_WRITE, left), SYNC_AFTER_WRITE_EVERY);
+  }
+
   userState.subscribe(() => {
-    if (!inForeground) return;
-    cancelAfterWrite?.();
+    // A write joins the sync an earlier one waits for, so a run of writes never puts it off.
+    if (!inForeground || cancelAfterWrite !== undefined) return;
     cancelAfterWrite = schedule(() => {
       cancelAfterWrite = undefined;
       want();
-    }, SYNC_AFTER_WRITE);
+    }, waitAfterWrite());
   });
 
   let wasSignedIn = signedIn();
@@ -309,10 +342,9 @@ export async function openSync({
     },
     background() {
       inForeground = false;
-      cancelAfterWrite?.();
-      cancelAfterWrite = undefined;
       cancelHeld?.();
       cancelHeld = undefined;
+      if (cancelAfterWrite !== undefined) want();
     },
   };
 }
