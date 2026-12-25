@@ -4,7 +4,13 @@ import type { RoundForm } from './answer-forms';
 import type { Edition } from '../edition/edition';
 import type { TextComparison } from '../text/text-comparison';
 import type { DistractorTraits } from './distractors/grammar';
-import type { AskableEntry, AskableKind, KindRefusal, ShownKind } from '../entries/entries';
+import type {
+  AskableEntry,
+  AskableKind,
+  KindRefusal,
+  LiveEntries,
+  ShownKind,
+} from '../entries/entries';
 import type { Random } from '../ports';
 
 import type { TextRange } from './answer-form';
@@ -107,6 +113,13 @@ export interface RoundInput {
   readonly answer: AskableEntry;
   /** Every eligible Entry of the kinds the mode asks about, the answer among them: where Distractors come from. */
   readonly eligible: readonly AskableEntry[];
+  /**
+   * Every live Entry of those kinds, the ones the reader's choices leave out
+   * too: never offered, but read where a wrong option must be wrong for
+   * certain, such as a synonym only a Synonym Row out of the Mix names. The
+   * eligible ones alone when left out.
+   */
+  readonly live?: LiveEntries | undefined;
   /**
    * The eligible Entries the Game would ask about after the answer, in
    * order, none of them asked yet: where a pairs grid takes its other pairs from.

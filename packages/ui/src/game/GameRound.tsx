@@ -531,7 +531,7 @@ export function QuickQuestionRound({
             label={asked.label}
             prompt={asked.prompt}
             highlight={round.highlight}
-            gap={undefined}
+            gap={round.gap}
             definition={round.definition}
             quickQuestion={{ instead }}
           />
