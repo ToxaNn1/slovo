@@ -80,7 +80,9 @@ const settings = values['expo-go']
   : [];
 // Maestro 2.13 resolves a relative `takeScreenshot` path in a folder of its
 // own, not the run's: the flow writes each screenshot under this absolute one.
-settings.push(`OUT=${out}`);
+// Maestro 2.11 (the Android workflow's) refuses an absolute one: there the
+// relative path lands in the test output folder, which is --out.
+if (values.platform === 'ios') settings.push(`OUT=${out}`);
 if (values.entry !== undefined) settings.push(`ENTRY_ID=${values.entry}`);
 // `full-saved` keeps Collections, so the pass requires its Collection steps.
 if (values.state === 'full-saved') settings.push('COLLECTION=1');
@@ -155,8 +157,6 @@ try {
     );
     if (code !== 0) process.exit(code);
   }
-  // Maestro 2.11 (the Android workflow's) writes a `takeScreenshot` only inside
-  // its test output folder: make that folder --out.
   const outputArgs = values.platform === 'android' ? ['--test-output-dir', out] : [];
   const args = [
     ...deviceArgs,
