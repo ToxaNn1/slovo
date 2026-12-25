@@ -715,4 +715,5 @@ export const ownWordDrawing = {
   titleTop: 18,
   meaningTop: 22,
   buttonGap: 10,
+  addBottom: 14,
 } as const;

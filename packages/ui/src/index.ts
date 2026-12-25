@@ -233,6 +233,7 @@ export {
   railScreen,
   rowPadding,
   gameHub,
+  ownWordDrawing,
   savedHeader,
   tabTitleTop,
   accountCardRadius,

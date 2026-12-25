@@ -116,8 +116,8 @@ describe('Own Words', () => {
     expect(app.ownWords.get(id)).toMatchObject({ text: 'Накастлик', daysUntilReview: 0 });
   });
 
-  it('come back from a delete exactly as they were', async () => {
-    const { app, records } = await run();
+  it('come back from a delete exactly as they were, also in a composition opened since', async () => {
+    const { app, records, time } = await run();
     const id = await added(app);
     await app.ownWords.mark(id, 'known');
     const before = new Map([...records].filter(([key]) => key.startsWith('ownWord')));
@@ -127,7 +127,9 @@ describe('Own Words', () => {
     expect([...records.keys()].some((key) => key.startsWith('ownWord'))).toBe(false);
 
     if (deleted === undefined) throw new Error('Nothing was deleted.');
-    await app.ownWords.restore(deleted);
+    const reopened = await run({ records, time });
+    await reopened.app.ownWords.restore(deleted);
+    expect(reopened.app.ownWords.list).toMatchObject([{ ownWordId: id, shown: 'known' }]);
     expect(new Map([...records].filter(([key]) => key.startsWith('ownWord')))).toEqual(before);
   });
 

@@ -78,7 +78,7 @@ export interface OwnWords {
   edit(ownWordId: string, draft: OwnWordDraft): Promise<OwnWordResult | undefined>;
   /** Deletes the word with its mark. Its places in Collections stay kept and read as absent. */
   delete(ownWordId: string): Promise<DeletedOwnWord | undefined>;
-  /** Brings a deleted word back exactly as it was, its mark too. */
+  /** Brings a deleted word back exactly as it was, its mark too, whichever composition deleted it. */
   restore(deleted: DeletedOwnWord): Promise<void>;
   /**
    * Answers the word today by the interval rule of an Entry; the mark it
@@ -103,6 +103,9 @@ interface Kept extends OwnWordDraft {
   readonly addedAt: string;
   readonly editedAt: string;
 }
+
+/** The deletes still known, by their undo; outside every composition, as the undo outlives a reopen. */
+const deletions = new WeakMap<DeletedOwnWord, { word: Kept; mark: KnowledgeRecord | undefined }>();
 
 const lengthOf = (text: string) => Array.from(text).length;
 
@@ -137,10 +140,6 @@ export async function openOwnWords({
   const read = () => Promise.all([userState.list(wordRecords), userState.list(markRecords)]);
   let [words, marks]: [ReadonlyMap<string, Kept>, ReadonlyMap<string, KnowledgeRecord>] =
     await read();
-  const deletions = new WeakMap<
-    DeletedOwnWord,
-    { word: Kept; mark: KnowledgeRecord | undefined }
-  >();
   const inTurn = createInTurn();
   const subscribers = createSubscribers();
 
