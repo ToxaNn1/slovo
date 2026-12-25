@@ -1,5 +1,6 @@
 ---
 import { appStoreLink, sitePath } from '../site-path';
+import { googlePlayLink } from '../stores';
 
 /**
  * The site's header: no band of its own, it lies on the night of the page.
@@ -13,6 +14,10 @@ interface Props {
 }
 
 const { over = false } = Astro.props;
+
+const playHref = googlePlayLink('site_header');
+const storeButton =
+  'flex h-[38px] flex-none items-center justify-center rounded-xl border border-cream/35 px-[clamp(12px,1.2vw,16px)] font-word text-[clamp(11px,0.9vw,12px)] font-extrabold whitespace-nowrap text-cream no-underline transition-colors duration-200 hover:border-red hover:bg-red hover:text-coal';
 
 const links = [
   { href: sitePath('#how'), label: 'Як це працює', part: 'how' },
@@ -49,12 +54,21 @@ const links = [
       ))}
     </nav>
     <div class="flex-1" />
-    <a
-      href={appStoreLink('site_header')}
-      class="flex h-[38px] flex-none items-center justify-center rounded-xl border border-cream/35 px-[clamp(12px,1.2vw,16px)] font-word text-[clamp(11px,0.9vw,12px)] font-extrabold whitespace-nowrap text-cream no-underline transition-colors duration-200 hover:border-red hover:bg-red hover:text-coal"
-    >
-      <span class="max-[559px]:hidden">Завантажити в&nbsp;</span>App Store
+    <!-- A phone sees its own store's button, a computer both, without the «Завантажити» (Base.astro). -->
+    <a href={appStoreLink('site_header')} data-store-badge="ios" class={storeButton}>
+      <span data-store-prefix class="max-[559px]:hidden">
+        Завантажити в&nbsp;
+      </span>
+      App Store
     </a>
+    {playHref !== undefined && (
+      <a href={playHref} data-store-badge="android" class:list={[storeButton, 'ml-2']}>
+        <span data-store-prefix class="max-[559px]:hidden">
+          Завантажити з&nbsp;
+        </span>
+        Google Play
+      </a>
+    )}
   </div>
 </header>
 

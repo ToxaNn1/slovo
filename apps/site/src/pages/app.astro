@@ -1,0 +1,30 @@
+---
+import AppStoreBadge from '../components/AppStoreBadge.astro';
+import GooglePlayBadge from '../components/GooglePlayBadge.astro';
+import Base from '../layouts/Base.astro';
+import { appStoreLink } from '../site-path';
+
+// The QR code's address (public/app-store-qr.svg): it sends the visitor on to
+// their device's store with the campaign `site_qr` (stores.ts). The badges
+// stay for a browser that runs no script.
+---
+
+<Base title="SLOVO" lang="uk">
+  <meta slot="head" name="robots" content="noindex" />
+  <main
+    id="main"
+    class="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-8 px-5 py-16"
+  >
+    <p class="m-0 font-word text-5xl font-black">SLOVO</p>
+    <div class="flex flex-wrap items-center justify-center gap-5">
+      <AppStoreBadge href={appStoreLink('site_qr')} ground="coal" />
+      <GooglePlayBadge campaign="site_qr" />
+    </div>
+  </main>
+</Base>
+
+<script>
+  import { storeLink, storeOf } from '../stores';
+
+  location.replace(storeLink('site_qr', storeOf(navigator.userAgent)));
+</script>

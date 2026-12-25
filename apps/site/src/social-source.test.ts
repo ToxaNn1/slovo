@@ -33,3 +33,20 @@ describe('the App Store link of a visitor from a social network', () => {
     expect(withSocialSource(plain, 'tt')).toBe(plain);
   });
 });
+
+describe('the Google Play link of a visitor from a social network', () => {
+  const play =
+    'https://play.google.com/store/apps/details?id=app.slovo.uk&referrer=utm_source%3Dsite%26utm_campaign%3Dsite_hero';
+
+  it('carries the network before the campaign in its install referrer', () => {
+    const href = new URL(withSocialSource(play, 'ig'));
+    const referrer = new URLSearchParams(href.searchParams.get('referrer') ?? '');
+    expect(referrer.get('utm_campaign')).toBe('ig_site_hero');
+    expect(referrer.get('utm_source')).toBe('site');
+    expect(href.searchParams.get('id')).toBe('app.slovo.uk');
+  });
+
+  it('keeps a campaign that already names a network', () => {
+    expect(withSocialSource(withSocialSource(play, 'tt'), 'ig')).toBe(withSocialSource(play, 'tt'));
+  });
+});
