@@ -7,6 +7,7 @@ import {
   GameHubBand,
   GameHubMode,
   GameRound,
+  GameRulesSheet,
   GamesTitle,
   gameHub,
   tabTitleTop,
@@ -48,6 +49,7 @@ import {
   gameModeStrings,
   gameModeToast,
 } from '@/game/game-modes';
+import { gameRulesSeen, seeGameRules } from '@/game/game-rules-seen';
 import { keepGameMode, keptGameMode } from '@/game/kept-game-mode';
 import { MascotAs } from '@/mascot/mascot';
 import { useXpLogState } from '@/progress/xp-log';
@@ -92,6 +94,7 @@ function Game() {
   const end = current?.end;
 
   const timeLeft = useTimeLeft(current?.time);
+  const countdownLeft = useTimeLeft(current?.status === 'playing' ? current.countdown : undefined);
   return (
     <SafeAreaView
       testID="game"
@@ -122,6 +125,7 @@ function Game() {
         <GameRound
           game={current}
           timeLeft={timeLeft}
+          countdownLeft={countdownLeft}
           title={gameModeStrings(strings.modes, current.modeId).title}
           label={gameModeStrings(strings.modes, current.modeId).roundLabel}
           onAnswer={actions.answer}
@@ -152,7 +156,9 @@ function Game() {
  * kept on the device, so the hub opens on it after a Game, another tab or a
  * new app run while it can start; otherwise the first mode that can start is
  * chosen. Behind `gameModeToast`, «Грати» on a mode that
- * can't start shows a toast instead.
+ * can't start shows a toast instead. A mode with rules shows them before its
+ * first Game on the device, once; after that its chosen card's «i» opens them,
+ * and their one button starts a Game.
  */
 function ModeScreen({
   modes,
@@ -170,7 +176,11 @@ function ModeScreen({
   const [kept] = useState(() => keptGameMode());
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const chosen = chosenGameMode(modes, { picked, kept });
-  const play = useCallback(
+  // The mode whose rules show, before its first Game or from its card's «i».
+  const [rulesOf, setRulesOf] = useState<GameModeOffer | undefined>(undefined);
+  const rules =
+    rulesOf === undefined ? undefined : gameModeStrings(strings.modes, rulesOf.modeId).rules;
+  const start = useCallback(
     (offer: GameModeOffer) => {
       const warmingUp = () => {
         showToast({ message: gameModeToast(offer, modes, strings, mixPlace), brief: true });
@@ -186,6 +196,20 @@ function ModeScreen({
     },
     [modes, mixPlace, onStart, showToast, toast],
   );
+  const play = useCallback(
+    (offer: GameModeOffer) => {
+      const unseen =
+        offer.canStart &&
+        gameModeStrings(strings.modes, offer.modeId).rules !== undefined &&
+        !gameRulesSeen(offer.modeId);
+      if (unseen) setRulesOf(offer);
+      else start(offer);
+    },
+    [start],
+  );
+  const openRules = useCallback((offer: GameModeOffer) => {
+    setRulesOf(offer);
+  }, []);
   const pick = useCallback((modeId: string) => {
     setPicked(modeId);
     keepGameMode(modeId);
@@ -239,12 +263,28 @@ function ModeScreen({
                   cascadeIndex={place++}
                   onPick={pick}
                   onPlay={play}
+                  onRules={openRules}
                 />
               ))}
             </GameHubBand>
           ))}
         </View>
       </ScrollView>
+      <GameRulesSheet
+        visible={rules !== undefined}
+        title={strings.rules.title}
+        rules={rules ?? []}
+        start={strings.rules.start}
+        onStart={() => {
+          if (rulesOf === undefined) return;
+          seeGameRules(rulesOf.modeId);
+          setRulesOf(undefined);
+          start(rulesOf);
+        }}
+        onClose={() => {
+          setRulesOf(undefined);
+        }}
+      />
     </View>
   );
 }
@@ -263,6 +303,7 @@ const HubModeRow = memo(function HubModeRow({
   cascadeIndex,
   onPick,
   onPlay,
+  onRules,
 }: {
   offer: GameModeOffer;
   chosen: boolean;
@@ -273,8 +314,11 @@ const HubModeRow = memo(function HubModeRow({
   cascadeIndex: number;
   onPick: (modeId: string) => void;
   onPlay: (offer: GameModeOffer) => void;
+  /** Opens the mode's rules, from its chosen card's «i». */
+  onRules: (offer: GameModeOffer) => void;
 }) {
   const row = gameHubMode(offer, strings, mixPlace);
+  const hasRules = gameModeStrings(strings.modes, offer.modeId).rules !== undefined;
   const shown = useRef<HostInstance>(null);
   useEffect(() => {
     if (revealed) onReveal(shown.current);
@@ -293,6 +337,16 @@ const HubModeRow = memo(function HubModeRow({
         onPlay={() => {
           onPlay(offer);
         }}
+        rules={
+          hasRules
+            ? {
+                label: strings.rules.open,
+                onOpen: () => {
+                  onRules(offer);
+                },
+              }
+            : undefined
+        }
       />
     </View>
   );
