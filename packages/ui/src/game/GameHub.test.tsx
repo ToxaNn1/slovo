@@ -8,10 +8,15 @@ import {
   type GameHubMark,
 } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { testStrings } from '../test-strings';
 
-async function renderMode(mark: GameHubMark, colorScheme: ColorScheme, note?: string) {
+async function renderMode(
+  mark: GameHubMark,
+  colorScheme: ColorScheme,
+  note?: string,
+  rules?: { label: string; onOpen: () => void },
+) {
   await render(
     <TokensProvider tokens={coreTokens} colorScheme={colorScheme}>
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
@@ -25,6 +30,7 @@ async function renderMode(mark: GameHubMark, colorScheme: ColorScheme, note?: st
           play="Play"
           onChoose={jest.fn()}
           onPlay={jest.fn()}
+          rules={rules}
         />
       </EditionProvider>
     </TokensProvider>,
@@ -67,5 +73,22 @@ describe('GameHubMode', () => {
       backgroundColor: coreTokens.colors.light.accent,
     });
     expect(screen.getByTestId('mode-play')).toBeTruthy();
+  });
+
+  it('opens the rules from the «i» of the chosen card, named with the mode', async () => {
+    const onOpen = jest.fn();
+    await renderMode('chosen', 'light', undefined, { label: 'Rules', onOpen });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Rules. Alphabet' }));
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no «i» on a chosen mode without rules, nor on a mode not chosen', async () => {
+    await renderMode('chosen', 'light');
+    expect(screen.queryByTestId('mode-rules')).toBeNull();
+
+    await renderMode('fresh', 'light', undefined, { label: 'Rules', onOpen: jest.fn() });
+    expect(screen.queryByTestId('mode-rules')).toBeNull();
   });
 });
