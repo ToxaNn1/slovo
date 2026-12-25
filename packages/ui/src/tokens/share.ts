@@ -124,6 +124,8 @@ export const shareTypeRoles = {
   wallpaperHeadline: withTextSize('still', role('word', '900', 45, 45, -1)),
   /** A wallpaper's pronunciation and meaning. */
   wallpaperLine: withTextSize('still', role('ui', '500', 19, 26.6)),
+  /** What saving a wallpaper came to, under the share sheet's button; follows the reader's text size. */
+  shareSheetNote: role('ui', '500', 15, 22),
 } as const satisfies Record<string, TypeRoleSpec>;
 
 /**
