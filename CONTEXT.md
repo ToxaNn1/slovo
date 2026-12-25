@@ -565,7 +565,7 @@ The mark on a Word whose text or stress changed in the content database; Pronunc
 _Avoid_: Stale audio, outdated recording
 
 **Share Card**:
-A branded image of an Entry, of the reader's Weekly Recap («Мій тиждень у SLOVO»), of their progress on the day it happens (a Level reached, a Badge earned, a Streak milestone), made for sharing outside the app.
+A branded image of an Entry, of the reader's Weekly Recap («Мій тиждень у SLOVO»), of their progress on the day it happens (a Level reached, a Badge earned, a Streak milestone), made for sharing outside the app. A Word's Share Card also comes as a wallpaper («Шпалери»), the size of the phone's screen, which the reader saves to Photos.
 _Avoid_: Screenshot
 
 **Widget Mode**:
@@ -575,6 +575,10 @@ _Avoid_: Game Mode, filter
 **Widget Snapshot**:
 Everything each Widget Mode may show, decided by the Core and ready to draw, which the app writes into the App Group for the widget to read. It also says whether today's Word of the Day was Seen (`wordOfTheDaySeenOn`), for the medium widget's sleeping Mascot. A Word may carry its first example (`example`), which the large widget shows. It may carry the Streak, which the round lock-screen widget draws under the SLOVO mark (`streak`), today's Daily Goal, which the Daily Goal lock-screen widget draws as a ring of the Words Seen against the goal (`dailyGoal`), and whether the lock-screen widget is on (`lockScreenWidget`). The widget reads nothing else.
 _Avoid_: Widget cache, widget database
+
+**Daily Wallpaper File**:
+The wallpaper pictures of today's Word of the Day and of the Reserved morning Words of the next days, one per local date, which the app draws and writes into the App Group with a file that lists them by date. The App Intent «Шпалери зі словом дня» hands a Shortcuts automation the picture of the local day, or an error when there is none; it never hands an earlier day's Word. It is separate from the Widget Snapshot.
+_Avoid_: Wallpaper cache, wallpaper snapshot
 
 **Spotlight Snapshot**:
 What the iPhone search may find, decided by the Core: each Entry in Favorites, any Collection or the Word of the Day archive once, and each Collection as «Колекція · {n} слів», Hidden and Retired Entries left out. A local Swift module writes it into CoreSpotlight, replacing the whole index; with `spotlight` off it is empty.
