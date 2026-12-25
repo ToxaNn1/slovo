@@ -156,10 +156,10 @@ export const AppIconsSchema = z
       .min(1),
   })
   .refine(({ icons }) => new Set(icons.map(({ id }) => id)).size === icons.length, {
-    message: 'Each icon id must be listed once',
+    error: 'Each icon id must be listed once',
   })
   .refine(({ icons, default: id }) => icons.some((icon) => icon.id === id), {
-    message: 'The default icon must be listed',
+    error: 'The default icon must be listed',
   });
 
 export type AppIcons = z.infer<typeof AppIconsSchema>;
