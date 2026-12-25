@@ -17,6 +17,14 @@ import * as mixLayout from '../app/mix/_layout';
 import * as settingsLayout from '../app/settings/_layout';
 import { EditionTabs } from './edition-tabs';
 import { opened, settingsAt, switchedTo, testShell } from './test-support';
+import { createFakeDeviceBack } from '../device/fake-device-back';
+
+let mockBack = createFakeDeviceBack();
+jest.mock('../device/device-back', () => ({
+  get deviceBack() {
+    return mockBack;
+  },
+}));
 
 /** The home indicator of an iPhone with Face ID. */
 const insets = { top: 0, left: 0, right: 0, bottom: 34 };
@@ -74,6 +82,7 @@ const tabs = editionStrings.tabs;
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockBack = createFakeDeviceBack();
 });
 
 afterEach(() => {
@@ -739,5 +748,41 @@ describe('a tab out of sight (memory pass, 19.11)', () => {
     await settle(() => fireEvent.press(screen.getByText(tabs.profile)));
 
     expect(seen.at(-1)).toBe(false);
+  });
+});
+
+describe("Android's Back on a tab's first screen (owner, 25.12)", () => {
+  /** Presses Back, and lets the navigators finish what it does. */
+  async function pressBack() {
+    await settle(() => {
+      mockBack.press();
+    });
+  }
+
+  it('goes to the tab opened before, and leaves the app from the first tab of the history', async () => {
+    await renderTabs('/');
+    await settle(() => fireEvent.press(screen.getByText(tabs.game)));
+    await settle(() => fireEvent.press(screen.getByText(tabs.saved)));
+    expect(await screen.findByText('Saved')).toBeVisible();
+
+    await pressBack();
+    expect(screen.getByText('Games')).toBeVisible();
+    expect(mockBack.left).toBe(0);
+
+    await pressBack();
+    expect(screen.getByText('Feed')).toBeVisible();
+    expect(mockBack.left).toBe(0);
+
+    await pressBack();
+    expect(mockBack.left).toBe(1);
+  });
+
+  it('leaves the app from a tab with no tab opened before it', async () => {
+    await renderTabs('/saved');
+
+    await pressBack();
+
+    expect(mockBack.left).toBe(1);
+    expect(screen.getByText('Saved')).toBeOnTheScreen();
   });
 });

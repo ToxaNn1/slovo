@@ -494,11 +494,14 @@ describe('app config', () => {
     expect(fonts).toEqual(
       [
         'Onest-Bold.ttf',
+        'Onest-ExtraBold.ttf',
         'Onest-Medium.ttf',
         'Onest-Regular.ttf',
         'Onest-SemiBold.ttf',
         'Unbounded-Black.ttf',
+        'Unbounded-Bold.ttf',
         'Unbounded-ExtraBold.ttf',
+        'Unbounded-Medium.ttf',
         'Unbounded-Regular.ttf',
         'Unbounded-SemiBold.ttf',
       ].map((file) => `../../editions/uk/assets/fonts/${file}`),
@@ -532,24 +535,26 @@ describe('app config', () => {
           500: 'Onest-Medium.ttf',
           600: 'Onest-SemiBold.ttf',
           700: 'Onest-Bold.ttf',
+          800: 'Onest-ExtraBold.ttf',
         },
         Unbounded: {
           400: 'Unbounded-Regular.ttf',
+          500: 'Unbounded-Medium.ttf',
           600: 'Unbounded-SemiBold.ttf',
+          700: 'Unbounded-Bold.ttf',
           800: 'Unbounded-ExtraBold.ttf',
           900: 'Unbounded-Black.ttf',
         },
       });
     });
 
-    it('has a face at or next to every weight a type role sets in its family', () => {
+    it('has a face of its own at every weight a type role sets in its family', () => {
       const families = androidFamilies();
       const tokens = designTokens(ukrainian.readIfPresent('tokens') ?? {});
 
       for (const { family, weight } of Object.values(typeRoles)) {
-        const weights = Object.keys(families[tokens.fontFamilies[family] ?? ''] ?? {}).map(Number);
-        const nearest = Math.min(...weights.map((face) => Math.abs(face - Number(weight))));
-        expect(nearest, `${family} ${weight}`).toBeLessThanOrEqual(100);
+        const faces = families[tokens.fontFamilies[family] ?? ''] ?? {};
+        expect(Object.keys(faces), `${family} ${weight}`).toContain(weight);
       }
     });
 
@@ -788,7 +793,9 @@ describe('app config', () => {
     const generated = join(repo.projectRoot, '../widget/Generated');
     expect(readdirSync(generated).filter((file) => file.endsWith('.ttf'))).toEqual([
       'Unbounded-Black.ttf',
+      'Unbounded-Bold.ttf',
       'Unbounded-ExtraBold.ttf',
+      'Unbounded-Medium.ttf',
       'Unbounded-Regular.ttf',
       'Unbounded-SemiBold.ttf',
     ]);
