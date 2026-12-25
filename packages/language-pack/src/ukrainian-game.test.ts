@@ -7,7 +7,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import {
-  GAME_ROUNDS,
   openComposition,
   type Composition,
   type CurrentGame,
@@ -18,7 +17,13 @@ import {
   type TrackedUserState,
   withoutStress,
 } from '@slovo/core';
-import { readFact, seedUserState, renderStress, type UserStateChanges } from '@slovo/core/testing';
+import {
+  GAME_ROUNDS,
+  readFact,
+  seedUserState,
+  renderStress,
+  type UserStateChanges,
+} from '@slovo/core/testing';
 
 import { type ContentReport, openLanguagePack, type NodeLanguagePack } from './index';
 import { buildUkrainianPack, ukrainian } from './test-support';
