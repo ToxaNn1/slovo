@@ -1,0 +1,221 @@
+import type { Haptics, WordCardModel } from '@slovo/core';
+import {
+  EditionProvider,
+  FlashcardsEnd,
+  FlashcardsPlay,
+  HapticsProvider,
+  UndoToastProvider,
+} from '@slovo/ui';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+
+import { testStrings } from '../test-strings';
+
+const strings = testStrings({
+  wordCard: {
+    stress: 'stress on {vowels}',
+    stressOr: 'or',
+    example: '“{text}”',
+    partsOfSpeech: { adjective: { short: 'adj.', full: 'adjective' } },
+  },
+  knowledge: {
+    known: 'Known',
+    unknown: 'Unknown',
+    swipe: {
+      edges: { known: 'KNOW', unknown: "DON'T KNOW" },
+      stamps: { known: '✓ KNOW', unknown: '✗ NEW' },
+      toasts: { known: 'Marked: known', unknown: 'Marked: unknown' },
+      undo: 'Undo',
+    },
+  },
+  game: {
+    finish: { title: 'Finish' },
+    exit: { label: 'Leave' },
+    round: { progressLabel: '{passed} of {total}', lives: '{count} of {total}' },
+    flashcards: {
+      progress: 'Cards · {at}/{total}',
+      flip: 'Tap to see the meaning',
+      flipAction: 'Flip the card',
+      hint: { unknown: "← Don't know", known: 'Know →' },
+      end: {
+        known: 'Know',
+        unknown: "Don't know",
+        unknownList: 'Repeat',
+        again: 'Repeat these {count}',
+      },
+    },
+  },
+});
+
+const haptics: Haptics = {
+  selection: jest.fn(),
+  impactLight: jest.fn(),
+  impactMedium: jest.fn(),
+  success: jest.fn(),
+  warning: jest.fn(),
+};
+
+const card: WordCardModel = {
+  kind: 'word',
+  wordId: 'w1',
+  lemma: 'ca\u0301ndid',
+  stressedVowels: ['a'],
+  partOfSpeech: 'adjective',
+  gender: undefined,
+  primaryDefinition: 'Open and honest.',
+  example: { text: 'A candid answer.' },
+  synonyms: [],
+  antonyms: [],
+  registers: [],
+  region: undefined,
+  history: undefined,
+  categoryId: 'nature',
+  categoryName: 'Nature',
+  details: undefined,
+  linkedCorrections: [],
+  synonymRow: undefined,
+  sourceNames: [],
+};
+
+async function renderCard({ flipped }: { flipped: boolean }) {
+  const onFlip = jest.fn();
+  const onAnswer = jest.fn();
+  await render(
+    <GestureHandlerRootView>
+      <HapticsProvider haptics={haptics}>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <UndoToastProvider>
+            <FlashcardsPlay
+              card={card}
+              turn={0}
+              at={3}
+              total={15}
+              flipped={flipped}
+              mark={undefined}
+              onFlip={onFlip}
+              onAnswer={onAnswer}
+              onExit={() => undefined}
+            />
+          </UndoToastProvider>
+        </EditionProvider>
+      </HapticsProvider>
+    </GestureHandlerRootView>,
+  );
+  return { onFlip, onAnswer };
+}
+
+async function renderEnd(unknown: { id: string; lemma: string }[]) {
+  const onAgain = jest.fn();
+  const onAway = jest.fn();
+  await render(
+    <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+      <FlashcardsEnd
+        known={3}
+        unknown={unknown}
+        away={{ label: 'To the list', onPress: onAway }}
+        onAgain={onAgain}
+        mascot={null}
+      />
+    </EditionProvider>,
+  );
+  return { onAgain, onAway };
+}
+
+/** A finger that swipes the card aside and lets go. */
+async function swipe(distance: number) {
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('entry-card-side-swipe'), [
+      { state: State.BEGAN, translationX: 0, velocityX: 0 },
+      { state: State.ACTIVE, translationX: Math.sign(distance) * 8, velocityX: 0 },
+      { state: State.ACTIVE, translationX: distance, velocityX: 0 },
+      { state: State.END, translationX: distance, velocityX: 0 },
+    ]);
+    await jest.advanceTimersByTimeAsync(500);
+  });
+}
+
+describe('FlashcardsPlay', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('answers a flipped card known by a swipe right and unknown by a swipe left', async () => {
+    const right = await renderCard({ flipped: true });
+    await swipe(200);
+    expect(right.onAnswer.mock.calls).toEqual([['known']]);
+    await screen.unmount();
+
+    const left = await renderCard({ flipped: true });
+    await swipe(-200);
+    expect(left.onAnswer.mock.calls).toEqual([['unknown']]);
+  });
+
+  it('takes no swipe before the card is flipped', async () => {
+    const { onAnswer } = await renderCard({ flipped: false });
+    await swipe(200);
+    await swipe(-200);
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it('shows the Lemma alone on the front, with no meaning, and flips on a tap or by its action', async () => {
+    const { onFlip } = await renderCard({ flipped: false });
+
+    expect(screen.getByText('Cards · 4/15')).toBeOnTheScreen();
+    expect(screen.queryByText('Open and honest.', { includeHiddenElements: true })).toBeNull();
+    const front = screen.getByTestId('flashcards-front');
+    expect(front).toHaveProp('accessibilityLabel', expect.stringContaining('stress on a'));
+
+    await fireEvent.press(front);
+    await fireEvent(front, 'accessibilityAction', { nativeEvent: { actionName: 'flip' } });
+    expect(onFlip).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the meaning and the Example on the back, and answers by its actions with no undo toast', async () => {
+    const { onAnswer } = await renderCard({ flipped: true });
+
+    expect(screen.getByText('Open and honest.')).toBeOnTheScreen();
+    expect(screen.getByTestId('flashcards-example')).toHaveTextContent(/A candid answer\./);
+
+    await fireEvent(screen.getByTestId('word-lemma'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'unknown' },
+    });
+    expect(onAnswer.mock.calls).toEqual([['unknown']]);
+    expect(screen.queryByText('Marked: unknown')).toBeNull();
+  });
+});
+
+describe('FlashcardsEnd', () => {
+  it('counts both answers, lists the unknown Lemmas and offers to repeat them', async () => {
+    const { onAgain, onAway } = await renderEnd([
+      { id: 'w1', lemma: 'candid' },
+      { id: 'w2', lemma: 'ardent' },
+    ]);
+
+    expect(screen.getByText('FINISH')).toBeOnTheScreen();
+    expect(screen.getByTestId('flashcards-known')).toHaveProp('accessibilityLabel', 'Know: 3');
+    expect(screen.getByTestId('flashcards-unknown')).toHaveProp(
+      'accessibilityLabel',
+      "Don't know: 2",
+    );
+    expect(screen.getByText('Candid')).toBeOnTheScreen();
+    expect(screen.getByText('Ardent')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Repeat these 2'));
+    expect(onAgain).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByText('To the list'));
+    expect(onAway).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers only the way out when every card was known', async () => {
+    await renderEnd([]);
+
+    expect(screen.getByText('To the list')).toBeOnTheScreen();
+    expect(screen.queryByText('Repeat')).toBeNull();
+    expect(screen.queryByTestId('flashcards-again')).toBeNull();
+  });
+});

@@ -9,7 +9,7 @@ import type { GameSession } from './game-session';
 import { eligibleInGames } from '../entries/in-games';
 import type { MoveOn } from './move-on';
 import { firstGame, type RoundRules, type RoundsPlan } from './round-machine';
-import type { RoundPlan, RoundPlanner, StartPlanner } from './round-plan';
+import type { ListPlanner, RoundPlan, RoundPlanner, StartPlanner } from './round-plan';
 import type { GameModeOffer } from './game-state';
 
 /** How many Lives a Game starts with, in a Game Mode that sets no Lives of its own. */
@@ -25,11 +25,12 @@ const timeLimitOf = ({ timeLimit }: GameMode, edition: GameEdition): number | un
   typeof timeLimit === 'function' ? timeLimit(edition) : timeLimit;
 
 /**
- * Starts a new Game in the mode, in place of any Game there is. When the
- * mode can't start, no Game starts, the mode screen shows and the mode's
- * offer says why, as it did before.
+ * Starts a new Game in the mode, in place of any Game there is; with a list,
+ * a List Game of its Entries. When the mode can't start, no Game starts, the
+ * mode screen shows and the mode's offer says why, as it did before; a List
+ * Game that can't start changes nothing.
  */
-export type StartGame = (modeId: string) => Promise<void>;
+export type StartGame = (modeId: string, list?: readonly string[]) => Promise<void>;
 
 export function createStartGame({
   edition,
@@ -38,6 +39,7 @@ export function createStartGame({
   modes,
   planRounds,
   planStart,
+  planList,
   banner,
   awards,
   analytics,
@@ -52,6 +54,8 @@ export function createStartGame({
   planRounds: RoundPlanner;
   /** Plans the Rounds of the Game at its start: the first at once, each later one when the Game reaches it. */
   planStart: StartPlanner;
+  /** Plans the Rounds of a List Game. */
+  planList: ListPlanner;
   /**
    * Whether an answered Round shows its answer banner, which moves the Game
    * on by itself; a mode's countdown, which ends by itself too, comes only
@@ -86,18 +90,9 @@ export function createStartGame({
     return { offer: plan, rounds: { rounds: 'rounds' in plan ? plan.rounds : [], eligible } };
   }
 
-  return async function start(modeId) {
-    const mode = modes.find(({ id }) => id === modeId);
-    if (mode === undefined) throw new Error(`No Game Mode «${modeId}» is on offer`);
-    const eligible = eligibleInGames(await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks));
-    const { state } = session;
-    const { offer, rounds } = startPlan(mode, eligible, state.modes);
-    // The offer says what the plan does already, unless the mode's fair Rounds hang on the draw.
-    const offers = state.modes.map((shown) =>
-      shown.modeId === modeId ? offerOf(mode, offer, state.bestResults[modeId]) : shown,
-    );
-    const modesNow = sameOffers(offers, state.modes) ? state.modes : offers;
-    const rules: RoundRules = { mode, lives: livesOf(mode), planRounds, comparison, banner };
+  /** Starts the Game whose rules and Rounds are planned, in place of any Game there is. */
+  function begin(rules: RoundRules, rounds: RoundsPlan, modesNow: readonly GameModeOffer[]): void {
+    const { mode } = rules;
     const firstRound = firstGame(rules, rounds);
     session.played = firstRound && { rules, plan: rounds };
     time.stop();
@@ -121,6 +116,34 @@ export function createStartGame({
     session.change({ ...session.state, modes: modesNow, current: first });
     if (first === undefined) return;
     awards.start();
-    analytics.started(modeId);
+    analytics.started(mode.id);
+  }
+
+  return async function start(modeId, list) {
+    const mode = modes.find(({ id }) => id === modeId);
+    if (mode === undefined) throw new Error(`No Game Mode «${modeId}» is on offer`);
+    const eligible = eligibleInGames(await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks));
+    const { state } = session;
+    if (list !== undefined) {
+      const plan = planList(mode, eligible, new Set(list));
+      if ('refusal' in plan) return;
+      const rules: RoundRules = {
+        mode: plan.mode,
+        lives: livesOf(mode),
+        planRounds,
+        comparison,
+        banner,
+        list,
+      };
+      begin(rules, { rounds: plan.rounds, eligible }, state.modes);
+      return;
+    }
+    const { offer, rounds } = startPlan(mode, eligible, state.modes);
+    // The offer says what the plan does already, unless the mode's fair Rounds hang on the draw.
+    const offers = state.modes.map((shown) =>
+      shown.modeId === modeId ? offerOf(mode, offer, state.bestResults[modeId]) : shown,
+    );
+    const modesNow = sameOffers(offers, state.modes) ? state.modes : offers;
+    begin({ mode, lives: livesOf(mode), planRounds, comparison, banner }, rounds, modesNow);
   };
 }

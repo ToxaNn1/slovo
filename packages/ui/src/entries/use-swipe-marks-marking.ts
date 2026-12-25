@@ -20,8 +20,8 @@ export interface EntrySwipe {
   readonly mark: KnowledgeMark | undefined;
   /** Sets the mark a swipe went to: right for Known, left for Unknown. */
   readonly onMark: (mark: KnowledgeMark) => void;
-  /** Undoes the mark the last swipe set, from the undo toast. */
-  readonly onUndo: () => void;
+  /** Undoes the mark the last swipe set, from the undo toast; with none, a mark shows no toast. */
+  readonly onUndo?: (() => void) | undefined;
 }
 
 /** What setting a mark needs from the card and its page. */
@@ -80,13 +80,14 @@ export function useSwipeMarksMarking({
   const settleUndo = useCallback(() => {
     if (!undoPending.current) return;
     undoPending.current = false;
-    latest.current.onUndo();
+    latest.current.onUndo?.();
   }, [latest]);
   // A card that leaves before it is home still puts its mark back.
   useEffect(() => settleUndo, [settleUndo]);
 
   const showMarkToast = useCallback(
     (to: KnowledgeMark) => {
+      if (latest.current.onUndo === undefined) return;
       showToast({
         message: markText(texts.toasts, to, correction),
         undoLabel: texts.undo,

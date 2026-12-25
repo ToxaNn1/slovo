@@ -74,7 +74,7 @@ export function GameEndPoster({
   /** The best result, the Game just over included. */
   bestResult: number | undefined;
   onAgain: () => void;
-  /** Opens the Games hub. */
+  /** Opens the Games hub, or the list a List Game came from («До списку»). */
   onToGames: () => void;
   /** Whether the Game Review follows the result (`gameReview`); none, heading included, when no Round was played. */
   review: boolean;
@@ -312,7 +312,7 @@ export function GameEndPoster({
         <Button
           variant="neutral"
           testID="game-to-games"
-          label={words.finals.toGames}
+          label={game.list === undefined ? words.finals.toGames : words.flashcards.end.toList}
           onPress={onToGames}
         />
       </View>

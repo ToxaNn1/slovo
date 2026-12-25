@@ -310,6 +310,47 @@ export const GameStringsSchema = z.strictObject({
     /** The label over the Best result, e.g. «Рекорд». */
     best: TextSchema,
   }),
+  /** «Грати» on a Collection, Favorites or History and the sheet of what can start a List Game of it. */
+  listPlay: z.strictObject({
+    /** The button over the list, e.g. «Грати». */
+    button: TextSchema,
+    /** What VoiceOver reads after it, e.g. «Обрати гру зі словами цього списку». */
+    hint: TextSchema,
+    /** The sheet's title, e.g. «Грати зі списку». */
+    title: TextSchema,
+    /** The sheet's cancel button. */
+    cancel: TextSchema,
+  }),
+  /** Flashcards: their row on the Games hub, the card, its swipes and their end. */
+  flashcards: z.strictObject({
+    /** The few characters in their hub node, e.g. «▢». */
+    glyph: TextSchema,
+    title: TextSchema,
+    /** Their one line under the name on the hub and in the sheet. */
+    oneLiner: TextSchema,
+    /** Their note on the hub while they can't start, e.g. «Потрібно щонайменше 5 слів». */
+    tooFew: TextSchema,
+    /** The label in the header, e.g. «Картки · 4/15». Takes `{at}`, the card on show, and `{total}`. */
+    progress: templateOf('at', 'total'),
+    /** Under the Lemma on the front, e.g. «Торкнись, щоб побачити значення». */
+    flip: TextSchema,
+    /** The flip as a VoiceOver action, e.g. «Перевернути картку». */
+    flipAction: TextSchema,
+    /** The hint line under a flipped card, left and right. */
+    hint: z.strictObject({ unknown: TextSchema, known: TextSchema }),
+    /** The end screen. */
+    end: z.strictObject({
+      /** The tiles, e.g. «Знаю» and «Не знаю». */
+      known: TextSchema,
+      unknown: TextSchema,
+      /** The title over the unknown Lemmas, e.g. «Повторити». */
+      unknownList: TextSchema,
+      /** Deals the unknown again, e.g. «Повторити ці 4». Takes `{count}`. */
+      again: templateOf('count'),
+      /** Goes back to the list they came from, e.g. «До списку». */
+      toList: TextSchema,
+    }),
+  }),
   /** The texts both final screens share (spec #1674). */
   finals: z.strictObject({
     /** The button that starts a new Game in the same mode, e.g. «Ще раз!». */

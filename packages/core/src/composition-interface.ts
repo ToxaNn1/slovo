@@ -13,6 +13,7 @@ import type { Feed } from './feed/feed';
 import type { AnyEntryCard } from './feed/feed-card';
 import type { WeeklyRecap } from './feed/weekly-recap';
 import type { DailyCrossword } from './game/daily-crossword';
+import type { Flashcards } from './game/flashcards';
 import type { Game } from './game/game';
 import type { DueQuiz } from './knowledge/due-quiz';
 import type { Knowledge } from './knowledge/knowledge';
@@ -141,6 +142,8 @@ export interface Composition extends Hiding {
    * may stop or let start, and the Game in play, kept in memory for the session.
    */
   readonly game: Game;
+  /** Flashcards: a deal of Words answered with Knowledge Marks, kept in memory for the session. */
+  readonly flashcards: Flashcards;
   /**
    * The onboarding, which opens on launch until the reader finishes it: its
    * steps, with SLOVO ID last when the Edition has the Account, the ask for
