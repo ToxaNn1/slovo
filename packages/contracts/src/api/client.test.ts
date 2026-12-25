@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createApiClient, TooManyRequestsError } from '../api';
+import { createApiClient, NoAnswerError, TooManyRequestsError, ValidationError } from '../api';
 import { answeringWith, refusal, serveApi } from './test-support';
 
 /** A Mistake Report as the app sends it. */
@@ -124,5 +124,49 @@ describe('a client of the API', () => {
 
     expect(error).not.toBeInstanceOf(TooManyRequestsError);
     expect(error).toMatchObject({ status: 503 });
+  });
+
+  it('parses a 2xx answer with the output of its procedure', async () => {
+    const counters = [{ entryId: 'w_abc123', known: 3, unknown: 2, saved: 0, later: 'kept out' }];
+    const api = createApiClient({
+      url: 'http://backend.test',
+      fetch: answeringWith(200, JSON.stringify({ counters }), {
+        'content-type': 'application/json',
+      }),
+    });
+
+    expect(await api.counters.read({ edition: 'uk', entries: 'w_abc123' })).toEqual({
+      counters: [{ entryId: 'w_abc123', known: 3, unknown: 2, saved: 0 }],
+    });
+  });
+
+  it('throws ValidationError on a 2xx answer that is no output of the contract', async () => {
+    const answer = { counters: [{ entryId: 'w_abc123', known: 'many' }] };
+    const api = createApiClient({
+      url: 'http://backend.test',
+      fetch: answeringWith(200, JSON.stringify(answer), { 'content-type': 'application/json' }),
+    });
+
+    const error = await api.counters.read({ edition: 'uk', entries: 'w_abc123' }).then(
+      () => undefined,
+      (refused: unknown) => refused,
+    );
+
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(error).toMatchObject({
+      message: 'The answer of counters.read is no output of the contract',
+      data: answer,
+    });
+    expect(error).toHaveProperty('issues', expect.arrayContaining([expect.anything()]));
+  });
+});
+
+describe('a request with no answer in time', () => {
+  it('names the time it waited', () => {
+    const error = new NoAnswerError(15000);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error.name).toBe('NoAnswerError');
+    expect(error.message).toBe('No answer in 15000 ms');
   });
 });

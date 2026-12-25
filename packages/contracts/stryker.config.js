@@ -1,7 +1,8 @@
 // Mutation testing over the contracts (owner, 24.12), on the tests of
 // vitest.stryker.config.js: every test but the deprecated Studio's. `pnpm mutation` runs it.
-// Not mutated: the Studio's and the admin's contracts, and the Edition strings'
-// schemas (UI copy) but for their helpers.
+// Not mutated: the Studio's and the admin's contracts, the Edition strings'
+// schemas (UI copy) but for their helpers, and describe-command.ts, a script
+// that exports nothing (its logic, breakingChanges and describeApi, is tested here).
 // .github/workflows/mutation.yml runs it weekly in shards (scripts/mutation-shards.mjs);
 // packages/core/stryker.config.js is the model.
 /** @type {import('@stryker-mutator/core').PartialStrykerOptions} */
@@ -20,6 +21,7 @@ export default {
     '!src/studio*.ts',
     '!src/admin-api.ts',
     '!src/api/admin*.ts',
+    '!src/api/describe-command.ts',
   ],
   // A static mutant (a module-level value) reruns every test; left out as in the Core.
   ignoreStatic: true,
