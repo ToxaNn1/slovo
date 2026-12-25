@@ -38,12 +38,21 @@ function Timer({
 }
 
 describe('GameTimer', () => {
-  let announce: jest.SpiedFunction<typeof AccessibilityInfo.announceForAccessibility>;
+  /** What VoiceOver was told, in order; a queued text ends with «(queued)», as it waits for the one before. */
+  let announced: string[];
   beforeEach(() => {
-    announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockReturnValue();
+    announced = [];
+    jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation((text) => {
+      announced.push(text);
+    });
+    jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
+      .mockImplementation((text, { queue }) => {
+        announced.push(queue === true ? `${text} (queued)` : text);
+      });
   });
   afterEach(() => {
-    announce.mockRestore();
+    jest.restoreAllMocks();
   });
 
   it('shows the whole seconds left, counted up, and reads them by name', async () => {
@@ -59,16 +68,21 @@ describe('GameTimer', () => {
     await view.rerender(<Timer remainingMs={39_000} lost={{ ms: 3000, round: 4 }} fresh />);
 
     expect(screen.getByText('−3 s')).toBeTruthy();
-    expect(announce.mock.calls.map(([text]) => text)).toEqual(['minus 3 seconds']);
+    expect(announced).toEqual(['minus 3 seconds']);
 
     await view.rerender(<Timer remainingMs={39_000} />);
     expect(screen.queryByText('−3 s')).toBeNull();
 
     await view.rerender(<Timer remainingMs={36_000} lost={{ ms: 3000, round: 6 }} />);
-    expect(announce.mock.calls.map(([text]) => text)).toEqual([
-      'minus 3 seconds',
-      'minus 3 seconds',
-    ]);
+    expect(announced).toEqual(['minus 3 seconds', 'minus 3 seconds']);
+  });
+
+  // Review 25.12: 41 → 38 told both at once, and the time left cut the mistake's off.
+  it('reads the time left after the time a mistake took, not over it, when the mistake passes a ten', async () => {
+    const view = await render(<Timer remainingMs={41_000} />);
+    await view.rerender(<Timer remainingMs={38_000} lost={{ ms: 3000, round: 4 }} />);
+
+    expect(announced).toEqual(['minus 3 seconds', '38 seconds left (queued)']);
   });
 
   it('never shows less than none', async () => {
@@ -81,12 +95,12 @@ describe('GameTimer', () => {
     const view = await render(<Timer remainingMs={60_000} />);
     for (let ms = 59_500; ms >= 0; ms -= 500) await view.rerender(<Timer remainingMs={ms} />);
 
-    expect(announce.mock.calls.map(([text]) => text)).toEqual([
-      '50 seconds left',
-      '40 seconds left',
-      '30 seconds left',
-      '20 seconds left',
-      '10 seconds left',
+    expect(announced).toEqual([
+      '50 seconds left (queued)',
+      '40 seconds left (queued)',
+      '30 seconds left (queued)',
+      '20 seconds left (queued)',
+      '10 seconds left (queued)',
     ]);
   });
 
@@ -96,7 +110,7 @@ describe('GameTimer', () => {
     await view.rerender(<Timer remainingMs={38_000} />);
     await view.rerender(<Timer remainingMs={37_500} />);
 
-    expect(announce.mock.calls.map(([text]) => text)).toEqual(['38 seconds left']);
+    expect(announced).toEqual(['38 seconds left (queued)']);
   });
 
   describe('its bar', () => {
