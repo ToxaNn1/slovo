@@ -254,11 +254,17 @@ export function createAuthenticator(
   }
 
   /** The tries spent on the code waiting for the email; none when no code waits. */
-  async function triesSpent(email: string): Promise<number | undefined> {
+  /**
+   * The tries spent on the code waiting for the email: `expired` for a code
+   * kept past its time, `out` for no row, which is also what a check sent at
+   * the same moment sees while better-auth has the row out to spend a try.
+   */
+  async function triesSpent(email: string): Promise<number | 'expired' | 'out'> {
     const { internalAdapter } = await auth.$context;
     const code = await internalAdapter.findVerificationValue(codeIdentifier(email));
+    if (code === null) return 'out';
     // better-auth reads the system clock, not the server Core's, so this does too.
-    if (code === null || code.expiresAt.getTime() <= Date.now()) return undefined;
+    if (code.expiresAt.getTime() <= Date.now()) return 'expired';
     return readValue(code.value).triesSpent;
   }
 
@@ -311,12 +317,21 @@ export function createAuthenticator(
     return { token: signedToken(session.token, secret), account: accountRecord(user) };
   }
 
-  /** Checks the code against the one waiting for the email, as better-auth does. */
-  async function checkWaitingCode(email: string, code: string): Promise<CodeCheck> {
+  /**
+   * Checks the code against the one waiting for the email, as better-auth
+   * does; `waitsNoMore` when the code signed in or expired, so nothing of its
+   * email is kept any longer.
+   */
+  async function checkWaitingCode(
+    email: string,
+    code: string,
+  ): Promise<{ readonly check: CodeCheck; readonly waitsNoMore: boolean }> {
     // A spent code stays spent, even for the right code, until a new one is sent.
     const spent = await triesSpent(email);
-    if (spent === undefined) return codeExpired;
-    if (spent >= SIGN_IN_CODE.tries) return tooManyTries;
+    if (spent === 'expired') return { check: codeExpired, waitsNoMore: true };
+    if (spent !== 'out' && spent >= SIGN_IN_CODE.tries) {
+      return { check: tooManyTries, waitsNoMore: false };
+    }
     try {
       const { headers, response } = await auth.api.signInEmailOTP({
         body: { email, otp: code },
@@ -325,19 +340,27 @@ export function createAuthenticator(
       // The bearer plugin gives the signed token here.
       const token = headers.get('set-auth-token');
       if (token === null) throw new Error('better-auth gave no Session token');
-      return { ok: true, token, account: accountRecord(response.user) };
+      return {
+        check: { ok: true, token, account: accountRecord(response.user) },
+        waitsNoMore: true,
+      };
     } catch (error) {
       if (!(error instanceof APIError)) throw error;
       switch (error.body?.code) {
         case 'OTP_EXPIRED':
-          return codeExpired;
+          return { check: codeExpired, waitsNoMore: true };
         case 'TOO_MANY_ATTEMPTS':
-          return tooManyTries;
+          return { check: tooManyTries, waitsNoMore: false };
         case 'INVALID_OTP': {
           const spentNow = await triesSpent(email);
-          if (spentNow === undefined) return codeExpired;
-          const triesLeft = SIGN_IN_CODE.tries - spentNow;
-          return triesLeft > 0 ? { ok: false, reason: 'wrong-code', triesLeft } : tooManyTries;
+          if (spentNow === 'expired') return { check: codeExpired, waitsNoMore: true };
+          // With the row out, another check is spending a try (bug hunt 25.12,
+          // finding 1): the code still waits, so this one counts as wrong.
+          const known = spentNow === 'out' ? (spent === 'out' ? 0 : spent) + 1 : spentNow;
+          const triesLeft = SIGN_IN_CODE.tries - known;
+          const check: CodeCheck =
+            triesLeft > 0 ? { ok: false, reason: 'wrong-code', triesLeft } : tooManyTries;
+          return { check, waitsNoMore: false };
         }
         default:
           throw error;
@@ -367,12 +390,10 @@ export function createAuthenticator(
     },
 
     async checkCode(email, code) {
-      const check = await checkWaitingCode(email, code);
+      const { check, waitsNoMore } = await checkWaitingCode(email, code);
       // A code that signed in or expired waits no more, so nothing of its
       // email is kept (the hourly cleanup takes the spent ones once expired).
-      if (check.ok || check.reason === 'code-expired') {
-        await deleteDeadCodes(database.db, new Date(), codeIdentifier(email));
-      }
+      if (waitsNoMore) await deleteDeadCodes(database.db, new Date(), codeIdentifier(email));
       return check;
     },
 
