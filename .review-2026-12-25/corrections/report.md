@@ -1,17 +1,34 @@
 # Corrections wave 25.12 (uk)
 
-Status: in progress, handed off (session 1 reached its context limit after sourcing).
+Status: batch 1 added (held); round 3 sourcing in progress.
 
-## Done (session 1)
+## Added
 
-- Live at start: 379 Corrections (482 records with the retired ones). No queue listing in the tools.
-- `candidates-1.txt`: 316 forms. `pnpm source:corrections` on goroh «Слововживання»: 207 `no-entry`, 5 already live (`existing-entry`), 104 with an article (11 ready, 93 `missing-data`, mostly no example pair). Those 104 are `sourced-1.txt`.
-- `guide.md`: the writer and checker rules (record shape, ADR 0146/0217/0228).
-- Helper used: a СУМ-11 lookup over `loadSumArticles` (tools/sourcing), a `tsx` script in /tmp/wave, never committed.
+- Batch `d9f66bc9-5bd2-4214-b9a7-9bc769ad237f` («Виправлення 25.12»), held: 26 Corrections, ids in `final.json` (`heldIds`). Rarity: 3 × 18, 4 × 7, 2 × 1.
 
-## Handoff: next steps
+## Pipeline
 
-1. `pnpm source:corrections .review-2026-12-25/corrections/sourced-1.txt --edition uk --out /tmp/wave/src` (≈4 min) to get the goroh articles again; `missing-data` drafts still name the standard form and are usable as the source; the example pair is written by us anyway.
-2. 104 is short of 200: write `candidates-2.txt` (≈250 new forms, none from candidates-1 or live; goroh keys are mostly single words or short fixed phrases from «Мова – не калька», Антоненко-Давидович, «Уникаймо помилок»), source it, add the hits.
-3. Writers (≈25 records each, ≤5 at once) per `guide.md`, then a fresh checker per portion (pass/fix/drop), then `content verify` on the sourced drafts, `content check correction`, `content have`, `content add` held in batches of ≈50, `--description "Виправлення 25.12"`.
-4. final.json + this report, last commit `chore: DONE corrections`.
+- Lists: `candidates-1.txt` (316), `candidates-2.txt` (180), `candidates-3.txt` (57). goroh «Слововживання» has an article for about a third; the rest is `no-entry`.
+- Sourced articles: 166, all `ok` in `content verify` (incomplete drafts given a placeholder example only to pass the schema for verify).
+- Writers (6 portions): 42 records written from 150 articles; the rest skipped: СУМ-11 lists the form as normal (most), near-double of live content, empty or misparsed article, obvious.
+- Checkers (fresh, per portion): 11 dropped, 9 fixed; the fixed ones re-checked once by another fresh checker: 4 pass, 5 dropped.
+- `content check correction`: 26 pass. `content have` before add: none live.
+
+## Dropped after writing, and why
+
+- все рівно, залізна дорога, пояснююча записка, відкладати в довгий ящик: СУМ-11 has the form unmarked or only «рідко».
+- в найближчий час, прийти до згоди, розповсюджений, нанести шкоду: sources disagree, or goroh calls the standard only «стилістично кращий».
+- таска, командировочні: no article to source the norm.
+- примінення, термін витікає: near-double (live «приміняти»; «витікає» in this wave).
+- сушилка, ушиб: standard equivalent not in the bolded form; виступаючий: explanation not true by СУМ-11 (головуючий); неважно: distractors not in the slot's form (ADR 0228).
+
+## Doubtful (added)
+
+- дальнобійник → далекобійник: only goroh; СУМ-11 has neither word.
+- чертіж → креслення: goroh gives «рисунок»; «креслення» is from СУМ-11 (sense 2).
+- крижовник → агрус: 2019 orthography spells «аґрус».
+- ходатайство → клопотання: rarity 2.
+
+## Why far short of 200
+
+Quality first: goroh yields about one usable Correction per 10 list lines, and СУМ-11 lists many «non-standard» forms as normal. Another ~200 would need a different source (a printed guide checked with `verify --book`).
