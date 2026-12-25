@@ -18,6 +18,7 @@ import {
   useUndoToast,
   XpPill,
   useRevealInScroll,
+  VocabularySizeCard,
 } from '@slovo/ui';
 import { Redirect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
@@ -55,6 +56,7 @@ import { MascotAs } from '@/mascot/mascot';
 import { useXpLogState } from '@/progress/xp-log';
 import { useShown } from '@/shown-in-effect';
 import { useEditionInEffect } from '@/edition/remote-switches';
+import { useVocabularySizeCard } from '@/vocabulary-size/vocabulary-size';
 
 const { game: strings, settings: settingsStrings } = editionStrings;
 
@@ -149,8 +151,8 @@ function Game() {
 
 /**
  * The mode screen, as board «Таймлайн + клини» draws it: the big title with
- * the XP, the Daily Crossword's card while it is on, which opens its screen,
- * then the modes on offer in slanted bands by group, each a node on the
+ * the XP, the Vocabulary Size Test's card and the Daily Crossword's while
+ * each is on, which open their screens, then the modes on offer in slanted bands by group, each a node on the
  * timeline with its name and line. A tap on a row chooses its mode, which
  * opens into a red card; its «Грати» starts a Game. The mode picked last is
  * kept on the device, so the hub opens on it after a Game, another tab or a
@@ -169,6 +171,7 @@ function ModeScreen({
   onStart: (modeId: string) => Promise<boolean>;
 }) {
   const crossword = useDailyCrosswordCard();
+  const vocabularySize = useVocabularySizeCard();
   const openScreen = useOpenScreen();
   const showToast = useUndoToast();
   const toast = useEditionInEffect().isFeatureEnabled('gameModeToast');
@@ -236,6 +239,17 @@ function ModeScreen({
           <GamesTitle>{strings.title}</GamesTitle>
           <TotalXp />
         </View>
+        {vocabularySize !== undefined && (
+          <View style={styles.vocabularySize}>
+            <VocabularySizeCard
+              testID="vocabulary-size-card"
+              {...vocabularySize}
+              onPress={() => {
+                openScreen('/game/vocabulary-size');
+              }}
+            />
+          </View>
+        )}
         {crossword !== undefined && (
           <View style={styles.crossword}>
             <CrosswordDayCard
@@ -399,6 +413,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     paddingBottom: space[4],
   },
+  vocabularySize: { paddingHorizontal: space[4], paddingBottom: space[4] },
   crossword: { paddingHorizontal: space[4] },
   bands: { paddingTop: gameHub.band.firstTop },
 });

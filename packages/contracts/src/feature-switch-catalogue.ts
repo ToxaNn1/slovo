@@ -343,6 +343,18 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'content',
     dependsOn: ['rarityCeiling'],
   },
+  /**
+   * «Скільки слів ти знаєш?»: the Vocabulary Size Test on the tab «Ігри» and
+   * in Settings, 4 lists of Words and made-up words that estimate how many
+   * Words of the Language Pack the reader knows and set the top of the Rarity
+   * Range.
+   */
+  vocabularySize: {
+    name: 'Скільки слів ти знаєш',
+    line: 'Тест із чотирьох списків слів, що оцінює, скільки слів SLOVO знає читач.',
+    group: 'games',
+    dependsOn: ['game', 'rarityCeiling'],
+  },
   /** The Weekly Recap «Твій тиждень»: the Monday Feed Notice about the week before. */
   weeklyRecap: {
     name: 'Підсумок тижня',

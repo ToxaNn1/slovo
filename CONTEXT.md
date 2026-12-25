@@ -497,6 +497,10 @@ _Avoid_: Lookup, filter, dictionary
 «Перевірка рівня»: 10 Words, 2 of each rarity, each shown as its Lemma with Stress for «Знаю» or «Не знаю», which set the top of the Rarity Range to the highest rarity of which the reader knew at least half of the Words asked («до 1» when there is none). Optional in onboarding, from «Не знаю» on «Рівень», and again from Settings. It sets no Knowledge Mark, starts no Review and makes nothing Seen.
 _Avoid_: Level test, placement test, quiz
 
+**Vocabulary Size Test**:
+«Скільки слів ти знаєш?»: 4 lists of 16 words, the commonest first, of which the reader taps those they know: 56 live Words spread over the 5 rarities and 8 made-up words of the Edition, which set the result back for a reader who taps words they don't know. It estimates how many Words of the Language Pack the reader knows, to a thousand, and sets the top of the Rarity Range by the Rarity Test's rule; when nothing can be told (more than half the made-up words tapped, or an estimate of 0) it offers the test again and keeps and sets nothing. It opens from its card on the tab «Ігри» and from Settings, where it takes the place of the Rarity Test's retake. Each result is kept and synced with its date, so the next one shows the change, and has a Share Card. It sets no Knowledge Mark, starts no Review, makes nothing Seen and earns no XP; the Mix, the Rarity Range and the Hidden Entries don't change it.
+_Avoid_: Level test, vocabulary quiz, word count
+
 **Weekly Recap**:
 «Твій тиждень»: a Feed Notice on the first open of a local Monday about the Monday–Sunday week before it: the Entries Seen, the Favorites added, the Known marks set in that week (left out with the Knowledge Marks off) and the current Streak, with a Share Card behind a share icon. «Готово» folds it away for that week, and a toast offers «Повернути» once; the next Monday's comes as usual. No Weekly Recap follows a week without an Active Day. Its card and Yesterday's address the reader with «ти».
 _Avoid_: Weekly report, digest, summary

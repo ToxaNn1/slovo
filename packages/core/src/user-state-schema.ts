@@ -22,6 +22,7 @@ import { savedRecords } from './saved/records';
 import { searchRecords } from './search/records';
 import { settingsRecords } from './settings/records';
 import { syncRecords } from './sync/records';
+import { vocabularySizeRecords } from './vocabulary-size/records';
 import {
   declareRecord,
   parseJson,
@@ -116,6 +117,7 @@ const domains = [
   moodRecords,
   dashboardRecords,
   analyticsRecords,
+  vocabularySizeRecords,
 ] as const;
 
 checkUserStateRecords(domains);
@@ -144,6 +146,7 @@ export const userStateRecords = {
   ...moodRecords,
   ...dashboardRecords,
   ...analyticsRecords,
+  ...vocabularySizeRecords,
 };
 
 /** Every declared record and kind of record, for finding the one a key belongs to. */

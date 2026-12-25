@@ -11007,6 +11007,14 @@
                           ],
                           "type": "string"
                         },
+                        "vocabularySize": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "weeklyRecap": {
                           "enum": [
                             "on",
@@ -11830,6 +11838,7 @@
                         "dailyCrossword",
                         "search",
                         "rarityTest",
+                        "vocabularySize",
                         "weeklyRecap",
                         "yesterday",
                         "wordOfTheDayArchive",
@@ -12878,6 +12887,14 @@
                           ],
                           "type": "string"
                         },
+                        "vocabularySize": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "weeklyRecap": {
                           "enum": [
                             "on",
@@ -13701,6 +13718,7 @@
                         "dailyCrossword",
                         "search",
                         "rarityTest",
+                        "vocabularySize",
                         "weeklyRecap",
                         "yesterday",
                         "wordOfTheDayArchive",
@@ -14673,6 +14691,14 @@
                           ],
                           "type": "string"
                         },
+                        "vocabularySize": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "weeklyRecap": {
                           "enum": [
                             "on",
@@ -15496,6 +15522,7 @@
                         "dailyCrossword",
                         "search",
                         "rarityTest",
+                        "vocabularySize",
                         "weeklyRecap",
                         "yesterday",
                         "wordOfTheDayArchive",
