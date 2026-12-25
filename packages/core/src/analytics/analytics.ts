@@ -56,6 +56,8 @@ export type AnalyticsEvents = Catalogued<{
   readonly pronunciationPlayed: EntryEventProperties & { readonly narratorVoice: string };
   readonly wordHistoryOpened: EntryEventProperties;
   readonly screenViewed: { readonly screen: string };
+  /** A Subcategory's screen viewed (ADR 0238), beside its `screenViewed`: its Category and its own id. */
+  readonly subcategoryViewed: { readonly categoryId: string; readonly subcategoryId: string };
   /** A held Streak freeze covered a missed day; the freezes held after it. */
   readonly freezeUsed: { readonly freezesHeld: number };
   /** A missed day with no freeze reset the Streak; the Streak it broke. */
