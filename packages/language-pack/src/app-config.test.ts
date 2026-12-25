@@ -124,6 +124,7 @@ describe('the AppConfig', () => {
     ['appleTeamId', 'a1b2c3d4e5'],
     ['appStoreConnectAppId', 'app-1'],
     ['icon', '../icon.png'],
+    ['notificationIcon', '/notification-icon.png'],
   ])('refuses %s "%s"', (field, value) => {
     const repoDir = repoWith((config) => ({ ...config, [field]: value }));
 
@@ -136,6 +137,12 @@ describe('the AppConfig', () => {
       monochrome: join(REPO_DIR, 'editions/uk/assets/android-icon-monochrome.png'),
       backgroundColor: '#FF3B2F',
     });
+  });
+
+  it('names the notification icon in the repo', () => {
+    expect(openAppConfig(REPO_DIR).path('notificationIcon')).toBe(
+      join(REPO_DIR, 'editions/uk/assets/notification-icon.png'),
+    );
   });
 
   it.each([
