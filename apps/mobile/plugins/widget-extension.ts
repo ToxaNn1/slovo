@@ -72,13 +72,6 @@ const inBothAppearances = (colors: WidgetColors): Appearances => ({ light: color
 const DARK_SECOND_LINE_OPACITY = 0.85;
 
 /**
- * The Widget Quiz's right answer: green, as the owner asked for the quiz,
- * with white on it at 4.5:1. The Edition's `correct` is its red, which the
- * quiz keeps for a wrong tap, so the right one takes a colour of its own.
- */
-const QUIZ_CORRECT = { correct: '#17803F', onCorrect: '#FFFFFF' } as const;
-
-/**
  * The opacities of the one text colour of Пергамент and Синій for the second
  * line, the muted text and the dashed edge of an empty widget.
  */
@@ -104,13 +97,15 @@ function withOpacity(color: string, opacity: number): string {
  * cream, as the boards draw them on both themes.
  */
 function widgetBackgrounds({ config, tokens }: WidgetEdition): Record<string, Appearances> {
-  const { parchment, blue } = config.widgetPalette;
+  const { parchment, blue, quizCorrect } = config.widgetPalette;
   const { light, dark } = tokens.colors;
   const red = {
     accent: light.accent,
     onAccent: light.onAccent,
     markLetter: light.background,
-    ...QUIZ_CORRECT,
+    // The Widget Quiz's right answer takes the palette's own colour.
+    correct: quizCorrect?.background ?? light.correct,
+    onCorrect: quizCorrect?.text ?? light.onAccent,
   };
   const lightTheme: WidgetColors = {
     background: light.surface,
