@@ -47,9 +47,12 @@ type Earned =
   | { readonly kind: 'stamp'; readonly badge: BadgeState }
   | { readonly kind: 'crosswordStamp'; readonly badge: BadgeState };
 
-/** A route of a Game, a List Game's among them, where a Badge earned toasts so the Game goes on. */
+/** A route of a Game, those started from a list among them, where a Badge earned toasts so the Game goes on. */
 const inGame = (route: string | undefined) =>
-  route === '/game' || route === '/saved/play' || route?.startsWith('/game/') === true;
+  route === '/game' ||
+  route === '/saved/play' ||
+  route === '/saved/flashcards' ||
+  route?.startsWith('/game/') === true;
 
 /** The route of the Daily Crossword, where a Badge of its solves in a row is stamped. */
 const CROSSWORD_ROUTE = '/game/crossword';

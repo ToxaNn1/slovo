@@ -294,7 +294,7 @@ export const GameStringsSchema = z.strictObject({
   listPlay: z.strictObject({
     /** The button over the list, e.g. «Грати». */
     button: TextSchema,
-    /** What VoiceOver reads after it, e.g. «Обрати гру зі слів цього списку». */
+    /** What VoiceOver reads after it, e.g. «Обрати гру зі словами цього списку». */
     hint: TextSchema,
     /** The sheet's title, e.g. «Грати зі списку». */
     title: TextSchema,

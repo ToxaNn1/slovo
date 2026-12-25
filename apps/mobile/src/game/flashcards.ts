@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import { useComposition, useCompositionRead } from '../composition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { keep } from '../keep';
-import { useSubscribed, type OpeningState } from '../opening';
+import { useSubscribed, type OpeningState, type Source } from '../opening';
 
 /** What the hub keeps when the reader picks Flashcards, beside the ids of the Game Modes. */
 export const FLASHCARDS_ROW = 'flashcards';
@@ -14,7 +14,16 @@ export const FLASHCARDS_ROW = 'flashcards';
 const FLY_MS = 300;
 
 const canStart = ({ flashcards }: Composition) => flashcards.canStart();
-const hiddenEntries = ({ hiddenEntries }: Composition) => hiddenEntries;
+
+/** What decides which Entries can be asked: the hidden ones and the Mix. */
+export const eligibility = ({ hiddenEntries, mix }: Composition): Source => ({
+  subscribe(listener) {
+    const stops = [hiddenEntries.subscribe(listener), mix.subscribe(listener)];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  },
+});
 
 /** Deals Flashcards, of the list when given, and says whether they started. */
 export function useStartFlashcards(): (list?: readonly string[]) => Promise<boolean> {
@@ -33,7 +42,7 @@ export function useStartFlashcards(): (list?: readonly string[]) => Promise<bool
 export function useFlashcardsOffer():
   { readonly canStart: boolean; readonly start: () => Promise<boolean> } | undefined {
   const on = useEditionInEffect().isFeatureEnabled('flashcards');
-  const read = useCompositionRead(canStart, 'Could not count the Flashcards', hiddenEntries);
+  const read = useCompositionRead(canStart, 'Could not count the Flashcards', eligibility);
   const start = useStartFlashcards();
   if (!on) return undefined;
   return { canStart: read.status !== 'ready' || read.value, start: () => start() };

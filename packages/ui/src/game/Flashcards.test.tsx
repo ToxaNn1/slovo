@@ -6,9 +6,10 @@ import {
   HapticsProvider,
   UndoToastProvider,
 } from '@slovo/ui';
-import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { testStrings } from '../test-strings';
 
@@ -122,7 +123,45 @@ async function renderEnd(unknown: { id: string; lemma: string }[]) {
   return { onAgain, onAway };
 }
 
+/** A finger that swipes the card aside and lets go. */
+async function swipe(distance: number) {
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('entry-card-side-swipe'), [
+      { state: State.BEGAN, translationX: 0, velocityX: 0 },
+      { state: State.ACTIVE, translationX: Math.sign(distance) * 8, velocityX: 0 },
+      { state: State.ACTIVE, translationX: distance, velocityX: 0 },
+      { state: State.END, translationX: distance, velocityX: 0 },
+    ]);
+    await jest.advanceTimersByTimeAsync(500);
+  });
+}
+
 describe('FlashcardsPlay', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('answers a flipped card known by a swipe right and unknown by a swipe left', async () => {
+    const right = await renderCard({ flipped: true });
+    await swipe(200);
+    expect(right.onAnswer.mock.calls).toEqual([['known']]);
+    await screen.unmount();
+
+    const left = await renderCard({ flipped: true });
+    await swipe(-200);
+    expect(left.onAnswer.mock.calls).toEqual([['unknown']]);
+  });
+
+  it('takes no swipe before the card is flipped', async () => {
+    const { onAnswer } = await renderCard({ flipped: false });
+    await swipe(200);
+    await swipe(-200);
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
   it('shows the Lemma alone on the front, with no meaning, and flips on a tap or by its action', async () => {
     const { onFlip } = await renderCard({ flipped: false });
 
@@ -157,6 +196,7 @@ describe('FlashcardsEnd', () => {
       { id: 'w2', lemma: 'ardent' },
     ]);
 
+    expect(screen.getByText('FINISH')).toBeOnTheScreen();
     expect(screen.getByTestId('flashcards-known')).toHaveProp('accessibilityLabel', 'Know: 3');
     expect(screen.getByTestId('flashcards-unknown')).toHaveProp(
       'accessibilityLabel',

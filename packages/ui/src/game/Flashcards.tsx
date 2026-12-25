@@ -337,7 +337,11 @@ export function FlashcardsEnd({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrolled}
       >
-        <ResultPanel title={strings.game.finish.title} line={undefined} mascot={mascot} />
+        <ResultPanel
+          title={strings.game.finish.title.toLocaleUpperCase(voice.accessibilityLanguage)}
+          line={undefined}
+          mascot={mascot}
+        />
         <View style={styles.body}>
           <View style={styles.tiles}>
             <View style={styles.tile}>
