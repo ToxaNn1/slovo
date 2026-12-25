@@ -68,6 +68,8 @@ export { GameHubBand, GameHubMode, GamesTitle, HubTag, type GameHubMark } from '
 export { useRevealInScroll } from './game/useRevealInScroll';
 export { CrosswordSolvedPoster } from './game/CrosswordSolvedPoster';
 export { GameEndPoster } from './game/GameEndPoster';
+export { FlashcardsEnd, FlashcardsPlay } from './game/Flashcards';
+export { ListPlaySheet, type ListPlayChoice } from './game/ListPlaySheet';
 export { AnswerCard } from './game/AnswerCard';
 export { GameReview } from './game/GameReview';
 export { GameRound, QuickQuestionRound } from './game/GameRound';
