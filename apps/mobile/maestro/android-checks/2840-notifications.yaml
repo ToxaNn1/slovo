@@ -77,16 +77,31 @@ appId: app.slovo.uk
 - assertVisible: .*${output.hour}:${output.minute}.*
 - takeScreenshot: 2840-word-time
 # In the background, as a notification in the foreground shows nothing.
+# The shade may not open, or close again, while the launcher settles: Home and
+# a fresh swipe each minute, until the notification shows (about 8 minutes).
 - pressKey: home
-- swipe:
-    start: 50%, 0%
-    end: 50%, 70%
-    duration: 400
-- extendedWaitUntil:
-    visible:
-      id: '.*app_name_text'
-      text: SLOVO.*
-    timeout: 480000
+- repeat:
+    times: 8
+    while:
+      notVisible:
+        id: '.*app_name_text'
+        text: SLOVO.*
+    commands:
+      - pressKey: home
+      - waitForAnimationToEnd
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 70%
+          duration: 400
+      - extendedWaitUntil:
+          visible:
+            id: '.*app_name_text'
+            text: SLOVO.*
+          timeout: 60000
+          optional: true
+- assertVisible:
+    id: '.*app_name_text'
+    text: SLOVO.*
 - waitForAnimationToEnd
 - takeScreenshot: 2840-notification
 # The title under the header, as a tap on the header only expands it.
