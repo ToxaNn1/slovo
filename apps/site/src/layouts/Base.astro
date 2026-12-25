@@ -10,7 +10,7 @@ import wordFont from '@fontsource-variable/unbounded/files/unbounded-cyrillic-wg
 import InAppHint from '../components/InAppHint.astro';
 import { landingEdition } from '../landing-edition';
 import { APP_STORE_ID } from '../site-path';
-import { GOOGLE_PLAY_ID } from '../stores';
+import { googlePlayLink } from '../stores';
 import { themeVariables } from '../theme';
 
 interface Props {
@@ -104,7 +104,7 @@ const ogImage = new URL('/og.png', Astro.site).href;
     </script>
     <!-- Once SLOVO is on Google Play, the visitor's store (stores.ts) marks <html> before the
          first paint, so a phone sees only its own store's badges (global.css). -->
-    {GOOGLE_PLAY_ID !== '' && <script is:inline>
+    {googlePlayLink('site_header') !== undefined && <script is:inline>
       (() => {
         const ua = navigator.userAgent;
         const mark = () => {

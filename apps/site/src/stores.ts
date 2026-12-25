@@ -6,7 +6,7 @@ import { appStoreLink, type AppStoreCampaign } from './site-path';
  * Store and nothing on the site speaks of Android. The launch sets it to
  * `app.slovo.uk`.
  */
-export const GOOGLE_PLAY_ID: string = '';
+export const GOOGLE_PLAY_ID = '';
 
 /** The store a visitor's device takes apps from: Google Play, the App Store, or neither (a computer). */
 export type DeviceStore = 'android' | 'ios' | 'other';

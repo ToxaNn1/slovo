@@ -16,6 +16,7 @@ interface Props {
 const { over = false } = Astro.props;
 
 const playHref = googlePlayLink('site_header');
+const prefix = 'max-[559px]:hidden';
 const storeButton =
   'flex h-[38px] flex-none items-center justify-center rounded-xl border border-cream/35 px-[clamp(12px,1.2vw,16px)] font-word text-[clamp(11px,0.9vw,12px)] font-extrabold whitespace-nowrap text-cream no-underline transition-colors duration-200 hover:border-red hover:bg-red hover:text-coal';
 
@@ -55,20 +56,22 @@ const links = [
     </nav>
     <div class="flex-1" />
     <!-- A phone sees its own store's button, a computer both, without the «Завантажити» (Base.astro). -->
-    <a href={appStoreLink('site_header')} data-store-badge="ios" class={storeButton}>
-      <span data-store-prefix class="max-[559px]:hidden">
-        Завантажити в&nbsp;
-      </span>
-      App Store
-    </a>
-    {playHref !== undefined && (
-      <a href={playHref} data-store-badge="android" class:list={[storeButton, 'ml-2']}>
-        <span data-store-prefix class="max-[559px]:hidden">
-          Завантажити з&nbsp;
+    <div class="flex flex-none gap-2">
+      <a href={appStoreLink('site_header')} data-store-badge="ios" class={storeButton}>
+        <span data-store-prefix class={prefix}>
+          Завантажити в&nbsp;
         </span>
-        Google Play
+        App Store
       </a>
-    )}
+      {playHref !== undefined && (
+        <a href={playHref} data-store-badge="android" class={storeButton}>
+          <span data-store-prefix class={prefix}>
+            Завантажити з&nbsp;
+          </span>
+          Google Play
+        </a>
+      )}
+    </div>
   </div>
 </header>
 
