@@ -72,6 +72,7 @@ describe('opening a Word from a notification', () => {
       seenToday: 1,
       favorites: 0,
       inCollections: 0,
+      gameBests: [],
       known: knownCounts(),
       dueToday: 0,
     });
