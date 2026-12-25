@@ -3,10 +3,8 @@ import type { GameModeOffer } from '@slovo/core';
 import {
   CrosswordDayCard,
   fontScaleCap,
-  GameEndPoster,
   GameHubBand,
   GameHubMode,
-  GameRound,
   GamesTitle,
   gameHub,
   tabTitleTop,
@@ -33,23 +31,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { editionStrings } from '@/edition/edition';
 import { useOpenScreen } from '@/use-open-screen';
 import { useDailyCrosswordCard } from '@/game/daily-crossword';
-import {
-  useGameActions,
-  useGameState,
-  useHoldGame,
-  usePauseInBackground,
-  useTimeLeft,
-} from '@/game/game';
-import { useRoundReport } from '@/game/round-report';
+import { FLASHCARDS_ROW, useFlashcardsOffer } from '@/game/flashcards';
+import { useGameActions, useGameState } from '@/game/game';
+import { GamePlay } from '@/game/game-play';
 import {
   chosenGameMode,
   gameHubMode,
   gameModeGroups,
-  gameModeStrings,
   gameModeToast,
+  type GameHubModeContent,
 } from '@/game/game-modes';
 import { keepGameMode, keptGameMode } from '@/game/kept-game-mode';
-import { MascotAs } from '@/mascot/mascot';
 import { useXpLogState } from '@/progress/xp-log';
 import { useShown } from '@/shown-in-effect';
 import { useEditionInEffect } from '@/edition/remote-switches';
@@ -59,12 +51,8 @@ const { game: strings, settings: settingsStrings } = editionStrings;
 /**
  * The Game tab: the mode screen, a Round with its answer sheet, or the end
  * poster with its Game Review, whose «До ігор» goes back to the mode screen,
- * as the Core's Game stands, while the Game is on in effect. A timed Game's
- * timer ticks, and stops while the app is in the
- * background. The Game stays in the Core composition, so another tab and back
- * finds it where it was.
- * A Round's question stands on the ground and the Mascot beside it while
- * their switches are on.
+ * as the Core's Game stands, while the Game is on in effect. The Game stays in
+ * the Core composition, so another tab and back finds it where it was.
  */
 export default function GameScreen() {
   // Turned off remotely while the reader is on it: its tab goes, and so does the screen.
@@ -80,18 +68,9 @@ export default function GameScreen() {
 function Game() {
   const state = useGameState();
   const actions = useGameActions();
-  const inEffect = useEditionInEffect();
   const { colors } = useTokens();
-  // «Вийти з гри?» holds the Game while it asks: a timed Game's clock stops (QA 10.12).
-  const [exitAsked, setExitAsked] = useState(false);
-  // «Погане питання?» holds it too while its sheet is open, so its Round waits for it to close.
-  const report = useRoundReport(actions.hold);
-  usePauseInBackground();
-  useHoldGame(exitAsked);
-  const { current } = state;
-  const end = current?.end;
-
-  const timeLeft = useTimeLeft(current?.time);
+  // A List Game plays over its list in Saved, never here.
+  const current = state.current?.list === undefined ? state.current : undefined;
   return (
     <SafeAreaView
       testID="game"
@@ -102,43 +81,16 @@ function Game() {
         <UndoToastProvider>
           <ModeScreen modes={state.modes} onStart={actions.start} />
         </UndoToastProvider>
-      ) : end !== undefined ? (
-        <GameEndPoster
+      ) : (
+        <GamePlay
           game={current}
-          end={end}
           bestResult={state.bestResults[current.modeId]}
           onAgain={() => {
             void actions.start(current.modeId);
           }}
-          onToGames={actions.leave}
-          review={inEffect.isFeatureEnabled('gameReview')}
-          onReportRound={report.onReportRound}
-          mascot={
-            // The board's Mascot: glad for «ВЛУЧНО!», sad for «НЕ ЗДАВАЙСЯ!» and «Розминка!».
-            <MascotAs state={end.kind !== 'lives-over' && end.onTarget ? 'happy' : 'sad'} onRed />
-          }
-        />
-      ) : (
-        <GameRound
-          game={current}
-          timeLeft={timeLeft}
-          title={gameModeStrings(strings.modes, current.modeId).title}
-          label={gameModeStrings(strings.modes, current.modeId).roundLabel}
-          onAnswer={actions.answer}
-          onNext={actions.next}
           onLeave={actions.leave}
-          onExitAsked={setExitAsked}
-          onOpenLetter={actions.openLetter}
-          mascot={
-            inEffect.isFeatureEnabled('gameRoundMascot')
-              ? ({ state, width }) => <MascotAs state={state} width={width} />
-              : undefined
-          }
-          onWaitFor={actions.waitFor}
-          onReportRound={report.onReportRound}
         />
       )}
-      {report.sheet}
     </SafeAreaView>
   );
 }
@@ -152,7 +104,8 @@ function Game() {
  * kept on the device, so the hub opens on it after a Game, another tab or a
  * new app run while it can start; otherwise the first mode that can start is
  * chosen. Behind `gameModeToast`, «Грати» on a mode that
- * can't start shows a toast instead.
+ * can't start shows a toast instead. Flashcards, while on in effect, close the
+ * first band as a row like a mode's, and open on their own screen.
  */
 function ModeScreen({
   modes,
@@ -169,7 +122,12 @@ function ModeScreen({
   const { mixPlace } = useShown();
   const [kept] = useState(() => keptGameMode());
   const [picked, setPicked] = useState<string | undefined>(undefined);
-  const chosen = chosenGameMode(modes, { picked, kept });
+  const flashcards = useFlashcardsOffer();
+  const flashcardsChosen =
+    flashcards !== undefined &&
+    (picked === FLASHCARDS_ROW ||
+      (picked === undefined && kept === FLASHCARDS_ROW && flashcards.canStart));
+  const chosen = flashcardsChosen ? FLASHCARDS_ROW : chosenGameMode(modes, { picked, kept });
   const play = useCallback(
     (offer: GameModeOffer) => {
       const warmingUp = () => {
@@ -241,6 +199,29 @@ function ModeScreen({
                   onPlay={play}
                 />
               ))}
+              {index === 0 && flashcards !== undefined && (
+                <HubRow
+                  id={FLASHCARDS_ROW}
+                  row={{
+                    glyph: strings.flashcards.glyph,
+                    title: strings.flashcards.title,
+                    line: strings.flashcards.oneLiner,
+                    note: flashcards.canStart ? undefined : strings.flashcards.tooFew,
+                    mark: flashcards.canStart ? 'fresh' : 'locked',
+                  }}
+                  chosen={flashcardsChosen}
+                  revealed={flashcardsChosen && picked === FLASHCARDS_ROW}
+                  onReveal={reveal}
+                  cascadeIndex={place++}
+                  onPick={pick}
+                  onPlay={() => {
+                    void flashcards.start().then((started) => {
+                      if (started) openScreen('/game/flashcards');
+                      else showToast({ message: strings.flashcards.tooFew, brief: true });
+                    });
+                  }}
+                />
+              )}
             </GameHubBand>
           ))}
         </View>
@@ -256,25 +237,50 @@ function ModeScreen({
  */
 const HubModeRow = memo(function HubModeRow({
   offer,
-  chosen,
-  revealed,
-  onReveal,
   mixPlace,
-  cascadeIndex,
-  onPick,
   onPlay,
-}: {
+  ...row
+}: Omit<HubRowProps, 'id' | 'row' | 'onPlay'> & {
   offer: GameModeOffer;
+  mixPlace: ReturnType<typeof useShown>['mixPlace'];
+  onPlay: (offer: GameModeOffer) => void;
+}) {
+  return (
+    <HubRow
+      {...row}
+      id={offer.modeId}
+      row={gameHubMode(offer, strings, mixPlace)}
+      onPlay={() => {
+        onPlay(offer);
+      }}
+    />
+  );
+});
+
+interface HubRowProps {
+  /** What a pick keeps: the mode's id, or Flashcards' own. */
+  id: string;
+  row: GameHubModeContent;
   chosen: boolean;
   /** Chosen by a tap here, so its card scrolls into sight. */
   revealed: boolean;
   onReveal: (row: HostInstance | null) => void;
-  mixPlace: ReturnType<typeof useShown>['mixPlace'];
   cascadeIndex: number;
-  onPick: (modeId: string) => void;
-  onPlay: (offer: GameModeOffer) => void;
-}) {
-  const row = gameHubMode(offer, strings, mixPlace);
+  onPick: (id: string) => void;
+  onPlay: () => void;
+}
+
+/** A row of the hub, a mode's or Flashcards': a tap picks it, and once picked by a tap it scrolls into sight. */
+function HubRow({
+  id,
+  row,
+  chosen,
+  revealed,
+  onReveal,
+  cascadeIndex,
+  onPick,
+  onPlay,
+}: HubRowProps) {
   const shown = useRef<HostInstance>(null);
   useEffect(() => {
     if (revealed) onReveal(shown.current);
@@ -282,21 +288,19 @@ const HubModeRow = memo(function HubModeRow({
   return (
     <View ref={shown} collapsable={false}>
       <GameHubMode
-        testID={`game-mode-${offer.modeId}`}
+        testID={`game-mode-${id}`}
         {...row}
         mark={chosen ? 'chosen' : row.mark}
         play={strings.hubRow.play}
         cascadeIndex={cascadeIndex}
         onChoose={() => {
-          onPick(offer.modeId);
+          onPick(id);
         }}
-        onPlay={() => {
-          onPlay(offer);
-        }}
+        onPlay={onPlay}
       />
     </View>
   );
-});
+}
 
 /**
  * The XP earned in all beside the title, while the XP log is on and the
