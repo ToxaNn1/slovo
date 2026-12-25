@@ -128,6 +128,9 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
         .set({
           op: draft.op === 'create' ? 'create' : change.op,
           fields: checked.fields,
+          // The write was checked against the live version it names, so the
+          // Draft is now based on it (bug hunt 25.12, finding 2).
+          baseVersion: draft.op === 'create' ? null : (live?.recordVersion ?? null),
           changedAt: now,
         })
         .where(draftKey(batchId, kind, draft.id));

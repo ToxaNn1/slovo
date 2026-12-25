@@ -247,6 +247,41 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  // Bug hunt 25.12, finding 2.
+  it('publishes a Draft the Агент wrote again from the newer record version', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, second } = await heldBatch(client, agent);
+    const own = await owner.admin.content.openBatch({ editionId: 'uk' });
+    await owner.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId: own.batchId,
+      recordVersion: 1,
+      fields: { ...second, primaryDefinition: 'Правка власника.' },
+    });
+    const rewritten = await agent.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId,
+      recordVersion: 2,
+      fields: { ...second, primaryDefinition: 'Правка Агента після власника.' },
+    });
+    expect(rewritten).toMatchObject({ status: 'held' });
+
+    const answer = await owner.admin.contentQueue.publishBatch({
+      batchId,
+      records: [{ kind: 'word', id: second.id }],
+      reason: 'Після правки власника',
+    });
+
+    expect(answer).toMatchObject({ published: [second.id], skipped: [] });
+    expect(
+      (await snapshotOf(client)).words.find(({ id }) => id === second.id)?.primaryDefinition,
+    ).toBe('Правка Агента після власника.');
+  });
+
   it('skips a Draft the checks now refuse: a retire naming a new Word left unticked', async () => {
     const { client, agent, owner } = await heldBackend();
     const { batchId, created, third } = await heldBatch(client, agent);
