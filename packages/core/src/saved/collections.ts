@@ -1,5 +1,6 @@
 import type { EntryRowModel, EntryRows } from '../entries/entry-row';
 import { createInTurn, createSubscribers, newestFirst } from '../in-turn';
+import { isOwnWordId, type OwnWord, type OwnWords } from '../own-words/own-words';
 import type { Clock, Random, UserStateChanges } from '../ports';
 import type { TextComparison } from '../text/text-comparison';
 import type { ReadsAgain } from '../read-again';
@@ -13,11 +14,12 @@ export interface Collection {
   readonly name: string;
   /** When the user created it. */
   readonly createdAt: Date;
-  /** How many Entries are in it. */
+  /** How many Entries and Own Words are in it. */
   readonly count: number;
   /**
-   * What the rows of its newest Entries lead with, newest first: the Lemma of a
-   * Word, and for a Correction the standard equivalent.
+   * What the rows of its newest Entries and Own Words lead with, newest first:
+   * the Lemma of a Word, for a Correction the standard equivalent and for an
+   * Own Word its text. For the reader's own screens alone.
    */
   readonly newestLemmas: readonly string[];
   /** The id of the Curated Collection it is a copy of; absent for any other. */
@@ -94,9 +96,17 @@ export interface CollectionEntry {
   readonly row: EntryRowModel;
 }
 
+/** What a Collection's screen lists: an Entry or an Own Word. */
+export type CollectionItem =
+  | (CollectionEntry & { readonly kind: 'entry' })
+  | { readonly kind: 'ownWord'; readonly addedAt: Date; readonly word: OwnWord };
+
 /**
- * Collections: the groups of Entries the user created and named, with an Entry
- * in as many as the user likes. They keep any Entry the Language Pack has,
+ * Collections: the groups of Entries and Own Words the user created and named,
+ * with each in as many as the user likes. `of`, `has`, `create`, `add`,
+ * `addMany` and `remove` take the id of either. An Own Word that is deleted
+ * reads as absent and its record stays, so its undo brings it back here too.
+ * They keep any Entry the Language Pack has,
  * Retired or not, and are read from the user state once, when they open, like
  * Favorites, so open one per app session (the Core composition does). A change
  * is made in memory only once it is written.
@@ -114,9 +124,12 @@ export interface Collections {
   /**
    * The Entries in the Collection, newest first, Retired ones too; nothing for
    * a Collection that doesn't exist. The same array until that Collection
-   * changes.
+   * changes. Never an Own Word, so whatever leaves the device or shows outside
+   * the app reads this list.
    */
   entries(collectionId: string): readonly CollectionEntry[];
+  /** The Entries and the Own Words in the Collection, newest first, as `entries` otherwise. */
+  items(collectionId: string): readonly CollectionItem[];
   /** Whether the Entry is in the Collection. */
   has(collectionId: string, entryId: string): boolean;
   /**
@@ -196,41 +209,47 @@ interface Stored {
   readonly name: string;
   readonly createdAt: Date;
   readonly filed: ReadonlyMap<string, Filed>;
+  /** When each Own Word was added, by its id, also of one that is absent now. */
+  readonly own: ReadonlyMap<string, Date>;
   readonly source?: string;
 }
 
 const NONE: readonly Collection[] = [];
 const NO_ENTRIES: readonly CollectionEntry[] = [];
+const NO_ITEMS: readonly CollectionItem[] = [];
 
 const newestCollection = newestFirst<Collection>(
   (collection) => collection.createdAt,
   (collection) => collection.id,
 );
 
-const newestEntry = newestFirst<Filed>(
-  (item) => item.addedAt,
-  (item) => item.row.entryId,
-);
+const idOf = (item: CollectionItem) => (item.kind === 'entry' ? item.entryId : item.word.ownWordId);
+const newestItem = newestFirst<CollectionItem>((item) => item.addedAt, idOf);
 
-function viewOf({ id, name, createdAt, filed, source }: Stored): Collection {
-  const newest = [...filed.values()].sort(newestEntry);
+function viewOf(
+  { id, name, createdAt, source }: Stored,
+  items: readonly CollectionItem[],
+): Collection {
   return {
     id,
     name,
     createdAt,
-    count: filed.size,
-    newestLemmas: newest.slice(0, NEWEST_LEMMAS).map((item) => item.row.title),
+    count: items.length,
+    newestLemmas: items
+      .slice(0, NEWEST_LEMMAS)
+      .map((item) => (item.kind === 'entry' ? item.row.title : item.word.text)),
     ...(source === undefined ? {} : { source }),
   };
 }
 
-/** The record of an Entry in a Collection: its id is the Collection id, a `.` and the Entry id. */
+/** The record of an Entry or an Own Word in a Collection: its id is the Collection id, a `.` and that id. */
 const entryRecord = (collectionId: string, entryId: string) =>
   collectionEntryRecords.record(`${collectionId}.${entryId}`);
 
 /** Opens Collections over the user state, for the Core composition. */
 export async function openCollections({
   rows,
+  ownWords,
   userState,
   clock,
   random,
@@ -238,6 +257,7 @@ export async function openCollections({
   reservedNames,
 }: {
   rows: EntryRows;
+  ownWords: Pick<OwnWords, 'get' | 'subscribe'>;
   userState: UserState;
   clock: Clock;
   random: Random;
@@ -248,7 +268,7 @@ export async function openCollections({
 }): Promise<Collections & ReadsAgain> {
   const nameKey = (name: string) => comparison.key(name, 'typedAnswer');
   const reservedKeys = new Set(reservedNames.map(nameKey));
-  /** The Collections as kept, each with its Entries the Language Pack has. */
+  /** The Collections as kept, each with its Entries the Language Pack has and its Own Words. */
   async function readStored(): Promise<Map<string, Stored>> {
     const [storedCollections, storedEntries] = await Promise.all([
       userState.list(collectionRecords),
@@ -264,9 +284,17 @@ export async function openCollections({
       if (dot < 0 || !storedCollections.has(collectionId)) return [];
       return [{ collectionId, entryId: id.slice(dot + 1), added }];
     });
-    const rowOf = await rows.rows(kept.map(({ entryId }) => entryId));
+    const rowOf = await rows.rows(
+      kept.map(({ entryId }) => entryId).filter((id) => !isOwnWordId(id)),
+    );
     const filedByCollection = new Map<string, Map<string, Filed>>();
+    const ownByCollection = new Map<string, Map<string, Date>>();
     for (const { collectionId, entryId, added } of kept) {
+      if (isOwnWordId(entryId)) {
+        const own = ownByCollection.get(collectionId) ?? new Map<string, Date>();
+        ownByCollection.set(collectionId, own.set(entryId, new Date(added)));
+        continue;
+      }
       const row = rowOf.get(entryId);
       if (row === undefined) continue;
       const filed = filedByCollection.get(collectionId) ?? new Map<string, Filed>();
@@ -281,14 +309,41 @@ export async function openCollections({
         ...(source === undefined ? {} : { source }),
         createdAt: new Date(createdAt),
         filed: filedByCollection.get(id) ?? new Map<string, Filed>(),
+        own: ownByCollection.get(id) ?? new Map<string, Date>(),
       });
     }
     return read;
   }
 
   const collections = await readStored();
+  /** What each Collection lists, made when asked for and dropped when that Collection changes. */
+  const itemsOf = new Map<string, readonly CollectionItem[]>();
+  function items(collectionId: string): readonly CollectionItem[] {
+    const collection = collections.get(collectionId);
+    if (collection === undefined) return NO_ITEMS;
+    let made = itemsOf.get(collectionId);
+    if (made === undefined) {
+      made = [
+        ...[...collection.filed].map(([entryId, { addedAt, row }]) => ({
+          kind: 'entry' as const,
+          entryId,
+          addedAt,
+          row,
+        })),
+        ...[...collection.own].flatMap(([ownWordId, addedAt]) => {
+          const word = ownWords.get(ownWordId);
+          return word === undefined ? [] : [{ kind: 'ownWord' as const, addedAt, word }];
+        }),
+      ].sort(newestItem);
+      itemsOf.set(collectionId, made);
+    }
+    return made;
+  }
+
   const views = new Map<string, Collection>();
-  for (const stored of collections.values()) views.set(stored.id, viewOf(stored));
+  for (const stored of collections.values()) {
+    views.set(stored.id, viewOf(stored, items(stored.id)));
+  }
 
   const write = (changes: UserStateChanges) => userState.write(changes);
   const inTurn = createInTurn();
@@ -304,39 +359,60 @@ export async function openCollections({
     list = [...views.values()].sort(newestCollection);
     byEntry = new Map();
     for (const collection of list) {
-      for (const entryId of collections.get(collection.id)?.filed.keys() ?? []) {
-        byEntry.set(entryId, [...(byEntry.get(entryId) ?? NONE), collection]);
+      for (const item of items(collection.id)) {
+        byEntry.set(idOf(item), [...(byEntry.get(idOf(item)) ?? NONE), collection]);
       }
     }
   }
   remake();
 
-  /** Keeps the changed Collection in memory and tells the subscribers. Returns its new view. */
-  function change(stored: Stored): Collection {
-    const view = viewOf(stored);
+  /** Keeps the Collection in memory, what it lists made anew. Returns its new view. */
+  function keep(stored: Stored): Collection {
     collections.set(stored.id, stored);
-    views.set(stored.id, view);
+    itemsOf.delete(stored.id);
     entriesOf.delete(stored.id);
+    const view = viewOf(stored, items(stored.id));
+    views.set(stored.id, view);
+    return view;
+  }
+
+  // An Own Word edited, deleted or brought back shows so in its Collections at once.
+  ownWords.subscribe(() => {
+    const holding = [...collections.values()].filter(({ own }) => own.size > 0);
+    if (holding.length === 0) return;
+    holding.forEach(keep);
+    remake();
+    subscribers.tell();
+  });
+
+  /** Keeps the changed Collection and tells the subscribers. Returns its new view. */
+  function change(stored: Stored): Collection {
+    const view = keep(stored);
     remake();
     subscribers.tell();
     return view;
   }
 
   function entries(collectionId: string): readonly CollectionEntry[] {
-    const collection = collections.get(collectionId);
-    if (collection === undefined) return NO_ENTRIES;
+    if (!collections.has(collectionId)) return NO_ENTRIES;
     let made = entriesOf.get(collectionId);
     if (made === undefined) {
-      made = [...collection.filed.values()]
-        .sort(newestEntry)
-        .map(({ addedAt, row }) => ({ entryId: row.entryId, addedAt, row }));
+      made = items(collectionId).flatMap((item) =>
+        item.kind === 'entry'
+          ? [{ entryId: item.entryId, addedAt: item.addedAt, row: item.row }]
+          : [],
+      );
       entriesOf.set(collectionId, made);
     }
     return made;
   }
 
-  const has = (collectionId: string, entryId: string) =>
-    collections.get(collectionId)?.filed.has(entryId) ?? false;
+  /** Whether the Collection lists the Entry or the Own Word. */
+  function has(collectionId: string, id: string): boolean {
+    const collection = collections.get(collectionId);
+    if (collection === undefined) return false;
+    return collection.filed.has(id) || (collection.own.has(id) && ownWords.get(id) !== undefined);
+  }
 
   /** Why the name is refused for the Collection (a new one, or the one of `ownId`), if it is. */
   function refusalOf(name: string, ownId?: string): CollectionNameRefusal | undefined {
@@ -360,23 +436,47 @@ export async function openCollections({
     throw new Error('The random port gave no free Collection id.');
   }
 
+  /** The Collection with those of the Entries and Own Words it can take, and their records. */
+  async function withAdded(
+    collection: Stored,
+    ids: readonly string[],
+    addedAt: Date,
+  ): Promise<{ next: Stored; records: ReadonlyMap<string, string | undefined>; added: number }> {
+    const fresh = [...new Set(ids)].filter((id) => !has(collection.id, id));
+    const rowOf = await rows.rows(fresh.filter((id) => !isOwnWordId(id)));
+    const filed = new Map(collection.filed);
+    const own = new Map(collection.own);
+    const records = new Map<string, string | undefined>();
+    let added = 0;
+    for (const id of fresh) {
+      const row = rowOf.get(id);
+      if (row !== undefined) filed.set(id, { addedAt, row });
+      else if (isOwnWordId(id) && ownWords.get(id) !== undefined) own.set(id, addedAt);
+      else continue;
+      added += 1;
+      mergeInto(records, entryRecord(collection.id, id).change(addedAt.toISOString()));
+    }
+    return { next: { ...collection, filed, own }, records, added };
+  }
+
   async function create(untrimmed: string, entryId?: string): Promise<CollectionResult> {
     const name = untrimmed.trim();
     const reason = refusalOf(name);
     if (reason !== undefined) return { ok: false, reason };
     const id = newId();
     const createdAt = clock.now();
-    const row = entryId === undefined ? undefined : await rows.row(entryId);
     const changes = new Map<string, string | undefined>(
       collectionRecords.record(id).change({ name, createdAt: createdAt.toISOString() }),
     );
-    const filed = new Map<string, Filed>();
-    if (row !== undefined) {
-      filed.set(row.entryId, { addedAt: createdAt, row });
-      mergeInto(changes, entryRecord(id, row.entryId).change(createdAt.toISOString()));
-    }
+    const empty = { id, name, createdAt, filed: new Map(), own: new Map() };
+    const { next, records } = await withAdded(
+      empty,
+      entryId === undefined ? [] : [entryId],
+      createdAt,
+    );
+    mergeInto(changes, records);
     await write(changes);
-    return { ok: true, collection: change({ id, name, createdAt, filed }) };
+    return { ok: true, collection: change(next) };
   }
 
   /** The name, or the first free of it numbered « (2)», « (3)»…, each cut to the longest a name may be. */
@@ -419,7 +519,14 @@ export async function openCollections({
       mergeInto(changes, entryRecord(id, entryId).change(addedAt.toISOString()));
     }
     await write(changes);
-    return change({ id, name, createdAt, filed, ...(source === undefined ? {} : { source }) });
+    return change({
+      id,
+      name,
+      createdAt,
+      filed,
+      own: new Map(),
+      ...(source === undefined ? {} : { source }),
+    });
   }
 
   async function rename(
@@ -463,6 +570,7 @@ export async function openCollections({
     await write(changes);
     collections.delete(collectionId);
     views.delete(collectionId);
+    itemsOf.delete(collectionId);
     entriesOf.delete(collectionId);
     remake();
     subscribers.tell();
@@ -494,7 +602,7 @@ export async function openCollections({
     const prefix = `${collectionId}.`;
     const added = new Map(entryRecords.map(([key, at]) => [key.slice(prefix.length), at]));
     // The rows as this composition's Language Pack has them, as `openCollections` reads them.
-    const rowOf = await rows.rows([...added.keys()]);
+    const rowOf = await rows.rows([...added.keys()].filter((id) => !isOwnWordId(id)));
     const back = new Map<string, string | undefined>(
       collectionRecords.record(collectionId).change({
         name,
@@ -508,7 +616,9 @@ export async function openCollections({
     await write(back);
     deletion.restored = true;
     const filed = new Map<string, Filed>();
+    const own = new Map<string, Date>();
     for (const [entryId, at] of added) {
+      if (isOwnWordId(entryId)) own.set(entryId, new Date(at));
       const row = rowOf.get(entryId);
       if (row !== undefined) filed.set(entryId, { addedAt: new Date(at), row });
     }
@@ -517,47 +627,34 @@ export async function openCollections({
       name,
       createdAt,
       filed,
+      own,
       ...(source === undefined ? {} : { source }),
     });
   }
 
-  async function add(collectionId: string, entryId: string): Promise<void> {
-    const collection = collections.get(collectionId);
-    if (collection === undefined || collection.filed.has(entryId)) return;
-    const row = await rows.row(entryId);
-    if (row === undefined) return;
-    const addedAt = clock.now();
-    await write(entryRecord(collectionId, entryId).change(addedAt.toISOString()));
-    change({ ...collection, filed: new Map([...collection.filed, [entryId, { addedAt, row }]]) });
-  }
-
-  async function addMany(collectionId: string, entryIds: readonly string[]): Promise<number> {
+  async function addMany(collectionId: string, ids: readonly string[]): Promise<number> {
     const collection = collections.get(collectionId);
     if (collection === undefined) return 0;
-    const fresh = [...new Set(entryIds)].filter((entryId) => !collection.filed.has(entryId));
-    const rowOf = await rows.rows(fresh);
-    const addedAt = clock.now();
-    const filed = new Map(collection.filed);
-    const changes = new Map<string, string | undefined>();
-    for (const entryId of fresh) {
-      const row = rowOf.get(entryId);
-      if (row === undefined) continue;
-      filed.set(entryId, { addedAt, row });
-      mergeInto(changes, entryRecord(collectionId, entryId).change(addedAt.toISOString()));
-    }
-    if (changes.size === 0) return 0;
-    await write(changes);
-    change({ ...collection, filed });
-    return changes.size;
+    const { next, records, added } = await withAdded(collection, ids, clock.now());
+    if (added === 0) return 0;
+    await write(records);
+    change(next);
+    return added;
   }
 
-  async function remove(collectionId: string, entryId: string): Promise<void> {
+  async function add(collectionId: string, id: string): Promise<void> {
+    await addMany(collectionId, [id]);
+  }
+
+  async function remove(collectionId: string, id: string): Promise<void> {
     const collection = collections.get(collectionId);
-    if (collection?.filed.has(entryId) !== true) return;
-    await write(entryRecord(collectionId, entryId).change(undefined));
+    if (collection === undefined || !has(collectionId, id)) return;
+    await write(entryRecord(collectionId, id).change(undefined));
     const filed = new Map(collection.filed);
-    filed.delete(entryId);
-    change({ ...collection, filed });
+    const own = new Map(collection.own);
+    filed.delete(id);
+    own.delete(id);
+    change({ ...collection, filed, own });
   }
 
   /** Reads the Collections again; one that reads as before keeps its view. */
@@ -572,13 +669,11 @@ export async function openCollections({
       if (read.has(id)) continue;
       collections.delete(id);
       views.delete(id);
+      itemsOf.delete(id);
       entriesOf.delete(id);
     }
     for (const stored of read.values()) {
-      if (unchanged(stored)) continue;
-      collections.set(stored.id, stored);
-      views.set(stored.id, viewOf(stored));
-      entriesOf.delete(stored.id);
+      if (!unchanged(stored)) keep(stored);
     }
     remake();
     subscribers.tell();
@@ -591,6 +686,7 @@ export async function openCollections({
     },
     of: (entryId) => byEntry.get(entryId) ?? NONE,
     entries,
+    items,
     has,
     create: (name, entryId) => inTurn(() => create(name, entryId)),
     createCopy: (name, entryIds, source) => inTurn(() => createCopy(name, entryIds, source)),
@@ -605,13 +701,20 @@ export async function openCollections({
   };
 }
 
-/** Whether a Collection reads as before: its name, source, time made and each Entry with its time added. */
+/** Whether a Collection reads as before: its name, source, time made and each Entry and Own Word with its time added. */
 function sameStored(one: Stored, other: Stored): boolean {
   if (one.name !== other.name || one.source !== other.source) return false;
-  if (one.createdAt.getTime() !== other.createdAt.getTime() || one.filed.size !== other.filed.size)
+  if (
+    one.createdAt.getTime() !== other.createdAt.getTime() ||
+    one.filed.size !== other.filed.size ||
+    one.own.size !== other.own.size
+  ) {
     return false;
-  return [...one.filed].every(
-    ([entryId, { addedAt }]) => other.filed.get(entryId)?.addedAt.getTime() === addedAt.getTime(),
+  }
+  return (
+    [...one.filed].every(
+      ([id, { addedAt }]) => other.filed.get(id)?.addedAt.getTime() === addedAt.getTime(),
+    ) && [...one.own].every(([id, addedAt]) => other.own.get(id)?.getTime() === addedAt.getTime())
   );
 }
 

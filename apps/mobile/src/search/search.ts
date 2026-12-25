@@ -9,7 +9,7 @@ import { editionStrings } from '../edition/edition';
 import { useOpenEntry } from '../entry-ahead';
 
 /** A group of the Search screen: the kind of Entry its results are. */
-export type SearchGroupName = keyof SearchResults;
+export type SearchGroupName = Exclude<keyof SearchResults, 'ownWords'>;
 
 /** One group of results, under its chip («Слова», «Виправлення», …, «За значенням»). */
 export interface SearchGroup {

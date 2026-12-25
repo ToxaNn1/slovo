@@ -13,6 +13,7 @@ import type {
 import type { Edition } from '../edition/edition';
 import { byKind, featureOfKind, type ByKind, type MixKind } from '../entries/entry-kinds';
 import { entryOn } from '../entries/mix';
+import type { OwnWord, OwnWords } from '../own-words/own-words';
 import type { Backend, ContentReadPort } from '../ports';
 import { sharesStatistics, type StatisticsConsent } from '../statistics/statistics-consent';
 import type { UserState } from '../user-state/user-state';
@@ -55,6 +56,12 @@ export interface SearchResults {
    * without those the groups above list already.
    */
   readonly byMeaning: readonly (Word | SynonymRow)[];
+  /**
+   * The reader's Own Words whose text matches, then from 3 letters those whose
+   * meaning contains the query, each part in the Edition's alphabet. One found
+   * makes the query no miss, so its text never goes to the backend as one.
+   */
+  readonly ownWords: readonly OwnWord[];
 }
 
 /**
@@ -84,6 +91,12 @@ export interface Search {
    * found nothing reads «Продовжуй вводити».
    */
   answersByMeaning(query: string): boolean;
+  /**
+   * The Word the Edition already has of the text, for the form of an Own Word:
+   * a live one not Hidden whose Lemma reads the same. It asks this device
+   * alone and counts as no search, so what the reader is writing goes nowhere.
+   */
+  wordOf(text: string): Promise<Word | undefined>;
 }
 
 const NOTHING: SearchResults = {
@@ -93,6 +106,7 @@ const NOTHING: SearchResults = {
   synonymRows: [],
   tips: [],
   byMeaning: [],
+  ownWords: [],
 };
 
 /** The texts Search reads of an Entry of each kind, the first the one it is shown and sorted by. */
@@ -139,6 +153,7 @@ export function createSearch({
   edition,
   comparison,
   userState,
+  ownWords,
 }: {
   content: Pick<ContentReadPort, 'listWords' | 'getEntries' | 'listIds'>;
   edition: Pick<Edition, 'isFeatureEnabled'> & {
@@ -147,6 +162,8 @@ export function createSearch({
   /** The Edition's text comparison, built once by the composition. */
   comparison: TextComparison;
   userState: Pick<UserState, 'list'>;
+  /** The reader's Own Words; without them, as in tests of other features, none is found. */
+  ownWords?: Pick<OwnWords, 'list'>;
 }): Search {
   const keyOf = (text: string) => comparison.key(text, 'searchQuery');
   /**
@@ -248,6 +265,18 @@ export function createSearch({
     tip: readKeyedOnce(entriesOf('tip')),
   } satisfies Record<MixKind, unknown>;
 
+  /** The Own Words the query finds, those by their text first. */
+  function ownWordsOf(query: string): readonly OwnWord[] {
+    const wanted = keyOf(query);
+    const byText = (a: OwnWord, b: OwnWord) => collator.compare(a.text, b.text);
+    const list = ownWords?.list ?? [];
+    const named = list.filter(({ text }) => matches(keyOf(text), wanted));
+    const meant = answersByMeaning(query)
+      ? list.filter((word) => !named.includes(word) && keyOf(word.meaning).includes(wanted))
+      : [];
+    return [...named.sort(byText), ...meant.sort(byText)].slice(0, GROUP_LIMIT);
+  }
+
   const answersFrom = (shortest: number) => (query: string) =>
     edition.isFeatureEnabled('search') && Array.from(keyOf(query)).length >= shortest;
   const answers = answersFrom(SHORTEST_QUERY);
@@ -319,12 +348,22 @@ export function createSearch({
     return {
       ...groups,
       byMeaning: byMeaning<Word | SynonymRow>([...wordsFound, ...synonymRows], hidden, listed),
+      ownWords: ownWordsOf(query),
     };
   }
 
   return {
     answers,
     answersByMeaning,
+    async wordOf(text) {
+      const wanted = keyOf(text);
+      if (wanted === '') return undefined;
+      const [hidden, live] = await Promise.all([
+        userState.list(userStateRecords.hiddenEntries),
+        words(),
+      ]);
+      return live.find(({ entry, keys }) => keys.includes(wanted) && !hidden.has(entry.id))?.entry;
+    },
     async search(query) {
       const results = await find(query);
       if (found(results) > 0) return results;
@@ -343,7 +382,8 @@ function found(results: SearchResults): number {
     results.idioms.length +
     results.synonymRows.length +
     results.tips.length +
-    results.byMeaning.length
+    results.byMeaning.length +
+    results.ownWords.length
   );
 }
 
@@ -357,6 +397,7 @@ export function withNoResultEvent(search: Search, analytics: Pick<Analytics, 'tr
   return {
     answers: (query) => search.answers(query),
     answersByMeaning: (query) => search.answersByMeaning(query),
+    wordOf: (text) => search.wordOf(text),
     async search(query) {
       const results = await search.search(query);
       if (search.answersByMeaning(query) && found(results) === 0)
@@ -402,6 +443,7 @@ export function withNotFoundQuery(
   return {
     answers: (query) => search.answers(query),
     answersByMeaning: (query) => search.answersByMeaning(query),
+    wordOf: (text) => search.wordOf(text),
     async search(query) {
       const results = await search.search(query);
       if (search.answersByMeaning(query) && found(results) === 0)

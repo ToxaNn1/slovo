@@ -12,4 +12,5 @@ summary: Proposed 25.12.2026. An Own Word is one synced user-state record `ownWo
 - One record per word, `ownWords.<id>`, last write wins. The text is at most 60 characters and the meaning 300, far inside a Sync record's 8 KB.
 - Its Knowledge Mark is `ownWordKnowledge.<id>`. Under `knowledge.<id>` app 1.0.1 neither crashes nor loses anything, but it counts the unknown id in «на повторення», a number its reader could never bring down.
 - In a Collection it is a `collectionEntries` record like any other: 1.0.1 leaves an id it doesn't know out and keeps its record.
-- Its text goes to the reader's own Sync and Data export alone.
+- `Collections.entries` holds Entries alone, so a Collection Link and the Spotlight Snapshot never see an Own Word; the reader's own screens read `items`.
+- Its text goes to the reader's own Sync and Data export alone. Search finds Own Words itself, so a query for one is no miss and is not sent to the backend.

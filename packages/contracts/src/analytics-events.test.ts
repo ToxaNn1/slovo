@@ -60,6 +60,8 @@ describe('the Analytics event catalogue', () => {
       ['controlTapped', ['screen', 'control']],
       ['featureUsed', ['feature']],
       ['searchNoResult', ['queryLength']],
+      ['ownWordAdded', []],
+      ['ownWordDeleted', []],
       ['notificationPermissionAnswered', ['granted']],
       ['npsAnswered', ['score']],
       ['weeklySnapshot', ['streak', 'level', 'favorites', 'collections', 'known']],

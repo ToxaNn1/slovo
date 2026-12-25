@@ -292,7 +292,7 @@ A Curated Collection marked Retired in the content database (never deleted), so 
 _Avoid_: Deleted collection, archived collection
 
 **Collection**:
-A list of Entries the user created and named; an Entry may be in many Collections. A Collection can be shared by a Collection Link, and «Додати собі» on a Collection Link, and «+ Додати» on a Curated Collection, copy it as the reader's own Collection, which syncs like any other; a copy of a Curated Collection remembers its source.
+A list of Entries and Own Words the user created and named; each may be in many Collections. A Collection can be shared by a Collection Link, which leaves its Own Words out, and «Додати собі» on a Collection Link, and «+ Додати» on a Curated Collection, copy it as the reader's own Collection, which syncs like any other; a copy of a Curated Collection remembers its source.
 _Avoid_: Folder, playlist, list
 
 **Own Word**:
@@ -304,14 +304,14 @@ An immutable, never-expiring snapshot of a Collection on the server (its name an
 _Avoid_: Share link, invite
 
 **Saved**:
-Only the name of the tab that groups Favorites, Collections and History. Not a concept of its own.
+Only the name of the tab that groups Favorites, Own Words, Collections and History. Not a concept of its own.
 
 **History**:
 The most recent Seen Entries, newest first, without duplicates (a re-seen Entry moves to the top), capped at 500. Survives Cycles.
 _Avoid_: Recent, log
 
 **Data export**:
-«Експортувати мої дані» on the screen «Конфіденційність», beside the one privacy switch: one versioned, human-readable JSON file of the reader's words, progress, settings and name in this Edition, built on the device without an Account or the network and handed only to the system share window. It never holds the Session, a token, the Install id or content the reader did not make; Entries appear by id and Lemma only (ADR 0135).
+«Експортувати мої дані» on the screen «Конфіденційність», beside the one privacy switch: one versioned, human-readable JSON file of the reader's words, progress, settings and name in this Edition, built on the device without an Account or the network and handed only to the system share window. It never holds the Session, a token, the Install id or content the reader did not make; Entries appear by id and Lemma only (ADR 0135), Own Words whole with their Knowledge Marks (ADR 0239).
 _Avoid_: backup, Sync
 
 ### Progress
@@ -581,7 +581,7 @@ Everything each Widget Mode may show, decided by the Core and ready to draw, whi
 _Avoid_: Widget cache, widget database
 
 **Spotlight Snapshot**:
-What the iPhone search may find, decided by the Core: each Entry in Favorites, any Collection or the Word of the Day archive once, and each Collection as «Колекція · {n} слів», Hidden and Retired Entries left out. A local Swift module writes it into CoreSpotlight, replacing the whole index; with `spotlight` off it is empty.
+What the iPhone search may find, decided by the Core: each Entry in Favorites, any Collection or the Word of the Day archive once, and each Collection as «Колекція · {n} слів», Hidden and Retired Entries left out and never an Own Word. A local Swift module writes it into CoreSpotlight, replacing the whole index; with `spotlight` off it is empty.
 _Avoid_: Search index cache
 
 ### Game

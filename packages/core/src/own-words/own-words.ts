@@ -1,3 +1,4 @@
+import type { Analytics } from '../analytics/analytics';
 import type { Edition } from '../edition/edition';
 import { createInTurn, createSubscribers, newestFirst } from '../in-turn';
 import type { ReviewXp } from '../knowledge/kept-knowledge-marks';
@@ -120,6 +121,7 @@ export async function openOwnWords({
   comparison,
   dayStarted,
   xp,
+  analytics,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   userState: UserState;
@@ -129,6 +131,7 @@ export async function openOwnWords({
   /** The new local day, which the days until a Review follow. */
   dayStarted: Pick<Subject<LocalDate>, 'subscribe'>;
   xp: ReviewXp;
+  analytics: Pick<Analytics, 'track'>;
 }): Promise<OwnWords & ReadsAgain> {
   const on = () => edition.isFeatureEnabled('ownWords');
   const read = () => Promise.all([userState.list(wordRecords), userState.list(markRecords)]);
@@ -226,7 +229,9 @@ export async function openOwnWords({
     if (typeof kept === 'string') return { ok: false, reason: kept };
     const at = clock.now().toISOString();
     const mark = { ...answerKnowledge(undefined, 'unknown', todayDate(clock)), markedAt: at };
-    return { ok: true, word: await put(newId(), { ...kept, addedAt: at, editedAt: at }, mark) };
+    const word = await put(newId(), { ...kept, addedAt: at, editedAt: at }, mark);
+    void analytics.track('ownWordAdded', {}).catch(() => undefined);
+    return { ok: true, word };
   }
 
   async function edit(id: string, draft: OwnWordDraft): Promise<OwnWordResult | undefined> {
@@ -255,6 +260,7 @@ export async function openOwnWords({
     words = new Map([...words].filter(([other]) => other !== id));
     marks = new Map([...marks].filter(([other]) => other !== id));
     changed();
+    void analytics.track('ownWordDeleted', {}).catch(() => undefined);
     return deleted;
   }
 

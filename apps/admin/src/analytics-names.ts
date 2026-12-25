@@ -300,6 +300,8 @@ const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   controlTapped: 'Натискання',
   featureUsed: 'Відкрито функцію',
   searchNoResult: 'Пошук без результату',
+  ownWordAdded: 'Додано своє слово',
+  ownWordDeleted: 'Видалено своє слово',
   notificationPermissionAnswered: 'Відповідь на дозвіл сповіщень',
   npsAnswered: 'Оцінка застосунку',
   weeklySnapshot: 'Тижневий знімок',
