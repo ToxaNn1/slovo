@@ -20,7 +20,8 @@ import {
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderApp } from '../shell/test-app';
 import GameScreen from '../app/game';
-import { activeEditionFiles } from '../edition/edition';
+import { activeEditionFiles, edition } from '../edition/edition';
+import { deviceAppStore } from '../edition/device-app-store';
 import type { ShareCard, Shell } from '../shell-value';
 import {
   GAMES_BOARD_SWITCHES,
@@ -31,6 +32,7 @@ import {
   analyticsInto,
 } from '../shell/test-support';
 import { CROSSING_LEMMAS } from './crossing-crossword.test-support';
+import { seeGameRules } from './game-rules-seen';
 import { keepGameMode } from './kept-game-mode';
 
 const { config } = activeEditionFiles;
@@ -361,6 +363,23 @@ export async function startMode(modeId: string) {
   await fireEvent.press(screen.getByTestId(`game-mode-${modeId}-play`));
 }
 
+/** Starts «На час» from its card, on faked timers, and lets its countdown pass, so its first Round shows. */
+export async function startTimed() {
+  await startMode('timed');
+  await waitFor(() => {
+    expect(screen.getByTestId('game-countdown')).toBeOnTheScreen();
+  });
+  await pass(3_000);
+  await waitFor(() => {
+    expect(timerLabel()).toBe('лишилося 60 секунд');
+  });
+}
+
+/** The device as one that never showed the rules of «На час», which a test's device has seen by default. */
+export function neverSawTheRules() {
+  deviceAppStore.set(`gameRulesSeen.${edition.id}.timed`, '');
+}
+
 /** The titles over the mode rows and the mode rows, top to bottom, as VoiceOver meets them; the chosen row reads as its «Грати». */
 export function shape(): string[] {
   return within(screen.getByTestId('game-modes'))
@@ -517,6 +536,7 @@ function readsSlowly() {
 export async function resetGameScreen() {
   readsSlowly();
   keepGameMode('');
+  seeGameRules('timed');
   mockInForeground = true;
   events = [];
   mockRouted.length = 0;
