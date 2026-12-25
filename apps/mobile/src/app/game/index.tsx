@@ -20,14 +20,7 @@ import {
 } from '@slovo/ui';
 import { Redirect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import {
-  type HostInstance,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { type HostInstance, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
@@ -311,10 +304,7 @@ function TotalXp() {
   const { fontScale } = useWindowDimensions();
   if (!useShown().xpBar) return null;
   const count = String(total);
-  const rise =
-    Platform.OS === 'ios'
-      ? tightLineDrop('gamesTitle') * Math.min(fontScale, fontScaleCap.text)
-      : 0;
+  const rise = tightLineDrop('gamesTitle') * Math.min(fontScale, fontScaleCap.text);
   return (
     <View style={{ transform: [{ translateY: -rise }] }}>
       <XpPill

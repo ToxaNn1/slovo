@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { type SharedValue } from 'react-native-reanimated';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
@@ -139,8 +139,7 @@ function NextButton({ style }: { style: ReturnType<typeof useRise> }) {
  * Moves the button's tight label line down on iOS to where the board's CSS
  * draws it, so its capitals sit level with the arrow beside them.
  */
-const labelLevel =
-  Platform.OS === 'ios' ? { transform: [{ translateY: tightLineDrop('goalReachedButton') }] } : {};
+const labelLevel = { transform: [{ translateY: tightLineDrop('goalReachedButton') }] };
 
 const styles = StyleSheet.create({
   foot: {

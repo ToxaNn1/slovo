@@ -6,6 +6,7 @@
  */
 
 export * from './type-role';
+export * from './platform';
 export * from './base';
 export * from './type';
 export * from './chrome';

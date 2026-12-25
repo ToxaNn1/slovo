@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
@@ -136,8 +136,7 @@ export function kickerParts(text: string): readonly string[] {
  * Moves a kicker's tight line down on iOS to where the board's CSS draws it,
  * so its capitals sit level with the middle of the corner tiles beside it.
  */
-const kickerLevel =
-  Platform.OS === 'ios' ? { transform: [{ translateY: tightLineDrop('cardKicker') }] } : {};
+const kickerLevel = { transform: [{ translateY: tightLineDrop('cardKicker') }] };
 
 const styles = StyleSheet.create({
   plate: {
