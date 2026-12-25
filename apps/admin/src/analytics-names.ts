@@ -44,6 +44,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings': 'Налаштування',
   '/settings/about': 'Про SLOVO',
   '/settings/account': 'Акаунт і синхронізація',
+  '/settings/app-icon': 'Іконка застосунку',
   '/settings/badges': 'Відзнаки',
   '/settings/daily-goal': 'Ціль дня',
   '/settings/hidden': 'Приховані записи',
@@ -58,6 +59,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/streak-break': 'Перерва',
   '/settings/test-profile': 'Тестовий профіль',
   '/settings/text-size': 'Шрифт і розмір',
+  '/settings/wallpaper': 'Шпалери',
   '/settings/widgets': 'Віджети',
 };
 
