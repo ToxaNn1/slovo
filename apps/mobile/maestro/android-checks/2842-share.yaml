@@ -5,6 +5,7 @@
 # Starts on the Feed, after launch.yaml (README.md).
 appId: app.slovo.uk
 ---
+- runFlow: ../app-pass/close-first-week.yaml
 # A Share Card in each format.
 - evalScript: ${output.formats = ['story', 'square']}
 - repeat:

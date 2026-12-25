@@ -1,0 +1,11 @@
+# On the emulator the Feed opens on the first week's card, «Знаю чи не знаю?»,
+# over the Word's card: «Зрозуміло» closes it (#2846). Android only.
+appId: app.slovo.uk
+---
+- runFlow:
+    when:
+      platform: Android
+      visible: 'Зрозуміло|ЗРОЗУМІЛО'
+    commands:
+      - tapOn: 'Зрозуміло|ЗРОЗУМІЛО'
+      - waitForAnimationToEnd

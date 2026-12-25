@@ -53,6 +53,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
     visible:
       id: feed
     timeout: 15000
+# The first week's card covers the Word's card on the emulator (#2846).
+- runFlow: app-pass/close-first-week.yaml
 
 # The sheets the Feed opens by a tap, each closed again unused: a card's
 # «Більше дій» and its error report, «Додати до колекції», the stats sheet.
@@ -492,12 +494,13 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/text-size'
       LINK_PATH: 'settings/text-size'
       SCREEN: text-size-screen
+# Without the widget module (Android) «Віджети» leads back to Settings.
 - runFlow:
     file: app-pass/open.yaml
     env:
       ROUTE: '/settings/widgets'
       LINK_PATH: 'settings/widgets'
-      SCREEN: widget-guide
+      SCREEN: widget-guide|settings
 
 # Back home.
 - runFlow:
