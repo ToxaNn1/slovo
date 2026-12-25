@@ -1,0 +1,46 @@
+[
+  {
+    "id": "w_9ganl4",
+    "lemma": "підскарбій",
+    "history": "У Гетьманщині посаду генерального підскарбія запровадив Іван Брюховецький після Ніжинської ради, і першим її обійняв Роман Ракушка-Романовський. Цей уряд проіснував до кінця XVIII століття.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Генеральний_підскарбій",
+      "https://www.encyclopediaofukraine.com/pages%5CT%5CR%5CTreasurer.htm"
+    ]
+  },
+  {
+    "id": "w_am2bxf",
+    "lemma": "бестія",
+    "history": "Бестія, як і латинське слово, від якого вона походить, спершу означала звіра. Згодом так стали лаяти хитру й лиху людину, а значення «дикий звір» застаріло.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#бестія",
+      "https://goroh.pp.ua/Етимологія/бестія",
+      "https://goroh.pp.ua/Тлумачення/бестія"
+    ]
+  },
+  {
+    "id": "w_bcin44",
+    "lemma": "ладанка",
+    "history": "У радянському тлумачному словнику ладанку носили на грудях «забобонні люди». У новому академічному словнику цей ярлик прибрали, і ладанка лишилася просто талісманом.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#ладанка",
+      "https://goroh.pp.ua/Тлумачення/ладанка"
+    ]
+  },
+  {
+    "id": "w_bhi1rq",
+    "lemma": "субститут",
+    "history": "Колись субститутом звали заступника. Це значення застаріло, і слово лишилося за матеріалом чи виробом, який замінює звичний.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#субститут"
+    ]
+  },
+  {
+    "id": "w_c7z2p1",
+    "lemma": "гран",
+    "history": "Ще 1890 року аптеки Російської імперії майже всюди зважували ліки гранами та драхмами. У СРСР аптекарську вагу скасували 1 січня 1927 року, і гран поступився метричним мірам.",
+    "sourceUrls": [
+      "https://ru.wikipedia.org/wiki/Аптекарский_вес"
+    ]
+  }
+]
