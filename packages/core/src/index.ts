@@ -100,7 +100,6 @@ export { buildGameReview } from './game/game-review';
 export { wordGameOptions } from './game/word-game-options';
 export { poolCandidates } from './game/pool-candidates';
 export { type QuickQuestionAnswer, type QuickQuestionRound } from './game/quick-question';
-export { GAME_ROUNDS } from './game/round-plan';
 export { type SearchResults } from './search/search';
 export { createGameHaptics, LIFE_LOST_DELAY, type GameHaptics } from './game/game-haptics';
 export { createHaptics, type HapticEngine, type Haptics } from './game/haptics';
@@ -184,7 +183,7 @@ export type {
   WordMedia,
 } from './ports';
 export { createMedia, PREFETCH_CARDS, type Media, type RecordingMedia } from './media/media';
-export { type GameModeBest, type ProgressState } from './progress/progress';
+export { type ProgressState } from './progress/progress';
 export { BREAK_DAYS_AT_MOST } from './progress/streak';
 export type { CrosswordSolve, XpLogState } from './progress/xp-log';
 export type { BadgeState } from './progress/badges';
