@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import type { Category, CuratedCollection, RecordingRow, Word } from '@slovo/contracts';
+import {
+  categoryAlone,
+  type Category,
+  type CuratedCollection,
+  type RecordingRow,
+  type Word,
+} from '@slovo/contracts';
 import { PATCH_FORMAT, type Patch } from '@slovo/contracts/api';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -329,6 +335,25 @@ describe('applying a Patch', () => {
     expect(await pack.getEntries([first.id])).toEqual([withoutAspect]);
   });
 
+  it('brings a Word its Subcategory and takes it away again (ADR 0238)', async () => {
+    const pack = writablePack();
+    const sorted: Word = { ...first, subcategoryId: 'gossip' };
+
+    await applyPatch(pack.writer, patchOf({ words: [sorted] }), '"next"');
+    expect(await pack.getEntries([first.id])).toEqual([sorted]);
+
+    await applyPatch(
+      pack.writer,
+      patchOf({
+        since: snapshot.contentVersion + 1,
+        contentVersion: snapshot.contentVersion + 2,
+        words: [first],
+      }),
+      '"after"',
+    );
+    expect(await pack.getEntries([first.id])).toEqual([first]);
+  });
+
   it('keeps a pack with a Short Definition in the shape the build before it reads', async () => {
     const pack = writablePack();
     const file = join(dir, `pack-${String(copies)}.db`);
@@ -502,7 +527,9 @@ describe('applying a Patch', () => {
   });
 
   describe('the Categories it carries (#2685)', () => {
-    const { categories, correctionCategories } = ukrainianFolder.config;
+    // A Patch carries each Category without its Subcategories (ADR 0238).
+    const categories = ukrainianFolder.config.categories.map(categoryAlone);
+    const { correctionCategories } = ukrainianFolder.config;
     const newCategory: Category = {
       id: 'patched-in',
       displayName: 'Нова тема',

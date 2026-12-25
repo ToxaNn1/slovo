@@ -11647,6 +11647,14 @@
                           ],
                           "type": "string"
                         },
+                        "subcategories": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "curatedCollectionFeed": {
                           "enum": [
                             "on",
@@ -11886,6 +11894,7 @@
                         "correctionCategoryScreens",
                         "correctionTypeGrid",
                         "categoryFeed",
+                        "subcategories",
                         "curatedCollectionFeed",
                         "collectionLinkCopy",
                         "dueQuiz",
@@ -13491,6 +13500,14 @@
                           ],
                           "type": "string"
                         },
+                        "subcategories": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "curatedCollectionFeed": {
                           "enum": [
                             "on",
@@ -13730,6 +13747,7 @@
                         "correctionCategoryScreens",
                         "correctionTypeGrid",
                         "categoryFeed",
+                        "subcategories",
                         "curatedCollectionFeed",
                         "collectionLinkCopy",
                         "dueQuiz",
@@ -15259,6 +15277,14 @@
                           ],
                           "type": "string"
                         },
+                        "subcategories": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "curatedCollectionFeed": {
                           "enum": [
                             "on",
@@ -15498,6 +15524,7 @@
                         "correctionCategoryScreens",
                         "correctionTypeGrid",
                         "categoryFeed",
+                        "subcategories",
                         "curatedCollectionFeed",
                         "collectionLinkCopy",
                         "dueQuiz",
@@ -16625,6 +16652,28 @@
                               },
                               "tone": {
                                 "const": "loud"
+                              },
+                              "subcategories": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                                    },
+                                    "displayName": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "displayName"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -16652,6 +16701,28 @@
                               },
                               "tone": {
                                 "const": "quiet"
+                              },
+                              "subcategories": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                                    },
+                                    "displayName": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "displayName"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -47027,6 +47098,10 @@
                                     "type": "string",
                                     "minLength": 1
                                   },
+                                  "subcategoryId": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                                  },
                                   "rarity": {
                                     "enum": [
                                       1,
@@ -48446,6 +48521,10 @@
                           "categoryId": {
                             "type": "string",
                             "minLength": 1
+                          },
+                          "subcategoryId": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
                           },
                           "rarity": {
                             "enum": [

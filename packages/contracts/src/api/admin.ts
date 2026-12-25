@@ -10,6 +10,7 @@ import {
   LevelsSchema,
   OnboardingNotificationTimesSchema,
   QuestionnaireSchema,
+  WordCategorySchema,
 } from '../edition';
 import {
   ForceUpdateMinimumSchema,
@@ -983,7 +984,8 @@ const EditionCardSchema = z.object({
   id: EditionIdSchema,
   displayName: z.string().min(1),
   locale: z.string(),
-  categories: z.array(CategorySchema),
+  /** The Categories of Words with their Subcategories (ADR 0238), which the Word editor offers. */
+  categories: z.array(WordCategorySchema),
   correctionCategories: z.array(CategorySchema),
   levels: LevelsSchema,
   /** The onboarding questions and their options, which name the counted answers in Аналітика. */

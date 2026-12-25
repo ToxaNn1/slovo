@@ -1,3 +1,4 @@
+import { categoryAlone } from '@slovo/contracts';
 import { PATCH_FORMAT, type ApiClient } from '@slovo/contracts/api';
 import { ukrainianFolder, ukrainianSnapshot } from '@slovo/language-pack/test-support';
 import { createAdminAccess, systemClock } from '@slovo/server-core';
@@ -80,8 +81,9 @@ const NO_RECORDS = {
   synonymRows: [],
   curatedCollections: [],
   crosswordDays: [],
-  // Every Patch carries the Edition's whole lists of Categories (#2685).
-  categories: ukrainianFolder.config.categories,
+  // Every Patch carries the Edition's whole lists of Categories (#2685), each
+  // without its Subcategories, which an app before them would refuse (ADR 0238).
+  categories: ukrainianFolder.config.categories.map(categoryAlone),
   correctionCategories: ukrainianFolder.config.correctionCategories,
 };
 
