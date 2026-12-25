@@ -3,6 +3,7 @@ import type { ErrorEvent, TransactionEvent } from '@sentry/react-native';
 
 import { logWarning, reportLoggedErrorsTo } from './log';
 import { scrubbed } from './personal-data';
+import type { SentryRelease } from './sentry-release';
 
 type SentryOptions = Parameters<typeof import('@sentry/react-native').init>[0];
 /** An integration as Sentry's options take it. */
@@ -167,12 +168,15 @@ function loadSentry(): CrashReportsSdk {
  * navigation, tap or network request, and no trace header on any request.
  * Sentry gets no personal data: no default PII, user, IP address, email or
  * Account id, no breadcrumbs, and no session replay. Each report and app start
- * is tagged with the platform the app runs on, `platform`.
+ * is tagged with the platform the app runs on, `platform`, and goes to the
+ * release `sentryRelease` names for the binary; with none (Expo Go) the SDK
+ * names it.
  */
 export function startCrashReports(
   dsn: string | undefined,
   channel: string | null,
   platform: Platform,
+  release: SentryRelease | undefined,
   load = loadSentry,
 ): CrashReports {
   const parsed = parsedDsn(dsn);
@@ -184,6 +188,7 @@ export function startCrashReports(
   sentry.init({
     dsn: parsed,
     environment: channel === null || channel === '' ? 'development' : channel,
+    ...release,
     // The React Native SDK takes `sendDefaultPii` and leaves out `dataCollection`.
     sendDefaultPii: false,
     maxBreadcrumbs: 0,

@@ -107,6 +107,7 @@ describe('The weekly snapshots of «Звички й поступ»', () => {
       editionIds: [ids[1]],
       period: PERIOD,
       readers: 'all',
+      platform: 'all',
     });
   });
 

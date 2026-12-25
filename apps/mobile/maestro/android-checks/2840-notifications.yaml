@@ -1,0 +1,111 @@
+# Ticket #2840: the Word of the Day comes on Android at its Notification time,
+# with the small icon. Settings › Сповіщення turns notifications on and sets
+# «Слово» two to three minutes ahead through the clock dialog's keyboard; the
+# app goes to the background, and the shade shows the notification once it
+# comes (with no exact alarm it may come late). A tap on it opens its Word;
+# the flow ends on the Feed. Starts on the Feed, where `launch.yaml` ends.
+appId: app.slovo.uk
+---
+# The emulator keeps the runner's clock and zone, which the script reads.
+- evalScript: ${output.at = Date.now() + 180000}
+- evalScript: ${output.hour = String(new Date(output.at).getHours()).padStart(2, '0')}
+- evalScript: ${output.minute = String(new Date(output.at).getMinutes()).padStart(2, '0')}
+# The Reminder comes after the Word: in the evening it moves to 23:59 first.
+- evalScript: ${output.late = new Date(output.at).getHours() >= 19}
+# By its link: in the dark Theme the development client's floating button
+# takes the taps on the Profile.
+- openLink: slovo://settings
+- runFlow: ../dismiss-dev-menu.yaml
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-notifications
+- tapOn:
+    id: settings-row-notifications
+- assertVisible:
+    id: notifications
+- runFlow:
+    when:
+      visible:
+        id: notifications-on
+        checked: false
+    commands:
+      - tapOn:
+          id: notifications-on
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: Дозволити|Allow
+          commands:
+            - tapOn: Дозволити|Allow
+            - waitForAnimationToEnd
+- runFlow:
+    when:
+      true: ${output.late}
+    commands:
+      - tapOn:
+          id: notifications-reminder
+      - waitForAnimationToEnd
+      - tapOn:
+          id: '.*toggle_mode'
+      - tapOn:
+          id: '.*input_hour'
+      - eraseText
+      - inputText: '23'
+      - tapOn:
+          id: '.*input_minute'
+      - eraseText
+      - inputText: '59'
+      - tapOn: Готово
+      - waitForAnimationToEnd
+- tapOn:
+    id: notifications-word
+- waitForAnimationToEnd
+- tapOn:
+    id: '.*toggle_mode'
+- tapOn:
+    id: '.*input_hour'
+- eraseText
+- inputText: ${output.hour}
+- tapOn:
+    id: '.*input_minute'
+- eraseText
+- inputText: ${output.minute}
+- takeScreenshot: 2840-time-typed
+- tapOn: Готово
+- waitForAnimationToEnd
+- assertVisible: .*${output.hour}:${output.minute}.*
+- takeScreenshot: 2840-word-time
+# In the background, as a notification in the foreground shows nothing.
+- pressKey: home
+- swipe:
+    start: 50%, 0%
+    end: 50%, 70%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: '.*app_name_text'
+      text: SLOVO.*
+    timeout: 480000
+- waitForAnimationToEnd
+- takeScreenshot: 2840-notification
+# The title under the header, as a tap on the header only expands it.
+- tapOn:
+    id: 'android:id/title'
+    below:
+      id: '.*app_name_text'
+      text: SLOVO.*
+- waitForAnimationToEnd
+- takeScreenshot: 2840-notification-opened
+# Back to the Feed for the next flow.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: tab-home
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
+- tapOn:
+    id: tab-home
+- waitForAnimationToEnd

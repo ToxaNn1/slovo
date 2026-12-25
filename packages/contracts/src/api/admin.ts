@@ -128,8 +128,23 @@ export const ANALYTICS_READERS = ['all', 'signedIn', 'signedOut'] as const;
 export const AnalyticsReadersSchema = z.enum(ANALYTICS_READERS);
 export type AnalyticsReaders = z.infer<typeof AnalyticsReadersSchema>;
 
-/** The readers filter of a PostHog-backed Аналітика read's input: every reader when none. */
-const readersFilter = { readers: AnalyticsReadersSchema.default('all') };
+/**
+ * Which platform's events a PostHog-backed Аналітика read counts, by the
+ * event's `platform`, or PostHog's own `$os` for an event sent before it
+ * existed: every platform, iOS or Android.
+ */
+export const ANALYTICS_PLATFORMS = ['all', 'ios', 'android'] as const;
+export const AnalyticsPlatformSchema = z.enum(ANALYTICS_PLATFORMS);
+export type AnalyticsPlatform = z.infer<typeof AnalyticsPlatformSchema>;
+
+/**
+ * The readers and platform filters of a PostHog-backed Аналітика read's
+ * input: every reader of every platform when none.
+ */
+const readersFilter = {
+  readers: AnalyticsReadersSchema.default('all'),
+  platform: AnalyticsPlatformSchema.default('all'),
+};
 
 /** A day as `YYYY-MM-DD`. */
 const DaySchema = z
@@ -624,6 +639,14 @@ export const ReaderCountsSchema = z.object({
    * who share statistics. `null` while PostHog can't answer.
    */
   unregisteredAtLeast: z.number().int().min(0).nullable(),
+  /**
+   * The people active on the newest day of the period on each platform, by
+   * the event's `platform` (older events: `$os`). `null` while PostHog can't
+   * answer.
+   */
+  activeByPlatform: z
+    .object({ ios: z.number().int().min(0), android: z.number().int().min(0) })
+    .nullable(),
   /** The switch-offs of anonymous statistics over the period. */
   statisticsOff: z.number().int().min(0),
   /** The Accounts with Sync records in the filtered Editions, a tombstone not one. */

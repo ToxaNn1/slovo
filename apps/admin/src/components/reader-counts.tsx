@@ -29,8 +29,9 @@ const Figure = ({ children }: { readonly children: ReactNode }) => (
 
 /**
  * How many people read SLOVO (ADR 0163): the registered readers of every
- * Edition, the unregistered ones at least, the switch-offs of statistics, and
- * the Accounts with Sync records in the filtered Editions.
+ * Edition, the unregistered ones at least, the active ones on each platform,
+ * the switch-offs of statistics, and the Accounts with Sync records in the
+ * filtered Editions.
  */
 export function ReaderCounts({ counts }: { readonly counts: Counts }) {
   return (
@@ -57,6 +58,27 @@ export function ReaderCounts({ counts }: { readonly counts: Counts }) {
             </span>
           ) : (
             <Figure>≥ {number(counts.unregisteredAtLeast)}</Figure>
+          )}
+        </Count>
+        <Count
+          label="iOS і Android"
+          explanation="Активні вчора, за повний день за Києвом, у PostHog на кожній платформі. Фільтр «Платформа» на це число не діє: тут обидві."
+        >
+          {counts.activeByPlatform === null ? (
+            <span role="status" className="font-medium text-destructive">
+              PostHog недоступний
+            </span>
+          ) : (
+            <span className="flex flex-col gap-1.5">
+              <span className="flex items-baseline gap-1.5">
+                <Figure>{number(counts.activeByPlatform.ios)}</Figure>
+                <span className="text-[13px] font-medium text-label">iOS</span>
+              </span>
+              <span className="flex items-baseline gap-1.5">
+                <Figure>{number(counts.activeByPlatform.android)}</Figure>
+                <span className="text-[13px] font-medium text-label">Android</span>
+              </span>
+            </span>
           )}
         </Count>
         <Count

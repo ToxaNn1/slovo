@@ -16,6 +16,8 @@ export type NotificationsModule = Pick<
   typeof ExpoNotifications,
   | 'PermissionStatus'
   | 'SchedulableTriggerInputTypes'
+  | 'AndroidImportance'
+  | 'setNotificationChannelAsync'
   | 'getPermissionsAsync'
   | 'requestPermissionsAsync'
   | 'cancelAllScheduledNotificationsAsync'
@@ -38,15 +40,39 @@ export function dateOfTime(time: string, day: Date): Date {
   return date;
 }
 
-/** Where the app runs, as far as scheduling cares. */
-export interface NotificationEnvironment {
-  /**
-   * Whether it is Expo Go. Expo Go never runs the `expo-notifications` config
-   * plugin that bundles the Edition's sound file (ADR 0006), so there the file
-   * can't be asked for by name.
-   */
-  readonly inExpoGo: boolean;
+/** The names of the Android notification channels, one per sound, from the Edition's strings. */
+export interface NotificationChannelNames {
+  /** The channel of the Edition's own sound. */
+  readonly edition: string;
+  /** The channel of the system's sound. */
+  readonly system: string;
+  /** The channel with no sound. */
+  readonly silent: string;
 }
+
+/** Where the app runs, as far as scheduling cares. */
+export type NotificationEnvironment =
+  | {
+      readonly platform: 'ios';
+      /**
+       * Whether it is Expo Go. Expo Go never runs the `expo-notifications`
+       * config plugin that bundles the Edition's sound file (ADR 0006), so
+       * there the file can't be asked for by name.
+       */
+      readonly inExpoGo: boolean;
+    }
+  | {
+      readonly platform: 'android';
+      /** Whether it is Expo Go, as on iOS. */
+      readonly inExpoGo: boolean;
+      /** The file name of the Edition's own sound, if it has one. */
+      readonly editionSound: string | undefined;
+      /** The names the channels are created with. */
+      readonly channels: NotificationChannelNames;
+    };
+
+/** The ids of the Android channels, one per sound: Android plays the channel's sound, not the notification's. */
+const channelIds = { edition: 'edition-sound', system: 'system-sound', silent: 'silent' } as const;
 
 /**
  * The notification scheduler port on `expo-notifications`, or, when the
@@ -56,9 +82,15 @@ export interface NotificationEnvironment {
  * Where the Edition's sound file is not in the app, a notification that wants
  * it plays the system sound instead.
  *
- * Each notification comes on a calendar trigger built from its local date and
- * time parts with no time zone, so iOS fires it at that wall-clock time in
- * whatever zone the device is in.
+ * On iOS each notification comes on a calendar trigger built from its local
+ * date and time parts with no time zone, so iOS fires it at that wall-clock
+ * time in whatever zone the device is in.
+ *
+ * Android has no calendar trigger that fires once: each notification comes on
+ * a date trigger at its local time, on the channel of its sound, as Android
+ * plays the channel's sound. The channels are created before permission is
+ * asked, as Android 13 asks only once the app has a channel. With no
+ * exact-alarm permission, Android may deliver a notification some minutes late.
  */
 export function createNotificationScheduler(
   notifications: NotificationsModule | undefined,
@@ -76,9 +108,13 @@ export function createNotificationScheduler(
 
 function schedulerOn(
   notifications: NotificationsModule,
-  { inExpoGo }: NotificationEnvironment,
+  environment: NotificationEnvironment,
 ): NotificationSchedulerPort {
   const { PermissionStatus, SchedulableTriggerInputTypes } = notifications;
+  const { inExpoGo } = environment;
+  /** The Edition's sound file where it is in the app, which only a native build bundles. */
+  const editionSound =
+    environment.platform === 'android' && !inExpoGo ? environment.editionSound : undefined;
 
   function permissionOf({
     status,
@@ -92,10 +128,63 @@ function schedulerOn(
     return sound === 'system' || inExpoGo ? 'default' : sound.file;
   }
 
-  function schedule(planned: PlannedNotification) {
-    const { date, time, body, sound } = planned;
+  function channelOf(sound: PlannedSound): string {
+    if (sound === 'silent') return channelIds.silent;
+    return sound !== 'system' && editionSound !== undefined
+      ? channelIds.edition
+      : channelIds.system;
+  }
+
+  function triggerOf({
+    date,
+    time,
+    sound,
+  }: PlannedNotification):
+    ExpoNotifications.CalendarTriggerInput | ExpoNotifications.DateTriggerInput {
     const { year, month, day } = parseLocalDate(date);
     const { hour, minute } = parseTimeOfDay(time);
+    if (environment.platform === 'ios')
+      return { type: SchedulableTriggerInputTypes.CALENDAR, year, month, day, hour, minute };
+    return {
+      type: SchedulableTriggerInputTypes.DATE,
+      date: new Date(year, month - 1, day, hour, minute),
+      channelId: channelOf(sound),
+    };
+  }
+
+  /** The Android channels, created once a run; nothing on iOS. */
+  let channelsCreated: Promise<void> | undefined;
+  function createChannels(): Promise<void> {
+    if (environment.platform === 'ios') return Promise.resolve();
+    const { channels } = environment;
+    const { AndroidImportance } = notifications;
+    channelsCreated ??= (async () => {
+      if (editionSound !== undefined)
+        await notifications.setNotificationChannelAsync(channelIds.edition, {
+          name: channels.edition,
+          importance: AndroidImportance.DEFAULT,
+          sound: editionSound,
+        });
+      await notifications.setNotificationChannelAsync(channelIds.system, {
+        name: channels.system,
+        importance: AndroidImportance.DEFAULT,
+        // No sound named: the channel plays the phone's, as Android reads any name as a file.
+      });
+      await notifications.setNotificationChannelAsync(channelIds.silent, {
+        name: channels.silent,
+        importance: AndroidImportance.LOW,
+        sound: null,
+      });
+    })();
+    // A failed creation is tried again the next time.
+    channelsCreated.catch(() => {
+      channelsCreated = undefined;
+    });
+    return channelsCreated;
+  }
+
+  function schedule(planned: PlannedNotification) {
+    const { date, time, body, sound } = planned;
     return notifications.scheduleNotificationAsync({
       identifier: `${date}T${time}`,
       content: {
@@ -109,7 +198,7 @@ function schedulerOn(
             ? { editionId: planned.editionId, kind: planned.kind, wordId: planned.wordId }
             : { editionId: planned.editionId, kind: planned.kind },
       },
-      trigger: { type: SchedulableTriggerInputTypes.CALENDAR, year, month, day, hour, minute },
+      trigger: triggerOf(planned),
     });
   }
 
@@ -121,6 +210,7 @@ function schedulerOn(
   let replacing = Promise.resolve();
 
   async function replace(plan: readonly PlannedNotification[]) {
+    await createChannels();
     await notifications.cancelAllScheduledNotificationsAsync();
     await Promise.all(plan.map(schedule));
   }
@@ -130,6 +220,7 @@ function schedulerOn(
     async askPermission() {
       const current = await permission();
       if (current !== 'not-asked') return current;
+      await createChannels();
       return permissionOf(
         await notifications.requestPermissionsAsync({
           ios: { allowAlert: true, allowSound: true },
