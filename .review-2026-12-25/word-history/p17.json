@@ -1,0 +1,46 @@
+[
+  {
+    "id": "w_xappw0",
+    "lemma": "етимологія",
+    "history": "У старій шкільній граматиці етимологією звали розділ, що обʼєднував фонетику й морфологію. Це значення застаріло, а тепер слово означає науку про походження слів і саме походження слова.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#етимологія",
+      "https://goroh.pp.ua/Тлумачення/етимологія"
+    ]
+  },
+  {
+    "id": "w_xewmz7",
+    "lemma": "урядник",
+    "history": "У Речі Посполитій і Гетьманщині урядником звали кожного, хто виконував якусь службу для держави чи двору монарха. А в Російській імперії так називали нижній чин повітової поліції.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Урядник",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#урядник"
+    ]
+  },
+  {
+    "id": "w_xto0ja",
+    "lemma": "конюший",
+    "history": "Спершу конюший при королі чи великому князі справді дбав про стайні й бойових коней, а згодом у Короні й Литві це став почесний уряд. Посада монаршого конюшого занепадала з XV століття, а 1768 року її скасували.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Конюший"
+    ]
+  },
+  {
+    "id": "w_z1z5at",
+    "lemma": "писака",
+    "history": "Колись писакою звали ще й того, хто за плату складав папери та прохання, тобто писаря. Це значення застаріло, а зневажливе — про плідного, але бездарного автора — живе й досі.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#писака",
+      "https://goroh.pp.ua/Тлумачення/писака"
+    ]
+  },
+  {
+    "id": "w_zfrbhe",
+    "lemma": "спудей",
+    "history": "У XVI–XVIII століттях спудеями звали учнів братських шкіл, колегіумів і середніх та нижчих класів Києво-Могилянської академії. У XXI столітті цією назвою позначають студентів НаУКМА, а неформально й інших вишів.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Спудеї",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#спудей"
+    ]
+  }
+]
