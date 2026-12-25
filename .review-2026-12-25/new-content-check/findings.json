@@ -1,0 +1,868 @@
+[
+ {
+  "id": "i_srqpig",
+  "text": "Тягти руч",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Хоч як я сперечався з сестрою, батьки завжди тягли її руч.",
+    "На зборах половина сусідів тягла руч за головою, хоч його план нікому не подобався."
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_o3i4yu",
+  "text": "Від зіроньки до зіроньки",
+  "kind": "meaning",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "def": "Цілий день, від світанку до пізнього вечора, або ж цілу ніч, від смерку до ранку.",
+   "examples": [
+    "У жнива вся родина працювала в полі від зіроньки до зіроньки.",
+    "Давні друзі зустрілися ввечері й розмовляли від зіроньки до зіроньки, аж поки не розвиднілося."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_u8fvie",
+  "text": "Ребра полічити",
+  "kind": "rarity",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "rarity": 2
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_0sqgjp",
+  "text": "Як в окропі кипить",
+  "kind": "meaning",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "def": "Про людину, яка постійно в клопотах і турботах, метушиться без хвилини спокою.",
+   "examples": [
+    "Перед відкриттям кав'ярні господиня як в окропі кипіла: шукала кухаря, складала меню, приймала меблі.",
+    "Улітку дід на пасіці як в окропі кипить, бо бджоли ніколи не чекають."
+   ]
+  },
+  "verdict": "unclear"
+ },
+ {
+  "id": "i_mq3t88",
+  "text": "Звестися до нитки",
+  "kind": "option",
+  "action": "option",
+  "optionId": "i_su9gir",
+  "option": "Дожити свого віку, вибитися з сил; так кажуть про старого, якому лишилося недовго.",
+  "fix": null,
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_h1fvye",
+  "text": "Лишити на насіння",
+  "kind": "expression",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "expression": "Не лишити й на насіння",
+   "def": "Знищити, винищити або забрати геть усе, до решти.",
+   "examples": [
+    "Кіт переловив у коморі всіх мишей — не лишив і на насіння.",
+    "Сарана впала на поле й не лишила на насіння жодної стеблини."
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_rggcm0",
+  "text": "Хоч до рани прикладай",
+  "kind": "rarity",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "rarity": 2
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_uop6u5",
+  "text": "Дивитися, як собака на висівки",
+  "kind": "meaning",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "def": "Дивитися на когось чи щось неохоче, з нехіттю або зневагою.",
+   "examples": [
+    "Малий глянув на тарілку вівсянки, як собака на висівки, і відсунув її набік.",
+    "Чого ти дивишся на мене, як собака на висівки? Я ж тобі нічого лихого не зробив."
+   ]
+  },
+  "verdict": "unclear"
+ },
+ {
+  "id": "i_uop6u5",
+  "text": "Дивитися, як собака на висівки",
+  "kind": "option",
+  "action": "option",
+  "optionId": "i_n7iu3f",
+  "option": "Неприязно, сердито або з підозрою (дивитися, позирати на когось).",
+  "fix": null,
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_zblwgd",
+  "text": "Зимою снігу не дістанеш",
+  "kind": "rarity",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "rarity": 3
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_puztb2",
+  "text": "Мов приском обсипати",
+  "kind": "meaning",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "def": "Раптом дуже схвилювати, збентежити чи обурити когось так, що його аж у жар кидає."
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_ybr27i",
+  "text": "Засипати кропив'яним сім'ям",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Тільки-но сусід заговорив про паркан, тітка засипала його кропив'яним сім'ям.",
+    "Спізнишся ще раз, то мати засипле тебе кропив'яним сім'ям на порозі."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_n05tn7",
+  "text": "Бити лобом об землю",
+  "kind": "expression",
+  "action": "drop",
+  "optionId": null,
+  "option": null,
+  "fix": null,
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_csmn1z",
+  "text": "Як із пожежі",
+  "kind": "expression",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "expression": "Як на пожежу",
+   "def": "Дуже швидко, з великим поспіхом (бігти, летіти, поспішати).",
+   "examples": [
+    "Сусід вискочив з під'їзду й помчав до зупинки як на пожежу.",
+    "Куди ти женеш як на пожежу? До вистави ще ціла година."
+   ],
+   "rarity": 2
+  },
+  "verdict": "unclear"
+ },
+ {
+  "id": "i_jbcm7o",
+  "text": "Дати ножа в спину",
+  "kind": "rarity",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "rarity": 2
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_ydd133",
+  "text": "Як повкопувані",
+  "kind": "rarity",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "rarity": 3
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_ko7xgo",
+  "text": "Обіймати поглядом",
+  "kind": "meaning",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "def": "Оглядати когось або щось цілком, охоплювати зором усе відразу."
+  },
+  "verdict": "unclear"
+ },
+ {
+  "id": "i_7vs1a7",
+  "text": "Вхопити ляща",
+  "kind": "expression",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "expression": "Дати ляща",
+   "def": "Різко вдарити когось долонею по щоці.",
+   "examples": [
+    "За нахабний жарт розгнівана сусідка ледве не дала хлопцеві ляща.",
+    "Якщо ще раз смикнеш сестру за косу, гляди, батько дасть тобі ляща."
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_pntu2m",
+  "text": "Не обберешся клопоту",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Купиш дешевий вживаний автомобіль без перевірки, то потім не обберешся клопоту з ремонтами.",
+    "Якщо пустити цього балакуна в нашу команду, то з його обіцянками не обберешся клопоту."
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_ofmnhc",
+  "text": "Сходити на пси",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Без господаря садиба швидко зійшла на пси: дах протік, сад заріс бур'яном.",
+    "Він боявся, що з таким керівником уся справа зійде на пси за рік."
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_19c517",
+  "text": "Намуляти очі",
+  "kind": "rarity",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "rarity": 3
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_8o0iai",
+  "text": "Лягати лоском",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Після зливи з вітром жито лягало лоском по всьому полю.",
+    "Після цілого дня косовиці хлопці лягали лоском просто в тіні під вербою."
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_viu8ve",
+  "text": "Ти ж не скляний",
+  "kind": "rarity",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "rarity": 3
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_z71myu",
+  "text": "Поваритися в котлі",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Хай новачок повариться в редакційному котлі кілька місяців, тоді й писатиме швидко.",
+    "Поварившись у студентському котлі, сором'язливий хлопець став душею компанії."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_2xggri",
+  "text": "У пересипку",
+  "kind": "meaning",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "def": "Упереміш, чергуючи одне з іншим, не підряд.",
+   "examples": [
+    "Розказуй нам казки, а ми тобі у пересипку співатимемо пісень.",
+    "На святі у пересипку йшли то вірші, то танці, тож ніхто не нудьгував."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_7ljxxr",
+  "text": "Віддати пальму першості",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Журі довго вагалося, але таки віддало пальму першості юній скрипальці з Ужгорода.",
+    "Серед усіх страв бабусиного столу я віддаю пальму першості вишневим вареникам."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_e1dymu",
+  "text": "Затопити горе в чарці",
+  "kind": "expression",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "expression": "Топити горе в чарці",
+   "examples": [
+    "Після звільнення він не шукав роботи, а топив горе в чарці.",
+    "Мати благала сина не топити горе в чарці, а поговорити з нею."
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "i_n4k2sk",
+  "text": "Вуха насторожилися",
+  "kind": "expression",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "expression": "Насторожити вуха",
+   "def": "Раптом стати напружено уважним і почати пильно прислухатися.",
+   "examples": [
+    "Щойно в розмові згадали про премію, бухгалтер одразу насторожив вуха.",
+    "Почувши за стіною своє ім'я, Марійка відклала книжку й насторожила вуха."
+   ]
+  },
+  "verdict": "unclear"
+ },
+ {
+  "id": "i_z4s8x2",
+  "text": "Піти по молоко",
+  "kind": "expression",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "expression": "Піти за молоком",
+   "examples": [
+    "На стрільбищі перший постріл новачка пішов за молоком, і інструктор лише всміхнувся.",
+    "Мисливець поспішив, заряд пішов за молоком, а заєць зник у кущах."
+   ]
+  },
+  "verdict": "unclear"
+ },
+ {
+  "id": "i_3ikg22",
+  "text": "Зазирати смерті в очі",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Рятувальники щодня зазирають смерті в очі, витягаючи людей із палаючих будинків.",
+    "Після того як він зазирнув смерті в очі на гірському перевалі, дрібні прикрощі перестали його турбувати."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_spxut8",
+  "text": "Схопити думку за хвіст",
+  "kind": "expression",
+  "action": "drop",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "expression": "Схопити думку за хвіст",
+   "def": "Устигнути вловити й утримати думку, що майнула в голові й ось-ось вислизне.",
+   "examples": [
+    "Посеред безсонної ночі письменник нарешті схопив думку за хвіст і кинувся її записувати.",
+    "Я майже схопила думку за хвіст, аж тут задзвонив телефон, і вона вилетіла з голови."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_8p4ivx",
+  "text": "І собака не гавкне",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Підеш звідси, і собака не гавкне: за тиждень знайдуть тобі заміну.",
+    "Закриють той старий сайт, і собака не гавкне: ним давно ніхто не користується."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_aeenpy",
+  "text": "Куку в руку",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Дід сміявся, що колись писареві треба було ткнути куку в руку, бо інакше він і довідки не видавав.",
+    "Митник натякнув, що справа піде швидше, якщо дати йому куку в руку, але ми відмовилися."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_78o7kr",
+  "text": "Іти на витрішки",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Хлопці пішли на ярмарок не купувати, а просто на витрішки.",
+    "Увечері вся вулиця йшла на витрішки на набережну, де гуляли святково вбрані люди."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_acj669",
+  "text": "Молоти язиком",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Замість роботи вони цілий день мололи язиками біля кавоварки.",
+    "Годі молоти язиком, краще допоможи мені донести ці коробки до машини."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_5ubi00",
+  "text": "Гнати залізною мітлою",
+  "kind": "expression",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "expression": "Вимітати залізною мітлою",
+   "examples": [
+    "Хабарників із міської ради треба вимітати залізною мітлою, а не переводити на інші посади.",
+    "Новий директор узявся вимітати залізною мітлою безлад і кумівство на заводі."
+   ]
+  },
+  "verdict": "unclear"
+ },
+ {
+  "id": "i_shu0ni",
+  "text": "Ляпати вухами",
+  "kind": "rarity",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "rarity": 3
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "i_ozfftn",
+  "text": "Промірювати очима",
+  "kind": "expression",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "expression": "Міряти очима",
+   "def": "Пильно оглядати когось чи щось, ніби оцінюючи.",
+   "examples": [
+    "Тренер міряв очима новачків, вирішуючи, кого поставити в основний склад.",
+    "Альпіністи довго міряли очима стрімку стіну, перш ніж почати сходження."
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "w_dhjy1r",
+  "text": "чистик",
+  "kind": "meaning",
+  "action": "drop",
+  "optionId": null,
+  "option": null,
+  "fix": null,
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_w7065y",
+  "text": "підчеревина",
+  "kind": "rarity",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "rarity": 2
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_ojn9ma",
+  "text": "заїдок",
+  "kind": "synonym",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "synonyms": [
+    "закуска",
+    "перекуска"
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_076djo",
+  "text": "празем",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "У шкільному музеї показали шматок празему, що світився блідою зеленню.",
+    "Бабуся подарувала онуці перстень із праземом, бо той пасував до її очей."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_pq068d",
+  "text": "капарство",
+  "kind": "synonym",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "synonyms": [
+    "партацтво"
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "w_stys79",
+  "text": "лагідком",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Сусіди нарешті домовилися про межу й тепер живуть лагідком.",
+    "Розвʼяжімо цю справу лагідком, за чаєм і без зайвого галасу."
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "w_hxu6hk",
+  "text": "партикулярний",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "extra": [
+    "Цивільний, не військовий і не формений, коли йдеться про одяг."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_9kp8uv",
+  "text": "капанина",
+  "kind": "synonym",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "synonyms": [
+    "капання",
+    "капіж",
+    "крапання"
+   ]
+  },
+  "verdict": "unclear"
+ },
+ {
+  "id": "w_0gb8a6",
+  "text": "привхідний",
+  "kind": "calque",
+  "action": "drop",
+  "optionId": null,
+  "option": null,
+  "fix": null,
+  "verdict": "refuted"
+ },
+ {
+  "id": "w_0gb8a6",
+  "text": "привхідний",
+  "kind": "synonym",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "synonyms": [
+    "побічний",
+    "додатковий",
+    "другорядний"
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "w_4oog1n",
+  "text": "нобілітація",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "Щороку гетьман мав подавати королеві реєстр по 100 козаків із кожного полку для надання їм нобілітації, себто шляхецької гідності.",
+    "У старовинній грамоті йшлося про нобілітацію купця, якого король зробив шляхтичем."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_7rmm11",
+  "text": "сторчуватий",
+  "kind": "synonym",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "synonyms": [
+    "стрімкий",
+    "стрімчастий",
+    "випнутий"
+   ]
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "w_qmc5u5",
+  "text": "станіоль",
+  "kind": "meaning",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "def": "Дуже тонкі листи олова чи його сплавів, у які загортають продукти; олов'яна фольга."
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_l1empy",
+  "text": "смаженя",
+  "kind": "synonym",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "synonyms": [
+    "пряженя",
+    "смажениця",
+    "яєчня",
+    "яєшня"
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_tkgnch",
+  "text": "синхрофазотрон",
+  "kind": "etymology",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "etymology": "Складене з початку слова «синхронний» та слова «фазотрон»; сама назва утворена з грецьких коренів."
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_79n5c7",
+  "text": "парубота",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "etymology": "Утворене від слова «парубок», яке походить із давнього праслов'янського слова зі значенням «молодий слуга, молодий робітник». Те, своєю чергою, пов'язане зі словом, що означало раба чи слугу."
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_bvbeqf",
+  "text": "складальня",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "У старій складальні пахло фарбою, а складачі швидко вибирали потрібні літери з кас.",
+    "Екскурсовод показав нам складальню, де колись готували набір для міської газети."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_3xtsmu",
+  "text": "прикорень",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "etymology": "Слово складене з префікса «при-» і слова «корінь», тобто буквально означає те, що біля кореня."
+  },
+  "verdict": "refuted"
+ },
+ {
+  "id": "w_gzrqof",
+  "text": "покотиполе",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "А настигне ніч та негода серед голого степу, отоді постережися, покотиполе, бо нема тобі затишку!",
+    "Восени вітер гнав степом сухе покотиполе аж до самої річки.",
+    "Круглий кущ покотиполя зачепився за паркан біля польової дороги."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_4smzqj",
+  "text": "челядня",
+  "kind": "etymology",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "etymology": "Походить від давнього слова «челядь»: так називали домашніх слуг, а в деяких словʼянських мовах також родину чи дітей. Його корінь, що означав «рід», імовірно, той самий, що в першій частині слова «чоловік» і в слові «коліно» у значенні «покоління»."
+  },
+  "verdict": "unclear"
+ },
+ {
+  "id": "w_7qg6or",
+  "text": "розхідний",
+  "kind": "language",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "etymology": "Повʼязане з дієсловом «ходити», що сягає давнього індоєвропейського кореня зі значенням «їхати, сидіти». Із ним споріднене грецьке слово, що означає «шлях»."
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_hifh5i",
+  "text": "колодник",
+  "kind": "example",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "examples": [
+    "А були се очі колодника, який з тугою-розпукою глядить крізь одиноке віконце темної, вогкої тюрми на маленький клаптичок синяви та боїться, щоби не забув глянути туди в останню хвилину свойого злиденного життя.",
+    "У старовинній хроніці описано, як колодників вели під вартою з міста до міста."
+   ]
+  },
+  "verdict": "confirmed"
+ },
+ {
+  "id": "w_h9o8yi",
+  "text": "драпіжний",
+  "kind": "synonym",
+  "action": "fix",
+  "optionId": null,
+  "option": null,
+  "fix": {
+   "synonyms": [
+    "хижий",
+    "грабіжницький",
+    "здирницький",
+    "користолюбний",
+    "хижуватий"
+   ]
+  },
+  "verdict": "confirmed"
+ }
+]

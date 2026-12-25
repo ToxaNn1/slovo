@@ -1,0 +1,223 @@
+[
+ {
+  "k": 1,
+  "first": {
+   "id": "i_uvowpi",
+   "live": true,
+   "expression": "Завʼязати світ",
+   "definition": "Зламати комусь життя, позбавити волі й щастя."
+  },
+  "second": {
+   "id": "i_9avxa7",
+   "live": false,
+   "expression": "Світ зав'язується",
+   "definition": "Життя стає безрадісним і нещасливим, найчастіше через невдалий шлюб."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 4,
+  "first": {
+   "id": "i_96oyq0",
+   "live": true,
+   "expression": "Не клади старому пальця в рот",
+   "definition": "Досвідченого не обдуриш: сам кого хочеш перехитрить."
+  },
+  "second": {
+   "id": "i_rpz93c",
+   "live": false,
+   "expression": "Пальця в рот не клади",
+   "definition": "Про спритну, кмітливу людину, з якою треба бути обережним, бо скористається чужим промахом."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 9,
+  "first": {
+   "id": "i_7pujih",
+   "live": true,
+   "expression": "Віжки в руках",
+   "definition": "Влада над кимось чи чимось, змога керувати й спрямовувати."
+  },
+  "second": {
+   "id": "i_k91nyw",
+   "live": false,
+   "expression": "Не випускати віжок із рук",
+   "definition": "Твердо тримати владу й керівництво, нікому не поступаючись ними."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 15,
+  "first": {
+   "id": "i_ipwtxz",
+   "live": false,
+   "expression": "Підставляти голову під обух",
+   "definition": "Без жодної потреби наражатися на небезпеку, ризикувати собою."
+  },
+  "second": {
+   "id": "i_p6prau",
+   "live": false,
+   "expression": "Підставляти голову",
+   "definition": "Свідомо йти на ризик і наражати себе на небезпеку заради чогось."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 16,
+  "first": {
+   "id": "i_z4sgrc",
+   "live": true,
+   "expression": "Як торішній сніг",
+   "definition": "Зовсім не потрібен, ні до чого; зазвичай з іронією."
+  },
+  "second": {
+   "id": "i_v0oc0v",
+   "live": false,
+   "expression": "Користі як з торішнього снігу",
+   "definition": "Про цілковиту марність когось або чогось, від чого немає жодного пожитку."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 22,
+  "first": {
+   "id": "i_tqoiq9",
+   "live": true,
+   "expression": "Відрізана скибка до хліба не пристане",
+   "definition": "Хто відокремився від родини чи громади, той уже не повернеться до колишнього."
+  },
+  "second": {
+   "id": "i_tamvlv",
+   "live": false,
+   "expression": "Відрізана скиба",
+   "definition": "Той, хто пішов із батьківської родини й живе вже власним, самостійним життям."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 48,
+  "first": {
+   "id": "i_xkyh87",
+   "live": true,
+   "expression": "Поминеться коту масниця",
+   "definition": "Безтурботні дні закінчаться, настануть важчі часи."
+  },
+  "second": {
+   "id": "i_nmse1e",
+   "live": false,
+   "expression": "Минеться котові масниця",
+   "definition": "Безтурботне й привільне життя когось скоро скінчиться, настануть важчі часи."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 56,
+  "first": {
+   "id": "i_zxx7p6",
+   "live": true,
+   "expression": "Так любить, як порох в оці",
+   "definition": "Насмішкувато про людину чи річ, що дуже набридла й заважає."
+  },
+  "second": {
+   "id": "i_5nqu3b",
+   "live": false,
+   "expression": "Любити, як сіль в оці",
+   "definition": "Насправді відчувати до когось сильну неприязнь і ледве його терпіти."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 77,
+  "first": {
+   "id": "i_mtilvc",
+   "live": true,
+   "expression": "Як у вусі",
+   "definition": "Цілковита тиша (тихо)."
+  },
+  "second": {
+   "id": "i_eay78y",
+   "live": false,
+   "expression": "Тиша, як у вусі",
+   "definition": "Цілковита безгучність, коли довкола не чути жодного звуку."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 118,
+  "first": {
+   "id": "i_gs1ri2",
+   "live": false,
+   "expression": "Що було, те за водою спливло",
+   "definition": "Колишнє безповоротно зникло, тож немає сенсу до нього повертатися."
+  },
+  "second": {
+   "id": "i_1iok11",
+   "live": false,
+   "expression": "Спливти за водою",
+   "definition": "Минути назавжди й безповоротно, залишитися тільки в минулому."
+  },
+  "verdict": "same",
+  "keep": "second"
+ },
+ {
+  "k": 125,
+  "first": {
+   "id": "i_s9l2lz",
+   "live": true,
+   "expression": "Бувалий у бувальцях",
+   "definition": "Досвідчений, який багато пережив і бачив у житті."
+  },
+  "second": {
+   "id": "i_zswh9r",
+   "live": false,
+   "expression": "Бувала в бувальцях людина",
+   "definition": "Хтось із великим життєвим досвідом, хто багато бачив і чимало вміє."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 209,
+  "first": {
+   "id": "i_3z3j07",
+   "live": false,
+   "expression": "Тримати хвіст бубликом",
+   "definition": "Не занепадати духом, зберігати бадьорість і життєрадісність."
+  },
+  "second": {
+   "id": "i_fzj6sl",
+   "live": false,
+   "expression": "Тримати хвіст трубою",
+   "definition": "Не занепадати духом, бути бадьорим і впевненим у собі."
+  },
+  "verdict": "same",
+  "keep": "first"
+ },
+ {
+  "k": 222,
+  "first": {
+   "id": "i_tb1woj",
+   "live": true,
+   "expression": "Собака на сіні лежить — і сама не їсть, і другому не дає",
+   "definition": "Про того, хто не користується чимось сам і не дає іншим."
+  },
+  "second": {
+   "id": "i_f6ule8",
+   "live": false,
+   "expression": "Собака на сіні",
+   "definition": "Про людину, яка не віддає іншим того, що їй самій зовсім не потрібне."
+  },
+  "verdict": "same",
+  "keep": "first"
+ }
+]
