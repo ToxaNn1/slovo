@@ -645,6 +645,17 @@ describe('a Game Mode that depends on another Feature Switch', () => {
     },
   );
 
+  it.each([
+    ['word-definition', 'gameWordDefinition'],
+    ['synonyms', 'gameSynonyms'],
+    ['fill-gap', 'gameFillGap'],
+  ] as const)('offers %s only while %s and the Game are both on', async (modeId, own) => {
+    expect(await modesOffered([])).toContain(modeId);
+    expect(await modesOffered([own])).not.toContain(modeId);
+    expect(await modesOffered(['game'])).not.toContain(modeId);
+    expect(await modesOffered(['corrections', 'idioms'])).toContain(modeId);
+  });
+
   it('keeps the Game Modes that ask Words on offer with Corrections and Idioms off', async () => {
     const offered = await modesOffered(['corrections', 'idioms']);
 

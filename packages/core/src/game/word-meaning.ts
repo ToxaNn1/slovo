@@ -74,10 +74,9 @@ export function wordMeaningRound({
     word.id !== answer.id &&
     !comparison.same(word.lemma, answer.lemma, 'typedAnswer') &&
     !areSynonyms(comparison, answer, word);
-  const others = eligible.filter(offered);
   /** Another Word's shown Definition, ruled out where its primary Definition is one of the answer's. */
   const offers = function* () {
-    const order = distractorOrder(answer, others, random, comparison);
+    const order = distractorOrder(answer, eligible, random, comparison, (word) => !offered(word));
     for (const other of poolFirst(answer, eligible, offered, order, random)) {
       const shown = definitionAmongSeveral(other);
       yield [

@@ -10911,6 +10911,30 @@
                           ],
                           "type": "string"
                         },
+                        "gameWordDefinition": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "gameSynonyms": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "gameFillGap": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "gameAnglicism": {
                           "enum": [
                             "on",
@@ -11794,6 +11818,9 @@
                         "gameSurvival",
                         "gameTimed",
                         "gameIdiomMeaning",
+                        "gameWordDefinition",
+                        "gameSynonyms",
+                        "gameFillGap",
                         "gameAnglicism",
                         "gameBuildIdiom",
                         "gameTypeWord",
@@ -12755,6 +12782,30 @@
                           ],
                           "type": "string"
                         },
+                        "gameWordDefinition": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "gameSynonyms": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "gameFillGap": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "gameAnglicism": {
                           "enum": [
                             "on",
@@ -13638,6 +13689,9 @@
                         "gameSurvival",
                         "gameTimed",
                         "gameIdiomMeaning",
+                        "gameWordDefinition",
+                        "gameSynonyms",
+                        "gameFillGap",
                         "gameAnglicism",
                         "gameBuildIdiom",
                         "gameTypeWord",
@@ -14523,6 +14577,30 @@
                           ],
                           "type": "string"
                         },
+                        "gameWordDefinition": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "gameSynonyms": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "gameFillGap": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "gameAnglicism": {
                           "enum": [
                             "on",
@@ -15406,6 +15484,9 @@
                         "gameSurvival",
                         "gameTimed",
                         "gameIdiomMeaning",
+                        "gameWordDefinition",
+                        "gameSynonyms",
+                        "gameFillGap",
                         "gameAnglicism",
                         "gameBuildIdiom",
                         "gameTypeWord",
