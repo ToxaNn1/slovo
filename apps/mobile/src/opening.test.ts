@@ -531,6 +531,26 @@ describe('a write while the opening reopens, or through a value it replaced', ()
     expect(latest).toBe(opens[1]?.value);
   });
 
+  it('through a replaced value while a reopen fails is read again in the value still open', async () => {
+    const { opening, opens, readAgain } = writingOpens();
+    opening.subscribe(vi.fn());
+    opens[0]?.open.resolve(undefined);
+    await settle();
+    const first = opening.reopen();
+    await settle();
+    opens[1]?.open.resolve(undefined);
+    await first;
+    const second = opening.reopen();
+    await settle();
+
+    opens[0]?.value.write();
+    opens[2]?.open.reject(new Error('The disk is busy'));
+    await second;
+    await opening.latest();
+
+    expect(readAgain.mock.calls).toEqual([[opens[1]?.value]]);
+  });
+
   it('is not read again when the value open now or the one opening writes', async () => {
     const { opening, opens, readAgain } = writingOpens();
     opening.subscribe(vi.fn());

@@ -202,6 +202,8 @@ export function openOnce<T>(
       }
     } catch (error) {
       onError(error);
+      // The old value stays open: a write the failed one would have read is read again in it.
+      if (reopen.wrote) await readAgainIn(old);
       return;
     } finally {
       inFlight = undefined;
