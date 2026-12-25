@@ -9,6 +9,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 
 import * as homeLayout from '../app/(home)/_layout';
 import CategoryScreen from '../app/(home)/category/[categoryId]';
+import SubcategoryScreen from '../app/(home)/category/[categoryId]/[subcategoryId]';
 import EntryFromSearchScreen from '../app/search/[entryId]';
 import CategoryFeedScreen from '../app/category-feed/[categoryId]';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
@@ -22,7 +23,13 @@ const START = new Date('2026-10-28T09:00:00Z');
 /** The clock of Jest's fake timers, from `START` on, so a card's dwell passes with them. */
 const clock = { now: () => new Date(), timeZone: () => 'Europe/Kyiv' };
 
-function word(id: string, lemma: string, categoryId: string, retired = false): Word {
+function word(
+  id: string,
+  lemma: string,
+  categoryId: string,
+  retired = false,
+  subcategoryId?: string,
+): Word {
   return {
     kind: 'word',
     id,
@@ -36,6 +43,7 @@ function word(id: string, lemma: string, categoryId: string, retired = false): W
     antonyms: [],
     registers: [],
     categoryId,
+    ...(subcategoryId !== undefined && { subcategoryId }),
     rarity: 3,
     sources: [{ title: 'Словник' }],
     correctionIds: [],
@@ -48,19 +56,25 @@ let editionInEffect: Edition;
 let composition: Composition;
 let shellOf: () => ReturnType<typeof testShell>;
 
-/** Opens the composition over Categories of Words: «Емоції» with three live Words and a Retired one, «Порожня» with none, «Природа» with five. */
+/**
+ * Opens the composition over Categories of Words: «Емоції» with three live Words and a Retired one, «Порожня» with none, «Природа» with five,
+ * and «Мистецтво» with two Words of music, one of painting, one unsorted and a Retired one of dance.
+ */
 async function open({
   categoryFeed = true,
+  subcategories = true,
 }: {
   categoryFeed?: boolean;
+  subcategories?: boolean;
 } = {}) {
   const shipped = loadEdition(activeEditionFiles.config);
   editionInEffect = {
     ...shipped,
-    isFeatureEnabled: (feature) =>
-      feature === 'categoryFeed'
-        ? categoryFeed
-        : feature === 'categoryScreens' || shipped.isFeatureEnabled(feature),
+    isFeatureEnabled: (feature) => {
+      if (feature === 'categoryFeed') return categoryFeed;
+      if (feature === 'subcategories') return subcategories;
+      return feature === 'categoryScreens' || shipped.isFeatureEnabled(feature);
+    },
   };
   const userState = await seedUserState(
     { onboardingFinished: '2026-09-01T09:00:00.000Z' },
@@ -77,6 +91,7 @@ async function open({
         },
         { id: 'empty', displayName: 'Порожня', description: 'Тут ще нічого.', tone: 'loud' },
         { id: 'nature', displayName: 'Природа', description: 'Ліс і поле.', tone: 'loud' },
+        { id: 'arts-culture', displayName: 'Мистецтво', description: 'Краса.', tone: 'loud' },
         { id: 'war', displayName: 'Війна', description: 'Слова, що болять.', tone: 'quiet' },
       ],
       words: [
@@ -89,6 +104,11 @@ async function open({
         word('w_luh', 'луг', 'nature'),
         word('w_dibrova', 'діброва', 'nature'),
         word('w_yar', 'яр', 'nature'),
+        word('w_tryzna', 'тризна', 'arts-culture'),
+        word('w_lira', 'ліра', 'arts-culture', false, 'music'),
+        word('w_okhra', 'вохра', 'arts-culture', false, 'painting-sculpture'),
+        word('w_kobza', 'кобза', 'arts-culture', false, 'music'),
+        word('w_tanok', 'танок', 'arts-culture', true, 'dance-theatre-circus'),
         word('w_vtrata', 'втрата', 'war'),
       ],
     }),
@@ -127,6 +147,7 @@ async function renderCategory(categoryId: string) {
     {
       index: () => null,
       'category/[categoryId]': CategoryScreen,
+      'category/[categoryId]/[subcategoryId]': SubcategoryScreen,
       'search/[entryId]': EntryFromSearchScreen,
       'category-feed/[categoryId]': CategoryFeedScreen,
     },
@@ -185,11 +206,12 @@ describe('the Category screen', () => {
     await open();
     await composition.mix.setCategory('empty', false);
     await composition.mix.setCategory('nature', false);
+    await composition.mix.setCategory('arts-culture', false);
     await composition.mix.setCategory('war', false);
     await renderCategory('emotions-character');
 
     await settle(() => fireEvent.press(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })));
-    expect(hiddenIds()).toEqual(['empty', 'nature', 'war']);
+    expect(hiddenIds()).toEqual(['empty', 'nature', 'arts-culture', 'war']);
     expect(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })).toBeTruthy();
     expect(screen.getByText(editionStrings.mix.lastCategoryHint)).toBeTruthy();
   });
@@ -260,6 +282,139 @@ describe('the Category screen', () => {
     expect(within(hero).getByText('ЗНАЮ 0 З 0')).toBeTruthy();
     expect(screen.queryAllByTestId(/^category-entry-/)).toEqual([]);
   });
+});
+
+const tileIds = () =>
+  screen
+    .queryAllByTestId(/^category-subcategory-.+(?<!-cascade|-face|-name|-count)$/)
+    .map(({ props }) => String(props['testID']).replace('category-subcategory-', ''));
+
+/** Taps once the screen opened before has settled, as its stack tells in the app. */
+const tap = (testID: string) => {
+  screenSettled();
+  return settle(() => fireEvent.press(screen.getByTestId(testID)));
+};
+
+describe("a Category's Subcategories (ADR 0238)", () => {
+  it('shows a tile per Subcategory with live Words and «Усі слова» last, in place of the cards', async () => {
+    await open();
+    await composition.knowledge.set('w_lira', 'known');
+    await renderCategory('arts-culture');
+
+    expect(tileIds()).toEqual(['music', 'painting-sculpture', 'all_words']);
+    expect(screen.getByRole('button', { name: 'Музика. 2 слова' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Усі слова. 4 слова' })).toBeTruthy();
+    expect(screen.queryAllByTestId(/^category-entry-/)).toEqual([]);
+    const hero = within(screen.getByTestId('category-hero'));
+    expect(hero.getByText('КАТЕГОРІЯ · 4 слова')).toBeTruthy();
+    expect(hero.getByText('ЗНАЮ 1 З 4')).toBeTruthy();
+  });
+
+  it('lists the cards as before while the switch is off, and for a Category with no sorted Words', async () => {
+    await open({ subcategories: false });
+    await renderCategory('arts-culture');
+    expect(tileIds()).toEqual([]);
+    expect(screen.getAllByText(/^Значення слова /)).toHaveLength(4);
+
+    await open();
+    await renderCategory('nature');
+    expect(tileIds()).toEqual([]);
+    expect(screen.getAllByText(/^Значення слова /)).toHaveLength(5);
+  });
+
+  it("opens a Subcategory's screen: its Category as kicker, its name, its Words and count, told to the statistics", async () => {
+    await open();
+    await composition.knowledge.set('w_kobza', 'known');
+    const viewed = jest.spyOn(composition.analytics, 'subcategoryViewed');
+    await renderCategory('arts-culture');
+    await tap('category-subcategory-music');
+
+    expect(screen).toHavePathname('/category/arts-culture/music');
+    const hero = within(screen.getByTestId('category-hero'));
+    expect(hero.getByTestId('category-hero-kicker')).toHaveTextContent('Мистецтво');
+    expect(hero.getByRole('header', { name: 'Музика' })).toBeTruthy();
+    expect(hero.queryByTestId('category-hero-description')).toBeNull();
+    expect(hero.getByText('ЗНАЮ 1 З 2')).toBeTruthy();
+    const meanings = screen.getAllByText(/^Значення слова /);
+    expect(meanings).toHaveLength(2);
+    expect(meanings[0]).toHaveTextContent('Значення слова кобза.');
+    expect(viewed.mock.calls).toEqual([['arts-culture', 'music']]);
+  });
+
+  it('opens all the Words from «Усі слова», under the Category as before', async () => {
+    await open();
+    await renderCategory('arts-culture');
+    await tap('category-subcategory-all_words');
+
+    expect(screen.getAllByText(/^Значення слова /)).toHaveLength(4);
+    expect(screen.getByText('КАТЕГОРІЯ · 4 слова')).toBeTruthy();
+    expect(screen.getByText('Краса.')).toBeTruthy();
+  });
+
+  it("takes a Subcategory out of the Mix with its toast, and the Category's button then says «ЧАСТКОВО» and puts all of it in", async () => {
+    await open();
+    await renderCategory('arts-culture');
+    await tap('category-subcategory-music');
+    await settle(() => fireEvent.press(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })));
+    expect(composition.mix.state.subcategoriesOut).toEqual({ 'arts-culture': ['music'] });
+    expect(screen.getByRole('togglebutton', { name: 'ДОДАТИ' })).toBeTruthy();
+    expect(screen.getByText('«Музика» прибрано з твоїх тем.')).toBeTruthy();
+
+    await tap('category-back');
+    const button = screen.getByRole('togglebutton', { name: 'ЧАСТКОВО' });
+    expect(button).toHaveProp('accessibilityState', { checked: 'mixed' });
+    await settle(() => fireEvent.press(button));
+    expect(composition.mix.state.subcategoriesOut).toEqual({});
+    expect(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })).toBeTruthy();
+  });
+
+  it('puts the rest in from a part also in the last Category of the Mix, and keeps its last Subcategory in with the reason', async () => {
+    await open();
+    for (const id of ['emotions-character', 'empty', 'nature', 'war'])
+      await composition.mix.setCategory(id, false);
+    const [, ...others] = editionInEffect.subcategories['arts-culture'] ?? [];
+    for (const { id } of others) await composition.mix.setSubcategory('arts-culture', id, false);
+    await renderCategory('arts-culture');
+    await tap('category-subcategory-music');
+    await settle(() => fireEvent.press(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })));
+    expect(screen.getByText(editionStrings.mix.lastCategoryHint)).toBeTruthy();
+    expect(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })).toBeTruthy();
+
+    await tap('category-back');
+    await settle(() => fireEvent.press(screen.getByRole('togglebutton', { name: 'ЧАСТКОВО' })));
+    expect(composition.mix.state.subcategoriesOut).toEqual({});
+    expect(composition.mix.state.categoryIds).toEqual(['arts-culture']);
+  });
+
+  it("opens a Feed of the Subcategory's Words alone from its Word", async () => {
+    await open();
+    await renderCategory('arts-culture');
+    await tap('category-subcategory-music');
+    await tap('category-entry-w_kobza');
+    await layOut();
+
+    for (const [position, [lemma, place]] of [
+      ['кобза', '1'],
+      ['ліра', '2'],
+      ['кобза', '1'],
+    ].entries()) {
+      if (position > 0) await swipeUp();
+      expect(cardAt(position).meaning).toHaveTextContent(`Значення слова ${lemma ?? ''}.`);
+      expect(cardAt(position).kicker).toHaveTextContent(
+        `Підкатегорія\u00a0· Музика\u00a0· ${place ?? ''}\u00a0з\u00a02`,
+      );
+    }
+    expect(screen.getByTestId('category-feed-back')).toHaveTextContent('Музика');
+  });
+
+  it.each(['no-such', 'music'])(
+    'leaves %s for home when there is no such Subcategory',
+    async (id) => {
+      await open({ subcategories: id !== 'music' });
+      await renderCategory(`arts-culture/${id}`);
+      expect(screen).toHavePathname('/');
+    },
+  );
 });
 
 describe('the quiet Category screen (k3)', () => {

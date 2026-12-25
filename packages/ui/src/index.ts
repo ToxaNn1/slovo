@@ -183,7 +183,7 @@ export {
 } from './categories/CuratedCollectionsRail';
 export { RailScreenHero } from './dashboard/RailScreenHero';
 export { CategoriesRail } from './categories/CategoriesRail';
-export { CategoryGrid, GridTitle, type GridTile } from './categories/CategoryGrid';
+export { CategoryGrid, GridTitle, HeroTiles, type GridTile } from './categories/CategoryGrid';
 export { CorrectionTypeGrid } from './categories/CorrectionTypeGrid';
 export { CorrectionCategoryGrid } from './categories/CorrectionCategoryGrid';
 export {

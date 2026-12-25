@@ -9,7 +9,7 @@ import type { ListScroll } from '../primitives/ScrollToTop';
 import { CascadeList, useCascade } from '../primitives/useCascade';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { categoryGrid as place, typeStyle, roleTextSize } from '../tokens';
+import { categoryGrid as place, curatedGridBox, typeStyle, roleTextSize } from '../tokens';
 import {
   CategoryTile,
   shapeAt,
@@ -124,6 +124,51 @@ export function CategoryGrid({
 }
 
 /**
+ * A few tiles in two columns, under a hero in place of a board-style screen's
+ * cards (`RailBoard`'s `empty`), as a Category's Subcategories (ADR 0238):
+ * each in the tone and the shape pair of its position, as in k1, with its
+ * count, cascading in one after another. A tile opens its id.
+ */
+export function HeroTiles({
+  tiles,
+  onOpen,
+  testID,
+}: {
+  tiles: readonly GridTile[];
+  onOpen: (id: string) => void;
+  /** A tile's is `${testID}-${id}`. */
+  testID: string;
+}) {
+  return (
+    <View testID={testID} style={styles.heroTiles}>
+      {tiles.map(({ id, name, accessibilityLabel, count, mark }, index) => (
+        <Cascade
+          key={id}
+          testID={`${testID}-${id}-cascade`}
+          index={index}
+          stagger={place.cascade.stagger}
+          width={columnWidth[2]}
+        >
+          <CategoryTile
+            testID={`${testID}-${id}`}
+            name={name}
+            accessibilityLabel={accessibilityLabel ?? name}
+            count={count}
+            mark={mark}
+            tone={toneByPosition(index)}
+            shapes={shapeAt(place.shapes, index)}
+            box={curatedGridBox}
+            onPress={() => {
+              onOpen(id);
+            }}
+          />
+        </Cascade>
+      ))}
+    </View>
+  );
+}
+
+/**
  * A grid screen's title with its count on one baseline (board 05.2), read
  * as one header, «title, count».
  */
@@ -214,6 +259,8 @@ const styles = StyleSheet.create({
   // Room for the last letter's overhang, pulled back so the count keeps its place.
   titleText: { paddingRight: place.titleTail, marginRight: -place.titleTail },
   cell: { padding: place.gap / 2 },
+  // The cells' own padding is the gap, pulled out at the edges to the list's side.
+  heroTiles: { flexDirection: 'row', flexWrap: 'wrap', margin: -place.gap / 2 },
   // Out of the grid's own padding: a header spans the screen as over a list.
   header: {
     marginTop: -place.padding.top,

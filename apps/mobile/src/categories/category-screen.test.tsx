@@ -31,18 +31,18 @@ describe("a Category screen's «У ТЕМАХ»", () => {
       {},
       { schedule: time.schedule },
     );
-    expect(hook.result.current.inMix).toBe(true);
+    expect(hook.result.current.share).toBe('all');
 
     await settled(() => {
       hook.result.current.toggleMix();
     });
 
-    expect(hook.result.current.inMix).toBe(false);
+    expect(hook.result.current.share).toBe('none');
     expect(composition.mix.state.categoryIds).toContain(nature.id);
     expect(time.delays()).toEqual([600]);
     await settled(time.pass);
     expect(composition.mix.state.categoryIds).not.toContain(nature.id);
-    expect(hook.result.current.inMix).toBe(false);
+    expect(hook.result.current.share).toBe('none');
   });
 
   it('writes nothing for a tap taken back before the taps settle', async () => {
@@ -63,7 +63,7 @@ describe("a Category screen's «У ТЕМАХ»", () => {
     });
     await settled(time.pass);
 
-    expect(hook.result.current.inMix).toBe(true);
+    expect(hook.result.current.share).toBe('all');
     expect(changes).not.toHaveBeenCalled();
   });
 
@@ -86,7 +86,7 @@ describe("a Category screen's «У ТЕМАХ»", () => {
     });
     await settled(time.pass);
 
-    expect(hook.result.current.nature.inMix).toBe(true);
+    expect(hook.result.current.nature.share).toBe('all');
     expect(composition.mix.state.categoryIds).toEqual([nature.id]);
   });
 });
