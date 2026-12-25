@@ -262,4 +262,5 @@ export {
 } from './primitives/VerticalPager';
 export { VowelButtons } from './game/VowelButtons';
 export { WidgetGuide, WidgetGuideSteps } from './settings/WidgetGuide';
+export { AppIconPicker, type AppIconOption } from './settings/AppIconPicker';
 export { WidgetPreviews } from './settings/WidgetPreviews';

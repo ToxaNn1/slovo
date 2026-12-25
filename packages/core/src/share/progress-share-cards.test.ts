@@ -199,4 +199,25 @@ describe('the Share Card analytics', () => {
     await off.analytics.shareCardShared('streak');
     expect(silent.filter(([event]) => event === 'shareCardShared')).toEqual([]);
   });
+
+  it('names the format a card was sent or saved in, a wallpaper among them', async () => {
+    const events: unknown[][] = [];
+    const app = await run({ xps: [], events });
+    await app.analytics.shareCardShared('entry', undefined, 'wallpaper');
+    expect(events).toContainEqual(['shareCardShared', { card: 'entry', format: 'wallpaper' }]);
+  });
+});
+
+describe('the app icon analytics', () => {
+  it('sends the icon chosen as a changed setting, and nothing while sharing is off', async () => {
+    const events: unknown[][] = [];
+    const app = await run({ xps: [], events });
+    await app.analytics.appIconChosen('malachite');
+    expect(events).toContainEqual(['settingChanged', { setting: 'appIcon', value: 'malachite' }]);
+
+    const silent: unknown[][] = [];
+    const off = await run({ xps: [], events: silent, sharing: false });
+    await off.analytics.appIconChosen('malachite');
+    expect(silent.filter(([event]) => event === 'settingChanged')).toEqual([]);
+  });
 });

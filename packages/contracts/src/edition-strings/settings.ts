@@ -81,6 +81,8 @@ export const SettingsStringsSchema = z.strictObject({
     textSize: TextSchema,
     /** The row that opens the Widgets screen, e.g. «Віджети». */
     widgets: TextSchema,
+    /** The row that opens the app icon screen, e.g. «Іконка застосунку». */
+    appIcon: TextSchema,
     /** The row that opens the Account screen, e.g. «Акаунт і синхронізація». */
     account: TextSchema,
     /** The row that opens the privacy screen, e.g. «Конфіденційність». */
@@ -94,6 +96,7 @@ export const SettingsStringsSchema = z.strictObject({
     notifications: TextSchema,
     widgets: TextSchema,
     textSize: TextSchema,
+    appIcon: TextSchema,
     dailyGoal: TextSchema,
     selfCheck: TextSchema,
     myMix: TextSchema,
@@ -121,6 +124,15 @@ export const SettingsStringsSchema = z.strictObject({
     explanations: z.record(TextSizeSchema, TextSchema),
     /** The sample Word, drawn at the size chosen. */
     preview: z.strictObject({ lemma: TextSchema, definition: TextSchema }),
+  }),
+  /**
+   * The app icon screen: its title, the line under the icons and each
+   * icon's name by its id in the AppConfig's list of app icons.
+   */
+  appIcons: z.strictObject({
+    title: TextSchema,
+    note: TextSchema,
+    names: z.record(z.string(), TextSchema),
   }),
   /** The Widgets screen: its title, the line under it and the names of the view-only previews. */
   widgets: z.strictObject({

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { editionStrings } from '@/edition/edition';
+import { useAppIcon } from '@/settings/app-icon';
 import type { SettingsListBase } from '@/settings/settings-list-state';
 
 const strings = editionStrings.settings;
@@ -27,9 +28,10 @@ export function SettingsSection({ testID, children }: { testID?: string; childre
   );
 }
 
-/** «Вигляд»: the Theme, «Менше руху» and the text size. */
+/** «Вигляд»: the Theme, «Менше руху», the app icon on an iPhone and the text size. */
 export function LookGroup({ current, update, edition, openScreen }: SettingsListBase) {
   const haptics = useHaptics();
+  const appIcon = useAppIcon();
   return (
     <SettingsSection testID="settings-group-look">
       <SettingsGroup title={strings.groups.look}>
@@ -56,6 +58,21 @@ export function LookGroup({ current, update, edition, openScreen }: SettingsList
               value: current.reduceMotion,
               onChange: (reduceMotion) => {
                 update({ reduceMotion });
+              },
+            }}
+          />
+        )}
+        {appIcon !== undefined && (
+          <SettingsRow
+            testID="settings-row-app-icon"
+            icon="appIcon"
+            label={strings.rows.appIcon}
+            subtitle={subtitles.appIcon}
+            end={{
+              kind: 'chevron',
+              value: appIcon.chosenName,
+              onPress: () => {
+                openScreen('/settings/app-icon');
               },
             }}
           />

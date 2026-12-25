@@ -212,6 +212,8 @@ export const rarityRangeDrawing = {
 export const settingsTypeRoles = {
   /** `sub` that keeps its size at every phone text size. */
   widgetSub: withTextSize('still', role('ui', '500', 15, 21)),
+  /** The name under an icon on the «Іконка застосунку» screen. */
+  appIconName: role('ui', '600', 14, 15.4),
   /** `sub` whose text grows up to the number cap with the phone's text size. */
   widgetGuideSub: withTextSize('number', role('ui', '500', 15, 21)),
   /** The Narrator Voice screen's sample Word, syllable by syllable. */
