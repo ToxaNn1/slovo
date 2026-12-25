@@ -1,0 +1,64 @@
+[
+  {
+    "id": "w_wjgw3w",
+    "lemma": "мадригал",
+    "history": "У XIV столітті мадригалом звали багатоголосу пісню, а в XVI він став ліричною вокальною поемою. Це музичне значення тепер застаріле, і слово лишилося за хвалебним віршем дамі.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#мадригал",
+      "https://uk.wikipedia.org/wiki/Мадригал"
+    ]
+  },
+  {
+    "id": "w_yiiqa4",
+    "lemma": "комедіант",
+    "history": "Колись комедіантом звали будь-якого актора, і це значення вже застаріле. Тепер так іронічно кажуть про лицеміра й удавальника.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#комедіант",
+      "https://goroh.pp.ua/Тлумачення/комедіант"
+    ]
+  },
+  {
+    "id": "w_yjt4bm",
+    "lemma": "байдак",
+    "history": "У XVII–XIX століттях байдаками возили вантажі Дніпром, Доном і Сіверським Дінцем, а запорожці ходили на них і в море. Словник 1970-х років уже подає цю назву човна як застарілу.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Байдак_(судно)",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#байдак"
+    ]
+  },
+  {
+    "id": "w_z4jiaf",
+    "lemma": "баталія",
+    "history": "Колись баталією звали справжній бій чи битву, але це значення застаріло. Тепер у розмовній мові так кажуть про сварку або бійку.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#баталія",
+      "https://goroh.pp.ua/Тлумачення/баталія"
+    ]
+  },
+  {
+    "id": "w_zbj6fx",
+    "lemma": "рахуба",
+    "history": "Колись рахубою звали саму лічбу і розрахунок, але ці значення застаріли. Живим лишилося інше: рахуба як неприємний клопіт із кимось чи чимось.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#рахуба",
+      "https://goroh.pp.ua/Тлумачення/рахуба"
+    ]
+  },
+  {
+    "id": "w_zf930v",
+    "lemma": "намітка",
+    "history": "Намітку вперше згадано в писемних джерелах 1565 року, а в XIX столітті її знали по всій Україні. На початок XX століття тонких лляних наміток уже ніде не ткали, крім кількох осередків на Рівненщині.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Намітка"
+    ]
+  },
+  {
+    "id": "w_09ul5s",
+    "lemma": "амбасада",
+    "history": "У словнику 1970-х років амбасаду позначили як застаріле слово. Новий академічний словник подає її вже як західноукраїнське слово й наводить приклади з сучасних газет.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#амбасада",
+      "https://goroh.pp.ua/Тлумачення/амбасада"
+    ]
+  }
+]
