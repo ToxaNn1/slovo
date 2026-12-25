@@ -1,5 +1,12 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type TextLayoutEvent } from 'react-native';
+import {
+  PixelRatio,
+  Platform,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type TextLayoutEvent,
+} from 'react-native';
 
 /**
  * Drawing a text whole in its room at every Text size: the one rule every
@@ -78,6 +85,46 @@ export function areaScale({
   const text = measured - padding;
   if (space <= 0 || text <= 0) return scale;
   return Math.max(floor, scale * Math.sqrt(space / text) * margin);
+}
+
+/**
+ * The font size a text `fontSize` big at full size is drawn at, shrunk to
+ * `scale`. Android draws a font size rounded up to a whole pixel, so a text
+ * shrunk by less than a pixel was drawn at its full size and a word measured
+ * to fit broke inside itself («Мист / ецтво», #2869). With `pixelsPerPoint`,
+ * a shrunk size is rounded down to a whole pixel, a hair under it, so the
+ * rounding up lands on that pixel and never above the scale. A text at its full
+ * size keeps it, as its measured copy does.
+ */
+export function shrunkFontSize(
+  fontSize: number,
+  scale: number,
+  pixelsPerPoint: number | undefined,
+): number {
+  const size = fontSize * scale;
+  if (scale >= 1 || pixelsPerPoint === undefined) return size;
+  return (Math.floor(size * pixelsPerPoint + 1e-6) - 0.01) / pixelsPerPoint;
+}
+
+/**
+ * The pixels a point of font size takes on Android at the user's text size,
+ * capped by `maxFontSizeMultiplier` as React Native caps it; `undefined` on
+ * iOS, which draws a font size as given.
+ */
+export function fontPixelsPerPoint({
+  allowFontScaling,
+  maxFontSizeMultiplier,
+}: {
+  readonly allowFontScaling?: boolean | undefined;
+  readonly maxFontSizeMultiplier?: number | null | undefined;
+}): number | undefined {
+  if (Platform.OS !== 'android') return undefined;
+  const fontScale = allowFontScaling === false ? 1 : PixelRatio.getFontScale();
+  const capped =
+    maxFontSizeMultiplier != null && maxFontSizeMultiplier >= 1
+      ? Math.min(fontScale, maxFontSizeMultiplier)
+      : fontScale;
+  return PixelRatio.get() * capped;
 }
 
 /** How far a text that steps down to fit shrinks at a time, as a share of its full size. */

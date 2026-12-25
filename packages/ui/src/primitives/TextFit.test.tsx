@@ -8,6 +8,7 @@ import {
   boxScale,
   fitsHeight,
   fitsWidth,
+  shrunkFontSize,
   UnseenMeasure,
   useShrinkSteps,
   useTextFit,
@@ -35,6 +36,29 @@ function FittedLine({ text, fitFor = text }: { text: string; fitFor?: string }) 
 }
 
 const measure = () => screen.getByTestId('measure', { includeHiddenElements: true });
+
+describe('shrunkFontSize', () => {
+  it('draws a shrunk text a whole pixel smaller on Android, where it is drawn rounded up', () => {
+    // 12 pt at 0.961 is 23.06 px, which Android draws at 24, its full size (#2869).
+    const size = shrunkFontSize(12, 0.961, 2);
+    expect(Math.ceil(size * 2)).toBe(23);
+    expect(size).toBeLessThanOrEqual(12 * 0.961);
+  });
+
+  it('never lands above the pixel it rounds down to, at any density', () => {
+    for (const pixelsPerPoint of [1.5, 2, 2.625, 3, 3.5]) {
+      for (const scale of [0.5, 0.73, 0.9, 0.97, 0.999]) {
+        const size = shrunkFontSize(17, scale, pixelsPerPoint);
+        expect(Math.ceil(size * pixelsPerPoint)).toBeLessThanOrEqual(17 * scale * pixelsPerPoint);
+      }
+    }
+  });
+
+  it('keeps a text at its full size, and any size on iOS, as given', () => {
+    expect(shrunkFontSize(12, 1, 2)).toBe(12);
+    expect(shrunkFontSize(12, 0.961, undefined)).toBeCloseTo(11.532);
+  });
+});
 
 describe('widthScale', () => {
   it('keeps a line that fits its room at full size', () => {
