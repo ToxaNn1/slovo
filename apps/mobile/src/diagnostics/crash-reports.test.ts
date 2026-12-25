@@ -79,8 +79,8 @@ describe('crash reports', () => {
   it('starts nothing without a DSN', () => {
     const sentry = fakeSentry();
 
-    startCrashReports(undefined, 'production', 'ios', sentry.load);
-    startCrashReports('', 'production', 'ios', sentry.load);
+    startCrashReports(undefined, 'production', 'ios', undefined, sentry.load);
+    startCrashReports('', 'production', 'ios', undefined, sentry.load);
 
     expect(sentry.load).not.toHaveBeenCalled();
   });
@@ -88,7 +88,7 @@ describe('crash reports', () => {
   it('starts Sentry with the DSN as Sentry reads it when the build gives it with spaces or quotes', () => {
     const sentry = fakeSentry();
 
-    startCrashReports(' "https://key@o1.ingest.de.sentry.io/42"\n', 'beta', 'ios', sentry.load);
+    startCrashReports(' "https://key@o1.ingest.de.sentry.io/42"\n', 'beta', 'ios', undefined, sentry.load);
 
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({ dsn: 'https://key@o1.ingest.de.sentry.io/42' }),
@@ -100,7 +100,7 @@ describe('crash reports', () => {
     const sentry = fakeSentry();
 
     for (const dsn of ['key@o1.ingest.de.sentry.io/42', 'https://key@o1.ingest.de.sentry.io/42/']) {
-      startCrashReports(dsn, 'beta', 'ios', sentry.load);
+      startCrashReports(dsn, 'beta', 'ios', undefined, sentry.load);
     }
 
     expect(sentry.load).not.toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe('crash reports', () => {
   it("says in the device log when Sentry's native SDK did not start, which would drop every report", () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const sentry = fakeSentry();
-    startCrashReports('https://key@o1.ingest.de.sentry.io/42', 'beta', 'ios', sentry.load);
+    startCrashReports('https://key@o1.ingest.de.sentry.io/42', 'beta', 'ios', undefined, sentry.load);
     const onReady = sentry.init.mock.calls[0]?.[0]?.onReady;
 
     onReady?.({ didCallNativeInit: true });
@@ -125,7 +125,7 @@ describe('crash reports', () => {
   it('starts Sentry with the DSN, and the event sent carries no email, IP, user or Account id', () => {
     const sentry = fakeSentry();
 
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', sentry.load);
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
 
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({ dsn: 'https://key@o1.ingest.sentry.io/1', sendDefaultPii: false }),
@@ -150,7 +150,7 @@ describe('crash reports', () => {
     (platform) => {
       const sentry = fakeSentry();
 
-      startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', platform, sentry.load);
+      startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', platform, undefined, sentry.load);
 
       expect(sentry.sent(crash)?.tags).toEqual(expect.objectContaining({ platform }));
       const appStart: TransactionEvent = {
@@ -164,7 +164,7 @@ describe('crash reports', () => {
   it('tracks release-health sessions, so crash-free users are counted, still with no user', () => {
     const sentry = fakeSentry();
 
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', sentry.load);
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
 
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({ enableAutoSessionTracking: true, sendDefaultPii: false }),
@@ -175,7 +175,7 @@ describe('crash reports', () => {
   it("names the environment by the build's update channel, so beta and the App Store stay apart", () => {
     const environmentOf = (channel: string | null) => {
       const sentry = fakeSentry();
-      startCrashReports('https://key@o1.ingest.sentry.io/1', channel, 'ios', sentry.load);
+      startCrashReports('https://key@o1.ingest.sentry.io/1', channel, 'ios', undefined, sentry.load);
       return sentry.init.mock.calls[0]?.[0]?.environment;
     };
 
@@ -186,10 +186,28 @@ describe('crash reports', () => {
     expect(environmentOf('')).toBe('development');
   });
 
+  it('names the release and dist it is given, so an Android crash lands in its own release', () => {
+    const sentry = fakeSentry();
+    const release = { release: 'app.slovo.uk.android@1.0.1+45', dist: '45' };
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'beta', 'android', release, sentry.load);
+
+    expect(sentry.init).toHaveBeenCalledWith(
+      expect.objectContaining({ release: 'app.slovo.uk.android@1.0.1+45', dist: '45' }),
+    );
+  });
+
+  it("leaves the release to Sentry's SDK when the binary names none (Expo Go)", () => {
+    const sentry = fakeSentry();
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'beta', 'ios', undefined, sentry.load);
+
+    expect(sentry.init.mock.calls[0]?.[0]).not.toHaveProperty('release');
+    expect(sentry.init.mock.calls[0]?.[0]).not.toHaveProperty('dist');
+  });
+
   it('keeps no breadcrumbs', () => {
     const sentry = fakeSentry();
 
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', sentry.load);
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
 
     expect(sentry.breadcrumbKept()).toBeNull();
   });
@@ -197,7 +215,7 @@ describe('crash reports', () => {
   it('measures app start alone, on a sample of launches, and propagates no trace', () => {
     const sentry = fakeSentry();
 
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', sentry.load);
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
 
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -231,7 +249,7 @@ describe('crash reports', () => {
 
   it('sends an app start with its app start spans alone, and nothing personal', () => {
     const sentry = fakeSentry();
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', sentry.load);
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
     const appStart: TransactionEvent = {
       type: 'transaction',
       transaction: 'App Start',
@@ -278,7 +296,7 @@ describe('crash reports', () => {
 
   it('sends no transaction but the app start', () => {
     const sentry = fakeSentry();
-    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', sentry.load);
+    startCrashReports('https://key@o1.ingest.sentry.io/1', 'production', 'ios', undefined, sentry.load);
 
     const screen: TransactionEvent = {
       type: 'transaction',
@@ -292,13 +310,14 @@ describe('crash reports', () => {
   it('ends the app start once the first screen is drawn, and does nothing without a DSN', () => {
     const sentry = fakeSentry();
 
-    startCrashReports(undefined, 'production', 'ios', sentry.load).appLoaded();
+    startCrashReports(undefined, 'production', 'ios', undefined, sentry.load).appLoaded();
     expect(sentry.load).not.toHaveBeenCalled();
 
     startCrashReports(
       'https://key@o1.ingest.sentry.io/1',
       'production',
       'ios',
+      undefined,
       sentry.load,
     ).appLoaded();
     expect(sentry.appLoaded).toHaveBeenCalledTimes(1);
@@ -321,7 +340,7 @@ describe('errors the app logs', () => {
   it('go to Sentry as handled errors, named by what failed, once crash reports are started', () => {
     quietConsole();
     const sentry = fakeSentry();
-    startCrashReports(DSN, 'production', 'ios', sentry.load);
+    startCrashReports(DSN, 'production', 'ios', undefined, sentry.load);
 
     logError('Could not open the Language Pack', new Error('disk full'));
 
@@ -335,7 +354,7 @@ describe('errors the app logs', () => {
   it('reach Sentry with no email, IP address or Account id in them', () => {
     quietConsole();
     const sentry = fakeSentry();
-    startCrashReports(DSN, 'production', 'ios', sentry.load);
+    startCrashReports(DSN, 'production', 'ios', undefined, sentry.load);
 
     logError(`Could not refresh ${EMAIL}`, new Error(`Account ${ACCOUNT_ID} from ${IP}`));
     logError('Could not read the settings', `refused for ${EMAIL}`);
@@ -355,7 +374,7 @@ describe('errors the app logs', () => {
   it('go once per failure per launch, so one failure in a loop does not spend the quota', () => {
     quietConsole();
     const sentry = fakeSentry();
-    startCrashReports(DSN, 'production', 'ios', sentry.load);
+    startCrashReports(DSN, 'production', 'ios', undefined, sentry.load);
 
     for (let i = 0; i < 5; i += 1)
       logError('Could not read a Recording', new Error(`try ${String(i)}`));
@@ -367,7 +386,7 @@ describe('errors the app logs', () => {
   it('stop going after a cap per launch', () => {
     quietConsole();
     const sentry = fakeSentry();
-    startCrashReports(DSN, 'production', 'ios', sentry.load);
+    startCrashReports(DSN, 'production', 'ios', undefined, sentry.load);
 
     for (let i = 0; i < MAX_LOGGED_ERRORS_PER_LAUNCH + 5; i += 1) {
       logError(`Failure number ${String.fromCharCode(97 + i)}`, new Error('x'));
@@ -379,11 +398,11 @@ describe('errors the app logs', () => {
   it('stay on the device without a DSN, and warnings never go', () => {
     quietConsole();
     const started = fakeSentry();
-    startCrashReports(DSN, 'production', 'ios', started.load);
+    startCrashReports(DSN, 'production', 'ios', undefined, started.load);
     logWarning('Crash reports are off', 'just a warning');
     expect(started.captureException).not.toHaveBeenCalled();
 
-    startCrashReports(undefined, 'production', 'ios', started.load);
+    startCrashReports(undefined, 'production', 'ios', undefined, started.load);
     logError('Could not open the store', new Error('no store'));
 
     expect(started.captureException).not.toHaveBeenCalled();
