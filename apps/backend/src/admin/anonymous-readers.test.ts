@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import type { Platform } from '@slovo/contracts';
 import { ANONYMOUS_READERS_PAGE_SIZE } from '@slovo/contracts/admin-api';
 import { anonymousReaderKey } from '@slovo/server-core';
 import { describe, expect, it } from 'vitest';
@@ -13,10 +14,22 @@ async function ownerOn() {
   return { ...backend, owner };
 }
 
-/** A reader as PostHog answers them: an Install id, first and last seen, the Відвідини and events. */
+/** A reader as PostHog answers them: an Install id, first and last seen, the Відвідини, events and platform. */
 function readerRow(
   lastSeen: string,
-  { editionIds = ['uk'], visits = 1, events = 1, firstSeen = '2026-11-01T08:00:00.000Z' } = {},
+  {
+    editionIds = ['uk'],
+    visits = 1,
+    events = 1,
+    firstSeen = '2026-11-01T08:00:00.000Z',
+    platform = 'ios',
+  }: {
+    editionIds?: string[];
+    visits?: number;
+    events?: number;
+    firstSeen?: string;
+    platform?: Platform | null;
+  } = {},
 ) {
   const installId = randomUUID();
   const reader = {
@@ -26,6 +39,7 @@ function readerRow(
     lastSeenAt: lastSeen,
     visits,
     events,
+    platform,
   };
   const row = {
     key: anonymousReaderKey({
@@ -34,6 +48,7 @@ function readerRow(
       firstSeenAt: new Date(firstSeen),
       lastSeenAt: new Date(lastSeen),
       visits,
+      platform,
     }),
     count: events,
   };
@@ -59,6 +74,20 @@ describe('the anonymous readers in Безпека', () => {
       total: 2,
       fetchedAt: new Date().toISOString(),
     });
+  });
+
+  it('lists an Android Install as one reader, with its platform, beside an iPhone and one that said none', async () => {
+    const backend = await ownerOn();
+    const android = readerRow('2026-12-04T10:00:00.000Z', { platform: 'android', events: 9 });
+    const iPhone = readerRow('2026-12-03T10:00:00.000Z', { platform: 'ios' });
+    const unsaid = readerRow('2026-12-02T10:00:00.000Z', { platform: null });
+    backend.posthog.answer('anonymousReaders', [unsaid.row, iPhone.row, android.row]);
+
+    const listed = await backend.owner.client.admin.anonymousReaders({});
+
+    expect(listed.readers).toEqual([android.reader, iPhone.reader, unsaid.reader]);
+    expect(listed.readers.map(({ platform }) => platform)).toEqual(['android', 'ios', null]);
+    expect(listed.total).toBe(3);
   });
 
   it('lists a page at a time, with the count of all on each, and none past the last', async () => {

@@ -8105,6 +8105,20 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "platform": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "ios",
+                                  "android"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -8113,7 +8127,8 @@
                           "firstSeenAt",
                           "lastSeenAt",
                           "visits",
-                          "events"
+                          "events",
+                          "platform"
                         ]
                       }
                     },
@@ -8511,6 +8526,20 @@
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "platform": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "ios",
+                                    "android"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "visitPage": {
                               "type": "object",
                               "properties": {
@@ -8753,6 +8782,7 @@
                             "lastSeenAt",
                             "visits",
                             "events",
+                            "platform",
                             "visitPage",
                             "screens",
                             "taps",

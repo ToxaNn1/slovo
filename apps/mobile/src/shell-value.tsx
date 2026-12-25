@@ -23,6 +23,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import type { HostInstance } from 'react-native';
 
 import type { LaunchPack } from './content-update/launch-pack';
+import type { DeviceFacts } from './device/device-facts';
 import type { Opening } from './opening';
 import type { StoredUserState } from './user-state/stored-user-state';
 
@@ -39,6 +40,8 @@ export interface DeviceSources {
   readonly schedule: Schedule;
   readonly random: Random;
   readonly userState: Opening<StoredUserState>;
+  /** The app version, platform and Update channel of the build, which the Rules target and the reports carry. */
+  readonly device: DeviceFacts;
   /** Writes the Widget Snapshot for the device's widget, which the composition does after a read again that changed it (ADR 0237). */
   readonly writeWidgetSnapshot: (widget: Composition['widget']) => void;
 }
@@ -48,7 +51,7 @@ export interface DeviceSources {
  * Switches opens over, built once by the Shell and named as the Core's
  * openings name them, so each takes it as it is.
  */
-export interface DevicePorts extends Omit<DeviceSources, 'userState'> {
+export interface DevicePorts extends Omit<DeviceSources, 'userState' | 'device'> {
   readonly userState: TrackedUserState;
   /**
    * The Edition in effect, remote switches included: the one of

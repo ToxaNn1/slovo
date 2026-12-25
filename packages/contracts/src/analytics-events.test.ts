@@ -65,7 +65,7 @@ describe('the Analytics event catalogue', () => {
       ['weeklySnapshot', ['streak', 'level', 'favorites', 'collections', 'known']],
       ['appOpened', ['entryPoint']],
     ]);
-    expect([...ANALYTICS_READER_PROPERTIES]).toEqual(['edition', 'signedIn']);
+    expect([...ANALYTICS_READER_PROPERTIES]).toEqual(['edition', 'signedIn', 'platform']);
     expect(ANALYTICS_VARIANT_PREFIX).toBe('variant_');
   });
 

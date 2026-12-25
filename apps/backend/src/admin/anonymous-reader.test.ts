@@ -25,6 +25,7 @@ function seenReader(backend: Awaited<ReturnType<typeof ownerOn>>) {
     lastSeenAt: '2026-12-04T21:15:30.000Z',
     visits: 3,
     events: 57,
+    platform: 'android' as const,
   };
   backend.posthog.answer('readerSeen', [
     {
