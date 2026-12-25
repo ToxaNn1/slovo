@@ -152,7 +152,11 @@ function schedulerOn(
     };
   }
 
-  /** The Android channels, created once a run; nothing on iOS. */
+  /**
+   * The Android channels, created once a run; nothing on iOS. Each is of high
+   * importance, so a Notification drops in at the top of the screen as on iOS;
+   * the silent one only shows.
+   */
   let channelsCreated: Promise<void> | undefined;
   function createChannels(): Promise<void> {
     if (environment.platform === 'ios') return Promise.resolve();
@@ -162,17 +166,17 @@ function schedulerOn(
       if (editionSound !== undefined)
         await notifications.setNotificationChannelAsync(channelIds.edition, {
           name: channels.edition,
-          importance: AndroidImportance.DEFAULT,
+          importance: AndroidImportance.HIGH,
           sound: editionSound,
         });
       await notifications.setNotificationChannelAsync(channelIds.system, {
         name: channels.system,
-        importance: AndroidImportance.DEFAULT,
+        importance: AndroidImportance.HIGH,
         // No sound named: the channel plays the phone's, as Android reads any name as a file.
       });
       await notifications.setNotificationChannelAsync(channelIds.silent, {
         name: channels.silent,
-        importance: AndroidImportance.LOW,
+        importance: AndroidImportance.HIGH,
         sound: null,
       });
     })();
