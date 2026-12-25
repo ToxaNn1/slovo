@@ -6,7 +6,20 @@ export default {
   testRunner: 'vitest',
   vitest: { configFile: 'vitest.config.js' },
   plugins: ['@stryker-mutator/vitest-runner'],
-  mutate: ['src/**/*.ts', '!src/**/*.test.ts', '!src/test-support.ts', '!src/**/*.d.ts'],
+  // The CLI entry points export nothing and run only as their own process: no test
+  // reaches them in-process, so they are left out (owner, 25.12).
+  mutate: [
+    'src/**/*.ts',
+    '!src/**/*.test.ts',
+    '!src/test-support.ts',
+    '!src/**/*.d.ts',
+    '!src/cli.ts',
+    '!src/cli-corrections.ts',
+    '!src/cli-hrinchenko.ts',
+    '!src/cli-idioms.ts',
+    '!src/cli-lemmas.ts',
+    '!src/cli-synonyms.ts',
+  ],
   // A static mutant (a module-level value) reruns every test; left out as in the Core.
   // Type checks are off in the code alone, not in the HTML of the fixtures.
   disableTypeChecks: 'src/**/*.ts',

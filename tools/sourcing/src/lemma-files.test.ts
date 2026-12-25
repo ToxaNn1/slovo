@@ -1,13 +1,21 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync, gzipSync } from 'node:zlib';
 
 import { describe, expect, it, onTestFinished } from 'vitest';
 
-import { loadHeadwords, loadSumHeadwords, loadWiktionaryLabels } from './lemma-sources';
+import {
+  loadHeadwords,
+  loadPlugIndex,
+  loadSumArticles,
+  loadSumHeadwords,
+  loadWiktionaryLabels,
+  loadWordfreq,
+} from './lemma-sources';
 import { formLemmas, headwordList } from './morfologik';
+import { PLUG_METADATA, PLUG_TEXTS } from './plug';
 import { readWordfreq, zipfOf } from './wordfreq';
 import { readZipEntry } from './zip';
 
@@ -406,6 +414,7 @@ describe('loadWiktionaryLabels', () => {
     expect([...labelled].sort()).toEqual(['вуй', 'перст', 'старий як світ'].sort());
     expect([...(await loadWiktionaryLabels(options, source))].sort()).toEqual([...labelled].sort());
     expect(urls.sort()).toEqual(Object.keys(byUrl).sort());
+    expect(readdirSync(join(cacheDir, 'lemmas'))).toEqual(['wiktionary-labels-20261101.txt']);
   });
 
   it('refuses a dump file whose SHA-256 is not the pinned one', async () => {
@@ -419,5 +428,265 @@ describe('loadWiktionaryLabels', () => {
       log: () => undefined,
     };
     await expect(loadWiktionaryLabels(options, source)).rejects.toThrow(/SHA-256/);
+  });
+});
+
+describe('the lemma sources in one cache', () => {
+  const pin = (url: string, bytes: Uint8Array, entry: string) => ({
+    url,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    entry,
+  });
+  const dictArchive = zip([
+    { name: 'uk/ukrainian.dict', data: cfsa2([entry('мжичка', 0, '', 'noun:inanim:f:v_naz')], []) },
+  ]);
+  const buckets: string[][] = Array.from({ length: 800 }, () => []);
+  buckets[738] = ['мжичка'];
+  const wordfreqArchive = zip([
+    {
+      name: 'wordfreq/data/large_uk.msgpack.gz',
+      data: gzipSync(Uint8Array.from(msgpack([{ format: 'cB', version: 1 }, ...buckets]))),
+    },
+    {
+      name: 'wordfreq/data/small_uk.msgpack.gz',
+      data: gzipSync(Uint8Array.from(msgpack([{ format: 'cB', version: 1 }]))),
+    },
+  ]);
+  const tabfile =
+    '##name\tСУМ-11\nмжичка\t<b>МЖИ́ЧКА</b> Дрібний дощ\nабажур\t<b>АБАЖУ́Р</b> Дашок\n';
+  const sumArchive = zip([{ name: 'Formats/Tabfile/sum.txt', data: tabfile }]);
+  const sources = {
+    headwords: pin('https://example.test/dict-1.0.jar', dictArchive, 'uk/ukrainian.dict'),
+    wordfreq: pin(
+      'https://example.test/wordfreq-3.1.1-py3-none-any.whl',
+      wordfreqArchive,
+      'wordfreq/data/large_uk.msgpack.gz',
+    ),
+    sum: pin('https://example.test/Tabfile.sum.zip', sumArchive, 'Formats/Tabfile/sum.txt'),
+  };
+  const byUrl: Record<string, Uint8Array> = {
+    [sources.headwords.url]: dictArchive,
+    [sources.wordfreq.url]: wordfreqArchive,
+    [sources.sum.url]: sumArchive,
+  };
+  const optionsIn = (cacheDir: string, logged: string[] = []) => ({
+    cacheDir,
+    download: (url: string) => {
+      const bytes = byUrl[url];
+      return bytes === undefined ? Promise.reject(new Error(url)) : Promise.resolve(bytes);
+    },
+    log: (message: string) => {
+      logged.push(message);
+    },
+  });
+  const freshCache = () => {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'slovo-lemmas-'));
+    onTestFinished(() => {
+      rmSync(cacheDir, { recursive: true, force: true });
+    });
+    return cacheDir;
+  };
+
+  it('keeps each file under its own name, after the pinned archive it was built from', async () => {
+    const cacheDir = freshCache();
+    const options = optionsIn(cacheDir);
+    await loadHeadwords(options, sources.headwords);
+    await loadWordfreq(options, sources.wordfreq);
+    await loadSumHeadwords(options, sources.sum);
+    await loadSumArticles(options, sources.sum);
+    expect(readdirSync(join(cacheDir, 'lemmas')).sort()).toEqual([
+      'headwords-dict-1.0.tsv',
+      'sum-articles-Tabfile.sum.txt',
+      'sum-headwords-Tabfile.sum.txt',
+      'wordfreq-3.1.1-py3-none-any-large_uk.msgpack.gz',
+    ]);
+  });
+
+  it('reads each file back from the cache as its own', async () => {
+    const cacheDir = freshCache();
+    const options = optionsIn(cacheDir);
+    for (let run = 0; run < 2; run += 1) {
+      expect(await loadHeadwords(options, sources.headwords)).toBe('мжичка\tnoun:inanim:f:v_naz');
+      expect(zipfOf(await loadWordfreq(options, sources.wordfreq), 'мжичка')).toBe(1.62);
+      expect([...(await loadSumHeadwords(options, sources.sum))]).toEqual(['абажур', 'мжичка']);
+      const article = await loadSumArticles(options, sources.sum);
+      expect(article('мжичка')).toBe('<b>МЖИ́ЧКА</b> Дрібний дощ');
+      expect(article('дзвонар')).toBeUndefined();
+    }
+  });
+
+  it('builds the Zipf list of the entry it is given, not another of the same archive', async () => {
+    const options = optionsIn(freshCache());
+    const small = { ...sources.wordfreq, entry: 'wordfreq/data/small_uk.msgpack.gz' };
+    expect(zipfOf(await loadWordfreq(options, sources.wordfreq), 'мжичка')).toBe(1.62);
+    expect(zipfOf(await loadWordfreq(options, small), 'мжичка')).toBe(0);
+  });
+
+  it('says what it downloads and reads, once', async () => {
+    const logged: string[] = [];
+    const options = optionsIn(freshCache(), logged);
+    await loadHeadwords(options, sources.headwords);
+    await loadHeadwords(options, sources.headwords);
+    expect(logged).toEqual([
+      `Downloading ${sources.headwords.url}`,
+      'Reading the Lemma forms out of the dictionary (once; about 15 s)',
+    ]);
+  });
+
+  it('gives no headword for a tab file that has none', async () => {
+    const empty = zip([{ name: 'Formats/Tabfile/sum.txt', data: '##name\tСУМ-11\n' }]);
+    const source = pin('https://example.test/empty.zip', empty, 'Formats/Tabfile/sum.txt');
+    const options = {
+      ...optionsIn(freshCache()),
+      download: () => Promise.resolve(empty),
+    };
+    expect([...(await loadSumHeadwords(options, source))]).toEqual([]);
+  });
+
+  it('refuses a Zipf list or a tab file whose SHA-256 is not the pinned one', async () => {
+    const options = {
+      ...optionsIn(freshCache()),
+      download: () => Promise.resolve(utf8('something else')),
+    };
+    await expect(loadWordfreq(options, sources.wordfreq)).rejects.toThrow(
+      `${sources.wordfreq.url} has SHA-256 ${createHash('sha256').update(utf8('something else')).digest('hex')}, not the pinned ${sources.wordfreq.sha256}`,
+    );
+    await expect(loadSumArticles(options, sources.sum)).rejects.toThrow(/SHA-256/);
+  });
+});
+
+describe('loadWiktionaryLabels on the edges of a dump', () => {
+  const gz = (text: string) => gzipSync(utf8(text));
+  const pinned = (url: string, bytes: Uint8Array) => ({
+    url,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+  });
+  const labelsOf = async (files: {
+    page: Uint8Array;
+    linktarget: Uint8Array;
+    categorylinks: Uint8Array;
+  }) => {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'slovo-lemmas-'));
+    onTestFinished(() => {
+      rmSync(cacheDir, { recursive: true, force: true });
+    });
+    const source = {
+      date: '20261101',
+      page: pinned('https://example.test/page.sql.gz', files.page),
+      linktarget: pinned('https://example.test/linktarget.sql.gz', files.linktarget),
+      categorylinks: pinned('https://example.test/categorylinks.sql.gz', files.categorylinks),
+      categories: ['Застарілі_вирази/uk'],
+    };
+    const byUrl: Record<string, Uint8Array> = {
+      [source.page.url]: files.page,
+      [source.linktarget.url]: files.linktarget,
+      [source.categorylinks.url]: files.categorylinks,
+    };
+    const options = {
+      cacheDir,
+      download: (url: string) => {
+        const bytes = byUrl[url];
+        return bytes === undefined ? Promise.reject(new Error(url)) : Promise.resolve(bytes);
+      },
+      log: () => undefined,
+    };
+    return [...(await loadWiktionaryLabels(options, source))];
+  };
+
+  it('reads a category only from the category namespace', async () => {
+    const labelled = await labelsOf({
+      page: gz("INSERT INTO `page` VALUES (1,0,'перст',0),(2,0,'кінь',0);\n"),
+      linktarget: gz(
+        "INSERT INTO `linktarget` VALUES (10,14,'Застарілі_вирази/uk'),(11,0,'Застарілі_вирази/uk');\n",
+      ),
+      categorylinks: gz(
+        "INSERT INTO `categorylinks` VALUES (1,'x','page',10),(2,'x','page',11);\n",
+      ),
+    });
+    expect(labelled).toEqual(['перст']);
+  });
+
+  it('unescapes the strings of a dump: quotes, backslashes and control characters', async () => {
+    const labelled = await labelsOf({
+      page: gz("INSERT INTO `page` VALUES (1,0,'п\\'ять',0),(2,0,'a\\\\b\\rc\\td\\0e\\Zf',0);\n"),
+      linktarget: gz("INSERT INTO `linktarget` VALUES (10,14,'Застарілі_вирази/uk');\n"),
+      categorylinks: gz("INSERT INTO `categorylinks` VALUES (1,'x',10),(2,'x',10);\n"),
+    });
+    expect(labelled).toEqual(['a\\b\rc\td\0e\x1af', "п'ять"]);
+  });
+
+  it('reads only the statements that open a line, written with or without a space', async () => {
+    const labelled = await labelsOf({
+      page: gz(
+        "-- INSERT INTO `page` VALUES (2,0,'кінь',0);\nINSERT INTO `page` VALUES(1,0,'перст',0);\n",
+      ),
+      linktarget: gz("INSERT INTO `linktarget` VALUES  (10,14,'Застарілі_вирази/uk');\n"),
+      categorylinks: gz("INSERT INTO `categorylinks` VALUES (1,'x',10),(2,'x',10);\n"),
+    });
+    expect(labelled).toEqual(['перст']);
+  });
+
+  it('reads a dump to its last byte, even one cut off inside a row', async () => {
+    const labelled = await labelsOf({
+      page: gz("INSERT INTO `page` VALUES (1,0,'перст',0),(2,0,'вуй"),
+      linktarget: gz("INSERT INTO `linktarget` VALUES (10,14,'Застарілі_вирази/uk');\n"),
+      categorylinks: gz("INSERT INTO `categorylinks` VALUES (1,'x',10),(2,'x',10"),
+    });
+    expect(labelled).toEqual(['вуй', 'перст']);
+  });
+
+  it('gives no Lemma when no page is in a labelling category', async () => {
+    const labelled = await labelsOf({
+      page: gz("INSERT INTO `page` VALUES (1,0,'перст',0);\n"),
+      linktarget: gz("INSERT INTO `linktarget` VALUES (10,14,'Іменники/uk');\n"),
+      categorylinks: gz("INSERT INTO `categorylinks` VALUES (1,'x',10);\n"),
+    });
+    expect(labelled).toEqual([]);
+  });
+});
+
+describe('loadPlugIndex', () => {
+  const cacheWith = (index: string | undefined) => {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'slovo-lemmas-'));
+    onTestFinished(() => {
+      rmSync(cacheDir, { recursive: true, force: true });
+    });
+    if (index !== undefined) {
+      mkdirSync(join(cacheDir, 'lemmas'));
+      writeFileSync(
+        join(cacheDir, 'lemmas', `plug-index-v2-${PLUG_TEXTS.sha256.slice(0, 12)}.tsv`),
+        index,
+      );
+    }
+    return cacheDir;
+  };
+  const sentence = { text: 'Мжичка сіялась.', author: 'Леся Українка', work: 'Лист', year: 1890 };
+
+  it('reads the index built for the pinned texts from the cache, with no download', async () => {
+    const urls: string[] = [];
+    const usage = await loadPlugIndex({
+      cacheDir: cacheWith(`мжичка\t3\t${JSON.stringify([sentence])}\n`),
+      download: (url) => {
+        urls.push(url);
+        return Promise.reject(new Error(url));
+      },
+      log: () => undefined,
+    });
+    expect(usage('мжичка')).toEqual({ count: 3, sentences: [sentence] });
+    expect(usage('дзвонар')).toBeUndefined();
+    expect(urls).toEqual([]);
+  });
+
+  it('builds the index only from the pinned files, refusing any other', async () => {
+    const logged: string[] = [];
+    const loading = loadPlugIndex({
+      cacheDir: cacheWith(undefined),
+      download: () => Promise.resolve(utf8('something else')),
+      log: (message) => {
+        logged.push(message);
+      },
+    });
+    await expect(loading).rejects.toThrow(/SHA-256/);
+    expect(logged).toEqual([`Downloading ${PLUG_METADATA.url}`]);
   });
 });
