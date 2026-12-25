@@ -381,7 +381,7 @@ function FocusedEnter({ route, children }: Pick<ScreenLayoutProps, 'route' | 'ch
  * first screen and hides over everything a tab or a link pushes: an Entry,
  * Search, the Daily Crossword, a Game's Round and its result.
  */
-/** The tabs' first screens, and the Feed, where Android's Back leaves the app. */
+/** The tabs' first screens, and the Feed, where Android's Back follows the tabs' history. */
 const tabRoots: ReadonlySet<string> = new Set([
   '(home)',
   'feed',
@@ -391,22 +391,45 @@ const tabRoots: ReadonlySet<string> = new Set([
   'settings',
 ]);
 
+type NavigatorState = ReturnType<typeof useRootNavigationState>;
+type RouteState = NonNullable<NavigatorState['routes'][number]['state']>;
+
 /**
- * Android's Back on a tab's first screen leaves the app, as on any Android
- * app, rather than going to the tab opened before; anywhere else the way back
- * leads where it did. A Game on keeps it for its Round, which asks first.
- * The press is taken anew after each navigation, so it comes before the
- * navigation's own.
+ * The tabs' own state in the app's navigation state: the router wraps them in
+ * a root stack of its own, so it is the first focused state holding the Dashboard.
  */
-function useBackLeavesFromTabRoots(gameOn: boolean): void {
+function tabsState(root: NavigatorState | RouteState): NavigatorState | RouteState | undefined {
+  let state: NavigatorState | RouteState | undefined = root;
+  while (state !== undefined && !state.routes.some((route) => route.name === '(home)')) {
+    state = state.routes[state.index ?? 0]?.state;
+  }
+  return state;
+}
+
+/** How many screens the tabs' history holds; one when the navigator keeps none. */
+function historyLength(state: object): number {
+  return 'history' in state && Array.isArray(state.history) ? state.history.length : 1;
+}
+
+/**
+ * Android's Back on a tab's first screen goes to the tab opened before it, as
+ * the tabs' history holds them, and leaves the app only from the first of
+ * them (owner, 25.12); anywhere else the way back leads where it did. A Game
+ * on keeps it for its Round, which asks first, and its result. The press is
+ * taken anew after each navigation, so it comes before the navigation's own.
+ */
+function useBackFollowsTabHistory(gameOn: boolean): void {
   const root = useRootNavigationState();
   useEffect(
     () =>
       deviceBack.onPress(() => {
-        const focused = root.routes[root.index];
-        if (focused === undefined || !tabRoots.has(focused.name)) return false;
+        const tabs = tabsState(root);
+        const focused = tabs?.routes[tabs.index ?? 0];
+        if (tabs === undefined || focused === undefined || !tabRoots.has(focused.name))
+          return false;
         if ((focused.name === 'game' && gameOn) || (focused.state?.index ?? 0) > 0) return false;
-        deviceBack.leave();
+        if (historyLength(tabs) > 1) router.back();
+        else deviceBack.leave();
         return true;
       }),
     [root, gameOn],
@@ -423,7 +446,7 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
   );
   /** While a Game is on, its Round or its result fills the Game tab. */
   const gameOn = useGameOn();
-  useBackLeavesFromTabRoots(gameOn);
+  useBackFollowsTabHistory(gameOn);
   const barHeight = useTabBarHeight();
   const tabBarStyle = overScreens(screenOptions.tabBarStyle, barHeight);
   const bar = barStates(tabBarStyle);
