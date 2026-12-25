@@ -76,7 +76,7 @@ export interface VocabularySize {
   /**
    * Draws a new run: 56 live Words of the Language Pack spread over the 5
    * rarities where they make the estimate's error smallest, the Mix and the
-   * Rarity Range aside, none Hidden, none kept out of the games, no two
+   * Rarity Range and the Hidden Entries aside, none Retired or kept out of the games, no two
    * sharing a root, and 8 of the Edition's made-up words, none a Lemma of the
    * pack. None while the Edition turns the test off (or a remote switch
    * does), or while the pack or the made-up words are too few.
