@@ -37,6 +37,10 @@ const SwipeStringsSchema = z.strictObject({
     share: TextSchema,
     hide: TextSchema,
     report: TextSchema,
+    /** Pins the Entry to the home-screen widgets for a day, e.g. «Закріпити на віджеті». */
+    pin: TextSchema,
+    /** Takes the Pinned Word off the widgets, e.g. «Відкріпити». */
+    unpin: TextSchema,
     close: TextSchema,
     /** The short toasts after a menu item, with no undo. */
     toasts: z.strictObject({ known: TextSchema, unknown: TextSchema, cleared: TextSchema }),

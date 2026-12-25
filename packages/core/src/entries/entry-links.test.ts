@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { linkFromOutside, linkPlays, linkTo, parseLink, linkSourceOf } from './entry-links';
+import {
+  linkFromOutside,
+  linkPlays,
+  linkShares,
+  linkTo,
+  parseLink,
+  linkSourceOf,
+} from './entry-links';
 
 describe('the link to an Entry', () => {
   it.each(['notification', 'widget'] as const)(
@@ -9,7 +16,13 @@ describe('the link to an Entry', () => {
       const link = linkTo('w_00g2ap', source);
 
       expect(link).toBe(`/entry/w_00g2ap?from=${source}`);
-      expect(parseLink(link)).toEqual({ entryId: 'w_00g2ap', source, key: undefined, play: false });
+      expect(parseLink(link)).toEqual({
+        entryId: 'w_00g2ap',
+        source,
+        key: undefined,
+        play: false,
+        share: false,
+      });
     },
   );
 
@@ -19,6 +32,7 @@ describe('the link to an Entry', () => {
       source: undefined,
       key: undefined,
       play: false,
+      share: false,
     });
     expect(parseLink('/entry/w_00g2ap?from=feed')?.source).toBeUndefined();
   });
@@ -29,6 +43,7 @@ describe('the link to an Entry', () => {
       source: 'widget',
       key: 'k1',
       play: false,
+      share: false,
     });
   });
 
@@ -38,12 +53,14 @@ describe('the link to an Entry', () => {
       source: undefined,
       key: undefined,
       play: false,
+      share: false,
     });
     expect(parseLink('/entry/w_1?from=widget&key=k1#x')).toEqual({
       entryId: 'w_1',
       source: 'widget',
       key: 'k1',
       play: false,
+      share: false,
     });
   });
 
@@ -56,8 +73,32 @@ describe('the link to an Entry', () => {
       source: 'widget',
       key: undefined,
       play: true,
+      share: false,
     });
     expect(parseLink('/entry/w_1?from=widget&key=k1&play=1&edition=uk')?.play).toBe(true);
+  });
+
+  it("marks the widget's link that opens its Entry's share sheet as it opens", () => {
+    const link = linkTo('w_00g2ap', 'widget', { share: true });
+
+    expect(link).toBe('/entry/w_00g2ap?from=widget&share=1');
+    expect(parseLink(link)).toEqual({
+      entryId: 'w_00g2ap',
+      source: 'widget',
+      key: undefined,
+      play: false,
+      share: true,
+    });
+    expect(parseLink('/entry/w_1?from=widget&key=k1&share=1&edition=uk')?.share).toBe(true);
+  });
+
+  it('shares nothing from a link of any other source or with any other mark', () => {
+    expect(parseLink('/entry/w_1?share=1')?.share).toBe(false);
+    expect(parseLink('/entry/w_1?from=notification&share=1')?.share).toBe(false);
+    expect(parseLink('/entry/w_1?from=widget&share=yes')?.share).toBe(false);
+    expect(linkShares({ from: 'widget', share: '1' })).toBe(true);
+    expect(linkShares({ from: 'widget' })).toBe(false);
+    expect(linkShares({ share: '1' })).toBe(false);
   });
 
   it('plays nothing from a link of any other source or with any other mark', () => {
@@ -98,6 +139,7 @@ describe('what an Entry link from outside the app marks', () => {
       entryId: 'c_0a1b2c',
       source: 'widget',
       play: false,
+      share: false,
     });
   });
 
@@ -113,7 +155,12 @@ describe('what an Entry link from outside the app marks', () => {
     ],
     ['of no source with the key the widget reads', '/entry/c_0a1b2c?key=k1', 'k1'],
   ])("opens the widget's mark %s as a plain link, which marks nothing", (_, link, key) => {
-    expect(opened(link, key)).toEqual({ entryId: 'c_0a1b2c', source: undefined, play: false });
+    expect(opened(link, key)).toEqual({
+      entryId: 'c_0a1b2c',
+      source: undefined,
+      play: false,
+      share: false,
+    });
   });
 
   it("keeps the widget's mark to play with the key the widget reads now", () => {
@@ -121,7 +168,18 @@ describe('what an Entry link from outside the app marks', () => {
       entryId: 'c_0a1b2c',
       source: 'widget',
       play: true,
+      share: false,
     });
+  });
+
+  it("keeps the widget's mark to share with the key the widget reads now, and drops it without", () => {
+    expect(opened('/entry/c_0a1b2c?from=widget&key=k1&share=1', 'k1')).toEqual({
+      entryId: 'c_0a1b2c',
+      source: 'widget',
+      play: false,
+      share: true,
+    });
+    expect(opened('/entry/c_0a1b2c?from=widget&key=guessed&share=1', 'k1')?.share).toBe(false);
   });
 
   it("drops the mark to play from the widget's link without the key the widget reads now", () => {
@@ -129,6 +187,7 @@ describe('what an Entry link from outside the app marks', () => {
       entryId: 'c_0a1b2c',
       source: undefined,
       play: false,
+      share: false,
     });
   });
 
@@ -137,6 +196,7 @@ describe('what an Entry link from outside the app marks', () => {
       entryId: 'w_00g2ap',
       source: undefined,
       play: false,
+      share: false,
     });
   });
 });

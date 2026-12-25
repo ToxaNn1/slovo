@@ -1,4 +1,4 @@
-import { linkPlays, linkSourceOf, type EntryLinkSource } from '@slovo/core';
+import { linkPlays, linkShares, linkSourceOf, type EntryLinkSource } from '@slovo/core';
 import type { ReactElement } from 'react';
 
 import { editionStrings } from '../edition/edition';
@@ -12,6 +12,7 @@ interface EntryRouteParams {
   readonly back: string | undefined;
   readonly from: string | undefined;
   readonly play: string | undefined;
+  readonly share: string | undefined;
   readonly collectionId: string | undefined;
 }
 
@@ -22,6 +23,8 @@ interface EntryStack {
   openedFrom: (params: EntryRouteParams) => EntryLinkSource | 'search' | undefined;
   /** Whether the card reads its Word once as it shows: only a link's, from the widget. */
   playsOnOpen: (params: EntryRouteParams) => boolean;
+  /** Whether the card opens its share sheet as it shows: only a link's, from the widget's share button; none says no. */
+  sharesOnOpen?: (params: EntryRouteParams) => boolean;
   /** Whether the stack is a tab of Saved, where an Entry takes no side swipes. */
   inSaved: boolean;
   /** The stack's Entry route, such as `/saved/favorites`: the path of its Entries without the id. */
@@ -46,6 +49,7 @@ const stacks = {
     useDefaultBack: () => editionStrings.tabs.home,
     openedFrom: linkSourceOf,
     playsOnOpen: linkPlays,
+    sharesOnOpen: linkShares,
     inSaved: false,
     routeOf: () => '/entry',
   },
@@ -108,13 +112,21 @@ const stacks = {
  * stack's default. The Entries it links open on the same stack.
  */
 export function entryRoute(stack: keyof typeof stacks): () => ReactElement {
-  const { useDefaultBack, openedFrom, playsOnOpen, inSaved, routeOf }: EntryStack = stacks[stack];
+  const {
+    useDefaultBack,
+    openedFrom,
+    playsOnOpen,
+    sharesOnOpen = playsNothing,
+    inSaved,
+    routeOf,
+  }: EntryStack = stacks[stack];
   return function EntryRoute() {
     const params: EntryRouteParams = {
       entryId: useSegmentParam('entryId'),
       back: useQueryParam('back'),
       from: useQueryParam('from'),
       play: useQueryParam('play'),
+      share: useQueryParam('share'),
       collectionId: useQueryParam('collectionId'),
     };
     const defaultBack = useDefaultBack(params);
@@ -124,6 +136,7 @@ export function entryRoute(stack: keyof typeof stacks): () => ReactElement {
         back={params.back ?? defaultBack}
         openedFrom={openedFrom(params)}
         playOnOpen={playsOnOpen(params)}
+        shareOnOpen={sharesOnOpen(params)}
         inSaved={inSaved}
         route={routeOf(params)}
       />

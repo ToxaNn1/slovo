@@ -13,6 +13,8 @@ export const actionMenuIcons = {
     'M4 4h4v10H4zM8 14l3.5 6.5c1.4 0 2.6-1.1 2.2-2.6L13 15h5.5a2 2 0 0 0 2-2.3l-1.1-6.6A2.5 2.5 0 0 0 16.9 4H8',
   ],
   report: ['M5 21V4', 'M5 4h12l-2.5 4.5L17 13H5'],
+  /** A push pin, for the Pinned Word of the widgets. */
+  pin: ['M9 3h6l-1 6 3 4H7l3-4-1-6z', 'M12 13v8'],
 } as const;
 
 /** The name of an action menu row's icon. */

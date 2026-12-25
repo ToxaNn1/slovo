@@ -21,6 +21,12 @@ export interface EntryMenuMarks {
   readonly onClear: () => void;
 }
 
+/** The Pinned Word item of the sheet: whether this Entry is pinned to the widgets now, and what a tap does. */
+export interface EntryMenuPin {
+  readonly pinned: boolean;
+  readonly onPress: () => void;
+}
+
 /**
  * The bottom sheet an Entry card's «⋯» button opens (board 04, «Меню «⋯»»), with a
  * round top and a grabber, headed in ink by what the Entry's row leads with. Its
@@ -28,7 +34,8 @@ export interface EntryMenuMarks {
  * «Знаю» says «Я й так кажу правильно»), the other mark, «Не знаю» or «Знаю»,
  * and «Зняти позначку» with one (owner 06.12: no «Змінити на»); they are left out while Self-check
  * conceals the card, and when `marks` is not given. Then one grouped list with
- * icons, «Поділитися», «Не показувати» and «Повідомити про помилку», each when
+ * icons, «Поділитися», «Закріпити на віджеті» («Відкріпити» while it is the
+ * Pinned Word), «Не показувати» and «Повідомити про помилку», each when
  * given, and «Скасувати» last, as plain grey text.
  * An item asks for its action; the caller closes the sheet. «Скасувати», a tap on
  * the scrim and a drag on its top ask `onClose`; `onDismissed` runs once the
@@ -40,6 +47,7 @@ export function EntryMenuSheet({
   entryKind,
   marks,
   onShare,
+  pin,
   onHide,
   onReport,
   onClose,
@@ -51,6 +59,7 @@ export function EntryMenuSheet({
   entryKind: AnyEntryCard['kind'];
   marks?: EntryMenuMarks | undefined;
   onShare?: (() => void) | undefined;
+  pin?: EntryMenuPin | undefined;
   onHide?: (() => void) | undefined;
   onReport?: (() => void) | undefined;
   onClose: () => void;
@@ -65,6 +74,16 @@ export function EntryMenuSheet({
     ...(onShare === undefined
       ? []
       : [{ key: 'share', label: menu.share, icon: 'share' as const, onPress: onShare }]),
+    ...(pin === undefined
+      ? []
+      : [
+          {
+            key: 'pin',
+            label: pin.pinned ? menu.unpin : menu.pin,
+            icon: 'pin' as const,
+            onPress: pin.onPress,
+          },
+        ]),
     ...(onHide === undefined
       ? []
       : [{ key: 'hide', label: menu.hide, icon: 'hide' as const, onPress: onHide }]),
