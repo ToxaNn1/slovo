@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { WordOutputSchema, WordSchema } from './word';
+import { renderStress, STRESS_MARK, WordOutputSchema, WordSchema } from './word';
 
 const noun = {
   id: 'w_1',
@@ -21,6 +21,26 @@ function issuesOf(word: object, schema: typeof WordSchema | typeof WordOutputSch
 }
 
 describe('a Word', () => {
+  it('takes Stress positions in ascending order without repeats, and none', () => {
+    expect(WordSchema.parse({ ...noun, stress: [0, 3] }).stress).toEqual([0, 3]);
+    expect(WordSchema.parse(noun).stress).toEqual([]);
+    for (const stress of [
+      [3, 0],
+      [2, 2],
+    ])
+      expect(issuesOf({ ...noun, stress }), String(stress)).toEqual([
+        ['stress', 'Expected Stress positions in ascending order without repeats'],
+      ]);
+  });
+
+  it('shows the Lemma with a mark after each stressed character', () => {
+    expect(renderStress({ lemma: 'олія', stress: [2] })).toBe(`олі${STRESS_MARK}я`);
+    expect(renderStress({ lemma: 'заграва', stress: [1, 4] })).toBe(
+      `за${STRESS_MARK}гра${STRESS_MARK}ва`,
+    );
+    expect(renderStress({ lemma: 'олія', stress: [] })).toBe('олія');
+  });
+
   it('takes a noun with its gender and a word of another part of speech without one', () => {
     expect(issuesOf(noun)).toBeUndefined();
     expect(issuesOf(verb)).toBeUndefined();
