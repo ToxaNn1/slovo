@@ -23,6 +23,8 @@ export const ShareStringsSchema = z.strictObject({
   standard: TextSchema,
   /** The toast when the image of the Share Card could not be made. */
   captureFailed: TextSchema,
+  /** Why the app adds to the photo library, in iOS's question for that access. The prebuild writes it into the app. */
+  photosPermission: TextSchema,
   /** The Share Card of a Weekly Recap. */
   weeklyRecap: z.strictObject({
     /** Its title, «Мій тиждень у SLOVO». */

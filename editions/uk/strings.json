@@ -2132,6 +2132,7 @@
     "nonStandard": "Так часто кажуть",
     "standard": "Так правильно",
     "captureFailed": "Не вдалося створити зображення. Спробуй ще раз.",
+    "photosPermission": "Щоб зберігати картки зі словами у твої Фото.",
     "weeklyRecap": {
       "title": "Мій тиждень у SLOVO",
       "fileName": "SLOVO — мій тиждень",

@@ -195,6 +195,18 @@ async function prebuildIos(context: ConfigContext, times = 1): Promise<string> {
   return iosDir;
 }
 
+/** What Expo's autolinking hands the native build of this app for the local module in `modules/<name>`. */
+function linkedModule(name: string): unknown {
+  const { modules } = JSON.parse(
+    execFileSync(
+      join(context.projectRoot, 'node_modules/.bin/expo-modules-autolinking'),
+      ['resolve', '--platform', 'apple', '--json'],
+      { cwd: context.projectRoot, encoding: 'utf8' },
+    ),
+  ) as { modules: { packageName: string }[] };
+  return modules.find(({ packageName }) => packageName === name);
+}
+
 /**
  * The bytes of a font with only a `name` table holding the Windows Unicode
  * records, in order: enough for the family to be read from it.
@@ -626,27 +638,27 @@ describe('app config', () => {
   });
 
   it('links the local Spotlight module, with its handler of a tap on a search result, into the native app', () => {
-    // What Expo's autolinking hands the native build of this app.
-    const resolved = JSON.parse(
-      execFileSync(
-        join(context.projectRoot, 'node_modules/.bin/expo-modules-autolinking'),
-        ['resolve', '--platform', 'apple', '--json'],
-        { cwd: context.projectRoot, encoding: 'utf8' },
-      ),
-    ) as {
-      modules: {
-        packageName: string;
-        pods: { podName: string }[];
-        modules: { class: string }[];
-        appDelegateSubscribers: string[];
-      }[];
-    };
-
-    expect(resolved.modules.find(({ packageName }) => packageName === 'spotlight')).toMatchObject({
+    expect(linkedModule('spotlight')).toMatchObject({
       pods: [{ podName: 'SlovoSpotlight' }],
       modules: [{ class: 'SpotlightModule' }],
       appDelegateSubscribers: ['SpotlightAppDelegateSubscriber'],
     });
+  });
+
+  it('links the local Photos module into the native app', () => {
+    expect(linkedModule('photos')).toMatchObject({
+      pods: [{ podName: 'SlovoPhotos' }],
+      modules: [{ class: 'PhotosModule' }],
+    });
+  });
+
+  it("asks only to add to the photo library, in the Edition's words, never to read it", () => {
+    const infoPlist = appConfig(context).ios?.infoPlist;
+
+    expect(infoPlist?.['NSPhotoLibraryAddUsageDescription']).toBe(
+      'Щоб зберігати картки зі словами у твої Фото.',
+    );
+    expect(infoPlist).not.toHaveProperty('NSPhotoLibraryUsageDescription');
   });
 
   it("gives the Spotlight module the app's scheme, so a tapped result opens as its link", () => {
