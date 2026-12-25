@@ -184,7 +184,7 @@ export type {
   WordMedia,
 } from './ports';
 export { createMedia, PREFETCH_CARDS, type Media, type RecordingMedia } from './media/media';
-export { type ProgressState } from './progress/progress';
+export { type GameModeBest, type ProgressState } from './progress/progress';
 export { BREAK_DAYS_AT_MOST } from './progress/streak';
 export type { CrosswordSolve, XpLogState } from './progress/xp-log';
 export type { BadgeState } from './progress/badges';
