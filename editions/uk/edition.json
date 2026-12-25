@@ -247,6 +247,10 @@
     "blue": {
       "background": "#1F3A5F",
       "text": "#F3E9D2"
+    },
+    "quizCorrect": {
+      "background": "#17803F",
+      "text": "#FFFFFF"
     }
   },
   "categories": [
