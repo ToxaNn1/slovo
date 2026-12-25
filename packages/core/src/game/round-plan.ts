@@ -194,6 +194,71 @@ export function createStartPlanner(deps: RoundPlannerDeps): StartPlanner {
   };
 }
 
+/** How many of a list's Entries a List Game needs the mode to ask about, at least. */
+export const LIST_GAME_MIN = 5;
+
+/**
+ * Whether a Game in the mode can be a List Game: one with a Round limit and
+ * no time limit, so it ends once it has asked the list. «Виживання» and «На
+ * час» never are.
+ */
+export const listable = (mode: GameMode): boolean =>
+  roundLimitOf(mode) !== undefined && mode.timeLimit === undefined;
+
+/**
+ * The Rounds of a List Game in the mode, and the mode as the Game plays it:
+ * asking only the list's eligible Entries, its Round limit as many of them as
+ * it can ask, `GAME_ROUNDS` at most. Its Distractors still come from every
+ * eligible Entry. Or why it can't start: a mode with no Round limit or with a
+ * time limit, or one that can ask fewer than `LIST_GAME_MIN` of the list.
+ */
+export type ListPlan =
+  | { readonly mode: GameMode; readonly rounds: readonly PlannedRound[] }
+  | { readonly refusal: GameModeRefusal };
+
+/** Plans a List Game, see `ListPlan`. */
+export type ListPlanner = (
+  mode: GameMode,
+  ofKind: EligibleOfKind<AskableEntry>,
+  list: ReadonlySet<string>,
+) => ListPlan;
+
+/** Makes the `ListPlanner` over the same plan as `createRoundPlanner`. */
+export function createListPlanner(deps: RoundPlannerDeps): ListPlanner {
+  const planRounds = createRoundPlanner(deps);
+  const { random, edition, comparison } = deps;
+  return (mode, ofKind, list) => {
+    if ('refusal' in ofKind) return ofKind;
+    if (!listable(mode)) return { refusal: 'too-few-entries' };
+    const { entries: eligible } = ofKind;
+    const listed = (entry: AskableEntry) =>
+      list.has(entry.id) && (mode.asks?.(entry, edition) ?? true);
+    const askable = eligible.filter(
+      (answer) =>
+        listed(answer) &&
+        mode.buildRound({
+          answer,
+          eligible,
+          next: eligible.filter((entry) => entry !== answer && listed(entry)),
+          weakNext: new Set(),
+          upTo: GAME_ROUNDS,
+          round: 1,
+          random,
+          edition,
+          comparison,
+        }) !== undefined,
+    ).length;
+    if (askable < LIST_GAME_MIN) return { refusal: 'too-few-entries' };
+    const asked: GameMode = {
+      ...mode,
+      roundLimit: Math.min(askable, GAME_ROUNDS, roundLimitOf(mode) ?? GAME_ROUNDS),
+      asks: listed,
+    };
+    const plan = planRounds(asked, ofKind);
+    return 'rounds' in plan ? { mode: asked, rounds: plan.rounds } : plan;
+  };
+}
+
 /** What the planners read: History and the Knowledge Marks, the random source, the Edition and its text comparison. */
 export interface RoundPlannerDeps {
   history: Pick<History, 'list'>;
