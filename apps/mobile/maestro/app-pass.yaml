@@ -206,6 +206,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/game/crossword'
       LINK_PATH: 'game/crossword'
       SCREEN: daily-crossword-screen|game
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/game/vocabulary-size'
+      LINK_PATH: 'game/vocabulary-size'
+      SCREEN: vocabulary-size|game
 
 # Теми (the Mix), the centre tab (CONTEXT.md, Mix)
 - runFlow:
@@ -441,6 +447,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/rarity-test'
       LINK_PATH: 'settings/rarity-test'
       SCREEN: rarity-test-back
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/settings/vocabulary-size'
+      LINK_PATH: 'settings/vocabulary-size'
+      SCREEN: vocabulary-size|settings
 # With `streakBreak` off Settings opens instead.
 - runFlow:
     file: app-pass/open.yaml
