@@ -23,6 +23,7 @@ import { NotificationBodyStringsSchema } from './notification-body';
 import { NotificationTemplatesStringsSchema } from './notification-templates';
 import { NotificationsStringsSchema } from './notifications';
 import { OnboardingStringsSchema } from './onboarding';
+import { OwnWordsStringsSchema } from './own-words';
 import { RarityTestStringsSchema } from './rarity-test';
 import { SearchStringsSchema } from './search';
 import { SettingsStringsSchema } from './settings';
@@ -58,6 +59,7 @@ export const EditionStringsSchema = z.strictObject({
   synonymRowCard: SynonymRowCardStringsSchema,
   tipCard: TipCardStringsSchema,
   favorites: FavoritesStringsSchema,
+  ownWords: OwnWordsStringsSchema,
   collections: CollectionsStringsSchema,
   history: HistoryStringsSchema,
   hiding: HidingStringsSchema,
