@@ -4,6 +4,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type StyleProp,
   type TextProps,
   type TextStyle,
@@ -15,7 +16,14 @@ import { UnseenMeasure, useTextFit } from './TextFit';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
 import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './FallingMarks';
 import { FlyingText, type FlyingTextOf } from './FlyingText';
-import { capitalMarkRoom, roleSize, titleScale, typeRoles, type TypeRole } from '../tokens';
+import {
+  capitalMarkRoom,
+  drawnFontSize,
+  roleSize,
+  titleScale,
+  typeRoles,
+  type TypeRole,
+} from '../tokens';
 
 /** How far a text still too big at the smallest step of the scale may shrink to fit its lines. */
 const FLOOR_SHRINK = 0.7;
@@ -213,8 +221,21 @@ export function WholeWordsText({
           }),
     ...(ellipsis || floored ? { ellipsizeMode: 'tail' as const } : {}),
   };
+  // Android rounds a size up to a whole pixel: a word shrunk to fit its line would draw a little
+  // wider than measured and break inside it («НЕ ЗДАВАЙ/СЯ!»), so the size is given down to one.
+  const { scale: density, fontScale } = useWindowDimensions();
+  const cap = props.maxFontSizeMultiplier;
+  const followed =
+    props.allowFontScaling === false
+      ? 1
+      : cap !== undefined && cap >= 1
+        ? Math.min(fontScale, cap)
+        : fontScale;
   const sized = (at: number) => {
-    const drawn = { fontSize: size.fontSize * at, lineHeight: size.lineHeight * at };
+    const drawn = {
+      fontSize: drawnFontSize(size.fontSize * at, density * followed),
+      lineHeight: size.lineHeight * at,
+    };
     const room = capitalMarkRoom(typeRole, drawn);
     return {
       ...drawn,

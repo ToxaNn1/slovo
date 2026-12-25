@@ -649,6 +649,12 @@ export const wordLineHeight = { lemma: 1.3, body: 1.5 } as const;
 /** Below this window width the cards take the design's compact iPhone SE layout. */
 export const compactWidth = 390;
 
+/**
+ * The widest the app is drawn: on a screen wider than the largest phone (a
+ * tablet, an unfolded phone) the phone column stands in its middle.
+ */
+export const phoneColumnWidth = 480;
+
 /** Vertical padding of a row in a list, off the 4-pt grid (the design's 14); also the space under a screen's header or over its list. */
 export const rowPadding = 14;
 

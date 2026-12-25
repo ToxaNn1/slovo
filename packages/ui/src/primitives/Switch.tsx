@@ -13,7 +13,7 @@ import Animated, {
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { disabledOpacity, minTouchTarget, motion, switchDrawing } from '../tokens';
+import { disabledOpacity, hardShadow, minTouchTarget, motion, switchDrawing } from '../tokens';
 
 /** How far the knob travels from off to on. */
 const TRAVEL = switchDrawing.width - switchDrawing.knob - 2 * switchDrawing.inset;
@@ -115,10 +115,7 @@ const styles = StyleSheet.create({
     width: switchDrawing.knob,
     height: switchDrawing.knob,
     borderRadius: switchDrawing.knobRadius,
-    shadowColor: switchDrawing.knobShadow.color,
-    shadowOffset: { width: 0, height: switchDrawing.knobShadow.depth },
-    shadowOpacity: 1,
-    shadowRadius: 0,
+    ...hardShadow(switchDrawing.knobShadow),
   },
   disabled: { opacity: disabledOpacity },
 });
