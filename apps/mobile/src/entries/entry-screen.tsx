@@ -11,6 +11,7 @@ import { useShell } from '../shell-value';
 import { ShownCardFeatures } from './card-features';
 import { entryReadAhead, forgetEntryAhead, useOpenEntry } from '../entry-ahead';
 import { forgetPlayWhenShown, playWhenShown } from './pronunciation-button';
+import { forgetShareWhenShown, shareWhenShown } from './share-when-shown';
 import { useEntrySlots } from './entry-actions';
 
 /**
@@ -24,7 +25,8 @@ import { useEntrySlots } from './entry-actions';
  * named as this screen's. Opening it never makes the
  * Entry Seen, unless it
  * opens from a notification or the widget; the large widget's link and the
- * medium widget's ▶ also read its Word once as the card shows. Hiding its
+ * medium widget's ▶ also read its Word once as the card shows, and the
+ * widget's share button opens its share sheet. Hiding its
  * Entry hides it and keeps the screen open, with the undo toast.
  */
 export function EntryScreen({
@@ -34,6 +36,7 @@ export function EntryScreen({
   inSaved = false,
   route,
   playOnOpen = false,
+  shareOnOpen = false,
 }: {
   entryId: string;
   back: string;
@@ -55,6 +58,8 @@ export function EntryScreen({
   openedFrom?: EntryLinkSource | 'search' | undefined;
   /** Whether the card reads its Word once as it shows: the widget's link asked to play it. */
   playOnOpen?: boolean;
+  /** Whether the card opens its share sheet as it shows: the widget's share button asked to share it. */
+  shareOnOpen?: boolean;
 }) {
   const { colors } = useTokens();
   const { top, bottom } = useSafeAreaInsets();
@@ -77,10 +82,12 @@ export function EntryScreen({
   // Asked before the card mounts, so its first draw reads the Word; dropped if it never did.
   useState(() => {
     if (playOnOpen) playWhenShown(entryId);
+    if (shareOnOpen) shareWhenShown(entryId);
   });
   useEffect(
     () => () => {
       forgetPlayWhenShown(entryId);
+      forgetShareWhenShown(entryId);
     },
     [entryId],
   );

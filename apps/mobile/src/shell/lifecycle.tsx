@@ -1,3 +1,4 @@
+import type { WidgetWish } from '@slovo/contracts';
 import type { Clock, Composition, FeatureSwitch } from '@slovo/core';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
@@ -11,7 +12,10 @@ import { deviceSpotlight } from '../spotlight/device-spotlight';
 import { handOverSpotlight } from '../spotlight/spotlight-hand-over';
 import type { SpotlightIndex } from '../spotlight/spotlight-index';
 import { readAgainAfterSync, reopenComposition, syncInBackground } from '../sync/background-sync';
-import { writeDeviceWidgetSnapshot } from '../widget/device-widget-snapshot';
+import {
+  takeDeviceWidgetWishes,
+  writeDeviceWidgetSnapshot,
+} from '../widget/device-widget-snapshot';
 import { useShell, type Shell } from '../shell-value';
 
 /** What the lifecycle reaches on the device beside the Shell. */
@@ -20,6 +24,8 @@ export interface LifecycleDevice {
   readonly appState: AppStateSource;
   /** Writes the Widget Snapshot the widget builds. */
   readonly writeWidgetSnapshot: (widget: Composition['widget']) => void;
+  /** Takes the widget's Widget Wishes over and applies them; answers those applied and never fails. */
+  readonly takeWidgetWishes: (widget: Composition['widget']) => Promise<readonly WidgetWish[]>;
   readonly spotlight: SpotlightIndex;
 }
 
@@ -29,7 +35,10 @@ export interface LifecycleDevice {
  * another: the Account opens apart. The composition hears each
  * return to the foreground and each next local day, and decides what changed
  * (a new local day, the permission). The Widget Snapshot is written when the
- * composition opens and each time the app goes to the background. The remote
+ * composition opens and each time the app goes to the background. The
+ * Widget Wishes are taken over at launch and on each return (ADR 0239): once
+ * any is applied, the Widget Snapshot is written again and each counts as a
+ * tap of the widget's heart for Analytics. The remote
  * Feature Switches are asked for at launch and each time the app comes back,
  * and a changed answer reopens the composition over the Edition in effect and
  * writes the Widget Snapshot again. Sync follows the foreground and
@@ -62,6 +71,24 @@ export function listen(shell: Shell, device: LifecycleDevice): () => void {
   });
   reports.listen(composition, (opened, moment) => {
     if (moment === 'launch' || moment === 'background') writeWidgetSnapshot(opened.widget);
+  });
+  reports.listen(composition, (opened, moment) => {
+    if (moment !== 'launch' && moment !== 'return') return;
+    void device
+      .takeWidgetWishes(opened.widget)
+      .then((wishes) => {
+        if (wishes.length === 0) return;
+        writeWidgetSnapshot(opened.widget);
+        for (const { favorite } of wishes) {
+          void opened.analytics.controlTapped(
+            'widget',
+            favorite ? 'wish-favorite' : 'wish-unfavorite',
+          );
+        }
+      })
+      .catch((error: unknown) => {
+        logError('Could not write the Widget Snapshot after the Widget Wishes', error);
+      });
   });
   // A Visit runs from a launch or a return to the background (spec #1709); its events never fail.
   reports.listen(composition, (opened, moment) => {
@@ -165,6 +192,7 @@ const device: LifecycleDevice = {
   clock: deviceClock,
   appState: AppState,
   writeWidgetSnapshot: writeDeviceWidgetSnapshot,
+  takeWidgetWishes: takeDeviceWidgetWishes,
   spotlight: deviceSpotlight,
 };
 

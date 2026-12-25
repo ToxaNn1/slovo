@@ -1016,6 +1016,9 @@ describe('the board 11 strings', () => {
         large: 'Великий',
         lockScreen: 'Екран блокування',
       },
+      quiz: 'Вікторина «Яке це слово?»',
+      editHint:
+        'Категорію і частоту «Нове слово» вибирають на самому віджеті: утримуй його на головному екрані й торкнись «Редагувати віджет».',
     });
     expect(parsed.settings.privacy.dataExport.title).toBe('Експортувати мої дані');
     expect(parsed.settings.privacy.statsTitle).toBe('Анонімна статистика');

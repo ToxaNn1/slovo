@@ -25,6 +25,8 @@ import { useKnowledgeMark } from '../knowledge/marks';
 import { useHide } from '../mix/hiding';
 import { useSendMistakeReport } from '../mistake-report-send';
 import { sessionShareFormat, shareCardFileName } from '../share/share-card';
+import { takeShareWhenShown } from './share-when-shown';
+import { usePinnedWordItem } from '../widget/pinned-word-item';
 import { useShell, type ShareCard } from '../shell-value';
 import { useEditionInEffect } from '../edition/remote-switches';
 
@@ -134,6 +136,7 @@ function EntryCorner({ actions }: { actions: EntryCardActions }) {
     <>
       <MenuCorner
         title={actions.title}
+        entryId={actions.card.entryId}
         entryKind={actions.card.kind}
         knowledge={actions.marks.knowledge}
         dislike={actions.dislike}
@@ -157,6 +160,7 @@ function EntryCorner({ actions }: { actions: EntryCardActions }) {
  */
 function MenuCorner({
   title,
+  entryId,
   entryKind,
   knowledge,
   dislike,
@@ -167,6 +171,7 @@ function MenuCorner({
   onReport,
 }: {
   title: string;
+  entryId: string;
   entryKind: AnyEntryCard['kind'];
   knowledge: Knowledge | undefined;
   dislike?: ReactNode;
@@ -178,6 +183,7 @@ function MenuCorner({
 }) {
   const [open, setOpen] = useState(false);
   const [followUp, setFollowUp] = useState<{ open: () => void }>();
+  const pin = usePinnedWordItem(entryId, open);
   const showToast = useUndoToast();
   const toasts = editionStrings.knowledge.swipe.menu.toasts;
   const close = () => {
@@ -220,6 +226,15 @@ function MenuCorner({
           }
         }
         onShare={after(onShare)}
+        pin={
+          pin && {
+            pinned: pin.pinned,
+            onPress: () => {
+              close();
+              pin.onPress();
+            },
+          }
+        }
         onHide={after(onHide)}
         onReport={after(onReport)}
         onClose={close}
@@ -244,7 +259,8 @@ interface OpenedAction {
  * switch is on in effect.
  */
 function useShareAction(card: AnyEntryCard): OpenedAction | undefined {
-  const [open, setOpen] = useState(false);
+  // The widget's share button opens the sheet as the card shows.
+  const [open, setOpen] = useState(() => takeShareWhenShown(card.entryId));
   const { shareCard } = useShell();
   const share = useEditionInEffect().isFeatureEnabled('shareCards') ? shareCard : undefined;
   if (share === undefined) return undefined;

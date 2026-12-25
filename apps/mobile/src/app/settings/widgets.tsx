@@ -2,6 +2,7 @@ import type { WidgetSnapshot } from '@slovo/contracts';
 import type { Composition } from '@slovo/core';
 import {
   BackHeader,
+  roleTextSize,
   space,
   typeStyle,
   useEdition,
@@ -18,7 +19,7 @@ import { useCompositionRead } from '@/composition';
 import { editionStrings } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
 
-const { allEntries, guide } = editionStrings.widget;
+const { allEntries, guide, pinned: pinnedSticker, quizSticker } = editionStrings.widget;
 const strings = editionStrings.settings.widgets;
 
 /** Reads the Widget Snapshot the widget would show now. */
@@ -35,20 +36,44 @@ function previewWordOf(snapshot: WidgetSnapshot | undefined) {
     : { lemma: first.headline, definition: first.secondLine };
 }
 
+/** The Pinned Word the home-screen previews draw, while the Widget Snapshot has one. */
+function pinnedOf(snapshot: WidgetSnapshot | undefined) {
+  const pin = snapshot?.pinned;
+  const entry = pin && snapshot.entries.find(({ id }) => id === pin.entryId);
+  return entry && { sticker: pinnedSticker, lemma: entry.headline, definition: entry.secondLine };
+}
+
+/** The Widget Quiz's preview: the first question of the Widget Snapshot, while it has one. */
+function quizOf(snapshot: WidgetSnapshot | undefined) {
+  const question = snapshot?.quiz?.[0];
+  return (
+    question && {
+      title: strings.quiz,
+      sticker: quizSticker,
+      definition: question.definition,
+      options: question.options,
+    }
+  );
+}
+
 /**
  * Settings › «Віджети»: what each widget looks like, drawn from the Widget
  * Snapshot, over the three steps to add one. The previews are
  * only a look and keep nothing; the lock-screen one is there
  * while the snapshot carries the lock-screen widget, and the steps under it
  * are the lock screen's while it is picked (QA 10.12). With the widget
- * previews off, the home-screen steps alone.
+ * previews off, the home-screen steps alone. The previews draw the widget's
+ * buttons, the Pinned Word and the Widget Quiz while the snapshot carries
+ * them, and with Category mode a line says the widget itself chooses the
+ * Category and the frequency.
  */
 export default function WidgetsScreen() {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
   const router = useRouter();
-  const previewsOn = useEditionInEffect().isFeatureEnabled('widgetPreviews');
+  const inEffect = useEditionInEffect();
+  const previewsOn = inEffect.isFeatureEnabled('widgetPreviews');
   const read = useCompositionRead(readSnapshot, 'widget previews');
   const snapshot = read.status === 'ready' ? read.value : undefined;
   const [lockScreenPicked, setLockScreenPicked] = useState(false);
@@ -97,7 +122,20 @@ export default function WidgetsScreen() {
               setLockScreenPicked(size === 'lockScreen');
             }}
             {...previewWordOf(snapshot)}
+            buttons={snapshot?.buttons === true}
+            pinned={pinnedOf(snapshot)}
+            quiz={quizOf(snapshot)}
           />
+        )}
+        {inEffect.isFeatureEnabled('widgetCategoryMode') && (
+          <Text
+            {...roleTextSize('sub')}
+            {...voice}
+            testID="widget-edit-hint"
+            style={[typeStyle('sub', tokens), styles.hint, { color: colors.muted }]}
+          >
+            {strings.editHint}
+          </Text>
         )}
         <WidgetGuideSteps testID="widget-guide" steps={steps} />
       </ScrollView>
@@ -111,4 +149,5 @@ const styles = StyleSheet.create({
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
   content: { paddingHorizontal: space[5], paddingBottom: space[8] },
   header: { paddingBottom: space[4] },
+  hint: { paddingTop: space[4] },
 });

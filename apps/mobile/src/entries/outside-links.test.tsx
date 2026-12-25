@@ -31,15 +31,19 @@ jest.mock('./entry-screen', () => {
       back,
       openedFrom,
       playOnOpen,
+      shareOnOpen,
     }: {
       back: string;
       openedFrom?: string;
       playOnOpen?: boolean;
+      shareOnOpen?: boolean;
     }) =>
       createElement(
         StandIn,
         { testID: 'entry-screen' },
-        `${back} | ${openedFrom ?? 'inside'}${playOnOpen === true ? ' | play' : ''}`,
+        `${back} | ${openedFrom ?? 'inside'}${playOnOpen === true ? ' | play' : ''}${
+          shareOnOpen === true ? ' | share' : ''
+        }`,
       ),
   };
 });
@@ -223,6 +227,20 @@ describe('a link from outside the app', () => {
   it('with the mark to play but another key, opens the Entry as a plain link that plays nothing', async () => {
     const app = await renderApp();
     await app.open('slovo://entry/c_77szl9?from=widget&key=guessed&play=1');
+
+    expect(entryScreen()).toBe(`${home} | inside`);
+  });
+
+  it("from the widget's share button, with the key of its snapshot, opens the Entry and its share sheet", async () => {
+    const app = await renderApp();
+    await app.open(`slovo://entry/c_77szl9?from=widget&key=${WIDGET_LINK_KEY}&share=1&edition=uk`);
+
+    expect(entryScreen()).toBe(`${home} | widget | share`);
+  });
+
+  it('with the mark to share but another key, opens the Entry as a plain link that shares nothing', async () => {
+    const app = await renderApp();
+    await app.open('slovo://entry/c_77szl9?from=widget&key=guessed&share=1');
 
     expect(entryScreen()).toBe(`${home} | inside`);
   });
