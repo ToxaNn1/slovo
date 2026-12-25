@@ -526,6 +526,9 @@ function openApp(repoDir: string, build: Build): AppFolder {
   });
   const icon = app.path('icon');
   if (!existsSync(icon)) throw new Error(`The app has no icon: expected ${icon}`);
+  const notificationIcon = app.path('notificationIcon');
+  if (!existsSync(notificationIcon))
+    throw new Error(`The app has no notification icon: expected ${notificationIcon}`);
   const { foreground, monochrome } = app.adaptiveIcon();
   for (const layer of [foreground, monochrome]) {
     if (!existsSync(layer)) throw new Error(`The app's adaptive icon has no layer ${layer}`);
@@ -613,7 +616,15 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         },
       ],
       ['expo-splash-screen', appSplash(app)],
-      ['expo-notifications', { sounds: editionNotificationSounds(edition, projectRoot) }],
+      // Android's small notification icon, tinted with the accent of the adaptive icon.
+      [
+        'expo-notifications',
+        {
+          icon: relative(projectRoot, app.path('notificationIcon')),
+          color: app.config.adaptiveIcon.backgroundColor,
+          sounds: editionNotificationSounds(edition, projectRoot),
+        },
+      ],
       // The Interface sounds play in the foreground only and record nothing.
       [
         'expo-audio',
