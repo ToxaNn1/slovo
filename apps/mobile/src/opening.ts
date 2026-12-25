@@ -47,6 +47,10 @@ export interface Opening<T> extends Source {
    * opening still opens waits for it; an opening not read yet or failed has
    * nothing to reopen, since its first read or its retry opens it afresh.
    * The old value is closed once the subscribers are told of the new one.
+   * With `readAgain`, a write made through the old value while the new one
+   * opens is read again in the new one before the subscribers have it, and
+   * one made through a value replaced already is read again in the value
+   * open now, so no write is lost to the value that read before it.
    * Settles once it ends, and never rejects.
    */
   reopen(): Promise<void>;
@@ -56,22 +60,27 @@ const loading = { status: 'loading' } as const;
 
 /**
  * Opens `open` on the first read and shares it for the app run, until a
- * reopen opens it again and hands the old value to `close`. A failure
+ * reopen opens it again and hands the old value to `close`. Each value
+ * `open` opens calls its `written` once a write it made is applied, which
+ * `readAgain` reads in the latest value when another one made it. A failure
  * is reported to `onError`; then the opening is ready with `fallback` when it
  * has one, or it fails with a retry that opens it again. Once ready it stays
  * ready, also through a reopen, so the fallback is used at most once.
  */
 export function openOnce<T>(
-  open: () => Promise<T>,
+  open: (written: () => void) => Promise<T>,
   {
     onError,
     fallback,
     close,
+    readAgain,
   }: {
     onError: (error: unknown) => void;
     fallback?: () => Promise<T>;
     /** Closes a value a reopen replaced, once nothing reads it any more. */
     close?: (old: T) => void;
+    /** Reads again in the latest value what another value wrote (`written`). */
+    readAgain?: (value: T) => Promise<void>;
   },
 ): Opening<T> {
   let state: OpeningState<T> | undefined;
@@ -80,25 +89,62 @@ export function openOnce<T>(
   let reopening = Promise.resolve();
   /** Why the last opening failed, which `opened()` rejects with. */
   let failure = new Error('The opening failed');
+  /** Which `open` opened the value the opening is ready with. */
+  let currentBy: object | undefined;
+  /** The `open` of a reopen in flight, and whether another value wrote meanwhile. */
+  let inFlight: { readonly by: object; wrote: boolean } | undefined;
+  /** A read again of the value open now that is asked but not started, which a later write joins. */
+  let readAgainAsked = false;
+
+  /** Opens a value whose writes say which `open` made it. */
+  function openOne(): { by: object; value: Promise<T> } {
+    const by = {};
+    return { by, value: open(() => wrote(by)) };
+  }
+
+  function wrote(by: object): void {
+    if (readAgain === undefined) return;
+    if (inFlight !== undefined) {
+      if (by !== inFlight.by) inFlight.wrote = true;
+      return;
+    }
+    if (by === currentBy || state?.status !== 'ready' || readAgainAsked) return;
+    readAgainAsked = true;
+    // In turn with the reopens, so `latest` waits for it.
+    reopening = reopening.then(async () => {
+      readAgainAsked = false;
+      if (state?.status === 'ready') await readAgainIn(state.value);
+    });
+  }
+
+  async function readAgainIn(value: T): Promise<void> {
+    try {
+      await readAgain?.(value);
+    } catch (error) {
+      onError(error);
+    }
+  }
 
   function change(changed: OpeningState<T>): void {
     state = changed;
     for (const listener of listeners) listener();
   }
 
-  async function attempt(): Promise<T> {
+  async function attempt(): Promise<{ by: object; value: T }> {
+    const opened = openOne();
     try {
-      return await open();
+      return { by: opened.by, value: await opened.value };
     } catch (error) {
       if (fallback === undefined) throw error;
       onError(error);
-      return fallback();
+      return { by: {}, value: await fallback() };
     }
   }
 
   function start(): void {
     attempt().then(
-      (value) => {
+      ({ by, value }) => {
+        currentBy = by;
         change({ status: 'ready', value });
       },
       (error: unknown) => {
@@ -138,13 +184,24 @@ export function openOnce<T>(
     await settled();
     if (state?.status !== 'ready') return;
     const old = state.value;
+    const opened = openOne();
+    const reopen = { by: opened.by, wrote: false };
+    inFlight = reopen;
     let value: T;
     try {
-      value = await open();
+      value = await opened.value;
+      // A write through the old value that the new one read before: read again until none came meanwhile.
+      while (reopen.wrote) {
+        reopen.wrote = false;
+        await readAgainIn(value);
+      }
     } catch (error) {
       onError(error);
       return;
+    } finally {
+      inFlight = undefined;
     }
+    currentBy = opened.by;
     change({ status: 'ready', value });
     // Every subscriber has the new value: what still holds the old one only lets go of it.
     close?.(old);
