@@ -143,7 +143,13 @@ export { Switch } from './primitives/Switch';
 export { SearchField, SearchLink } from './primitives/SearchField';
 export { ProblemLine, TextField } from './primitives/TextField';
 export { MistakeReportSheet } from './mistake-reports/MistakeReportSheet';
-export { ShareSheet, type ShareSheetOutcome } from './share/ShareSheet';
+export {
+  ShareSheet,
+  type ShareSheetFormat,
+  type ShareSheetOutcome,
+  type ShareSheetWallpaper,
+  type WallpaperSaveOutcome,
+} from './share/ShareSheet';
 export {
   WallpaperCard,
   wallpaperMeaning,
