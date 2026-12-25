@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -160,6 +161,11 @@ const NATIVE_PROJECT = `// !$*UTF8*$!
 /* Begin PBXSourcesBuildPhase section */
 		A5 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B1 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {INFOPLIST_FILE = SLOVO/Info.plist; PRODUCT_NAME = SLOVO; }; name = Debug; };
+		B2 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {INFOPLIST_FILE = widget/Info.plist; PRODUCT_NAME = widget; }; name = Debug; };
+/* End XCBuildConfiguration section */
 	};
 	rootObject = A1 /* Project object */;
 }
@@ -672,6 +678,23 @@ describe('app config', () => {
     expect(config.ios?.entitlements?.['com.apple.developer.associated-domains']).toEqual([
       'applinks:slovoapp.org',
     ]);
+  });
+
+  it('adds every app icon but the default one to the app as an alternate icon, named in the app target alone', async () => {
+    const iosDir = await prebuildIos(repoWithEdition(() => undefined));
+
+    expect(
+      existsSync(join(iosDir, 'SLOVO/Images.xcassets/AppIcon-mallow.appiconset/icon.png')),
+    ).toBe(true);
+    expect(existsSync(join(iosDir, 'SLOVO/Images.xcassets/AppIcon-red.appiconset'))).toBe(false);
+    const project = readFileSync(join(iosDir, 'SLOVO.xcodeproj/project.pbxproj'), 'utf8');
+    const app = /B1 \/\* Debug \*\/ = \{[^}]*\}/.exec(project)?.[0] ?? '';
+    const widget = /B2 \/\* Debug \*\/ = \{[^}]*\}/.exec(project)?.[0] ?? '';
+    expect(app).toContain(
+      'ASSETCATALOG_COMPILER_ALTERNATE_APP_ICON_NAMES = "AppIcon-dark AppIcon-light',
+    );
+    expect(app).toContain('ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES');
+    expect(widget).not.toContain('ASSETCATALOG_COMPILER_ALTERNATE_APP_ICON_NAMES');
   });
 
   it('compiles the App Intents and their App Shortcuts into the app, however often it is prebuilt', async () => {
