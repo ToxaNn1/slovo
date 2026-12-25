@@ -27,7 +27,7 @@ export interface KeyedMeaningQuiz {
 }
 
 /** The meanings of a quiz. */
-const QUIZ_MEANINGS = 3;
+export const QUIZ_MEANINGS = 3;
 
 /**
  * The quiz of `word` over the `others` Words, in the order `random` gives,
