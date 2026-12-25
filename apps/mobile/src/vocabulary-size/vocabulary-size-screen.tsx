@@ -1,8 +1,15 @@
 import { fill } from '@slovo/contracts';
 import type { VocabularySizeResult, VocabularySizeRun } from '@slovo/core';
-import { useTokens, VocabularySizeList, VocabularySizeResult as ResultView } from '@slovo/ui';
-import { useRouter } from 'expo-router';
-import { useEffect, useEffectEvent, useState } from 'react';
+import {
+  UndoToastProvider,
+  useTokens,
+  useUndoToast,
+  VocabularySizeList,
+  VocabularySizeResult as ResultView,
+  VocabularySizeUnclear,
+} from '@slovo/ui';
+import { Redirect, useRouter } from 'expo-router';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,19 +24,65 @@ import { vocabularySizeResultTexts, vocabularySizeShareSubject } from './vocabul
 
 const strings = editionStrings.vocabularySize;
 
-/** Where the test stands: a list of the run, or its result. */
+/** How long after a list comes up «Далі» stays deaf, so a double tap never skips a list. */
+const DOUBLE_TAP_MS = 400;
+
+/** Where the test stands: a list of the run, its result, no result to tell, or no test to take. */
 type Step =
   | { readonly kind: 'list'; readonly run: VocabularySizeRun; readonly place: number }
-  | { readonly kind: 'result'; readonly result: VocabularySizeResult };
+  | { readonly kind: 'result'; readonly result: VocabularySizeResult }
+  | { readonly kind: 'unclear' }
+  | { readonly kind: 'none' };
+
+/** Where the test goes when it can't be taken or has nothing to go back to. */
+type Home = '/game' | '/settings';
 
 /**
  * The Vocabulary Size Test «Скільки слів ти знаєш?», opened from its card on
  * the Games hub or from Settings: 4 lists of words to tap, then the result,
- * with its Share Card. ✕ goes back and sets nothing; «Готово» goes back. A
- * draw with nothing goes back at once, as does a finish that fails.
+ * with its Share Card, or the offer to try again when nothing can be told
+ * from the taps. ✕ goes back and sets nothing; «Готово» goes back. A draw
+ * with nothing opens `home` instead; a finish that fails keeps the last list
+ * and says so.
  */
-export function VocabularySizeScreen() {
+export function VocabularySizeScreen({ home }: { home: Home }) {
   const { colors } = useTokens();
+  return (
+    <SafeAreaView
+      testID="vocabulary-size"
+      edges={['top', 'left', 'right']}
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
+      <UndoToastProvider>
+        <Test home={home} />
+      </UndoToastProvider>
+    </SafeAreaView>
+  );
+}
+
+/** What VoiceOver hears as the step comes up; nothing for the first list, whose screen it just opened. */
+function announcementOf(step: Step | undefined): string | undefined {
+  switch (step?.kind) {
+    case 'list':
+      return step.place === 1
+        ? undefined
+        : fill(strings.announcement, {
+            n: String(step.place),
+            total: String(step.run.lists.length),
+          });
+    case 'result': {
+      const { estimate, of } = vocabularySizeResultTexts(step.result, { from: 1, to: 1 });
+      return `${strings.result.lead} ${estimate} ${of}`;
+    }
+    case 'unclear':
+      return `${strings.unclear.title}. ${strings.unclear.line}`;
+    case 'none':
+    case undefined:
+      return undefined;
+  }
+}
+
+function Test({ home }: { home: Home }) {
   const { bottom } = useSafeAreaInsets();
   const router = useRouter();
   const { vocabularySize, rarityRange } = useComposition();
@@ -38,53 +91,62 @@ export function VocabularySizeScreen() {
   const [step, setStep] = useState<Step>();
   const [tapped, setTapped] = useState<ReadonlySet<string>>(new Set());
   const [sharing, setSharing] = useState(false);
+  // A retry counts up, so the effect draws again.
+  const [attempt, setAttempt] = useState(0);
+  const deaf = useRef(false);
+  const showToast = useUndoToast();
   const draw = useEffectEvent(() => vocabularySize.draw());
   useEffect(() => {
     let open = true;
     draw()
       .then((run) => {
         if (!open) return;
-        if (run === undefined) router.back();
-        else setStep({ kind: 'list', run, place: 1 });
+        setStep(run === undefined ? { kind: 'none' } : { kind: 'list', run, place: 1 });
       })
       .catch((error: unknown) => {
         logError('Could not draw the Vocabulary Size Test', error);
-        if (open) router.back();
+        if (open) setStep({ kind: 'none' });
       });
     return () => {
       open = false;
     };
-  }, [router]);
+  }, [attempt]);
 
-  const place = step?.kind === 'list' ? step.place : undefined;
-  const total = step?.kind === 'list' ? step.run.lists.length : 0;
+  const announcement = announcementOf(step);
   useEffect(() => {
-    if (place === undefined || place === 1) return;
-    AccessibilityInfo.announceForAccessibility(
-      fill(strings.announcement, { n: String(place), total: String(total) }),
-    );
-  }, [place, total]);
+    if (announcement !== undefined) AccessibilityInfo.announceForAccessibility(announcement);
+  }, [announcement]);
 
   const back = () => {
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace(home);
   };
   const next = (run: VocabularySizeRun, at: number) => {
+    if (deaf.current) return;
+    deaf.current = true;
     if (at < run.lists.length) {
       setStep({ kind: 'list', run, place: at + 1 });
+      setTimeout(() => {
+        deaf.current = false;
+      }, DOUBLE_TAP_MS);
       return;
     }
-    void keep('the Vocabulary Size Test result', run.finish(tapped)).then((result) => {
-      if (result === undefined) router.back();
-      else setStep({ kind: 'result', result });
+    void keep('the Vocabulary Size Test result', run.finish(tapped)).then((outcome) => {
+      deaf.current = false;
+      if (outcome === undefined) showToast({ look: 'plate', message: strings.saveFailed });
+      else if (outcome.kind === 'counted') setStep({ kind: 'result', result: outcome.result });
+      else setStep(outcome);
     });
   };
+  const again = () => {
+    setTapped(new Set());
+    setStep(undefined);
+    setAttempt((count) => count + 1);
+  };
+  if (step?.kind === 'none') return <Redirect href={home} />;
 
   return (
-    <SafeAreaView
-      testID="vocabulary-size"
-      edges={['top', 'left', 'right']}
-      style={[styles.screen, { backgroundColor: colors.background }]}
-    >
+    <>
       {step?.kind === 'list' && (
         <VocabularySizeList
           testID="vocabulary-size-list"
@@ -145,7 +207,19 @@ export function VocabularySizeScreen() {
           )}
         </>
       )}
-    </SafeAreaView>
+      {step?.kind === 'unclear' && (
+        <VocabularySizeUnclear
+          testID="vocabulary-size-unclear"
+          title={strings.unclear.title}
+          line={strings.unclear.line}
+          again={strings.unclear.again}
+          done={strings.result.done}
+          onAgain={again}
+          onDone={back}
+          bottomInset={bottom}
+        />
+      )}
+    </>
   );
 }
 

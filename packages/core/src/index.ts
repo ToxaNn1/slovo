@@ -216,6 +216,7 @@ export type {
   VocabularySize,
   VocabularySizeItem,
   VocabularySizeKept,
+  VocabularySizeOutcome,
   VocabularySizeResult,
   VocabularySizeRun,
 } from './vocabulary-size/vocabulary-size';

@@ -585,7 +585,7 @@ describe('the Share Card of progress', () => {
     expect(content).toEqual({
       shows: 'vocabularySize:7000:2026-12-25',
       overline: '25 грудня',
-      label: '25 грудня. Я знаю близько. 7\u00a0000. із 18 тисяч слів SLOVO. А ти скільки?',
+      label: '25 грудня. Я знаю близько 7\u00a0000 із 18 тисяч слів SLOVO. А ти скільки?',
       body: {
         kind: 'milestone',
         title: 'Я знаю близько',

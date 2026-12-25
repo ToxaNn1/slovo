@@ -70,6 +70,8 @@ export function VocabularySizeResult({
           <DigitText
             {...roleTextSize('vocabularySizeNumber')}
             testID={`${testID}-estimate`}
+            numberOfLines={1}
+            adjustsFontSizeToFit
             style={[typeStyle('vocabularySizeNumber', tokens), { color: colors.accentText }]}
           >
             {estimate}

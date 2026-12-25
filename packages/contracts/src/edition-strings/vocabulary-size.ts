@@ -56,4 +56,15 @@ export const VocabularySizeStringsSchema = z.strictObject({
     /** The button that closes the test. */
     done: TextSchema,
   }),
+  /** The end when nothing can be told from the taps, e.g. every made-up word tapped. */
+  unclear: z.strictObject({
+    /** The heading, e.g. «Цього разу не вдалося порахувати». */
+    title: TextSchema,
+    /** What to do the next time. */
+    line: TextSchema,
+    /** The button that takes the test again at once. */
+    again: TextSchema,
+  }),
+  /** The toast when the result can't be kept; the last list stays, to go on from again. */
+  saveFailed: TextSchema,
 });

@@ -3,6 +3,7 @@ import {
   VocabularySizeCard,
   VocabularySizeList,
   VocabularySizeResult,
+  VocabularySizeUnclear,
 } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
@@ -121,5 +122,31 @@ describe('the Vocabulary Size Test', () => {
     expect(screen.getByLabelText('You know about 7,000 of 18 thousand words')).toBeOnTheScreen();
     expect(screen.queryByTestId('result-change')).toBeNull();
     expect(screen.queryByText('Share')).toBeNull();
+  });
+
+  it('offers the test again when there is nothing to tell', async () => {
+    const onAgain = jest.fn();
+    const onDone = jest.fn();
+    await render(
+      inEdition(
+        <VocabularySizeUnclear
+          testID="unclear"
+          title="Could not count"
+          line="Tap only words you know."
+          again="Try again"
+          done="Done"
+          onAgain={onAgain}
+          onDone={onDone}
+          bottomInset={0}
+        />,
+      ),
+    );
+
+    expect(screen.getByRole('header', { name: 'Could not count' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(onAgain).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText('Done'));
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 });
