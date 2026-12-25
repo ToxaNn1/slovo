@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { RARITIES, type Rarity, type Word } from '@slovo/contracts';
 import { openComposition, systemRandom, type Composition, type Edition } from '@slovo/core';
 import { createMemoryContentPort, loadEdition, seedUserState } from '@slovo/core/testing';
 import { Stack } from 'expo-router';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
+import { AccessibilityInfo } from 'react-native';
 
 import GameScreen from '../app/game';
 import VocabularySizeGameRoute from '../app/game/vocabulary-size';
@@ -31,10 +32,12 @@ function editionWith(switches: Record<string, 'on' | 'off'> = {}): Edition {
 
 const LETTERS = 'абвгдежзиклмнопрст';
 
-/** 18 Words of each rarity, no two of one root. */
+const ENDINGS = ['щока', 'ґуля', 'юшок'];
+
+/** 40 Words of each rarity, no two of one root. */
 const words: Word[] = RARITIES.flatMap((rarity: Rarity) =>
-  Array.from({ length: LETTERS.length }, (_, index): Word => {
-    const lemma = `${LETTERS[rarity] ?? ''}${LETTERS[index] ?? ''}щока`;
+  Array.from({ length: 40 }, (_, index): Word => {
+    const lemma = `${LETTERS[rarity] ?? ''}${LETTERS[index % 18] ?? ''}${ENDINGS[Math.floor(index / 18)] ?? ''}`;
     return {
       kind: 'word',
       id: `w_${lemma}`,
@@ -60,37 +63,39 @@ const lemmas = new Set(words.map(({ lemma }) => lemma));
 
 let composition: Composition;
 let edition: Edition;
+let announce: jest.SpiedFunction<typeof AccessibilityInfo.announceForAccessibility>;
+let userState: Awaited<ReturnType<typeof seedUserState>>;
 
 async function openWith(inEffect: Edition) {
   edition = inEffect;
+  userState = await seedUserState();
   composition = await openComposition({
     content: createMemoryContentPort({
       categories: [{ id: 'nature', displayName: 'Природа', description: 'Природа.', tone: 'loud' }],
       words,
     }),
     edition,
-    userState: await seedUserState(),
+    userState,
     clock: { now: () => new Date('2026-10-27T09:00:00Z'), timeZone: () => 'Europe/Kyiv' },
     random: systemRandom,
   });
 }
 
-/** Lets the Core's reads and writes and the renders after them finish. */
+/** Lets the Core's reads and writes and the renders after them finish, and «Далі» hear again. */
 async function settle() {
-  for (let turn = 0; turn < 10; turn += 1) {
-    await act(async () => {
-      await Promise.resolve();
-    });
-  }
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(500);
+  });
 }
 
-async function renderAt(initialUrl: '/game' | '/settings') {
+async function renderAt(initialUrl: '/game' | '/settings' | '/game/vocabulary-size') {
+  announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear();
   const shell = testShell({
     composition: opened(composition),
     remoteSwitches: switchedTo(edition),
     settings: await settingsAt(),
   });
-  await renderApp(
+  const app = await renderApp(
     {
       _layout: () => <Stack screenOptions={{ headerShown: false }} />,
       'game/index': GameScreen,
@@ -101,6 +106,7 @@ async function renderAt(initialUrl: '/game' | '/settings') {
     { shell, initialUrl },
   );
   await settle();
+  return app;
 }
 
 /** Presses the control and lets the screen it opens draw. */
@@ -129,8 +135,16 @@ async function take(knows: (text: string) => boolean) {
   }
 }
 
+/** What VoiceOver was told since the app opened. */
+const announced = () => announce.mock.calls.map(([text]) => text);
+
 beforeEach(async () => {
+  jest.useFakeTimers();
   await openWith(editionWith());
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 describe('the Vocabulary Size Test in the app', () => {
@@ -145,7 +159,14 @@ describe('the Vocabulary Size Test in the app', () => {
     expect(listed()).toHaveLength(16);
     await take((text) => lemmas.has(text));
 
-    expect(screen.getByTestId('vocabulary-size-result-estimate')).toBeOnTheScreen();
+    // All 200 Words of the pack, known to the last.
+    expect(screen.getByTestId('vocabulary-size-result-estimate')).toHaveTextContent('200');
+    expect(announced()).toEqual([
+      'Список 2 з 4',
+      'Список 3 з 4',
+      'Список 4 з 4',
+      'Ти знаєш близько 200 із 200 слів SLOVO',
+    ]);
     await press('vocabulary-size-result-done');
 
     const card = within(screen.getByTestId('vocabulary-size-card'));
@@ -171,6 +192,54 @@ describe('the Vocabulary Size Test in the app', () => {
     expect(composition.rarityRange.state).toEqual({ from: 1, to: 4 });
     expect(await composition.vocabularySize.last()).toBeUndefined();
     expect(screen.getByTestId('vocabulary-size-card')).toBeOnTheScreen();
+  });
+
+  it('offers to try again, and sets nothing, when nothing can be told from the taps', async () => {
+    await composition.rarityRange.set({ from: 2, to: 4 });
+    await renderAt('/game');
+    await press('vocabulary-size-card');
+    await take(() => true);
+
+    expect(screen.queryByTestId('vocabulary-size-result')).toBeNull();
+    expect(screen.getByText(strings.unclear.title)).toBeOnTheScreen();
+    expect(announced().at(-1)).toContain(strings.unclear.title);
+    expect(composition.rarityRange.state).toEqual({ from: 2, to: 4 });
+
+    await press('vocabulary-size-unclear-again');
+    expect(screen.getByText('Список 1 з 4')).toBeOnTheScreen();
+    await take((text) => lemmas.has(text));
+    expect(screen.getByTestId('vocabulary-size-result-estimate')).toHaveTextContent('200');
+  });
+
+  it('keeps the last list and says so when the result can’t be kept', async () => {
+    const write = jest.spyOn(userState, 'write');
+    await renderAt('/game');
+    await press('vocabulary-size-card');
+    write.mockRejectedValueOnce(new Error('The disk is full.'));
+    await take((text) => lemmas.has(text));
+
+    expect(screen.getByText('Список 4 з 4')).toBeOnTheScreen();
+    expect(screen.getByText(strings.saveFailed)).toBeOnTheScreen();
+
+    await press('vocabulary-size-list-next');
+    expect(screen.getByTestId('vocabulary-size-result-estimate')).toHaveTextContent('200');
+  });
+
+  it('skips no list on a double tap on «Далі»', async () => {
+    await renderAt('/game');
+    await press('vocabulary-size-card');
+    await fireEvent.press(screen.getByTestId('vocabulary-size-list-next'));
+    await fireEvent.press(screen.getByTestId('vocabulary-size-list-next'));
+    await settle();
+
+    expect(screen.getByText('Список 2 з 4')).toBeOnTheScreen();
+  });
+
+  it('opens the hub instead from a link while it is off', async () => {
+    await openWith(editionWith({ vocabularySize: 'off' }));
+    const app = await renderAt('/game/vocabulary-size');
+
+    expect(app.getPathname()).toBe('/game');
   });
 
   it('takes the place of the Rarity Test in Settings', async () => {

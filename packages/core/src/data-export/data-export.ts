@@ -6,13 +6,14 @@ import type { Edition } from '../edition/edition';
 import type { Clock } from '../ports';
 import type { XpRecord } from '../progress/records';
 import { readXpLog } from '../progress/xp-days';
+import type { VocabularySizeKept } from '../vocabulary-size/records';
 import { settingsRecords } from '../settings/records';
 import type { UserState } from '../user-state/user-state';
 import { declareRecords } from '../user-state/user-state-record';
 import { userStateRecords } from '../user-state-schema';
 
 /** The version of the Data export format; a change to the format raises it. */
-export const DATA_EXPORT_VERSION = 1;
+export const DATA_EXPORT_VERSION = 2;
 
 /** An Entry as the Data export names it: by id and Lemma only, never its content (ADR 0135). */
 export interface ExportedEntry {
@@ -39,7 +40,8 @@ export interface ExportedEntry {
  *   Learned, its next Review day and when it was marked; a mark kept before
  *   its instant was recorded has none and comes first.
  * - `progress`: the Active Days, the XP log as kept (ADR 0066), the
- *   confirmed Entries and the best result of each Game Mode.
+ *   confirmed Entries, the best result of each Game Mode and the results of
+ *   the Vocabulary Size Test, each with the instant it was taken.
  */
 export interface DataExport {
   readonly format: 'slovo-data-export';
@@ -70,6 +72,7 @@ export interface DataExport {
     readonly xpLog: readonly (XpRecord & { readonly id: string })[];
     readonly confirmed: readonly (ExportedEntry & { readonly confirmedAt: string })[];
     readonly gameBest: Readonly<Record<string, number>>;
+    readonly vocabularySize: readonly (VocabularySizeKept & { readonly takenAt: string })[];
   };
 }
 
@@ -105,10 +108,11 @@ export async function buildDataExport({
       userState.list(r.knowledge),
       userState.list(r.confirmed),
     ]);
-  const [activeDays, xpLog, gameBest, readerName] = await Promise.all([
+  const [activeDays, xpLog, gameBest, vocabularySize, readerName] = await Promise.all([
     userState.list(r.activeDays),
     readXpLog(userState).then(({ records }) => records),
     userState.list(r.gameBest),
+    userState.list(r.vocabularySizeResults),
     userState.read(r.readerName),
   ]);
   // Kept by Collection id, a `.` and the Entry id; neither holds a `.`.
@@ -180,6 +184,9 @@ export async function buildDataExport({
         confirmedAt,
       })),
       gameBest: Object.fromEntries([...gameBest].sort(([a], [b]) => byId(a, b))),
+      vocabularySize: [...vocabularySize]
+        .sort(([a], [b]) => byId(a, b))
+        .map(([takenAt, result]) => ({ takenAt, ...result })),
     },
   };
 }

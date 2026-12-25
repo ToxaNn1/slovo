@@ -211,7 +211,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/game/vocabulary-size'
       LINK_PATH: 'game/vocabulary-size'
-      SCREEN: vocabulary-size|game
+      SCREEN: vocabulary-size-list|game
 
 # Теми (the Mix), the centre tab (CONTEXT.md, Mix)
 - runFlow:
@@ -452,7 +452,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/settings/vocabulary-size'
       LINK_PATH: 'settings/vocabulary-size'
-      SCREEN: vocabulary-size|settings
+      SCREEN: vocabulary-size-list|settings
 # With `streakBreak` off Settings opens instead.
 - runFlow:
     file: app-pass/open.yaml

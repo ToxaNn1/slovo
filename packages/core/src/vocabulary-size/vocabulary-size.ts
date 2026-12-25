@@ -39,6 +39,8 @@ const GUESSED_SHARE: Readonly<Record<Rarity, number>> = {
   4: 0.35,
   5: 0.2,
 };
+/** The share of the made-up words tapped above which the taps tell nothing of the reader's Words. */
+const CLEAR_FALSE_SHARE = 0.5;
 /** How many first letters two words share at most and still have other roots. */
 const ROOT_LETTERS = 5;
 
@@ -57,18 +59,27 @@ export interface VocabularySizeResult extends VocabularySizeKept {
   readonly previous: VocabularySizeKept | undefined;
 }
 
+/**
+ * How a run ends: with its result, or `unclear`, when nothing can be told
+ * from the taps: more than half the made-up words tapped, or an estimate of 0.
+ */
+export type VocabularySizeOutcome =
+  | { readonly kind: 'counted'; readonly result: VocabularySizeResult }
+  | { readonly kind: 'unclear' };
+
 /** One taking of the test: its lists, and how it ends. */
 export interface VocabularySizeRun {
   /** The 4 lists of 16, the commonest Words first, each with 2 made-up words mixed in. */
   readonly lists: readonly (readonly VocabularySizeItem[])[];
   /**
    * Ends the run with the keys of the words the reader tapped: estimates the
-   * Words of the Language Pack the reader knows, sets the top of the Rarity
-   * Range, keeps the result with its date and sends its Analytics event. It
-   * sets no Knowledge Mark, starts no Review, makes nothing Seen and earns
-   * no XP. A second call resolves to the first's result.
+   * Words of the Language Pack the reader knows, keeps the result with its
+   * date, sets the top of the Rarity Range and sends its Analytics event. An
+   * unclear run keeps, sets and sends nothing. It sets no Knowledge Mark,
+   * starts no Review, makes nothing Seen and earns no XP. A second call
+   * resolves to the first's outcome; one that rejected can be called again.
    */
-  finish(tapped: Iterable<string>): Promise<VocabularySizeResult>;
+  finish(tapped: Iterable<string>): Promise<VocabularySizeOutcome>;
 }
 
 /** The Vocabulary Size Test «Скільки слів ти знаєш?». */
@@ -122,7 +133,7 @@ export function createVocabularySize({
     words: readonly Word[],
     drawn: ReadonlyMap<string, Drawn>,
     tapped: ReadonlySet<string>,
-  ): Promise<VocabularySizeResult> {
+  ): Promise<VocabularySizeOutcome> {
     const items = [...drawn].map(([key, item]) => ({ ...item, tapped: tapped.has(key) }));
     const madeUp = items.filter((item) => item.madeUp);
     const madeUpTapped = madeUp.filter((item) => item.tapped).length;
@@ -137,22 +148,21 @@ export function createVocabularySize({
     const raw = words.reduce((sum, word) => sum + (shares.get(word.rarity) ?? 0), 0);
     const top =
       RARITIES.findLast((rarity) => (shares.get(rarity) ?? 0) >= IN_RANGE_SHARE) ?? LOWEST_RARITY;
+    const estimate = roundedEstimate(raw, total);
+    if (estimate === 0 || falseShare > CLEAR_FALSE_SHARE) return { kind: 'unclear' };
+    const previous = await last();
+    const kept: VocabularySizeKept = { estimate, total, top, date: todayKey(clock) };
+    // The result first: one that can't be kept leaves the Rarity Range as it was.
+    await userState.write(records.record(clock.now().toISOString()).change(kept));
     const before = rarityRange.state;
     await rarityRange.set({ from: LOWEST_RARITY, to: top });
     const { from, to } = rarityRange.state;
-    const previous = await last();
-    const kept: VocabularySizeKept = {
-      estimate: roundedEstimate(raw, total),
-      total,
-      top,
-      date: todayKey(clock),
-    };
-    await userState.write(records.record(clock.now().toISOString()).change(kept));
     // Out of turn: the result never waits for the network.
     void analytics
       ?.track('vocabularySizeFinished', { estimate: kept.estimate, madeUpTapped })
       .catch(() => undefined);
-    return { ...kept, changed: from !== before.from || to !== before.to, previous };
+    const changed = from !== before.from || to !== before.to;
+    return { kind: 'counted', result: { ...kept, changed, previous } };
   }
 
   return {
@@ -169,11 +179,14 @@ export function createVocabularySize({
           return { key, text: item.text };
         }),
       );
-      let ended: Promise<VocabularySizeResult> | undefined;
+      let ended: Promise<VocabularySizeOutcome> | undefined;
       return {
         lists: shown,
         finish(tapped) {
-          ended ??= finish(words, drawn, new Set(tapped));
+          ended ??= finish(words, drawn, new Set(tapped)).catch((error: unknown) => {
+            ended = undefined;
+            throw error;
+          });
           return ended;
         },
       };

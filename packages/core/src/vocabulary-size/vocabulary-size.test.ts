@@ -225,28 +225,31 @@ describe('the Vocabulary Size Test result', () => {
     const { app } = await open();
     const run = await drawn(app);
 
-    const result = await run.finish(keysOf(run.lists, (item) => !isMadeUp(item)));
+    const outcome = await run.finish(keysOf(run.lists, (item) => !isMadeUp(item)));
 
-    expect(result).toMatchObject({ estimate: 3000, total: TOTAL, top: 5, previous: undefined });
+    expect(outcome).toMatchObject({
+      kind: 'counted',
+      result: { estimate: 3000, total: TOTAL, top: 5, previous: undefined },
+    });
   });
 
   it('counts the Words of each rarity the reader knows, to a thousand', async () => {
     const { app } = await open();
     const run = await drawn(app);
 
-    const result = await run.finish(keysOf(run.lists, (item) => (rarityOf(item) ?? 9) <= 3));
+    const outcome = await run.finish(keysOf(run.lists, (item) => (rarityOf(item) ?? 9) <= 3));
 
     // 300 + 400 + 500 Words of rarities 1–3.
-    expect(result).toMatchObject({ estimate: 1000, top: 3 });
+    expect(outcome).toMatchObject({ kind: 'counted', result: { estimate: 1000, top: 3 } });
   });
 
   it('rounds an estimate under 1 000 to a hundred', async () => {
     const { app } = await open();
     const run = await drawn(app);
 
-    const result = await run.finish(keysOf(run.lists, (item) => rarityOf(item) === 1));
+    const outcome = await run.finish(keysOf(run.lists, (item) => rarityOf(item) === 1));
 
-    expect(result).toMatchObject({ estimate: 300, top: 1 });
+    expect(outcome).toMatchObject({ kind: 'counted', result: { estimate: 300, top: 1 } });
   });
 
   it('sets the known share back by the share of made-up words tapped', async () => {
@@ -263,19 +266,54 @@ describe('the Vocabulary Size Test result', () => {
         .map((item) => item.key),
     ];
 
-    const result = await run.finish(tapped);
+    const outcome = await run.finish(tapped);
 
     // Half the made-up words tapped: half the rarest Words tapped is none known.
-    expect(result).toMatchObject({ estimate: 1000, top: 3 });
+    expect(outcome).toMatchObject({ kind: 'counted', result: { estimate: 1000, top: 3 } });
   });
 
-  it('counts nothing for a reader who taps every word', async () => {
+  it.each([
+    ['every word', () => true],
+    ['no word', () => false],
+    ['made-up words alone', isMadeUp],
+  ])('tells nothing for a reader who taps %s, and keeps and sets nothing', async (_, taps) => {
+    const { app, userState } = await open();
+    await app.rarityRange.set({ from: 2, to: 4 });
+    const run = await drawn(app);
+    const written: string[] = [];
+    userState.watch((keys) => written.push(...keys));
+
+    expect(await run.finish(keysOf(run.lists, taps))).toEqual({ kind: 'unclear' });
+
+    expect(written).toEqual([]);
+    expect(app.rarityRange.state).toMatchObject({ from: 2, to: 4 });
+  });
+
+  it('tells nothing once more than half the made-up words are tapped', async () => {
     const { app } = await open();
     const run = await drawn(app);
+    const madeUp = keysOf(run.lists, isMadeUp);
 
-    const result = await run.finish(keysOf(run.lists, () => true));
+    const outcome = await run.finish([
+      ...keysOf(run.lists, (item) => !isMadeUp(item)),
+      ...madeUp.slice(0, madeUp.length / 2 + 1),
+    ]);
 
-    expect(result).toMatchObject({ estimate: 0, top: 1 });
+    expect(outcome).toEqual({ kind: 'unclear' });
+  });
+
+  it('leaves the Rarity Range as it was when the result can’t be kept, and ends on a second call', async () => {
+    const { app, userState } = await open();
+    await app.rarityRange.set({ from: 2, to: 4 });
+    const run = await drawn(app);
+    const taps = keysOf(run.lists, (item) => rarityOf(item) === 1);
+    vi.spyOn(userState, 'write').mockRejectedValueOnce(new Error('The disk is full.'));
+
+    await expect(run.finish(taps)).rejects.toThrow('The disk is full.');
+    expect(app.rarityRange.state).toMatchObject({ from: 2, to: 4 });
+
+    expect(await run.finish(taps)).toMatchObject({ kind: 'counted', result: { estimate: 300 } });
+    expect(app.rarityRange.state).toMatchObject({ from: 1, to: 1 });
   });
 
   it('counts the total from the pack, the Mix and the Hidden Entries aside', async () => {
@@ -284,9 +322,9 @@ describe('the Vocabulary Size Test result', () => {
     await app.hide({ kind: 'entry', entryId: 'w_5_0' });
     const run = await drawn(app);
 
-    const result = await run.finish([]);
+    const outcome = await run.finish(keysOf(run.lists, (item) => rarityOf(item) === 1));
 
-    expect(result).toMatchObject({ estimate: 0, total: TOTAL });
+    expect(outcome).toMatchObject({ kind: 'counted', result: { estimate: 300, total: TOTAL } });
   });
 
   it('sets the top of the Rarity Range by the share known', async () => {
@@ -294,10 +332,10 @@ describe('the Vocabulary Size Test result', () => {
     await app.rarityRange.set({ from: 3, to: 5 });
     const run = await drawn(app);
 
-    const result = await run.finish(keysOf(run.lists, (item) => (rarityOf(item) ?? 9) <= 2));
+    const outcome = await run.finish(keysOf(run.lists, (item) => (rarityOf(item) ?? 9) <= 2));
 
     expect(app.rarityRange.state).toMatchObject({ from: 1, to: 2 });
-    expect(result.changed).toBe(true);
+    expect(outcome).toMatchObject({ kind: 'counted', result: { changed: true } });
   });
 
   it('writes nothing but the result: no Knowledge Mark, Review, Seen or XP', async () => {
@@ -318,10 +356,15 @@ describe('the Vocabulary Size Test result', () => {
     time.advance(30 * 24 * 60 * 60 * 1000);
     const second = await drawn(app);
 
-    const result = await second.finish(keysOf(second.lists, (item) => (rarityOf(item) ?? 9) <= 3));
+    const outcome = await second.finish(keysOf(second.lists, (item) => (rarityOf(item) ?? 9) <= 3));
 
-    expect(result.previous).toEqual({ estimate: 300, total: TOTAL, top: 1, date: '2026-11-25' });
-    expect(result.date).toBe('2026-12-25');
+    expect(outcome).toMatchObject({
+      kind: 'counted',
+      result: {
+        previous: { estimate: 300, total: TOTAL, top: 1, date: '2026-11-25' },
+        date: '2026-12-25',
+      },
+    });
     expect(await app.vocabularySize.last()).toEqual({
       estimate: 1000,
       total: TOTAL,
@@ -337,7 +380,7 @@ describe('the Vocabulary Size Test result', () => {
     expect(await app.vocabularySize.last()).toBeUndefined();
     const run = await drawn(app);
 
-    await run.finish([]);
+    await run.finish(keysOf(run.lists, (item) => rarityOf(item) === 1));
 
     expect(told).toBe(1);
   });

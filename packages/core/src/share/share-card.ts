@@ -182,11 +182,18 @@ export function buildShareCardContent(
   if ('vocabularySize' in subject) {
     const { estimate, total, date } = subject.vocabularySize;
     const texts = strings.share.vocabularySize;
-    return milestoneContent(`vocabularySize:${String(estimate)}:${date}`, date, strings, {
-      title: texts.title,
-      headline: estimateText(estimate, strings),
-      detail: fill(texts.detail, { of: totalText(total, strings, locale) }),
-    });
+    const title = texts.title;
+    const headline = estimateText(estimate, strings);
+    const detail = fill(texts.detail, { of: totalText(total, strings, locale) });
+    return {
+      ...milestoneContent(`vocabularySize:${String(estimate)}:${date}`, date, strings, {
+        title,
+        headline,
+        detail,
+      }),
+      // The three lines are one sentence, so they are read as one.
+      label: sentences([dayText(date, strings), `${title} ${headline} ${detail}`]),
+    };
   }
   const { card } = subject;
   const model = card.model;

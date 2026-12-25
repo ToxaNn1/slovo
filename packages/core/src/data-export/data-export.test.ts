@@ -68,6 +68,12 @@ describe('the Data export', () => {
       source: 'seen-word',
     },
     'game.bestRight.classic': 7,
+    'vocabularySize.result.2026-11-07T10:00:00.000Z': {
+      estimate: 7000,
+      total: 17_969,
+      top: 3,
+      date: '2026-11-07',
+    },
     'edition.installId': INSTALL_ID,
     'sync.cursor': 42,
   });
@@ -107,6 +113,15 @@ describe('the Data export', () => {
       { entryId: 'w_ava', lemma: 'ava', confirmedAt: '2026-11-06T10:00:00.000Z' },
     ]);
     expect(exported.progress.gameBest).toEqual({ classic: 7 });
+    expect(exported.progress.vocabularySize).toEqual([
+      {
+        takenAt: '2026-11-07T10:00:00.000Z',
+        estimate: 7000,
+        total: 17_969,
+        top: 3,
+        date: '2026-11-07',
+      },
+    ]);
   });
 
   it('never holds the Install id, the Sync state or the Entries’ content', async () => {
@@ -243,7 +258,7 @@ describe('the Data export', () => {
       collections: [],
       history: [],
       knowledgeMarks: [],
-      progress: { activeDays: [], xpLog: [], confirmed: [], gameBest: {} },
+      progress: { activeDays: [], xpLog: [], confirmed: [], gameBest: {}, vocabularySize: [] },
     });
   });
 });
