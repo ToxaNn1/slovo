@@ -872,6 +872,13 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'feed',
     dependsOn: ['categoryScreens'],
   },
+  /** Subcategories (ADR 0238): a Category of Words with subcategories shows a tile per subcategory, each with its own screen and Feed, and the Mix can take a Category's subcategories out one by one; off, the Category screens and the Mix are as before them. Off while `categoryScreens` is. */
+  subcategories: {
+    name: 'Підкатегорії',
+    line: 'Категорія слів ділиться на підкатегорії з власними екранами.',
+    group: 'feed',
+    dependsOn: ['categoryScreens'],
+  },
   /** A Curated Collection's Feed: a tap on an Entry of a Curated Collection's screen opens a Feed of that collection's Entries of every kind alone, from the tapped one in its order and round again after the last; off, the tap opens the Entry's card as Search does. Off while `curatedCollections` is. */
   curatedCollectionFeed: {
     name: 'Стрічка добірки',

@@ -215,6 +215,7 @@
     "correctionCategoryScreens": "on",
     "correctionTypeGrid": "on",
     "categoryFeed": "on",
+    "subcategories": "on",
     "curatedCollectionFeed": "on",
     "previousWords": "on",
     "correctionTypes": "on",
@@ -250,61 +251,129 @@
       "id": "human-body",
       "displayName": "Людина і тіло",
       "description": "Як колись називали руки, очі й усе, що між ними.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "appearance", "displayName": "Зовнішність" },
+        { "id": "health-illness", "displayName": "Здоровʼя і хвороби" },
+        { "id": "movement-strength", "displayName": "Рухи і сила" },
+        { "id": "body-parts", "displayName": "Частини тіла" }
+      ]
     },
     {
       "id": "emotions-character",
       "displayName": "Емоції та характер",
       "description": "Слова для того, що відчуваєш, і для тих, хто тебе бісить.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "bad-temper", "displayName": "Лиха вдача" },
+        { "id": "relations-deeds", "displayName": "Стосунки і вчинки" },
+        { "id": "feelings-mood", "displayName": "Почуття і настрій" },
+        { "id": "good-temper", "displayName": "Добра вдача" }
+      ]
     },
     {
       "id": "nature-weather",
       "displayName": "Природа і погода",
       "description": "Як наші предки називали дощ, вітер, ліс і поле.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "plants", "displayName": "Рослини" },
+        { "id": "animals", "displayName": "Звірі, птахи, риби" },
+        { "id": "weather", "displayName": "Погода і пори року" },
+        { "id": "land-water", "displayName": "Земля і вода" },
+        { "id": "field-forest", "displayName": "Поле, сад, ліс" }
+      ]
     },
     {
       "id": "household-crafts",
       "displayName": "Хата і побут",
       "description": "Речі зі старої хати і справи, якими в ній жили.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "clothes-fabrics", "displayName": "Одяг і тканини" },
+        { "id": "food-drinks", "displayName": "Страви і напої" },
+        { "id": "house-furniture", "displayName": "Хата і меблі" },
+        { "id": "dishes-tools", "displayName": "Посуд і знаряддя" },
+        { "id": "yard-livestock", "displayName": "Двір і худоба" }
+      ]
     },
     {
       "id": "technology",
       "displayName": "Техніка",
       "description": "Рідні назви для машин, механізмів і всього, що крутиться.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "parts-tools", "displayName": "Деталі та інструменти" },
+        { "id": "building-mining", "displayName": "Будівництво і шахта" },
+        { "id": "ships-rails-planes", "displayName": "Кораблі, колії, літаки" },
+        { "id": "power-light-devices", "displayName": "Струм, світло, прилади" },
+        { "id": "field-textile-machines", "displayName": "Машини для поля й тканин" }
+      ]
     },
     {
       "id": "military",
       "displayName": "Військова справа",
       "description": "Слова війська — від козацької шаблі до сучасного фронту.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "army-ranks", "displayName": "Військо і звання" },
+        { "id": "forts-ships-battle", "displayName": "Фортеці, кораблі, бій" },
+        { "id": "weapons", "displayName": "Зброя" },
+        { "id": "cossack-host", "displayName": "Козацтво" }
+      ]
     },
     {
       "id": "arts-culture",
       "displayName": "Мистецтво і культура",
       "description": "Слова сцени, полотна й книжки — щоб в антракті було що сказати.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "music", "displayName": "Музика" },
+        { "id": "painting-sculpture", "displayName": "Малярство і скульптура" },
+        { "id": "dance-theatre-circus", "displayName": "Танець, театр, цирк" },
+        { "id": "books-poems-film", "displayName": "Книжка, вірш, кіно" },
+        { "id": "architecture", "displayName": "Архітектура" }
+      ]
     },
     {
       "id": "history-antiquity",
       "displayName": "Історія та старовина",
       "description": "Слова, що памʼятають гетьманів, ярмарки й чумацькі шляхи.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "power-estates", "displayName": "Влада і стани" },
+        { "id": "customs-old-life", "displayName": "Звичаї і старий побут" },
+        { "id": "money-measures-trade", "displayName": "Гроші, міри, торг" },
+        { "id": "faith-church", "displayName": "Віра і церква" },
+        { "id": "rus-cossacks", "displayName": "Русь і козаччина" },
+        { "id": "ancient-world", "displayName": "Стародавній світ" }
+      ]
     },
     {
       "id": "science",
       "displayName": "Наука",
       "description": "Зорі, кислоти й прилади теж мають українські імена. Згадаймо їх.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "living-nature", "displayName": "Жива природа" },
+        { "id": "numbers-physics-stars", "displayName": "Числа, фізика, зорі" },
+        { "id": "substances", "displayName": "Речовини" },
+        { "id": "medicine", "displayName": "Медицина" },
+        { "id": "earth-stone", "displayName": "Земля і камінь" },
+        { "id": "thought-society", "displayName": "Думка і суспільство" }
+      ]
     },
     {
       "id": "language-speech",
       "displayName": "Мова і мовлення",
       "description": "Слова про слова: як ми говоримо, шепочемо й сперечаємося.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "how-we-speak", "displayName": "Як ми говоримо" },
+        { "id": "linguistics", "displayName": "Наука про мову" },
+        { "id": "disputes-speeches", "displayName": "Суперечки і промови" },
+        { "id": "sounds-noises", "displayName": "Звуки і шуми" }
+      ]
     },
     {
       "id": "dialects",
@@ -316,19 +385,38 @@
       "id": "witty-insults",
       "displayName": "Дотепна лайка",
       "description": "Як влучно й без матюків назвати того, хто дістав.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "fool-bungler", "displayName": "Дурень і незграба" },
+        { "id": "liar-flatterer", "displayName": "Брехун і підлабузник" },
+        { "id": "slob", "displayName": "Нечупара" },
+        { "id": "villain", "displayName": "Лиходій" },
+        { "id": "idler-drunk-chatterbox", "displayName": "Ледар, пʼяниця, базіка" }
+      ]
     },
     {
       "id": "folk-names",
       "displayName": "Народні назви",
       "description": "Як у селах називають рослини, птахів і зорі.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "folk-plants", "displayName": "Рослини" },
+        { "id": "folk-animals", "displayName": "Звірі, птахи, комахи" },
+        { "id": "months-spirits-more", "displayName": "Місяці, духи та інше" }
+      ]
     },
     {
       "id": "old-crafts",
       "displayName": "Старі ремесла",
       "description": "Ремесла, яких майже не лишилося, і слова, що їх зберегли.",
-      "tone": "loud"
+      "tone": "loud",
+      "subcategories": [
+        { "id": "leather-thread-clothes", "displayName": "Шкіра, нитка, одяг" },
+        { "id": "wood-metal-clay", "displayName": "Дерево, метал, глина" },
+        { "id": "field-hunt-livestock", "displayName": "Поле, лов, худоба" },
+        { "id": "services-printing", "displayName": "Послуги і друк" },
+        { "id": "drink-salt-flour", "displayName": "Питво, сіль, борошно" }
+      ]
     },
     {
       "id": "repressed-words",
