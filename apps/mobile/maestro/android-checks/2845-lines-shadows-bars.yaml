@@ -71,6 +71,19 @@ appId: app.slovo.uk
 # client's floating button sits over the Profile's Settings tile.
 - openLink: slovo://settings
 - runFlow: ../dismiss-dev-menu.yaml
+# The Questionnaire's questions run to two lines on the small phone.
+- scrollUntilVisible:
+    element:
+      id: settings-row-questionnaire
+    centerElement: true
+- tapOn:
+    id: settings-row-questionnaire
+- assertVisible:
+    id: questionnaire
+- waitForAnimationToEnd
+- takeScreenshot: 2845-questionnaire
+- tapOn:
+    id: questionnaire-back
 - scrollUntilVisible:
     element:
       id: settings-row-text-size
@@ -81,6 +94,18 @@ appId: app.slovo.uk
     id: text-size-largest
 - tapOn:
     id: text-size-back
+- scrollUntilVisible:
+    element:
+      id: settings-row-questionnaire
+    centerElement: true
+- tapOn:
+    id: settings-row-questionnaire
+- assertVisible:
+    id: questionnaire
+- waitForAnimationToEnd
+- takeScreenshot: 2845-questionnaire-largest
+- tapOn:
+    id: questionnaire-back
 - runFlow: ../leave-settings.yaml
 - tapOn:
     id: tab-home
