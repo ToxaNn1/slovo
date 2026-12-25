@@ -688,7 +688,7 @@ export type PackOpening =
  * a Patch could not be applied to (ADR 0211), or before its aspect column
  * or the Correction's Distractors table (ADR 0228), or before the Words'
  * and Idioms' `out_of_game` column (ADR 0232), or before the Word's
- * `subcategory_id` column (ADR 0238),
+ * `subcategory_id` column (ADR 0239),
  * and when the native app, the JavaScript bundle and the pack are not all of
  * one Edition, e.g. a development client built for one Edition that Metro
  * serves another to. It throws when the pack's metadata is broken.

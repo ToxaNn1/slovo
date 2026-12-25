@@ -194,11 +194,9 @@ export { type WeeklyRecapModel } from './feed/weekly-recap';
 export { featureOfKind, type CategoryKind, type MixKind } from './entries/entry-kinds';
 export { insteadOf } from './game/game-offers';
 export {
-  categoryShare,
   categoryTarget,
   kindsShown,
   mixGroupToggle,
-  subcategoryPlace,
   type CategoryShare,
   type EntryToHide,
   type HideOption,
@@ -207,7 +205,6 @@ export {
   type MixScreen,
   type MixState,
   type OutOfMix,
-  type SubcategoryPlace,
 } from './entries/mix';
 export { type OnboardingStep } from './onboarding/onboarding';
 export type { OptionQuestion, QuestionnaireOption } from './questionnaire/questionnaire';

@@ -68,7 +68,7 @@ export interface ChosenMix {
   /** How much of the Category of Words is in the Mix with every choice standing. */
   categoryShare(categoryId: string): CategoryShare;
   /**
-   * Puts the Subcategory in the Mix (`inMix`) or takes it out (ADR 0238), as
+   * Puts the Subcategory in the Mix (`inMix`) or takes it out (ADR 0239), as
    * its own screen toggles it: kept at once, after the Categories chosen before.
    */
   chooseSubcategory(categoryId: string, subcategoryId: string, inMix: boolean): Promise<void>;

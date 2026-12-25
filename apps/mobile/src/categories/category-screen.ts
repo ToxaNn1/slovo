@@ -61,7 +61,7 @@ export interface CategoryScreen {
  * Entries as cards, their «ЗНАЮ» following each Knowledge Mark, and its place in the
  * Mix through the Chosen Mix, as «Теми» changes it. With a `subcategory` of a
  * Category of Words it is that Subcategory's screen: its Words alone, and its
- * own place in the Mix (ADR 0238). Must sit under an `UndoToastProvider`.
+ * own place in the Mix (ADR 0239). Must sit under an `UndoToastProvider`.
  */
 export function useCategoryScreen(
   of: CategoryKind,

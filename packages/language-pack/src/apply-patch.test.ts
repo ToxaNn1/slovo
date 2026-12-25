@@ -335,7 +335,7 @@ describe('applying a Patch', () => {
     expect(await pack.getEntries([first.id])).toEqual([withoutAspect]);
   });
 
-  it('brings a Word its Subcategory and takes it away again (ADR 0238)', async () => {
+  it('brings a Word its Subcategory and takes it away again (ADR 0239)', async () => {
     const pack = writablePack();
     const sorted: Word = { ...first, subcategoryId: 'gossip' };
 
@@ -527,7 +527,7 @@ describe('applying a Patch', () => {
   });
 
   describe('the Categories it carries (#2685)', () => {
-    // A Patch carries each Category without its Subcategories (ADR 0238).
+    // A Patch carries each Category without its Subcategories (ADR 0239).
     const categories = ukrainianFolder.config.categories.map(categoryAlone);
     const { correctionCategories } = ukrainianFolder.config;
     const newCategory: Category = {

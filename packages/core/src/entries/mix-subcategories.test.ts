@@ -1,13 +1,14 @@
 import type { Category } from '@slovo/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { categoryShare, openComposition, subcategoryPlace, type Composition } from '../index';
+import { openComposition, type Composition } from '../index';
 import type { Feed } from '../feed/feed';
 import { createMemoryContentPort } from '../testing';
 import { fakeClock, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import { categoryShare, subcategoryPlace } from './mix';
 
-/** Two Categories of Words; the first has Subcategories (ADR 0238), the second none. */
+/** Two Categories of Words; the first has Subcategories (ADR 0239), the second none. */
 const people: Category = {
   id: 'people',
   displayName: 'People',
@@ -77,7 +78,7 @@ async function offered(feed: Feed): Promise<ReadonlySet<string>> {
 const mixRecordsOf = (records: Map<string, string>) =>
   Object.fromEntries([...records].filter(([key]) => key.startsWith('mix.')));
 
-describe('the Subcategories in the Mix (ADR 0238)', () => {
+describe('the Subcategories in the Mix (ADR 0239)', () => {
   it('takes a Subcategory out: its Words leave the Feed, the Category and its Words without one stay', async () => {
     const records = new Map<string, string>();
     const app = await run({ records });

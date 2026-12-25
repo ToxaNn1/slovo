@@ -872,7 +872,7 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'feed',
     dependsOn: ['categoryScreens'],
   },
-  /** Subcategories (ADR 0238): a Category of Words with subcategories shows a tile per subcategory, each with its own screen and Feed, and the Mix can take a Category's subcategories out one by one; off, the Category screens and the Mix are as before them. Off while `categoryScreens` is. */
+  /** Subcategories (ADR 0239): a Category of Words with subcategories shows a tile per subcategory, each with its own screen and Feed, and the Mix can take a Category's subcategories out one by one; off, the Category screens and the Mix are as before them. Off while `categoryScreens` is. */
   subcategories: {
     name: 'Підкатегорії',
     line: 'Категорія слів ділиться на підкатегорії з власними екранами.',

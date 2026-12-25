@@ -378,7 +378,7 @@ export function createEntries({
 
   /**
    * The live Words the Mix lets in, whatever their rarity: those of its
-   * Categories but the ones of a Subcategory taken out (ADR 0238). A Word
+   * Categories but the ones of a Subcategory taken out (ADR 0239). A Word
    * without a Subcategory follows its Category. The Words are read only while
    * a Subcategory is out.
    */

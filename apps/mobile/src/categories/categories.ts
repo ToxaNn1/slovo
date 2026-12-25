@@ -33,7 +33,7 @@ export function useBlockCategories(of: CategoryKind): readonly Category[] {
 const noSubcategories: readonly Subcategory[] = [];
 
 /**
- * The Subcategories of the Category of Words in their order (ADR 0238): none
+ * The Subcategories of the Category of Words in their order (ADR 0239): none
  * for one that has none, a quiet one, and while `subcategories` is off.
  */
 export function useSubcategories(category: Category | undefined): readonly Subcategory[] {

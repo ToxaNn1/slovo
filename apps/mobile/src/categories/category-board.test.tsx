@@ -295,7 +295,7 @@ const tap = (testID: string) => {
   return settle(() => fireEvent.press(screen.getByTestId(testID)));
 };
 
-describe("a Category's Subcategories (ADR 0238)", () => {
+describe("a Category's Subcategories (ADR 0239)", () => {
   it('shows a tile per Subcategory with live Words and «Усі слова» last, in place of the cards', async () => {
     await open();
     await composition.knowledge.set('w_lira', 'known');

@@ -114,7 +114,7 @@ export const DashboardStringsSchema = z.strictObject({
     add: TextSchema,
     /** The right button while the Category is in the Mix, «У МІКСІ». */
     inMix: TextSchema,
-    /** The right button while only some of the Category's Subcategories are in the Mix, «ЧАСТКОВО» (ADR 0238). */
+    /** The right button while only some of the Category's Subcategories are in the Mix, «ЧАСТКОВО» (ADR 0239). */
     partlyInMix: TextSchema,
     /** The last tile among a Category's Subcategories, which opens all its Words, «Усі слова». */
     allWords: TextSchema,

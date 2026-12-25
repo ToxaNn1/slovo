@@ -121,7 +121,7 @@ const wordShape = (
     .optional(),
   categoryId: z.string().min(1),
   /**
-   * The Word's Subcategory within its Category (ADR 0238), one of the
+   * The Word's Subcategory within its Category (ADR 0239), one of the
    * Category's `subcategories` in the Edition config; none leaves the Word
    * in its Category alone. The content rule `subcategory` checks it.
    */

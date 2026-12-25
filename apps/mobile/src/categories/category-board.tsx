@@ -88,7 +88,7 @@ export function CategoryRoute({ of, stack = '' }: { of: CategoryKind; stack?: Ca
 }
 
 /**
- * The route of a Subcategory's screen (ADR 0238), from its tile on its
+ * The route of a Subcategory's screen (ADR 0239), from its tile on its
  * Category's, or of all the Category's Words, from «Усі слова». An id the
  * Language Pack or the Category doesn't have, or the `subcategories` switch
  * off, returns to the Dashboard.
@@ -144,7 +144,7 @@ function SubcategoryView({
  * plain rows. k2 draws no quiet tile, so a Category of Corrections is never
  * quiet. A Category with sorted Words shows a tile per Subcategory in place of
  * the cards, and a Subcategory's screen is the same board over its own Words,
- * its Category's name over its own and no description (ADR 0238).
+ * its Category's name over its own and no description (ADR 0239).
  */
 function CategoryBoardScreen(props: BoardProps) {
   const quiet = props.of === 'word' && isQuiet(props.category);

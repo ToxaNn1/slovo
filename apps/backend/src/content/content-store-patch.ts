@@ -21,7 +21,7 @@ export function createPatchRead({
    * Beside them, the Edition's whole lists of Categories as its config holds
    * them, which are not content records and have no version (#2685). A
    * Category goes without its Subcategories: an app before them refuses a
-   * Category with a field it does not know (ADR 0238).
+   * Category with a field it does not know (ADR 0239).
    */
   async function patch(
     editionId: string,
