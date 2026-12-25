@@ -25,6 +25,20 @@ export const ShareStringsSchema = z.strictObject({
   captureFailed: TextSchema,
   /** Why the app adds to the photo library, in iOS's question for that access. The prebuild writes it into the app. */
   photosPermission: TextSchema,
+  /**
+   * The wallpaper of a Word: the format's name beside «Сторіс» and «Квадрат»,
+   * its button, and what saving it to Photos came to.
+   */
+  wallpaper: z.strictObject({
+    format: TextSchema,
+    save: TextSchema,
+    saving: TextSchema,
+    /** One line on how to set the saved picture as the wallpaper. */
+    saved: TextSchema,
+    denied: TextSchema,
+    openSettings: TextSchema,
+    failed: TextSchema,
+  }),
   /** The Share Card of a Weekly Recap. */
   weeklyRecap: z.strictObject({
     /** Its title, «Мій тиждень у SLOVO». */

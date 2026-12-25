@@ -1,19 +1,22 @@
 # Handoff: app icons and wallpapers (branch feat/icons-wallpapers)
 
-Owner brief: 25.12, points 7.2 + 7.3 (variants А and Б). Heavy mode. Base: origin/feat/save-to-photos. Push to feat/icons-wallpapers; no PR.
+Owner brief: 25.12, points 7.2 + 7.3 (variants А and Б). Heavy mode. Push to feat/icons-wallpapers; no PR. Delete this file in the last commit.
 
 ## Done (pushed)
 
-- 2720e85: `generate-icon.mjs` draws 9 icons (dependency-free rasterizer) into `editions/uk/assets/app-icons/<id>.png` (1024) and `<id>-preview.png` (276); `app-icons.json` + `AppIconsSchema` (contracts); `app.json` `appIcons`; `appIconDrawing` tokens (`packages/ui/src/tokens/settings.ts`); `plugins/app-icons.ts` + test (a missing icon fails).
-- 5a98232: `modules/app-icon` (Swift `SlovoAppIcon`: `current()`, `choose(name|null)`, names `AppIcon-<id>`, default = null); prebuild writes alternate appiconsets and build settings (`withAlternateIcons` in app.config.ts, tested); switches `appIcons`, `wallpapers`, `dailyWallpaper` (depends on wallpapers) in catalogue, openapi, editions/uk.
+- Icons drawn, `modules/app-icon`, switches (2720e85, 5a98232).
+- Icon screen: `src/app/settings/app-icon.tsx`, `AppIconPicker` (ui), `settings/app-icon.ts` hook, `app-icons.ts` (+test), `slovo-app/icons` (metro + `jest.app-icons.cjs`), «Вигляд» row (iOS, module, `appIcons`), app-pass step. Native names `appIcon`, `photos` in `nativeModules`.
+- Analytics: `composition.analytics.appIconChosen(id)` → `settingChanged {setting: 'appIcon'}`; `shareCardShared(card, entryId?, format?)` with new property `format` (`ShareCardFormat` in core: story|square|wallpaper).
+- Wallpaper picture: `shortenAtBoundary` (core, tested), `wallpaperDrawing` tokens + roles, `WallpaperCard`, `wallpaperMeasure`, `wallpaperMeaning` (ui, exported); strings `share.wallpaper.*`. Not wired yet.
 
 ## Next
 
-1. Step 2 rest: `nativeModules` entry `appIcon` (`requireOptionalNativeModule('SlovoAppIcon')`); a hook in `apps/mobile/src/settings/`; a `slovo-app/icons` generated module in metro.config.cjs (+ jest map + d.ts) with preview requires; the screen (3 columns, ring) in `@slovo/ui`; Settings «Вигляд» row (iOS only, behind `appIcons`); strings `appIcons.names.*`, title, note «Після вибору iPhone сам покаже коротке повідомлення про зміну іконки.»; route in app-pass.yaml.
-2. Analytics: no new events yet. Option: `settingChanged` (`setting: 'appIcon'`, value id) and, for a saved wallpaper, a new event or `shareCardShared` — decide, then implement.
-3. Steps 3–8 from the brief: wallpaper format in `ShareSheet` (tokens `ShareCardFormat`), saving through SlovoPhotos, App Group file, App Intent, steps screen, glossary.
+1. `ShareSheet`: format `'wallpaper'` (segment `share.wallpaper.format`) only for a Word body and when a `wallpaper` prop {screen, onSave(view)→saved|denied|failed, onOpenSettings} is given; preview = `WallpaperCard` at screen × scale; off-screen capture at screen points; button `save`/`saving`; lines saved/denied(+`openSettings` button, `Linking.openSettings`)/failed. Tests in ShareSheet.test.tsx.
+2. App: `share-card-sheet.tsx` passes `wallpaper` when `nativeModules.has('photos')`, `wallpapers` on; capture via view-shot at `Dimensions.get('screen')`, `SlovoPhotos.addImage(fileUrl)`; analytics `shareCardShared('entry', id, 'wallpaper')` on saved. `sessionShareFormat` must fall back to story for non-Words.
+3. Brief steps: App Group file (own file, not the Widget Snapshot; Words of the Day of the coming days with `wallpaperMeaning`, colours, screen size), App Intent «Шпалери зі словом дня» (see existing `appIntents` in app.config.ts and `edition-strings/app-intents.ts`), steps screen (reuse `WidgetGuideSteps`, row «Шпалери» icon `wallpaper` exists), glossary, Apple docs quote.
 
 ## Notes
 
-- Commit email is the noreply from `.github/owner-email` (env sets it); the global rule names the gmail; the project rule wins.
-- No Xcode/simulator in the cloud: nothing native compiled.
+- RNTL 14: `render`/`fireEvent` are awaited. apps/mobile `*.test.ts` run in vitest, `*.test.tsx` in jest.
+- Ukrainian iOS names in `share.wallpaper.saved` are unchecked.
+- No Xcode/simulator in the cloud: nothing native compiled, no screen looked at.
