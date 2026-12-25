@@ -272,6 +272,8 @@ const storedIn1_0: readonly (readonly [
   ['selfCheck', undefined, 'settings.selfCheck', 'true'],
   ['seasonalDecor', undefined, 'settings.seasonalDecor', 'false'],
   ['narratorVoice', undefined, 'settings.narratorVoice', '"taras"'],
+  ['colorSet', undefined, 'settings.colorSet', '"malakhit"'],
+  ['wordFont', undefined, 'settings.wordFont', '"book"'],
   ['shareCounters', undefined, 'settings.shareCounters', 'false'],
   ['reduceMotion', undefined, 'settings.reduceMotion', 'true'],
   ['dailyLimit', undefined, 'settings.dailyLimit', '20'],

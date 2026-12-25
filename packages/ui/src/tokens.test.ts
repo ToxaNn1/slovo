@@ -3,6 +3,7 @@ import { URL } from 'node:url';
 
 import { EditionTokensSchema } from '@slovo/contracts';
 import {
+  appearanceTokens,
   categoryTile,
   coreTokens,
   curatedGridBox,
@@ -55,6 +56,49 @@ describe('designTokens', () => {
   it('takes an Edition’s group over the Core’s, group by group', () => {
     const radii = { tile: 5, card: 1, chip: 2, button: 3, sheet: 4 };
     expect(designTokens({ radii })).toEqual({ ...coreTokens, radii });
+  });
+});
+
+describe('appearanceTokens', () => {
+  const edition = EditionTokensSchema.parse(
+    JSON.parse(readFileSync(new URL('../../../editions/uk/tokens.json', import.meta.url), 'utf8')),
+  );
+  const malakhit = edition.colorSets?.find(({ id }) => id === 'malakhit');
+
+  it('draws today’s look while the reader has chosen nothing', () => {
+    expect(appearanceTokens(edition, {})).toEqual(designTokens(edition));
+  });
+
+  it('draws the default colour set and Word Font exactly as today’s look', () => {
+    expect(appearanceTokens(edition, { colorSet: 'kinovar', wordFont: 'poster' })).toEqual(
+      designTokens(edition),
+    );
+  });
+
+  it('draws both looks of the chosen colour set, and keeps the fonts and the radii', () => {
+    const tokens = appearanceTokens(edition, { colorSet: 'malakhit' });
+
+    expect(tokens.colors).toEqual({ light: malakhit?.light, dark: malakhit?.dark });
+    expect(tokens.fontFamilies).toEqual(designTokens(edition).fontFamilies);
+    expect(tokens.radii).toEqual(designTokens(edition).radii);
+  });
+
+  it('draws the default for an id the Edition does not declare', () => {
+    expect(appearanceTokens(edition, { colorSet: 'removed', wordFont: 'gone' })).toEqual(
+      designTokens(edition),
+    );
+  });
+
+  it('sets the headword alone in the chosen Word Font', () => {
+    const tokens = appearanceTokens(edition, { wordFont: 'book' });
+
+    expect(tokens.headword).toEqual({
+      family: 'Literata-ExtraBold',
+      weight: '800',
+      sizeScale: 1.12,
+      trackingScale: 0.33,
+    });
+    expect(tokens.fontFamilies).toEqual(designTokens(edition).fontFamilies);
   });
 });
 
