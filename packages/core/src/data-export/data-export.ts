@@ -59,7 +59,7 @@ interface ExportedMark {
  * - `favorites`, `collections` (each with its Entries), `history`: the
  *   reader's words, with the instant each was added or Seen.
  * - `ownWords`: the words the reader wrote down, whole, each with its
- *   Knowledge Mark (ADR 0239); also those kept while `ownWords` is off.
+ *   Knowledge Mark (ADR 0242); also those kept while `ownWords` is off.
  * - `knowledgeMarks`: each marked Entry's Knowledge Mark, whether it is
  *   Learned, its next Review day and when it was marked; a mark kept before
  *   its instant was recorded has none and comes first.

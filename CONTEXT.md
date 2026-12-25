@@ -296,7 +296,7 @@ A list of Entries and Own Words the user created and named; each may be in many 
 _Avoid_: Folder, playlist, list
 
 **Own Word**:
-A word the reader wrote down, «Мої слова»: a text, a meaning and a part of speech («Іменник», «Дієслово», «Прикметник», «Прислівник», «Інше»). Not an Entry: it has no rarity, Stress, forms, pictures or sound. It starts Unknown and comes back for Review by the same steps; its text leaves the device only in the reader's own Sync and Data export (ADR 0239).
+A word the reader wrote down, «Мої слова»: a text, a meaning and a part of speech («Іменник», «Дієслово», «Прикметник», «Прислівник», «Інше»). Not an Entry: it has no rarity, Stress, forms, pictures or sound. It starts Unknown and comes back for Review by the same steps; its text leaves the device only in the reader's own Sync and Data export (ADR 0242).
 _Avoid_: Custom word, user word, personal Entry
 
 **Collection Link**:
@@ -311,7 +311,7 @@ The most recent Seen Entries, newest first, without duplicates (a re-seen Entry 
 _Avoid_: Recent, log
 
 **Data export**:
-«Експортувати мої дані» on the screen «Конфіденційність», beside the one privacy switch: one versioned, human-readable JSON file of the reader's words, progress, settings and name in this Edition, built on the device without an Account or the network and handed only to the system share window. It never holds the Session, a token, the Install id or content the reader did not make; Entries appear by id and Lemma only (ADR 0135), Own Words whole with their Knowledge Marks (ADR 0239).
+«Експортувати мої дані» on the screen «Конфіденційність», beside the one privacy switch: one versioned, human-readable JSON file of the reader's words, progress, settings and name in this Edition, built on the device without an Account or the network and handed only to the system share window. It never holds the Session, a token, the Install id or content the reader did not make; Entries appear by id and Lemma only (ADR 0135), Own Words whole with their Knowledge Marks (ADR 0242).
 _Avoid_: backup, Sync
 
 ### Progress
