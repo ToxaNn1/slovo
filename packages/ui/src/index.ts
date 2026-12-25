@@ -13,6 +13,11 @@ export { GesturesHintSheet } from './feed/GesturesHintSheet';
 export { SwipeDemoStage, useGesturesDemo } from './entries/swipe-demo';
 export { AboutPanel } from './settings/AboutPanel';
 export { NarratorVoicePicker } from './settings/NarratorVoicePicker';
+export {
+  ColorSetPicker,
+  type ColorSetOption,
+  type WordFontOption,
+} from './settings/ColorSetPicker';
 export { OptionSampleNumber, OptionSampleWord, OptionScreen } from './settings/OptionScreen';
 export { RarityRangePicker } from './settings/RarityRangePicker';
 export type { RarityRangeValue } from './settings/RarityRangePicker';
@@ -235,6 +240,7 @@ export {
   STACK_AT_FONT_SCALE,
   tightLineDrop,
   typeStyle,
+  headwordStyle,
   roleTextSize,
   type ColorScheme,
   type DesignTokens,

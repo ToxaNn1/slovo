@@ -16,6 +16,7 @@ import SettingsScreen from '../app/settings';
 import DailyGoalScreen from '../app/settings/daily-goal';
 import TextSizeScreen from '../app/settings/text-size';
 import NarratorVoiceScreen from '../app/settings/narrator-voice';
+import ColorsScreen from '../app/settings/colors';
 import PrivacyScreen from '../app/settings/privacy';
 import WidgetGuideScreen from '../app/settings/widgets';
 import { activeEditionFiles, edition, editionStrings } from '../edition/edition';
@@ -163,6 +164,7 @@ async function renderSettings(
       'settings/index': SettingsScreen,
       'settings/widgets': WidgetGuideScreen,
       'settings/narrator-voice': NarratorVoiceScreen,
+      'settings/colors': ColorsScreen,
       'settings/daily-goal': DailyGoalScreen,
       'settings/text-size': TextSizeScreen,
       'settings/privacy': PrivacyScreen,
@@ -195,7 +197,12 @@ describe('Settings, as the board', () => {
     });
 
     const groups: Record<string, string[]> = {
-      look: ['settings-theme-light', 'settings-reduce-motion', 'settings-row-text-size'],
+      look: [
+        'settings-theme-light',
+        'settings-row-colors',
+        'settings-reduce-motion',
+        'settings-row-text-size',
+      ],
       sound: [
         'settings-sounds',
         'settings-row-narrator-voice',
@@ -441,6 +448,40 @@ describe('Settings › «Ціль дня»', () => {
     await renderSettings({ dailyGoal: false });
 
     expect(screen.queryByTestId('settings-row-daily-goal')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Settings › «Кольори»', () => {
+  it('names the Colour Set in effect on its row right after «Тема»: «Кіновар» as it ships', async () => {
+    await renderSettings();
+    const rows = within(screen.getByTestId('settings-group-look'))
+      .getAllByTestId(/^settings-/)
+      .map((row): unknown => row.props['testID']);
+
+    expect(rows.indexOf('settings-row-colors')).toBe(rows.indexOf('settings-theme-system') + 1);
+    expect(screen.getByRole('button', { name: 'Кольори, Кіновар' })).toBeOnTheScreen();
+  });
+
+  it('keeps the set and the Word Font the reader taps, and names the set on the row', async () => {
+    const settings = await renderSettings();
+    await fireEvent.press(screen.getByTestId('settings-row-colors'));
+    const colorsScreen = await screen.findByTestId('colors-screen');
+    expect(within(colorsScreen).getByRole('header', { name: 'Кольори' })).toBeOnTheScreen();
+    expect(within(colorsScreen).getByRole('button', { name: 'Кіновар' })).toBeSelected();
+
+    await fireEvent.press(within(colorsScreen).getByRole('button', { name: 'Малахіт' }));
+    await fireEvent.press(within(colorsScreen).getByTestId('colors-font-book'));
+
+    expect(await settings.read()).toMatchObject({ colorSet: 'malakhit', wordFont: 'book' });
+    expect(within(colorsScreen).getByRole('button', { name: 'Малахіт' })).toBeSelected();
+    await fireEvent.press(screen.getByTestId('colors-back'));
+    expect(await screen.findByRole('button', { name: 'Кольори, Малахіт' })).toBeOnTheScreen();
+  });
+
+  it('offers no row while both switches are off', async () => {
+    await renderSettings({ colorSets: false, wordFonts: false });
+
+    expect(screen.queryByTestId('settings-row-colors')).toBeNull();
   });
 });
 

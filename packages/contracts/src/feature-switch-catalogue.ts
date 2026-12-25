@@ -756,6 +756,18 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Звуки інтерфейсу й налаштування «Звуки».',
     group: 'look',
   },
+  /** «Кольори»: the reader's choice of the Colour Set the app is drawn in; off, the Edition's first set, today's look, draws (CONTEXT.md, Colour Set). */
+  colorSets: {
+    name: 'Кольори',
+    line: 'Читач обирає набір кольорів, яким малюється застосунок.',
+    group: 'look',
+  },
+  /** «Шрифт слова»: the reader's choice of the Word Font the headword is drawn in; off, the Edition's first font, today's look (CONTEXT.md, Word Font). */
+  wordFonts: {
+    name: 'Шрифт слова',
+    line: 'Читач обирає шрифт, яким написане саме слово на картці.',
+    group: 'look',
+  },
   /** «Менше руху»: the Settings switch that turns every animation into its calmer variant, as the system's Reduce Motion does. */
   reduceMotion: {
     name: 'Менше руху',

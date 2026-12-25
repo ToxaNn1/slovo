@@ -118,6 +118,32 @@ export function typeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamili
 }
 
 /**
+ * The text style of a type role set as an Entry's own headword where it is
+ * the display title (CONTEXT.md, Word Font): the role's style in the Word
+ * Font in effect, scaled and tracked as that font asks. In the default font
+ * it is the role's own style.
+ */
+export function headwordStyle(
+  name: TypeRole,
+  tokens: Pick<DesignTokens, 'fontFamilies' | 'headword'>,
+) {
+  const { family, size, weight, lineHeight, letterSpacing, textTransform } = typeRoles[name];
+  const { headword } = tokens;
+  const drawn = {
+    fontSize: size * headword.sizeScale,
+    lineHeight: lineHeight * headword.sizeScale,
+  };
+  return {
+    fontFamily: headword.family ?? tokens.fontFamilies[family],
+    ...drawn,
+    fontWeight: headword.weight ?? weight,
+    letterSpacing: letterSpacing * headword.trackingScale,
+    textTransform,
+    ...capitalMarkStyle(name, drawn),
+  };
+}
+
+/**
  * The props that make a text in a type role follow the phone's text size by
  * the role's rule: grow up to its cap, or keep its size at every text size.
  * Every text set in a role spreads them beside `typeStyle`, so the rule lives

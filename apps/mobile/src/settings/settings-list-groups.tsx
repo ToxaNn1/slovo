@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { editionStrings } from '@/edition/edition';
+import { colorsOnOffer, colorsRowValue } from '@/settings/colors';
 import type { SettingsListBase } from '@/settings/settings-list-state';
 
 const strings = editionStrings.settings;
@@ -27,7 +28,7 @@ export function SettingsSection({ testID, children }: { testID?: string; childre
   );
 }
 
-/** «Вигляд»: the Theme, «Менше руху» and the text size. */
+/** «Вигляд»: the Theme, «Кольори», «Менше руху» and the text size. */
 export function LookGroup({ current, update, edition, openScreen }: SettingsListBase) {
   const haptics = useHaptics();
   return (
@@ -45,6 +46,21 @@ export function LookGroup({ current, update, edition, openScreen }: SettingsList
             update({ theme });
           }}
         />
+        {colorsOnOffer(edition) && (
+          <SettingsRow
+            testID="settings-row-colors"
+            icon="colors"
+            label={strings.colors.row}
+            subtitle={strings.colors.rowSub}
+            end={{
+              kind: 'chevron',
+              value: colorsRowValue(edition, current),
+              onPress: () => {
+                openScreen('/settings/colors');
+              },
+            }}
+          />
+        )}
         {edition.isFeatureEnabled('reduceMotion') && (
           <SettingsRow
             testID="settings-reduce-motion"
