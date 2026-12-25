@@ -88,9 +88,4 @@ describe('the tabs over the bar under them', () => {
     expect(platformDrawing('ios').homeIndicatorOverlap).toBe(19);
     expect(platformDrawing('android').homeIndicatorOverlap).toBe(0);
   });
-
-  it('take the status bar from each screen on iOS and from the app on Android', () => {
-    expect(platformDrawing('ios').statusBarByScreen).toBe(true);
-    expect(platformDrawing('android').statusBarByScreen).toBe(false);
-  });
 });

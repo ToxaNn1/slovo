@@ -2,7 +2,6 @@ import { Stack } from 'expo-router';
 import { useRoute } from 'expo-router/react-navigation';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { platformDrawing } from '@slovo/ui';
 
 import { useStatusBarStyleInEffect } from '../settings/settings';
 import { TabBarUnder, useTabBarRoom, useTabStackSettled } from '../shell/edition-tabs';
@@ -35,13 +34,9 @@ export function ScreenStack({ initialRouteName }: { initialRouteName?: string })
   return (
     <Stack
       {...(initialRouteName === undefined ? {} : { initialRouteName })}
-      // On Android the app's one status bar follows the Theme: a screen's own style would leave
-      // every screen naming none with light icons, unseen on the light Theme.
-      screenOptions={
-        platformDrawing().statusBarByScreen
-          ? { headerShown: false, statusBarStyle }
-          : { headerShown: false }
-      }
+      // Every screen names its status bar, on Android too: once any screen has named one
+      // (the Entry's), react-native-screens gives light icons to each screen naming none.
+      screenOptions={{ headerShown: false, statusBarStyle }}
       screenLayout={({ route, children }) => (
         // One shape for every screen, so a change of the room never remounts the first one.
         // The room is kept inside the screen, not around it: the copy of the bar lies in
