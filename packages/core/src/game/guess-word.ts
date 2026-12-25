@@ -87,7 +87,7 @@ export const fitsDefinitionOf = (comparison: TextComparison, word: Word, other: 
  * primary Definition: read once for the list, as every Round of a plan is
  * built over the same eligible Entries, so a Round never walks them all.
  */
-const eligibleWordsOf = keptPerEntry(
+export const eligibleWordsOf = keptPerEntry(
   (comparison: TextComparison, eligible: readonly AskableEntry[]) => {
     const words = eligible.filter((entry): entry is Word => entry.kind === 'word');
     /** The one Word with each primary Definition, or that several have it; read on the first typed Round. */

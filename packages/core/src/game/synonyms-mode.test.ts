@@ -130,6 +130,40 @@ describe('«Синоніми», the Word → synonym mode', () => {
     }
   });
 
+  it('ranks Distractors by the form of the right option, so it is never the odd one out', () => {
+    const answer = noun('дівич', { gender: 'masculine', synonyms: ['незайманка'] });
+    const likeTheWord = ['стряпчич', 'панич', 'москвич'].map((lemma) =>
+      noun(lemma, { gender: 'masculine' }),
+    );
+    const likeTheRightOption = ['сіриця', 'бурулька', 'корсетка', 'лавиця', 'гуцулка'].map(
+      (lemma) => noun(lemma, { gender: 'feminine' }),
+    );
+    const right = noun('незайманка', { gender: 'feminine' });
+
+    for (const others of [
+      [...likeTheWord, ...likeTheRightOption],
+      [...likeTheWord, ...likeTheRightOption, right],
+    ])
+      for (const round of built(answer, others)) {
+        const distractors = texts(round).filter((_, place) => place !== round.correct);
+        expect(distractors.sort()).toEqual(['бурулька', 'гуцулка', 'корсетка']);
+      }
+  });
+
+  it('fills up past the Distractor pool when its three would leave the right option the odd one out', () => {
+    const pool = ['стряпчич', 'панич', 'москвич'].map((lemma) =>
+      noun(lemma, { gender: 'masculine' }),
+    );
+    const answer = noun('дівич', {
+      gender: 'masculine',
+      synonyms: ['незайманка'],
+      distractorIds: pool.map(({ id }) => id),
+    });
+    const others = [...pool, noun('корсетка', { gender: 'feminine' })];
+
+    for (const round of built(answer, others)) expect(texts(round)).toContain('корсетка');
+  });
+
   it('shows no Stress mark on any option, nor names a stressed vowel', () => {
     const answer = noun('кабиця', { synonyms: ['вогнище'] });
 
