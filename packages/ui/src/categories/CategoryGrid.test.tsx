@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   CategoryGrid,
+  HeroTiles,
   coreTokens,
   EditionProvider,
   ReduceMotionProvider,
@@ -267,5 +268,33 @@ describe('CategoryGrid with a header, an empty state and its own tile labels', (
       keyboardShouldPersistTaps: 'handled',
       automaticallyAdjustKeyboardInsets: true,
     });
+  });
+});
+
+describe('HeroTiles', () => {
+  it('draws a tile per item with its count and its tone by position, a tap opening its id', async () => {
+    const onOpen = jest.fn();
+    await render(
+      <TokensProvider tokens={editionTokens} colorScheme="light">
+        <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+          <HeroTiles
+            testID="grid"
+            tiles={[
+              { id: 'rain', name: 'Rain', accessibilityLabel: 'Rain, 12 words', count: '12 words' },
+              { id: 'wind', name: 'Wind', accessibilityLabel: 'Wind, 7 words', count: '7 words' },
+            ]}
+            onOpen={onOpen}
+          />
+        </EditionProvider>
+      </TokensProvider>,
+    );
+
+    expect(screen.getByTestId('grid-rain-name')).toHaveTextContent('Rain');
+    expect(screen.getByText('12 words', { includeHiddenElements: true })).toBeTruthy();
+    expect(groundOf('rain')).not.toBe(groundOf('wind'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Wind, 7 words' }));
+
+    expect(onOpen).toHaveBeenCalledWith('wind');
   });
 });
