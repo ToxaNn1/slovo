@@ -25,7 +25,7 @@ import { HistoryList } from '@/saved/history-list';
 import { useLearningCount } from '@/saved/learning';
 import { LearningList } from '@/saved/learning-list';
 import type { ListHeader } from '@/saved/list-header';
-import { useOwnWordCount } from '@/saved/own-words';
+import { ShowOwnWordsTab, useOwnWordCount } from '@/saved/own-words';
 import { OwnWordsList } from '@/saved/own-words-list';
 import { useWordOfTheDayArchiveCount } from '@/saved/word-of-the-day-archive';
 import { WordOfTheDayArchiveList } from '@/saved/word-of-the-day-archive-list';
@@ -169,6 +169,9 @@ export default function SavedScreen() {
   }>();
   const wanted = picked !== undefined && picked.over === list ? picked.id : list;
   const active = lists.find((id) => id === wanted) ?? lists[0] ?? 'favorites';
+  const showOwnWords = () => {
+    setPicked({ over: list, id: 'own-words' });
+  };
   // The tab's highlight moves at once; the list it shows mounts in a render that
   // waits for it and yields, so a long list never holds the tap's frame.
   const shownList = useDeferredValue(active);
@@ -202,7 +205,9 @@ export default function SavedScreen() {
           }}
         />
       </View>
-      <ShownList key={shownList} id={shownList} />
+      <ShowOwnWordsTab value={showOwnWords}>
+        <ShownList key={shownList} id={shownList} />
+      </ShowOwnWordsTab>
     </SafeAreaView>
   );
 }

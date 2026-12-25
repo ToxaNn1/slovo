@@ -16,6 +16,8 @@ export interface Collection {
   readonly createdAt: Date;
   /** How many Entries and Own Words are in it. */
   readonly count: number;
+  /** How many of them are Entries: what a Collection Link of it can carry. */
+  readonly entryCount: number;
   /**
    * What the rows of its newest Entries and Own Words lead with, newest first:
    * the Lemma of a Word, for a Correction the standard equivalent and for an
@@ -235,6 +237,7 @@ function viewOf(
     name,
     createdAt,
     count: items.length,
+    entryCount: items.filter(({ kind }) => kind === 'entry').length,
     newestLemmas: items
       .slice(0, NEWEST_LEMMAS)
       .map((item) => (item.kind === 'entry' ? item.row.title : item.word.text)),

@@ -101,7 +101,7 @@ describe('Own Words in a Collection', () => {
     expect(seen(app).items.at(-1)).toBe('w_one');
     expect(seen(app).items).toContain(TEXT);
     expect(seen(app).entries).toEqual(['w_two', 'w_one']);
-    expect(app.collections.list[0]).toMatchObject({ count: 3 });
+    expect(app.collections.list[0]).toMatchObject({ count: 3, entryCount: 2 });
     expect(app.collections.list[0]?.newestLemmas).toContain(TEXT);
     expect(app.collections.has(id, own)).toBe(true);
     expect(app.collections.of(own).map((of) => of.id)).toEqual([id]);

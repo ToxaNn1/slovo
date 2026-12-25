@@ -1,6 +1,6 @@
 import { MascotAs } from '@/mascot/mascot';
 import { fill } from '@slovo/contracts';
-import type { Collection, CollectionEntry } from '@slovo/core';
+import type { Collection, CollectionItem } from '@slovo/core';
 import {
   CollectionHeader,
   CollectionMenuSheet,
@@ -25,12 +25,14 @@ import { FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
-import { useCollectionChanges, useCollectionEntries } from '@/saved/collections';
+import { useCollectionChanges, useCollectionItems } from '@/saved/collections';
+import { sharingOf } from '@/saved/collections-screen';
 import { useCollectionShareSheet } from '@/saved/collection-sharing';
 import { handDeleteUndo } from '@/saved/collection-undo';
 import { createMenuFollowUp } from '@/saved/menu-follow-up';
 import { ListTopButton } from '@/shell/list-top';
 import { useOpenEntry } from '@/entry-ahead';
+import { useOpenScreen } from '@/use-open-screen';
 
 const { collections: collectionStrings } = editionStrings;
 const strings = collectionStrings.screen;
@@ -38,13 +40,14 @@ const { toasts } = collectionStrings;
 
 /**
  * A Collection in the board style (board 09): the back tile and
- * «⋯» over the Collection's name and «N слів», its Entries newest first as
+ * «⋯» over the Collection's name and «N слів», its Entries and Own Words newest first as
  * rows with a chevron, and «Поділитися посиланням» at the foot while
- * Collection Links are on and the Collection holds an Entry. «⋯» opens the
+ * Collection Links are on and the Collection holds an Entry (Own Words never
+ * leave in a link, so with them alone nothing offers one). «⋯» opens the
  * Collection menu (share in the share sheet, rename in the name sheet,
  * delete after the delete sheet, which goes back to Collections, where the
  * toast offers the undo); a rename says so in a toast, and so does the Collection just
- * made (`created`). A tap on a row opens the Entry screen; a swipe takes the
+ * made (`created`). A tap on a row opens its Entry's or Own Word's screen; a swipe takes the
  * Entry out of this Collection only, its row folding away, with a toast whose
  * «Скасувати» puts it back. An empty Collection says so. A Collection the
  * reader has not, by a link to one never made or one deleted elsewhere, says
@@ -66,8 +69,11 @@ export function CollectionBoardScreen({
   );
 }
 
+const itemId = (item: CollectionItem) =>
+  item.kind === 'entry' ? item.entryId : item.word.ownWordId;
+
 function Board({ collectionId, created }: { collectionId: string; created: boolean }) {
-  const { collection, entries, remove: removeEntry, putBack } = useCollectionEntries(collectionId);
+  const { collection, items, remove: removeItem, putBack } = useCollectionItems(collectionId);
   const haptics = useHaptics();
   const { rename, remove } = useCollectionChanges();
   const {
@@ -80,6 +86,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
   const showToast = useUndoToast();
   const router = useRouter();
   const openEntry = useOpenEntry();
+  const openScreen = useOpenScreen();
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   /** Whether the rename's toast waits for the name sheet to slide away, which would cover it (owner 15.11). */
@@ -110,10 +117,11 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
   }, [collection, showToast]);
 
   const name = collection?.name ?? '';
-  const shown = collection === undefined ? [] : entries;
-  const scroll = useListScroll<FlatList<CollectionEntry>>();
+  const shown = collection === undefined ? [] : items;
+  const scroll = useListScroll<FlatList<CollectionItem>>();
   const { bottom } = useSafeAreaInsets();
-  const shareShown = sharingAvailable && shown.length > 0 && collection !== undefined;
+  const sharing = !sharingAvailable || collection === undefined ? 'none' : sharingOf(collection);
+  const shareShown = sharing === 'offered' && collection !== undefined;
   const { list: listRef, onScroll } = scroll;
   const leave = useCallback(() => {
     if (router.canDismiss()) router.back();
@@ -165,17 +173,19 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
         ref={listRef}
         onScroll={onScroll}
         data={shown}
-        keyExtractor={(entry) => entry.entryId}
+        keyExtractor={itemId}
         renderItem={({ item }) => (
           <CollectionWordRow
-            entry={item}
+            item={item}
             collectionName={name}
             onPress={() => {
-              openEntry(item.entryId, `/saved/collections/${collectionId}/${item.entryId}`);
+              if (item.kind === 'entry')
+                openEntry(item.entryId, `/saved/collections/${collectionId}/${item.entryId}`);
+              else openScreen(`/saved/own-words/${item.word.ownWordId}`);
             }}
             onRemove={() => {
               haptics.selection();
-              removeEntry(item.entryId);
+              removeItem(itemId(item));
               showToast({
                 look: 'plate',
                 message: toasts.removed,
@@ -183,7 +193,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
                   label: toasts.undo,
                   onPress: () => {
                     haptics.selection();
-                    putBack(item.entryId);
+                    putBack(itemId(item));
                   },
                 },
               });
@@ -221,10 +231,10 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
         title={name}
         copy={strings.menu}
         share={
-          sharingAvailable
+          sharing !== 'none'
             ? {
                 label: collectionStrings.link.share,
-                disabled: shown.length === 0,
+                disabled: sharing === 'empty',
                 disabledHint: collectionStrings.entries.empty.title,
                 onPress: choose(afterMenu.chooseShare),
               }

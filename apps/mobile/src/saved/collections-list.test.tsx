@@ -135,6 +135,13 @@ describe('Collections', () => {
     expect(screen.getByRole('button', { name: 'Осінь, 0 слів' })).toBeOnTheScreen();
   });
 
+  it('opens «Мої слова» on their own screen where there are no tabs', async () => {
+    await composition.ownWords.add({ text: 'бамбетель', meaning: 'Лава.', partOfSpeech: 'noun' });
+    await renderScreen();
+    await fireEvent.press(screen.getByTestId('collection-card-own-words'));
+    expect(mockPush.mock.calls.map(([href]) => href)).toEqual(['/saved/own-words']);
+  });
+
   it('opens the Collection from its card', async () => {
     const autumn = await collection('Осінь');
     await renderScreen();

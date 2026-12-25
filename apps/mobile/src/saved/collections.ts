@@ -1,6 +1,6 @@
 import type {
   Collection,
-  CollectionEntry,
+  CollectionItem,
   Collections,
   DeletedCollection,
   RenameResult,
@@ -114,26 +114,26 @@ export function useCollectionChanges(): {
   );
 }
 
-/** One Collection and its Entries, newest first, kept up to date; no Collection and no Entries when it is gone. */
-export function useCollectionEntries(collectionId: string): {
+/** One Collection with its Entries and Own Words, newest first, kept up to date; no Collection and nothing in it when it is gone. */
+export function useCollectionItems(collectionId: string): {
   collection: Collection | undefined;
-  entries: readonly CollectionEntry[];
-  /** Takes the Entry out of this Collection only; it stays everywhere else it is kept. */
-  remove: (entryId: string) => void;
-  /** Puts an Entry just taken out back into this Collection, as of now: the undo of `remove`. */
-  putBack: (entryId: string) => void;
+  items: readonly CollectionItem[];
+  /** Takes the Entry or the Own Word out of this Collection only; it stays everywhere else it is kept. */
+  remove: (id: string) => void;
+  /** Puts one just taken out back into this Collection, as of now: the undo of `remove`. */
+  putBack: (id: string) => void;
 } {
   const { collections } = useComposition();
   const list = useCollectionList();
-  const entries = useSubscribed(collections, (open) => open.entries(collectionId));
+  const items = useSubscribed(collections, (open) => open.items(collectionId));
   return {
     collection: list.find((collection) => collection.id === collectionId),
-    entries,
-    remove(entryId) {
-      void keep('Collections', collections.remove(collectionId, entryId));
+    items,
+    remove(id) {
+      void keep('Collections', collections.remove(collectionId, id));
     },
-    putBack(entryId) {
-      void keep('Collections', collections.add(collectionId, entryId));
+    putBack(id) {
+      void keep('Collections', collections.add(collectionId, id));
     },
   };
 }

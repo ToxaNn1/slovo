@@ -1,6 +1,6 @@
 import type { KnowledgeMark, OwnWord, OwnWordDraft, OwnWordRefusal } from '@slovo/core';
 import type { EditionWord } from '@slovo/ui';
-import { useCallback, useMemo, useState } from 'react';
+import { createContext, useCallback, useMemo, useState } from 'react';
 
 import { useComposition } from '../composition';
 import { keep } from '../keep';
@@ -11,6 +11,12 @@ import { useShell } from '../shell-value';
 export function useOwnWordList(): readonly OwnWord[] {
   return useSubscribed(useComposition().ownWords, ({ list }) => list);
 }
+
+/**
+ * Shows the tab «Мої слова» of the Saved screen around it, for a list that is
+ * one of its tabs. None on a list's own screen, which opens the route instead.
+ */
+export const ShowOwnWordsTab = createContext<(() => void) | undefined>(undefined);
 
 /** How many Own Words the reader has, kept up to date: redraws only when the count changes. */
 export function useOwnWordCount(): number {
