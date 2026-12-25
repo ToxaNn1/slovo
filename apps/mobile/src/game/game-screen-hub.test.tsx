@@ -123,7 +123,8 @@ describe('the Game screen', () => {
     });
 
     it("shows the owner's glyphs and hub lines where the board's ones did not fit", async () => {
-      await open({ corrections: 15, idioms: 15 });
+      // The Vocabulary Size Test's card says «Дві хвилини» of itself; the mode rows must not.
+      await open({ corrections: 15, idioms: 15, switchedOff: ['vocabularySize'] });
       await renderScreen();
 
       const rows: readonly (readonly [string, string, string])[] = [
