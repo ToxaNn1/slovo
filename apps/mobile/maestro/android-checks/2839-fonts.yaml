@@ -39,10 +39,12 @@ appId: app.slovo.uk
 # over the Profile's Settings tile and takes the tap.
 - openLink: slovo://settings
 - runFlow: ../dismiss-dev-menu.yaml
-# Settings may come back scrolled to its end (2838 ends on «Акаунт»).
+# Settings may come back scrolled to its end (2838 ends on «Акаунт»), where a
+# corner of «Навчання» already counts as the group shown: up to the first
+# group's row, then down to the Daily Goal.
 - scrollUntilVisible:
     element:
-      id: settings-group-learning
+      id: settings-row-text-size
     direction: UP
 - scrollUntilVisible:
     element:

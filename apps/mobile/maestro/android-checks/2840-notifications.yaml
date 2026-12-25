@@ -77,16 +77,50 @@ appId: app.slovo.uk
 - assertVisible: .*${output.hour}:${output.minute}.*
 - takeScreenshot: 2840-word-time
 # In the background, as a notification in the foreground shows nothing.
+# A swipe from the status bar may not open the shade (on the smallest phone in
+# the dark Theme it did not): then Home and a swipe down the launcher, which
+# opens it too. Each minute again, until the notification shows (about 8 minutes).
 - pressKey: home
-- swipe:
-    start: 50%, 0%
-    end: 50%, 70%
-    duration: 400
-- extendedWaitUntil:
-    visible:
-      id: '.*app_name_text'
-      text: SLOVO.*
-    timeout: 480000
+- repeat:
+    times: 8
+    while:
+      notVisible:
+        id: '.*app_name_text'
+        text: SLOVO.*
+    commands:
+      - pressKey: home
+      - waitForAnimationToEnd
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 70%
+          duration: 600
+      - extendedWaitUntil:
+          visible:
+            id: '.*app_name_text'
+            text: SLOVO.*
+          timeout: 3000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: '.*app_name_text'
+              text: SLOVO.*
+          commands:
+            - pressKey: home
+            - waitForAnimationToEnd
+            - swipe:
+                start: 50%, 35%
+                end: 50%, 85%
+                duration: 600
+      - extendedWaitUntil:
+          visible:
+            id: '.*app_name_text'
+            text: SLOVO.*
+          timeout: 60000
+          optional: true
+- assertVisible:
+    id: '.*app_name_text'
+    text: SLOVO.*
 - waitForAnimationToEnd
 - takeScreenshot: 2840-notification
 # The title under the header, as a tap on the header only expands it.
