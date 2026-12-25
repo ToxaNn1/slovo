@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { AppConfigSchema, appReleaseProblems, DomainSchema, editionSite } from './app-config';
+import {
+  AppConfigSchema,
+  AppIconsSchema,
+  appReleaseProblems,
+  DomainSchema,
+  editionSite,
+} from './app-config';
 import { issuesOf } from './test-support';
 
 const config = {
@@ -11,6 +17,7 @@ const config = {
   appStoreConnectAppId: '6740000000',
   domain: 'slovo.app',
   icon: 'editions/uk/assets/icon.png',
+  appIcons: 'editions/uk/assets/app-icons/app-icons.json',
   splash: 'editions/uk/assets/splash.png',
   defaultEdition: 'uk',
   buildProfiles: {
@@ -83,5 +90,41 @@ describe('the problems of a release build', () => {
 describe('the site of an Edition', () => {
   it('is the Edition’s path on the domain', () => {
     expect(editionSite('slovo.app', 'uk')).toBe('https://slovo.app/uk');
+  });
+});
+
+describe('the app icons', () => {
+  const mark = { background: '#FF3B2F', wedge: '#140C0A', letter: '#FF3B2F' };
+
+  it('reads icons of the mark and of the Mascot', () => {
+    const icons = {
+      default: 'red',
+      icons: [
+        { id: 'red', mark },
+        { id: 'rupor', mascot: { background: '#FF3B2F', body: '#FFF4E6', ink: '#140C0A' } },
+      ],
+    };
+    expect(AppIconsSchema.parse(icons).icons.map(({ id }) => id)).toEqual(['red', 'rupor']);
+  });
+
+  it('refuses a default it does not list, an id listed twice and a colour of another form', () => {
+    expect(issuesOf(AppIconsSchema, { default: 'dark', icons: [{ id: 'red', mark }] })).toEqual([
+      ': The default icon must be listed',
+    ]);
+    expect(
+      issuesOf(AppIconsSchema, {
+        default: 'red',
+        icons: [
+          { id: 'red', mark },
+          { id: 'red', mark },
+        ],
+      }),
+    ).toEqual([': Each icon id must be listed once']);
+    expect(
+      issuesOf(AppIconsSchema, {
+        default: 'red',
+        icons: [{ id: 'red', mark: { ...mark, wedge: 'red' } }],
+      }),
+    ).not.toEqual([]);
   });
 });
