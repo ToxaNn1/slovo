@@ -5,7 +5,7 @@ import {
   type AnalyticsEventName,
   type AnalyticsPropertyName,
 } from '@slovo/contracts';
-import type { AnalyticsReaders } from '@slovo/contracts/admin-api';
+import type { AnalyticsPlatform, AnalyticsReaders } from '@slovo/contracts/admin-api';
 import {
   markKey,
   notificationHourKey,
@@ -39,6 +39,17 @@ const OF_READERS: Readonly<Record<AnalyticsReaders, string>> = {
   all: 'true',
   signedIn: `toString(properties.${P.signedIn}) = 'true'`,
   signedOut: `toString(properties.${P.signedIn}) = 'false'`,
+};
+/**
+ * An event's platform, `ios` or `android`: its own `platform`, or PostHog's
+ * `$os` (`iOS`, `Android`) for an event sent before it existed.
+ */
+const PLATFORM_OF_EVENT = `lower(coalesce(nullIf(toString(properties.${P.platform}), ''), toString(properties.$os)))`;
+/** The events of the platform an Аналітика read counts: every event for `all`. */
+const OF_PLATFORM: Readonly<Record<AnalyticsPlatform, string>> = {
+  all: 'true',
+  ios: `${PLATFORM_OF_EVENT} = 'ios'`,
+  android: `${PLATFORM_OF_EVENT} = 'android'`,
 };
 /** A Feature Switch's name, so it is safe inside a property's name. */
 const FEATURE = /^[a-zA-Z][a-zA-Z0-9]*$/;
@@ -148,7 +159,7 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     if (!FEATURE.test(query.feature)) throw new Error(`not a Feature Switch: ${query.feature}`);
     const variant = `properties.${ANALYTICS_VARIANT_PREFIX}${query.feature}`;
     return {
-      sql: `SELECT toString(${variant}) AS key, count(DISTINCT distinct_id) FROM events WHERE properties.${P.edition} IN {editions} AND ${OF_READERS[query.readers]} AND ${variant} IS NOT NULL GROUP BY key ORDER BY key`,
+      sql: `SELECT toString(${variant}) AS key, count(DISTINCT distinct_id) FROM events WHERE properties.${P.edition} IN {editions} AND ${OF_READERS[query.readers]} AND ${OF_PLATFORM[query.platform]} AND ${variant} IS NOT NULL GROUP BY key ORDER BY key`,
       values: { editions },
     };
   }
@@ -183,8 +194,8 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     return readerHogQl(query, { editions, installId: query.installId, limit: query.limit });
   }
   const values = { editions, from: query.period.from, to: query.period.to };
-  // The one readers filter of every read over a period.
-  const readers = OF_READERS[query.readers];
+  // The one readers and platform filter of every read over a period.
+  const readers = `${OF_READERS[query.readers]} AND ${OF_PLATFORM[query.platform]}`;
   const inPeriod = `${IN_PERIOD} AND ${readers}`;
   const byPeople = (key: string, where = 'true') => ({
     sql: `SELECT toString(${key}) AS key, count(DISTINCT distinct_id) FROM events WHERE ${inPeriod} AND ${where} GROUP BY key ORDER BY key`,

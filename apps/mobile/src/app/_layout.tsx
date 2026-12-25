@@ -14,7 +14,8 @@ import { deviceClock } from '@/device/device-clock';
 import { deviceFacts } from '@/device/device-facts';
 import { ForceUpdateGate } from '@/force-update/force-update';
 import { startCrashReports } from '@/diagnostics/crash-reports';
-import { updateChannel } from '@/settings/installed-build';
+import { sentryRelease } from '@/diagnostics/sentry-release';
+import { nativeBuild, updateChannel } from '@/settings/installed-build';
 import { AppProviders, ScreenProviders } from '@/app-providers';
 import { DecorInEffect } from '@/shell/decor-in-effect';
 import { InterfaceSoundsInEffect, soundEngine } from '@/sounds/interface-sounds';
@@ -30,10 +31,12 @@ import { EditionTabs } from '@/shell/edition-tabs';
 import { useEditionFontsReady } from '@/shell/expo-go-fonts';
 
 // Before the first screen, so a crash at launch is reported too.
+const binary = nativeBuild();
 const crashReports = startCrashReports(
   process.env.EXPO_PUBLIC_SENTRY_DSN,
   updateChannel(),
   deviceFacts.platform,
+  binary === undefined ? undefined : sentryRelease(deviceFacts.platform, binary),
 );
 
 export default function RootLayout() {
