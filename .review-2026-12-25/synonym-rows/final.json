@@ -1,0 +1,11428 @@
+[
+ {
+  "kind": "synonymRow",
+  "id": "r_08q5gh",
+  "dominant": {
+   "text": "захват",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Палке піднесення, що рве до дії.",
+  "members": [
+   {
+    "text": "захоплення",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "запал",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "ентузіазм",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "завзяття",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "наснага",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "піднесення",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "азарт",
+    "stress": [
+     2
+    ],
+    "shadeNote": "з жагою виграти"
+   },
+   {
+    "text": "порив",
+    "stress": [
+     3
+    ],
+    "shadeNote": "раптово, бурхливо"
+   },
+   {
+    "text": "пал",
+    "stress": [
+     1
+    ],
+    "shadeNote": "поетично"
+   },
+   {
+    "text": "опал",
+    "stress": [
+     0
+    ],
+    "wordId": "w_ppig28"
+   },
+   {
+    "text": "жар",
+    "stress": [
+     1
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_dsc9wm",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_0i26vx",
+  "dominant": {
+   "text": "відкривати",
+   "stress": [
+    7
+   ]
+  },
+  "meaning": "Виймати корок чи знімати кришку з пляшки, банки.",
+  "members": [
+   {
+    "text": "відкорковувати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "розкорковувати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "відкупорювати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "розкупорювати",
+    "stress": [
+     4,
+     6
+    ]
+   },
+   {
+    "text": "розпечатувати",
+    "stress": [
+     6
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_wx7fgn",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_0onrnu",
+  "dominant": {
+   "text": "відчувати",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Угадувати щось наперед серцем, без доказів.",
+  "members": [
+   {
+    "text": "почувати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "чути",
+    "stress": [
+     1
+    ],
+    "shadeNote": "серцем, нутром"
+   },
+   {
+    "text": "зачувати",
+    "stress": [
+     5
+    ],
+    "wordId": "w_9q9lp6"
+   },
+   {
+    "text": "віщувати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "провіщувати",
+    "stress": [
+     4
+    ]
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_7hjd33",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_0po9ef",
+  "dominant": {
+   "text": "примхливий",
+   "stress": [
+    6
+   ],
+   "wordId": "w_vcbf49"
+  },
+  "meaning": "Який весь час вередує й має забаганки.",
+  "members": [
+   {
+    "text": "вередливий",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "капризний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "примхуватий",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "забагливий",
+    "stress": [
+     3
+    ],
+    "shadeNote": "має безліч забаганок",
+    "wordId": "w_b8bvsp"
+   },
+   {
+    "text": "вимисливий",
+    "stress": [
+     6
+    ],
+    "wordId": "w_bl4tjp"
+   },
+   {
+    "text": "комизливий",
+    "stress": [
+     3
+    ],
+    "shadeNote": "уперто вередує",
+    "wordId": "w_0kx961"
+   },
+   {
+    "text": "перебірливий",
+    "stress": [
+     5
+    ],
+    "shadeNote": "усе не те",
+    "wordId": "w_3bf2x3"
+   },
+   {
+    "text": "морочливий",
+    "stress": [
+     3
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_950sxt",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_16krdq",
+  "dominant": {
+   "text": "пахнути",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Поширювати навколо запах, здебільшого приємний.",
+  "members": [
+   {
+    "text": "пахтіти",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "пахкотіти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "густо, солодко"
+   },
+   {
+    "text": "духмяніти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "про трави, квіти",
+    "wordId": "w_u6cvfl"
+   },
+   {
+    "text": "пашіти",
+    "stress": [
+     3
+    ],
+    "shadeNote": "сильно",
+    "wordId": "w_foop9g"
+   },
+   {
+    "text": "віяти",
+    "stress": [
+     1
+    ],
+    "shadeNote": "запахом звідкись",
+    "wordId": "w_t00349"
+   },
+   {
+    "text": "повівати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "злегка, раз у раз"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_25st0h",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_1708wu",
+  "dominant": {
+   "text": "погано",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Так, що це не личить чесній, порядній людині.",
+  "members": [
+   {
+    "text": "негарно",
+    "stress": [
+     3
+    ],
+    "shadeNote": "м'який докір"
+   },
+   {
+    "text": "негідно",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "нечесно",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "безчесно",
+    "stress": [
+     4
+    ],
+    "shadeNote": "ганебно"
+   },
+   {
+    "text": "непорядно",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "недостойно",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "низько",
+    "stress": [
+     1
+    ],
+    "shadeNote": "підло"
+   },
+   {
+    "text": "гидко",
+    "stress": [
+     1
+    ],
+    "shadeNote": "з огидою"
+   },
+   {
+    "text": "грішно",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "по-свинськи",
+    "stress": [
+     5
+    ],
+    "shadeNote": "грубо, з обуренням"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_bpdhy5",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_19yhtd",
+  "dominant": {
+   "text": "кінець",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Кажуть, коли щось остаточно урвалося або комусь настала загибель.",
+  "members": [
+   {
+    "text": "амба",
+    "stress": [
+     0
+    ]
+   },
+   {
+    "text": "амінь",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "баста",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "капець",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "капут",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "каюк",
+    "stress": [
+     2
+    ],
+    "wordId": "w_vbattt"
+   },
+   {
+    "text": "квит",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "могила",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "труба",
+    "stress": [
+     4
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_c8gauz",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_1aayl7",
+  "dominant": {
+   "text": "сухий",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Який не має тепла й чуйності до інших людей.",
+  "members": [
+   {
+    "text": "черствий",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "бездушний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "безсердечний",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "очерствілий",
+    "stress": [
+     7
+    ],
+    "shadeNote": "став таким згодом"
+   },
+   {
+    "text": "кам'яний",
+    "stress": [
+     6
+    ],
+    "shadeNote": "з камінним серцем"
+   },
+   {
+    "text": "товстошкурий",
+    "stress": [
+     8
+    ],
+    "shadeNote": "зневажливо, нічим не проймеш"
+   },
+   {
+    "text": "нечулий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "нечуйний",
+    "stress": [
+     3
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_tyu7sg",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_1idkpw",
+  "dominant": {
+   "text": "крутитися",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Про дорогу чи річку: іти вигинами, весь час завертаючи.",
+  "members": [
+   {
+    "text": "звиватися",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "витися",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "вигинатися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "петляти",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "петлювати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "гадючитися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "химерно, як гадюка",
+    "wordId": "w_a7a9ms"
+   },
+   {
+    "text": "зміїтися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "плавно, як змія"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_kg8mdh",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_2uj02s",
+  "dominant": {
+   "text": "тинятися",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Ходити туди-сюди без діла й без мети.",
+  "members": [
+   {
+    "text": "вештатися",
+    "stress": [
+     1
+    ],
+    "wordId": "w_2q9v8l"
+   },
+   {
+    "text": "слонятися",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "швендяти",
+    "stress": [
+     2
+    ],
+    "wordId": "w_illmqt"
+   },
+   {
+    "text": "валандатися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "знічев'я, марнуючи час",
+    "wordId": "w_refnmx"
+   },
+   {
+    "text": "никати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "заглядаючи по закутках",
+    "wordId": "w_t2s5f6"
+   },
+   {
+    "text": "сновигати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "швидко, без упину"
+   },
+   {
+    "text": "снувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "туди-сюди, мов човник",
+    "wordId": "w_vvdiba"
+   },
+   {
+    "text": "шастати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "швидко й тихо",
+    "wordId": "w_oeikpx"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_2jgbid",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_2ycnui",
+  "dominant": {
+   "text": "дзвеніти",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Про комах: тонко й одноманітно звучати в польоті.",
+  "members": [
+   {
+    "text": "дзижчати",
+    "stress": [
+     5
+    ],
+    "wordId": "w_1ui6ce"
+   },
+   {
+    "text": "бриніти",
+    "stress": [
+     4
+    ],
+    "wordId": "w_ezrx1y"
+   },
+   {
+    "text": "гудіти",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "дзинчати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "дзуміти",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "зумкотіти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "джмеліти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "низько, як джміль"
+   },
+   {
+    "text": "дзизкати",
+    "stress": [
+     2
+    ],
+    "shadeNote": "швидко пролітаючи"
+   },
+   {
+    "text": "хурчати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "глухо",
+    "wordId": "w_b1bcm7"
+   },
+   {
+    "text": "густи",
+    "stress": [
+     4
+    ]
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_pyheix",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_30n7yp",
+  "dominant": {
+   "text": "ненажера",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Той, хто їсть багато й жадібно.",
+  "members": [
+   {
+    "text": "обжера",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "жерун",
+    "stress": [
+     3
+    ],
+    "shadeNote": "грубо",
+    "wordId": "w_lpopq9"
+   },
+   {
+    "text": "обжирайло",
+    "stress": [
+     5
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "об'їдало",
+    "stress": [
+     5
+    ],
+    "shadeNote": "на чужий кошт"
+   },
+   {
+    "text": "пажера",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "прожера",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "прожир",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "прірва",
+    "stress": [
+     2
+    ],
+    "shadeNote": "ніяк не наїсться"
+   },
+   {
+    "text": "теребій",
+    "stress": [
+     5
+    ],
+    "shadeNote": "їсть охоче, з апетитом",
+    "wordId": "w_e0t2qc"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_2ofjdy",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_351k31",
+  "dominant": {
+   "text": "високий",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Про людину: вищий на зріст, ніж більшість.",
+  "members": [
+   {
+    "text": "рослий",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "довгий",
+    "stress": [
+     1
+    ],
+    "shadeNote": "жартівливо"
+   },
+   {
+    "text": "довгов'язий",
+    "stress": [
+     7
+    ],
+    "shadeNote": "незграбний"
+   },
+   {
+    "text": "довготелесий",
+    "stress": [
+     8
+    ],
+    "shadeNote": "високий і худий",
+    "wordId": "w_gbnvsv"
+   },
+   {
+    "text": "височенний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "височезний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "рославий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "превисокий",
+    "stress": [
+     6
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_3e3oty",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_3ce5lf",
+  "dominant": {
+   "text": "одягатися",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Вбирати на себе одяг.",
+  "members": [
+   {
+    "text": "вдягатися",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "вбиратися",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "одіватися",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "зодягатися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "обряджатися",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "прибиратися",
+    "stress": [
+     6
+    ],
+    "shadeNote": "гарно й охайно"
+   },
+   {
+    "text": "наряджатися",
+    "stress": [
+     6
+    ],
+    "shadeNote": "у святкове"
+   },
+   {
+    "text": "виряджатися",
+    "stress": [
+     6
+    ],
+    "shadeNote": "надто ошатно, з іронією"
+   },
+   {
+    "text": "розчепурюватися",
+    "stress": [
+     6
+    ],
+    "shadeNote": "пишно, напоказ"
+   },
+   {
+    "text": "рядитися",
+    "stress": [
+     3
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_27r2xf",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_3kwrc9",
+  "dominant": {
+   "text": "злий",
+   "stress": [
+    2
+   ]
+  },
+  "meaning": "Який зичить іншим лиха й ставиться до них вороже.",
+  "members": [
+   {
+    "text": "злісний",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "злобний",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "лихий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "недобрий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "злосливий",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "злобливий",
+    "stress": [
+     5
+    ],
+    "wordId": "w_7ewq1b"
+   },
+   {
+    "text": "озлоблений",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "жовчний",
+    "stress": [
+     1
+    ],
+    "shadeNote": "уїдливий, дратівливий",
+    "wordId": "w_qfxmbb"
+   },
+   {
+    "text": "заїлий",
+    "stress": [
+     2
+    ],
+    "shadeNote": "затятий у своїй злості"
+   },
+   {
+    "text": "собакуватий",
+    "stress": [
+     7
+    ],
+    "shadeNote": "гарикає на всіх"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_qdypf0",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_3ncab6",
+  "dominant": {
+   "text": "тривога",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Стан, коли душа не має спокою.",
+  "members": [
+   {
+    "text": "неспокій",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "непокій",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "хвилювання",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "занепокоєння",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "острах",
+    "stress": [
+     0
+    ],
+    "shadeNote": "із домішкою страху",
+    "wordId": "w_q9xhhz"
+   },
+   {
+    "text": "сум'яття",
+    "stress": [
+     7
+    ],
+    "shadeNote": "розгублено, все змішалося"
+   },
+   {
+    "text": "каламуть",
+    "stress": [
+     5
+    ],
+    "shadeNote": "образно, муть на душі"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_5vevfv",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_3op0qw",
+  "dominant": {
+   "text": "низький",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Про вчинок: негідний порядної людини, ганебний.",
+  "members": [
+   {
+    "text": "негідний",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "недостойний",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "непорядний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "нечесний",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "ниций",
+    "stress": [
+     1
+    ],
+    "shadeNote": "дріб'язково підлий",
+    "wordId": "w_ic6lr0"
+   },
+   {
+    "text": "мерзотний",
+    "stress": [
+     4
+    ],
+    "shadeNote": "з огидою",
+    "wordId": "w_hisa40"
+   },
+   {
+    "text": "падлючий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "лайливо"
+   },
+   {
+    "text": "свинський",
+    "stress": [
+     2
+    ],
+    "shadeNote": "грубо, по-простому"
+   },
+   {
+    "text": "брудний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "чорний",
+    "stress": [
+     1
+    ],
+    "shadeNote": "про зраду, невдячність"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_69f8sf",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_4pgzpm",
+  "dominant": {
+   "text": "вітати",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Казати чи писати добрі слова з нагоди свята або радощів.",
+  "members": [
+   {
+    "text": "поздоровляти",
+    "stress": [
+     9
+    ]
+   },
+   {
+    "text": "віншувати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "урочисто, по-старому"
+   },
+   {
+    "text": "гратулювати",
+    "stress": [
+     8
+    ],
+    "shadeNote": "по-галицькому"
+   },
+   {
+    "text": "здоровити",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "вклонятися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "передаючи привіт"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_swy8d2",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_4tvl78",
+  "dominant": {
+   "text": "спритний",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Який робить усе швидко, вміло й без зайвих рухів.",
+  "members": [
+   {
+    "text": "вправний",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "меткий",
+    "stress": [
+     4
+    ],
+    "wordId": "w_2l6czz"
+   },
+   {
+    "text": "моторний",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "проворний",
+    "stress": [
+     4
+    ],
+    "wordId": "w_yhblj7"
+   },
+   {
+    "text": "звинний",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "зграбний",
+    "stress": [
+     3
+    ],
+    "wordId": "w_zlfr2b"
+   },
+   {
+    "text": "хапкий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "до роботи",
+    "wordId": "w_0725zq"
+   },
+   {
+    "text": "шпаркий",
+    "stress": [
+     5
+    ],
+    "wordId": "w_sgi8nd"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_6b6ot5",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_50sbai",
+  "dominant": {
+   "text": "край",
+   "stress": [
+    2
+   ]
+  },
+  "meaning": "Смуга, якою закінчується поверхня чогось, та місце біля неї.",
+  "members": [
+   {
+    "text": "кромка",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "закрайок",
+    "stress": [
+     4
+    ],
+    "wordId": "w_rsaahg"
+   },
+   {
+    "text": "закраїна",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "крайка",
+    "stress": [
+     2
+    ],
+    "shadeNote": "про тканину",
+    "wordId": "w_17w1aw"
+   },
+   {
+    "text": "приконеччя",
+    "stress": [
+     6
+    ],
+    "wordId": "w_a5lulm"
+   },
+   {
+    "text": "пруг",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "пружок",
+    "stress": [
+     4
+    ],
+    "shadeNote": "вузенький"
+   },
+   {
+    "text": "рубець",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про шов на тканині",
+    "wordId": "w_560br0"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_eh0lb1",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_568ww3",
+  "dominant": {
+   "text": "цілий",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Такий, якого ще ніхто не брав, не почав і не торкався.",
+  "members": [
+   {
+    "text": "недоторканий",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "незайманий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "непочатий",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про запас, пачку, справу"
+   },
+   {
+    "text": "нерозпочатий",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "нерушений",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "неторканий",
+    "stress": [
+     3
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_sxbc67",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_56zbr0",
+  "dominant": {
+   "text": "лахміття",
+   "stress": [
+    4
+   ],
+   "wordId": "w_xzhh86"
+  },
+  "meaning": "Старий подертий одяг, що вже ледь тримається купи.",
+  "members": [
+   {
+    "text": "ганчір'я",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "дрантя",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "лахи",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "лахмани",
+    "stress": [
+     1,
+     6
+    ]
+   },
+   {
+    "text": "лахманина",
+    "stress": [
+     6
+    ],
+    "wordId": "w_jxk8ma"
+   },
+   {
+    "text": "лати",
+    "stress": [
+     1
+    ],
+    "wordId": "w_ex7zxp"
+   },
+   {
+    "text": "манаття",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "рам'я",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "шмаття",
+    "stress": [
+     2
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_d2fyrd",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_5rlsfd",
+  "dominant": {
+   "text": "захищати",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Не давати когось чи щось у кривду, ставати на оборону.",
+  "members": [
+   {
+    "text": "боронити",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "обороняти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "відбороняти",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "обстоювати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "відстоювати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "обставати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "горою за когось"
+   },
+   {
+    "text": "вступатися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "заступатися словом"
+   },
+   {
+    "text": "заступати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "убезпечувати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "уберігати",
+    "stress": [
+     6
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_i7d3bs",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_5sl4mo",
+  "dominant": {
+   "text": "начальник",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Людина, що очолює установу, відділ чи справу.",
+  "members": [
+   {
+    "text": "керівник",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "шеф",
+    "stress": [
+     1
+    ],
+    "shadeNote": "по-свійськи"
+   },
+   {
+    "text": "бос",
+    "stress": [
+     1
+    ],
+    "shadeNote": "про фірму, жартома"
+   },
+   {
+    "text": "голова",
+    "stress": [
+     5
+    ],
+    "shadeNote": "ради, громади"
+   },
+   {
+    "text": "зверхник",
+    "stress": [
+     2
+    ],
+    "shadeNote": "по-старому",
+    "wordId": "w_s7sl7f"
+   },
+   {
+    "text": "патрон",
+    "stress": [
+     4
+    ],
+    "shadeNote": "власник фірми"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_op4fve",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_68zxgv",
+  "dominant": {
+   "text": "співати",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Про птахів: видавати мелодійні звуки, щебет, трелі.",
+  "members": [
+   {
+    "text": "щебетати",
+    "stress": [
+     5
+    ],
+    "wordId": "w_fsifj2"
+   },
+   {
+    "text": "виспівувати",
+    "stress": [
+     4
+    ],
+    "wordId": "w_2v8euq"
+   },
+   {
+    "text": "вищебечувати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "тьохкати",
+    "stress": [
+     2
+    ],
+    "shadeNote": "про солов'я",
+    "wordId": "w_jdrort"
+   },
+   {
+    "text": "лящати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "гучно, дзвінко",
+    "wordId": "w_nii0j2"
+   },
+   {
+    "text": "виляскувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "дуже дзвінко"
+   },
+   {
+    "text": "свистіти",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_ev28oy",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_6rdbbz",
+  "dominant": {
+   "text": "гриміти",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Про грім: лунати гучно й розкотисто.",
+  "members": [
+   {
+    "text": "гуркотіти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "гримотіти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "гримкотіти",
+    "stress": [
+     7
+    ],
+    "wordId": "w_ardbse"
+   },
+   {
+    "text": "грюкотіти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "рокотати",
+    "stress": [
+     5
+    ],
+    "wordId": "w_27u56g"
+   },
+   {
+    "text": "стугоніти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "глухо, аж гуде",
+    "wordId": "w_s8b2h9"
+   },
+   {
+    "text": "торохтіти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "тріскуче",
+    "wordId": "w_qjohn8"
+   },
+   {
+    "text": "тарахкотіти",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "туркотіти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "розкотисто"
+   },
+   {
+    "text": "вигримляти",
+    "stress": [
+     7
+    ],
+    "shadeNote": "з перервами"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_85x81g",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_6zsbf5",
+  "dominant": {
+   "text": "хворіти",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Мати якусь недугу, бути нездоровим.",
+  "members": [
+   {
+    "text": "слабувати",
+    "stress": [
+     6
+    ],
+    "wordId": "w_hcgqzj"
+   },
+   {
+    "text": "недужати",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "недугувати",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "кволіти",
+    "stress": [
+     4
+    ],
+    "shadeNote": "знесилено, слабко",
+    "wordId": "w_ktjqhn"
+   },
+   {
+    "text": "кволитися",
+    "stress": [
+     2
+    ],
+    "wordId": "w_b7wx43"
+   },
+   {
+    "text": "гибіти",
+    "stress": [
+     1
+    ],
+    "shadeNote": "тяжко, марніючи",
+    "wordId": "w_ilwj8n"
+   },
+   {
+    "text": "страждати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "на якусь хворобу"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_0ux6rq",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_72y42q",
+  "dominant": {
+   "text": "лити",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Про дощ: падати сильно й без упину.",
+  "members": [
+   {
+    "text": "лляти",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "періщити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "хльостко, б'ючи",
+    "wordId": "w_2urx4c"
+   },
+   {
+    "text": "прати",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "піжити",
+    "stress": [
+     1
+    ],
+    "wordId": "w_zmkmn9"
+   },
+   {
+    "text": "репіжити",
+    "stress": [
+     3
+    ],
+    "wordId": "w_3g175p"
+   },
+   {
+    "text": "хлющати",
+    "stress": [
+     4
+    ],
+    "wordId": "w_5qa6w4"
+   },
+   {
+    "text": "хляпати",
+    "stress": [
+     2
+    ],
+    "wordId": "w_e61bcy"
+   },
+   {
+    "text": "тюжити",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "сипати",
+    "stress": [
+     1
+    ],
+    "wordId": "w_c5jvfq"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_1s6al9",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_76ab8a",
+  "dominant": {
+   "text": "рятувати",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Допомагати комусь вибратися з біди чи скрути.",
+  "members": [
+   {
+    "text": "виручати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "урятовувати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "визволяти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "з неволі, з полону"
+   },
+   {
+    "text": "вибавляти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "з біди, з лиха"
+   },
+   {
+    "text": "виплутувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "із заплутаної халепи"
+   },
+   {
+    "text": "вирятовувати",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_wkhavt",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_7hat86",
+  "dominant": {
+   "text": "мити",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Чистити щось від бруду водою чи іншою рідиною.",
+  "members": [
+   {
+    "text": "вимивати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "ретельно, до чистоти"
+   },
+   {
+    "text": "відмивати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "стійкий бруд, пляму"
+   },
+   {
+    "text": "вмивати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "обличчя, руки"
+   },
+   {
+    "text": "змивати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "з поверхні"
+   },
+   {
+    "text": "обмивати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "з усіх боків"
+   },
+   {
+    "text": "обполіскувати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "легко, кругом"
+   },
+   {
+    "text": "полоскати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "білизну, посуд, рот"
+   },
+   {
+    "text": "промивати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "рану, очі, крупу"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_fvfa79",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_7wmaad",
+  "dominant": {
+   "text": "підійматися",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Ставати більшим за кількістю, розміром чи рівнем.",
+  "members": [
+   {
+    "text": "зростати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "збільшуватися",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "більшати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "рости",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "підвищуватися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "про ціни, рівень"
+   },
+   {
+    "text": "прибувати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "про воду"
+   },
+   {
+    "text": "множитися",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "розростатися",
+    "stress": [
+     7
+    ],
+    "wordId": "w_ebl5iy"
+   },
+   {
+    "text": "побільшуватися",
+    "stress": [
+     3
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_57ndcw",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_867w8s",
+  "dominant": {
+   "text": "радити",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Казати комусь, як краще вчинити.",
+  "members": [
+   {
+    "text": "раяти",
+    "stress": [
+     1
+    ],
+    "shadeNote": "по-народному",
+    "wordId": "w_uc4n1a"
+   },
+   {
+    "text": "пропонувати",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "підказувати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "консультувати",
+    "stress": [
+     10
+    ],
+    "shadeNote": "як фахівець"
+   },
+   {
+    "text": "нараджувати",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "дораджувати",
+    "stress": [
+     3
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_r2539g",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_8bqsi6",
+  "dominant": {
+   "text": "лінивий",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Який ухиляється від роботи, бо не має до неї охоти.",
+  "members": [
+   {
+    "text": "ледачий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "ледащий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "зледачілий",
+    "stress": [
+     6
+    ],
+    "shadeNote": "що став таким"
+   },
+   {
+    "text": "ледачкуватий",
+    "stress": [
+     8
+    ],
+    "shadeNote": "трохи"
+   },
+   {
+    "text": "лінькуватий",
+    "stress": [
+     7
+    ],
+    "shadeNote": "трохи"
+   },
+   {
+    "text": "лінивенький",
+    "stress": [
+     5
+    ],
+    "shadeNote": "лагідно"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_h93rzm",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_8d5cz9",
+  "dominant": {
+   "text": "ламати",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Про тіло: боліти тупо й довго, не відпускаючи.",
+  "members": [
+   {
+    "text": "ломити",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "нити",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "крутити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "то сильніше, то слабше"
+   },
+   {
+    "text": "тягнути",
+    "stress": [
+     4
+    ],
+    "shadeNote": "про суглоби, кістки"
+   },
+   {
+    "text": "гудіти",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про ноги, від утоми"
+   },
+   {
+    "text": "судомити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "стягуючи м'язи"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_sexu9c",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_8j3jcm",
+  "dominant": {
+   "text": "горіти",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Про вогонь: яскраво палати, здійматися полум'ям.",
+  "members": [
+   {
+    "text": "палати",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "палахкотіти",
+    "stress": [
+     8
+    ],
+    "wordId": "w_0bnz9d"
+   },
+   {
+    "text": "палахтіти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "полихати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "спалахами"
+   },
+   {
+    "text": "пломеніти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "полум'яніти",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "жахтіти",
+    "stress": [
+     4
+    ],
+    "shadeNote": "сильно, жарко",
+    "wordId": "w_dtojvn"
+   },
+   {
+    "text": "фахкотіти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "з яскравим полум'ям"
+   },
+   {
+    "text": "палитися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "у печі, грубці"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_un6ze2",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_8zg8zv",
+  "dominant": {
+   "text": "голова",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Той, хто стоїть на чолі людей і веде їх.",
+  "members": [
+   {
+    "text": "керівник",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "глава",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "проводир",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "провідник",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "провідець",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "проводар",
+    "stress": [
+     4,
+     6
+    ],
+    "shadeNote": "урочисто"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_h2m3d0",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_99kbxw",
+  "dominant": {
+   "text": "співати",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Виконувати голосом пісню чи мелодію.",
+  "members": [
+   {
+    "text": "виспівувати",
+    "stress": [
+     4
+    ],
+    "wordId": "w_2v8euq"
+   },
+   {
+    "text": "виводити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "протяжно"
+   },
+   {
+    "text": "розспівувати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "довго, натхненно"
+   },
+   {
+    "text": "заливатися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "дзвінко, переливчасто"
+   },
+   {
+    "text": "лебедіти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "жалібно"
+   },
+   {
+    "text": "курникати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "тихо, собі під ніс",
+    "wordId": "w_0rnzx5"
+   },
+   {
+    "text": "кургикати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "горланити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "голосно, на все горло"
+   },
+   {
+    "text": "горлати",
+    "stress": [
+     4
+    ],
+    "wordId": "w_yvlxxp"
+   },
+   {
+    "text": "гарликати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "голосно й невміло"
+   },
+   {
+    "text": "приспівувати",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_wyvuak",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_9j8pdy",
+  "dominant": {
+   "text": "жартувати",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Упадати коло когось, хто подобається, жартами й увагою.",
+  "members": [
+   {
+    "text": "залицятися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "загравати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "фліртувати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "упадати",
+    "stress": [
+     4
+    ],
+    "wordId": "w_ougxj4"
+   },
+   {
+    "text": "увиватися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "настирливо крутитися довкола"
+   },
+   {
+    "text": "лицятися",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "женихатися",
+    "stress": [
+     5
+    ],
+    "wordId": "w_63xmfd"
+   },
+   {
+    "text": "волочитися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "романсувати",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "липнути",
+    "stress": [
+     1
+    ],
+    "shadeNote": "надокучливо",
+    "wordId": "w_k9cf5s"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_bzyzr5",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_9qli9l",
+  "dominant": {
+   "text": "пекти",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Про думки й почуття: нестерпно мучити, не давати спокою.",
+  "members": [
+   {
+    "text": "мучити",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "гризти",
+    "stress": [
+     2
+    ],
+    "shadeNote": "про сумління"
+   },
+   {
+    "text": "краяти",
+    "stress": [
+     2
+    ],
+    "shadeNote": "серце",
+    "wordId": "w_g5bk3g"
+   },
+   {
+    "text": "роздирати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "душу"
+   },
+   {
+    "text": "терзати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "палити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "як вогнем"
+   },
+   {
+    "text": "сушити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "виснажливо"
+   },
+   {
+    "text": "жерти",
+    "stress": [
+     1
+    ],
+    "shadeNote": "грубо, нещадно"
+   },
+   {
+    "text": "поїдати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "поволі, зсередини"
+   },
+   {
+    "text": "мулити",
+    "stress": [
+     1
+    ],
+    "shadeNote": "докучливо, як камінчик"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_aov9s7",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_9u15u8",
+  "dominant": {
+   "text": "сумніватися",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Не могти одразу вирішити, схилятися то до одного, то до іншого.",
+  "members": [
+   {
+    "text": "вагатися",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "вагуватися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "рідше, по-старому"
+   },
+   {
+    "text": "хитатися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "то туди, то сюди"
+   },
+   {
+    "text": "м'ятися",
+    "stress": [
+     2
+    ],
+    "shadeNote": "ніяково тупцювати на місці"
+   },
+   {
+    "text": "мулитися",
+    "stress": [
+     1
+    ],
+    "shadeNote": "нерішуче, з ноги на ногу"
+   },
+   {
+    "text": "роздумувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "довго зважуючи",
+    "wordId": "w_ohu5bs"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_9hhgbe",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_9xwamh",
+  "dominant": {
+   "text": "сильний",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Який має велику фізичну силу.",
+  "members": [
+   {
+    "text": "дужий",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "міцний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "могутній",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "потужний",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "здоровий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "кремезний, великий"
+   },
+   {
+    "text": "двожильний",
+    "stress": [
+     4
+    ],
+    "shadeNote": "витривалий у роботі",
+    "wordId": "w_uasmnx"
+   },
+   {
+    "text": "стожильний",
+    "stress": [
+     4
+    ],
+    "shadeNote": "незвичайно витривалий",
+    "wordId": "w_3cpluh"
+   },
+   {
+    "text": "стосилий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "казково сильний"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_1ve3gw",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_9y3ryg",
+  "dominant": {
+   "text": "калюжа",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Ямка в землі, налита водою після дощу.",
+  "members": [
+   {
+    "text": "баюра",
+    "stress": [
+     2
+    ],
+    "shadeNote": "велика й глибока",
+    "wordId": "w_bcutlw"
+   },
+   {
+    "text": "калабаня",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "калабатина",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "ковбаня",
+    "stress": [
+     4
+    ],
+    "wordId": "w_z4vc2k"
+   },
+   {
+    "text": "ковтьоба",
+    "stress": [
+     5
+    ],
+    "shadeNote": "вибоїна з багнюкою",
+    "wordId": "w_93atqs"
+   },
+   {
+    "text": "бакай",
+    "stress": [
+     3
+    ],
+    "wordId": "w_mfdrcz"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_nktybl",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_9ylon2",
+  "dominant": {
+   "text": "шукати",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Намагатися знайти щось загублене чи сховане.",
+  "members": [
+   {
+    "text": "розшукувати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "вишукувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "старанно, прискіпливо"
+   },
+   {
+    "text": "підшукувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "щось придатне"
+   },
+   {
+    "text": "дошукуватися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "вперто, до кінця"
+   },
+   {
+    "text": "нишпорити",
+    "stress": [
+     1
+    ],
+    "shadeNote": "заглядаючи в усі кутки",
+    "wordId": "w_dza3v7"
+   },
+   {
+    "text": "шастати",
+    "stress": [
+     1
+    ],
+    "wordId": "w_oeikpx"
+   },
+   {
+    "text": "довбатися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "риючись, розмовно"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_4pkz7o",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_a0invq",
+  "dominant": {
+   "text": "бідність",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Брак грошей і всього, без чого важко прожити.",
+  "members": [
+   {
+    "text": "убогість",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "нужда",
+    "stress": [
+     1,
+     4
+    ],
+    "wordId": "w_vqdepo"
+   },
+   {
+    "text": "злидні",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "скрута",
+    "stress": [
+     3
+    ],
+    "shadeNote": "тимчасова, гостра",
+    "wordId": "w_sfzybr"
+   },
+   {
+    "text": "злиденність",
+    "stress": [
+     4
+    ],
+    "wordId": "w_8e787y"
+   },
+   {
+    "text": "злидарство",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "убозтво",
+    "stress": [
+     2
+    ],
+    "wordId": "w_yda0yd"
+   },
+   {
+    "text": "мізерія",
+    "stress": [
+     3
+    ],
+    "wordId": "w_zjydlj"
+   },
+   {
+    "text": "харпацтво",
+    "stress": [
+     4
+    ],
+    "wordId": "w_3dqedg"
+   },
+   {
+    "text": "бідацтво",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "жебрацтво",
+    "stress": [
+     4
+    ],
+    "shadeNote": "крайня, до жебрання"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_jk9e8i",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_ag06cj",
+  "dominant": {
+   "text": "пияк",
+   "stress": [
+    2
+   ],
+   "wordId": "w_9jrn7z"
+  },
+  "meaning": "Людина, яка часто й багато п'є спиртне.",
+  "members": [
+   {
+    "text": "п'яниця",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "алкоголік",
+    "stress": [
+     5
+    ],
+    "shadeNote": "як діагноз"
+   },
+   {
+    "text": "випивака",
+    "stress": [
+     5
+    ],
+    "shadeNote": "жартівливо"
+   },
+   {
+    "text": "п'янюга",
+    "stress": [
+     4
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "п'янчуга",
+    "stress": [
+     5
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "п'яндига",
+    "stress": [
+     5
+    ],
+    "shadeNote": "грубо"
+   },
+   {
+    "text": "питець",
+    "stress": [
+     3
+    ],
+    "shadeNote": "іронічно",
+    "wordId": "w_tkf40r"
+   },
+   {
+    "text": "запияка",
+    "stress": [
+     4
+    ],
+    "shadeNote": "безнадійний пияк"
+   },
+   {
+    "text": "пропияка",
+    "stress": [
+     5
+    ],
+    "shadeNote": "що все пропив"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_1a64h7",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_bo1cp9",
+  "dominant": {
+   "text": "розлючений",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Охоплений таким гнівом, що аж не тямить себе.",
+  "members": [
+   {
+    "text": "лютий",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "роз'ярений",
+    "stress": [
+     4
+    ],
+    "shadeNote": "до нестями"
+   },
+   {
+    "text": "роз'ярілий",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "роз'юшений",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "озвірілий",
+    "stress": [
+     5
+    ],
+    "shadeNote": "як звір"
+   },
+   {
+    "text": "яросливий",
+    "stress": [
+     0
+    ]
+   },
+   {
+    "text": "ярий",
+    "stress": [
+     0
+    ],
+    "shadeNote": "поетично",
+    "wordId": "w_g3gyl7"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_t8fzd5",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_bp81l5",
+  "dominant": {
+   "text": "їжа",
+   "stress": [
+    0
+   ]
+  },
+  "meaning": "Те, що їдять люди чи тварини.",
+  "members": [
+   {
+    "text": "страва",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "пожива",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "потрава",
+    "stress": [
+     4
+    ],
+    "wordId": "w_kavv7f"
+   },
+   {
+    "text": "покорм",
+    "stress": [
+     1,
+     3
+    ],
+    "shadeNote": "переважно для тварин",
+    "wordId": "w_l34pk3"
+   },
+   {
+    "text": "спожива",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "їда",
+    "stress": [
+     2
+    ],
+    "shadeNote": "розмовно"
+   },
+   {
+    "text": "їдло",
+    "stress": [
+     0,
+     3
+    ],
+    "shadeNote": "грубувато"
+   },
+   {
+    "text": "їстівне",
+    "stress": [
+     6
+    ]
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_s5qdss",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_bxubvh",
+  "dominant": {
+   "text": "гроші",
+   "stress": [
+    2
+   ]
+  },
+  "meaning": "Монети й папірці, якими платять за все.",
+  "members": [
+   {
+    "text": "грошва",
+    "stress": [
+     5
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "грошики",
+    "stress": [
+     2
+    ],
+    "shadeNote": "пестливо"
+   },
+   {
+    "text": "грошенята",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "копійки",
+    "stress": [
+     6
+    ],
+    "shadeNote": "про невеликі гроші"
+   },
+   {
+    "text": "мідяки",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про дрібні монети"
+   },
+   {
+    "text": "дрібняки",
+    "stress": [
+     7
+    ],
+    "wordId": "w_t2qx0r"
+   },
+   {
+    "text": "срібняки",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "купило",
+    "stress": [
+     3
+    ],
+    "shadeNote": "жартома"
+   },
+   {
+    "text": "асигнації",
+    "stress": [
+     5
+    ],
+    "shadeNote": "по-старому, паперові"
+   },
+   {
+    "text": "банкноти",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "монети",
+    "stress": [
+     3
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_i9ezil",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_cvwcgo",
+  "dominant": {
+   "text": "наближатися",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Про час, подію чи пору: бути вже близько, ось-ось настати.",
+  "members": [
+   {
+    "text": "ближчати",
+    "stress": [
+     2
+    ],
+    "wordId": "w_5n6vs0"
+   },
+   {
+    "text": "близитися",
+    "stress": [
+     2
+    ],
+    "shadeNote": "урочисто"
+   },
+   {
+    "text": "надходити",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "назрівати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "про щось важливе"
+   },
+   {
+    "text": "насуватися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про загрозливе"
+   },
+   {
+    "text": "набігати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "швидко, непомітно"
+   },
+   {
+    "text": "підкрадатися",
+    "stress": [
+     7
+    ],
+    "shadeNote": "тихо, непомітно"
+   },
+   {
+    "text": "підступати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "підходити",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "іти",
+    "stress": [
+     2
+    ],
+    "shadeNote": "просто, буденно"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_eobh6s",
+   "version": 1,
+   "batch": "05c1cf2e-1aae-4124-a0bd-4898a654d9ae"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_dbrvxd",
+  "dominant": {
+   "text": "погано",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Не так, як треба, гірше, ніж хотілося б.",
+  "members": [
+   {
+    "text": "кепсько",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "зле",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "негаразд",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "незадовільно",
+    "stress": [
+     7
+    ],
+    "shadeNote": "як оцінка"
+   },
+   {
+    "text": "абияк",
+    "stress": [
+     2
+    ],
+    "shadeNote": "недбало"
+   },
+   {
+    "text": "казна-як",
+    "stress": [
+     1,
+     6
+    ]
+   },
+   {
+    "text": "чортзна-як",
+    "stress": [
+     1,
+     8
+    ],
+    "shadeNote": "з досадою"
+   },
+   {
+    "text": "сяк-так",
+    "stress": [
+     5
+    ],
+    "shadeNote": "ледве-ледве"
+   },
+   {
+    "text": "недоладно",
+    "stress": [
+     5
+    ],
+    "shadeNote": "нескладно, невміло"
+   },
+   {
+    "text": "незугарно",
+    "stress": [
+     5
+    ],
+    "wordId": "w_eeoms6"
+   },
+   {
+    "text": "паскудно",
+    "stress": [
+     4
+    ],
+    "shadeNote": "грубо"
+   },
+   {
+    "text": "поганенько",
+    "stress": [
+     5
+    ],
+    "shadeNote": "трохи погано"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_w47hbx",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_dcriw9",
+  "dominant": {
+   "text": "гарячий",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Дуже нагрітий, такий, що пашить жаром.",
+  "members": [
+   {
+    "text": "жаркий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "пекучий",
+    "stress": [
+     3
+    ],
+    "shadeNote": "аж пече"
+   },
+   {
+    "text": "палючий",
+    "stress": [
+     3
+    ],
+    "shadeNote": "обпалює"
+   },
+   {
+    "text": "палкий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "палахкий",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "палахкотливий",
+    "stress": [
+     9
+    ]
+   },
+   {
+    "text": "шпаркий",
+    "stress": [
+     5
+    ],
+    "wordId": "w_sgi8nd"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_vjpcdx",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_dde8i8",
+  "dominant": {
+   "text": "рвати",
+   "stress": [
+    2
+   ]
+  },
+  "meaning": "Смикаючи, виймати щось звідкись.",
+  "members": [
+   {
+    "text": "виривати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "висмикувати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "видирати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "з силою"
+   },
+   {
+    "text": "вискубувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "по одному"
+   },
+   {
+    "text": "вищипувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про траву, бур'ян"
+   },
+   {
+    "text": "вишарпувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "різко"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_s7uzbm",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_ddt440",
+  "dominant": {
+   "text": "подив",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Почуття, коли бачиш щось незвичайне чи незрозуміле.",
+  "members": [
+   {
+    "text": "здивування",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "дивування",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "зачудування",
+    "stress": [
+     7
+    ],
+    "shadeNote": "із захватом"
+   },
+   {
+    "text": "здивовання",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "здуміння",
+    "stress": [
+     4
+    ],
+    "shadeNote": "аж розгубився"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_hhqkby",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_ddwmxp",
+  "dominant": {
+   "text": "спритний",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Який хитро викручується з будь-якої скрути й своє візьме.",
+  "members": [
+   {
+    "text": "верткий",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "виверткий",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "в'юнкий",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "пронозливий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "всюди пролізе",
+    "wordId": "w_7hqu2p"
+   },
+   {
+    "text": "пронозуватий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "розбитний",
+    "stress": [
+     7
+    ],
+    "shadeNote": "жвавий і зухвалий",
+    "wordId": "w_6g4rr3"
+   },
+   {
+    "text": "порский",
+    "stress": [
+     5
+    ],
+    "shadeNote": "міняє друзів з вигоди"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_p9w0a5",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_df2eii",
+  "dominant": {
+   "text": "палити",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Вести стрілянину з рушниці, кулемета чи гармати.",
+  "members": [
+   {
+    "text": "стріляти",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "гатити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "сильно, гучно",
+    "wordId": "w_tswozc"
+   },
+   {
+    "text": "лупити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "щосили"
+   },
+   {
+    "text": "довбати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "методично",
+    "wordId": "w_heho1m"
+   },
+   {
+    "text": "бити",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "строчити",
+    "stress": [
+     5
+    ],
+    "shadeNote": "чергами"
+   },
+   {
+    "text": "татахкати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "з кулемета"
+   },
+   {
+    "text": "смалити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "часто, завзято",
+    "wordId": "w_k514rr"
+   },
+   {
+    "text": "чесати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "густо, чергами",
+    "wordId": "w_y2kh1d"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_8furm9",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_dfvc85",
+  "dominant": {
+   "text": "слава",
+   "stress": [
+    2
+   ]
+  },
+  "meaning": "Широке визнання людини чи її справ серед людей.",
+  "members": [
+   {
+    "text": "прослава",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "славнозвісність",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "знаменитість",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "лаври",
+    "stress": [
+     1
+    ],
+    "shadeNote": "як нагорода за успіх"
+   },
+   {
+    "text": "безсмертя",
+    "stress": [
+     5
+    ],
+    "shadeNote": "у пам'яті нащадків"
+   },
+   {
+    "text": "ім'я",
+    "stress": [
+     3
+    ],
+    "shadeNote": "добре відоме"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_nfn94s",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_dji1wp",
+  "dominant": {
+   "text": "подарунок",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Річ чи гроші, які дають комусь на знак уваги.",
+  "members": [
+   {
+    "text": "дарунок",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "дар",
+    "stress": [
+     1
+    ],
+    "shadeNote": "урочисто"
+   },
+   {
+    "text": "гостинець",
+    "stress": [
+     4
+    ],
+    "shadeNote": "привезений, принесений"
+   },
+   {
+    "text": "даровизна",
+    "stress": [
+     5
+    ],
+    "wordId": "w_o39jin"
+   },
+   {
+    "text": "принос",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "приносини",
+    "stress": [
+     4
+    ],
+    "shadeNote": "на гостину",
+    "wordId": "w_qr7xxr"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_65hi0u",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_dlkh56",
+  "dominant": {
+   "text": "палити",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Курити цигарку, люльку чи щось подібне.",
+  "members": [
+   {
+    "text": "курити",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "покурювати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "зрідка, потроху"
+   },
+   {
+    "text": "попахкувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "неквапно, люльку"
+   },
+   {
+    "text": "смалити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "одну за одною",
+    "wordId": "w_k514rr"
+   },
+   {
+    "text": "димити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "багато, завзято"
+   },
+   {
+    "text": "кадити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "густо, жартома",
+    "wordId": "w_0j5js3"
+   },
+   {
+    "text": "розкурювати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "щойно запаливши"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_ba6fkm",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_dlxhgj",
+  "dominant": {
+   "text": "кінець",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Останній момент чогось і те, чим воно завершується.",
+  "members": [
+   {
+    "text": "фінал",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "розв'язка",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про заплутану справу"
+   },
+   {
+    "text": "епілог",
+    "stress": [
+     4
+    ],
+    "shadeNote": "з певним підсумком"
+   },
+   {
+    "text": "фініш",
+    "stress": [
+     1
+    ],
+    "shadeNote": "про змагання"
+   },
+   {
+    "text": "край",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "межа",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "амінь",
+    "stress": [
+     2
+    ],
+    "shadeNote": "трагічно, без вороття"
+   },
+   {
+    "text": "шабаш",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про роботу"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_w93amh",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_dum5i5",
+  "dominant": {
+   "text": "кружляти",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Рухатися по колу, виписуючи оберт за обертом.",
+  "members": [
+   {
+    "text": "кружити",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "витися",
+    "stress": [
+     1
+    ],
+    "shadeNote": "про птахів, у повітрі"
+   },
+   {
+    "text": "колувати",
+    "stress": [
+     5
+    ],
+    "wordId": "w_72oh66"
+   },
+   {
+    "text": "кружеляти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "крутитися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "у танці"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_0z4dk1",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_duqs33",
+  "dominant": {
+   "text": "питати",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Звертатися з питанням, щоб щось дізнатися.",
+  "members": [
+   {
+    "text": "питатися",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "розпитувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "докладно"
+   },
+   {
+    "text": "допитуватися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "наполегливо"
+   },
+   {
+    "text": "перепитувати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "ще раз"
+   },
+   {
+    "text": "допитувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "суворо, як слідчий"
+   },
+   {
+    "text": "підпитувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "розшукуючи когось"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_qc5629",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_e0vmdr",
+  "dominant": {
+   "text": "добре",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Слово, яким погоджуються з кимось.",
+  "members": [
+   {
+    "text": "гаразд",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "згода",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "нехай",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "хай",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "іде",
+    "stress": [
+     2
+    ],
+    "shadeNote": "по-простому"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_o5mawo",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_ed1omy",
+  "dominant": {
+   "text": "цвісти",
+   "stress": [
+    5
+   ],
+   "wordId": "w_oboay7"
+  },
+  "meaning": "Буйно розвиватися й набирати сили в добрих умовах.",
+  "members": [
+   {
+    "text": "процвітати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "квітнути",
+    "stress": [
+     2
+    ],
+    "wordId": "w_hropqe"
+   },
+   {
+    "text": "квітувати",
+    "stress": [
+     6
+    ],
+    "wordId": "w_7ua9d3"
+   },
+   {
+    "text": "розквітати",
+    "stress": [
+     7
+    ],
+    "wordId": "w_klhf7f"
+   },
+   {
+    "text": "розцвітати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "проквітати",
+    "stress": [
+     7
+    ],
+    "shadeNote": "по-старому, урочисто"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_06n1f2",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_efrdyf",
+  "dominant": {
+   "text": "слизький",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Про людину: нещирий, що ховає свої справжні наміри.",
+  "members": [
+   {
+    "text": "лукавий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "нещирий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "лицемірний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "дволикий",
+    "stress": [
+     4
+    ],
+    "wordId": "w_c65gw3"
+   },
+   {
+    "text": "дволичний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "криводушний",
+    "stress": [
+     6
+    ],
+    "shadeNote": "книжно, осудливо",
+    "wordId": "w_tn0cke"
+   },
+   {
+    "text": "облудний",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "облудливий",
+    "stress": [
+     3
+    ],
+    "shadeNote": "під маскою лагідності"
+   },
+   {
+    "text": "крутійський",
+    "stress": [
+     4
+    ],
+    "shadeNote": "хитрий на викрути"
+   },
+   {
+    "text": "фальшивий",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_gmf4rj",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_es1vk2",
+  "dominant": {
+   "text": "пхати",
+   "stress": [
+    2
+   ]
+  },
+  "meaning": "Засовувати щось кудись, часто недбало.",
+  "members": [
+   {
+    "text": "запихати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "з силою"
+   },
+   {
+    "text": "совати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "тикати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "тицяти",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "тицькати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "тирити",
+    "stress": [
+     1
+    ],
+    "shadeNote": "нашвидку",
+    "wordId": "w_wqhf7m"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_3bd1jz",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_fguqv0",
+  "dominant": {
+   "text": "штовхати",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Схиляти когось до вчинку, підганяти зробити щось.",
+  "members": [
+   {
+    "text": "спонукати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "підштовхувати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "схиляти",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "підбивати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "до чогось лихого"
+   },
+   {
+    "text": "підхльостувати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "квапити, підганяти"
+   },
+   {
+    "text": "змушувати",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "приневолювати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "проти волі"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_8yyqz6",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_flw8mm",
+  "dominant": {
+   "text": "важко",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Про скрутне становище, коли комусь доводиться тяжко.",
+  "members": [
+   {
+    "text": "тяжко",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "нелегко",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "гірко",
+    "stress": [
+     1
+    ],
+    "shadeNote": "з болем, сумом"
+   },
+   {
+    "text": "несолодко",
+    "stress": [
+     3
+    ],
+    "shadeNote": "стримано, з іронією"
+   },
+   {
+    "text": "непереливки",
+    "stress": [
+     5
+    ],
+    "shadeNote": "зовсім кепсько"
+   },
+   {
+    "text": "скрутно",
+    "stress": [
+     3
+    ],
+    "shadeNote": "часто про гроші"
+   },
+   {
+    "text": "сутужно",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "трудно",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "туго",
+    "stress": [
+     1
+    ],
+    "shadeNote": "про нестатки"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_s6t7so",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_g4xpc1",
+  "dominant": {
+   "text": "міняти",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Робити щось іншим, не таким, як було.",
+  "members": [
+   {
+    "text": "змінювати",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "перемінювати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "переінакшувати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "по-своєму",
+    "wordId": "w_ceocyz"
+   },
+   {
+    "text": "переіначувати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "перероджувати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "докорінно"
+   },
+   {
+    "text": "перевертати",
+    "stress": [
+     8
+    ],
+    "shadeNote": "цілковито, догори дном"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_nnteyt",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_gb7taf",
+  "dominant": {
+   "text": "капати",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Падати вниз окремими краплями.",
+  "members": [
+   {
+    "text": "крапати",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "скапувати",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "скрапувати",
+    "stress": [
+     3
+    ],
+    "wordId": "w_b37bbr"
+   },
+   {
+    "text": "накрапати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "рідко, про дощ",
+    "wordId": "w_bg6xuk"
+   },
+   {
+    "text": "капотіти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "часто, без упину",
+    "wordId": "w_zxdyp8"
+   },
+   {
+    "text": "крапотіти",
+    "stress": [
+     6
+    ],
+    "wordId": "w_2kcbnl"
+   },
+   {
+    "text": "цяпати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "цяпотіти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "дрібненько"
+   },
+   {
+    "text": "ляпати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "ляпотіти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "з плюскотом",
+    "wordId": "w_xcidp3"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_wsquhg",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_h0gmli",
+  "dominant": {
+   "text": "вечір",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Застілля для гостей із розвагами.",
+  "members": [
+   {
+    "text": "вечірка",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "гостина",
+    "stress": [
+     4
+    ],
+    "wordId": "w_2r92n1"
+   },
+   {
+    "text": "гулянка",
+    "stress": [
+     1,
+     3
+    ]
+   },
+   {
+    "text": "гульба",
+    "stress": [
+     5
+    ],
+    "shadeNote": "бучна",
+    "wordId": "w_n57trg"
+   },
+   {
+    "text": "гульбище",
+    "stress": [
+     1
+    ],
+    "shadeNote": "велике, галасливе",
+    "wordId": "w_79gdt3"
+   },
+   {
+    "text": "гулі",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "гульня",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "погуляння",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "пиятика",
+    "stress": [
+     2,
+     4
+    ],
+    "shadeNote": "з осудом",
+    "wordId": "w_qcjwww"
+   },
+   {
+    "text": "випивка",
+    "stress": [
+     1
+    ],
+    "shadeNote": "з алкоголем"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_kl05ps",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_h4ivef",
+  "dominant": {
+   "text": "нести",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Говорити нісенітниці, верзти пусте.",
+  "members": [
+   {
+    "text": "верзти",
+    "stress": [
+     5
+    ],
+    "wordId": "w_157fnr"
+   },
+   {
+    "text": "верзякати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "зневажливо",
+    "wordId": "w_jyiy72"
+   },
+   {
+    "text": "варнякати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "безладно",
+    "wordId": "w_re8kkn"
+   },
+   {
+    "text": "плести",
+    "stress": [
+     5
+    ],
+    "shadeNote": "безглуздя"
+   },
+   {
+    "text": "молоти",
+    "stress": [
+     3
+    ],
+    "shadeNote": "язиком"
+   },
+   {
+    "text": "патякати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "довго, без ладу",
+    "wordId": "w_r6v83c"
+   },
+   {
+    "text": "торочити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "одне й те саме",
+    "wordId": "w_2ar6a1"
+   },
+   {
+    "text": "плескати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "вигадки"
+   },
+   {
+    "text": "ляпати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "не подумавши"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_lmvb42",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_h83m2u",
+  "dominant": {
+   "text": "вставати",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Про сонце, місяць чи зорі: з'являтися над обрієм.",
+  "members": [
+   {
+    "text": "сходити",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "виходити",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "підніматися",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "підійматися",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "здійматися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "викочуватися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про круглий диск"
+   },
+   {
+    "text": "підкочуватися",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "зводитися",
+    "stress": [
+     2
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_1wcf1b",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_h8mokz",
+  "dominant": {
+   "text": "одяг",
+   "stress": [
+    0
+   ]
+  },
+  "meaning": "Усе, що людина вдягає на себе.",
+  "members": [
+   {
+    "text": "одежа",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "вбрання",
+    "stress": [
+     3,
+     6
+    ],
+    "shadeNote": "часто святкове"
+   },
+   {
+    "text": "вбір",
+    "stress": [
+     2
+    ],
+    "shadeNote": "поетично"
+   },
+   {
+    "text": "одіж",
+    "stress": [
+     0
+    ],
+    "shadeNote": "по-простому"
+   },
+   {
+    "text": "одіння",
+    "stress": [
+     2
+    ],
+    "shadeNote": "урочисто"
+   },
+   {
+    "text": "вдяганка",
+    "stress": [
+     4
+    ],
+    "shadeNote": "по-свійськи"
+   },
+   {
+    "text": "одяганка",
+    "stress": [
+     4
+    ],
+    "shadeNote": "по-свійськи"
+   },
+   {
+    "text": "стрій",
+    "stress": [
+     3
+    ],
+    "shadeNote": "народний, однострій"
+   },
+   {
+    "text": "облачення",
+    "stress": [
+     5
+    ],
+    "shadeNote": "священника, урочисто"
+   },
+   {
+    "text": "шмаття",
+    "stress": [
+     2
+    ],
+    "shadeNote": "зневажливо, ганчір'я"
+   },
+   {
+    "text": "манатки",
+    "stress": [
+     3
+    ],
+    "shadeNote": "разом з речами, жартома",
+    "wordId": "w_159i0b"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_9sumca",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_hdwpnr",
+  "dominant": {
+   "text": "стукати",
+   "stress": [
+    2
+   ]
+  },
+  "meaning": "Про серце: битися сильно, часто й гучно.",
+  "members": [
+   {
+    "text": "калатати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "калататися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "колотитися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "нерівно, поштовхами"
+   },
+   {
+    "text": "гупати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "важко, гучно",
+    "wordId": "w_l4ssco"
+   },
+   {
+    "text": "стугоніти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "глухо, аж у скронях",
+    "wordId": "w_s8b2h9"
+   },
+   {
+    "text": "тріпотіти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "часто, як пташка"
+   },
+   {
+    "text": "тріпатися",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "тіпатися",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "шарпатися",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "токотати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "стукотіти",
+    "stress": [
+     6
+    ]
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_serfqs",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_hk1hp7",
+  "dominant": {
+   "text": "міняти",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Віддавати одне й брати натомість інше.",
+  "members": [
+   {
+    "text": "обмінювати",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "вимінювати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "здобувати обміном"
+   },
+   {
+    "text": "замінювати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "ставити інше на місце"
+   },
+   {
+    "text": "перемінювати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "підмінювати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "тихцем, непомітно"
+   },
+   {
+    "text": "промінювати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "собі на шкоду"
+   },
+   {
+    "text": "розмінювати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "гроші на дрібніші"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_oehdvf",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_hn1u5a",
+  "dominant": {
+   "text": "дуже",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Набагато більше за звичайне, великою мірою.",
+  "members": [
+   {
+    "text": "надзвичайно",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "вельми",
+    "stress": [
+     1
+    ],
+    "shadeNote": "книжно, урочисто"
+   },
+   {
+    "text": "вкрай",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "неабияк",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "добряче",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "непомалу",
+    "stress": [
+     5
+    ],
+    "wordId": "w_khho71"
+   },
+   {
+    "text": "несказанно",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "безмежно",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "страшно",
+    "stress": [
+     3
+    ],
+    "shadeNote": "емоційно"
+   },
+   {
+    "text": "страх",
+    "stress": [
+     3
+    ],
+    "shadeNote": "розмовно, жваво"
+   },
+   {
+    "text": "достобіса",
+    "stress": [
+     6
+    ],
+    "shadeNote": "грубувато, з запалом"
+   },
+   {
+    "text": "збіса",
+    "stress": [
+     2
+    ],
+    "wordId": "w_3yf7f4"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_gbn2vx",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_hw4qpn",
+  "dominant": {
+   "text": "голова",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Голова людини, коли про неї кажуть жартома чи грубувато.",
+  "members": [
+   {
+    "text": "макітра",
+    "stress": [
+     3
+    ],
+    "wordId": "w_q2rens"
+   },
+   {
+    "text": "макотиря",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "довбешка",
+    "stress": [
+     4
+    ],
+    "shadeNote": "про дурну голову",
+    "wordId": "w_69go9k"
+   },
+   {
+    "text": "кумпол",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "казан",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "гиря",
+    "stress": [
+     1
+    ],
+    "shadeNote": "про голену голову"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_fz46gy",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_iqbke5",
+  "dominant": {
+   "text": "ламати",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Згинаючи чи б'ючи, ділити щось на частини.",
+  "members": [
+   {
+    "text": "ломити",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "трощити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "на дрібні шматки",
+    "wordId": "w_6j02ch"
+   },
+   {
+    "text": "крушити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "вщент"
+   },
+   {
+    "text": "мотлошити",
+    "stress": [
+     6
+    ],
+    "wordId": "w_fqxem1"
+   },
+   {
+    "text": "лупати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "відколюючи шматки",
+    "wordId": "w_w84u7v"
+   },
+   {
+    "text": "розламувати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "переламувати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "навпіл"
+   },
+   {
+    "text": "надламувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "не до кінця"
+   },
+   {
+    "text": "розтрощувати",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_g3n23m",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_j27rv3",
+  "dominant": {
+   "text": "широкий",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Про сили, можливості: такий, що не знає меж.",
+  "members": [
+   {
+    "text": "безмежний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "необмежений",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "безкраїй",
+    "stress": [
+     5
+    ],
+    "shadeNote": "поетично"
+   },
+   {
+    "text": "невичерпний",
+    "stress": [
+     5
+    ],
+    "shadeNote": "не витратити до краю"
+   },
+   {
+    "text": "незглибимий",
+    "stress": [
+     7
+    ],
+    "shadeNote": "книжно",
+    "wordId": "w_yuvd24"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_odcjpd",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_j3bhr9",
+  "dominant": {
+   "text": "штовхати",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Різко поштовхувати когось чи щось, відпихати від себе.",
+  "members": [
+   {
+    "text": "пхати",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "штурхати",
+    "stress": [
+     2,
+     5
+    ]
+   },
+   {
+    "text": "торсати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "смикаючи туди-сюди",
+    "wordId": "w_t9rrjd"
+   },
+   {
+    "text": "тузати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "кулаками",
+    "wordId": "w_7i5gj3"
+   },
+   {
+    "text": "стусати",
+    "stress": [
+     2
+    ],
+    "wordId": "w_zkifhn"
+   },
+   {
+    "text": "тицяти",
+    "stress": [
+     1
+    ],
+    "shadeNote": "коротким тичком"
+   },
+   {
+    "text": "попихати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "турляти",
+    "stress": [
+     4
+    ],
+    "shadeNote": "сильно, аж котиться",
+    "wordId": "w_pynn1p"
+   },
+   {
+    "text": "тусати",
+    "stress": [
+     3
+    ],
+    "wordId": "w_du2sqh"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_hs428l",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_j5xye5",
+  "dominant": {
+   "text": "сумувати",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Почуватися сумно, носити в собі журбу.",
+  "members": [
+   {
+    "text": "журитися",
+    "stress": [
+     3
+    ],
+    "wordId": "w_j920mv"
+   },
+   {
+    "text": "тужити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "глибоко, за кимось"
+   },
+   {
+    "text": "банувати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "за втраченим, з жалем",
+    "wordId": "w_2vgl5j"
+   },
+   {
+    "text": "побиватися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "дуже тяжко",
+    "wordId": "w_w4kjse"
+   },
+   {
+    "text": "убиватися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "безтямно, до сліз"
+   },
+   {
+    "text": "печалитися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "книжно"
+   },
+   {
+    "text": "смуткувати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "нудьгувати",
+    "stress": [
+     7
+    ],
+    "shadeNote": "знемагаючи від туги"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_uhxiql",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_j9gps5",
+  "dominant": {
+   "text": "глибокий",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Про аналіз чи працю: який сягає самої суті, а не ковзає по поверхні.",
+  "members": [
+   {
+    "text": "ґрунтовний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "поглиблений",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "фундаментальний",
+    "stress": [
+     9
+    ]
+   },
+   {
+    "text": "капітальний",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про велику працю"
+   },
+   {
+    "text": "проникливий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "схоплює суть"
+   },
+   {
+    "text": "солідний",
+    "stress": [
+     3
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_h36pc3",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_jnwplm",
+  "dominant": {
+   "text": "сідати",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Про сніг, пил, росу: лягати на поверхню.",
+  "members": [
+   {
+    "text": "осідати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "опадати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "влягатися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "поволі, про пил"
+   },
+   {
+    "text": "опускатися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "насідати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "густим шаром"
+   },
+   {
+    "text": "спадати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "випадати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про росу"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_vmri2r",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_jvcqma",
+  "dominant": {
+   "text": "дорікати",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Висловлювати комусь невдоволення, ставити щось на карб.",
+  "members": [
+   {
+    "text": "докоряти",
+    "stress": [
+     5
+    ],
+    "wordId": "w_cb1rwz"
+   },
+   {
+    "text": "попрікати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "картати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "суворо, з осудом",
+    "wordId": "w_n99h6q"
+   },
+   {
+    "text": "корити",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "ганити",
+    "stress": [
+     1
+    ],
+    "wordId": "w_sd0ozl"
+   },
+   {
+    "text": "вичитувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "довго й повчально"
+   },
+   {
+    "text": "відчитувати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "пиляти",
+    "stress": [
+     3
+    ],
+    "shadeNote": "набридливо, без кінця"
+   },
+   {
+    "text": "точити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "щодня, потроху",
+    "wordId": "w_0z1dkr"
+   },
+   {
+    "text": "золити",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "штрикати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "в'їдливо, дошкульно"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_nv7poz",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_k3ngov",
+  "dominant": {
+   "text": "відкривати",
+   "stress": [
+    7
+   ]
+  },
+  "meaning": "Знімати чи відсувати те, що закриває, щоб стало видно.",
+  "members": [
+   {
+    "text": "відслонювати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "розкривати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "оголювати",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "відтуляти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "розтуляти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "розсуваючи краї"
+   },
+   {
+    "text": "розхиляти",
+    "stress": [
+     6
+    ]
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_ts4zsg",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_k3ozjo",
+  "dominant": {
+   "text": "дратувати",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Доводити когось до роздратування, ятрити його почуття.",
+  "members": [
+   {
+    "text": "нервувати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "роздратовувати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "роздражнювати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "дражнити",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "денервувати",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "іритувати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "по-старосвітському"
+   },
+   {
+    "text": "роз'ятрювати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "ще дужче, до болю"
+   },
+   {
+    "text": "шарпати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "смикати нерви"
+   },
+   {
+    "text": "шкрябати",
+    "stress": [
+     3
+    ],
+    "wordId": "w_u4cgem"
+   },
+   {
+    "text": "шпигати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "колючими словами"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_4kbqlu",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_k8dgy6",
+  "dominant": {
+   "text": "рости",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Ставати сильнішим, гострішим, помітнішим у своєму вияві.",
+  "members": [
+   {
+    "text": "дужчати",
+    "stress": [
+     1
+    ],
+    "wordId": "w_w0v8fj"
+   },
+   {
+    "text": "сильнішати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "наростати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "посилюватися",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "більшати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "загострюватися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про конфлікт, біль"
+   },
+   {
+    "text": "поглиблюватися",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "розпалюватися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "про пристрасть, суперечку"
+   },
+   {
+    "text": "роз'ятрюватися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "про біль, образу"
+   },
+   {
+    "text": "розжеврюватися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "поволі, як жар"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_6ytp26",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_kov1jl",
+  "dominant": {
+   "text": "метушня",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Безладна біганина й дрібні клопоти, а з ними гамір.",
+  "members": [
+   {
+    "text": "суєта",
+    "stress": [
+     4
+    ],
+    "wordId": "w_utpbvo"
+   },
+   {
+    "text": "біганина",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "гармидер",
+    "stress": [
+     4
+    ],
+    "shadeNote": "з криком і шумом",
+    "wordId": "w_l1egiu"
+   },
+   {
+    "text": "розгардіяш",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "веремія",
+    "stress": [
+     5
+    ],
+    "wordId": "w_gqiw0g"
+   },
+   {
+    "text": "катавасія",
+    "stress": [
+     5
+    ],
+    "shadeNote": "жартівливо",
+    "wordId": "w_7whnsb"
+   },
+   {
+    "text": "метанина",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "мотанина",
+    "stress": [
+     5
+    ],
+    "wordId": "w_u7kfnw"
+   },
+   {
+    "text": "рейвах",
+    "stress": [
+     1
+    ],
+    "wordId": "w_61xd2b"
+   },
+   {
+    "text": "руханина",
+    "stress": [
+     5
+    ],
+    "wordId": "w_rcm4p5"
+   },
+   {
+    "text": "содом",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "шарварок",
+    "stress": [
+     1
+    ],
+    "wordId": "w_9epg90"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_vafmtw",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_kquatj",
+  "dominant": {
+   "text": "ловити",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Добувати рибу вудкою, сіткою чи руками.",
+  "members": [
+   {
+    "text": "вудити",
+    "stress": [
+     1
+    ],
+    "shadeNote": "вудкою"
+   },
+   {
+    "text": "надити",
+    "stress": [
+     1
+    ],
+    "shadeNote": "на принаду",
+    "wordId": "w_epel7t"
+   },
+   {
+    "text": "підсачувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "підсакою"
+   },
+   {
+    "text": "печерувати",
+    "stress": [
+     7
+    ],
+    "shadeNote": "руками, у норах"
+   },
+   {
+    "text": "тягати",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "натягувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "багато, одну за одною"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_wusqdp",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_krqp3n",
+  "dominant": {
+   "text": "пірнати",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Іти під воду з головою.",
+  "members": [
+   {
+    "text": "занурюватися",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "поринати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "упірнати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "заринати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "глибоко"
+   },
+   {
+    "text": "опускатися",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_v921ar",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_l07no8",
+  "dominant": {
+   "text": "продовжувати",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Вести далі те, що вже почалося.",
+  "members": [
+   {
+    "text": "провадити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "книжно"
+   },
+   {
+    "text": "правити",
+    "stress": [
+     2
+    ],
+    "shadeNote": "своє"
+   },
+   {
+    "text": "підхоплювати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "за кимось"
+   },
+   {
+    "text": "підтримувати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "не дати згаснути"
+   },
+   {
+    "text": "поновлювати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "після перерви"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_3terwq",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_lcbl3e",
+  "dominant": {
+   "text": "повний",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Який охоплює все до найменших подробиць.",
+  "members": [
+   {
+    "text": "докладний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "детальний",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "вичерпний",
+    "stress": [
+     3
+    ],
+    "shadeNote": "нічого не лишає"
+   },
+   {
+    "text": "всебічний",
+    "stress": [
+     4
+    ],
+    "shadeNote": "з усіх боків"
+   },
+   {
+    "text": "скрупульозний",
+    "stress": [
+     8
+    ],
+    "shadeNote": "до дрібниць",
+    "wordId": "w_cp0pga"
+   },
+   {
+    "text": "розгорнутий",
+    "stress": [
+     4
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_krhzx6",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_lgnjon",
+  "dominant": {
+   "text": "гаснути",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Переставати горіти чи світитися.",
+  "members": [
+   {
+    "text": "згасати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "затухати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "потухати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "тухнути",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "меркнути",
+    "stress": [
+     1
+    ],
+    "shadeNote": "тьмяніючи",
+    "wordId": "w_bz93y4"
+   },
+   {
+    "text": "догасати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "до кінця"
+   },
+   {
+    "text": "догорати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "дотліваючи"
+   },
+   {
+    "text": "пригасати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "трохи слабшаючи"
+   },
+   {
+    "text": "притухати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "поступово"
+   },
+   {
+    "text": "стухати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "примеркати",
+    "stress": [
+     7
+    ],
+    "shadeNote": "поволі тьмяніючи"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_sn2wi7",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_lijhx2",
+  "dominant": {
+   "text": "незграбний",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Важкий і неспритний у рухах.",
+  "members": [
+   {
+    "text": "неповороткий",
+    "stress": [
+     10
+    ],
+    "wordId": "w_yjbhru"
+   },
+   {
+    "text": "вайлуватий",
+    "stress": [
+     6
+    ],
+    "shadeNote": "важко, перевальцем",
+    "wordId": "w_ejfghn"
+   },
+   {
+    "text": "вахлакуватий",
+    "stress": [
+     8
+    ],
+    "shadeNote": "грубо, неотесано",
+    "wordId": "w_o0450f"
+   },
+   {
+    "text": "ведмедкуватий",
+    "stress": [
+     9
+    ],
+    "shadeNote": "про дитину, лагідно"
+   },
+   {
+    "text": "мамулуватий",
+    "stress": [
+     7
+    ],
+    "shadeNote": "мляво, повільно",
+    "wordId": "w_2sb0mo"
+   },
+   {
+    "text": "мішкуватий",
+    "stress": [
+     6
+    ],
+    "shadeNote": "як мішок"
+   },
+   {
+    "text": "недоладний",
+    "stress": [
+     5
+    ],
+    "wordId": "w_po69c2"
+   },
+   {
+    "text": "неоковирний",
+    "stress": [
+     6
+    ],
+    "wordId": "w_44yhw0"
+   },
+   {
+    "text": "розвалькуватий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "ходою врозвалку"
+   },
+   {
+    "text": "тюхтіюватий",
+    "stress": [
+     7
+    ],
+    "shadeNote": "мляво, зневажливо"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_mj5mrw",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_lkdjqo",
+  "dominant": {
+   "text": "пити",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Ковтати рідину, щоб угамувати спрагу.",
+  "members": [
+   {
+    "text": "попивати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "потроху, неквапно"
+   },
+   {
+    "text": "сьорбати",
+    "stress": [
+     2,
+     5
+    ],
+    "shadeNote": "гучно"
+   },
+   {
+    "text": "посьорбувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "потроху"
+   },
+   {
+    "text": "цідити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "крізь зуби"
+   },
+   {
+    "text": "цмулити",
+    "stress": [
+     2
+    ],
+    "shadeNote": "смакуючи",
+    "wordId": "w_tcyjsw"
+   },
+   {
+    "text": "глитати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "жадібно, ковтками",
+    "wordId": "w_t73zmy"
+   },
+   {
+    "text": "дудлити",
+    "stress": [
+     1
+    ],
+    "shadeNote": "довго, багато",
+    "wordId": "w_jsxmga"
+   },
+   {
+    "text": "жлуктити",
+    "stress": [
+     2
+    ],
+    "shadeNote": "жадібно, багато",
+    "wordId": "w_d4wsx8"
+   },
+   {
+    "text": "лигати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "жадібно"
+   },
+   {
+    "text": "хлебтати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "як тварина",
+    "wordId": "w_gp0fqu"
+   },
+   {
+    "text": "хлистати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "багато, грубо",
+    "wordId": "w_n1kjsk"
+   },
+   {
+    "text": "дути",
+    "stress": [
+     1
+    ],
+    "shadeNote": "без міри, грубо",
+    "wordId": "w_viz8gx"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_daiw9n",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_lrn9fx",
+  "dominant": {
+   "text": "жорстокий",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Такий, що без жалю завдає іншим болю й страждань.",
+  "members": [
+   {
+    "text": "безсердечний",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "лютий",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "звірячий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "звіриний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "нелюдський",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "варварський",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "дикунський",
+    "stress": [
+     3
+    ],
+    "wordId": "w_91rtwv"
+   },
+   {
+    "text": "бузувірський",
+    "stress": [
+     5
+    ],
+    "shadeNote": "з виродливою жорстокістю"
+   },
+   {
+    "text": "безмилосердний",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "інквізиторський",
+    "stress": [
+     6
+    ],
+    "shadeNote": "про катування, допити"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_s93e0h",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_lypiby",
+  "dominant": {
+   "text": "легко",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Без зусиль і без жодних перешкод.",
+  "members": [
+   {
+    "text": "просто",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "вільно",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "гладко",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "гладенько",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "завиграшки",
+    "stress": [
+     3
+    ],
+    "shadeNote": "мов граючись"
+   },
+   {
+    "text": "заіграшки",
+    "stress": [
+     2
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_v4zud0",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_m8n8n3",
+  "dominant": {
+   "text": "мало",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Менше, ніж потрібно чи хотілося б.",
+  "members": [
+   {
+    "text": "замало",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "недостатньо",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "обмаль",
+    "stress": [
+     0
+    ]
+   },
+   {
+    "text": "негусто",
+    "stress": [
+     3
+    ],
+    "shadeNote": "з легкою іронією"
+   },
+   {
+    "text": "скупенько",
+    "stress": [
+     4
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_sj49ut",
+   "version": 1,
+   "batch": "a4d855c2-b5e9-443d-bad4-6bb97e4682b3"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_mb2smr",
+  "dominant": {
+   "text": "рот",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Отвір на обличчі між губами, яким їдять і говорять.",
+  "members": [
+   {
+    "text": "уста",
+    "stress": [
+     3
+    ],
+    "shadeNote": "піднесено, поетично"
+   },
+   {
+    "text": "паща",
+    "stress": [
+     1
+    ],
+    "shadeNote": "грубо, як у звіра",
+    "wordId": "w_yw6atg"
+   },
+   {
+    "text": "пащека",
+    "stress": [
+     3
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "писок",
+    "stress": [
+     1
+    ],
+    "shadeNote": "грубо, глузливо"
+   },
+   {
+    "text": "пелька",
+    "stress": [
+     1
+    ],
+    "shadeNote": "грубо, також горлянка"
+   },
+   {
+    "text": "хавка",
+    "stress": [
+     1
+    ],
+    "shadeNote": "грубо, просторіччя"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_f4a4rj",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_mjbxc1",
+  "dominant": {
+   "text": "завжди",
+   "stress": [
+    1,
+    5
+   ]
+  },
+  "meaning": "Щоразу й без винятку, увесь час.",
+  "members": [
+   {
+    "text": "постійно",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "повсякчас",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "всякчас",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "завше",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "довіку",
+    "stress": [
+     3
+    ],
+    "shadeNote": "усе життя"
+   },
+   {
+    "text": "повік",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "все",
+    "stress": [
+     2
+    ],
+    "shadeNote": "розмовно"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_2912x1",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_mk3y28",
+  "dominant": {
+   "text": "шахрай",
+   "stress": [
+    4
+   ],
+   "wordId": "w_oyqs83"
+  },
+  "meaning": "Хитра й нечесна людина, що вміє обдурити.",
+  "members": [
+   {
+    "text": "аферист",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "комбінатор",
+    "stress": [
+     6
+    ],
+    "shadeNote": "спритний ділок"
+   },
+   {
+    "text": "крутій",
+    "stress": [
+     4
+    ],
+    "wordId": "w_yrqr6h"
+   },
+   {
+    "text": "крутар",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "махляр",
+    "stress": [
+     4
+    ],
+    "shadeNote": "зневажливо",
+    "wordId": "w_72y4d1"
+   },
+   {
+    "text": "плутяга",
+    "stress": [
+     4
+    ],
+    "shadeNote": "жартівливо-зневажливо"
+   },
+   {
+    "text": "жук",
+    "stress": [
+     1
+    ],
+    "shadeNote": "розмовно, про пройду"
+   },
+   {
+    "text": "шулер",
+    "stress": [
+     1
+    ],
+    "shadeNote": "початково про картяра",
+    "wordId": "w_gazw1i"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_s646vl",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_ne2tap",
+  "dominant": {
+   "text": "впертий",
+   "stress": [
+    2
+   ]
+  },
+  "meaning": "Твердий у поглядах і вчинках, якого ніщо не зломить.",
+  "members": [
+   {
+    "text": "непохитний",
+    "stress": [
+     5
+    ],
+    "wordId": "w_c6upio"
+   },
+   {
+    "text": "незламний",
+    "stress": [
+     4
+    ],
+    "wordId": "w_babapn"
+   },
+   {
+    "text": "затятий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "несхитний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "несхибний",
+    "stress": [
+     4
+    ],
+    "shadeNote": "не збивається з путі",
+    "wordId": "w_ztvg2j"
+   },
+   {
+    "text": "неподатливий",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "непіддатливий",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "сталевий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "образно, про волю"
+   },
+   {
+    "text": "твердокам'яний",
+    "stress": [
+     12
+    ]
+   },
+   {
+    "text": "стоїчний",
+    "stress": [
+     3
+    ],
+    "shadeNote": "спокійно зносить біди"
+   },
+   {
+    "text": "ціпкий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "не здається в біді"
+   },
+   {
+    "text": "твердий",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_rjfpgm",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_o4v3uk",
+  "dominant": {
+   "text": "жебрак",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Людина, що живе з того, що їй подають.",
+  "members": [
+   {
+    "text": "прохач",
+    "stress": [
+     4
+    ],
+    "wordId": "w_zpff01"
+   },
+   {
+    "text": "старець",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "старцюга",
+    "stress": [
+     5
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "торбар",
+    "stress": [
+     4
+    ],
+    "shadeNote": "ходить із торбою"
+   },
+   {
+    "text": "торбешник",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "торботряс",
+    "stress": [
+     7
+    ],
+    "shadeNote": "зневажливо, жартома",
+    "wordId": "w_oynmlc"
+   },
+   {
+    "text": "канюка",
+    "stress": [
+     3
+    ],
+    "shadeNote": "набридливо випрошує"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_xiti4s",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_oplr2y",
+  "dominant": {
+   "text": "ліс",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Простір, де густо ростуть дерева й кущі.",
+  "members": [
+   {
+    "text": "бір",
+    "stress": [
+     1
+    ],
+    "shadeNote": "переважно хвойний"
+   },
+   {
+    "text": "гай",
+    "stress": [
+     1
+    ],
+    "shadeNote": "невеликий, світлий"
+   },
+   {
+    "text": "діброва",
+    "stress": [
+     4
+    ],
+    "shadeNote": "дубовий",
+    "wordId": "w_fh6oah"
+   },
+   {
+    "text": "пуща",
+    "stress": [
+     1
+    ],
+    "shadeNote": "густий, дрімучий",
+    "wordId": "w_82weld"
+   },
+   {
+    "text": "хащі",
+    "stress": [
+     1
+    ],
+    "shadeNote": "непролазний"
+   },
+   {
+    "text": "праліс",
+    "stress": [
+     2
+    ],
+    "shadeNote": "споконвічний",
+    "wordId": "w_02v16e"
+   },
+   {
+    "text": "перелісок",
+    "stress": [
+     3
+    ],
+    "shadeNote": "невеликий",
+    "wordId": "w_wlv3xw"
+   },
+   {
+    "text": "приліс",
+    "stress": [
+     2
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_sylasj",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_oqhz8f",
+  "dominant": {
+   "text": "починати",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Братися до якоїсь справи, робити перший крок.",
+  "members": [
+   {
+    "text": "розпочинати",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "братися",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "заходитися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "жваво"
+   },
+   {
+    "text": "приступати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "прийматися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "зачинати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "по-народному",
+    "wordId": "w_uepwq0"
+   },
+   {
+    "text": "започинати",
+    "stress": [
+     7
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_9ghs2m",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_p6dfic",
+  "dominant": {
+   "text": "добрий",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Повний доброти, готовий допомогти і не зробить зла.",
+  "members": [
+   {
+    "text": "добросердий",
+    "stress": [
+     6
+    ],
+    "wordId": "w_h1brgx"
+   },
+   {
+    "text": "добросердечний",
+    "stress": [
+     9
+    ]
+   },
+   {
+    "text": "добродушний",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "благодушний",
+    "stress": [
+     6
+    ],
+    "wordId": "w_g6y4zf"
+   },
+   {
+    "text": "лагідний",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "м'якосердий",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "милосердний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "незлобивий",
+    "stress": [
+     6
+    ],
+    "wordId": "w_qmjx5z"
+   },
+   {
+    "text": "беззлобний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "незлий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "душевний",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "добрячий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "тепло, по-простому"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_owgzpg",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_pfmsfc",
+  "dominant": {
+   "text": "дрібниця",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Щось геть неважливе, на що не варто зважати.",
+  "members": [
+   {
+    "text": "дурниця",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "дріб'язок",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "абищиця",
+    "stress": [
+     2
+    ],
+    "wordId": "w_nf4a9v"
+   },
+   {
+    "text": "дещиця",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "дрібнота",
+    "stress": [
+     5
+    ],
+    "wordId": "w_efo9yp"
+   },
+   {
+    "text": "мализна",
+    "stress": [
+     3
+    ],
+    "wordId": "w_7sd2kh"
+   },
+   {
+    "text": "мізерія",
+    "stress": [
+     3
+    ],
+    "shadeNote": "зневажливо",
+    "wordId": "w_zjydlj"
+   },
+   {
+    "text": "нікчемниця",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "витребеньки",
+    "stress": [
+     6
+    ],
+    "shadeNote": "про зайві примхи",
+    "wordId": "w_si9bu5"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_xa29jo",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_pjfv70",
+  "dominant": {
+   "text": "губити",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Доводити когось до загибелі, нищити йому життя.",
+  "members": [
+   {
+    "text": "занапащати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "гробити",
+    "stress": [
+     2
+    ],
+    "shadeNote": "грубувато"
+   },
+   {
+    "text": "запропащати",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "збавляти",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "зводити",
+    "stress": [
+     2
+    ],
+    "shadeNote": "зі світу"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_kqwkwn",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_poyqew",
+  "dominant": {
+   "text": "гойдатися",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Злегка рухатися туди-сюди від вітру чи поштовху.",
+  "members": [
+   {
+    "text": "колихатися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "коливатися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "колисатися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "м'яко, як у колисці"
+   },
+   {
+    "text": "погойдуватися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "час від часу"
+   },
+   {
+    "text": "поколихуватися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "майоріти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про прапор, стяг",
+    "wordId": "w_ocivfa"
+   },
+   {
+    "text": "маяти",
+    "stress": [
+     1
+    ],
+    "wordId": "w_99yuwr"
+   },
+   {
+    "text": "розвіватися",
+    "stress": [
+     6
+    ],
+    "shadeNote": "на вітрі"
+   },
+   {
+    "text": "полоскатися",
+    "stress": [
+     6
+    ],
+    "shadeNote": "про тканину на вітрі"
+   },
+   {
+    "text": "метлятися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "безладно"
+   },
+   {
+    "text": "мотатися",
+    "stress": [
+     3
+    ]
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_r90wrx",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_pzwrs1",
+  "dominant": {
+   "text": "галас",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Гучне безладне звучання багатьох голосів.",
+  "members": [
+   {
+    "text": "гамір",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "гам",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "гомін",
+    "stress": [
+     1
+    ],
+    "wordId": "w_esinpj"
+   },
+   {
+    "text": "гармидер",
+    "stress": [
+     4
+    ],
+    "shadeNote": "з метушнею",
+    "wordId": "w_l1egiu"
+   },
+   {
+    "text": "базар",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про голосні розмови"
+   },
+   {
+    "text": "буча",
+    "stress": [
+     1
+    ],
+    "shadeNote": "з тривогою, сваркою"
+   },
+   {
+    "text": "рейвах",
+    "stress": [
+     1
+    ],
+    "wordId": "w_61xd2b"
+   },
+   {
+    "text": "репет",
+    "stress": [
+     1
+    ],
+    "shadeNote": "дуже голосно",
+    "wordId": "w_nccbko"
+   },
+   {
+    "text": "тарарам",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "крикнява",
+    "stress": [
+     2
+    ],
+    "wordId": "w_vyv83o"
+   },
+   {
+    "text": "зик",
+    "stress": [
+     1
+    ],
+    "shadeNote": "різко, пронизливо",
+    "wordId": "w_qpjt6a"
+   },
+   {
+    "text": "крик",
+    "stress": [
+     2
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_lyj4h1",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_qhujzp",
+  "dominant": {
+   "text": "легковажний",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Який діє, не подумавши, і не надає справам ваги.",
+  "members": [
+   {
+    "text": "легкодумний",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "легкомисний",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "несерйозний",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "бездумний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "вітряний",
+    "stress": [
+     1
+    ],
+    "shadeNote": "мінливий, непостійний"
+   },
+   {
+    "text": "вітруватий",
+    "stress": [
+     6
+    ],
+    "shadeNote": "непосидющий",
+    "wordId": "w_4pxp0s"
+   },
+   {
+    "text": "кручений",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "несолідний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "пустий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "шалапутний",
+    "stress": [
+     5
+    ],
+    "shadeNote": "бешкетний, без царя в голові",
+    "wordId": "w_6xb11e"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_lg44pi",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_qm1gcs",
+  "dominant": {
+   "text": "веселий",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Про барву: яскравий, свіжий, насичений.",
+  "members": [
+   {
+    "text": "яскравий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "соковитий",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "густий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "ярий",
+    "stress": [
+     0
+    ],
+    "wordId": "w_g3gyl7"
+   },
+   {
+    "text": "вогнистий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "як полум'я",
+    "wordId": "w_j3mdiz"
+   },
+   {
+    "text": "палкий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "про червоне й жовте"
+   },
+   {
+    "text": "інтенсивний",
+    "stress": [
+     6
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_8taael",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_qmb7br",
+  "dominant": {
+   "text": "сохнути",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Про рослини: втрачати вологу, в'янути й гинути.",
+  "members": [
+   {
+    "text": "засихати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "всихати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "посихати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про багато рослин"
+   },
+   {
+    "text": "пересихати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "відмирати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "відсихати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "про гілку, пагін"
+   },
+   {
+    "text": "вигорати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "від спеки"
+   },
+   {
+    "text": "чахнути",
+    "stress": [
+     1
+    ],
+    "shadeNote": "повільно, марніючи",
+    "wordId": "w_0yrkyg"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_eclhr7",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_qrg2b8",
+  "dominant": {
+   "text": "бити",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Завдавати комусь ударів, лупити кулаками чи чимось.",
+  "members": [
+   {
+    "text": "лупцювати",
+    "stress": [
+     6
+    ],
+    "wordId": "w_wnauc0"
+   },
+   {
+    "text": "гепати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "важко, з розмаху"
+   },
+   {
+    "text": "гилити",
+    "stress": [
+     3
+    ],
+    "wordId": "w_57jwqc"
+   },
+   {
+    "text": "товкмачити",
+    "stress": [
+     5
+    ],
+    "shadeNote": "кулаками, раз у раз",
+    "wordId": "w_xeup0n"
+   },
+   {
+    "text": "місити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "безжально, довго",
+    "wordId": "w_v6bf69"
+   },
+   {
+    "text": "чесати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "шмагаючи",
+    "wordId": "w_y2kh1d"
+   },
+   {
+    "text": "тіпати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "частувати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "жартівливо",
+    "wordId": "w_b6t4h8"
+   },
+   {
+    "text": "пригощати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "жартівливо"
+   },
+   {
+    "text": "чубити",
+    "stress": [
+     1
+    ],
+    "shadeNote": "хапаючи за чуба",
+    "wordId": "w_9zf846"
+   },
+   {
+    "text": "піжити",
+    "stress": [
+     1
+    ],
+    "wordId": "w_zmkmn9"
+   },
+   {
+    "text": "шпарити",
+    "stress": [
+     2
+    ],
+    "shadeNote": "щосили"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_r3dkze",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_qyl7e2",
+  "dominant": {
+   "text": "багатій",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Людина, що має великі статки й гроші.",
+  "members": [
+   {
+    "text": "багач",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "багатир",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "товстосум",
+    "stress": [
+     7
+    ],
+    "shadeNote": "з насмішкою",
+    "wordId": "w_vycp0b"
+   },
+   {
+    "text": "товстопузий",
+    "stress": [
+     7
+    ],
+    "shadeNote": "зневажливо",
+    "wordId": "w_j6k3tw"
+   },
+   {
+    "text": "капіталіст",
+    "stress": [
+     7
+    ],
+    "shadeNote": "про власника капіталу"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_xy7kmj",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_r2hdq5",
+  "dominant": {
+   "text": "обіцяти",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Своїм виглядом чи знаками вказувати на те, що настане.",
+  "members": [
+   {
+    "text": "віщувати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "передвіщати",
+    "stress": [
+     8
+    ]
+   },
+   {
+    "text": "провіщати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "урочисто",
+    "wordId": "w_pf36ob"
+   },
+   {
+    "text": "звіщати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "книжно",
+    "wordId": "w_uzpn53"
+   },
+   {
+    "text": "пророкувати",
+    "stress": [
+     8
+    ],
+    "wordId": "w_t27cb3"
+   },
+   {
+    "text": "пророчити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "часто лихе"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_iqkbpb",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_r3dcsn",
+  "dominant": {
+   "text": "сухий",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Про мову, текст чи людину: без живих, яскравих рис.",
+  "members": [
+   {
+    "text": "безбарвний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "невиразний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "сірий",
+    "stress": [
+     1
+    ],
+    "shadeNote": "буденно, нудно"
+   },
+   {
+    "text": "блідий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "слабо, без сили"
+   },
+   {
+    "text": "безкровний",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про твір чи героя"
+   },
+   {
+    "text": "безживний",
+    "stress": [
+     4
+    ],
+    "wordId": "w_u8vw9i"
+   },
+   {
+    "text": "неживий",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_zou9w4",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_rjznvo",
+  "dominant": {
+   "text": "тікати",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Швидко забиратися геть, рятуючись від небезпеки.",
+  "members": [
+   {
+    "text": "втікати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "драпати",
+    "stress": [
+     2
+    ],
+    "shadeNote": "щодуху, з переляку"
+   },
+   {
+    "text": "дерти",
+    "stress": [
+     1
+    ],
+    "shadeNote": "навтьоки, що є сили",
+    "wordId": "w_e5hnhu"
+   },
+   {
+    "text": "драпцювати",
+    "stress": [
+     7
+    ],
+    "shadeNote": "жартівливо"
+   },
+   {
+    "text": "вшиватися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "нишком, поспіхом"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_vmgocm",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_s62ijd",
+  "dominant": {
+   "text": "їсти",
+   "stress": [
+    0
+   ]
+  },
+  "meaning": "Приймати їжу, жувати й ковтати.",
+  "members": [
+   {
+    "text": "споживати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "жерти",
+    "stress": [
+     1
+    ],
+    "shadeNote": "грубо"
+   },
+   {
+    "text": "глитати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "жадібно, не жуючи",
+    "wordId": "w_t73zmy"
+   },
+   {
+    "text": "наминати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "з апетитом",
+    "wordId": "w_nfc3fo"
+   },
+   {
+    "text": "уминати",
+    "stress": [
+     4
+    ],
+    "wordId": "w_l9bwzb"
+   },
+   {
+    "text": "навертати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "багато й охоче",
+    "wordId": "w_cdrz33"
+   },
+   {
+    "text": "трощити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "все підряд",
+    "wordId": "w_6j02ch"
+   },
+   {
+    "text": "молотити",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "лупити",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "тьопати",
+    "stress": [
+     2
+    ],
+    "wordId": "w_qmiyzk"
+   },
+   {
+    "text": "гамати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "дитяче",
+    "wordId": "w_cm5fvc"
+   },
+   {
+    "text": "тріскати",
+    "stress": [
+     2
+    ],
+    "shadeNote": "зневажливо"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_al3hqs",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_sed0kx",
+  "dominant": {
+   "text": "розум",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Здатність людини мислити й тверезо оцінювати те, що діється.",
+  "members": [
+   {
+    "text": "ум",
+    "stress": [
+     0
+    ]
+   },
+   {
+    "text": "глузд",
+    "stress": [
+     2
+    ],
+    "shadeNote": "здоровий"
+   },
+   {
+    "text": "розсудок",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "тяма",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "тямка",
+    "stress": [
+     1
+    ],
+    "shadeNote": "пестливо"
+   },
+   {
+    "text": "кебета",
+    "stress": [
+     3
+    ],
+    "shadeNote": "кмітливість",
+    "wordId": "w_8osl11"
+   },
+   {
+    "text": "голова",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "мозок",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "розсуд",
+    "stress": [
+     1
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_nf5gal",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_so5p9m",
+  "dominant": {
+   "text": "блукати",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Ходити світом з місця на місце без свого притулку.",
+  "members": [
+   {
+    "text": "мандрувати",
+    "stress": [
+     7
+    ],
+    "wordId": "w_73e642"
+   },
+   {
+    "text": "бродяжити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "жити бродягою",
+    "wordId": "w_ttepay"
+   },
+   {
+    "text": "кочувати",
+    "stress": [
+     5
+    ],
+    "wordId": "w_8y0oa9"
+   },
+   {
+    "text": "никати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "без мети, нишпорячи",
+    "wordId": "w_t2s5f6"
+   },
+   {
+    "text": "тинятися",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "шлятися",
+    "stress": [
+     2
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "мотатися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "безперестанку, втомливо"
+   },
+   {
+    "text": "волочитися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "толочитися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "тулятися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "поневіряючись",
+    "wordId": "w_69yz79"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_9mscv1",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_tpag4j",
+  "dominant": {
+   "text": "блищати",
+   "stress": [
+    4
+   ],
+   "wordId": "w_25wvv1"
+  },
+  "meaning": "Про очі: світитися від сильного почуття.",
+  "members": [
+   {
+    "text": "горіти",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "палати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "від пристрасті"
+   },
+   {
+    "text": "палахкотіти",
+    "stress": [
+     8
+    ],
+    "shadeNote": "дуже яскраво, бурхливо",
+    "wordId": "w_0bnz9d"
+   },
+   {
+    "text": "жевріти",
+    "stress": [
+     1
+    ],
+    "wordId": "w_lw8728"
+   },
+   {
+    "text": "іскритися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "весело, грайливо"
+   },
+   {
+    "text": "світитися",
+    "stress": [
+     4
+    ],
+    "shadeNote": "від радості"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_qia9a9",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_uym2db",
+  "dominant": {
+   "text": "дівчина",
+   "stress": [
+    1,
+    4
+   ]
+  },
+  "meaning": "Молода жінка, яка ще не вийшла заміж.",
+  "members": [
+   {
+    "text": "панна",
+    "stress": [
+     1
+    ],
+    "shadeNote": "ввічливо"
+   },
+   {
+    "text": "панянка",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "діва",
+    "stress": [
+     1
+    ],
+    "shadeNote": "піднесено"
+   },
+   {
+    "text": "дівка",
+    "stress": [
+     1
+    ],
+    "shadeNote": "просто, по-сільському"
+   },
+   {
+    "text": "діваха",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про ставну, бойову"
+   },
+   {
+    "text": "дівуля",
+    "stress": [
+     3
+    ],
+    "shadeNote": "лагідно"
+   },
+   {
+    "text": "дівчисько",
+    "stress": [
+     4
+    ],
+    "shadeNote": "зневажливо"
+   },
+   {
+    "text": "дівчище",
+    "stress": [
+     4
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_selg98",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_v6m89j",
+  "dominant": {
+   "text": "шелестіти",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Видавати тихий сухий шерех, як листя чи папір.",
+  "members": [
+   {
+    "text": "шарудіти",
+    "stress": [
+     5
+    ],
+    "wordId": "w_r8fyvs"
+   },
+   {
+    "text": "шерехтіти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "шурхотіти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "шерхати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "шемрати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "тихо, ніби шепоче",
+    "wordId": "w_bozui1"
+   },
+   {
+    "text": "шварґотіти",
+    "stress": [
+     7
+    ],
+    "shadeNote": "човгаючи по чомусь",
+    "wordId": "w_ipfm7d"
+   },
+   {
+    "text": "лопотіти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про листя, крила"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_p695b1",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_v9gywg",
+  "dominant": {
+   "text": "довгий",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Який триває дуже багато часу.",
+  "members": [
+   {
+    "text": "тривалий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "довготривалий",
+    "stress": [
+     9
+    ]
+   },
+   {
+    "text": "довгочасний",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "затяжний",
+    "stress": [
+     6
+    ],
+    "shadeNote": "тягнеться без кінця"
+   },
+   {
+    "text": "протяжний",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "тягучий",
+    "stress": [
+     3
+    ],
+    "shadeNote": "нудно розтягнутий"
+   },
+   {
+    "text": "продовжний",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "довгенький",
+    "stress": [
+     4
+    ],
+    "shadeNote": "трохи задовгий"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_8dxnqh",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_vco82n",
+  "dominant": {
+   "text": "добре",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Так, як треба, як годиться.",
+  "members": [
+   {
+    "text": "гарно",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "вдало",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "славно",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "файно",
+    "stress": [
+     1
+    ],
+    "shadeNote": "по-західному"
+   },
+   {
+    "text": "добряче",
+    "stress": [
+     4
+    ],
+    "shadeNote": "на совість"
+   },
+   {
+    "text": "гоже",
+    "stress": [
+     1
+    ],
+    "wordId": "w_x25qg5"
+   },
+   {
+    "text": "порядно",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "по-людськи",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "по-божому",
+    "stress": [
+     4
+    ],
+    "shadeNote": "як Бог велить"
+   },
+   {
+    "text": "лепсько",
+    "stress": [
+     1
+    ],
+    "shadeNote": "по-простому"
+   },
+   {
+    "text": "хороше",
+    "stress": [
+     1
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_abql1k",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_vleo2q",
+  "dominant": {
+   "text": "текти",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Про воду чи іншу рідину: рухатися потоком.",
+  "members": [
+   {
+    "text": "литися",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "бігти",
+    "stress": [
+     1
+    ],
+    "shadeNote": "швидко, жваво"
+   },
+   {
+    "text": "струменіти",
+    "stress": [
+     7
+    ],
+    "shadeNote": "тонким струменем",
+    "wordId": "w_jdvasr"
+   },
+   {
+    "text": "струмувати",
+    "stress": [
+     7
+    ],
+    "wordId": "w_hbsoqd"
+   },
+   {
+    "text": "дзюрити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "із дзюркотом",
+    "wordId": "w_3ax6n5"
+   },
+   {
+    "text": "цюрити",
+    "stress": [
+     3
+    ],
+    "shadeNote": "тоненько"
+   },
+   {
+    "text": "цюркотіти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "із дзвінким звуком"
+   },
+   {
+    "text": "чуркати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "тонкою цівкою"
+   },
+   {
+    "text": "цебеніти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "сильно, найчастіше про кров",
+    "wordId": "w_pkbhl9"
+   },
+   {
+    "text": "юшити",
+    "stress": [
+     2
+    ],
+    "shadeNote": "рясно, ринучи"
+   },
+   {
+    "text": "хлющати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "бурхливо, з шумом",
+    "wordId": "w_5qa6w4"
+   },
+   {
+    "text": "точитися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "помалу, краплями"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_dcc9eb",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_vtmqip",
+  "dominant": {
+   "text": "гора",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Багато чогось, складеного чи насипаного в одне місце.",
+  "members": [
+   {
+    "text": "купа",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "гура",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "кучугура",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про сніг, пісок",
+    "wordId": "w_nul6wk"
+   },
+   {
+    "text": "кагат",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про овочі під соломою",
+    "wordId": "w_82qlgf"
+   },
+   {
+    "text": "бурт",
+    "stress": [
+     1
+    ],
+    "shadeNote": "про картоплю, зерно"
+   },
+   {
+    "text": "навал",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "нагромадження",
+    "stress": [
+     6
+    ],
+    "shadeNote": "безладне"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_uo9dk2",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_w6vzah",
+  "dominant": {
+   "text": "хитрий",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Який швидко міркує й знаходить вихід із будь-чого.",
+  "members": [
+   {
+    "text": "кмітливий",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "тямущий",
+    "stress": [
+     3
+    ],
+    "wordId": "w_fvmbn6"
+   },
+   {
+    "text": "тямовитий",
+    "stress": [
+     5
+    ],
+    "wordId": "w_x0pgao"
+   },
+   {
+    "text": "метикований",
+    "stress": [
+     5
+    ],
+    "wordId": "w_90wdjv"
+   },
+   {
+    "text": "меткий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "швидкий на думку",
+    "wordId": "w_2l6czz"
+   },
+   {
+    "text": "промітний",
+    "stress": [
+     7
+    ],
+    "shadeNote": "знайде вихід зі скрути",
+    "wordId": "w_hwvdn1"
+   },
+   {
+    "text": "тямкий",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "штудерний",
+    "stress": [
+     4
+    ],
+    "shadeNote": "хитромудрий, вигадливий"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_73z6jo",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_w7iiky",
+  "dominant": {
+   "text": "численний",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Якого дуже багато, у великій кількості.",
+  "members": [
+   {
+    "text": "незліченний",
+    "stress": [
+     6
+    ],
+    "shadeNote": "не перелічити"
+   },
+   {
+    "text": "незчисленний",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "незлічимий",
+    "stress": [
+     6
+    ],
+    "shadeNote": "книжно"
+   },
+   {
+    "text": "тисячний",
+    "stress": [
+     1
+    ],
+    "shadeNote": "образно, про натовп"
+   },
+   {
+    "text": "чималий",
+    "stress": [
+     3,
+     5
+    ]
+   },
+   {
+    "text": "значний",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "немалий",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_c0xy9k",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_womkd1",
+  "dominant": {
+   "text": "нести",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Про запах, тепло чи холод: долинати й ширитися в повітрі.",
+  "members": [
+   {
+    "text": "віяти",
+    "stress": [
+     1
+    ],
+    "wordId": "w_t00349"
+   },
+   {
+    "text": "повівати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "легко, раз у раз"
+   },
+   {
+    "text": "подувати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "час від часу"
+   },
+   {
+    "text": "потягувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "злегка, помалу"
+   },
+   {
+    "text": "тягнути",
+    "stress": [
+     4
+    ],
+    "shadeNote": "струменем"
+   },
+   {
+    "text": "дихати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "теплом, вогкістю"
+   },
+   {
+    "text": "тхнути",
+    "stress": [
+     3
+    ],
+    "shadeNote": "часто неприємним"
+   },
+   {
+    "text": "продимати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "наскрізь, холодом"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_oty6yh",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_x636ym",
+  "dominant": {
+   "text": "закривати",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Робити так, щоб двері чи вікно перестали бути відчинені.",
+  "members": [
+   {
+    "text": "зачиняти",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "причиняти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "прикривати",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "притуляти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "нещільно"
+   },
+   {
+    "text": "прихиляти",
+    "stress": [
+     6
+    ],
+    "shadeNote": "тихо, обережно"
+   },
+   {
+    "text": "захлопувати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "різко, зі стуком"
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_lwhfji",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_xgod4p",
+  "dominant": {
+   "text": "бідняк",
+   "stress": [
+    4
+   ]
+  },
+  "meaning": "Людина, що живе в убогості й нестатках.",
+  "members": [
+   {
+    "text": "злидар",
+    "stress": [
+     4
+    ],
+    "wordId": "w_gi6m15"
+   },
+   {
+    "text": "голодранець",
+    "stress": [
+     6
+    ],
+    "shadeNote": "зневажливо",
+    "wordId": "w_2xafgj"
+   },
+   {
+    "text": "бідак",
+    "stress": [
+     3
+    ],
+    "shadeNote": "зі співчуттям",
+    "wordId": "w_85tn7j"
+   },
+   {
+    "text": "безштанько",
+    "stress": [
+     5
+    ],
+    "shadeNote": "жартівливо",
+    "wordId": "w_2wcrgd"
+   },
+   {
+    "text": "голоштанник",
+    "stress": [
+     6
+    ],
+    "wordId": "w_h1k4ws"
+   },
+   {
+    "text": "гольтіпака",
+    "stress": [
+     7
+    ],
+    "wordId": "w_llrz6x"
+   },
+   {
+    "text": "злидота",
+    "stress": [
+     4
+    ],
+    "wordId": "w_m24e01"
+   },
+   {
+    "text": "мізерак",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "нуждар",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "обідранець",
+    "stress": [
+     2
+    ],
+    "shadeNote": "в обірваному одязі",
+    "wordId": "w_eijg54"
+   },
+   {
+    "text": "харпак",
+    "stress": [
+     4
+    ],
+    "wordId": "w_83bzdj"
+   },
+   {
+    "text": "шарпак",
+    "stress": [
+     4
+    ],
+    "wordId": "w_ld684k"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_2fixeo",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_xkovpp",
+  "dominant": {
+   "text": "лізти",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Самочинно братися до чужих справ, куди не просять.",
+  "members": [
+   {
+    "text": "втручатися",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "встрявати",
+    "stress": [
+     6
+    ],
+    "wordId": "w_6f9buz"
+   },
+   {
+    "text": "вмішуватися",
+    "stress": [
+     2
+    ],
+    "wordId": "w_btc31b"
+   },
+   {
+    "text": "вв'язуватися",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "мішатися",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "приплутуватися",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 2,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_z350xe",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_ycu9u0",
+  "dominant": {
+   "text": "лютувати",
+   "stress": [
+    5
+   ],
+   "wordId": "w_8qdelb"
+  },
+  "meaning": "Про негоду: розгулятися з великою руйнівною силою.",
+  "members": [
+   {
+    "text": "бушувати",
+    "stress": [
+     5
+    ],
+    "wordId": "w_5ddev3"
+   },
+   {
+    "text": "шаленіти",
+    "stress": [
+     5
+    ],
+    "wordId": "w_cjvr59"
+   },
+   {
+    "text": "вирувати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "буяти",
+    "stress": [
+     2
+    ],
+    "wordId": "w_kjmm9h"
+   },
+   {
+    "text": "бурхати",
+    "stress": [
+     4
+    ],
+    "wordId": "w_e7ko2c"
+   },
+   {
+    "text": "лютитися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про мороз, хуртовину",
+    "wordId": "w_jfmh24"
+   },
+   {
+    "text": "навісніти",
+    "stress": [
+     6
+    ],
+    "wordId": "w_35s2a5"
+   },
+   {
+    "text": "нуртувати",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "сатаніти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про бурю, вітер",
+    "wordId": "w_mzj2rg"
+   },
+   {
+    "text": "скаженіти",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "яритися",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "біснуватися",
+    "stress": [
+     6
+    ],
+    "wordId": "w_jd4qhm"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_3kt7ts",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_yfhp4h",
+  "dominant": {
+   "text": "ворог",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Той, з ким воюють, вороже військо.",
+  "members": [
+   {
+    "text": "супротивник",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "противник",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "неприятель",
+    "stress": [
+     4
+    ],
+    "wordId": "w_qw143a"
+   },
+   {
+    "text": "недруг",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "супостат",
+    "stress": [
+     6
+    ],
+    "shadeNote": "урочисто або з гнівом",
+    "wordId": "w_v46lmk"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_243uml",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_yl4iwu",
+  "dominant": {
+   "text": "рипіти",
+   "stress": [
+    3
+   ]
+  },
+  "meaning": "Про двері, підлогу чи метал: видавати різкі високі звуки.",
+  "members": [
+   {
+    "text": "скрипіти",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "скрипати",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "порипувати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "час від часу"
+   },
+   {
+    "text": "поскрипувати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "час від часу"
+   },
+   {
+    "text": "скреготати",
+    "stress": [
+     7
+    ],
+    "shadeNote": "про метал",
+    "wordId": "w_5h1v3x"
+   },
+   {
+    "text": "скреготіти",
+    "stress": [
+     7
+    ]
+   },
+   {
+    "text": "скригати",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "черготіти",
+    "stress": [
+     6
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_wi95rm",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_z2v8bx",
+  "dominant": {
+   "text": "лаяти",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Різко висловлювати комусь осуд і докори.",
+  "members": [
+   {
+    "text": "сварити",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "бештати",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "картати",
+    "stress": [
+     4
+    ],
+    "wordId": "w_n99h6q"
+   },
+   {
+    "text": "шпетити",
+    "stress": [
+     2
+    ],
+    "shadeNote": "суворо відчитуючи",
+    "wordId": "w_aw54s3"
+   },
+   {
+    "text": "костити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "дуже сильно"
+   },
+   {
+    "text": "кропити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "дошкульно",
+    "wordId": "w_69mqid"
+   },
+   {
+    "text": "чесати",
+    "stress": [
+     3
+    ],
+    "wordId": "w_y2kh1d"
+   },
+   {
+    "text": "перчити",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "гримати",
+    "stress": [
+     2
+    ],
+    "shadeNote": "голосно"
+   },
+   {
+    "text": "розносити",
+    "stress": [
+     4
+    ],
+    "shadeNote": "нищівно критикуючи"
+   },
+   {
+    "text": "коренити",
+    "stress": [
+     5
+    ],
+    "shadeNote": "ущипливо",
+    "wordId": "w_wblf6k"
+   },
+   {
+    "text": "пекти",
+    "stress": [
+     4
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_8pd0o1",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_z6k3gg",
+  "dominant": {
+   "text": "вогкий",
+   "stress": [
+    1
+   ],
+   "wordId": "w_kbme1e"
+  },
+  "meaning": "Просякнутий вологою або вкритий нею.",
+  "members": [
+   {
+    "text": "вологий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "сирий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "воложистий",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "вільгий",
+    "stress": [
+     1
+    ],
+    "shadeNote": "діалектне"
+   },
+   {
+    "text": "вільготний",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_bjrjc4",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_z93yoe",
+  "dominant": {
+   "text": "чистити",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Знімати шкірку, лушпиння чи шкаралупу з плодів.",
+  "members": [
+   {
+    "text": "обчищати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "очищати",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "облуплювати",
+    "stress": [
+     3
+    ],
+    "shadeNote": "про яйце, картоплю"
+   },
+   {
+    "text": "оббирати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "теребити",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про горіхи, кукурудзу",
+    "wordId": "w_9yy7s8"
+   },
+   {
+    "text": "обтеріблювати",
+    "stress": [
+     5
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_wtejvb",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_zcsz8t",
+  "dominant": {
+   "text": "хлопець",
+   "stress": [
+    2
+   ]
+  },
+  "meaning": "Дитина чи підліток чоловічої статі.",
+  "members": [
+   {
+    "text": "хлопчик",
+    "stress": [
+     2
+    ]
+   },
+   {
+    "text": "хлопчина",
+    "stress": [
+     5
+    ],
+    "shadeNote": "лагідно"
+   },
+   {
+    "text": "хлопчисько",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про пустуна"
+   },
+   {
+    "text": "хлопчак",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "хлопча",
+    "stress": [
+     5
+    ],
+    "shadeNote": "зовсім малий"
+   },
+   {
+    "text": "хлоп'я",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "хлоп'як",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "парубійко",
+    "stress": [
+     5
+    ],
+    "shadeNote": "майже вже парубок"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_0la1nd",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_zjpdmp",
+  "dominant": {
+   "text": "прокидатися",
+   "stress": [
+    6
+   ]
+  },
+  "meaning": "Про думки й почуття: з'являтися в душі чи голові.",
+  "members": [
+   {
+    "text": "пробуджуватися",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "просинатися",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "будитися",
+    "stress": [
+     3
+    ]
+   },
+   {
+    "text": "виникати",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "зринати",
+    "stress": [
+     4
+    ],
+    "shadeNote": "раптово, в пам'яті"
+   },
+   {
+    "text": "спливати",
+    "stress": [
+     5
+    ],
+    "shadeNote": "про спогади"
+   },
+   {
+    "text": "закрадатися",
+    "stress": [
+     6
+    ],
+    "shadeNote": "непомітно",
+    "wordId": "w_h5gnt5"
+   },
+   {
+    "text": "назрівати",
+    "stress": [
+     6
+    ],
+    "shadeNote": "поступово"
+   },
+   {
+    "text": "розворушуватися",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "вироюватися",
+    "stress": [
+     3
+    ],
+    "shadeNote": "роєм"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_bveudd",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_zoxmhs",
+  "dominant": {
+   "text": "зовсім",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Цілком і до кінця, нічого не лишаючи.",
+  "members": [
+   {
+    "text": "цілком",
+    "stress": [
+     4
+    ]
+   },
+   {
+    "text": "повністю",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "абсолютно",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "цілковито",
+    "stress": [
+     6
+    ]
+   },
+   {
+    "text": "остаточно",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "сповна",
+    "stress": [
+     2,
+     5
+    ]
+   },
+   {
+    "text": "геть",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "геть-чисто",
+    "stress": [
+     6
+    ],
+    "shadeNote": "розмовно",
+    "wordId": "w_myl4pe"
+   },
+   {
+    "text": "дочиста",
+    "stress": [
+     1,
+     6
+    ]
+   },
+   {
+    "text": "дощенту",
+    "stress": [
+     3
+    ],
+    "shadeNote": "без жодного залишку"
+   },
+   {
+    "text": "начисто",
+    "stress": [
+     1
+    ]
+   },
+   {
+    "text": "наскрізь",
+    "stress": [
+     1
+    ]
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_k8npns",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_zsddeh",
+  "dominant": {
+   "text": "мокрий",
+   "stress": [
+    1
+   ]
+  },
+  "meaning": "Насичений водою, просяклий вологою наскрізь чи трохи.",
+  "members": [
+   {
+    "text": "змоклий",
+    "stress": [
+     2
+    ],
+    "shadeNote": "під дощем"
+   },
+   {
+    "text": "змокрілий",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "мокрющий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "дуже, хоч викручуй"
+   },
+   {
+    "text": "намоклий",
+    "stress": [
+     3
+    ],
+    "shadeNote": "довго у воді"
+   },
+   {
+    "text": "промоклий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "наскрізь"
+   },
+   {
+    "text": "перемоклий",
+    "stress": [
+     5
+    ],
+    "shadeNote": "надміру"
+   },
+   {
+    "text": "підмоклий",
+    "stress": [
+     4
+    ],
+    "shadeNote": "трохи, знизу"
+   },
+   {
+    "text": "вимоклий",
+    "stress": [
+     1
+    ],
+    "shadeNote": "зіпсований вологою"
+   },
+   {
+    "text": "намочений",
+    "stress": [
+     3
+    ],
+    "shadeNote": "навмисно"
+   }
+  ],
+  "rarity": 3,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_mfcebf",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ },
+ {
+  "kind": "synonymRow",
+  "id": "r_zse0sl",
+  "dominant": {
+   "text": "повзти",
+   "stress": [
+    5
+   ]
+  },
+  "meaning": "Іти дуже повільно, ледве переставляючи ноги.",
+  "members": [
+   {
+    "text": "плентатися",
+    "stress": [
+     2
+    ],
+    "shadeNote": "через силу",
+    "wordId": "w_k69gt1"
+   },
+   {
+    "text": "плестися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "стомлено"
+   },
+   {
+    "text": "брести",
+    "stress": [
+     5
+    ]
+   },
+   {
+    "text": "волоктися",
+    "stress": [
+     6
+    ],
+    "shadeNote": "від утоми чи старості"
+   },
+   {
+    "text": "теліпатися",
+    "stress": [
+     5
+    ],
+    "shadeNote": "довго й марудно"
+   },
+   {
+    "text": "тьопати",
+    "stress": [
+     2
+    ],
+    "shadeNote": "поганою дорогою",
+    "wordId": "w_qmiyzk"
+   },
+   {
+    "text": "тюпати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "дрібним кроком",
+    "wordId": "w_llhexk"
+   },
+   {
+    "text": "човпти",
+    "stress": [
+     5
+    ],
+    "shadeNote": "важко ступаючи",
+    "wordId": "w_zgy4h7"
+   },
+   {
+    "text": "чапати",
+    "stress": [
+     1
+    ],
+    "shadeNote": "не поспішаючи"
+   },
+   {
+    "text": "клигати",
+    "stress": [
+     2
+    ],
+    "shadeNote": "насилу"
+   }
+  ],
+  "rarity": 4,
+  "sources": [
+   {
+    "title": "Власна лексикографічна редакція"
+   }
+  ],
+  "held": {
+   "heldId": "r_da2rph",
+   "version": 1,
+   "batch": "d81e33a2-9edc-47db-9698-712ffbd5e5fc"
+  }
+ }
+]
