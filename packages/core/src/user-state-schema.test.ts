@@ -163,6 +163,7 @@ describe('the 0.8 sync marks', () => {
       'notifications.titles',
       'game.widgetHintOffered',
       'reports.queue',
+      'widget.pinned',
     ]) {
       expect(syncMarkOf(key), key).toBe('device-only');
     }
@@ -419,6 +420,7 @@ const storedIn1_0: readonly (readonly [
   ['historyCleared', '2026-10-30', 'historyCleared.2026-10-30', '{"entries":3,"words":2}'],
   ['weeklySnapshotWeek', undefined, 'analytics.weeklySnapshotWeek', '"2026-10-26"'],
   ['storeReviewAskedAt', undefined, 'storeReview.askedAt', '"2026-10-30T08:15:00.000Z"'],
+  ['widgetPinned', undefined, 'widget.pinned', '{"entryId":"w-1","at":"2026-10-30T08:15:00.000Z"}'],
 ];
 
 describe('a user state kept by 1.0', () => {

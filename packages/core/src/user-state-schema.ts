@@ -21,6 +21,7 @@ import { questionnaireRecords } from './questionnaire/records';
 import { savedRecords } from './saved/records';
 import { searchRecords } from './search/records';
 import { settingsRecords } from './settings/records';
+import { widgetRecords } from './widget/records';
 import { syncRecords } from './sync/records';
 import {
   declareRecord,
@@ -116,6 +117,7 @@ const domains = [
   moodRecords,
   dashboardRecords,
   analyticsRecords,
+  widgetRecords,
 ] as const;
 
 checkUserStateRecords(domains);
@@ -144,6 +146,7 @@ export const userStateRecords = {
   ...moodRecords,
   ...dashboardRecords,
   ...analyticsRecords,
+  ...widgetRecords,
 };
 
 /** Every declared record and kind of record, for finding the one a key belongs to. */
