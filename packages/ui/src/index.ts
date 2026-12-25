@@ -125,6 +125,12 @@ export { SavedTabs, type SavedTab } from './saved/SavedTabs';
 export { CollectionCard, NewCollectionCard } from './saved/CollectionCard';
 export { CollectionNameSheet } from './saved/CollectionNameSheet';
 export { CollectionSheet } from './saved/CollectionSheet';
+export {
+  FavoritesOrderSheet,
+  FavoritesToolbar,
+  SelectionBar,
+  type FavoritesOrderOption,
+} from './saved/FavoritesTools';
 export { BottomSheet, SheetScrollView } from './primitives/BottomSheet';
 export { SheetTitle } from './primitives/SheetParts';
 export { NameSheet } from './primitives/NameSheet';

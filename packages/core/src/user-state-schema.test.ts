@@ -298,6 +298,7 @@ const storedIn1_0: readonly (readonly [
   ['wordOfTheDay', undefined, 'feed.wordOfTheDay', '{"entryId":"w-3","date":"2026-10-30"}'],
   ['wordOfTheDayArchive', '2026-10-30', 'wordOfTheDayArchive.2026-10-30', '"w-3"'],
   ['favorites', 'w-1', 'favorites.w-1', '"2026-10-30T08:15:00.000Z"'],
+  ['favoritesOrder', undefined, 'favoritesOrder', '"alphabet"'],
   [
     'collections',
     'c-1',

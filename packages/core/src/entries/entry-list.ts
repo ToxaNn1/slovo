@@ -39,6 +39,18 @@ export interface EntryList<Listed extends ListedEntry> extends ReadsAgain {
   add(entryId: string, at?: Date): Promise<void>;
   /** Takes the Entry out. Gives the time it went in, or nothing when it wasn't in. */
   remove(entryId: string): Promise<Date | undefined>;
+  /**
+   * Adds the Entries in one write, each as of its own time, as `add` does
+   * each; the subscribers hear of it once.
+   */
+  addMany(added: readonly { readonly entryId: string; readonly at: Date }[]): Promise<void>;
+  /**
+   * Takes the Entries out in one write; the subscribers hear of it once.
+   * Gives those that were in, as they were.
+   */
+  removeMany(entryIds: readonly string[]): Promise<readonly Listed[]>;
+  /** Tells the subscribers of a change the list's owner made beside the list. */
+  readonly tell: () => void;
   /** Calls `listener` after each change of the list. Returns the call that stops it. */
   readonly subscribe: (listener: () => void) => () => void;
 }
@@ -111,6 +123,28 @@ export async function openEntryList<Listed extends ListedEntry>({
       : writeWith(entryId, at !== undefined, writeIt));
   }
 
+  /**
+   * Writes the records of many Entries, each with the changes that go with
+   * it, in one write: each change of `writeWith` is gathered, not written.
+   */
+  async function writeMany(changed: ReadonlyMap<string, Date | undefined>): Promise<void> {
+    const changes = new Map<string, string | undefined>();
+    for (const [entryId, at] of changed) {
+      const gather = (withIt: UserStateChanges): Promise<void> => {
+        for (const [key, value] of [
+          ...records.record(entryId).change(at?.toISOString()),
+          ...withIt,
+        ])
+          changes.set(key, value);
+        return Promise.resolve();
+      };
+      await (writeWith === undefined
+        ? gather(new Map())
+        : writeWith(entryId, at !== undefined, gather));
+    }
+    await userState.write(changes);
+  }
+
   const has = (entryId: string) => list.some((entry) => entry.entryId === entryId);
 
   return {
@@ -132,6 +166,26 @@ export async function openEntryList<Listed extends ListedEntry>({
       await changeList(list.filter((entry) => entry !== removed));
       return timeOf(removed);
     },
+    async addMany(added) {
+      const fresh = added.filter(({ entryId }) => !has(entryId));
+      const rowOf = await rows.rows(fresh.map(({ entryId }) => entryId));
+      const going = new Map<string, Listed>();
+      for (const { entryId, at } of fresh) {
+        const row = rowOf.get(entryId);
+        if (row !== undefined && !going.has(entryId)) going.set(entryId, listed(entryId, row, at));
+      }
+      if (going.size === 0) return;
+      await writeMany(new Map([...going].map(([entryId, entry]) => [entryId, timeOf(entry)])));
+      await changeList([...list, ...going.values()].sort(newest));
+    },
+    async removeMany(entryIds) {
+      const out = new Set(entryIds);
+      const removed = list.filter((entry) => out.has(entry.entryId));
+      if (removed.length === 0) return removed;
+      await writeMany(new Map(removed.map(({ entryId }) => [entryId, undefined])));
+      await changeList(list.filter((entry) => !out.has(entry.entryId)));
+      return removed;
+    },
     async readAgain() {
       const next = await read();
       const kept = (entry: Listed, index: number) => {
@@ -143,6 +197,9 @@ export async function openEntryList<Listed extends ListedEntry>({
       if (next.length === list.length && next.every(kept)) return false;
       await changeList(next);
       return true;
+    },
+    tell: () => {
+      subscribers.tell();
     },
     subscribe: subscribers.subscribe,
   };

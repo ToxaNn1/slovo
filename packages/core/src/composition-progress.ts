@@ -57,6 +57,7 @@ export async function openProgressParts({
       rows,
       userState,
       clock,
+      sortLocale: edition.languageTraits.sortLocale,
       communityCounters: {
         countSaved: async (entryId, saved, write) => {
           void entryEvent(saved ? 'favoriteAdded' : 'favoriteRemoved', entryId);

@@ -276,7 +276,7 @@ _Avoid_: font scale, zoom
 ### User's words
 
 **Favorites**:
-The single built-in list of Entries the user marked with the heart ("save word").
+The single built-in list of Entries the user marked with the heart ("save word"). With `favoritesSelect` the reader picks its order above the list, «Спершу нові» (the default), «Спершу давні» or «За абеткою» (the Edition's sort order), kept on the device alone, and «Вибрати» ticks several rows to put into a Collection or take out at once; one «Скасувати» after «Прибрати» brings them all back with the days they were added.
 _Avoid_: Saved words, likes
 
 **Dashboard**:

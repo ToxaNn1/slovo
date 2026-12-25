@@ -1,3 +1,4 @@
+import { ChoiceMark } from '../primitives/ChoiceMark';
 import { withoutStress, type EntryRowModel } from '@slovo/core';
 import type { ReactNode } from 'react';
 import { WholeWordsText } from '../primitives/WholeWordsText';
@@ -50,7 +51,8 @@ export function EntryRow({
   accessibilityLabel: ownAccessibilityLabel,
   accessory,
   onPress,
-  actions = [],
+  actions: ownActions = [],
+  choice,
   testID = `entry-row-${row.entryId}`,
 }: {
   row: EntryRowModel;
@@ -65,8 +67,15 @@ export function EntryRow({
   accessory?: ReactNode;
   onPress?: () => void;
   actions?: readonly EntryRowAction[];
+  /**
+   * Whether the row is ticked, while its list picks several: a checkbox takes
+   * the day's place, a tap ticks it and the swipe actions rest.
+   */
+  choice?: boolean | undefined;
   testID?: string;
 }) {
+  const choosing = choice !== undefined;
+  const actions = choosing ? [] : ownActions;
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
@@ -123,32 +132,33 @@ export function EntryRow({
       </Text>
     </>
   );
-  const text =
-    day === undefined ? (
-      lines
-    ) : (
-      <View style={dayBelow ? styles.dayBelow : styles.withDay}>
-        <View style={dayBelow ? styles.linesAbove : styles.lines}>{lines}</View>
-        <View
-          testID={`${testID}-day`}
+  const text = choosing ? (
+    <View style={styles.withDay}>
+      <View style={styles.lines}>{lines}</View>
+      <ChoiceMark kind="checkbox" on={choice} testID={`${testID}-choice`} />
+    </View>
+  ) : day === undefined ? (
+    lines
+  ) : (
+    <View style={dayBelow ? styles.dayBelow : styles.withDay}>
+      <View style={dayBelow ? styles.linesAbove : styles.lines}>{lines}</View>
+      <View
+        testID={`${testID}-day`}
+        style={[styles.day, { backgroundColor: day.today ? colors.accent : colors.surfaceSunken }]}
+      >
+        <Text
+          {...roleTextSize('rowTrailing')}
           style={[
-            styles.day,
-            { backgroundColor: day.today ? colors.accent : colors.surfaceSunken },
+            dayStyle,
+            scaled({ fontSize: dayStyle.fontSize, lineHeight: dayStyle.lineHeight }, listFactor),
+            { color: day.today ? colors.onAccent : colors.ink },
           ]}
         >
-          <Text
-            {...roleTextSize('rowTrailing')}
-            style={[
-              dayStyle,
-              scaled({ fontSize: dayStyle.fontSize, lineHeight: dayStyle.lineHeight }, listFactor),
-              { color: day.today ? colors.onAccent : colors.ink },
-            ]}
-          >
-            {day.label}
-          </Text>
-        </View>
+          {day.label}
+        </Text>
       </View>
-    );
+    </View>
+  );
   const textStyle = [
     styles.row,
     hasAccessory && styles.rowBesideAccessory,
@@ -181,7 +191,8 @@ export function EntryRow({
         ) : (
           <Pressable
             testID={`${testID}-open`}
-            accessibilityRole="button"
+            accessibilityRole={choosing ? 'checkbox' : 'button'}
+            {...(choosing && { accessibilityState: { checked: choice } })}
             accessibilityLabel={accessibilityLabel}
             {...rowActionProps(actions)}
             {...voice}

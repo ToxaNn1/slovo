@@ -44,7 +44,7 @@ export {
   type EntryLinkSource,
 } from './entries/entry-links';
 export { buildEntryRow, type EntryRowModel } from './entries/entry-row';
-export { type Favorite } from './saved/favorites';
+export { type Favorite, type FavoritesOrder, type RemovedFavorite } from './saved/favorites';
 export {
   createReaderPlace,
   type FeedOpener,

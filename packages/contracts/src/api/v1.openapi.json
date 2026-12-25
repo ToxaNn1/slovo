@@ -11199,6 +11199,22 @@
                           ],
                           "type": "string"
                         },
+                        "favoritesSelect": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "ownWords": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "replaceOpenEntry": {
                           "enum": [
                             "on",
@@ -11830,6 +11846,8 @@
                         "spotlight",
                         "appIntents",
                         "collectionLinks",
+                        "favoritesSelect",
+                        "ownWords",
                         "replaceOpenEntry",
                         "mixKindWeights",
                         "mixTab",
@@ -13043,6 +13061,22 @@
                           ],
                           "type": "string"
                         },
+                        "favoritesSelect": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "ownWords": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "replaceOpenEntry": {
                           "enum": [
                             "on",
@@ -13674,6 +13708,8 @@
                         "spotlight",
                         "appIntents",
                         "collectionLinks",
+                        "favoritesSelect",
+                        "ownWords",
                         "replaceOpenEntry",
                         "mixKindWeights",
                         "mixTab",
@@ -14811,6 +14847,22 @@
                           ],
                           "type": "string"
                         },
+                        "favoritesSelect": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "ownWords": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "replaceOpenEntry": {
                           "enum": [
                             "on",
@@ -15442,6 +15494,8 @@
                         "spotlight",
                         "appIntents",
                         "collectionLinks",
+                        "favoritesSelect",
+                        "ownWords",
                         "replaceOpenEntry",
                         "mixKindWeights",
                         "mixTab",
