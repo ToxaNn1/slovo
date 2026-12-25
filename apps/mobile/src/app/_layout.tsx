@@ -5,7 +5,10 @@ import '@/shell/text-scale-cap';
 import '@/shell/intl-polyfill';
 import { MascotCelebrations } from '@/mascot/mascot';
 
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet, View } from 'react-native';
+import { phoneColumnWidth } from '@slovo/ui';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { editionDecor, editionTokens } from '@/edition/edition';
@@ -69,45 +72,57 @@ function Tabs() {
 
   return (
     <>
-      {/* Each stack's screens set the status bar (`ScreenStack`); this one asks iOS again on a
+      {/* Each stack's screens set the status bar (`ScreenStack`) and this one asks again on a
           Theme change, for the tab screens and the sheets over them. */}
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      {/* Android's navigation buttons follow the Theme too, light over the dark one; iOS has no such bar. */}
+      <NavigationBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       {/* Outside the gates: each of its listeners waits for its own opening. */}
       <Lifecycle />
       <ScreenViews />
       {/* Below the hard minimum no screen mounts: the force update waits for the remote switches alone (ADR 0089). */}
-      <ForceUpdateGate device={deviceFacts}>
-        <ScreenProviders>
-          <InterfaceSoundsInEffect engine={soundEngine}>
-            <DecorInEffect clock={deviceClock}>
-              <NotificationTaps
-                onOpened={(kind) => {
-                  // The event never fails; a composition that fails to open is reported where it opens.
-                  composition.opened().then(
-                    (open) => open.analytics.notificationOpened(kind),
-                    () => undefined,
-                  );
-                }}
-              />
-              <BehindOnboarding>
-                <EditionTabs
-                  screenOptions={{
-                    headerShown: false,
-                    tabBarStyle: {
-                      backgroundColor: colors.tabBar,
-                      borderTopColor: colors.line,
-                    },
-                  }}
-                />
-              </BehindOnboarding>
-              {/* Over the tabs until the reader finishes or skips it. */}
-              <MascotCelebrations />
-              <Onboarding />
-            </DecorInEffect>
-          </InterfaceSoundsInEffect>
-        </ScreenProviders>
-      </ForceUpdateGate>
+      {/* On a screen wider than the largest phone, the phone column in its middle. */}
+      <View style={[styles.room, { backgroundColor: colors.background }]}>
+        <View style={styles.column}>
+          <ForceUpdateGate device={deviceFacts}>
+            <ScreenProviders>
+              <InterfaceSoundsInEffect engine={soundEngine}>
+                <DecorInEffect clock={deviceClock}>
+                  <NotificationTaps
+                    onOpened={(kind) => {
+                      // The event never fails; a composition that fails to open is reported where it opens.
+                      composition.opened().then(
+                        (open) => open.analytics.notificationOpened(kind),
+                        () => undefined,
+                      );
+                    }}
+                  />
+                  <BehindOnboarding>
+                    <EditionTabs
+                      screenOptions={{
+                        headerShown: false,
+                        tabBarStyle: {
+                          backgroundColor: colors.tabBar,
+                          borderTopColor: colors.line,
+                        },
+                      }}
+                    />
+                  </BehindOnboarding>
+                  {/* Over the tabs until the reader finishes or skips it. */}
+                  <MascotCelebrations />
+                  <Onboarding />
+                </DecorInEffect>
+              </InterfaceSoundsInEffect>
+            </ScreenProviders>
+          </ForceUpdateGate>
+        </View>
+      </View>
       <LaunchSplash onShown={crashReports.appLoaded} />
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  room: { flex: 1, alignItems: 'center' },
+  column: { flex: 1, width: '100%', maxWidth: phoneColumnWidth },
+});

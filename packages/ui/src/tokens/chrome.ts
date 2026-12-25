@@ -1,5 +1,6 @@
 import { shadowColor, space } from './base';
 import { role, withTextSize, type TypeRoleSpec } from './type-role';
+import { platformDrawing, softShadow } from './platform';
 
 /** The tokens of the navigation chrome, sheets, toasts and the shared controls. */
 
@@ -8,10 +9,10 @@ export const tabBar = {
   /** A tab's height above the safe area. */
   height: 56,
   /**
-   * How far the tabs reach into the home indicator's safe area: they sit 12 points lower
-   * than the navigator's bar of 49 points put them (owner, 16.11).
+   * How far the tabs reach into the safe area under them: on iOS they sit 12 points lower
+   * than the navigator's bar of 49 points put them (owner, 16.11); on Android none.
    */
-  homeIndicatorOverlap: 19,
+  homeIndicatorOverlap: platformDrawing().homeIndicatorOverlap,
   /** A tab's icon, square. */
   icon: 24,
   /** Space between a tab's icon and its label. */
@@ -198,12 +199,12 @@ export const offlinePlate = {
 } as const;
 
 /** `elev.toast`: `0 10 30 rgba(0, 0, 0, .4)`. */
-export const toastElevation = {
-  shadowColor,
-  shadowOffset: { width: 0, height: 10 },
-  shadowOpacity: 0.4,
-  shadowRadius: 15,
-} as const;
+export const toastElevation = softShadow({
+  depth: 10,
+  blur: 30,
+  color: shadowColor,
+  opacity: 0.4,
+});
 
 /**
  * The action row under an Entry card (XActions a1–a3): five raised tiles

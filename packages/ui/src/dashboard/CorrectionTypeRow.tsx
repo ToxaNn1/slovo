@@ -20,7 +20,7 @@ import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { motion, railScreen as place, typeStyle, roleTextSize } from '../tokens';
+import { hardShadow, motion, railScreen as place, typeStyle, roleTextSize } from '../tokens';
 
 /** The cards rise in one after another, the first a moment after the screen opens. */
 const cascade: Cascade = { variant: 'rise', ...place.cascade, delay: place.cascadeDelay };
@@ -65,7 +65,7 @@ export function CorrectionTypeRow({
           {
             backgroundColor: colors.tile,
             borderColor: colors.line,
-            shadowColor: colors.tileEdge,
+            ...hardShadow({ depth: place.card.edge, color: colors.tileEdge }),
           },
         ]}
       >
@@ -239,10 +239,6 @@ const styles = StyleSheet.create({
     gap: place.card.gap,
     borderRadius: place.card.radius,
     borderWidth: place.card.line,
-    // The board's hard edge: no blur, straight below.
-    shadowOffset: { width: 0, height: place.card.edge },
-    shadowOpacity: 1,
-    shadowRadius: 0,
   },
   chip: {
     alignSelf: 'flex-start',

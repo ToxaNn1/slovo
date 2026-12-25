@@ -1,6 +1,6 @@
 'use no memo';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -238,17 +238,13 @@ export function LetterWheel({
   const helpLine = roleSize('hint').lineHeight * fontScale;
   // iOS draws the chip letter's tight line high, so its capital sat two points over the
   // chip's middle; the letter moves down by as much, at the size it is drawn.
-  const chipLetterLevel =
-    Platform.OS === 'ios'
-      ? {
-          transform: [
-            {
-              translateY:
-                tightLineDrop('crosswordPathLetter') * Math.min(fontScale, fontScaleCap.number),
-            },
-          ],
-        }
-      : undefined;
+  const chipLetterLevel = {
+    transform: [
+      {
+        translateY: tightLineDrop('crosswordPathLetter') * Math.min(fontScale, fontScaleCap.number),
+      },
+    ],
+  };
   const slot = Math.max(
     crossingCrosswordLayout.slot,
     chip + crossingCrosswordLayout.pathGap + HELP_LINES * helpLine,
