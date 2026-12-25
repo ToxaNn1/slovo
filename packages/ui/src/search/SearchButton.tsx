@@ -29,8 +29,20 @@ export function SearchButton({ onPress }: { onPress: () => void }) {
       ]}
     >
       <Svg width={18} height={18} viewBox="0 0 24 24">
-        <Circle cx={10.5} cy={10.5} r={6.5} fill="none" stroke={colors.accent} strokeWidth={1.8} />
-        <Path d="M15.5 15.5 20 20" stroke={colors.accent} strokeWidth={1.8} strokeLinecap="round" />
+        <Circle
+          cx={10.5}
+          cy={10.5}
+          r={6.5}
+          fill="none"
+          stroke={colors.accentText}
+          strokeWidth={1.8}
+        />
+        <Path
+          d="M15.5 15.5 20 20"
+          stroke={colors.accentText}
+          strokeWidth={1.8}
+          strokeLinecap="round"
+        />
       </Svg>
     </Pressable>
   );
