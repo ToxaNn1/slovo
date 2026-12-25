@@ -39,6 +39,7 @@ import type { ReaderName } from './settings/reader-name';
 import type { ProgressShareCards } from './share/progress-share-cards';
 import type { StoreReview } from './store-review/store-review';
 import type { ShareCardFormat, ShareCardKind } from './analytics/analytics';
+import type { DailyWallpaper } from './share/daily-wallpaper';
 import type { Spotlight } from './spotlight/spotlight';
 import type { Widget } from './widget/widget';
 
@@ -233,6 +234,8 @@ export interface Composition extends Hiding {
   };
   /** The iPhone search: the Spotlight Snapshot the app hands its native module. */
   readonly spotlight: Spotlight;
+  /** The daily wallpaper: the Words of the Day the app writes ahead for the App Intent «Шпалери зі словом дня». */
+  readonly dailyWallpaper: DailyWallpaper;
   /**
    * Takes a change of the user state made outside the composition: a sync
    * pull that wrote, a Patch or a changed Feature Switch (ADR 0237). Each
