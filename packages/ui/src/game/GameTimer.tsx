@@ -89,7 +89,8 @@ export function GameTimer({
     // The tens still to pass; a fall in them is ten seconds passed.
     const tens = Math.ceil(seconds / ANNOUNCE_EVERY);
     if (tens < announced.current && seconds > 0) {
-      AccessibilityInfo.announceForAccessibility(remaining(seconds));
+      // After the time a mistake took, which often passes a ten itself, not over it.
+      AccessibilityInfo.announceForAccessibilityWithOptions(remaining(seconds), { queue: true });
     }
     announced.current = tens;
   }, [seconds, remaining]);

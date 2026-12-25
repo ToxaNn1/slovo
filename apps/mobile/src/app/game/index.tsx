@@ -176,9 +176,12 @@ function ModeScreen({
   const [kept] = useState(() => keptGameMode());
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const chosen = chosenGameMode(modes, { picked, kept });
-  // The mode whose rules show, before its first Game or from its card's «i»; it stays while their sheet slides away.
+  // The mode whose rules show, before its first Game or from its card's «i»; kept while their
+  // sheet slides away, so it leaves with its lines.
   const [rulesOf, setRulesOf] = useState<GameModeOffer | undefined>(undefined);
   const [rulesOpen, setRulesOpen] = useState(false);
+  // The mode «Почати» starts once the sheet is off the screen, which goes with this one.
+  const starting = useRef<GameModeOffer>(undefined);
   const rules =
     rulesOf === undefined ? undefined : gameModeStrings(strings.modes, rulesOf.modeId).rules;
   const start = useCallback(
@@ -273,18 +276,23 @@ function ModeScreen({
         </View>
       </ScrollView>
       <GameRulesSheet
-        visible={rulesOpen}
+        visible={rulesOpen && rules !== undefined}
         title={strings.rules.title}
         rules={rules ?? []}
         start={strings.rules.start}
         onStart={() => {
           if (rulesOf === undefined) return;
           seeGameRules(rulesOf.modeId);
+          starting.current = rulesOf;
           setRulesOpen(false);
-          start(rulesOf);
         }}
         onClose={() => {
           setRulesOpen(false);
+        }}
+        onDismissed={() => {
+          const offer = starting.current;
+          starting.current = undefined;
+          if (offer !== undefined) start(offer);
         }}
       />
     </View>

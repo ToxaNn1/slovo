@@ -1751,6 +1751,26 @@ describe('GameRound', () => {
       expect(onAnswer).toHaveBeenCalledTimes(1);
     });
 
+    // Review 25.12: an impatient tap on «1» answered the first Round of «На час» and cost 3 seconds.
+    it('takes no answer on the first Round while its options rise in after the countdown', async () => {
+      const wait = clock();
+      const onAnswer = jest.fn();
+      const counting: PlayingGame = {
+        ...first,
+        countdown: { left: 3000, endsAt: new Date('2026-10-26T09:00:03Z') },
+      };
+      const view = await render(round(counting, onAnswer));
+      wait(3000);
+
+      await view.rerender(round(first, onAnswer));
+      await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
+      expect(onAnswer).not.toHaveBeenCalled();
+
+      wait(ROUND_HOLD);
+      await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
+      expect(onAnswer).toHaveBeenCalledTimes(1);
+    });
+
     it('takes an answer on the first Round at once', async () => {
       clock();
       const onAnswer = jest.fn();

@@ -23,6 +23,7 @@ async function renderRules(visible = true) {
             start="Start"
             onStart={onStart}
             onClose={onClose}
+            onDismissed={jest.fn()}
           />
         </EditionProvider>
       </TokensProvider>

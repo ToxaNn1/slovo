@@ -10,6 +10,7 @@ import {
   pass,
   resetGameScreen,
   startMode,
+  startTimed,
 } from './test-support';
 
 beforeEach(resetGameScreen);
@@ -36,7 +37,8 @@ describe('the Games boards’ Lives and time', () => {
 
   describe('«На час»', () => {
     beforeEach(() => {
-      jest.useFakeTimers({ now: new Date('2026-10-26T09:00:00Z') });
+      // `performance` stays the reader's own slow clock (`resetGameScreen`).
+      jest.useFakeTimers({ now: new Date('2026-10-26T09:00:00Z'), doNotFake: ['performance'] });
     });
 
     afterEach(() => {
@@ -44,20 +46,17 @@ describe('the Games boards’ Lives and time', () => {
     });
 
     /** Starts «На час» with the faked system time, which the faked timers move and the timer reads too. */
-    async function startTimed() {
+    async function openTimed() {
       await open({
         clock: { now: () => new Date(), timeZone: () => 'Europe/Kyiv' },
         schedule: systemSchedule,
       });
       await renderScreen();
-      await startMode('timed');
+      await startTimed();
     }
 
     it('runs 60 seconds and goes straight to «Фініш» once they are up', async () => {
-      await startTimed();
-      await waitFor(() => {
-        expect(timerLabel()).toBe('лишилося 60 секунд');
-      });
+      await openTimed();
       expect(screen.getByTestId('game-timer')).toHaveTextContent('60 с');
       await pickTheWordOfThePrompt();
       // The banner's 550 ms take no play time.
