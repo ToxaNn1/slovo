@@ -45,6 +45,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/about': 'Про SLOVO',
   '/settings/account': 'Акаунт і синхронізація',
   '/settings/badges': 'Відзнаки',
+  '/settings/colors': 'Кольори',
   '/settings/daily-goal': 'Ціль дня',
   '/settings/hidden': 'Приховані записи',
   '/settings/mix': 'Мої Теми',
@@ -75,6 +76,7 @@ const SETTINGS_ROWS: Readonly<Record<string, string>> = {
   about: 'Про SLOVO',
   account: 'Акаунт і синхронізація',
   badges: 'Відзнаки',
+  colors: 'Кольори',
   'daily-goal': 'Ціль дня',
   'gestures-hint': 'Показати підказку жестів',
   hidden: 'Приховані записи',
@@ -199,6 +201,23 @@ const NARRATOR_VOICES: Readonly<Record<string, string>> = {
   ostap: 'Остап',
 };
 
+/** The Colour Sets of the Edition, by their id. */
+const COLOR_SETS: Readonly<Record<string, string>> = {
+  kinovar: 'Кіновар',
+  vokhra: 'Вохра',
+  malakhit: 'Малахіт',
+  voloshka: 'Волошка',
+  barvinok: 'Барвінок',
+  malva: 'Мальва',
+};
+
+/** The Word Fonts of the Edition, by their id. */
+const WORD_FONTS: Readonly<Record<string, string>> = {
+  poster: 'Плакатний',
+  book: 'Книжний',
+  plain: 'Простий',
+};
+
 /** The tiles of the Теми screen, by the sheet each opens. */
 const MIX_TILES: Readonly<Record<string, string>> = {
   rarity: 'Рідкість',
@@ -243,6 +262,8 @@ const CONTROL_KINDS: readonly (readonly [
   ['settings-theme-', 'Тема оформлення', THEMES],
   ['test-profile-', 'Тестовий профіль'],
   ['entry-menu-', 'Меню запису', ENTRY_MENU_ITEMS],
+  ['colors-font-', 'Шрифт слова', WORD_FONTS],
+  ['colors-set-', 'Набір кольорів', COLOR_SETS],
   ['game-mode-', 'Гра'],
   ['text-size-', 'Розмір тексту'],
   ['mix-tile-', 'Плитка Тем', MIX_TILES],
