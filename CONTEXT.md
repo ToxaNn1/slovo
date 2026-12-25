@@ -569,7 +569,7 @@ A branded image of an Entry, of the reader's Weekly Recap («Мій тижден
 _Avoid_: Screenshot
 
 **Widget Mode**:
-What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, or Усі слова (every Eligible Entry). Every mode shows only Eligible Entries.
+What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, drawn again at every write). Every mode shows only Eligible Entries.
 _Avoid_: Game Mode, filter
 
 **Widget Snapshot**:

@@ -269,6 +269,7 @@ export async function openComposition({
     userState,
     xpLog,
     clock,
+    random,
     opened: openings.from('widget', openedFromOutside),
   });
   return {
