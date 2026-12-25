@@ -1,0 +1,98 @@
+[
+  {
+    "n": 0,
+    "verdict": "refuted",
+    "source": "goroh: Словозміна",
+    "note": "Dictionary stress is катале́псія; the Entry is right."
+  },
+  {
+    "n": 1,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Правець is listed as a colloquial synonym of каталепсія."
+  },
+  {
+    "n": 2,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "Dictionary row lists кефір, yet it is a different product; Entry's example contrasts them."
+  },
+  {
+    "n": 3,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "«Штаби» is the plural of the lemma itself, not a synonym."
+  },
+  {
+    "n": 4,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Row glosses шпиль as a pointed rod on a building; not a fastening pin."
+  },
+  {
+    "n": 5,
+    "verdict": "unclear",
+    "source": "goroh: Синонімія",
+    "note": "Шток is in the broad «стрижень» row, but is a moving rod, not a pin."
+  },
+  {
+    "n": 6,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists наділ (western) with нагорода, винагорода for мзда."
+  },
+  {
+    "n": 7,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists капелян among синоніми of канонік."
+  },
+  {
+    "n": 8,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Обух stands in the hammer row for клепач; fits the tool sense."
+  },
+  {
+    "n": 9,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists парубок for зух."
+  },
+  {
+    "n": 10,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Караванський lists юнак for зух."
+  },
+  {
+    "n": 11,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "Стайня houses horses; a co-hyponym of саж, not a synonym, though Караванський lists it."
+  },
+  {
+    "n": 12,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "Вівчарня is for sheep; a co-hyponym, not a synonym, though Караванський lists it."
+  },
+  {
+    "n": 13,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Source itself glosses короварня «на корови»: another kind of shed, not саж."
+  },
+  {
+    "n": 14,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Source itself glosses курник «на кури»: another kind of shed, not саж."
+  },
+  {
+    "n": 15,
+    "verdict": "confirmed",
+    "source": "goroh: Синонімія",
+    "note": "Source itself glosses кошара «на вівці»: another kind of shed, not саж."
+  }
+]

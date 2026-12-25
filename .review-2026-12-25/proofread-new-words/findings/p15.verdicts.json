@@ -1,0 +1,38 @@
+[
+  {
+    "n": 0,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "«спорідненим» wrongly agrees with «дієсловом»; the root is «споріднений» with «стати»."
+  },
+  {
+    "n": 1,
+    "verdict": "unclear",
+    "source": "goroh: Тлумачення",
+    "note": "СУМ-20 says «найдрібніший», but діамант (4 pt) and брильянт (3 pt) are smaller."
+  },
+  {
+    "n": 2,
+    "verdict": "confirmed",
+    "source": "own knowledge",
+    "note": "Adjective-style gloss for a noun; repeats the definition, no separate sense."
+  },
+  {
+    "n": 3,
+    "verdict": "refuted",
+    "source": "goroh: Синонімія",
+    "note": "Synonym dictionaries give святенник for спасенник (devout person strict in rites)."
+  },
+  {
+    "n": 4,
+    "verdict": "confirmed",
+    "source": "goroh: Словозміна",
+    "note": "Plural-only козла has accusative «козла»; «козли» is another lemma's form."
+  },
+  {
+    "n": 5,
+    "verdict": "confirmed",
+    "source": "goroh: Словозміна",
+    "note": "Plural-only козла has accusative «козла»; «козли» is another lemma's form."
+  }
+]

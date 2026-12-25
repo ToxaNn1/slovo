@@ -1,0 +1,68 @@
+[
+ {
+  "n": 0,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "молотьба не синонім назви посту"
+ },
+ {
+  "n": 1,
+  "verdict": "refuted",
+  "source": "goroh: Словозміна",
+  "note": "goroh дає жіночий рід; СУМ-11 чоловічий — обидва джерела чинні"
+ },
+ {
+  "n": 2,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "бунчук — древко з кінським хвостом, не булава"
+ },
+ {
+  "n": 3,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "патериця — архієрейський посох, не булава"
+ },
+ {
+  "n": 4,
+  "verdict": "confirmed",
+  "source": "goroh: Тлумачення",
+  "note": "перелесний лише «чарує, спокушає»; підлесний — улесливий"
+ },
+ {
+  "n": 5,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "іграшка — предмет для гри, не розваги чи забави"
+ },
+ {
+  "n": 6,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "лисина — гола ділянка, не тала вода чи мокрий сніг"
+ },
+ {
+  "n": 7,
+  "verdict": "confirmed",
+  "source": "own knowledge",
+  "note": "щогла — корабельна чи опорна споруда, не тичка"
+ },
+ {
+  "n": 8,
+  "verdict": "refuted",
+  "source": "goroh: Тлумачення",
+  "note": "СУМ-20: підлісник — те саме, що гравілат (розові); опис чинний"
+ },
+ {
+  "n": 9,
+  "verdict": "refuted",
+  "source": "goroh: Словозміна",
+  "note": "neuter хибний, але goroh дає жіночий рід однини (руна, руни), не множинний"
+ },
+ {
+  "n": 10,
+  "verdict": "confirmed",
+  "source": "goroh: Тлумачення",
+  "note": "ботанічна назва в словнику без позначки розм."
+ }
+]
