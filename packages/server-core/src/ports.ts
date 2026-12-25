@@ -21,6 +21,7 @@ import type {
   RecentCiRun,
   Release,
   CountedLimit,
+  AnalyticsPlatform,
   AnalyticsReaders,
 } from '@slovo/contracts/admin-api';
 
@@ -267,12 +268,14 @@ export interface AnalyticsPeriod {
 
 /**
  * The events a read of Аналітика counts: of some Editions, over a period, and
- * of the readers chosen by the event's `signedIn`.
+ * of the readers chosen by the event's `signedIn` and of the platform chosen
+ * by the event's `platform` (older events: `$os`).
  */
 export interface AnalyticsScope {
   readonly editionIds: readonly string[];
   readonly period: AnalyticsPeriod;
   readonly readers: AnalyticsReaders;
+  readonly platform: AnalyticsPlatform;
 }
 
 /**
@@ -488,6 +491,7 @@ export type AnalyticsQuery =
       readonly kind: 'variants';
       readonly editionIds: readonly string[];
       readonly readers: AnalyticsReaders;
+      readonly platform: AnalyticsPlatform;
       readonly feature: string;
     }
   | {
