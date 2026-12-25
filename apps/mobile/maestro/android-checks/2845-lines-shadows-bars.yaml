@@ -5,28 +5,14 @@
 # text size as it found it and no Game in play.
 appId: app.slovo.uk
 ---
-# An earlier check may leave a screen over the tabs: back out to them.
-- runFlow:
-    when:
-      notVisible:
-        id: tab-home
-    commands:
-      - back
-      - waitForAnimationToEnd
-- runFlow:
-    when:
-      notVisible:
-        id: tab-home
-    commands:
-      - back
-      - waitForAnimationToEnd
-- runFlow:
-    when:
-      notVisible:
-        id: tab-home
-    commands:
-      - back
-      - waitForAnimationToEnd
+# An earlier check may leave a screen over the tabs, or the app itself: open
+# the Feed by its link, which brings the app to the front either way.
+- openLink: slovo://feed
+- runFlow: ../dismiss-dev-menu.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
 - tapOn:
     id: tab-home
 - waitForAnimationToEnd
@@ -84,9 +70,11 @@ appId: app.slovo.uk
 - takeScreenshot: 2845-questionnaire
 - tapOn:
     id: questionnaire-back
+# Text size sits in a group above the Questionnaire's.
 - scrollUntilVisible:
     element:
       id: settings-row-text-size
+    direction: UP
     centerElement: true
 - tapOn:
     id: settings-row-text-size
