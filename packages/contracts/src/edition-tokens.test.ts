@@ -25,3 +25,39 @@ describe('the Edition design tokens', () => {
     },
   );
 });
+
+describe('the colour sets of an Edition', () => {
+  const set = (id: string) => ({ id, light: scheme, dark: scheme });
+
+  it('accepts colour sets whose first one is the palette in `colors`', () => {
+    expect(
+      EditionTokensSchema.safeParse({
+        colors: { light: scheme, dark: scheme },
+        colorSets: [set('kinovar'), set('malakhit')],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('refuses two colour sets with one id', () => {
+    expect(
+      EditionTokensSchema.safeParse({ colorSets: [set('kinovar'), set('kinovar')] }).success,
+    ).toBe(false);
+  });
+
+  it('refuses a first colour set that differs from the palette in `colors`', () => {
+    const other = { ...scheme, accent: '#FFFFFF' };
+
+    expect(
+      EditionTokensSchema.safeParse({
+        colors: { light: scheme, dark: scheme },
+        colorSets: [{ id: 'kinovar', light: other, dark: scheme }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('refuses a colour set that leaves out the dark look', () => {
+    expect(
+      EditionTokensSchema.safeParse({ colorSets: [{ id: 'kinovar', light: scheme }] }).success,
+    ).toBe(false);
+  });
+});
