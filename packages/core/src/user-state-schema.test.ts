@@ -419,6 +419,12 @@ const storedIn1_0: readonly (readonly [
   ['historyCleared', '2026-10-30', 'historyCleared.2026-10-30', '{"entries":3,"words":2}'],
   ['weeklySnapshotWeek', undefined, 'analytics.weeklySnapshotWeek', '"2026-10-26"'],
   ['storeReviewAskedAt', undefined, 'storeReview.askedAt', '"2026-10-30T08:15:00.000Z"'],
+  [
+    'vocabularySizeResults',
+    '2026-10-30T08:15:00.000Z',
+    'vocabularySize.result.2026-10-30T08:15:00.000Z',
+    '{"estimate":7000,"total":12000,"top":3,"date":"2026-10-30"}',
+  ],
 ];
 
 describe('a user state kept by 1.0', () => {
