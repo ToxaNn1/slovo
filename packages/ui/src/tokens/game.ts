@@ -65,6 +65,29 @@ export const crosswordHubCard = {
 } as const;
 
 /**
+ * The Vocabulary Size Test «Скільки слів ти знаєш?»: its red card on the
+ * Games hub (padding, corner, depth, the gap between its lines, its ink
+ * button), the smaller card once a result is kept; a list's bar of 4 (gap,
+ * height, slant), the gap between its chips and between its blocks; the
+ * result's slanted bar (height, slant) and the gap between its blocks.
+ */
+export const vocabularySizeLayout = {
+  card: {
+    padding: 20,
+    compactPadding: 16,
+    radius: 24,
+    depth: 5,
+    gap: 16,
+    lineGap: 8,
+    button: { height: 48, compactHeight: 40, paddingHorizontal: 22, depth: 4 },
+  },
+  bar: { gap: 6, height: 8, skew: '-20deg' },
+  chipGap: 10,
+  blockGap: 12,
+  result: { barHeight: 18, barSkew: '-20deg', gap: 16 },
+} as const;
+
+/**
  * The Game's result, from the design: the red panel's height, how far its
  * title sits over the slant; the gaps between the number tiles and inside
  * one, a tile's corner.
@@ -398,6 +421,18 @@ export const gameTypeRoles = {
   crosswordCardLine: withTextSize('number', role('ui', '500', 15, 19.6)),
   /** The solved card's red mark, «✓ Розвʼязано». */
   crosswordCardMark: withTextSize('number', role('word', '900', 19, 21.1)),
+  /** «Скільки слів ти знаєш?» on its red card of the hub, slanted. */
+  vocabularySizeCardTitle: withTextSize('number', role('word', '900', 26, 30)),
+  /** The last result on the smaller red card, «Минулого разу — близько 7 000 слів». */
+  vocabularySizeCardLast: withTextSize('number', role('word', '900', 18, 22.5)),
+  /** A list's place, «СПИСОК 2 З 4». */
+  vocabularySizeProgress: role('word', '800', 12, 12, 2, 'uppercase'),
+  /** A list's ask, «Торкнись слів, які знаєш». */
+  vocabularySizeAsk: role('word', '900', 28, 33.6),
+  /** The estimate on the result, «7 000». */
+  vocabularySizeNumber: withTextSize('number', role('word', '900', 72, 76, -2)),
+  /** The lines around it: «Ти знаєш близько», «із 18 тисяч слів SLOVO». */
+  vocabularySizeLead: role('word', '800', 20, 25),
   /** «Життів: 4 з 5» in its red label under the Round's header (board 07). */
   roundLives: role('ui', '600', 15, 15),
   /** A Round's head: its label and place, such as «НАГОЛОС · 6/10». */

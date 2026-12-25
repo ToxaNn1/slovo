@@ -64,6 +64,12 @@ export {
   type CrosswordHubGrid,
   type CrosswordMiniCell,
 } from './game/CrosswordDayCard';
+export { VocabularySizeCard } from './vocabulary-size/VocabularySizeCard';
+export {
+  VocabularySizeList,
+  type VocabularySizeListItem,
+} from './vocabulary-size/VocabularySizeList';
+export { VocabularySizeResult } from './vocabulary-size/VocabularySizeResult';
 export { GameHubBand, GameHubMode, GamesTitle, HubTag, type GameHubMark } from './game/GameHub';
 export { useRevealInScroll } from './game/useRevealInScroll';
 export { CrosswordSolvedPoster } from './game/CrosswordSolvedPoster';
