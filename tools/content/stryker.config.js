@@ -6,7 +6,16 @@ export default {
   testRunner: 'vitest',
   vitest: { configFile: 'vitest.config.js' },
   plugins: ['@stryker-mutator/vitest-runner'],
-  mutate: ['src/**/*.ts', '!src/**/*.test.ts', '!src/test-support.ts', '!src/**/*.d.ts'],
+  // cli.ts and tool-commands.ts are the CLI's wiring to the terminal, the
+  // environment and the real backends; only a spawned CLI runs them.
+  mutate: [
+    'src/**/*.ts',
+    '!src/**/*.test.ts',
+    '!src/test-support.ts',
+    '!src/**/*.d.ts',
+    '!src/cli.ts',
+    '!src/tool-commands.ts',
+  ],
   // A static mutant (a module-level value) reruns every test; left out as in the Core.
   // The tool finds the Editions three folders up from its src/, so the
   // sandbox sits two folders under the repo too.
