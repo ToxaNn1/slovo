@@ -17,7 +17,7 @@ import { guideStep, space, typeStyle, widgetDrawing, withAlpha, roleTextSize } f
 import { InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 
-/** One numbered step of the widget guide: its number in a square, what to do and a hint under it. */
+/** One numbered step of a guide: its number in a square, what to do and, when it has one, a hint under it. */
 function GuideStep({
   number,
   title,
@@ -27,7 +27,7 @@ function GuideStep({
 }: {
   number: number;
   title: string;
-  hint: string;
+  hint?: string | undefined;
   /** The last step has no line under it. */
   last?: boolean;
   testID?: string;
@@ -39,7 +39,9 @@ function GuideStep({
     <View
       testID={testID}
       accessible
-      accessibilityLabel={`${String(number)}. ${title}. ${hint}`}
+      accessibilityLabel={
+        hint === undefined ? `${String(number)}. ${title}` : `${String(number)}. ${title}. ${hint}`
+      }
       {...voice}
       style={[styles.step, !last && { borderBottomColor: colors.line, borderBottomWidth: 1 }]}
     >
@@ -58,12 +60,14 @@ function GuideStep({
         >
           {title}
         </Text>
-        <Text
-          {...roleTextSize('widgetGuideSub')}
-          style={[typeStyle('widgetGuideSub', tokens), { color: colors.muted }]}
-        >
-          {hint}
-        </Text>
+        {hint !== undefined && (
+          <Text
+            {...roleTextSize('widgetGuideSub')}
+            style={[typeStyle('widgetGuideSub', tokens), { color: colors.muted }]}
+          >
+            {hint}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -278,7 +282,7 @@ export function WidgetGuideSteps({
   steps,
   testID,
 }: {
-  steps: readonly { readonly title: string; readonly hint: string }[];
+  steps: readonly { readonly title: string; readonly hint?: string }[];
   testID: string;
 }) {
   return (
