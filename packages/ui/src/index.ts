@@ -145,6 +145,12 @@ export { ProblemLine, TextField } from './primitives/TextField';
 export { MistakeReportSheet } from './mistake-reports/MistakeReportSheet';
 export { ShareSheet, type ShareSheetOutcome } from './share/ShareSheet';
 export {
+  WallpaperCard,
+  wallpaperMeaning,
+  wallpaperMeasure,
+  type ScreenSize,
+} from './share/WallpaperCard';
+export {
   ChoiceRow,
   NavigationRow,
   SettingsActionCard,

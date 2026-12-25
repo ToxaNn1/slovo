@@ -29,6 +29,7 @@ export {
   type ShareCardContent,
   type ShareCardSubject,
 } from './share/share-card';
+export { shortenAtBoundary } from './share/wallpaper-text';
 export { type ShareCardFormat, type ShareCardKind } from './analytics/analytics';
 export { partOfSpeechText, registerText } from './entries/part-of-speech';
 export { stressLabel } from './entries/stress-label';

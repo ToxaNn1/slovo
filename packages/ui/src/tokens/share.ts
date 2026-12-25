@@ -120,4 +120,35 @@ export const shareTypeRoles = {
   shareStat: withTextSize('still', role('word', '900', 19, 23.2)),
   /** The watermark at the foot of a Share Card. */
   shareWatermark: withTextSize('still', role('ui', '600', 12, 14.4)),
+  /** A wallpaper's headline, at the Pro Max's size; the wallpaper sets each size from the screen. */
+  wallpaperHeadline: withTextSize('still', role('word', '900', 45, 45, -1)),
+  /** A wallpaper's pronunciation and meaning. */
+  wallpaperLine: withTextSize('still', role('ui', '500', 19, 26.6)),
 } as const satisfies Record<string, TypeRoleSpec>;
+
+/**
+ * The wallpaper of a Word (mock-up 7.3), as shares of this phone's screen in
+ * points, so one drawing fits the SE and the Pro Max. The top stays empty for
+ * the clock; the text sits from `textTop` down to `textBottom`, above the
+ * slanted band and clear of the two lock-screen buttons beside the Mascot.
+ * `base` is the meaning's size as a share of the width; the headline, the
+ * pronunciation and the gaps are parts of it.
+ */
+export const wallpaperDrawing = {
+  base: 0.044,
+  headline: 2.35,
+  pronunciation: 0.8,
+  pronunciationOpacity: 0.75,
+  lineHeight: 1.4,
+  gap: 0.55,
+  side: 0.09,
+  textTop: 0.47,
+  textBottom: 0.8,
+  giant: { size: 0.95, right: -0.09, top: 0.3, alpha: 0.2, tracking: -8 },
+  band: { height: 0.18, rise: 0.45 },
+  mascot: { size: 4.2, bottom: 0.065 },
+  /** The raster's dots: the ink at this opacity, lighter in the dark Theme. */
+  dotAlpha: { light: 0.1, dark: 0.07 },
+  /** A meaning's average letter as a share of its size, to count the letters a line holds. */
+  letterShare: 0.5,
+} as const;
