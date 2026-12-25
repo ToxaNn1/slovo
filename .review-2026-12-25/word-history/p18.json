@@ -1,0 +1,47 @@
+[
+  {
+    "id": "w_zv234y",
+    "lemma": "халамидник",
+    "history": "Спершу халамидником звали босяка й голодранця з міських околиць. Це значення застаріло, і тепер так кажуть радше про бешкетника чи пустуна.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#халамидник",
+      "https://goroh.pp.ua/Тлумачення/халамидник"
+    ]
+  },
+  {
+    "id": "w_zw23sk",
+    "lemma": "індус",
+    "history": "Індусом глузливо прозивали одноосібника, який не хотів іти в колгосп. За колективізації партія вважала таке господарство відсталим, одноосібників розкуркулювали й виселяли, а саме прізвисько тепер застаріле.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#індус",
+      "https://uk.wikipedia.org/wiki/Одноосібник"
+    ]
+  },
+  {
+    "id": "w_0420tw",
+    "lemma": "сервітут",
+    "history": "Радянський словник подавав сервітут як річ експлуататорського суспільства й ілюстрував його кріпацькими пережитками, що тримали селян у залежності від поміщиків. Тепер це звичайний правничий термін: сервітут встановлюють договором, законом, заповітом чи рішенням суду.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#сервітут",
+      "https://goroh.pp.ua/Тлумачення/сервітут",
+      "https://uk.wikipedia.org/wiki/Сервітут"
+    ]
+  },
+  {
+    "id": "w_07znlv",
+    "lemma": "аутодафе",
+    "history": "Спершу аутодафе звали урочисте оголошення вироку інквізиції, а згодом так стали називати саме прилюдне спалення засуджених і їхніх книжок. Останнє аутодафе влаштували у Валенсії 1826 року, і засудженого тоді вже повісили.",
+    "sourceUrls": [
+      "https://uk.wikipedia.org/wiki/Аутодафе",
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#аутодафе"
+    ]
+  },
+  {
+    "id": "w_0f60if",
+    "lemma": "бичувати",
+    "history": "Спершу бичувати означало бити бичем, шмагати. Тепер це значення трапляється рідко, а живе переносне: гостро викривати, засуджувати й картати.",
+    "sourceUrls": [
+      "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/ukr-ukr_SUM-11_or_1/Tabfile-ukr-ukr_SUM-11_or_1.zip#бичувати"
+    ]
+  }
+]
