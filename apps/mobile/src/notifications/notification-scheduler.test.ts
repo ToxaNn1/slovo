@@ -28,7 +28,7 @@ function mockNotifications({
   const module = {
     PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
     SchedulableTriggerInputTypes: { CALENDAR: 'calendar', DATE: 'date' },
-    AndroidImportance: { LOW: 2, DEFAULT: 3 },
+    AndroidImportance: { LOW: 2, HIGH: 4 },
     setNotificationChannelAsync: vi.fn((_id: string, _channel: NotificationChannelInput) =>
       Promise.resolve(null),
     ),
@@ -282,8 +282,8 @@ describe('the notification scheduler on Android', () => {
     await scheduler.askPermission();
 
     expect(module.setNotificationChannelAsync.mock.calls).toEqual([
-      ['edition-sound', { name: channels.edition, importance: 3, sound: 'notification.wav' }],
-      ['system-sound', { name: channels.system, importance: 3 }],
+      ['edition-sound', { name: channels.edition, importance: 4, sound: 'notification.wav' }],
+      ['system-sound', { name: channels.system, importance: 4 }],
       ['silent', { name: channels.silent, importance: 2, sound: null }],
     ]);
     const [created] = module.setNotificationChannelAsync.mock.invocationCallOrder;

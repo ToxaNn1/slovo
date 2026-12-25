@@ -162,12 +162,12 @@ function schedulerOn(
       if (editionSound !== undefined)
         await notifications.setNotificationChannelAsync(channelIds.edition, {
           name: channels.edition,
-          importance: AndroidImportance.DEFAULT,
+          importance: AndroidImportance.HIGH,
           sound: editionSound,
         });
       await notifications.setNotificationChannelAsync(channelIds.system, {
         name: channels.system,
-        importance: AndroidImportance.DEFAULT,
+        importance: AndroidImportance.HIGH,
         // No sound named: the channel plays the phone's, as Android reads any name as a file.
       });
       await notifications.setNotificationChannelAsync(channelIds.silent, {
