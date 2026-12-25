@@ -2,7 +2,14 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type TextProps,
+  type TextStyle,
+} from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -40,6 +47,22 @@ export function withMarks(
   letterStyle?: StyleProp<TextStyle>,
 ): ReactNode {
   const parts = text.split(mark);
+  // Android shapes each span of a text apart, so a mark in a span of its own leaves its letter and
+  // stands after it (#2861): there the marked letter and its mark share the letter's span.
+  if (Platform.OS === 'android' && letterStyle !== undefined) {
+    return parts.flatMap((part, index) =>
+      index < parts.length - 1 && part.length > 0
+        ? [
+            part.slice(0, -1),
+            <Text key={`letter-${String(index)}`} style={letterStyle}>
+              {part.slice(-1) + mark}
+            </Text>,
+          ]
+        : index < parts.length - 1
+          ? [part, mark]
+          : [part],
+    );
+  }
   return parts.flatMap((part, index) => {
     // Every part but the last ends on the letter the next mark sits on.
     const marked = letterStyle !== undefined && index < parts.length - 1 && part.length > 0;

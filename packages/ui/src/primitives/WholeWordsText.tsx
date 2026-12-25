@@ -1,6 +1,7 @@
 import type { TextRange } from '@slovo/core';
 import { useState } from 'react';
 import {
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -234,10 +235,15 @@ export function WholeWordsText({
     maxFontSizeMultiplier: props.maxFontSizeMultiplier,
   };
 
+  // On Android a mark drawn apart from its letter would stand after it (#2861), so the marks stay
+  // in place there and do not fall.
+  const falls = Platform.OS === 'android' ? undefined : falling;
   // The text as drawn: marks that fall on their own left clear, stressed letters in their style.
   const shown =
-    falling !== undefined ? (
-      withMarks(text, falling.mark, clearMarks, stressed?.style)
+    falls !== undefined ? (
+      withMarks(text, falls.mark, clearMarks, stressed?.style)
+    ) : falling !== undefined && stressed === undefined ? (
+      text
     ) : stressed !== undefined ? (
       withMarks(text, stressed.mark, stressed.style, stressed.style)
     ) : highlight === undefined ? (
@@ -260,10 +266,10 @@ export function WholeWordsText({
       >
         {shown}
       </WholeLinesText>
-      {falling === undefined ? null : (
+      {falls === undefined ? null : (
         <FallingMarks
           text={text}
-          falling={falling}
+          falling={falls}
           fontSize={size.fontSize * ratio}
           textProps={textProps}
           style={textStyle}
