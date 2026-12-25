@@ -1,0 +1,52 @@
+# #2838: on Android nothing leads to a feature the phone lacks. A walk
+# through the tabs (the run's logcat shows no missing module), then Settings
+# has no «Віджети» row under «ЗВУК І СПОВІЩЕННЯ», and SLOVO ID offers no Sign
+# in with Apple. Starts on the Feed, where `launch.yaml` ends.
+appId: app.slovo.uk
+---
+- tapOn:
+    id: tab-game
+- waitForAnimationToEnd
+# The Mix tab is there while its switch is on.
+- tapOn:
+    id: tab-mix
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    id: tab-saved
+- waitForAnimationToEnd
+- tapOn:
+    id: tab-settings
+- waitForAnimationToEnd
+- tapOn:
+    id: tab-home
+- waitForAnimationToEnd
+# Settings by its link: on some runs the development client's floating
+# button shows over the Profile's gear and takes its tap.
+- openLink: slovo://settings
+- assertVisible:
+    id: settings
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-notifications
+- assertNotVisible:
+    id: settings-row-widgets
+- takeScreenshot: settings-sound
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-account
+- takeScreenshot: settings-account-group
+- tapOn:
+    id: settings-row-account
+# With no sign-in on offer the row opens nothing: the screenshots stop at Settings.
+- runFlow:
+    when:
+      visible:
+        id: account
+    commands:
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          id: account-apple
+      - takeScreenshot: slovo-id

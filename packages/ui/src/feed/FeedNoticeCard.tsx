@@ -318,10 +318,13 @@ export function SaveProgressCard({ onSave }: { onSave: () => void }) {
 export function FirstWeekCard({
   day,
   streak,
+  widget,
 }: {
   day: FirstWeekDay;
   /** The Streak, or undefined while the reader doesn't see it. */
   streak: number | undefined;
+  /** Whether the phone has the widget day 5 offers (the iPhone for now). */
+  widget: boolean;
 }) {
   const { strings, count, mixPlace } = useEdition();
   const { close, days, lastDayTitle, lastDayText, lastDayTextNoStreak } =
@@ -333,7 +336,7 @@ export function FirstWeekCard({
     2: day2,
     3: day3,
     4: { title: day4.title, text: day4.text[mixPlace] },
-    5: day5,
+    5: { title: day5.title, text: widget ? day5.text.widget : day5.text.noWidget },
     6: day6,
     7: {
       title: lastDayTitle,
