@@ -1614,6 +1614,7 @@ describe('the 0.6 share strings group', () => {
     'nonStandard',
     'standard',
     'captureFailed',
+    'photosPermission',
     'weeklyRecap',
   ])('the UA Edition needs share.%s', (key) => {
     const shareWithout = Object.fromEntries(Object.entries(share).filter(([name]) => name !== key));

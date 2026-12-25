@@ -399,10 +399,11 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   const [language] = edition.config.locale.split('-');
 
   const widget = widgetEdition(edition, app.config);
+  const strings = edition.read('strings');
   const appIntents: AppIntents.AppIntentsEdition = {
     editionId: edition.config.id,
     displayName: edition.config.displayName,
-    strings: edition.read('strings').appIntents,
+    strings: strings.appIntents,
   };
 
   const expoConfig: ExpoConfig = {
@@ -434,6 +435,9 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         // The local Spotlight module (`modules/spotlight`) opens a
         // tapped search result as the link `<scheme>://<route>`.
         SlovoLinkScheme: scheme,
+        // The local Photos module (`modules/photos`) adds a Share Card's image to
+        // the photo library; the app never reads it, so it has no text for that.
+        NSPhotoLibraryAddUsageDescription: strings.share.photosPermission,
         // `<StatusBar>` follows the Theme through the view controllers: an app
         // built with the iOS 27 SDK can no longer set the status bar app-wide,
         // so with NO it kept the system's style under a forced Theme.
