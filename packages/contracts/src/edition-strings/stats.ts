@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { TextSchema } from '../shared';
-import { pluralOf, PluralLabelSchema, PluralSchema, templateOf } from './shared';
+import { PluralLabelSchema, PluralSchema, templateOf } from './shared';
 
 /** The texts of the Stats pill and the stats sheet it opens. */
 export const StatsStringsSchema = z.strictObject({
@@ -23,13 +23,12 @@ export const StatsStringsSchema = z.strictObject({
   favorites: TextSchema,
   /** The word beside the count of unique Entries in Collections, e.g. «запис у Колекціях». */
   inCollections: PluralLabelSchema,
-  /** The words beside the best Game result, «13 / 15», picked by the best result, e.g. «найкраще у Грі». */
-  gameBest: PluralLabelSchema,
-  /**
-   * What VoiceOver reads for the best Game result, e.g. «Найкраще у Грі: 13 з 15».
-   * Takes `{count}`, the best result, which picks the form, and `{total}`, the Rounds of a Game.
-   */
-  gameBestLabel: pluralOf('total'),
+  /** The name over the Best result of each Game Mode played, e.g. «Рекорди в Грі». */
+  gameBests: TextSchema,
+  /** A Best result out of the mode's Round limit, e.g. «12 з 15». Takes `{n}` and `{total}`. */
+  gameBestOf: templateOf('n', 'total'),
+  /** The button that closes the sheet and opens the Game tab, e.g. «Грати зараз». */
+  playNow: TextSchema,
   /**
    * The row of the Known Entries, e.g. «знаю 120 слів · 12 виправлень · 8 фразеологізмів ·
    * 5 синонімічних рядів · 3 поради».

@@ -1,4 +1,5 @@
 import { StatsPill, StatsSheet, type MoodDays } from '@slovo/ui';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { useComposition } from '../composition';
@@ -10,10 +11,15 @@ import { useShown } from '../shown-in-effect';
  * The Stats pill (the flame alone while the Streak is hidden), and the stats
  * sheet it opens, both kept up to date while
  * they show, as the reader is shown the statistics, with the days by Mood
- * counted each time the sheet opens.
+ * counted each time the sheet opens. Its «Грати зараз» closes it and opens
+ * the Game tab, which opens on the mode last picked, and starts no Game; with
+ * the Game off it is left out.
  */
 export function StatsPillAndSheet() {
-  const shown = useShown().stats;
+  const everyShown = useShown();
+  const shown = everyShown.stats;
+  const gameShown = everyShown.tabs.includes('game');
+  const router = useRouter();
   const source = useComposition().progress;
   const progress = useSubscribed(source, ({ state }) => state);
   const [open, setOpen] = useState(false);
@@ -54,6 +60,14 @@ export function StatsPillAndSheet() {
         onClose={() => {
           setOpen(false);
         }}
+        onPlay={
+          gameShown
+            ? () => {
+                setOpen(false);
+                router.navigate('/game');
+              }
+            : undefined
+        }
       />
     </>
   );
