@@ -69,7 +69,7 @@ export function ReaderCounts({ counts }: { readonly counts: Counts }) {
               PostHog недоступний
             </span>
           ) : (
-            <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="flex flex-col gap-1.5">
               <span className="flex items-baseline gap-1.5">
                 <Figure>{number(counts.activeByPlatform.ios)}</Figure>
                 <span className="text-[13px] font-medium text-label">iOS</span>
