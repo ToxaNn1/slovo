@@ -5,6 +5,7 @@
 # and leaves the app from a tab's first screen. Starts on the Feed.
 appId: app.slovo.uk
 ---
+- runFlow: ../app-pass/close-first-week.yaml
 # The error report of the Feed's card, its comment field tapped.
 - tapOn: 'Більше дій'
 - waitForAnimationToEnd
