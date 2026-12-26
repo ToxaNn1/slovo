@@ -260,20 +260,22 @@ function NothingFound({
     AccessibilityInfo.announceForAccessibility(strings.nothingFound);
   }, []);
   return (
-    <EmptyState
-      testID="search-nothing-found"
-      mascot={(width) => <MascotAs state="sleeps" width={width} />}
-      title={strings.nothingFound}
-      message={tooShortForMeaning ? `${hint} ${strings.nothingFoundShortQueryHint}` : hint}
-      {...(onAdd !== undefined && {
-        action: {
-          label: ownWordStrings.search.add,
-          icon: 'plus' as const,
-          testID: 'search-add-own-word',
-          onPress: onAdd,
-        },
-      })}
-    />
+    <View style={onAdd === undefined ? styles.centred : styles.raised}>
+      <EmptyState
+        testID="search-nothing-found"
+        mascot={(width) => <MascotAs state="sleeps" width={width} />}
+        title={strings.nothingFound}
+        message={tooShortForMeaning ? `${hint} ${strings.nothingFoundShortQueryHint}` : hint}
+        {...(onAdd !== undefined && {
+          action: {
+            label: ownWordStrings.search.add,
+            icon: 'plus' as const,
+            testID: 'search-add-own-word',
+            onPress: onAdd,
+          },
+        })}
+      />
+    </View>
   );
 }
 
@@ -299,9 +301,12 @@ const styles = StyleSheet.create({
   // The list grows to the screen, so «Нічого не знайдено» sits in the middle of it.
   content: { flexGrow: 1, paddingBottom: space[8] },
   // With «Додати моє слово» it stands under the field, as the mock-up draws it: in the
-  // middle the keyboard of the field covered the button on an iPhone SE. It also gives up
-  // some of the room over the Mascot, or the keyboard cuts the button's lower edge there.
-  overKeyboard: { flexGrow: 0, marginTop: -space[4] },
+  // middle the keyboard of the field covered the button on an iPhone SE.
+  overKeyboard: { flexGrow: 0 },
+  centred: { flexGrow: 1 },
+  // It also gives up some of the room over the Mascot, or the keyboard cuts the button's
+  // lower edge there.
+  raised: { marginTop: -space[4] },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
