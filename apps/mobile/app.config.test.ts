@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -569,15 +570,34 @@ describe('app config', () => {
       expect(androidFamilies(repo)['Onest']).toMatchObject({ 700: 'Plain.ttf' });
     });
 
-    it('declares each font file once and no other file', () => {
-      const { android } = pluginOptions(appConfig(context), 'expo-font') as FontOptions;
+    it('declares each font file once, drawn from its Android copy where the Edition brings one', () => {
+      const { android, ios } = pluginOptions(appConfig(context), 'expo-font') as FontOptions;
       const paths = android.fonts.flatMap(({ fontDefinitions }) =>
-        fontDefinitions.map(({ path }) => path),
+        fontDefinitions.map(({ path }) => path ?? ''),
       );
+      const androidCopy = (font: string) => {
+        const copy = join(dirname(font), 'android', basename(font));
+        return existsSync(join(context.projectRoot, copy)) ? copy : font;
+      };
 
-      expect(paths.toSorted()).toEqual(
-        (pluginOptions(appConfig(context), 'expo-font') as FontOptions).ios.fonts,
+      expect(paths.toSorted()).toEqual(ios.fonts.map(androidCopy).toSorted());
+    });
+
+    // Onest has no anchor for the Stress mark over а, є, і, о, у, А, Є and О, and Android's
+    // shaping then draws the mark after its vowel (#2861): Android takes copies with the anchors.
+    it("draws Onest from the Edition's Android copies and Unbounded from its own files", () => {
+      const { android, ios } = pluginOptions(appConfig(context), 'expo-font') as FontOptions;
+      const pathOf = (family: string, weight: number) =>
+        android.fonts
+          .find(({ fontFamily }) => fontFamily === family)
+          ?.fontDefinitions.find((face) => face.weight === weight)?.path;
+
+      expect(pathOf('Onest', 600)).toBe(
+        '../../editions/uk/assets/fonts/android/Onest-SemiBold.ttf',
       );
+      expect(pathOf('Unbounded', 900)).toBe('../../editions/uk/assets/fonts/Unbounded-Black.ttf');
+      expect(ios.fonts).toContain('../../editions/uk/assets/fonts/Onest-SemiBold.ttf');
+      expect(ios.fonts.some((font) => font.includes('/android/'))).toBe(false);
     });
 
     it('fails clearly when two font files of one family have the same weight', () => {
