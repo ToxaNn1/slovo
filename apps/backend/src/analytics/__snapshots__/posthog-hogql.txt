@@ -248,7 +248,7 @@ SELECT toString(concat(toString(properties.edition), ' ', toString(properties.mo
 {"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07","limit":7}
 
 ## readerSeen
-SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.edition))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = 'sessionStarted')), ' ', lower(coalesce(nullIf(argMaxIf(toString(properties.platform), timestamp, properties.platform IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os), timestamp, properties.$os IS NOT NULL), ''), ''))) AS key, count() FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions} GROUP BY distinct_id LIMIT {limit}
+SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.edition))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = 'sessionStarted')), ' ', lower(coalesce(nullIf(argMaxIf(toString(properties.platform), timestamp, properties.platform IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os_name), timestamp, properties.$os_name IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os), timestamp, properties.$os IS NOT NULL), ''), ''))) AS key, count() FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions} GROUP BY distinct_id LIMIT {limit}
 {"editions":["uk"],"installId":"install-1","limit":9}
 
 ## readerVisits
@@ -284,5 +284,5 @@ SELECT toString(properties.variant_newGames) AS key, count(DISTINCT distinct_id)
 {"editions":["uk"]}
 
 ## anonymousReaders
-SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.edition))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = 'sessionStarted')), ' ', lower(coalesce(nullIf(argMaxIf(toString(properties.platform), timestamp, properties.platform IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os), timestamp, properties.$os IS NOT NULL), ''), ''))) AS key, count() FROM events WHERE properties.edition IN {editions} GROUP BY distinct_id ORDER BY max(timestamp) DESC LIMIT {limit}
+SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.edition))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = 'sessionStarted')), ' ', lower(coalesce(nullIf(argMaxIf(toString(properties.platform), timestamp, properties.platform IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os_name), timestamp, properties.$os_name IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os), timestamp, properties.$os IS NOT NULL), ''), ''))) AS key, count() FROM events WHERE properties.edition IN {editions} GROUP BY distinct_id ORDER BY max(timestamp) DESC LIMIT {limit}
 {"editions":["uk"],"limit":10000}

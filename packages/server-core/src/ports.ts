@@ -269,7 +269,7 @@ export interface AnalyticsPeriod {
 /**
  * The events a read of Аналітика counts: of some Editions, over a period, and
  * of the readers chosen by the event's `signedIn` and of the platform chosen
- * by the event's `platform` (older events: `$os`).
+ * by the event's `platform` (older events: `$os_name` or `$os`).
  */
 export interface AnalyticsScope {
   readonly editionIds: readonly string[];

@@ -130,8 +130,8 @@ export type AnalyticsReaders = z.infer<typeof AnalyticsReadersSchema>;
 
 /**
  * Which platform's events a PostHog-backed Аналітика read counts, by the
- * event's `platform`, or PostHog's own `$os` for an event sent before it
- * existed: every platform, iOS or Android.
+ * event's `platform`, or PostHog's own `$os_name` or `$os` for an event sent
+ * before it existed: every platform, iOS or Android.
  */
 export const ANALYTICS_PLATFORMS = ['all', 'ios', 'android'] as const;
 export const AnalyticsPlatformSchema = z.enum(ANALYTICS_PLATFORMS);
@@ -641,7 +641,7 @@ export const ReaderCountsSchema = z.object({
   unregisteredAtLeast: z.number().int().min(0).nullable(),
   /**
    * The people active on the newest day of the period on each platform, by
-   * the event's `platform` (older events: `$os`). `null` while PostHog can't
+   * the event's `platform` (older events: `$os_name` or `$os`). `null` while PostHog can't
    * answer.
    */
   activeByPlatform: z

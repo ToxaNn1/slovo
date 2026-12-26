@@ -55,7 +55,7 @@ it('refuses a Variant read of a name that is not a Feature Switch', async () => 
   ).rejects.toThrow('not a Feature Switch');
 });
 
-it("counts a platform's events by their `platform`, an older event's by PostHog's `$os`", async () => {
+it("counts a platform's events by their `platform`, an older event's by PostHog's `$os_name` or `$os`", async () => {
   const { client, bodies } = recording();
   const scope = {
     kind: 'activeByDay',
@@ -69,7 +69,22 @@ it("counts a platform's events by their `platform`, an older event's by PostHog'
 
   const [android = '', all = ''] = bodies;
   expect(android).toContain('properties.platform');
-  expect(android).toContain('properties.$os');
+  expect(android).toContain('properties.$os_name');
+  expect(android).toContain('properties.$os)');
   expect(android).toContain("= 'android'");
   expect(all).not.toContain('properties.$os');
+});
+
+it("reads an anonymous reader's platform by `platform`, else PostHog's `$os_name` or `$os`", async () => {
+  const { client, bodies } = recording();
+
+  await client.query({ kind: 'anonymousReaders', editionIds: ['uk'] });
+
+  const [body = ''] = bodies;
+  expect(body).toContain(
+    'argMaxIf(toString(properties.$os_name), timestamp, properties.$os_name IS NOT NULL)',
+  );
+  expect(body).toContain(
+    'argMaxIf(toString(properties.$os), timestamp, properties.$os IS NOT NULL)',
+  );
 });
