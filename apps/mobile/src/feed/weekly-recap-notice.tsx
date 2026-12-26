@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import { useShell } from '../shell-value';
+import { useDevicePhotos } from '../share/device-photos';
 import { sessionShareFormat } from '../share/share-card';
 import { useShown } from '../shown-in-effect';
 import { useEditionInEffect } from '../edition/remote-switches';
@@ -75,6 +76,9 @@ export function WeeklyRecapNotice({
   const share = inEffect.isFeatureEnabled('shareCards') ? shareCard : undefined;
   const [open, setOpen] = useState(false);
   const composition = useComposition();
+  const photos = useDevicePhotos((format) => {
+    void composition.analytics.shareCardSaved('weeklyRecap', format);
+  });
   return (
     <>
       <WeeklyRecapCard
@@ -111,6 +115,7 @@ export function WeeklyRecapNotice({
           onClose={() => {
             setOpen(false);
           }}
+          photos={photos}
         />
       )}
     </>

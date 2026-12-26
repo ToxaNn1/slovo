@@ -13,10 +13,11 @@ import {
 } from '@slovo/core';
 import {
   EditionProvider,
+  type PhotosSaveOutcome,
   ShareSheet,
   type ShareSheetFormat,
   type ShareSheetOutcome,
-  type WallpaperSaveOutcome,
+  type ShareSheetPhotos,
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
@@ -43,15 +44,17 @@ const strings = testStrings({
     square: 'Square',
     share: 'Share',
     captureFailed: 'Could not make the image.',
-    wallpaper: {
-      format: 'Wallpaper',
+    photos: {
       save: 'Save to Photos',
+      saveShort: 'Save',
       saving: 'Saving…',
-      saved: 'Saved. Set it as the wallpaper in Photos.',
+      saved: 'Saved to Photos.',
+      savedShort: 'Saved',
       denied: 'SLOVO may not use Photos.',
       openSettings: 'Open Settings',
       failed: 'Could not save.',
     },
+    wallpaper: { format: 'Wallpaper', saved: 'Saved. Set it as the wallpaper in Photos.' },
     nonStandard: 'Often said',
     standard: 'Better',
     weeklyRecap: {
@@ -571,16 +574,20 @@ const word: ShareCardContent = {
 
 const screenSize = { width: 390, height: 844 };
 
-async function renderWallpaper({
+type Save = ShareSheetPhotos['onSave'];
+
+async function renderPhotos({
   content = word,
   initialFormat = 'story',
   offered = true,
+  wallpaper = screenSize,
   onSave = () => Promise.resolve('saved'),
 }: {
   content?: ShareCardContent;
   initialFormat?: ShareSheetFormat;
   offered?: boolean;
-  onSave?: () => Promise<WallpaperSaveOutcome>;
+  wallpaper?: typeof screenSize | null;
+  onSave?: Save;
 } = {}) {
   const save = jest.fn(onSave);
   const onOpenSettings = jest.fn();
@@ -596,7 +603,11 @@ async function renderWallpaper({
           onFormatChange={onFormatChange}
           onShare={() => Promise.resolve('closed')}
           onClose={jest.fn()}
-          wallpaper={offered ? { screen: screenSize, onSave: save, onOpenSettings } : undefined}
+          photos={
+            offered
+              ? { wallpaper: wallpaper ?? undefined, onSave: save, onOpenSettings }
+              : undefined
+          }
         />
       </EditionProvider>
     </SafeAreaProvider>,
@@ -614,7 +625,7 @@ describe('The wallpaper of a Word', () => {
   });
 
   it('is a third format beside the Story and the Square', async () => {
-    const { onFormatChange } = await renderWallpaper();
+    const { onFormatChange } = await renderPhotos();
 
     await fireEvent.press(screen.getByText('Wallpaper'));
 
@@ -627,24 +638,24 @@ describe('The wallpaper of a Word', () => {
   });
 
   it('is not offered for a card that is not a Word, nor where the phone cannot save to Photos', async () => {
-    await renderWallpaper({
+    await renderPhotos({
       content: buildShareCardContent({ card }, strings, 'en', clock),
     });
     expect(screen.queryByText('Wallpaper')).not.toBeOnTheScreen();
 
-    await renderWallpaper({ offered: false });
+    await renderPhotos({ offered: false });
     expect(screen.queryByText('Wallpaper')).not.toBeOnTheScreen();
   });
 
   it('opens as the Story on a card that has no wallpaper', async () => {
-    await renderWallpaper({ offered: false, initialFormat: 'wallpaper' });
+    await renderPhotos({ offered: false, initialFormat: 'wallpaper' });
 
     expect(screen.queryByTestId('wallpaper-card')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Share' })).toBeOnTheScreen();
   });
 
   it('says how to set it once it is saved', async () => {
-    const { save } = await renderWallpaper({ initialFormat: 'wallpaper' });
+    const { save } = await renderPhotos({ initialFormat: 'wallpaper' });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Save to Photos' }));
     await pass(COPY_READY_MS);
@@ -654,9 +665,72 @@ describe('The wallpaper of a Word', () => {
     expect(screen.queryByRole('button', { name: 'Open Settings' })).not.toBeOnTheScreen();
   });
 
+  it('is not offered while only the cards may be saved', async () => {
+    await renderPhotos({ wallpaper: null, initialFormat: 'wallpaper' });
+
+    expect(screen.queryByText('Wallpaper')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('wallpaper-card')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Save to Photos' })).toBeOnTheScreen();
+  });
+});
+
+describe('Saving a Share Card to Photos', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('stands beside sharing for any card, and saves the format on show', async () => {
+    const { save } = await renderPhotos({
+      content: buildShareCardContent({ card }, strings, 'en', clock),
+    });
+    expect(screen.getByRole('button', { name: 'Share' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save to Photos' }));
+    await pass(COPY_READY_MS);
+    expect(save).toHaveBeenLastCalledWith(expect.anything(), 'story');
+    expect(screen.getByRole('button', { name: 'Saved to Photos.' })).toBeDisabled();
+
+    await fireEvent.press(screen.getByText('Square'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save to Photos' }));
+    await pass(COPY_READY_MS);
+    expect(save).toHaveBeenLastCalledWith(expect.anything(), 'square');
+  });
+
+  it('is not offered where the phone cannot save to Photos', async () => {
+    await renderPhotos({ offered: false });
+
+    expect(screen.queryByRole('button', { name: 'Save to Photos' })).not.toBeOnTheScreen();
+  });
+
+  it('says nothing of a save that ends after the format changed', async () => {
+    let finish: (outcome: PhotosSaveOutcome) => void = () => undefined;
+    const { save } = await renderPhotos({
+      onSave: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Save to Photos' }));
+    await pass(COPY_READY_MS);
+    expect(save).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByText('Wallpaper'));
+
+    await act(async () => {
+      finish('saved');
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
+    expect(screen.queryByTestId('share-sheet-saved')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Save to Photos' })).toBeEnabled();
+  });
+
   it('saves once while saving, and says so on its button', async () => {
-    let finish: (outcome: WallpaperSaveOutcome) => void = () => undefined;
-    const { save } = await renderWallpaper({
+    let finish: (outcome: PhotosSaveOutcome) => void = () => undefined;
+    const { save } = await renderPhotos({
       initialFormat: 'wallpaper',
       onSave: () =>
         new Promise((resolve) => {
@@ -678,8 +752,7 @@ describe('The wallpaper of a Word', () => {
   });
 
   it('offers the system settings when Photos is denied', async () => {
-    const { onOpenSettings } = await renderWallpaper({
-      initialFormat: 'wallpaper',
+    const { onOpenSettings } = await renderPhotos({
       onSave: () => Promise.resolve('denied'),
     });
 
@@ -692,7 +765,7 @@ describe('The wallpaper of a Word', () => {
   });
 
   it('drops a tap on «Share» still waiting for its card once the wallpaper is picked', async () => {
-    const { save } = await renderWallpaper();
+    const { save } = await renderPhotos();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
     await fireEvent.press(screen.getByText('Wallpaper'));
@@ -703,8 +776,7 @@ describe('The wallpaper of a Word', () => {
   });
 
   it('says so when saving fails or throws', async () => {
-    await renderWallpaper({
-      initialFormat: 'wallpaper',
+    await renderPhotos({
       onSave: () => Promise.reject(new Error('no file')),
     });
 

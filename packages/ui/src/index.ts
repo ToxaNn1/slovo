@@ -172,11 +172,11 @@ export { ProblemLine, TextField } from './primitives/TextField';
 export { MistakeReportSheet } from './mistake-reports/MistakeReportSheet';
 export { FeedbackSheet, type FeedbackSheetDraft } from './feedback/FeedbackSheet';
 export {
+  type PhotosSaveOutcome,
   ShareSheet,
   type ShareSheetFormat,
   type ShareSheetOutcome,
-  type ShareSheetWallpaper,
-  type WallpaperSaveOutcome,
+  type ShareSheetPhotos,
 } from './share/ShareSheet';
 export {
   WallpaperCard,
