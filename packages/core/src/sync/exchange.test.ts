@@ -801,6 +801,22 @@ describe('two devices of one Account', () => {
     expect(await tablet.userState.cursor()).not.toBe(999);
   });
 
+  // ADR 0243: the schedule of the notifications is a new record, so an app from before it, as 1.0.1, must never see it.
+  it('leave the schedule of the notifications on the device, with the times it was made from', async () => {
+    const { device, server } = account();
+    const phone = await device();
+    const app = await phone.open();
+    await app.notifications.setCount(3);
+    await app.notifications.toggleDay(7);
+    await app.notifications.toggleSource('favorite');
+
+    await phone.sync();
+
+    expect(phone.records.has('notifications.schedule')).toBe(true);
+    const held = [...server.sync.recordsOf('anna@mail.com').keys()];
+    expect(held.filter((key) => key.startsWith('notifications.'))).toEqual([]);
+  });
+
   it('keep a record of a key it doesn’t know as it is, and never push it back', async () => {
     const { device, server, pushFromElsewhere } = account();
     const tablet = await device();
