@@ -1,5 +1,5 @@
 ---
-summary: «Рідкість» is one Rarity Range «від N до M» (default 1–5, «лише N» allowed) that every surface obeys, picked on five bars in Settings or on the tab «Теми»; the Rarity Test alone sets the top (and opens the bottom to 1), «Рівень» sets nothing; `settings.rarityRange`, migration 9 from the Ceiling; switch `rarityCeiling` alone, `rarityRange` retired (supersedes the earlier Rarity Ceiling); the range filters every kind of Entry (0217).
+summary: «Рідкість» is one Rarity Range «від N до M» (default 1–5, «лише N» allowed) that every surface obeys, picked on five bars in Settings or on the tab «Теми»; only the Rarity Test and the Vocabulary Size Test set the top (and open the bottom to 1), «Рівень» sets nothing; `settings.rarityRange`, migration 9 from the Ceiling; switch `rarityCeiling` alone, `rarityRange` retired (supersedes the earlier Rarity Ceiling); the range filters every kind of Entry (0217).
 ---
 
 # One Rarity Range for every surface
@@ -10,7 +10,7 @@ The earlier design left one bound, the Rarity Ceiling «до 1»…«до 5». T
 
 **The picker.** One picker on five bars sets both ends, in Settings or on the tab «Теми», which shows it where it is shown: one setting, not a part of the Mix.
 
-**Who sets it.** The reader in Settings sets both ends. The Rarity Test alone sets the top, and the bottom goes back to 1. Onboarding's «Рівень» sets nothing.
+**Who sets it.** The reader in Settings sets both ends. The Rarity Test sets the top, and the bottom goes back to 1; the Vocabulary Size Test does the same by the same rule. Onboarding's «Рівень» sets nothing.
 
 **The Core.** `entries/rarity-range.ts` holds the rule every surface filters by (`withinRarityRange`) and the setting (`RarityRangeSetting`); the Daily Crossword takes `wordsInRarityRange`. A Mood's band clips to the range: `upper` is its top and the one below, `lower` its bottom and the one above. The app's hook is `useRarityRange` in `mix/`.
 
