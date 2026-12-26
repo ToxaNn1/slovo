@@ -7,12 +7,14 @@ import { PressedTile } from './PressedTile';
 
 /**
  * A whole number from `min` to `max` on a sunken track, − on its left and +
- * on its right (board 11, 90). − takes no press at `min`, + none at `max`.
+ * on its right (board 11, 90), each a `step` away (1 unless given). − takes
+ * no press at `min`, + none at `max`.
  */
 export function Stepper({
   value,
   min,
   max,
+  step = 1,
   onChange,
   accessibilityLabel,
   fewerLabel,
@@ -22,6 +24,7 @@ export function Stepper({
   value: number;
   min: number;
   max: number;
+  step?: number;
   onChange: (value: number) => void;
   accessibilityLabel: string;
   /** The − tile's label, e.g. «Менше днів». */
@@ -58,7 +61,7 @@ export function Stepper({
       {...voice}
       style={[styles.track, { backgroundColor: colors.surfaceSunken }]}
     >
-      {tile(fewerLabel, '−', Math.max(min, value - 1), value <= min)}
+      {tile(fewerLabel, '−', Math.max(min, value - step), value <= min)}
       <Text
         {...roleTextSize('stepperValue')}
         testID={testID === undefined ? undefined : `${testID}-value`}
@@ -68,7 +71,7 @@ export function Stepper({
       >
         {value}
       </Text>
-      {tile(moreLabel, '+', Math.min(max, value + 1), value >= max)}
+      {tile(moreLabel, '+', Math.min(max, value + step), value >= max)}
     </View>
   );
 }
