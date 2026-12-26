@@ -7,6 +7,7 @@ import type { Random } from '../ports';
 import { buildEntryRow } from '../entries/entry-row';
 import { createSubject } from '../subject';
 import { fakeClock, testComparison, testEdition, testSchedule, word } from '../test-support';
+import { askedId } from './pairs-form';
 import { buildGameReview } from './game-review';
 import { LIFE_LOST_DELAY } from './game-haptics';
 import {
@@ -125,6 +126,11 @@ async function open(
   }
   const game = await openGame({
     edition,
+    ownWords: {
+      shownIn: () => [],
+      mark: () => Promise.resolve(),
+      subscribe: () => () => undefined,
+    },
     comparison: testComparison,
     entries: { eligibleOfKind },
     history: {
@@ -1510,7 +1516,7 @@ describe('the plan of the Rounds a Game asks', () => {
     }
 
     expect(grids).toEqual([4, 4, 4, 3]);
-    expect(current.played.map(({ entry }) => entry.id).slice(12)).toEqual(
+    expect(current.played.map(({ entry }) => askedId(entry)).slice(12)).toEqual(
       [weakWord, ...rest.slice(12, 14)].map(({ id }) => id),
     );
   });

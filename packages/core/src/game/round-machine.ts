@@ -13,6 +13,7 @@ import {
   type RoundAnswer,
   type ShownRound,
 } from './answer-forms';
+import type { Asked } from './pairs-form';
 import { LIFE_LOST_DELAY } from './game-haptics';
 import type {
   GameMode,
@@ -72,8 +73,8 @@ export type Round = {
 
 /** A Round the reader answered: what the Game Review lists. */
 export type PlayedRound = Round & {
-  /** The Entry the Round asked about: of a pairs grid, the Word tapped. */
-  readonly entry: AskableEntry;
+  /** What the Round asked about: of a pairs grid, the Word tapped, which may be an Own Word. */
+  readonly entry: Asked;
   readonly answer: RoundAnswer;
   /** Whether the reader answered right. */
   readonly right: boolean;
@@ -362,7 +363,7 @@ export function answerRound(
   if (judged === undefined) return undefined;
   const { answer, entry } = judged;
   const lives = answer.right || game.lives === undefined ? game.lives : game.lives - 1;
-  const reportable = reportableOf(mode.id, at.planned.content, entry.id, answer);
+  const reportable = reportableOf(mode.id, at.planned.content, at.planned.entry.id, answer);
   const answered: PlayingGame = {
     ...game,
     round: { ...game.round, answer },
@@ -416,6 +417,15 @@ export function openRoundLetter(plan: RoundsPlan, game: PlayingGame): PlayingGam
   const at = plannedAt(plan.rounds, round.number);
   const opened = at && openLetter(at.planned.content, round);
   return opened && { ...game, round: { ...round, ...opened } };
+}
+
+/** What the pairs of the grids built past the one the Game shows ask about, in order. */
+export function askedAfter({ rounds }: RoundsPlan, game: PlayingGame): readonly Asked[] {
+  const at = plannedAt(rounds, game.round.number);
+  return rounds
+    .slice((at?.place ?? rounds.length) + 1)
+    .flatMap(({ content }) => (content.form === 'pairs' ? content.pairs : []))
+    .map(({ entry }) => entry);
 }
 
 /**

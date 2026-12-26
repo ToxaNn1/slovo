@@ -194,6 +194,7 @@ export async function openComposition({
     entries,
     history,
     knowledge: countingGameAnswers(knowledge, communityCounters),
+    ownWords,
     xp: xpLog,
     userState,
     clock,

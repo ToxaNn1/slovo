@@ -1,7 +1,7 @@
 import type { Example } from '@slovo/contracts';
 
-import type { AskableEntry } from '../entries/entries';
 import type { TextComparison } from '../text/text-comparison';
+import type { Asked } from './pairs-form';
 
 export { ROUND_OPTIONS } from './distractors';
 
@@ -42,7 +42,7 @@ export interface AnswerSheet {
 export interface Judged<Answer> {
   readonly answer: Answer;
   /** The Entry the answer is about, such as the Word tapped in a pairs grid; the Round's own when left out. */
-  readonly about?: AskableEntry;
+  readonly about?: Asked;
 }
 
 /**

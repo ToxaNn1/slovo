@@ -1,4 +1,5 @@
 import type { Entries, KindRefusal } from '../entries/entries';
+import type { OwnWords } from '../own-words/own-words';
 import type { Schedule } from '../ports';
 import type { GameAwards } from './game-awards';
 import type { GameMode } from './game-mode';
@@ -7,7 +8,7 @@ import { inPlay, type GameModeOffer, type OfferedBest } from './game-state';
 import type { GameRecords } from './game-xp';
 import { createOfferPlanning } from './offer-planning';
 import { eligibleInGames } from '../entries/in-games';
-import { replanRounds } from './round-machine';
+import { askedAfter, replanRounds } from './round-machine';
 import { roundLimitOf, type RoundPlan, type RoundPlanner } from './round-plan';
 
 /** Whether two offers say the same, field by field, their Best results included. */
@@ -123,6 +124,12 @@ export interface GameOffers {
    * day turned to, return, hide, restore or Mix change, should every try fail.
    */
   plan(): void;
+  /**
+   * After a change of the Own Words, plans the Rounds still to come of the
+   * Game in play anew when one of them asks an Own Word that is deleted,
+   * edited or out of the Games now. The grid shown stays.
+   */
+  followOwnWords(): void;
   /** After a Progress reset, reads each mode's Best result again, which is none until a Game after it. */
   followReset(): Promise<void>;
   /** Reads each mode's Best result again, as kept now; resolves to whether any changed. */
@@ -133,6 +140,7 @@ export function createGameOffers({
   modes,
   entries,
   planRounds,
+  ownWords,
   awards,
   xp,
   schedule,
@@ -141,7 +149,9 @@ export function createGameOffers({
 }: {
   modes: readonly GameMode[];
   entries: Pick<Entries, 'eligibleOfKind'>;
+  /** Plans the offers, with no Own Word. */
   planRounds: RoundPlanner;
+  ownWords: Pick<OwnWords, 'shownIn'>;
   awards: Pick<GameAwards, 'bestResults'>;
   xp: Pick<GameRecords, 'resetMarker'>;
   schedule: Schedule | undefined;
@@ -169,6 +179,21 @@ export function createGameOffers({
     if (played !== undefined && game !== undefined && inPlay(game) && eligible !== undefined) {
       session.played = { ...played, plan: replanRounds(played.rules, played.plan, game, eligible) };
     }
+  }
+
+  function followOwnWords(): void {
+    const { played, state } = session;
+    const game = state.current;
+    if (played === undefined || game === undefined || !inPlay(game)) return;
+    const shown = new Map(ownWords.shownIn('games').map((word) => [word.ownWordId, word]));
+    const stale = askedAfter(played.plan, game).some((asked) => {
+      if (asked.kind !== 'ownWord') return false;
+      const now = shown.get(asked.ownWordId);
+      return now?.text !== asked.text || now.meaning !== asked.meaning;
+    });
+    if (!stale) return;
+    const { rules, plan: rounds } = played;
+    session.played = { ...played, plan: replanRounds(rules, rounds, game, rounds.eligible) };
   }
 
   const unplanned = () => session.state.modes.some((offer) => 'planning' in offer);
@@ -210,5 +235,5 @@ export function createGameOffers({
     return true;
   }
 
-  return { followEligibility, plan, followReset, readBest };
+  return { followEligibility, followOwnWords, plan, followReset, readBest };
 }

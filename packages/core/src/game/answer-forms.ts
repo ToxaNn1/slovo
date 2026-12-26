@@ -1,6 +1,7 @@
 import type { AskableEntry } from '../entries/entries';
 import type { TextComparison } from '../text/text-comparison';
 import type { AnswerForm, Judged } from './answer-form';
+import type { Asked } from './pairs-form';
 import {
   chipsForm,
   type ChipsAnswer,
@@ -120,7 +121,7 @@ export function judge(
   given: GivenAnswer,
   own: AskableEntry,
   comparison: TextComparison,
-): { answer: RoundAnswer; entry: AskableEntry } | undefined {
+): { answer: RoundAnswer; entry: Asked } | undefined {
   if (shown.form !== content.form || given.form !== content.form) return undefined;
   const judgement: Judged<RoundAnswer> | undefined = formOf(content.form).judge(
     content,
