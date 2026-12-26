@@ -165,6 +165,7 @@ describe('the row of each Game Mode on offer', () => {
   it.each([
     [{ result: 12, of: 15 }, 'Рекорд: 12 з 15'],
     [{ result: 23 }, 'Рекорд: 23'],
+    [{ result: 0, of: 15 }, undefined],
   ])('marks a mode with the Best result %j as played, «%s»', (best, text) => {
     const card = gameHubMode(
       { modeId: 'stress', entryKind: 'word', group: 'sound', canStart: true, best },
