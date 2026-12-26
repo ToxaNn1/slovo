@@ -11571,6 +11571,14 @@
                           ],
                           "type": "string"
                         },
+                        "widgetStep": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "laterQuestions": {
                           "enum": [
                             "on",
@@ -12006,6 +12014,7 @@
                         "notificationFarewell",
                         "notificationExplainer",
                         "notificationTimeStep",
+                        "widgetStep",
                         "laterQuestions",
                         "interestsQuestion",
                         "profile",
@@ -13541,6 +13550,14 @@
                           ],
                           "type": "string"
                         },
+                        "widgetStep": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "laterQuestions": {
                           "enum": [
                             "on",
@@ -13976,6 +13993,7 @@
                         "notificationFarewell",
                         "notificationExplainer",
                         "notificationTimeStep",
+                        "widgetStep",
                         "laterQuestions",
                         "interestsQuestion",
                         "profile",
@@ -15435,6 +15453,14 @@
                           ],
                           "type": "string"
                         },
+                        "widgetStep": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "laterQuestions": {
                           "enum": [
                             "on",
@@ -15870,6 +15896,7 @@
                         "notificationFarewell",
                         "notificationExplainer",
                         "notificationTimeStep",
+                        "widgetStep",
                         "laterQuestions",
                         "interestsQuestion",
                         "profile",
