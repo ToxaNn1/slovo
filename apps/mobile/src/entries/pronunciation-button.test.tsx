@@ -10,7 +10,12 @@ import { activeEditionFiles, edition, editionStrings } from '../edition/edition'
 import { useSettings } from '../settings/settings';
 import { opened, packWithMedia, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
-import { LemmaPronunciation, playWhenShown, useSampleReading } from './pronunciation-button';
+import {
+  forgetPlayWhenShown,
+  LemmaPronunciation,
+  playWhenShown,
+  useSampleReading,
+} from './pronunciation-button';
 
 const { config } = activeEditionFiles;
 
@@ -137,7 +142,11 @@ async function renderCard(
 
 describe('A Word card › opened to play from the widget', () => {
   /** Renders the card of `entryId` after the Entry screen asked to play `asked`; gives the Recordings played untapped. */
-  async function openAsked(asked: string, entryId: string): Promise<readonly number[]> {
+  async function openAsked(
+    asked: string,
+    entryId: string,
+    { replaced = false, forgotten = false }: { replaced?: boolean; forgotten?: boolean } = {},
+  ): Promise<readonly number[]> {
     const shell = testShell({
       composition: opened(await testShell().composition.opened()),
       languagePack: pack(),
@@ -145,7 +154,11 @@ describe('A Word card › opened to play from the widget', () => {
       settings: await settingsAt({}),
     });
     played.length = 0;
-    playWhenShown(asked);
+    // The Entry screen of the same Entry that a new one replaces lets go of its own ask after the new one asked.
+    const before = replaced ? playWhenShown(asked) : undefined;
+    const ask = playWhenShown(asked);
+    if (before !== undefined) forgetPlayWhenShown(before);
+    if (forgotten) forgetPlayWhenShown(ask);
     await renderApp(<LemmaPronunciation lemma="заграва" entryId={entryId} />, { shell });
     await screen.findByTestId('word-pronunciation');
     const recordings = played.map(({ recording }) => recording);
@@ -161,6 +174,14 @@ describe('A Word card › opened to play from the widget', () => {
 
   it('reads nothing on the card of another Entry', async () => {
     expect(await openAsked('w_other', word)).toEqual([]);
+  });
+
+  it('still reads its Word when the screen it replaced, of the same Entry, lets go of its own ask', async () => {
+    expect(await openAsked(word, word, { replaced: true })).toEqual([cardRecordings['solomiia']]);
+  });
+
+  it('reads nothing once the screen that asked lets go of its ask before the card shows', async () => {
+    expect(await openAsked(word, word, { forgotten: true })).toEqual([]);
   });
 });
 
