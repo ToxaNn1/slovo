@@ -1,6 +1,6 @@
 import type { Knowledge } from '../knowledge/knowledge';
 import type { OwnWords } from '../own-words/own-words';
-import type { Asked } from './pairs-form';
+import type { Asked } from './answer-form';
 
 /**
  * The Knowledge Mark an answer writes, in a Game's Round and a Quick Question

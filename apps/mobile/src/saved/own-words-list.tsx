@@ -47,6 +47,8 @@ export function OwnWordsList({ header }: { header: ListHeader }) {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         testID="own-words"
         data={list}
         keyExtractor={(word) => word.ownWordId}

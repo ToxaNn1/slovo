@@ -108,6 +108,8 @@ export function useDueQuiz(store: AppStore = deviceAppStore): {
       .answerAll(picks)
       .catch((error: unknown) => {
         logError('Could not mark the Words from the Due Quiz', error);
+        // Held again, ahead of the picks made meanwhile, for the next settle; a Word no longer due is skipped then.
+        held.current = [...picks, ...held.current];
       })
       .finally(() => {
         // Kept until marked, so an app killed meanwhile marks them on its next run.

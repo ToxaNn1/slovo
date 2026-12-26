@@ -11,11 +11,11 @@ import type { HiddenEntries } from '../mix/hidden-entries';
 import type { Clock, Random } from '../ports';
 import type { TextComparison } from '../text/text-comparison';
 import { learningWithOwnWords } from '../own-words/learning-list';
-import { ownWordQuiz } from '../own-words/own-word-quiz';
+import { ownWordQuiz } from './own-word-quiz';
 import type { OwnWords } from '../own-words/own-words';
-import type { Knowledge } from './knowledge';
-import type { KnowledgeMark } from './knowledge-record';
-import { meaningQuiz, type MeaningQuiz } from './meaning-quiz';
+import type { Knowledge } from '../knowledge/knowledge';
+import type { KnowledgeMark } from '../knowledge/knowledge-record';
+import { meaningQuiz, type MeaningQuiz } from '../knowledge/meaning-quiz';
 
 /**
  * A question of the Due Quiz: a Word due for Review today, its Lemma written

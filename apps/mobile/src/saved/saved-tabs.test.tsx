@@ -239,9 +239,7 @@ describe('the Saved tab', () => {
     await settle(() => fireEvent.press(screen.getByTestId('favorites-to-collection')));
     expect(screen.getByTestId('collection-sheet')).toBeOnTheScreen();
 
-    await act(() => {
-      fireEvent.press(screen.getByTestId('collection-done'));
-    });
+    await act(() => fireEvent.press(screen.getByTestId('collection-done')));
     expect(screen.getByTestId('collection-sheet')).toBeOnTheScreen();
     expect(screen.getByTestId('favorites-selection')).toBeOnTheScreen();
 

@@ -2,6 +2,7 @@ import type { ReportedRound } from '@slovo/contracts';
 
 import type { AskableEntry, AskableKind, EligibleOfKind } from '../entries/entries';
 import type { TextComparison } from '../text/text-comparison';
+import type { Asked } from './answer-form';
 import {
   entriesIn,
   judge,
@@ -13,7 +14,6 @@ import {
   type RoundAnswer,
   type ShownRound,
 } from './answer-forms';
-import type { Asked } from './pairs-form';
 import { LIFE_LOST_DELAY } from './game-haptics';
 import type {
   GameMode,

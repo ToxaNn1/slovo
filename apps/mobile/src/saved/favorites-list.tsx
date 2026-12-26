@@ -186,6 +186,8 @@ function FavoritesBody({ header, overTabBar }: Required<ListProps>) {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         testID="favorites"
         data={list}
         extraData={chosen}

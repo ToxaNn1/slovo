@@ -1,13 +1,11 @@
-import type { AskableEntry } from '../entries/entries';
-import type { OwnWord } from '../own-words/own-words';
-import { ROUND_OPTIONS, type AnswerForm, type AnswerSheet, type RoundOption } from './answer-form';
-
-/** What a Round asks about: an Entry or, in a pairs grid, one of the reader's Own Words. */
-export type Asked = AskableEntry | OwnWord;
-
-/** The id of what a Round asks about; an Own Word's never meets an Entry's. */
-export const askedId = (asked: Asked): string =>
-  asked.kind === 'ownWord' ? asked.ownWordId : asked.id;
+import {
+  askedId,
+  ROUND_OPTIONS,
+  type AnswerForm,
+  type AnswerSheet,
+  type Asked,
+  type RoundOption,
+} from './answer-form';
 
 /** A Word of a pairs grid with its Definition: one Round of the grid. */
 export interface GridPair {

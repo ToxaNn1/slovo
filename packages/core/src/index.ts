@@ -11,7 +11,6 @@ export {
   COLLECTION_NAME_MAX_LENGTH,
   collectionNameLength,
   type Collection,
-  type CollectionEntry,
   type CollectionItem,
   type CollectionNameRefusal,
   type RenameResult,
@@ -35,7 +34,6 @@ export { partOfSpeechText, registerText } from './entries/part-of-speech';
 export { stressLabel } from './entries/stress-label';
 export { sentences } from './sentences';
 export { coreDecor, loadDecor, type Decor } from './edition/decor';
-export { type AskableEntry } from './entries/entries';
 export {
   linkFromOutside,
   linkPlays,
@@ -48,9 +46,6 @@ export { buildEntryRow, type EntryRowModel } from './entries/entry-row';
 export { OWN_WORD_PARTS_OF_SPEECH } from './own-words/records';
 export {
   isOwnWordId,
-  OWN_WORD_MEANING_MAX_LENGTH,
-  OWN_WORD_PLACES,
-  OWN_WORD_TEXT_MAX_LENGTH,
   type DeletedOwnWord,
   type OwnWord,
   type OwnWordDraft,
@@ -58,8 +53,6 @@ export {
   type OwnWordPlace,
   type OwnWordPlaces,
   type OwnWordRefusal,
-  type OwnWordResult,
-  type OwnWords,
 } from './own-words/own-words';
 export { type Favorite, type FavoritesOrder, type RemovedFavorite } from './saved/favorites';
 export {
@@ -75,7 +68,6 @@ export {
   type EntryFeedCard,
   type FeedCard,
   type FeedNoticeCard,
-  type OwnWordFeedCard,
   type SynonymRowFeedCard,
   type TipFeedCard,
 } from './feed/feed-card';
@@ -135,7 +127,7 @@ export { HISTORY_CAP, type HistoryEntry } from './saved/history';
 export { type WordOfTheDayArchiveDay } from './saved/word-of-the-day-archive';
 export { type KnowledgeMark } from './knowledge/knowledge-record';
 export { type KnownCounts, type LearningEntry } from './knowledge/knowledge';
-export { dueQuestionId, type DueQuestion } from './knowledge/due-quiz';
+export { dueQuestionId, type DueQuestion } from './due-quiz/due-quiz';
 export { learningWithOwnWords, type LearningItem } from './own-words/learning-list';
 export { openCounterSending } from './community-counters/counter-sending';
 export {

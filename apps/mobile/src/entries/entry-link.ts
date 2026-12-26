@@ -6,10 +6,11 @@ import { APP_INTENT_PARAM, APP_INTENT_ROUTES, APP_INTENTS, type AppIntent } from
 
 /**
  * The path of an Entry on any of its routes: from a link, the Game, Search,
- * Favorites, History, Learning, the Word of the Day archive or a Collection.
+ * the Dashboard, Favorites, History, Learning, the Word of the Day archive or
+ * a Collection.
  */
 const entryPath =
-  /^\/(?:entry|game|search|saved\/(?:favorites|history|learning|words-of-the-day)|saved\/collections\/[^/]+)\/[^/]+$/;
+  /^\/(?:entry|game|search|word|saved\/(?:favorites|history|learning|words-of-the-day)|saved\/collections\/[^/]+)\/[^/]+$/;
 
 /** A path under `/c`, where a Collection Link opens as `/c/<id>`. */
 const collectionLinksPath = /^\/c(?:\/|$)/;

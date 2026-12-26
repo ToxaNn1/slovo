@@ -85,7 +85,12 @@ export default function SearchScreen() {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
-        contentContainerStyle={styles.content}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
+        contentContainerStyle={[
+          styles.content,
+          ownWordsShown && !fieldEmpty && model.state === 'nothingFound' && styles.overKeyboard,
+        ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         sections={!fieldEmpty && model.state === 'found' ? model.groups : []}
@@ -237,9 +242,10 @@ function StateLabel({ model }: { model: SearchScreenModel }) {
 
 /**
  * «Нічого не знайдено» with the sleeping Rupor and the hint, for a query that
- * found nothing, with «Додати моє слово» while it is offered; a query too short for «За значенням» also hears that it
- * searches from three letters. VoiceOver stays in the field while the reader
- * types, so the screen says it aloud.
+ * found nothing, with «Додати моє слово» while it is offered; a query too
+ * short for «За значенням» also hears that it searches from three letters.
+ * VoiceOver stays in the field while the reader types, so the screen says it
+ * aloud.
  */
 function NothingFound({
   tooShortForMeaning,
@@ -292,6 +298,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // The list grows to the screen, so «Нічого не знайдено» sits in the middle of it.
   content: { flexGrow: 1, paddingBottom: space[8] },
+  // With «Додати моє слово» it stands under the field, as the mock-up draws it: in the
+  // middle the keyboard of the field covered the button on an iPhone SE.
+  overKeyboard: { flexGrow: 0 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

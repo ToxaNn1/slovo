@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { openComposition, OWN_WORD_PLACES } from '../index';
+import { openComposition } from '../index';
 import { analyticsInto, fakeClock, testEdition, word } from '../test-support';
 import { createMemoryContentPort } from '../testing';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
+import { OWN_WORD_PLACES } from './own-words';
 
 async function run({
   records = new Map<string, string>(),

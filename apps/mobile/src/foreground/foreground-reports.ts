@@ -7,10 +7,12 @@ import { everyNextLocalDay } from './next-local-day';
 /**
  * What the foreground reports tell a listener: `launch` once its opening is
  * open, `return` each time the app comes back to the foreground, `new-day`
- * when the next local day starts while the app is open, and `background`
- * each time the app goes to the background.
+ * when the next local day starts while the app is open, `inactive` each
+ * time the app leaves the foreground without going to the background yet,
+ * such as for Notification Center or the Today View, and `background` each
+ * time the app goes to the background.
  */
-export type ForegroundMoment = 'launch' | 'return' | 'new-day' | 'background';
+export type ForegroundMoment = 'launch' | 'return' | 'new-day' | 'inactive' | 'background';
 
 /** The shell's one report of the app's moments, to every listener. */
 export interface ForegroundReports {
@@ -63,8 +65,14 @@ export function reportForeground({
   // In the background, told or launched there, and no return since: a listener whose opening opens now
   // hears the background after its launch.
   let inBackground = appState.currentState === 'background';
+  // Out of the foreground for inactive, told once until the app is active again.
+  let inactive = false;
   const subscription = appState.addEventListener('change', (next) => {
-    if (next === 'active' && away) {
+    if (next === 'active') inactive = false;
+    if (next === 'inactive' && !away && !inactive) {
+      inactive = true;
+      tell('inactive');
+    } else if (next === 'active' && away) {
       away = false;
       inBackground = false;
       tell('return');

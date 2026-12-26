@@ -5,7 +5,7 @@ import type { FeatureSwitch } from '@slovo/contracts';
 import { createSearch, withNoResultEvent, type Search, type SearchResults } from './search';
 import { createTextComparison } from '../text/text-comparison';
 import { createMemoryContentPort } from '../testing';
-import { correction, idiom, synonymRow, tip, word } from '../test-support';
+import { correction, idiom, settle, synonymRow, tip, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 /** An Ukrainian-like Edition: Search on, ґ read as г and ё as е. */
@@ -554,6 +554,7 @@ describe('The searchNoResult event', () => {
       answersByMeaning: () => answersByMeaning,
       search: () => Promise.resolve(results),
       wordOf: () => Promise.resolve(undefined),
+      prepare: () => undefined,
     };
     const search = withNoResultEvent(inner, {
       track: (event, properties) => {
@@ -601,5 +602,149 @@ describe('The searchNoResult event', () => {
     await search.search('сум');
 
     expect(events).toEqual([]);
+  });
+});
+
+describe('Search building what it reads', () => {
+  /** 400 Words whose Lemmas start with «сум», so a query reads them all. */
+  const words = Array.from({ length: 400 }, (_, index) =>
+    word(`w_${String(index).padStart(3, '0')}`, { lemma: `сум${String(index).padStart(3, '0')}` }),
+  );
+  /** A clock that moves on 1 ms each time it is read. */
+  const steppingClock = () => {
+    let now = 0;
+    return { now: () => new Date((now += 1)) };
+  };
+  /** A pause that resolves only when the test lets every pause asked so far go. */
+  function heldPause() {
+    const held: (() => void)[] = [];
+    let total = 0;
+    return {
+      pause: () =>
+        new Promise<void>((resolve) => {
+          total += 1;
+          held.push(resolve);
+        }),
+      /** The pauses asked and not let go yet. */
+      asked: () => held.length,
+      /** Every pause asked. */
+      total: () => total,
+      /** Lets the pauses go until none is asked any more. */
+      async release() {
+        for (let turns = 0; turns < 10_000; turns += 1) {
+          await settle();
+          const waiting = held.splice(0);
+          if (waiting.length === 0) return;
+          for (const resolve of waiting) resolve();
+        }
+      },
+    };
+  }
+  async function slicedSearch(pause: () => Promise<void>, clock = steppingClock()) {
+    return createSearch({
+      content: createMemoryContentPort({ words }),
+      edition: edition(),
+      comparison: createTextComparison(edition()),
+      userState: await openUserState({ port: createMemoryUserStatePort(new Map()) }),
+      turns: { clock, pause },
+    });
+  }
+  const settled = async (promise: Promise<unknown>) => {
+    let done = false;
+    void promise.then(() => (done = true));
+    await settle();
+    return done;
+  };
+
+  it('builds in slices, giving the app its turn between them, and finds what it finds in one piece', async () => {
+    const pauses = heldPause();
+    const search = await slicedSearch(pauses.pause);
+    const whole = await searchOver({ words });
+
+    const found = search.search('сум');
+    await pauses.release();
+
+    expect(pauses.total()).toBeGreaterThan(1);
+    expect(await found).toEqual(await whole.search('сум'));
+  });
+
+  it('asks for a pause once a slice has run 8 ms, and not before', async () => {
+    let paused = 0;
+    const frozen = { now: () => new Date(0) };
+    const search = await slicedSearch(() => {
+      paused += 1;
+      return Promise.resolve();
+    }, frozen);
+    await search.search('сум');
+    expect(paused).toBe(0);
+
+    const stepping = await slicedSearch(() => {
+      paused += 1;
+      return Promise.resolve();
+    });
+    await stepping.search('сум');
+    expect(paused).toBeGreaterThan(1);
+  });
+
+  it('answers a query asked before it is built only once it is, never with nothing before', async () => {
+    const pauses = heldPause();
+    const search = await slicedSearch(pauses.pause);
+
+    const found = search.search('сум');
+
+    expect(await settled(found)).toBe(false);
+    expect(pauses.asked()).toBeGreaterThan(0);
+    await pauses.release();
+    expect((await found).words).toHaveLength(50);
+  });
+
+  it('starts building when asked to prepare, before any query, and the query then waits for no slice', async () => {
+    const pauses = heldPause();
+    const search = await slicedSearch(pauses.pause);
+
+    search.prepare();
+    await settle();
+    expect(pauses.asked()).toBeGreaterThan(0);
+    await pauses.release();
+
+    const found = search.search('сум');
+    expect(await settled(found)).toBe(true);
+    expect(pauses.asked()).toBe(0);
+    expect((await found).words).toHaveLength(50);
+  });
+
+  it('prepares nothing while the Edition turns Search off', async () => {
+    const pauses = heldPause();
+    const search = createSearch({
+      content: createMemoryContentPort({ words }),
+      edition: edition(['search']),
+      comparison: createTextComparison(edition(['search'])),
+      userState: await openUserState({ port: createMemoryUserStatePort(new Map()) }),
+      turns: { clock: steppingClock(), pause: pauses.pause },
+    });
+
+    search.prepare();
+    await settle();
+
+    expect(pauses.asked()).toBe(0);
+  });
+
+  it('tells Analytics of no query that found nothing before it is built', async () => {
+    const pauses = heldPause();
+    const events: unknown[] = [];
+    const search = withNoResultEvent(await slicedSearch(pauses.pause), {
+      track: (event) => {
+        events.push(event);
+        return Promise.resolve();
+      },
+    });
+
+    const found = search.search('щщщ');
+    expect(await settled(found)).toBe(false);
+    expect(events).toEqual([]);
+    await pauses.release();
+    await found;
+
+    expect(events).toEqual(['searchNoResult']);
   });
 });

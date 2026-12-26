@@ -1,9 +1,17 @@
 import type { Example } from '@slovo/contracts';
 
+import type { AskableEntry } from '../entries/entries';
+import type { OwnWord } from '../own-words/own-words';
 import type { TextComparison } from '../text/text-comparison';
-import type { Asked } from './pairs-form';
 
 export { ROUND_OPTIONS } from './distractors';
+
+/** What a Round asks about: an Entry or, in a pairs grid, one of the reader's Own Words. */
+export type Asked = AskableEntry | OwnWord;
+
+/** The id of what a Round asks about; an Own Word's never meets an Entry's. */
+export const askedId = (asked: Asked): string =>
+  asked.kind === 'ownWord' ? asked.ownWordId : asked.id;
 
 /** A stretch of a text, from the character at `start` up to the one at `end`, which it leaves out. */
 export interface TextRange {

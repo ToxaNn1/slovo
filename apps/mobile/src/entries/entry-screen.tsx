@@ -75,14 +75,12 @@ export function EntryScreen({
     forgetEntryAhead(entryId);
   }, [entryId]);
   // Asked before the card mounts, so its first draw reads the Word; dropped if it never did.
-  useState(() => {
-    if (playOnOpen) playWhenShown(entryId);
-  });
+  const [ask] = useState(() => (playOnOpen ? playWhenShown(entryId) : undefined));
   useEffect(
     () => () => {
-      forgetPlayWhenShown(entryId);
+      if (ask !== undefined) forgetPlayWhenShown(ask);
     },
-    [entryId],
+    [ask],
   );
   const reading = useCompositionRead(read, 'Could not open the Entry', undefined, ahead);
   const card = reading.status === 'ready' ? reading.value : undefined;

@@ -1,6 +1,6 @@
 import type { BadgeShape, BadgeTone, MascotState } from '@slovo/contracts';
 import type { ShareCardBody, ShareCardContent } from '@slovo/core';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polygon, Rect } from 'react-native-svg';
 
@@ -48,6 +48,9 @@ export interface ShareCardProps {
   /** The Badge of a Badge's card: its poster mark over the title (board 10.7). */
   badge?: { shape: BadgeShape; tone: BadgeTone; symbol: string } | undefined;
 }
+
+/** How long a card waits for its measures before it counts as settled all the same. */
+const SETTLE_LIMIT_MS = 600;
 
 /** The colours of the card in the current Theme: red in the light one, the dark ground in the dark one. */
 interface Paint {
@@ -125,9 +128,16 @@ function usePaint(body: ShareCardBody): Paint {
  * size, so it is sharp at any size, and its type keeps the design's
  * proportions whatever the reader's text size. A headline too wide for its
  * line shrinks to a floor and then wraps; text too tall for the card shrinks
- * until it fits; nothing is cut.
+ * until it fits; nothing is cut. `onSettled` runs once the card is drawn at
+ * its final size, so it can be shown only then.
  */
-export function ShareCard(props: ShareCardProps & { format: ShareCardFormat; width: number }) {
+export function ShareCard(
+  props: ShareCardProps & {
+    format: ShareCardFormat;
+    width: number;
+    onSettled?: (() => void) | undefined;
+  },
+) {
   // A new Entry, week or format measures from the design's sizes again.
   return <FittedCard key={`${props.content.shows}-${props.format}`} {...props} />;
 }
@@ -138,7 +148,12 @@ function FittedCard({
   badge,
   format,
   width,
-}: ShareCardProps & { format: ShareCardFormat; width: number }) {
+  onSettled,
+}: ShareCardProps & {
+  format: ShareCardFormat;
+  width: number;
+  onSettled?: (() => void) | undefined;
+}) {
   const tokens = useTokens();
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
@@ -146,9 +161,10 @@ function FittedCard({
   const layout = shareCardLayout[format];
   /** The design's points in this card's points. */
   const unit = width / SHARE_CARD[format].width;
-  const [headlineScale, reportHeadline] = useShrinkSteps(HEADLINE_FLOOR);
+  const [headlineScale, reportHeadline, headlineSettled] = useShrinkSteps(HEADLINE_FLOOR);
   // No floor: shrinking is all that keeps a long text whole on the card.
-  const [textScale, reportText] = useShrinkSteps(shrinkStep);
+  const [textScale, reportText, textSettled] = useShrinkSteps(shrinkStep);
+  useSettled(headlineSettled && textSettled, onSettled);
   const [room, setRoom] = useState<number>();
   const [measured, setMeasured] = useState<{ height: number; at: number }>();
 
@@ -229,12 +245,14 @@ function FittedCard({
         />
       </View>
       <View
+        testID="share-card-room"
         onLayout={({ nativeEvent }) => {
           setRoom(nativeEvent.layout.height);
         }}
         style={[styles.room, { marginTop: layout.kickerTop * unit - layout.gap * unit }]}
       >
         <View
+          testID="share-card-text"
           onLayout={({ nativeEvent }) => {
             setMeasured({ height: nativeEvent.layout.height, at: textScale });
           }}
@@ -317,6 +335,33 @@ function FittedCard({
       </View>
     </View>
   );
+}
+
+/**
+ * Runs `onSettled` once: a frame after `settled` holds, so every measure of
+ * one layout has counted, or after `SETTLE_LIMIT_MS` when nothing measures
+ * the card.
+ */
+function useSettled(settled: boolean, onSettled: (() => void) | undefined) {
+  const told = useRef(false);
+  const tell = useEffectEvent(() => {
+    if (told.current) return;
+    told.current = true;
+    onSettled?.();
+  });
+  useEffect(() => {
+    const limit = setTimeout(tell, SETTLE_LIMIT_MS);
+    return () => {
+      clearTimeout(limit);
+    };
+  }, []);
+  useEffect(() => {
+    if (!settled) return;
+    const frame = requestAnimationFrame(tell);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [settled]);
 }
 
 /** Whether the card shows an Entry, whose headline is the design's largest. */

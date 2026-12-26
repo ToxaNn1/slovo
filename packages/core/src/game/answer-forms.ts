@@ -1,6 +1,6 @@
 import type { AskableEntry } from '../entries/entries';
 import type { TextComparison } from '../text/text-comparison';
-import type { AnswerForm, Judged } from './answer-form';
+import type { AnswerForm, Asked, Judged } from './answer-form';
 import {
   chipsForm,
   type ChipsAnswer,
@@ -10,7 +10,6 @@ import {
 } from './chips-form';
 import {
   pairsForm,
-  type Asked,
   type PairsAnswer,
   type PairsContent,
   type PairsGiven,
