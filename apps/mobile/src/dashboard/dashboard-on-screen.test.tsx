@@ -24,6 +24,7 @@ import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { openOnce, type Opening } from '../opening';
 import { screenSettled } from '../use-open-screen';
+import { setSplashPlaying } from '../shell/splash-over';
 
 const { config } = activeEditionFiles;
 
@@ -90,6 +91,8 @@ async function open({
   categoryScreens = true,
   correctionCategoryScreens = true,
   correctionTypeGrid = true,
+  /** The local days with the XP of an Active Day. */
+  activeDays = [] as readonly string[],
 } = {}) {
   const shipped = loadEdition(config);
   editionInEffect = {
@@ -106,8 +109,11 @@ async function open({
               : // The UA Edition ships the rail off till a content spec; the test turns it on.
                 feature === 'curatedCollections'
                 ? curatedCollections
-                : // No later question takes the Word of the Day's place in the Feed.
-                  feature !== 'laterQuestions' && shipped.isFeatureEnabled(feature),
+                : // No later question takes the Word of the Day's place in the Feed, and the freezes are
+                  // off, as the remote switches keep them (owner, 19.11).
+                  feature !== 'laterQuestions' &&
+                  feature !== 'streakFreezes' &&
+                  shipped.isFeatureEnabled(feature),
   };
   userState = await seedUserState(
     {
@@ -118,6 +124,12 @@ async function open({
       // The gestures hint was shown on an earlier launch: its finger demo loops for as long as
       // the sheet is open, which settling every timer would never finish. It has its own test.
       gesturesHintShown: true,
+      xpLog: Object.fromEntries(
+        activeDays.map((date) => [
+          `seeded-${date}`,
+          { kind: 'xp', date, at: `${date}T05:00:00.000Z`, source: 'game-round', amount: 5 },
+        ]),
+      ),
     },
     { clock },
   );
@@ -295,6 +307,51 @@ describe('the Word of the Day hero', () => {
     await waitFor(() => {
       expect(composition.feed.cards[composition.feed.position]?.entryId).toBe('w_sumyrnyi');
     });
+  });
+});
+
+describe('the sheet «Повернути серію?»', () => {
+  // Three Active Days in a row, then yesterday missed.
+  const activeDays = ['2026-10-24', '2026-10-25', '2026-10-26'];
+
+  afterEach(() => {
+    setSplashPlaying(false);
+  });
+
+  it('opens over the Dashboard and brings the Streak back', async () => {
+    await open({ activeDays });
+    await openApp();
+
+    await settle(() => fireEvent.press(screen.getByTestId('streak-return-accept')));
+
+    expect(composition.progress.state.streak).toBe(3);
+    expect(screen.queryByTestId('streak-return')).toBeNull();
+  });
+
+  it('waits for the launch splash to go, and its one showing with it', async () => {
+    setSplashPlaying(true);
+    await open({ activeDays });
+    await openApp();
+    expect(screen.queryByTestId('streak-return')).toBeNull();
+    expect(composition.streakReturn.offer).toBeDefined();
+
+    await settle(() => {
+      setSplashPlaying(false);
+    });
+    expect(screen.getByTestId('streak-return')).toBeTruthy();
+    expect(composition.streakReturn.offer).toBeUndefined();
+  });
+
+  it('shows once: closed on the Dashboard, it does not open again over the Feed', async () => {
+    await open({ activeDays });
+    await openApp();
+    await settle(() => fireEvent.press(screen.getByTestId('streak-return-new')));
+    await settle(() => fireEvent.press(screen.getByText(editionStrings.dashboard.reveal)));
+    await settle(() => fireEvent.press(screen.getByText(editionStrings.dashboard.toCard)));
+    await layOutFeed();
+
+    expect(screen.getByTestId('feed')).toBeTruthy();
+    expect(screen.queryByTestId('streak-return')).toBeNull();
   });
 });
 
