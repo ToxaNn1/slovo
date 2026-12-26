@@ -64,7 +64,7 @@ export function Stepper({
         testID={testID === undefined ? undefined : `${testID}-value`}
         accessibilityLabel={`${accessibilityLabel}: ${String(value)}`}
         {...voice}
-        style={[typeStyle('stepperValue', tokens), { color: colors.ink }]}
+        style={[typeStyle('stepperValue', tokens), styles.value, { color: colors.ink }]}
       >
         {value}
       </Text>
@@ -87,4 +87,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // The line is as tall as the font needs to stand in its middle.
+  value: { marginVertical: stepperDrawing.valueMargin },
 });

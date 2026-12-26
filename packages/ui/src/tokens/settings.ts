@@ -170,7 +170,14 @@ export const mixScreenDrawing = {
 } as const;
 
 /** A stepper's drawing (board 11, 90): the sunken track's padding and corner, and the − and + tiles. */
-export const stepperDrawing = { padding: 10, radius: 20, tile: 64, tileRadius: 16 } as const;
+export const stepperDrawing = {
+  padding: 10,
+  radius: 20,
+  tile: 64,
+  tileRadius: 16,
+  /** Takes back what the value's line stands taller than its digits, so the track keeps its height. */
+  valueMargin: -8,
+} as const;
 
 /**
  * An option screen's drawing (board 11, 85): the padding of the card that
