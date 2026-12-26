@@ -2,7 +2,9 @@ import Foundation
 
 /// The daily wallpaper file as the app writes it into the App Group
 /// (`src/wallpaper/daily-wallpaper-file.ts`): each local date it drew a
-/// wallpaper for and the name of that day's picture beside the file.
+/// wallpaper for and the name of that day's picture beside the file, and
+/// `switchedOff` while the `dailyWallpaper` switch is off. A file an earlier
+/// app wrote has no `switchedOff`: it is on.
 struct DailyWallpaperFile: Decodable, Hashable {
   struct Day: Decodable, Hashable {
     /// The local date, `yyyy-MM-dd`.
@@ -12,6 +14,8 @@ struct DailyWallpaperFile: Decodable, Hashable {
   }
 
   let days: [Day]
+  /// True only while the `dailyWallpaper` switch is off; absent otherwise.
+  var switchedOff: Bool? = nil
 }
 
 /// Which picture the daily wallpaper intent hands over on a local
@@ -41,6 +45,20 @@ enum DailyWallpaperDay {
       !day.picture.isEmpty, !day.picture.contains("/"), day.picture != "..", day.picture != "."
     else { return nil }
     return day.picture
+  }
+
+  /// Whether the app last wrote the file with the `dailyWallpaper` switch
+  /// off; false with no file, one that does not parse, or one an earlier
+  /// app wrote. The file is read as `pictureURL` reads it.
+  static func switchedOff(in container: URL) -> Bool {
+    for name in [fileName, stagedFileName, fileName] {
+      guard
+        let data = try? Data(contentsOf: container.appendingPathComponent(name)),
+        let file = try? JSONDecoder().decode(DailyWallpaperFile.self, from: data)
+      else { continue }
+      return file.switchedOff == true
+    }
+    return false
   }
 
   /// Today's picture in the App Group's `container`, or nil when there is

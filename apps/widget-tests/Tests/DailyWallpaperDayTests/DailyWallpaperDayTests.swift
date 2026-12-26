@@ -95,6 +95,25 @@ struct DailyWallpaperDayTests {
         == url.appendingPathComponent("daily-wallpaper-2026-12-26.jpg"))
   }
 
+  @Test("a file written with the switch off says so, and gives no picture")
+  func switchedOff() throws {
+    let url = try container([DailyWallpaperDay.fileName: #"{"days":[],"switchedOff":true}"#])
+    #expect(DailyWallpaperDay.switchedOff(in: url))
+    #expect(DailyWallpaperDay.pictureURL(in: url, at: at(25, 7), in: kyiv) == nil)
+  }
+
+  @Test("a file an earlier app wrote, without the switch, is on")
+  func olderFileIsOn() throws {
+    let url = try container([
+      DailyWallpaperDay.fileName: json, "daily-wallpaper-2026-12-25.jpg": "jpg",
+    ])
+    #expect(!DailyWallpaperDay.switchedOff(in: url))
+    #expect(DailyWallpaperDay.switchedOff(in: try container([:])) == false)
+    #expect(
+      DailyWallpaperDay.pictureURL(in: url, at: at(25, 7), in: kyiv)
+        == url.appendingPathComponent("daily-wallpaper-2026-12-25.jpg"))
+  }
+
   @Test("no file, or one that does not parse, gives none")
   func noFile() throws {
     #expect(DailyWallpaperDay.pictureURL(in: try container([:]), at: at(25, 7), in: kyiv) == nil)
