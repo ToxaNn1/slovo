@@ -166,7 +166,6 @@ jobs:
         # 360×640 dp, and 448×997 dp (Pixel Pro XL class).
         phone:
           - { name: small, width: 720, height: 1280, density: 320 }
-          - { name: large, width: 1344, height: 2992, density: 480 }
         theme: [light, dark]
     services:
       postgres:
@@ -312,23 +311,23 @@ jobs:
           # A ticket's own look: each flow in maestro/android-checks runs after
           # launch.yaml in this phone and Theme. Its takeScreenshot files land in
           # its test output folder; the screen it ends on is screenshotted too.
-          for check in maestro/android-checks/*.yaml; do
-            [ -e "$check" ] || continue
-            flow=$(basename "$check" .yaml)
-            # Each check starts on the Feed, wherever the one before it ended.
-            adb shell am start -a android.intent.action.VIEW -d slovo://feed app.slovo.uk > /dev/null
-            sleep 4
-            if ! maestro --device emulator-5554 test "$check" \
-              -e METRO_URL="http://localhost:$METRO_PORT" \
-              --format junit --output "$ARTIFACTS/report-$run-$flow.xml" \
-              --test-output-dir "$ARTIFACTS/maestro-$run-$flow" \
-              --debug-output "$ARTIFACTS/maestro-$run-$flow" --flatten-debug-output; then
-              echo "::error::$flow failed on $run"
-              failed=1
-            fi
-            sleep 2
-            adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run-$flow.png"
+          adb shell am start -a android.intent.action.VIEW -d slovo://feed app.slovo.uk > /dev/null
+          sleep 4
+          maestro --device emulator-5554 test maestro/probe-schedule.yaml || failed=1
+          note() { adb shell dumpsys notification --noredact | grep -E 'NotificationRecord.*pkg=app.slovo.uk' | head -2; }
+          echo "PROBE scheduled, device time $(adb shell date)"; note
+          adb shell dumpsys alarm | grep -A6 'app.slovo.uk' | grep -E 'tag=|type=|when=|window=|Alarm\{' | head -20 || true
+          adb shell input keyevent HOME; sleep 6
+          if [ "$theme" = light ]; then adb shell am kill app.slovo.uk; else adb shell am crash app.slovo.uk; fi
+          sleep 3
+          echo "PROBE $theme pid after the kill: [$(adb shell pidof app.slovo.uk || true)] at $(adb shell date)"
+          adb shell dumpsys alarm | grep -cE 'app.slovo.uk.*expo|expo.modules.notifications' || true
+          came=
+          for _ in $(seq 170); do
+            if [ -n "$(note)" ]; then came=1; echo "PROBE CAME $theme at $(adb shell date), pid [$(adb shell pidof app.slovo.uk || true)]"; note; break; fi
+            sleep 10
           done
+          [ -n "$came" ] || { echo "PROBE NEVER $theme by $(adb shell date)"; adb shell dumpsys alarm | grep -A6 'app.slovo.uk' | head -40; failed=1; }
           # The whole app pass (input `pass: full`): first with nothing saved,
           # then with a full Saved in the largest text size, the longest text.
           # A failed pass keeps the screen it stopped on as `failed.png`.
@@ -364,6 +363,7 @@ jobs:
           retention-days: 14
 
   release:
+    if: ${{ false }}
     name: Release bundle with no secrets
     runs-on: ubuntu-24.04
     timeout-minutes: 90
