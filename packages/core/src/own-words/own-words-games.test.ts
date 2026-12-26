@@ -141,6 +141,19 @@ describe('Own Words in Games', () => {
     }
   });
 
+  it('stay out while a word or the meaning is too long for a cell of the grid', async () => {
+    const { app } = await run({
+      own: [
+        { text: 'а'.repeat(17), meaning: 'Своє а.' },
+        { text: 'слово б', meaning: 'б'.repeat(141) },
+        { text: `${'в'.repeat(16)} ${'г'.repeat(16)}`, meaning: 'д'.repeat(140) },
+      ],
+    });
+    await app.game.start('pairs');
+
+    expect((await playGame(app)).flat()).toEqual([`${'в'.repeat(16)} ${'г'.repeat(16)}`]);
+  });
+
   it('come first when due for Review', async () => {
     const { app, set } = await run();
     const due = app.ownWords.list[2];

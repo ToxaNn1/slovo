@@ -238,7 +238,7 @@ describe('the Saved tab', () => {
     expect(composition.ownWords.shownIn('notifications')).toEqual([]);
   });
 
-  it('offers no Games under «Де показувати» while «Пари», the one Game that asks Own Words, is off', async () => {
+  it('offers no «Ігри» under «Де показувати» while «Пари», the one Game that asks Own Words, is off', async () => {
     await openApp('/saved?list=own-words', ['gamePairs']);
     await settle(() =>
       composition.ownWords.add({ text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' }),
@@ -246,8 +246,11 @@ describe('the Saved tab', () => {
 
     await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Де показувати' })));
 
-    expect(screen.getByRole('switch', { name: 'Стрічка' })).toBeOnTheScreen();
-    expect(screen.queryByRole('switch', { name: 'Ігри' })).toBeNull();
+    expect(screen.getAllByRole('switch').map((place) => String(place.props['testID']))).toEqual([
+      'own-words-place-feed',
+      'own-words-place-widget',
+      'own-words-place-notifications',
+    ]);
   });
 
   it('puts «Мої слова» first in Collections, with no menu, and opens the tab from it each time', async () => {
