@@ -440,8 +440,18 @@ export function createNotificationPlanner({
     const slots = timed.map(({ slot }) => slot);
     const eligible = new Set(cycle.order().words);
     const unseen = new Set(cycle.unseen().words);
-    const favorites = lists.favorites().filter((id) => eligible.has(id));
-    const learning = lists.learning().filter(({ entryId }) => eligible.has(entryId));
+    // Each source goes on after the Word it gave the latest notification, so its Words
+    // come in turn and the one that came longest ago comes first.
+    const favorites = afterLatest(
+      lists.favorites().filter((id) => eligible.has(id)),
+      (id) => id,
+      stored,
+    );
+    const learning = afterLatest(
+      lists.learning().filter(({ entryId }) => eligible.has(entryId)),
+      ({ entryId }) => entryId,
+      stored,
+    );
     const sourceOf = sourcesOf(timed, sources);
     /** Whether a Word comes from the source on the slot's day. */
     const isOf = (source: WordSource, wordId: string, day: number) =>
@@ -495,6 +505,20 @@ export function createNotificationPlanner({
       taken.add(wordId);
       return [{ slot, wordId }];
     });
+  }
+
+  /**
+   * The list turned to start after the item whose Word the stored plan gave its latest
+   * notification, the items before it at the end; as it was when the plan holds none of them.
+   */
+  function afterLatest<Item>(
+    list: readonly Item[],
+    wordOf: (item: Item) => string,
+    stored: StoredPlan,
+  ): Item[] {
+    const latest = stored.latestOf(new Set(list.map(wordOf)));
+    const at = list.findIndex((item) => wordOf(item) === latest);
+    return at === -1 ? [...list] : [...list.slice(at + 1), ...list.slice(0, at + 1)];
   }
 
   /** Today's Word of the Day, unless its Feature Switch is off and no notification carries it. */

@@ -1534,6 +1534,84 @@ describe('the Words of the plan', () => {
   });
 });
 
+describe('the Words a source takes day after day', () => {
+  /**
+   * The Words each day's morning and evening notifications brought over `days` days, the
+   * plan made again each morning as the app's return to the foreground makes it.
+   */
+  async function eveningsOver(
+    days: number,
+    setUp: (app: Composition) => Promise<void>,
+  ): Promise<{ evenings: string[]; mornings: string[] }> {
+    const time = fakeClock(start);
+    const { app, scheduler } = await run({ clock: time.clock });
+    await setUp(app);
+    const evenings: string[] = [];
+    const mornings: string[] = [];
+    for (let day = 0; day < days; day += 1) {
+      const date = new Date(Date.UTC(2026, 9, 14 + day)).toISOString().slice(0, 10);
+      time.set(`${date}T08:00:00+03:00`);
+      await app.resume();
+      evenings.push(wordAt(planOf(scheduler), `${date}T20:30`));
+      mornings.push(wordAt(planOf(scheduler), `${date}T09:00`));
+    }
+    return { evenings, mornings };
+  }
+
+  it('brings every Favorite in turn, the one that came longest ago first', async () => {
+    const favorites = Array.from(
+      { length: 30 },
+      (_, index) => `w_${String(60 + index).padStart(3, '0')}`,
+    );
+    const { evenings, mornings } = await eveningsOver(40, async (app) => {
+      for (const id of favorites) await app.favorites.add(id);
+      await app.notifications.setCount(2);
+      await app.notifications.keepTime('last', '20:30');
+      await app.notifications.toggleSource('favorite');
+      await app.notifications.toggleSource('new');
+    });
+
+    // Every Favorite came within 40 days of two notifications a day, at one or the other.
+    const came = new Set([...evenings, ...mornings]);
+    expect(favorites.filter((id) => !came.has(id))).toEqual([]);
+    // Once the round is under way, the evenings take the Favorites in turn.
+    const round = evenings.slice(-20);
+    expect(new Set(round).size).toBe(round.length);
+  });
+
+  it('brings every Word due for Review in turn, not the first ones again and again', async () => {
+    const due = Array.from(
+      { length: 30 },
+      (_, index) => `w_${String(60 + index).padStart(3, '0')}`,
+    );
+    const { evenings, mornings } = await eveningsOver(40, async (app) => {
+      for (const id of due) await app.knowledge.set(id, 'unknown');
+      await app.notifications.setCount(2);
+      await app.notifications.keepTime('last', '20:30');
+      await app.notifications.toggleSource('due');
+      await app.notifications.toggleSource('new');
+    });
+
+    const came = new Set([...evenings, ...mornings]);
+    expect(due.filter((id) => !came.has(id))).toEqual([]);
+  });
+
+  it('keeps the plan as it was when nothing changed', async () => {
+    const time = fakeClock(start);
+    const { app, scheduler } = await run({ clock: time.clock });
+    for (let index = 0; index < 30; index += 1)
+      await app.favorites.add(`w_${String(60 + index).padStart(3, '0')}`);
+    await app.notifications.setCount(2);
+    await app.notifications.toggleSource('favorite');
+    await app.notifications.askPermission();
+    const before = planOf(scheduler);
+
+    await app.notifications.askPermission();
+
+    expect(planOf(scheduler)).toEqual(before);
+  });
+});
+
 describe('the evening notification around a Break and the XP log', () => {
   it('keeps the evenings before a Break that starts tomorrow, as a device ahead in time synced it', async () => {
     const records = new Map([goalSet, breakFrom('2026-10-15', 3)]);
