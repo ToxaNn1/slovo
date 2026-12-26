@@ -48,6 +48,16 @@ struct DailyWallpaperDayTests {
     #expect(DailyWallpaperDay.picture(in: file, at: at(25, 23, 59), in: kyiv) == "daily-wallpaper-2026-12-25.jpg")
   }
 
+  @Test("a phone set to the Buddhist or the Japanese calendar finds today's picture all the same")
+  func otherCalendars() {
+    for identifier in [Calendar.Identifier.buddhist, .japanese] {
+      var calendar = Calendar(identifier: identifier)
+      calendar.timeZone = kyiv.timeZone
+      #expect(DailyWallpaperDay.localDate(at(26, 7), in: calendar) == "2026-12-26")
+      #expect(DailyWallpaperDay.picture(in: file, at: at(26, 7), in: calendar) == "daily-wallpaper-2026-12-26.jpg")
+    }
+  }
+
   @Test("a day the file has no Word for has no picture, never an earlier day's")
   func noWordToday() {
     #expect(DailyWallpaperDay.picture(in: file, at: at(27, 7), in: kyiv) == nil)

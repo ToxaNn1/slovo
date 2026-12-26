@@ -43,7 +43,8 @@ enum DailyWallpaperError: Error, CustomLocalizedStringResourceConvertible {
 }
 
 /// The daily wallpaper intent: today's picture (by the local date) from the
-/// daily wallpaper file in the App Group, as a file for the set-wallpaper
+/// daily wallpaper file in the App Group (the Gregorian date at the phone's
+/// time zone, whatever calendar it shows), as a file for the set-wallpaper
 /// action of a Shortcuts automation. It runs in the background without
 /// opening the app and reads only the App Group, so it works offline.
 struct DailyWallpaperIntent: AppIntent {
