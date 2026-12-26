@@ -38,8 +38,15 @@ struct WordOfTheDayIntent: AppIntent {
 enum DailyWallpaperError: Error, CustomLocalizedStringResourceConvertible {
   /// The daily wallpaper file has no picture for today.
   case noWordToday
+  /// The app last wrote the file with the `dailyWallpaper` switch off.
+  case switchedOff
 
-  var localizedStringResource: LocalizedStringResource { "appIntents.dailyWallpaper.noWord" }
+  var localizedStringResource: LocalizedStringResource {
+    switch self {
+    case .noWordToday: "appIntents.dailyWallpaper.noWord"
+    case .switchedOff: "appIntents.dailyWallpaper.switchedOff"
+    }
+  }
 }
 
 /// The daily wallpaper intent: today's picture (by the local date) from the
@@ -55,7 +62,10 @@ struct DailyWallpaperIntent: AppIntent {
     guard
       let group = Bundle.main.object(forInfoDictionaryKey: "SlovoAppGroup") as? String,
       let container = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: group),
+        forSecurityApplicationGroupIdentifier: group)
+    else { throw DailyWallpaperError.noWordToday }
+    if DailyWallpaperDay.switchedOff(in: container) { throw DailyWallpaperError.switchedOff }
+    guard
       let url = DailyWallpaperDay.pictureURL(in: container, at: .now, in: .current),
       let data = try? Data(contentsOf: url)
     else { throw DailyWallpaperError.noWordToday }

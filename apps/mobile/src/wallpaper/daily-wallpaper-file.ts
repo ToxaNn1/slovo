@@ -7,7 +7,9 @@ import { logWarning } from '../diagnostics/log';
  * The daily wallpaper file (glossary) in the App Group: the local date of
  * each day the app wrote a wallpaper for and the name of its picture beside
  * it, which the App Intent «Шпалери зі словом дня» reads
- * (`DailyWallpaperDay.swift`). The Widget Snapshot is another file.
+ * (`DailyWallpaperDay.swift`), and `switchedOff` while the `dailyWallpaper`
+ * switch is off, so the intent says so offline; a file without it is on, as
+ * an earlier app wrote it. The Widget Snapshot is another file.
  */
 export const DAILY_WALLPAPER_FILE = 'daily-wallpaper.json';
 
@@ -30,6 +32,8 @@ const DailyWallpaperFileSchema = z.object({
       drawn: z.string(),
     }),
   ),
+  /** Present, and true, only while the `dailyWallpaper` switch is off. */
+  switchedOff: z.literal(true).optional(),
 });
 type DailyWallpaperFile = z.infer<typeof DailyWallpaperFileSchema>;
 
@@ -80,8 +84,9 @@ async function daysWritten(
  * whose content changed since the last write and keeps it under its date, then writes
  * the file that lists them, staged and renamed over the old one so the App
  * Intent never reads half of it, and last removes the pictures it no longer
- * lists. `days` undefined (the `dailyWallpaper` switch off) removes the file
- * and every picture, so the intent says it has no Word. A failure is logged
+ * lists. `days` undefined (the `dailyWallpaper` switch off) writes a file
+ * that lists no day and says it is switched off, and removes every picture,
+ * so the intent says the wallpapers are off. A failure is logged
  * and leaves what is there; the next write tries again.
  */
 export async function writeDailyWallpaper(
@@ -100,13 +105,10 @@ export async function writeDailyWallpaper(
         await container.keep(await drawing.draw(day), picture);
       listed.push({ date: day.date, picture, drawn });
     }
-    if (days === undefined) {
-      await container.remove(DAILY_WALLPAPER_FILE);
-    } else {
-      const file: DailyWallpaperFile = { days: listed };
-      await container.write(STAGED_DAILY_WALLPAPER_FILE, JSON.stringify(file));
-      await container.replace(STAGED_DAILY_WALLPAPER_FILE, DAILY_WALLPAPER_FILE);
-    }
+    const file: DailyWallpaperFile =
+      days === undefined ? { days: [], switchedOff: true } : { days: listed };
+    await container.write(STAGED_DAILY_WALLPAPER_FILE, JSON.stringify(file));
+    await container.replace(STAGED_DAILY_WALLPAPER_FILE, DAILY_WALLPAPER_FILE);
     const kept = new Set(listed.map(({ picture }) => picture));
     for (const name of await container.names()) {
       if (name.startsWith(PICTURE_PREFIX) && !kept.has(name)) await container.remove(name);

@@ -641,7 +641,7 @@ What the widget writes when the reader taps the heart on it: the Entry, whether 
 _Avoid_: Widget action, widget favorite
 
 **Daily Wallpaper File**:
-The wallpaper pictures of today's Word of the Day and of the Reserved morning Words of the next days, one per local date, which the app draws and writes into the App Group with a file that lists them by date. The App Intent «Шпалери зі словом дня» hands a Shortcuts automation the picture of the local day, or an error when there is none; it never hands an earlier day's Word. It is separate from the Widget Snapshot.
+The wallpaper pictures of today's Word of the Day and of the Reserved morning Words of the next days, one per local date, which the app draws and writes into the App Group with a file that lists them by date. The App Intent «Шпалери зі словом дня» hands a Shortcuts automation the picture of the local day, an error when there is none, or another that says the wallpapers are off while `dailyWallpaper` is off, which the file carries so it holds offline; it never hands an earlier day's Word. It is separate from the Widget Snapshot.
 _Avoid_: Wallpaper cache, wallpaper snapshot
 
 **Spotlight Snapshot**:
