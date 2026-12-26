@@ -1,4 +1,4 @@
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 import {
   ClearHistoryButton,
   EmptyState,

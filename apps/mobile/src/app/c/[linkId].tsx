@@ -19,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { logError } from '@/diagnostics/log';
 import { editionStrings } from '@/edition/edition';
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 import { useCollectionLinkPreview } from '@/saved/collection-link';
 import { useSegmentParam } from '@/route-params';
 

@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 
 const strings = editionStrings.notFound;
 

@@ -1,4 +1,4 @@
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 import { withoutStress, type Favorite } from '@slovo/core';
 import { EmptyState, EntryRow, fill, scrollToTopRoom, useListScroll } from '@slovo/ui';
 import { useRouter } from 'expo-router';

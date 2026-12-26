@@ -1,4 +1,4 @@
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 import { dateKeyOf, todayDate, type WordOfTheDayArchiveDay } from '@slovo/core';
 import { EmptyState, EntryRow, scrollToTopRoom, useListScroll } from '@slovo/ui';
 import { FlatList, StyleSheet } from 'react-native';
