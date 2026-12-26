@@ -215,7 +215,7 @@ describe('ShareSheet as it draws and shares', () => {
   async function renderSharing() {
     let finish: (outcome: ShareSheetOutcome) => void = () => undefined;
     const onShare = jest.fn(
-      () =>
+      (_view: unknown, _format: string) =>
         new Promise<ShareSheetOutcome>((resolve) => {
           finish = resolve;
         }),
@@ -305,6 +305,87 @@ describe('ShareSheet as it draws and shares', () => {
 
     expect(shareButton()).not.toBeBusy();
     expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
+  /** The shape of the card the image is drawn from: its height over its width. */
+  const captureShape = () => {
+    const capture = screen.getByTestId('share-capture', { includeHiddenElements: true });
+    const style = StyleSheet.flatten(
+      within(capture).getByTestId('share-card', { includeHiddenElements: true }).props[
+        'style'
+      ] as StyleProp<ViewStyle>,
+    );
+    return Number(style?.height) / Number(style?.width);
+  };
+
+  it('waits for the Story to settle again once picked back before the Square has settled', async () => {
+    const { onShare } = await renderSharing();
+    await pass(COPY_READY_MS);
+
+    await fireEvent.press(screen.getByTestId('share-format-square'));
+    await pass(100);
+    await fireEvent.press(screen.getByTestId('share-format-story'));
+    await fireEvent.press(shareButton());
+    await pass(300);
+
+    expect(onShare).not.toHaveBeenCalled();
+    expect(shareButton()).toBeBusy();
+
+    await pass(COPY_READY_MS);
+
+    expect(onShare).toHaveBeenCalledTimes(1);
+    expect(onShare).toHaveBeenLastCalledWith(expect.anything(), 'story');
+  });
+
+  it('shares the format picked after the tap once its card has settled, never the card before it', async () => {
+    const { onShare } = await renderSharing();
+    await pass(COPY_READY_MS);
+    await fireEvent.press(screen.getByTestId('share-format-square'));
+
+    await fireEvent.press(shareButton());
+    await fireEvent.press(screen.getByTestId('share-format-story'));
+    await pass(100);
+
+    expect(onShare).not.toHaveBeenCalled();
+
+    await pass(COPY_READY_MS);
+
+    expect(onShare).toHaveBeenCalledTimes(1);
+    expect(onShare).toHaveBeenLastCalledWith(expect.anything(), 'story');
+    expect(captureShape()).toBeGreaterThan(1.5);
+  });
+
+  it('keeps the card being captured at its format until the share is over, though the format changes', async () => {
+    const { onShare, finish } = await renderSharing();
+    await pass(COPY_READY_MS);
+
+    await fireEvent.press(shareButton());
+    expect(onShare).toHaveBeenLastCalledWith(expect.anything(), 'story');
+    await fireEvent.press(screen.getByTestId('share-format-square'));
+    await pass(COPY_READY_MS);
+
+    expect(captureShape()).toBeGreaterThan(1.5);
+
+    await finish('failed');
+    await pass(COPY_READY_MS);
+
+    expect(captureShape()).toBeCloseTo(1);
+    expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares again after a failed share during which the format went away and back', async () => {
+    const { onShare, finish } = await renderSharing();
+    await pass(COPY_READY_MS);
+    await fireEvent.press(shareButton());
+    await fireEvent.press(screen.getByTestId('share-format-square'));
+    await fireEvent.press(screen.getByTestId('share-format-story'));
+    await finish('failed');
+
+    await fireEvent.press(shareButton());
+    await pass(COPY_READY_MS);
+
+    expect(onShare).toHaveBeenCalledTimes(2);
+    expect(onShare).toHaveBeenLastCalledWith(expect.anything(), 'story');
   });
 
   it('is no longer busy once sharing fails, and shares again at the next tap', async () => {

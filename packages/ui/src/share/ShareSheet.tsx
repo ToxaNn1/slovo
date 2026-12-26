@@ -176,6 +176,15 @@ function ShareSheetContent({
   /** The format the image's card has settled in, and the one it is ready to share in. */
   const [copySettled, setCopySettled] = useState<ShareSheetFormat>();
   const [copyReady, setCopyReady] = useState<ShareSheetFormat>();
+  /**
+   * The format being captured while a share or a save is under way: the image's card stays
+   * in it, so a format picked meanwhile never changes the picture taken.
+   */
+  const [capturing, setCapturing] = useState<{ format: ShareSheetFormat; picks: number }>();
+  /** How many times a format was picked: each pick mounts the image's card afresh, once it is free. */
+  const [picks, setPicks] = useState(0);
+  const captureFormat = capturing?.format ?? format;
+  const captureKey = `${captureFormat}-${String(capturing?.picks ?? picks)}`;
   /** The button tapped, «Поділитися» or the one that saves, until it is over. */
   const [asked, setAsked] = useState<'share' | 'save'>();
   // The scroll's height and its content's, to tell when the sheet's own limit cuts the preview
@@ -241,36 +250,43 @@ function ShareSheetContent({
   const save = useEffectEvent(async () => {
     if (savingNow.current || captured.current === null || photos === undefined) return;
     savingNow.current = true;
+    const at = format;
+    setCapturing({ format: at, picks });
     let came: PhotosSaveOutcome;
     try {
-      came = await photos.onSave(captured.current, format);
+      came = await photos.onSave(captured.current, at);
     } catch {
       came = 'failed';
     } finally {
       savingNow.current = false;
+      setCapturing(undefined);
     }
     setAsked((was) => (was === 'save' ? undefined : was));
-    setSaved({ format, outcome: came });
+    setSaved({ format: at, outcome: came });
     AccessibilityInfo.announceForAccessibility(outcomeText(came));
   });
 
   const share = useEffectEvent(async () => {
     if (format === 'wallpaper' || sharing.current || captured.current === null) return;
     sharing.current = true;
+    const at = format;
+    setCapturing({ format: at, picks });
     let came: Awaited<ReturnType<typeof onShare>> | 'failed';
     try {
-      came = await onShare(captured.current, format);
+      came = await onShare(captured.current, at);
     } catch {
       // A share that throws is one that failed: the button takes the next tap.
       came = 'failed';
     } finally {
       sharing.current = false;
+      setCapturing(undefined);
     }
     setAsked((was) => (was === 'share' ? undefined : was));
     if (came === 'failed') setFailures((count) => count + 1);
     else onClose();
   });
-  const ready = copyOn && copyReady === format;
+  // Ready once the image's card has settled in the format picked now, never in one picked before.
+  const ready = copyOn && capturing === undefined && copyReady === format;
   useEffect(() => {
     if (!ready) return;
     if (asked === 'share') void share();
@@ -386,6 +402,11 @@ function ShareSheetContent({
         onSelect={(chosen) => {
           setFormat(chosen);
           setSaved(undefined);
+          // The image's card settles anew in the format picked, even one it settled in before:
+          // a tap waiting for it then takes the card of that format once it fits.
+          setCopySettled(undefined);
+          setCopyReady(undefined);
+          setPicks((count) => count + 1);
           // A tap still waiting for its card is not one on the other format's button.
           if ((chosen === 'wallpaper') !== (format === 'wallpaper')) setAsked(undefined);
           onFormatChange(chosen);
@@ -464,15 +485,16 @@ function ShareSheetContent({
           importantForAccessibility="no-hide-descendants"
           style={styles.offScreen}
         >
-          <FeedPage page={{ phase: 'waiting' }}>
+          {/* Keyed by each pick, so a format picked mounts and settles afresh once no capture holds it. */}
+          <FeedPage key={captureKey} page={{ phase: 'waiting' }}>
             {cardIn(
-              format,
+              captureFormat,
               // The wallpaper at the screen's points: captured at its scale, the picture has the screen's pixels.
-              format === 'wallpaper'
-                ? sizeOf(format).width
-                : shareImage[format].width / PixelRatio.get(),
+              captureFormat === 'wallpaper'
+                ? sizeOf(captureFormat).width
+                : shareImage[captureFormat].width / PixelRatio.get(),
               () => {
-                setCopySettled(format);
+                setCopySettled(captureFormat);
               },
             )}
           </FeedPage>
