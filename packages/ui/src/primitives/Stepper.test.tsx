@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { testStrings } from '../test-strings';
 
-function Days({ initial }: { initial: number }) {
+function Days({ initial, step }: { initial: number; step?: number }) {
   const [value, setValue] = useState(initial);
   return (
     <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
@@ -16,6 +16,7 @@ function Days({ initial }: { initial: number }) {
         value={value}
         min={1}
         max={7}
+        {...(step === undefined ? {} : { step })}
         onChange={setValue}
       />
     </EditionProvider>
@@ -41,5 +42,15 @@ describe('Stepper', () => {
     expect(screen.getByTestId('days-value')).toHaveTextContent('7');
     expect(screen.getByLabelText('More days')).toBeDisabled();
     expect(screen.getByLabelText('Fewer days')).toBeEnabled();
+  });
+
+  it('moves a step at a time and stops at its ends', async () => {
+    await render(<Days initial={3} step={3} />);
+    await fireEvent.press(screen.getByLabelText('More days'));
+    expect(screen.getByTestId('days-value')).toHaveTextContent('6');
+    await fireEvent.press(screen.getByLabelText('More days'));
+    expect(screen.getByTestId('days-value')).toHaveTextContent('7');
+    await fireEvent.press(screen.getByLabelText('Fewer days'));
+    expect(screen.getByTestId('days-value')).toHaveTextContent('4');
   });
 });
