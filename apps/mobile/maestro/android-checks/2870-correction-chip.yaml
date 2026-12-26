@@ -1,0 +1,18 @@
+# Ticket #2870: a Correction card's type chip reads «суржик» whole and the
+# hero kicker stays inside the screen's margins, in the largest text size.
+appId: app.slovo.uk
+---
+- runFlow:
+    file: ../set-text-size.yaml
+    env:
+      SIZE: largest
+- openLink: slovo://correction-type/surzhyk
+- runFlow: ../dismiss-dev-menu.yaml
+- waitForAnimationToEnd
+- assertVisible:
+    id: correction-type-hero-kicker
+- takeScreenshot: 2870-correction-type
+- runFlow:
+    file: ../set-text-size.yaml
+    env:
+      SIZE: system
