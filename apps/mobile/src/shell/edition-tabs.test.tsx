@@ -777,6 +777,25 @@ describe("Android's Back on a tab's first screen (owner, 25.12)", () => {
     expect(mockBack.left).toBe(1);
   });
 
+  it.each(['/feed', '/settings'])(
+    'goes back from the Game to the Feed opened by its link over %s',
+    async (start) => {
+      await renderTabs(start);
+      await settle(() => {
+        router.navigate('/feed');
+      });
+      await settle(() => fireEvent.press(screen.getByText(tabs.game)));
+      await settle(() => fireEvent.press(screen.getByText(tabs.saved)));
+
+      await pressBack();
+      expect(screen.getByText('Games')).toBeVisible();
+      await pressBack();
+
+      expect(screen.getByText('Feed opened')).toBeVisible();
+      expect(mockBack.left).toBe(0);
+    },
+  );
+
   it('leaves the app from a tab with no tab opened before it', async () => {
     await renderTabs('/saved');
 

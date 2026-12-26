@@ -1,10 +1,10 @@
 name: Android
 
-# Builds the Android development client on a Linux runner, without EAS, and
-# runs launch.yaml on an emulator in the smallest and the largest phone size,
-# in the light and the dark Theme, with Metro and the backend (ADR 0226, 0238).
-# A second job compiles the release bundle with no secrets and lists its
-# permissions. Started by hand (Actions → Android → Run workflow) or by a push
+# Builds the Android development client on a Linux runner, without EAS, once,
+# and runs launch.yaml on an emulator in the smallest and the largest phone
+# size, in the light and the dark Theme, each pair its own job, with Metro and
+# the backend (ADR 0226, 0238). Another job compiles the release bundle with
+# no secrets and lists its permissions. Started by hand (Actions → Android → Run workflow) or by a push
 # to a branch of the Android spec, so a cloud session can start it too. It uses
 # only local dev values; the backend's AUTH_SECRET is made fresh on each run.
 # The input `pass: full` runs the whole app pass too (#2846): in each phone and
@@ -56,48 +56,40 @@ env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx6g
 
 jobs:
-  launch:
-    name: Emulator build, launch.yaml and the Android checks
+  # The development client, built once for every phone and Theme below. It
+  # changes only with a native change; the JavaScript comes from Metro, so a
+  # cached app skips the native build.
+  app:
+    name: Emulator build of the development client
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.pass == 'full' && 200 || 90 }}
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_USER: slovo
-          POSTGRES_PASSWORD: slovo
-          POSTGRES_DB: slovo
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready --username=slovo --dbname=slovo"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 15
+    timeout-minutes: 60
+    outputs:
+      key: ${{ steps.app-cache.outputs.cache-primary-key }}
     env:
-      PASS: ${{ inputs.pass || 'launch' }}
       # The emulator reaches the runner's localhost through `adb reverse`.
       EXPO_PUBLIC_SLOVO_API_URL: http://localhost:8787
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restore the development client
+        id: app-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/app
+          lookup-only: true
+          key: >-
+            emulator-app-${{ runner.os }}-${{ runner.arch }}-${{
+            hashFiles('.github/workflows/android.yml', 'pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**',
+            'apps/mobile/modules/**', 'editions/uk/edition.json', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
       - uses: ./.github/actions/setup
+        if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
       - name: Use JDK 17 and the SDK tools
+        if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
         run: |
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          mkdir -p "$ARTIFACTS/screenshots"
-      # The emulator runs only with hardware acceleration.
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
+          mkdir -p "$ARTIFACTS"
       # The native project, from the app config, as EAS makes it.
       - name: Prebuild the Android project
+        if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
         working-directory: apps/mobile
         run: |
           npx expo prebuild --platform android --no-install
@@ -109,18 +101,6 @@ jobs:
           manifest=android/app/src/main/AndroidManifest.xml
           sed -i 's#</application>#<meta-data android:name="EXDevMenuShowFloatingActionButton" android:value="false"/><meta-data android:name="EXDevMenuShowsAtLaunch" android:value="false"/><meta-data android:name="EXDevMenuIsOnboardingFinished" android:value="true"/></application>#' "$manifest"
           grep -c 'EXDevMenuShowFloatingActionButton' "$manifest"
-      # The development client changes only with a native change; the
-      # JavaScript comes from Metro. A cached app skips the native build.
-      # Restored and saved in two steps, so a failed flow keeps the built app.
-      - name: Restore the development client
-        id: app-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/app
-          key: >-
-            emulator-app-${{ runner.os }}-${{ runner.arch }}-${{
-            hashFiles('.github/workflows/android.yml', 'pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**',
-            'apps/mobile/modules/**', 'editions/uk/edition.json', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
       - name: Restore the Gradle home
         id: gradle-cache
         if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
@@ -161,6 +141,73 @@ jobs:
             ~/.gradle/wrapper
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
+      - name: Upload the build log
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-app-build
+          path: android-artifacts
+          retention-days: 14
+
+  # Each phone and Theme is its own job: a fresh emulator in that size, the
+  # system's night mode set before the app's first start, then launch.yaml,
+  # each flow in maestro/android-checks, and (input `pass: full`) the app pass.
+  launch:
+    name: launch.yaml and the Android checks (${{ matrix.phone.name }}, ${{ matrix.theme }})
+    needs: app
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.pass == 'full' && 120 || 60 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # 360×640 dp, and 448×997 dp (Pixel Pro XL class).
+        phone:
+          - { name: small, width: 720, height: 1280, density: 320 }
+          - { name: large, width: 1344, height: 2992, density: 480 }
+        theme: [light, dark]
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: slovo
+          POSTGRES_PASSWORD: slovo
+          POSTGRES_DB: slovo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username=slovo --dbname=slovo"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      PASS: ${{ inputs.pass || 'launch' }}
+      # The emulator reaches the runner's localhost through `adb reverse`.
+      EXPO_PUBLIC_SLOVO_API_URL: http://localhost:8787
+      RUN: ${{ matrix.phone.name }}-${{ matrix.theme }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Use JDK 17 and the SDK tools
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          mkdir -p "$ARTIFACTS/screenshots"
+      # The emulator runs only with hardware acceleration.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Restore the development client
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/app
+          key: ${{ needs.app.outputs.key }}
+          fail-on-cache-miss: true
       - name: Start the backend
         run: |
           pnpm --filter @slovo/backend db:migrate
@@ -206,109 +253,108 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
 
-      # Each phone: a fresh emulator, the app installed, launch.yaml once in
-      # each Theme (the system's night mode, which the app follows), and a
-      # screenshot of the screen the flow ends on. A failed flow still leaves
+      # A fresh emulator in this phone's size, the app installed, launch.yaml in
+      # this Theme (the system's night mode, which the app follows), and a
+      # screenshot of the screen each flow ends on. A failed flow still leaves
       # its screenshot; the step fails at the end.
-      - name: Run launch.yaml on the smallest and the largest phone
+      - name: Run launch.yaml and the Android checks
         working-directory: apps/mobile
+        env:
+          PHONE: ${{ matrix.phone.name }}
+          WIDTH: ${{ matrix.phone.width }}
+          HEIGHT: ${{ matrix.phone.height }}
+          DENSITY: ${{ matrix.phone.density }}
+          THEME: ${{ matrix.theme }}
         run: |
           failed=0
-          # name width height density: 360×640 dp, and 448×997 dp (Pixel Pro XL class).
-          for phone in "small 720 1280 320" "large 1344 2992 480"; do
-            read -r name width height density <<< "$phone"
-            echo "::group::$name ($width×$height px, $density dpi)"
-            mkdir -p "$ANDROID_AVD_HOME"
-            echo no | avdmanager create avd --force --name "$name" --package "$SYSTEM_IMAGE" \
-              --path "$ANDROID_AVD_HOME/$name.avd"
-            config="$ANDROID_AVD_HOME/$name.avd/config.ini"
-            sed -i -E '/^(hw\.lcd\.(width|height|density)|skin\.(name|path)|hw\.ramSize|disk\.dataPartition\.size|hw\.keyboard)=/d' "$config"
-            printf '%s\n' "hw.lcd.width=$width" "hw.lcd.height=$height" "hw.lcd.density=$density" \
-              "skin.name=${width}x${height}" "skin.path=_no_skin" "hw.ramSize=4096" \
-              "disk.dataPartition.size=6G" "hw.keyboard=yes" >> "$config"
-            emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot \
-              -gpu swiftshader_indirect -camera-back none -camera-front none \
-              > "$ARTIFACTS/emulator-$name.log" 2>&1 &
-            adb wait-for-device
-            for _ in $(seq 180); do
-              [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
-              sleep 2
-            done
-            for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
-              adb shell settings put global "$scale" 0
-            done
-            adb reverse tcp:"$METRO_PORT" tcp:"$METRO_PORT"
-            adb reverse tcp:"$PORT" tcp:"$PORT"
-            adb install -r -g "$RUNNER_TEMP/app/app-debug.apk"
-            adb shell wm size
-            adb shell wm density
-            for theme in light dark; do
-              if [ "$theme" = dark ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
-              adb shell am force-stop app.slovo.uk
-              run="$name-$theme"
-              if ! maestro --device emulator-5554 test maestro/launch.yaml \
-                -e METRO_URL="http://localhost:$METRO_PORT" \
-                --format junit --output "$ARTIFACTS/report-$run.xml" \
-                --test-output-dir "$ARTIFACTS/maestro-$run" \
-                --debug-output "$ARTIFACTS/maestro-$run" --flatten-debug-output; then
-                echo "::error::launch.yaml failed on $run"
+          name=$PHONE width=$WIDTH height=$HEIGHT density=$DENSITY theme=$THEME run=$RUN
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name "$name" --package "$SYSTEM_IMAGE" \
+            --path "$ANDROID_AVD_HOME/$name.avd"
+          config="$ANDROID_AVD_HOME/$name.avd/config.ini"
+          sed -i -E '/^(hw\.lcd\.(width|height|density)|skin\.(name|path)|hw\.ramSize|disk\.dataPartition\.size|hw\.keyboard)=/d' "$config"
+          printf '%s\n' "hw.lcd.width=$width" "hw.lcd.height=$height" "hw.lcd.density=$density" \
+            "skin.name=${width}x${height}" "skin.path=_no_skin" "hw.ramSize=4096" \
+            "disk.dataPartition.size=6G" "hw.keyboard=yes" >> "$config"
+          emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none -camera-front none \
+            > "$ARTIFACTS/emulator-$name.log" 2>&1 &
+          adb wait-for-device
+          for _ in $(seq 180); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$scale" 0
+          done
+          adb reverse tcp:"$METRO_PORT" tcp:"$METRO_PORT"
+          adb reverse tcp:"$PORT" tcp:"$PORT"
+          adb install -r -g "$RUNNER_TEMP/app/app-debug.apk"
+          adb shell wm size
+          adb shell wm density
+          if [ "$theme" = dark ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
+          adb shell am force-stop app.slovo.uk
+          if ! maestro --device emulator-5554 test maestro/launch.yaml \
+            -e METRO_URL="http://localhost:$METRO_PORT" \
+            --format junit --output "$ARTIFACTS/report-$run.xml" \
+            --test-output-dir "$ARTIFACTS/maestro-$run" \
+            --debug-output "$ARTIFACTS/maestro-$run" --flatten-debug-output; then
+            echo "::error::launch.yaml failed on $run"
+            failed=1
+          fi
+          sleep 2
+          adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run.png"
+          # A ticket's own look: each flow in maestro/android-checks runs after
+          # launch.yaml in this phone and Theme. Its takeScreenshot files land in
+          # its test output folder; the screen it ends on is screenshotted too.
+          for check in maestro/android-checks/*.yaml; do
+            [ -e "$check" ] || continue
+            flow=$(basename "$check" .yaml)
+            # Each check starts on the Feed, wherever the one before it ended.
+            adb shell am start -a android.intent.action.VIEW -d slovo://feed app.slovo.uk > /dev/null
+            sleep 4
+            if ! maestro --device emulator-5554 test "$check" \
+              -e METRO_URL="http://localhost:$METRO_PORT" \
+              --format junit --output "$ARTIFACTS/report-$run-$flow.xml" \
+              --test-output-dir "$ARTIFACTS/maestro-$run-$flow" \
+              --debug-output "$ARTIFACTS/maestro-$run-$flow" --flatten-debug-output; then
+              echo "::error::$flow failed on $run"
+              failed=1
+            fi
+            sleep 2
+            adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run-$flow.png"
+          done
+          # The whole app pass (input `pass: full`): first with nothing saved,
+          # then with a full Saved in the largest text size, the longest text.
+          # A failed pass keeps the screen it stopped on as `failed.png`.
+          if [ "$PASS" = full ]; then
+            for pass in "empty-saved system" "full-saved largest"; do
+              read -r state size <<< "$pass"
+              out="$ARTIFACTS/app-pass-$run-$state"
+              mkdir -p "$out"
+              if ! node ../../scripts/app-pass.mjs --platform android --device emulator-5554 \
+                --metro "$METRO_PORT" --state "$state" --size "$size" --out "$out" > "$out.log" 2>&1; then
+                echo "::error::the app pass failed on $run ($state)"
+                grep -E 'FAILED|Element not found|Assertion' "$out.log" | tail -5 || true
+                adb exec-out screencap -p > "$out/failed.png"
                 failed=1
               fi
-              sleep 2
-              adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run.png"
-              # A ticket's own look: each flow in maestro/android-checks runs after
-              # launch.yaml in this phone and Theme. Its takeScreenshot files land in
-              # its test output folder; the screen it ends on is screenshotted too.
-              for check in maestro/android-checks/*.yaml; do
-                [ -e "$check" ] || continue
-                flow=$(basename "$check" .yaml)
-                # Each check starts on the Feed, wherever the one before it ended.
-                adb shell am start -a android.intent.action.VIEW -d slovo://feed app.slovo.uk > /dev/null
-                sleep 4
-                if ! maestro --device emulator-5554 test "$check" \
-                  -e METRO_URL="http://localhost:$METRO_PORT" \
-                  --format junit --output "$ARTIFACTS/report-$run-$flow.xml" \
-                  --test-output-dir "$ARTIFACTS/maestro-$run-$flow" \
-                  --debug-output "$ARTIFACTS/maestro-$run-$flow" --flatten-debug-output; then
-                  echo "::error::$flow failed on $run"
-                  failed=1
-                fi
-                sleep 2
-                adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run-$flow.png"
-              done
-              # The whole app pass (input `pass: full`): first with nothing saved,
-              # then with a full Saved in the largest text size, the longest text.
-              # A failed pass keeps the screen it stopped on as `failed.png`.
-              if [ "$PASS" = full ]; then
-                for pass in "empty-saved system" "full-saved largest"; do
-                  read -r state size <<< "$pass"
-                  out="$ARTIFACTS/app-pass-$run-$state"
-                  mkdir -p "$out"
-                  if ! node ../../scripts/app-pass.mjs --platform android --device emulator-5554 \
-                    --metro "$METRO_PORT" --state "$state" --size "$size" --out "$out" > "$out.log" 2>&1; then
-                    echo "::error::the app pass failed on $run ($state)"
-                    grep -E 'FAILED|Element not found|Assertion' "$out.log" | tail -5 || true
-                    adb exec-out screencap -p > "$out/failed.png"
-                    failed=1
-                  fi
-                  tail -3 "$out.log"
-                done
-                maestro --device emulator-5554 test maestro/set-text-size.yaml -e SIZE=system \
-                  > /dev/null 2>&1 || echo "::warning::text size not reset on $run"
-              fi
+              tail -3 "$out.log"
             done
-            adb logcat -d > "$ARTIFACTS/logcat-$name.txt" || true
-            adb emu kill || true
-            for _ in $(seq 30); do adb devices | grep -q emulator || break; sleep 2; done
-            echo "::endgroup::"
-          done
+            maestro --device emulator-5554 test maestro/set-text-size.yaml -e SIZE=system \
+              > /dev/null 2>&1 || echo "::warning::text size not reset on $run"
+          fi
+
+          adb logcat -d > "$ARTIFACTS/logcat-$run.txt" || true
+          adb emu kill || true
           exit "$failed"
 
+      # Also after a timeout, so a stopped run keeps what it has seen.
       - name: Upload the screenshots and logs
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-launch
+          name: android-launch-${{ matrix.phone.name }}-${{ matrix.theme }}
           path: android-artifacts
           retention-days: 14
 
