@@ -38,8 +38,8 @@ export function gameModeStrings(modes: GameModesStrings, modeId: string): GameMo
  * A Game Mode's row on the hub, in the Edition's texts: its one line and
  * its note. A mode that can't start is `locked` and says why («Виправлення
  * вимкнено. …») or, without a reason, «Ще розминається»; a mode played has its
- * record («Рекорд: 12 з 15», «Рекорд: 23») and is `played`; else it is
- * `fresh`, with no note. It throws for a mode without texts, or without a
+ * record («Рекорд: 12 з 15», «Рекорд: 23»), unless it is nought, and is
+ * `played`; else it is `fresh`, with no note. It throws for a mode without texts, or without a
  * text for the reason it can't start. A reason that names where the Mix is
  * reads its version for `mixPlace`.
  */
@@ -55,7 +55,8 @@ export function gameHubMode(
     return { ...base, note: refusalText(offer.modeId, reason, strings, mixPlace), mark: 'locked' };
   }
   if (offer.best === undefined) return { ...base, note: undefined, mark: 'fresh' };
-  return { ...base, note: recordText(offer.best, strings.hubRow), mark: 'played' };
+  const note = offer.best.result === 0 ? undefined : recordText(offer.best, strings.hubRow);
+  return { ...base, note, mark: 'played' };
 }
 
 /** Why the mode can't start, in the Edition's texts, or «Ще розминається» while no reason is known. */
