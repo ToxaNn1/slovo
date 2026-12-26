@@ -186,6 +186,28 @@ describe('the Saved tab', () => {
     expect(composition.ownWords.get(id)).toMatchObject({ text: 'накастлик' });
   });
 
+  it('lets the reader choose under «Де показувати» where Own Words are shown, each place off at first', async () => {
+    await openApp('/saved?list=own-words');
+    expect(screen.queryByTestId('own-words-places')).toBeNull();
+    await settle(() =>
+      composition.ownWords.add({ text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' }),
+    );
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Де показувати' })));
+    const place = (name: string) => screen.getByRole('switch', { name });
+    for (const name of ['Стрічка', 'Ігри', 'Сповіщення']) expect(place(name)).not.toBeChecked();
+
+    await settle(() => fireEvent.press(place('Сповіщення')));
+    expect(place('Сповіщення')).toBeChecked();
+    expect(place('Стрічка')).not.toBeChecked();
+    expect(composition.ownWords.shownIn('notifications')).toHaveLength(1);
+    expect(composition.ownWords.shownIn('feed')).toEqual([]);
+
+    await settle(() => fireEvent.press(place('Сповіщення')));
+    expect(place('Сповіщення')).not.toBeChecked();
+    expect(composition.ownWords.shownIn('notifications')).toEqual([]);
+  });
+
   it('puts «Мої слова» first in Collections, with no menu, and opens the tab from it each time', async () => {
     await openApp('/saved?list=collections');
     expect(screen.getByTestId('collections-empty')).toBeOnTheScreen();
