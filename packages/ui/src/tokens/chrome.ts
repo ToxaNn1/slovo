@@ -134,6 +134,8 @@ export const textFieldDrawing = {
   height: 58,
   /** A field of several lines before it grows. */
   tallHeight: 84,
+  /** The lines such a field shows before it scrolls inside, so a sheet over the keyboard keeps it in view. */
+  tallLines: 4,
   radius: 15,
   border: 2.5,
 } as const;

@@ -1,4 +1,5 @@
 import type {
+  DeletedOwnWord,
   KnowledgeMark,
   OwnWord,
   OwnWordDraft,
@@ -86,13 +87,16 @@ export function useOwnWordScreen(ownWordId: string): OwnWordScreenModel {
   const { ownWords } = useComposition();
   const word = useSubscribed(ownWords, (open) => open.get(ownWordId));
   const compositionOpening = useShell().composition;
-  const [deleted, setDeleted] = useState<Awaited<ReturnType<typeof ownWords.delete>>>();
+  // The delete from its start: the word leaves the list before the delete resolves.
+  const [deleted, setDeleted] = useState<Promise<DeletedOwnWord | undefined>>();
   const undo = useCallback(() => {
     if (deleted === undefined) return;
     // The latest composition, which a reopen since the delete may have replaced.
     void keep(
       'Own Words',
-      compositionOpening.latest().then((open) => open.ownWords.restore(deleted)),
+      Promise.all([compositionOpening.latest(), deleted]).then(([open, word]) =>
+        word === undefined ? undefined : open.ownWords.restore(word),
+      ),
     );
   }, [compositionOpening, deleted]);
   if (word !== undefined) {
@@ -103,7 +107,12 @@ export function useOwnWordScreen(ownWordId: string): OwnWordScreenModel {
         void keep('Own Words', ownWords.mark(ownWordId, mark));
       },
       remove: () => {
-        void keep('Own Words', ownWords.delete(ownWordId)).then(setDeleted);
+        const deletion = keep('Own Words', ownWords.delete(ownWordId));
+        setDeleted(deletion);
+        // Nothing was deleted here: the write failed, or the word went on another device.
+        void deletion.then((word) => {
+          if (word === undefined) setDeleted(undefined);
+        });
       },
     };
   }

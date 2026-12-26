@@ -78,6 +78,12 @@ function FavoriteRow({
   );
 }
 
+interface ListProps {
+  header: ListHeader;
+  /** Whether the list ends at the tab bar, as on the Saved screen; the bar hides on Favorites' own. */
+  overTabBar?: boolean;
+}
+
 /**
  * Favorites (board 09): every Entry the reader keeps, each row with its
  * meaning and the day it was added on a chip. A tap opens the Entry screen; a
@@ -86,15 +92,15 @@ function FavoriteRow({
  * the list is the reader's, kept on the device, and «Вибрати» ticks several
  * rows to put in a Collection or take out, with one undo.
  */
-export function FavoritesList({ header }: { header: ListHeader }) {
+export function FavoritesList({ header, overTabBar = true }: ListProps) {
   return (
     <UndoToastProvider>
-      <FavoritesBody header={header} />
+      <FavoritesBody header={header} overTabBar={overTabBar} />
     </UndoToastProvider>
   );
 }
 
-function FavoritesBody({ header }: { header: ListHeader }) {
+function FavoritesBody({ header, overTabBar }: Required<ListProps>) {
   const tools = useEditionInEffect().isFeatureEnabled('favoritesSelect');
   const ordered = useFavoritesInOrder();
   const newestFirst = useFavoriteList();
@@ -217,6 +223,7 @@ function FavoritesBody({ header }: { header: ListHeader }) {
       {choosing ? (
         <SelectionBar
           count={ticked.length}
+          overTabBar={overTabBar}
           toCollection={{
             label: withCount(strings.select.toCollection),
             testID: 'favorites-to-collection',
@@ -258,6 +265,9 @@ function FavoritesBody({ header }: { header: ListHeader }) {
           collections={collections}
           onClose={() => {
             setFiling(false);
+          }}
+          // The rows stay ticked until the sheet has slid away, as it is drawn for them.
+          onDismissed={() => {
             setChosen(null);
           }}
         />
@@ -277,12 +287,14 @@ function TickedCollectionSheet({
   title,
   collections,
   onClose,
+  onDismissed,
 }: {
   visible: boolean;
   ticked: readonly string[];
   title: string;
   collections: ReturnType<typeof useCollectionList>;
   onClose: () => void;
+  onDismissed: () => void;
 }) {
   const { collections: open } = useComposition();
   return (
@@ -310,6 +322,7 @@ function TickedCollectionSheet({
         return undefined;
       }}
       onClose={onClose}
+      onDismissed={onDismissed}
     />
   );
 }

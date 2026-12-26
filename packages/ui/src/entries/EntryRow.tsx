@@ -46,7 +46,7 @@ export function EntryRow({
   /** The line under the title, in place of the row's second line. */
   subtitle?: string;
   testID?: string;
-} & Omit<ListRowProps, 'title' | 'spokenTitle' | 'subtitle' | 'testID'>) {
+} & Omit<ListRowProps, 'title' | 'spokenTitle' | 'subtitle' | 'subtitleLines' | 'testID'>) {
   const { strings, voice } = useEdition();
   return (
     <ListRow
@@ -65,6 +65,8 @@ interface ListRowProps {
   spokenTitle?: string;
   /** The line under the title. */
   subtitle: string;
+  /** The most lines of the second line, its last cut short with «…»; VoiceOver reads it whole. */
+  subtitleLines?: number;
   /** The day on a chip on the right, read last; the second line then wraps. */
   day?: EntryRowDay | undefined;
   trailing?: string;
@@ -97,6 +99,7 @@ export function ListRow({
   title,
   spokenTitle = title,
   subtitle,
+  subtitleLines,
   day,
   trailing,
   accessibilityLabel: ownAccessibilityLabel,
@@ -157,7 +160,7 @@ export function ListRow({
           scaled({ fontSize: subStyle.fontSize, lineHeight: subStyle.lineHeight }, listFactor),
           { color: colors.muted },
         ]}
-        numberOfLines={hasAccessory || day !== undefined ? undefined : 1}
+        numberOfLines={subtitleLines ?? (hasAccessory || day !== undefined ? undefined : 1)}
       >
         {subtitle}
       </Text>

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { BottomSheet } from '../primitives/BottomSheet';
@@ -160,23 +161,29 @@ export interface SelectionAction {
 /**
  * The bar under Favorites while rows are ticked (mock-up 10.3 А): «До
  * колекції» and «Прибрати», each with the count; both rest while none is ticked.
+ * It keeps its buttons over the home indicator, unless the tab bar is under it.
  */
 export function SelectionBar({
   count,
+  overTabBar,
   toCollection,
   remove,
 }: {
   count: number;
+  /** The bar ends at the tab bar, which keeps the home indicator clear already. */
+  overTabBar: boolean;
   toCollection: SelectionAction;
   remove: SelectionAction;
 }) {
   const tokens = useTokens();
+  const { bottom } = useSafeAreaInsets();
   const none = count === 0;
   return (
     <View
       style={[
         styles.bar,
         { backgroundColor: tokens.colors.background, borderColor: tokens.colors.line },
+        !overTabBar && { paddingBottom: space[3] + bottom },
       ]}
       testID="favorites-selection"
     >
