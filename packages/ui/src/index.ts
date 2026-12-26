@@ -254,6 +254,7 @@ export {
   minTouchTarget,
   mascotWidth,
   onboardingLayout,
+  widgetDrawing,
   railScreen,
   rowPadding,
   gameHub,

@@ -23,6 +23,7 @@ import {
   SampleWidget,
   SettingsGroup,
   SwitchRow,
+  widgetDrawing,
 } from '@slovo/ui';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -808,6 +809,7 @@ function WidgetStep({
         {...voice}
         accessibilityRole="image"
         accessibilityLabel={`${texts.sample.lemma}. ${texts.sample.definition}`}
+        style={styles.widgetSample}
       >
         <SampleWidget
           testID="onboarding-widget-sample"
@@ -904,6 +906,8 @@ function DailyGoalStep({
 }
 
 const styles = StyleSheet.create({
+  // The room of the sample's hard shadow, which the scroll's end cut off on the smallest phone.
+  widgetSample: { paddingBottom: widgetDrawing.shadow },
   // The gap a short window puts between its buttons, across a row as down the column.
   pair: { flexDirection: 'row', gap: onboardingLayout.short.gap },
   paired: { flex: 1 },
