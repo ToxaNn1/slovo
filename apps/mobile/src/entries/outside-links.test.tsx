@@ -121,6 +121,7 @@ async function renderApp({
       'saved/history/[entryId]': HistoryEntryScreen,
       'saved/learning/[entryId]': LearningEntryScreen,
       'saved/words-of-the-day/[entryId]': WordOfTheDayEntryScreen,
+      'saved/own-words/[ownWordId]': () => <Text>Own Word</Text>,
       'search/[entryId]': SearchEntryScreen,
       // The recipient sheet needs the composition; its own test draws it.
       'c/[linkId]': () => <Text>Recipient sheet</Text>,
@@ -225,6 +226,14 @@ describe('a link from outside the app', () => {
     await app.open('slovo://entry/c_77szl9?from=widget&key=guessed&play=1');
 
     expect(entryScreen()).toBe(`${home} | inside`);
+  });
+
+  it('from the widget to an Own Word opens its screen, which is no Entry’s', async () => {
+    const app = await renderApp();
+    await app.open(`slovo://entry/own-abc?from=widget&key=${WIDGET_LINK_KEY}&play=1&edition=uk`);
+
+    expect(app.pathname()).toBe('/saved/own-words/own-abc');
+    expect(screen.getByText('Own Word')).toBeTruthy();
   });
 
   it('from the widget, naming the active Edition, opens the Entry as from the widget', async () => {

@@ -230,6 +230,21 @@ describe('a tapped notification opens its Entry', () => {
   });
 });
 
+describe('the widget’s Own Word', () => {
+  it('opens its screen over Saved, so the way back is Saved', async () => {
+    const app = await renderApp(fakeNotificationTaps());
+
+    await app.openFromWidget('own-abc');
+    expect(app.pathname()).toBe('/saved/own-words/own-abc');
+    expect(app.entryStack()).toEqual([]);
+
+    await settle(() => {
+      router.back();
+    });
+    expect(app.pathname()).toBe('/saved');
+  });
+});
+
 describe('a tapped notification of an Own Word', () => {
   it('opens its screen over Saved, so the way back is Saved', async () => {
     const taps = fakeNotificationTaps();

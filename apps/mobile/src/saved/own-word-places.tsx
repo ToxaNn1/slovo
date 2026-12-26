@@ -8,7 +8,12 @@ import { useOwnWordPlaces } from '@/saved/own-words';
 const { places: strings } = editionStrings.ownWords;
 
 /** The places in the order the sheet lists them. */
-const PLACES = ['feed', 'games', 'notifications'] as const satisfies readonly OwnWordPlace[];
+const PLACES = [
+  'feed',
+  'games',
+  'widget',
+  'notifications',
+] as const satisfies readonly OwnWordPlace[];
 
 /**
  * The row «Де показувати» and its sheet: a switch for each place that may show

@@ -296,7 +296,7 @@ A list of Entries and Own Words the user created and named; each may be in many 
 _Avoid_: Folder, playlist, list
 
 **Own Word**:
-A word the reader wrote down, «Мої слова»: a text, a meaning and a part of speech («Іменник», «Дієслово», «Прикметник», «Прислівник», «Інше»). Not an Entry: it has no rarity, Stress, forms, pictures or sound. It starts Unknown and comes back for Review by the same steps; its text leaves the device only in the reader's own Sync and Data export (ADR 0242).
+A word the reader wrote down, «Мої слова»: a text, a meaning and a part of speech («Іменник», «Дієслово», «Прикметник», «Прислівник», «Інше»). Not an Entry: it has no rarity, Stress, forms, pictures or sound. It starts Unknown and comes back for Review by the same steps; its text leaves the device only in the reader's own Sync and Data export (ADR 0242). It is always in Review, Collections and Search; the Feed, «Пари», the widget and notifications show it only where the reader turns them on under «Де показувати».
 _Avoid_: Custom word, user word, personal Entry
 
 **Collection Link**:
@@ -573,7 +573,7 @@ A branded image of an Entry, of the reader's Weekly Recap («Мій тижден
 _Avoid_: Screenshot
 
 **Widget Mode**:
-What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, drawn again at every write). Every mode shows only Eligible Entries.
+What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, drawn again at every write). Every mode shows only Eligible Entries, and Усі слова also up to 100 Own Words once the reader turns «Віджет» on under «Де показувати».
 _Avoid_: Game Mode, filter
 
 **Widget Snapshot**:
