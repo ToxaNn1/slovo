@@ -134,7 +134,7 @@ export { LabelChip } from './primitives/LabelChip';
 export { GoogleSignInButton } from './primitives/GoogleSignInButton';
 export { LearningRow } from './saved/Learning';
 export { OwnWordRow } from './saved/OwnWordRow';
-export { OwnWordSheet, type EditionWord } from './saved/OwnWordSheet';
+export { OwnWordSheet, type EditionWord, type OwnWordSaveRefusal } from './saved/OwnWordSheet';
 export { OwnWordCard } from './saved/OwnWordCard';
 export { DueQuizCard, DueQuizSheet } from './saved/DueQuiz';
 export { CollectionButton } from './saved/CollectionButton';

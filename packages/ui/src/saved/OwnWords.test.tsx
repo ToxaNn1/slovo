@@ -1,4 +1,4 @@
-import type { OwnWord, OwnWordDraft, OwnWordRefusal } from '@slovo/core';
+import type { OwnWord, OwnWordDraft } from '@slovo/core';
 import {
   coreTokens,
   EditionProvider,
@@ -8,6 +8,7 @@ import {
   OwnWordSheet,
   TokensProvider,
   type EditionWord,
+  type OwnWordSaveRefusal,
 } from '@slovo/ui';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
@@ -131,7 +132,7 @@ describe('OwnWordRow', () => {
 
 describe('OwnWordSheet', () => {
   it('keeps the word, the meaning and the part of speech the reader gave', async () => {
-    const onSave = jest.fn<(draft: OwnWordDraft) => Promise<OwnWordRefusal | undefined>>();
+    const onSave = jest.fn<(draft: OwnWordDraft) => Promise<OwnWordSaveRefusal | undefined>>();
     onSave.mockResolvedValue(undefined);
     await render(sheet({ onSave }));
 
@@ -178,6 +179,24 @@ describe('OwnWordSheet', () => {
     await fireEvent.changeText(screen.getByLabelText('Word'), 'naps');
     expect(screen.queryByTestId('own-word-exists')).not.toBeOnTheScreen();
     expect(button('Save')).toBeEnabled();
+  });
+
+  it('shows the Word the Edition has when «Save» comes before the look-up, keeping what was typed', async () => {
+    const found: EditionWord = { entryId: 'w1', lemma: 'nap' };
+    // The form's look-up never answers in time; the Core's check at the save does.
+    const findWord = () => new Promise<EditionWord | undefined>(() => undefined);
+    const onSave = jest.fn(() => Promise.resolve({ inEdition: found }));
+    await render(sheet({ findWord, onSave }));
+
+    await fireEvent.changeText(screen.getByLabelText('Word'), 'nap');
+    await fireEvent.changeText(screen.getByLabelText('What does it mean?'), 'A short sleep.');
+    await fireEvent.press(button('Save'));
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId('own-word-exists')).toBeOnTheScreen();
+    expect(button('Save')).toBeDisabled();
+    expect(screen.getByLabelText('Word')).toHaveDisplayValue('nap');
+    expect(screen.getByLabelText('What does it mean?')).toHaveDisplayValue('A short sleep.');
   });
 
   it('tells VoiceOver that the Edition has the Word, and why «Save» rests', async () => {

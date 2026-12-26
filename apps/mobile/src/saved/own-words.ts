@@ -5,9 +5,8 @@ import type {
   OwnWordDraft,
   OwnWordPlace,
   OwnWordPlaces,
-  OwnWordRefusal,
 } from '@slovo/core';
-import type { EditionWord } from '@slovo/ui';
+import type { EditionWord, OwnWordSaveRefusal } from '@slovo/ui';
 import { createContext, useCallback, useMemo, useState } from 'react';
 
 import { useComposition } from '../composition';
@@ -49,8 +48,11 @@ export function useOwnWordPlaces(): {
 export function useOwnWordKeeping(): {
   /** The Word the Edition already has of the text, if any. */
   findWord: (text: string) => Promise<EditionWord | undefined>;
-  /** Keeps a new word, or the change of `ownWordId`; resolves to why it is refused, if it is. */
-  save: (draft: OwnWordDraft, ownWordId?: string) => Promise<OwnWordRefusal | undefined>;
+  /**
+   * Keeps a new word, or the change of `ownWordId`; resolves to why it is
+   * refused, if it is, the Edition's Word of its text among the reasons.
+   */
+  save: (draft: OwnWordDraft, ownWordId?: string) => Promise<OwnWordSaveRefusal | undefined>;
 } {
   const { ownWords, search } = useComposition();
   return useMemo(
@@ -64,7 +66,8 @@ export function useOwnWordKeeping(): {
           ? ownWords.add(draft)
           : ownWords.edit(ownWordId, draft));
         // A word deleted meanwhile on another device has nothing left to refuse.
-        return result === undefined || result.ok ? undefined : result.reason;
+        if (result === undefined || result.ok) return undefined;
+        return result.reason === 'in-edition' ? { inEdition: result.word } : result.reason;
       },
     }),
     [ownWords, search],
