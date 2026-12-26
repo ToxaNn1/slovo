@@ -46,9 +46,9 @@ export function countingShellUses(
     async pronunciationPlayed(entryId) {
       await Promise.all([analytics.pronunciationPlayed(entryId), count(entryId, 'listened')]);
     },
-    async shareCardShared(card, entryId, format) {
+    async shareCardShared(card, entryId) {
       await Promise.all([
-        analytics.shareCardShared(card, entryId, format),
+        analytics.shareCardShared(card, entryId),
         card === 'entry' && entryId !== undefined ? count(entryId, 'shared') : undefined,
       ]);
     },

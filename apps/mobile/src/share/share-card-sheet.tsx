@@ -5,7 +5,7 @@ import { ShareSheet } from '@slovo/ui';
 import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import type { ShareCard } from '../shell-value';
-import { useDeviceWallpaper } from './device-wallpaper';
+import { useDevicePhotos } from './device-photos';
 import { sessionShareFormat, shareCardFileName } from './share-card';
 
 /**
@@ -28,9 +28,8 @@ export function ShareCardSheet({
 }) {
   const composition = useComposition();
   const content = buildShareCardContent(subject, editionStrings, edition.locale, deviceClock);
-  const wallpaper = useDeviceWallpaper(() => {
-    const entryId = 'card' in subject ? subject.card.entryId : undefined;
-    void composition.analytics.shareCardShared(kind, entryId, 'wallpaper');
+  const photos = useDevicePhotos((format) => {
+    void composition.analytics.shareCardSaved(kind, format);
   });
   const badge = 'badge' in subject ? subject.badge : undefined;
   const family =
@@ -59,7 +58,7 @@ export function ShareCardSheet({
         })
       }
       onClose={onClose}
-      wallpaper={wallpaper}
+      photos={photos}
     />
   );
 }

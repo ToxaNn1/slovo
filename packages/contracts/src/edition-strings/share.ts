@@ -25,19 +25,24 @@ export const ShareStringsSchema = z.strictObject({
   captureFailed: TextSchema,
   /** Why the app adds to the photo library, in iOS's question for that access. The prebuild writes it into the app. */
   photosPermission: TextSchema,
-  /**
-   * The wallpaper of a Word: the format's name beside «Сторіс» and «Квадрат»,
-   * its button, and what saving it to Photos came to.
-   */
-  wallpaper: z.strictObject({
-    format: TextSchema,
+  /** Saving the picture to Photos: the sheet's button, and what saving came to. */
+  photos: z.strictObject({
     save: TextSchema,
+    /** The button's label beside «Поділитися», where the whole one has no room. */
+    saveShort: TextSchema,
     saving: TextSchema,
-    /** One line on how to set the saved picture as the wallpaper. */
     saved: TextSchema,
+    /** The button's label once a card is in Photos. */
+    savedShort: TextSchema,
     denied: TextSchema,
     openSettings: TextSchema,
     failed: TextSchema,
+  }),
+  /** The wallpaper of a Word: the format's name beside «Сторіс» and «Квадрат». */
+  wallpaper: z.strictObject({
+    format: TextSchema,
+    /** Once it is in Photos: one line on how to set it as the wallpaper. */
+    saved: TextSchema,
     /** The App Intent «Шпалери зі словом дня»: its title in Shortcuts and its error when the daily wallpaper file has no picture for today. */
     daily: z.strictObject({ intentTitle: TextSchema, noWordToday: TextSchema }),
   }),
