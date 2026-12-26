@@ -20,6 +20,7 @@ function inputs(overrides: Partial<OtaInputs>): OtaInputs {
     updateGroup: '',
     message: 'Fixes a typo',
     deploymentAddress: '',
+    platform: 'all',
     ...overrides,
   };
 }
@@ -105,7 +106,38 @@ describe('checkInputs, the OTA workflow’s check before any EAS call', () => {
     });
     expect(
       checkInputs(inputs({ action: 'promote', channel: 'production', updateGroup: 'abc-123' })),
-    ).toEqual({ ok: true, request: { action: 'promote', channel: 'production' } });
+    ).toEqual({ ok: true, request: { action: 'promote', channel: 'production', platform: 'all' } });
+  });
+
+  it('takes the platform a new update or a promotion is meant for, both by default', () => {
+    expect(publish({}).platform).toBe('all');
+    expect(publish({ platform: 'ios' }).platform).toBe('ios');
+    expect(
+      checkInputs(
+        inputs({
+          action: 'promote',
+          channel: 'production',
+          updateGroup: 'abc-123',
+          platform: 'android',
+        }),
+      ),
+    ).toEqual({
+      ok: true,
+      request: { action: 'promote', channel: 'production', platform: 'android' },
+    });
+  });
+
+  it('refuses an unknown platform', () => {
+    expect(checkInputs(inputs({ platform: 'web' }))).toEqual({
+      ok: false,
+      error: 'The platform is "web": expected all, ios or android',
+    });
+  });
+
+  it('refuses a platform on a widening, which changes the whole update group', () => {
+    expect(
+      checkInputs(inputs({ action: 'widen', updateGroup: 'abc-123', platform: 'ios' })),
+    ).toMatchObject({ ok: false });
   });
 
   it('refuses an address that is not https://', () => {
@@ -182,6 +214,7 @@ describe('platformsPlan, the platforms an update reaches', () => {
     expect(
       platformsPlan(
         'beta',
+        'all',
         eas({ ios: { build: 'aaa', update: 'aaa' }, android: { build: 'bbb', update: 'bbb' } }),
       ),
     ).toEqual({ ok: true, platform: 'all', platforms: ['ios', 'android'], notices: [] });
@@ -191,6 +224,7 @@ describe('platformsPlan, the platforms an update reaches', () => {
     expect(
       platformsPlan(
         'beta',
+        'all',
         eas({ ios: { build: 'aaa', update: 'aaa' }, android: { update: 'bbb' } }),
       ),
     ).toEqual({
@@ -205,6 +239,7 @@ describe('platformsPlan, the platforms an update reaches', () => {
     expect(
       platformsPlan(
         'production',
+        'all',
         eas({ ios: { update: 'aaa' }, android: { build: 'bbb', update: 'bbb' } }),
       ),
     ).toMatchObject({ ok: true, platform: 'android', platforms: ['android'] });
@@ -214,6 +249,7 @@ describe('platformsPlan, the platforms an update reaches', () => {
     expect(
       platformsPlan(
         'beta',
+        'all',
         eas({ ios: { build: 'aaa', update: 'aaa' }, android: { build: 'old', update: 'bbb' } }),
       ),
     ).toEqual({
@@ -224,14 +260,16 @@ describe('platformsPlan, the platforms an update reaches', () => {
   });
 
   it('refuses an iOS-only run whose runtime version matches no build, as before', () => {
-    expect(platformsPlan('beta', eas({ ios: { build: 'aaa', update: 'zzz' } }))).toMatchObject({
+    expect(
+      platformsPlan('beta', 'all', eas({ ios: { build: 'aaa', update: 'zzz' } })),
+    ).toMatchObject({
       ok: false,
     });
   });
 
   it('refuses a run when no platform has a build on the channel', () => {
     expect(
-      platformsPlan('beta', eas({ ios: { update: 'aaa' }, android: { update: 'bbb' } })),
+      platformsPlan('beta', 'all', eas({ ios: { update: 'aaa' }, android: { update: 'bbb' } })),
     ).toEqual({
       ok: false,
       error: 'No platform has a finished build on the channel beta; nothing is published',
@@ -242,6 +280,7 @@ describe('platformsPlan, the platforms an update reaches', () => {
     expect(
       platformsPlan(
         'production',
+        'all',
         eas({ ios: { build: 'aaa', update: 'aaa' }, android: { build: 'bbb' } }),
       ),
     ).toEqual({
@@ -252,9 +291,53 @@ describe('platformsPlan, the platforms an update reaches', () => {
     });
   });
 
+  it('publishes to iOS alone when the owner chooses iOS, whatever the Android build', () => {
+    expect(
+      platformsPlan(
+        'beta',
+        'ios',
+        eas({ ios: { build: 'aaa', update: 'aaa' }, android: { build: 'old', update: 'bbb' } }),
+      ),
+    ).toEqual({
+      ok: true,
+      platform: 'ios',
+      platforms: ['ios'],
+      notices: ['android skipped: the run is for ios only'],
+    });
+  });
+
+  it('still refuses a mismatch on the platform the owner chose', () => {
+    expect(
+      platformsPlan(
+        'beta',
+        'android',
+        eas({ ios: { build: 'aaa', update: 'aaa' }, android: { build: 'old', update: 'bbb' } }),
+      ),
+    ).toMatchObject({ ok: false });
+  });
+
+  it('refuses a chosen platform the channel has no build of', () => {
+    expect(platformsPlan('beta', 'android', eas({ ios: { build: 'aaa', update: 'aaa' } }))).toEqual(
+      {
+        ok: false,
+        error: 'No platform has a finished build on the channel beta; nothing is published',
+      },
+    );
+  });
+
+  it('says no platform matches when builds exist but the group holds no update for them', () => {
+    expect(
+      platformsPlan('production', 'all', eas({ ios: { build: 'aaa' }, android: { build: 'bbb' } })),
+    ).toEqual({
+      ok: false,
+      error:
+        'No platform’s newest build on the channel production has an update in the group; nothing is published',
+    });
+  });
+
   it('refuses a runtime version that is not a plain version, which could forge a log line', () => {
     expect(
-      platformsPlan('beta', eas({ ios: { build: 'aaa\n::error::x', update: 'aaa' } })),
+      platformsPlan('beta', 'all', eas({ ios: { build: 'aaa\n::error::x', update: 'aaa' } })),
     ).toMatchObject({ ok: false });
   });
 });
