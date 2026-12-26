@@ -1,0 +1,277 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import type { FeatureSwitch } from '@slovo/contracts';
+
+import {
+  openComposition,
+  PENDING_NOTIFICATIONS_AT_MOST,
+  WORD_NOTIFICATIONS_A_DAY_AT_MOST,
+  type Composition,
+  type PlannedNotification,
+} from '../index';
+import { createFakeNotificationScheduler, createMemoryContentPort } from '../testing';
+import { fakeClock, testEdition, word } from '../test-support';
+import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import { evenTimes } from './notification-schedule';
+
+/** A Wednesday morning, before the first time of the day. */
+const start = '2026-10-14T08:00:00+03:00';
+
+const manyWords = Array.from({ length: 300 }, (_, index) =>
+  word(`w_${String(index).padStart(3, '0')}`),
+);
+
+/** The Daily Goal set before the plan, so every evening has the goal not met to say. */
+const goalSet: [string, string] = [
+  'xp.word-goal-2026-10-01',
+  JSON.stringify({
+    kind: 'word-goal',
+    date: '2026-10-01',
+    at: '2026-10-01T06:00:00.000Z',
+    goal: 10,
+  }),
+];
+
+async function run({
+  records = new Map<string, string>(),
+  politePause = false,
+  switchedOff = [],
+}: {
+  records?: Map<string, string>;
+  politePause?: boolean;
+  switchedOff?: readonly FeatureSwitch[];
+} = {}) {
+  const scheduler = createFakeNotificationScheduler();
+  const app: Composition = await openComposition({
+    content: createMemoryContentPort({
+      categories: [{ id: 'test', displayName: 'Test', description: 'Test.', tone: 'loud' }],
+      words: manyWords,
+    }),
+    edition: testEdition({
+      isFeatureEnabled: (feature) =>
+        !switchedOff.includes(feature) && (politePause || feature !== 'politePause'),
+      userSettingDefaults: {
+        mix: { categoryIds: ['test'] },
+        notificationTimes: ['09:00', '19:00'],
+      },
+    }),
+    userState: await openUserState({ port: createMemoryUserStatePort(records) }),
+    clock: fakeClock(start).clock,
+    random: { next: () => 0.25 },
+    scheduling: {
+      scheduler,
+      ellipsis: '…',
+      titles: ['{word}'],
+      farewell: 'Пауза',
+      streakWarning: 'Серія',
+      goalNotMet: 'Ціль',
+    },
+  });
+  const plan = (): readonly PlannedNotification[] => scheduler.plan ?? [];
+  const words = () => plan().filter((notification) => notification.kind === 'word');
+  return { app, plan, words, records };
+}
+
+const at = ({ date, time }: PlannedNotification) => `${date}T${time}`;
+
+describe('the Word times of a day', () => {
+  it('split the time from the first to the last evenly, rounded to 5 minutes', () => {
+    expect(evenTimes(3, '09:00', '20:30')).toEqual(['09:00', '14:45', '20:30']);
+    expect(evenTimes(3, '09:00', '20:07')).toEqual(['09:00', '14:35', '20:07']);
+    expect(evenTimes(4, '08:00', '09:00')).toEqual(['08:00', '08:20', '08:40', '09:00']);
+  });
+
+  it('are the first alone with one a day, and leave out a time the rounding puts on another', () => {
+    expect(evenTimes(1, '09:00', '20:30')).toEqual(['09:00']);
+    expect(evenTimes(5, '09:00', '09:10')).toEqual(['09:00', '09:05', '09:10']);
+  });
+});
+
+// ADR 0243: «Сповіщення» on one screen.
+describe('the schedule of the notifications', () => {
+  it("opens a reader's old times unchanged: one Word a day at the first, the Reminder at the last", async () => {
+    const records = new Map([['notifications.times', JSON.stringify(['08:15', '21:00'])]]);
+    const { app } = await run({ records });
+
+    expect(app.notifications.state.schedule).toEqual({
+      count: 1,
+      first: '08:15',
+      last: '20:30',
+      times: ['08:15'],
+      days: [1, 2, 3, 4, 5, 6, 7],
+      sources: ['new'],
+      reminder: { on: true, time: '21:00' },
+    });
+    expect(app.notifications.state.times).toEqual({ kind: 'on', word: '08:15', reminder: '21:00' });
+    // Nothing of the schedule is written until the reader changes it.
+    expect(records.get('notifications.times')).toBe(JSON.stringify(['08:15', '21:00']));
+    expect(records.has('notifications.schedule')).toBe(false);
+  });
+
+  it('brings the Words at every time of the day, and plans again quietly after each change', async () => {
+    const { app, words } = await run();
+
+    await app.notifications.keepTime('last', '20:30');
+    expect(await app.notifications.setCount(3)).toBeUndefined();
+
+    expect(app.notifications.state.schedule.times).toEqual(['09:00', '14:45', '20:30']);
+    expect(words().slice(0, 4).map(at)).toEqual([
+      '2026-10-14T09:00',
+      '2026-10-14T14:45',
+      '2026-10-14T20:30',
+      '2026-10-15T09:00',
+    ]);
+    expect(new Set(words().map((one) => one.wordId)).size).toBe(words().length);
+  });
+
+  it('keeps the first before the last while more than one come a day', async () => {
+    const { app } = await run();
+    await app.notifications.setCount(2);
+
+    expect(await app.notifications.keepTime('last', '08:00')).toBe('order');
+    expect(await app.notifications.keepTime('word', '21:00')).toBe('order');
+    expect(app.notifications.state.schedule.times).toEqual(['09:00', '20:30']);
+  });
+
+  it("stays within the device's 64 pending notifications at the most a day, yet reaches 5 days ahead", async () => {
+    for (const politePause of [false, true]) {
+      const { app, plan } = await run({ records: new Map([goalSet]), politePause });
+      await app.notifications.keepTime('word', '07:00');
+      await app.notifications.keepTime('last', '22:00');
+      await app.notifications.setCount(WORD_NOTIFICATIONS_A_DAY_AT_MOST);
+
+      expect(plan()).toHaveLength(PENDING_NOTIFICATIONS_AT_MOST);
+      expect(plan().filter(({ kind }) => kind === 'evening').length).toBeGreaterThan(0);
+      expect(plan().some(({ kind }) => kind === 'farewell')).toBe(politePause);
+      const reached = plan()
+        .filter(({ kind }) => kind !== 'farewell')
+        .map(({ date }) => date)
+        .sort()
+        .at(-1);
+      expect(reached !== undefined && reached >= '2026-10-19').toBe(true);
+    }
+  });
+
+  it('brings the Word notifications only on the days that are on, and the Reminder every day', async () => {
+    const { app, plan, words } = await run({ records: new Map([goalSet]) });
+    for (const day of [1, 2, 4, 5, 6, 7] as const) {
+      expect(await app.notifications.toggleDay(day)).toBeUndefined();
+    }
+
+    expect(app.notifications.state.schedule.days).toEqual([3]);
+    expect(await app.notifications.toggleDay(3)).toBe('last');
+    expect(new Set(words().map(({ date }) => new Date(`${date}T12:00:00Z`).getUTCDay()))).toEqual(
+      new Set([3]),
+    );
+    const evenings = plan().filter(({ kind }) => kind === 'evening');
+    expect(evenings.slice(0, 2).map(at)).toEqual(['2026-10-14T19:00', '2026-10-15T19:00']);
+  });
+
+  it('switches the Reminder off and back on at the time it kept', async () => {
+    const { app, plan } = await run({ records: new Map([goalSet]) });
+
+    await app.notifications.setReminder(false);
+    expect(plan().filter(({ kind }) => kind === 'evening')).toEqual([]);
+    expect(app.notifications.state.times).toEqual({
+      kind: 'on',
+      word: '09:00',
+      reminder: undefined,
+    });
+
+    await app.notifications.setReminder(true);
+    expect(plan().find(({ kind }) => kind === 'evening')?.time).toBe('19:00');
+  });
+
+  it('takes the Words of the later times from Favorites, then new Words once Favorites run out', async () => {
+    const { app, words } = await run();
+    await app.notifications.setCount(2);
+    await app.favorites.add('w_250');
+    await app.favorites.add('w_251');
+    await app.notifications.toggleSource('favorite');
+    await app.notifications.toggleSource('new');
+
+    expect(app.notifications.state.schedule.sources).toEqual(['favorite']);
+    expect(await app.notifications.toggleSource('favorite')).toBe('last');
+    const evening = words().filter(({ time }) => time === '20:30');
+    const favorite = (wordId: string) => wordId === 'w_250' || wordId === 'w_251';
+    expect(
+      evening
+        .filter(({ wordId }) => favorite(wordId))
+        .map(({ wordId }) => wordId)
+        .sort(),
+    ).toEqual(['w_250', 'w_251']);
+    // An empty source never leaves a notification empty: it brings a new Word.
+    expect(evening).toHaveLength(14);
+    // The mornings stay the Word of the Day's, a new Word.
+    const mornings = words().filter(({ time }) => time === '09:00');
+    expect(mornings).toHaveLength(14);
+    expect(mornings.some(({ wordId }) => favorite(wordId))).toBe(false);
+  });
+
+  it('takes a Word due for Review on the day it is due', async () => {
+    const { app, words } = await run();
+    await app.notifications.setCount(2);
+    await app.notifications.toggleSource('due');
+    await app.notifications.toggleSource('new');
+    await app.knowledge.set('w_280', 'unknown');
+    // A mark plans nothing again; the next change of the schedule, an open or a new day does.
+    await app.notifications.setReminder(false);
+
+    await vi.waitFor(() => {
+      const evening = words().filter(({ time }) => time === '20:30');
+      // Unknown today, it is due tomorrow, not today.
+      expect(evening.find(({ wordId }) => wordId === 'w_280')?.date).toBe('2026-10-15');
+    });
+  });
+
+  it('keeps a new Word, the Word of the Day, at the first time of each day with every source on', async () => {
+    const { app, words } = await run();
+    await app.favorites.add('w_250');
+    await app.notifications.setCount(3);
+    await app.notifications.toggleSource('favorite');
+    await app.notifications.toggleSource('due');
+
+    const mornings = words().filter(({ time }) => time === '09:00');
+    expect(mornings).toHaveLength(14);
+    expect(mornings.some(({ wordId }) => wordId === 'w_250')).toBe(false);
+    expect(words().filter(({ wordId }) => wordId === 'w_250')).toHaveLength(1);
+  });
+
+  it('keeps the schedule while off and brings it back on', async () => {
+    const records = new Map<string, string>();
+    const { app, plan } = await run({ records });
+    await app.notifications.setCount(3);
+    await app.notifications.setOn(false);
+
+    expect(plan()).toEqual([]);
+    expect(await app.notifications.setCount(2)).toBeUndefined();
+    expect(app.notifications.state.schedule.count).toBe(3);
+
+    const again = await run({ records });
+    await again.app.notifications.setOn(true);
+    expect(again.app.notifications.state.schedule.times).toEqual(['09:00', '14:45', '20:30']);
+  });
+
+  it("makes the onboarding's time the Word's alone, one a day with no Reminder", async () => {
+    const { app } = await run();
+    await app.notifications.setCount(3);
+
+    await app.notifications.chooseOnboardingTime('13:00');
+
+    expect(app.notifications.state.schedule).toMatchObject({
+      count: 1,
+      first: '13:00',
+      times: ['13:00'],
+      reminder: { on: false, time: '19:00' },
+    });
+  });
+
+  it('throws on a count of notifications a day outside 1 to the most', async () => {
+    const { app } = await run();
+
+    await expect(app.notifications.setCount(0)).rejects.toThrow(RangeError);
+    await expect(app.notifications.setCount(WORD_NOTIFICATIONS_A_DAY_AT_MOST + 1)).rejects.toThrow(
+      RangeError,
+    );
+  });
+});

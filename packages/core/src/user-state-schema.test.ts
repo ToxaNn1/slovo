@@ -349,6 +349,13 @@ const storedIn1_0: readonly (readonly [
   ['notificationTimes', undefined, 'notifications.times', '["09:00","20:30"]'],
   ['notificationSound', undefined, 'notifications.sound', 'false'],
   ['notificationKeptTimes', undefined, 'notifications.kept', '["10:00","21:00"]'],
+  // Not in 1.0 (ADR 0243): a device that has it reads it back as it was stored.
+  [
+    'notificationSchedule',
+    undefined,
+    'notifications.schedule',
+    '{"count":3,"first":"09:00","last":"20:30","days":[1,2,3],"sources":["new","due"],"reminder":{"on":true,"time":"19:00"}}',
+  ],
   ['notificationPlan', '2026-10-31T09:00', 'notifications.plan.2026-10-31T09:00', '"w-5"'],
   [
     'notificationTitles',
