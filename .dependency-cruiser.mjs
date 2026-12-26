@@ -313,7 +313,8 @@ export default {
         'A module that imports nothing and is imported by nothing is dead. Tool ' +
         "configuration files, Jest's and Vitest's setup, resolver and stand-in files, the Expo Router routes and " +
         "the Maestro flows' scripts (found by their place, not by an import) are entry points, and so " +
-        "are the site's React islands and client scripts, imported from Astro components the cruiser doesn't read.",
+        "are the site's React islands and client scripts, imported from Astro components the cruiser doesn't read, " +
+        "and Android's files, which Metro takes by their name (`x.android.ts` in place of `x.ts`).",
       severity: 'error',
       from: {
         orphan: true,
@@ -325,6 +326,7 @@ export default {
           '^tools/jest-resolver/index\\.cjs$',
           '^apps/mobile/src/app/',
           '^apps/mobile/maestro/',
+          '^(apps/mobile|packages/ui)/src/.+\\.android\\.tsx?$',
           '^apps/site/src/components/[^/]+\\.tsx$',
           '^apps/site/src/(sky|rise)\\.ts$',
         ],
