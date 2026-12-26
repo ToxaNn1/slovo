@@ -53,6 +53,14 @@ export const settingsRecords = {
    */
   noCounters: declareRecord('settings.hideStreak', z.boolean()),
   /**
+   * Whether the reader shows the Streak: «Показувати серію» (ADR 0244), off
+   * hiding only the Streak while it keeps counting, beside «Без лічильників»,
+   * which hides it too. It syncs last write wins like the Theme (ADR 0041); an
+   * app before it keeps the record and reads nothing of it, and without it the
+   * Streak shows.
+   */
+  streakShown: declareRecord('settings.streakShown', z.boolean()),
+  /**
    * Whether the user has Self-check on. It syncs last write wins like the
    * Theme (ADR 0041); a new key needs no migration, since without it Self-check is off.
    */

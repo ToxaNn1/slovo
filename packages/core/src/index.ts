@@ -193,6 +193,8 @@ export { createMedia, PREFETCH_CARDS, type Media, type RecordingMedia } from './
 export { type ProgressState } from './progress/progress';
 export { BREAK_DAYS_AT_MOST } from './progress/streak';
 export type { CrosswordSolve, XpLogState } from './progress/xp-log';
+export type { WeeklyGoalState } from './progress/xp-log-state';
+export type { StreakReturnOffer } from './progress/streak-return';
 export type { BadgeState } from './progress/badges';
 export { totalFor, type LevelState } from './progress/levels';
 export type { CalendarDay, CalendarWeek } from './progress/calendar';
