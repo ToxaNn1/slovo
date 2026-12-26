@@ -20,7 +20,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: onboarding
 - assertVisible:
     id: onboarding-progress
-    text: Крок 1 з 9
+    text: Крок 1 з 10
 - assertVisible: Рідкісні слова рідної мови — нові щодня.
 - assertVisible:
     id: onboarding-start
@@ -43,7 +43,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: onboarding-first-word
 - assertVisible:
     id: onboarding-progress
-    text: Крок 2 з 9
+    text: Крок 2 з 10
 - assertVisible: Твоє перше Слово дня. Завтра буде нове.
 - assertVisible:
     id: onboarding-next
@@ -56,7 +56,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: onboarding-voice
 - assertVisible:
     id: onboarding-progress
-    text: Крок 3 з 9
+    text: Крок 3 з 10
 - assertVisible: Хто читатиме тобі слова?
 - assertVisible:
     id: onboarding-voice-list
@@ -71,7 +71,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: onboarding-play
 - assertVisible:
     id: onboarding-progress
-    text: Крок 4 з 9
+    text: Крок 4 з 10
 - assertVisible: Ігри, де треба влучати
 - assertVisible:
     id: onboarding-next
@@ -84,7 +84,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: onboarding-question
 - assertVisible:
     id: onboarding-progress
-    text: Крок 5 з 9
+    text: Крок 5 з 10
 - assertVisible: Як у тебе з рідкісними словами?
 - assertVisible:
     id: onboarding-answer-good
@@ -111,7 +111,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     commands:
       - assertVisible:
           id: onboarding-progress
-          text: Крок 5 з 9
+          text: Крок 5 з 10
       - assertVisible:
           id: onboarding-rarity-unknown
       - takeScreenshot: onboarding-rarity-test
@@ -137,7 +137,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: onboarding-question
 - assertVisible:
     id: onboarding-progress
-    text: Крок 6 з 9
+    text: Крок 6 з 10
 - assertVisible: Чого ти хочеш від SLOVO?
 - assertVisible:
     id: onboarding-answer-rare-words
@@ -149,7 +149,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: onboarding-question
 - assertVisible:
     id: onboarding-progress
-    text: Крок 7 з 9
+    text: Крок 7 з 10
 - assertVisible: Звідки ти знаєш про SLOVO?
 - assertVisible:
     id: onboarding-answer-other
@@ -164,7 +164,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: onboarding-daily-goal
 - assertVisible:
     id: onboarding-progress
-    text: Крок 8 з 9
+    text: Крок 8 з 10
 - assertVisible: Скільки слів на день?
 - assertVisible:
     id: onboarding-daily-goal-10
@@ -183,20 +183,26 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: onboarding-notification-time
 - assertVisible:
     id: onboarding-progress
-    text: Крок 9 з 9
+    text: Крок 9 з 10
 - assertVisible: Коли нагадати про слово?
 - assertVisible:
-    id: onboarding-time-09:00
-    text: 9:00
+    id: onboarding-time-word
 - assertVisible:
-    id: onboarding-time-20:30
+    id: onboarding-time-reminder
+- assertVisible:
+    id: onboarding-time-done
 - assertVisible:
     id: onboarding-time-none
     text: Без нагадувань
 - takeScreenshot: onboarding-reminder
-# «Без нагадувань» asks for nothing and finishes the onboarding on the Dashboard.
+# «Без нагадувань» asks for nothing and goes on to «НА ВИДУ!», the last step on iOS.
 - tapOn:
     id: onboarding-time-none
+- assertVisible:
+    id: onboarding-widget-sample
+- takeScreenshot: onboarding-widget
+- tapOn:
+    id: onboarding-later
 - assertVisible:
     id: dashboard
 - assertNotVisible:

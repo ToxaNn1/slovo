@@ -43,6 +43,7 @@ async function run({
   scheduler,
   pack = content,
   port = createMemoryUserStatePort(records),
+  homeScreenWidgets = false,
 }: {
   pack?: ReturnType<typeof createMemoryContentPort>;
   records?: Map<string, string>;
@@ -52,6 +53,8 @@ async function run({
   api?: FakeBackend;
   overrides?: TestEditionOverrides;
   scheduler?: NotificationSchedulerPort;
+  /** Whether the device has home-screen widgets. */
+  homeScreenWidgets?: boolean;
 } = {}) {
   const events: unknown[][] = [];
   const analytics: AnalyticsPort = {
@@ -76,6 +79,7 @@ async function run({
     analytics: analyticsInto(analytics),
     backend: api.backend,
     reportError: (error) => reported.push(error),
+    homeScreenWidgets,
     ...(scheduler === undefined
       ? {}
       : {
@@ -632,6 +636,34 @@ describe('the onboarding', () => {
       expect(app.onboarding.state.status).toBe('finished');
     });
 
+    // Owner 26.12: the step sets the Word's time and, with its switch on, the Reminder's.
+    it('offers the Edition evening time as the Reminder, and keeps both times chosen', async () => {
+      const { app } = await run();
+      await goTo(app, 'notificationTime');
+      const step = stepOf(app);
+      expect(step?.kind === 'notificationTime' && step.reminder).toBe('20:30');
+
+      await app.onboarding.chooseNotificationTime('08:30', '21:15');
+
+      expect(app.notifications.state.times).toEqual({
+        kind: 'on',
+        word: '08:30',
+        reminder: '21:15',
+      });
+      expect(app.onboarding.state.status).toBe('finished');
+    });
+
+    it('refuses a Reminder at or before the Word, keeping the step on screen', async () => {
+      const { app } = await run();
+      await goTo(app, 'notificationTime');
+      const before = app.notifications.state.times;
+
+      await expect(app.onboarding.chooseNotificationTime('20:30', '20:30')).resolves.toBe('order');
+
+      expect(kinds(app)).toBe('notificationTime');
+      expect(app.notifications.state.times).toEqual(before);
+    });
+
     it('keeps the default Notification times and the later explainer when skipped', async () => {
       const records = new Map<string, string>();
       const { app } = await run({ records });
@@ -844,5 +876,60 @@ describe('the onboarding, step by step', () => {
     await app.onboarding.chooseDailyGoal(50);
     expect(kinds(app)).toBe('welcome');
     expect(app.xpLog.state.dailyGoal).toEqual(before);
+  });
+});
+
+// Owner 26.12: «НА ВИДУ!» shows the widget last, where the device has widgets.
+describe('«НА ВИДУ!»', () => {
+  const steps = async (app: Awaited<ReturnType<typeof run>>['app']) => {
+    const seen: string[] = [];
+    for (let i = 0, step = stepOf(app); i < 10 && step !== undefined; i += 1, step = stepOf(app)) {
+      seen.push(`${step.kind} ${String(step.number)}/${String(step.total)}`);
+      await app.onboarding.next();
+    }
+    return seen;
+  };
+
+  it('is the last step on a device with home-screen widgets while `widgetStep` is on', async () => {
+    const { app } = await run({ on: [...ALL_ON, 'widgetStep'], homeScreenWidgets: true });
+
+    expect(await steps(app)).toEqual([
+      'welcome 1/7',
+      'firstWord 2/7',
+      'level 3/7',
+      'why 4/7',
+      'dailyGoal 5/7',
+      'notificationTime 6/7',
+      'widgetStep 7/7',
+    ]);
+    expect(app.onboarding.state.status).toBe('finished');
+  });
+
+  it('follows «Коли нагадати?» once a time is chosen', async () => {
+    const { app } = await run({ on: [...ALL_ON, 'widgetStep'], homeScreenWidgets: true });
+    while (kinds(app) !== 'notificationTime') await app.onboarding.next();
+
+    await app.onboarding.chooseNotificationTime('09:00');
+
+    expect(stepOf(app)).toMatchObject({ kind: 'widgetStep', number: 7, total: 7 });
+  });
+
+  it.each([
+    ['a device without home-screen widgets', ALL_ON, false],
+    ['`widgetStep` off', ALL_ON, true],
+  ] as const)('is left out on %s, and the step numbers stay right', async (_, on, widgets) => {
+    const { app } = await run({ on, homeScreenWidgets: widgets });
+
+    expect((await steps(app)).at(-1)).toBe('notificationTime 6/6');
+  });
+
+  it('never opens again for a reader who finished the onboarding before it came', async () => {
+    const records = new Map<string, string>();
+    const before = await run({ records });
+    await before.app.onboarding.finish();
+
+    const { app } = await run({ records, on: [...ALL_ON, 'widgetStep'], homeScreenWidgets: true });
+
+    expect(app.onboarding.state.status).toBe('finished');
   });
 });

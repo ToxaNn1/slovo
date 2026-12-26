@@ -776,6 +776,7 @@ export const ONBOARDING_STEPS = [
   'source',
   'dailyGoal',
   'notificationTime',
+  'widgetStep',
 ] as const;
 
 /** A step of the onboarding. */

@@ -5,6 +5,7 @@
  * with the tickets that need them.
  */
 import type {
+  FeedbackKind,
   ActionKey,
   ContentRecordKind,
   Correction,
@@ -318,6 +319,44 @@ export const mistakeReports = pgTable(
   },
   // By Edition for `reports list --edition`, by time alone for every Edition,
   // by Account for the deletion of an Account.
+  (table) => [
+    index().on(table.editionId, table.receivedAt),
+    index().on(table.receivedAt),
+    index().on(table.accountId),
+  ],
+);
+
+/**
+ * The Feedbacks readers send the owner from Settings › «Допомога» (ADR 0245),
+ * for «Побажання». A row keeps no IP address, no device id and no Install
+ * id: the reader is found by the Support code they carry. As a row may hold
+ * a reply email, deleting the Account deletes its rows.
+ */
+export const feedback = pgTable(
+  'feedback',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    editionId: text('edition_id').notNull(),
+    /** What it is about: `idea`, `bug` or `other`. */
+    kind: text('kind').$type<FeedbackKind>().notNull(),
+    /** The reader's text, trimmed; never empty. */
+    text: text('text').notNull(),
+    /** The address the reader asked to be answered at; none when they left none. Never logged. */
+    replyEmail: text('reply_email'),
+    /** The app version the Feedback came from (ADR 0044). */
+    appVersion: text('app_version').notNull(),
+    /** The phone model; empty when the device named none. */
+    deviceModel: text('device_model').notNull(),
+    /** The reader's Support code, derived from the Install id. */
+    supportCode: text('support_code').notNull(),
+    receivedAt: time('received_at'),
+    /** When the owner marked it read; none while it is unread. */
+    readAt: timestamp('read_at', { withTimezone: true }),
+    /** The Account of the Session a signed-in reader sent it with; none for an anonymous one. */
+    accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+  },
+  // By Edition and time for the list, by time alone for every Edition, by
+  // Account for the deletion of an Account.
   (table) => [
     index().on(table.editionId, table.receivedAt),
     index().on(table.receivedAt),

@@ -16,10 +16,10 @@ Owner decision of 2026-12-26 (plan point 8, «А»).
 - The evening Reminder is ADR 0200's evening notification (the Streak warning or «Ціль ще не виконана») with its own time; it comes every day, whatever the days of the week.
 - iOS keeps 64 pending notifications. The plan holds at most 64, the Reminders and the farewell of the polite pause included, and leaves out the latest past it: more a day reach fewer days ahead. With 10 a day and the Reminder, the plan still reaches 5 days ahead; that sets the stepper's most.
 - The schedule is the record `notifications.schedule`, `device-only` like the times. `notifications.times` keeps saying whether notifications are on, written as ADR 0200 reads it (`[first, reminder]`, empty while off). Without a schedule record, the stored list (or the one the last switch off kept, else the Edition's defaults) opens as one Word a day at its first time and the Reminder at its last, every day, new Words: exactly what ADR 0200 planned, so nothing is written until the reader changes something. A list of ADR 0200 holds at most one Word time, so no reader's old times are uneven and none needs keeping as exact times.
-- The onboarding's time sets one Word a day at that time with the Reminder off, as before.
+- The onboarding's «ДЗИНЬ!» shows «Слово дня» at the Edition's morning time, the switch «Вечірнє нагадування», on, and «Час увечері» at the Edition's evening time while it is on, each row opening the time picker. «Готово» sets one Word a day at the Word's time and, with the switch on, the Reminder on at its time, refusing a Reminder at or before the Word; with the switch off the Reminder stays off. «Без нагадувань» switches notifications off (amended 26.12, plan point 11: before, the step set one Word with the Reminder off, and a new reader got no evening notification until they found Settings).
 
 ## Consequences
 
-- ADR 0200's «exactly two times» and «at most 2 a day» go; its switch, its order rule, its storage of the list and the onboarding rule stay.
+- ADR 0200's «exactly two times» and «at most 2 a day» go; its switch, its order rule and its storage of the list stay; its onboarding rule gives way to the one above.
 - A Word notification and the Reminder may share a time, so the device names each notification by its kind as well as its time.
 - The record is never pushed, and a device-only record the Account holds is ignored on pull, so an app from before this ADR (1.0.1) never sees it.

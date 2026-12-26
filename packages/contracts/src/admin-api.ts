@@ -12,6 +12,8 @@ import { ADMIN_WRITE_HEADER } from './api/admin';
 import { EditionIdSchema } from './edition';
 
 export { EditionIdSchema };
+export { readSupportCode, supportCodeOf, type SupportCode } from './support-code';
+export { type FeedbackKind } from './feedback';
 export {
   SERVICE_BLOCK,
   SERVICE_KINDS,
@@ -98,6 +100,8 @@ export {
   ANONYMOUS_READERS_PAGE_SIZE,
   type AnonymousReader,
   type AnonymousReaderDetail,
+  FEEDBACK_PAGE_SIZE,
+  type KeptFeedback,
   PERIOD_DAYS,
   SIGN_IN_LIMITS,
   COUNTER_LIMITS,

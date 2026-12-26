@@ -1,7 +1,9 @@
+import { supportCodeOf } from '@slovo/contracts';
 import {
   createReaderPlace,
   openCounterSending,
   openMistakeReports,
+  openFeedback,
   openRemoteSwitches,
   openSync,
   evaluateSwitches,
@@ -284,6 +286,16 @@ export function createShell(
         account: reportsAccount,
       }),
     ),
+    feedback: over(ports, 'Could not open Feedback', async (opened) =>
+      openFeedback({
+        ...opened,
+        appVersion: deviceFacts.appVersion,
+        deviceModel: deviceFacts.deviceModel,
+        supportCode: supportCodeOf(await installId.opened()),
+        account: reportsAccount,
+      }),
+    ),
+    supportCode: over(installId, 'Could not read the Support code', supportCodeOf),
     counterSending: over(
       ports,
       'Could not open the sending of the Community Counters',

@@ -22,6 +22,7 @@ import type {
   EditionRegistry,
   Mailer,
   MistakeReports,
+  FeedbackInbox,
   OwnerChecks,
   Quality,
   RateLimits,
@@ -46,6 +47,8 @@ import { countersProcedures } from './counters/counters-procedures';
 import { reportOf, type ErrorReporter } from './error-reporter';
 import { editionProcedures } from './edition/edition-procedures';
 import { reportsProcedures } from './reports/reports-procedures';
+import { feedbackProcedures } from './feedback/feedback-procedures';
+import type { FeedbackList } from './feedback/feedback-store';
 import { syncProcedures } from './sync/sync-procedures';
 
 /** What every unexpected failure answers, with status 500: nothing internal (spec #333). */
@@ -97,6 +100,7 @@ export function createApiHandler({
   collectionLinks,
   communityCounters,
   contentQueue,
+  feedback,
   contentStore,
   contentWrites,
   rateLimits,
@@ -129,6 +133,8 @@ export function createApiHandler({
   collectionLinks: CollectionLinks;
   communityCounters: CommunityCounters;
   contentQueue: ContentQueue;
+  /** The Feedbacks readers send, and «Побажання», which reads them. */
+  feedback: { inbox: FeedbackInbox; list: FeedbackList };
   contentStore: ContentStore;
   contentWrites: ContentWrites;
   /** The windows the snapshot's per-IP limit counts in. */
@@ -180,6 +186,8 @@ export function createApiHandler({
         mailer,
         development,
         contentQueue,
+        feedback: feedback.list,
+        clock,
         ownerChecks,
         analytics: adminAnalytics,
         landingVisits,
@@ -196,6 +204,7 @@ export function createApiHandler({
       content: contentProcedures(editions, contentStore, mediaBase, { rateLimits, clock }),
       counters: countersProcedures(communityCounters),
       edition: editionProcedures(editions, clock),
+      feedback: feedbackProcedures(feedback.inbox, accounts),
       reports: reportsProcedures(mistakeReports, accounts),
       sync: syncProcedures(sync, accounts),
     });

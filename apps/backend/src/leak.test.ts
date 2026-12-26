@@ -619,6 +619,10 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
         services: async () => {
           await client.admin.services.list().catch(refused);
         },
+        feedback: async () => {
+          await client.admin.feedback.list({}).catch(refused);
+          await client.admin.feedback.markRead({ id: randomUUID(), read: true }).catch(refused);
+        },
       },
       collectionLinks: {
         create: async () => {
@@ -671,6 +675,25 @@ it("answers no stored token, Sign-in code or its hash, password field, internal 
           await kill(EDITION, 'game');
           await client.edition.switches({ params, headers: { 'if-none-match': headers.etag } });
           await client.edition.switches({ params: { editionId: 'pl' } }).catch(refused);
+        },
+      },
+      feedback: {
+        // The reply email and the text are the reader's own: no answer carries them back.
+        send: async () => {
+          const replyEmail = `reader-${randomUUID()}@example.com`;
+          const text = `Ідея ${randomUUID()}`;
+          secrets.add(replyEmail).add(text);
+          const sent = {
+            editionId: EDITION,
+            kind: 'idea',
+            text,
+            replyEmail,
+            appVersion: '1.0.1',
+            deviceModel: 'iPhone 15',
+            supportCode: '7F3K-92QD',
+          } as const;
+          await client.feedback.send(sent).catch(refused);
+          await client.feedback.send({ ...sent, editionId: 'pl' }).catch(refused);
         },
       },
       reports: {

@@ -1,5 +1,5 @@
 import { FeatureSwitchesSchema } from '@slovo/contracts';
-import type { AdminApiOutputs, RecentCiRun } from '@slovo/contracts/admin-api';
+import { type AdminApiOutputs, type RecentCiRun, supportCodeOf } from '@slovo/contracts/admin-api';
 
 import {
   ADDED_SERVICE,
@@ -365,6 +365,7 @@ export const FIXTURES: AdminApiOutputs = {
     readers: [
       {
         installId: '3f9a1c7e-2b4d-4e6f-8a1b-5c7d9e0f2a4b',
+        supportCode: supportCodeOf('3f9a1c7e-2b4d-4e6f-8a1b-5c7d9e0f2a4b'),
         editionIds: ['uk'],
         firstSeenAt: '2026-10-12T07:30:00.000Z',
         lastSeenAt: '2026-11-08T18:45:00.000Z',
@@ -378,6 +379,7 @@ export const FIXTURES: AdminApiOutputs = {
   anonymousReader: {
     reader: {
       installId: '3f9a1c7e-2b4d-4e6f-8a1b-5c7d9e0f2a4b',
+      supportCode: supportCodeOf('3f9a1c7e-2b4d-4e6f-8a1b-5c7d9e0f2a4b'),
       editionIds: ['uk'],
       firstSeenAt: '2026-10-12T07:30:00.000Z',
       lastSeenAt: '2026-11-08T18:45:00.000Z',
@@ -1279,6 +1281,39 @@ export const FIXTURES: AdminApiOutputs = {
         sentAt: '2026-11-08T10:15:05.000Z',
       },
     ],
+  },
+  feedback: {
+    list: {
+      feedback: [
+        {
+          id: '5b1d2f3a-7c4e-4a6b-9d8e-1f2a3b4c5d6e',
+          editionId: 'uk',
+          kind: 'idea',
+          text: 'Додайте, будь ласка, темну тему для віджета на заблокованому екрані.',
+          replyEmail: 'reader@example.com',
+          appVersion: '1.0.1',
+          deviceModel: 'iPhone 15 Pro Max',
+          supportCode: supportCodeOf('3f9a1c7e-2b4d-4e6f-8a1b-5c7d9e0f2a4b'),
+          receivedAt: '2026-11-08T17:20:00.000Z',
+          readAt: null,
+        },
+        {
+          id: '6c2e3a4b-8d5f-4b7c-8e9f-2a3b4c5d6e7f',
+          editionId: 'uk',
+          kind: 'bug',
+          text: 'Сповіщення приходить на годину пізніше.',
+          replyEmail: null,
+          appVersion: '1.0.0',
+          deviceModel: '',
+          supportCode: '7F3K-92QD',
+          receivedAt: '2026-11-07T09:05:00.000Z',
+          readAt: '2026-11-07T10:00:00.000Z',
+        },
+      ],
+      total: 2,
+      unread: 1,
+    },
+    markRead: { readAt: '2026-11-08T19:00:00.000Z' },
   },
   services: {
     entries: { vault: 'on', entries: SERVICE_ENTRIES },

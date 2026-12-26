@@ -169,6 +169,9 @@ export function listen(shell: Shell, device: LifecycleDevice): () => void {
   reports.listen(shell.mistakeReports, (mistakeReports, moment) => {
     if (moment === 'launch' || moment === 'return') mistakeReports.foreground();
   });
+  reports.listen(shell.feedback, (feedback, moment) => {
+    if (moment === 'launch' || moment === 'return') feedback.foreground();
+  });
   reports.listen(shell.counterSending, (counterSending, moment) => {
     if (moment === 'launch' || moment === 'return') counterSending.foreground();
     if (moment === 'background') counterSending.background();

@@ -138,6 +138,10 @@ _Avoid_: Experiment arm, A/B group, treatment
 The one random anonymous id the app makes at first launch and keeps until reinstall: the key of Rollouts and Variants and, while Analytics are on, the Analytics distinct id; with Analytics off it stays on the phone. Tied to no Account and no device identifier; never sent in a switch request, a Community Counter or a Mistake Report (ADR 0089).
 _Avoid_: Device id, user id, anonymous id (the old ADR 0068 wording), installation id
 
+**Support code**:
+«Код для підтримки»: eight characters such as `7F3K-92QD`, a salted hash of the Install id that gives nothing of it back. Settings › «Допомога» shows it and copies it at a tap; it goes out only with Feedback, and the Owner admin finds an anonymous reader by it (ADR 0245).
+_Avoid_: Device code, user code, install code
+
 **Force update**:
 A soft and a hard minimum app version per Edition and platform set in the Owner admin and carried in the Rules answer; below the soft minimum the app shows a banner, below the hard one a blocking screen (ADR 0089).
 _Avoid_: Forced upgrade, min version flag
@@ -549,6 +553,14 @@ _Avoid_: Cookie banner, GDPR prompt, tracking prompt, opt-in
 «Повідомлення про помилку»: what a reader sends from an Entry card's menu about a mistake in that Entry: its type (typo, Stress, Definition or other), an optional comment of at most 500 characters (required for other), the Edition, the Entry id, the app version and the content version. From a pick Round's row in the Game Review, the flag «Погане питання?» sends one of type `options` about the Round's Distractors: the Round's Game Mode, every option with its key and text, the right option and the reader's choice, and the Entry the Round asked about. It carries no device id and no Install id; a signed-in reader's report names their Account, an anonymous one nothing. It waits on the device until it can be sent, and is kept on the server until the owner resolves it in the Owner admin's Content queue.
 _Avoid_: Bug report, feedback, complaint
 
+**Feedback**:
+«Побажання»: what a reader writes the owner from Settings › «Допомога»: its kind (idea, bug or other), a text of at most 2000 characters and an optional reply email, with the Edition, the app version, the phone model and the Support code; a signed-in reader's Feedback names their Account. It goes out through the Send queue, at most 5 a day per IP, and the owner reads it in the Owner admin's «Побажання» (ADR 0245).
+_Avoid_: Mistake Report (which is about one Entry), review, support ticket
+
+**Send queue**:
+The one Core queue of what a reader sends the owner, Mistake Reports and Feedback, each in its own device-only record of unsent items: it sends at launch, on each return and after an item taken, and keeps an item that met no network until it goes (ADR 0245).
+_Avoid_: Outbox, retry queue
+
 **Daily Limit**:
 Retired in 1.0. The old setting «Ліміт на день» is replaced by the Daily Goal and by the Feed Notice «Може, на сьогодні досить?» after 50 Seen Entries. The word survives only in history.
 _Avoid_: use Daily Goal or the 50-Seen Notice
@@ -561,7 +573,7 @@ _Avoid_: Emotion, feeling, vibe, roulette
 A Word already promised to a scheduled notification, so no other notification picks it. Reserved is not Seen.
 
 **Notification time**:
-One of the user's local times of day at which a notification comes, such as 09:00. A new user has the Edition's default times; in onboarding «Коли нагадати?» offers the three times of the Edition config, morning, midday and evening (UA 09:00 / 13:00 / 20:30), «Інший час» and «Без нагадувань». The Notification schedule (ADR 0243) sets them: 1 to 10 Word notifications a day split evenly from the first time to the last, the times between rounded to 5 minutes, and the evening Reminder's own time; one switch «Сповіщення» turns all of them on or off. The onboarding's answer becomes one Word a day at that time, with the Reminder off; «Без нагадувань» turns notifications off. Notification times stay on the device. Notifications come at most 14 days after the user last opened the app: the last one of the 14th day is a farewell with no Word, and nothing comes after it until the next open; the device holds at most 64 pending, so more a day reach fewer days ahead. The first Word notification of a day is the Word of the Day; the evening Reminder chooses between the Streak warning (Streak of 7 days or more, today below 5 XP, no freeze held) and «Ціль ще не виконана» (while the Daily Goal is not met), or nothing; the polite pause covers all of them, and the farewell «Ми зупиняємо нагадування» comes on the 14th day without opening.
+One of the user's local times of day at which a notification comes, such as 09:00. A new user has the Edition's default times; in onboarding «ДЗИНЬ!» («Коли нагадати?») offers the Word's time at the Edition's morning time and the Reminder's at its evening time (UA 09:00 / 20:30) under a switch that is on, each open to the time picker, «Готово» and «Без нагадувань». The Notification schedule (ADR 0243) sets them: 1 to 10 Word notifications a day split evenly from the first time to the last, the times between rounded to 5 minutes, and the evening Reminder's own time; one switch «Сповіщення» turns all of them on or off. The onboarding's answer becomes one Word a day at the Word's time and, with its switch on, the Reminder on at its time (ADR 0243, amended 26.12); «Без нагадувань» turns notifications off. Notification times stay on the device. Notifications come at most 14 days after the user last opened the app: the last one of the 14th day is a farewell with no Word, and nothing comes after it until the next open; the device holds at most 64 pending, so more a day reach fewer days ahead. The first Word notification of a day is the Word of the Day; the evening Reminder chooses between the Streak warning (Streak of 7 days or more, today below 5 XP, no freeze held) and «Ціль ще не виконана» (while the Daily Goal is not met), or nothing; the polite pause covers all of them, and the farewell «Ми зупиняємо нагадування» comes on the 14th day without opening.
 _Avoid_: Reminder, alarm, schedule
 
 **Notification schedule**:

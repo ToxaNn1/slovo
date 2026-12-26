@@ -16,6 +16,7 @@ import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { Onboarding } from './onboarding';
+import WidgetsScreen from '../app/settings/widgets';
 
 const { onboarding: strings } = editionStrings;
 
@@ -68,6 +69,7 @@ let readerState: Awaited<ReturnType<typeof seedUserState>>;
 async function renderOnboarding(
   shipped: Edition = loadEdition(activeEditionFiles.config),
   consent?: StatisticsConsent,
+  homeScreenWidgets = false,
 ) {
   const userState = await seedUserState({}, { clock });
   readerState = userState;
@@ -85,13 +87,14 @@ async function renderOnboarding(
     clock,
     random: { next: () => 0 },
     consent,
+    homeScreenWidgets,
   });
   const shell = testShell({
     userState: opened(userState),
     remoteSwitches: switchedTo(shipped),
     composition: opened(composition),
   });
-  await renderApp({ index: Onboarding }, { shell });
+  await renderApp({ index: Onboarding, 'settings/widgets': WidgetsScreen }, { shell });
   await settle();
 }
 
@@ -187,15 +190,16 @@ describe('the onboarding', () => {
     expect(composition.xpLog.state.dailyGoal?.goal).toBe(25);
     expect(screen.getByText('ДЗИНЬ!')).toBeTruthy();
     expect(screen.getByText('Коли нагадати про слово?')).toBeTruthy();
-    for (const chip of ['9:00', '13:00', '20:30', 'Без нагадувань']) {
-      expect(screen.getByRole('button', { name: chip })).toBeTruthy();
-    }
-    await press('onboarding-time-20:30');
+    expect(screen.getByTestId('onboarding-time-word')).toHaveTextContent(/Слово дня.*9:00/);
+    expect(screen.getByRole('switch', { name: 'Вечірнє нагадування' })).toBeChecked();
+    expect(screen.getByTestId('onboarding-time-reminder')).toHaveTextContent(/Час увечері.*20:30/);
+    expect(screen.getByRole('button', { name: 'Без нагадувань' })).toBeTruthy();
+    await press('onboarding-time-done');
 
     expect(composition.notifications.state.times).toEqual({
       kind: 'on',
-      word: '20:30',
-      reminder: undefined,
+      word: '09:00',
+      reminder: '20:30',
     });
     expect(composition.onboarding.state).toEqual({ status: 'finished', finishedAt: clock.now() });
     expect(screen.queryByTestId('onboarding-daily-goal')).toBeNull();
@@ -396,7 +400,7 @@ describe('the onboarding', () => {
   });
 
   // App pass 27.11 (B5): «Інший час» opened the picker at the time it was, 20:35.
-  it("opens «Інший час» at the Edition's default time for the Word", async () => {
+  it("opens the Word's time at the Edition's default time for the Word", async () => {
     await renderOnboarding();
     for (const step of [
       'onboarding-start',
@@ -409,11 +413,131 @@ describe('the onboarding', () => {
       'onboarding-done',
     ])
       await press(step);
-    await press('onboarding-time-other');
+    await press('onboarding-time-word');
 
     const start = screen.getByTestId('time-picker').props['value'] as Date;
     expect([start.getHours(), start.getMinutes()]).toEqual([9, 0]);
     expect(start.getDate()).toBe(27);
+  });
+});
+
+/** Walks a new reader to «ДЗИНЬ!», skipping every step before it. */
+async function toNotificationTime(homeScreenWidgets = false) {
+  await renderOnboarding(undefined, undefined, homeScreenWidgets);
+  while (screen.queryByTestId('onboarding-notification-time') === null) {
+    await press('onboarding-skip');
+  }
+}
+
+/** Picks the time in the open time picker and keeps it. */
+async function pickTime(hours: number, minutes: number) {
+  await settle(() =>
+    fireEvent(
+      screen.getByTestId('time-picker'),
+      'valueChange',
+      {},
+      new Date(2026, 10, 27, hours, minutes),
+    ),
+  );
+  await press('time-picker-done');
+}
+
+// Plan point 11 (owner 26.12): «ДЗИНЬ!» sets the Word's time and the evening Reminder.
+describe('«ДЗИНЬ!»', () => {
+  it('keeps the Word alone once the evening Reminder is switched off, its time row gone', async () => {
+    await toNotificationTime();
+
+    await settle(() =>
+      fireEvent(screen.getByRole('switch', { name: 'Вечірнє нагадування' }), 'valueChange', false),
+    );
+
+    expect(screen.queryByTestId('onboarding-time-reminder')).toBeNull();
+    await press('onboarding-time-done');
+    expect(composition.notifications.state.times).toEqual({
+      kind: 'on',
+      word: '09:00',
+      reminder: undefined,
+    });
+  });
+
+  it('keeps the times picked for the Word and the Reminder', async () => {
+    await toNotificationTime();
+
+    await press('onboarding-time-word');
+    await pickTime(8, 15);
+    await press('onboarding-time-reminder');
+    await pickTime(21, 45);
+
+    expect(screen.getByTestId('onboarding-time-word')).toHaveTextContent(/8:15/);
+    await press('onboarding-time-done');
+    expect(composition.notifications.state.times).toEqual({
+      kind: 'on',
+      word: '08:15',
+      reminder: '21:45',
+    });
+  });
+
+  it('says the Reminder comes after the Word, and stays, for a Reminder at or before it', async () => {
+    await toNotificationTime();
+
+    await press('onboarding-time-reminder');
+    await pickTime(8, 0);
+    await press('onboarding-time-done');
+
+    expect(screen.getByText('Нагадування приходить пізніше за слово.')).toBeTruthy();
+    expect(screen.getByTestId('onboarding-notification-time')).toBeTruthy();
+    expect(composition.onboarding.state.status).toBe('open');
+  });
+
+  it('turns the notifications off on «Без нагадувань» and goes on', async () => {
+    await toNotificationTime();
+
+    await press('onboarding-time-none');
+
+    expect(composition.notifications.state.times).toMatchObject({ kind: 'off' });
+    expect(composition.onboarding.state.status).toBe('finished');
+  });
+});
+
+// Plan point 11 (owner 26.12): «НА ВИДУ!», the last step on a phone with home-screen widgets.
+describe('«НА ВИДУ!»', () => {
+  it('follows «ДЗИНЬ!» with a widget drawn with a Word of the Edition, as the last step', async () => {
+    await toNotificationTime(true);
+    await press('onboarding-time-done');
+
+    expect(screen.getByText('НА ВИДУ!')).toBeTruthy();
+    expect(screen.getByText(strings.widgetStep.title)).toBeTruthy();
+    expect(screen.getByTestId('onboarding-widget-sample')).toHaveTextContent(/Звільняти коня/);
+    expect(screen.queryByTestId('onboarding-exit')).toBeNull();
+  });
+
+  it('finishes the onboarding and opens the widget how-to on «Показати, як»', async () => {
+    await toNotificationTime(true);
+    await press('onboarding-time-done');
+
+    await press('onboarding-widget-show');
+
+    expect(composition.onboarding.state.status).toBe('finished');
+    expect(screen.getByTestId('widget-guide')).toBeTruthy();
+  });
+
+  it('finishes on «Пропустити» and opens nothing', async () => {
+    await toNotificationTime(true);
+    await press('onboarding-time-done');
+
+    await press('onboarding-skip');
+
+    expect(composition.onboarding.state.status).toBe('finished');
+    expect(screen.queryByTestId('widget-guide')).toBeNull();
+  });
+
+  it('is left out on a phone with no home-screen widgets', async () => {
+    await toNotificationTime(false);
+
+    await press('onboarding-time-done');
+
+    expect(screen.queryByText('НА ВИДУ!')).toBeNull();
+    expect(composition.onboarding.state.status).toBe('finished');
   });
 });
 
