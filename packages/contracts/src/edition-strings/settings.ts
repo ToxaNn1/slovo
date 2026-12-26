@@ -412,7 +412,6 @@ export const SettingsStringsSchema = z.strictObject({
     /** The name of every Word Font, by its id in the Edition tokens, e.g. «Книжний». */
     fonts: z.record(z.string(), TextSchema),
   }),
-  /** The About screen. */
   /** Settings › «Допомога»: its rows and the toast of the copied Support code (ADR 0245). */
   help: z.strictObject({
     /** Opens the Feedback form, e.g. «Написати нам». */
@@ -426,6 +425,7 @@ export const SettingsStringsSchema = z.strictObject({
     /** The toast once the code is copied. */
     copied: TextSchema,
   }),
+  /** The About screen. */
   about: z.strictObject({
     /** The giant letter on the red panel. */
     glyph: TextSchema,
