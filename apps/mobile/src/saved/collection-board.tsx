@@ -164,6 +164,8 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         data={shown}
         keyExtractor={(entry) => entry.entryId}
         renderItem={({ item }) => (

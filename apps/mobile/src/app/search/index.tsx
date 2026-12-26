@@ -69,6 +69,8 @@ export default function SearchScreen() {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
