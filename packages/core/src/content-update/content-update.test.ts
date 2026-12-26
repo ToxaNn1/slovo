@@ -87,6 +87,33 @@ describe('checking for a Patch', () => {
     expect(contentUpdate.contentVersion()).toBe(5);
   });
 
+  it('changes nothing when the Patch applied last comes again as a 200', async () => {
+    const contentApi = createFakeBackend();
+    // iOS answers the backend's 304 out of its own cache, so the app gets the Patch it kept.
+    const patchFromCache: Backend['content']['patch'] = ({ params, query }) =>
+      contentApi.backend.content.patch({ params, query });
+    const store = createMemoryContentStore({ contentVersion: 5 });
+    const contentUpdate = createContentUpdate({
+      backend: { content: { ...contentApi.backend.content, patch: patchFromCache } },
+      edition: { id: 'uk' },
+      store,
+      random: randomOf(0.5),
+      schedule: testSchedule(fakeClock()).schedule,
+      readableFormats: [PATCH_FORMAT],
+    });
+    // The Patch from the newest content version to itself, which changes no Entry.
+    contentApi.content.publishPatch(patchOf(5, { contentVersion: 5 }));
+    let told = 0;
+    contentUpdate.subscribe(() => (told += 1));
+    await contentUpdate.checkForUpdate();
+
+    await contentUpdate.checkForUpdate();
+
+    expect(contentApi.content.patchesAsked).toHaveLength(2);
+    expect(store.applied).toHaveLength(1);
+    expect(told).toBe(1);
+  });
+
   it('changes nothing when the backend does not serve the Patch format asked for', async () => {
     const { contentApi, store, contentUpdate } = app();
     contentApi.content.publishPatch({ ...patchOf(4), patchFormat: PATCH_FORMAT + 1 });
