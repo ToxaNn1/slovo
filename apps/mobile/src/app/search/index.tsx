@@ -21,7 +21,7 @@ import { AccessibilityInfo, Pressable, SectionList, StyleSheet, Text, View } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 import { ListTopButton } from '@/shell/list-top';
 import {
   resultLabel,

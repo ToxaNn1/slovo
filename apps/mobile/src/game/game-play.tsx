@@ -7,7 +7,7 @@ import { useEditionInEffect } from '@/edition/remote-switches';
 import { useGameActions, useHoldGame, usePauseInBackground, useTimeLeft } from '@/game/game';
 import { gameModeStrings } from '@/game/game-modes';
 import { useRoundReport } from '@/game/round-report';
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 
 const { game: strings } = editionStrings;
 
