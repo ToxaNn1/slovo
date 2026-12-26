@@ -35,6 +35,15 @@ function pairOf(word: Word): GridPair {
 
 /** The longest meaning of an Own Word a cell of the grid has room for, in characters. */
 const OWN_WORD_MEANING_LIMIT = 140;
+/** The longest single word of an Own Word a cell still shows at a size that reads, in characters: a cell never breaks a word. */
+const OWN_WORD_WIDEST_LIMIT = 16;
+
+const lengthOf = (text: string) => Array.from(text).length;
+
+/** Whether a cell of the grid has room for the Own Word's text and another for its meaning. */
+const fitsCells = ({ text, meaning }: OwnWord) =>
+  lengthOf(meaning) <= OWN_WORD_MEANING_LIMIT &&
+  text.split(' ').every((word) => lengthOf(word) <= OWN_WORD_WIDEST_LIMIT);
 
 /** An Own Word's pair: its text and its meaning, as the reader wrote them. */
 function ownPairOf(word: OwnWord): GridPair {
@@ -49,7 +58,7 @@ function ownPairOf(word: OwnWord): GridPair {
 
 /**
  * The first of the Own Words that may share the grid with its Words: its
- * meaning is short enough for a cell, no Word there may be its synonym
+ * text and meaning fit a cell, no Word there may be its synonym
  * (`nearOwnWord`) and none has its meaning, so each still has one right match.
  */
 function ownWordFor(
@@ -59,7 +68,7 @@ function ownWordFor(
 ): OwnWord | undefined {
   const keyOf = (text: string) => comparison.key(text, 'definition');
   return ownWords.find((own) => {
-    if (Array.from(own.meaning).length > OWN_WORD_MEANING_LIMIT) return false;
+    if (!fitsCells(own)) return false;
     const near = nearOwnWord(own, [], comparison);
     const meaning = keyOf(own.meaning);
     return !grid.some(
