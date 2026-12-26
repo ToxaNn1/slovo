@@ -472,6 +472,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - runFlow:
     file: app-pass/open.yaml
     env:
+      ROUTE: '/settings/help'
+      LINK_PATH: 'settings/help'
+      SCREEN: help
+- runFlow:
+    file: app-pass/open.yaml
+    env:
       ROUTE: '/settings/notifications'
       LINK_PATH: 'settings/notifications'
       SCREEN: notifications
