@@ -89,7 +89,7 @@ export const WidgetStringsSchema = z.strictObject({
   frequencyHour: TextSchema,
   /** Once a day among the choices of «Нове слово». */
   frequencyDay: TextSchema,
-  /** The sticker of the Pinned Word on the home-screen widgets, e.g. «МОЄ СЛОВО». */
+  /** The sticker of the Pinned Word on the home-screen widgets and of an Own Word in «Усі слова», e.g. «МОЄ СЛОВО». */
   pinned: TextSchema,
   /** What VoiceOver reads for the widget's ▶, which opens the Entry and reads its Word. */
   listen: TextSchema,

@@ -1,7 +1,8 @@
 import WidgetKit
 
-/// One moment of the widget: its Widget Mode's overline over the Entry it
-/// shows from `date` or, with none, the mode's empty or broken state.
+/// One moment of the widget: its Widget Mode's overline, or «МОЄ СЛОВО» for an
+/// Own Word of Усі слова, over the Entry it shows from `date` or, with none,
+/// the mode's empty or broken state.
 struct EntryMoment: TimelineEntry {
   let date: Date
   let overline: String
@@ -96,8 +97,11 @@ struct EntryTimeline: AppIntentTimelineProvider {
   ) -> EntryMoment {
     let pinned = content.pinned.flatMap { date < $0.until ? $0.entry : nil }
     let home = pinned ?? entry
+    // «РІДКІСНЕ СЛОВО» of Усі слова names no Own Word, which takes the Pinned Word's «МОЄ СЛОВО».
+    let isOwnWord = content.allEntries && entry?.isOwnWord == true
     return EntryMoment(
-      date: date, overline: content.overline, entry: entry, pinnedEntry: pinned,
+      date: date, overline: isOwnWord ? ModeContent.text("pinned") : content.overline,
+      entry: entry, pinnedEntry: pinned,
       emptyState: content.emptyState,
       linkKey: content.linkKey, wordOfTheDaySeen: content.wordOfTheDaySeenOn == localDate(date),
       streak: WidgetDay.streakDays(of: content.streak, at: date, in: calendar),

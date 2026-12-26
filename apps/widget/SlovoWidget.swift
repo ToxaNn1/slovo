@@ -150,7 +150,7 @@ struct EntryView: View {
     moment.buttons && family != .systemSmall && !isPlain && moment.homeEntry?.isOwnWord != true
   }
 
-  /// The sticker's text: the Pinned Word's «МОЄ СЛОВО» or the Widget Mode's name.
+  /// The sticker's text: the Pinned Word's «МОЄ СЛОВО» or the moment's overline.
   private var stickerText: String {
     moment.pinnedEntry == nil ? moment.overline : Self.text("pinned")
   }
@@ -395,8 +395,8 @@ struct EntryView: View {
       .font(EditionInfo.wordFont(size: size, weight: .black))
       .foregroundStyle(color("ink"))
       .lineLimit(text.contains(" ") ? lines : 1)
-      // The longest Words («транспортувальний») need 8.3 pt on the smallest small widget.
-      .minimumScaleFactor(0.35)
+      // The longest words («сільськогосподарський») need 7 pt on the smallest small widget.
+      .minimumScaleFactor(0.3)
   }
 
   /// The red bar under the headline, slanted as the board's `skewX(-24deg)`.
