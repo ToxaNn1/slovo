@@ -24,9 +24,8 @@ import {
   SettingsGroup,
   SwitchRow,
 } from '@slovo/ui';
-import { useRouter } from 'expo-router';
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { MascotAs } from '../mascot-as';
 import { useComposition } from '../composition';
@@ -36,6 +35,7 @@ import { useSettings } from '../settings/settings';
 import { logError } from '../diagnostics/log';
 import { keep } from '../keep';
 import { useSubscribed } from '../opening';
+import { useOpenScreen } from '../use-open-screen';
 import { rarityTestQuestionOf, useApplyRarityTest } from '../mix/rarity-test';
 import { deviceClock } from '../device/device-clock';
 import { dateOfTime, timeOfDay } from '../notifications/notification-scheduler';
@@ -668,6 +668,7 @@ function NotificationTimeStep({
   const done = () => {
     void onChoose(word, reminderOn ? reminder : undefined).then((answer) => {
       setRefused(answer === 'order');
+      if (answer === 'order') AccessibilityInfo.announceForAccessibility(texts.orderHint);
     });
   };
   return (
@@ -728,10 +729,9 @@ function NotificationTimeStep({
         <Text
           {...voice}
           {...roleTextSize('hint')}
-          accessibilityLiveRegion="polite"
-          style={[typeStyle('hint', tokens), { color: colors.accent }]}
+          style={[typeStyle('hint', tokens), { color: colors.ink }]}
         >
-          {editionStrings.notifications.orderHint}
+          {texts.orderHint}
         </Text>
       )}
       <TimePickerSheet
@@ -770,11 +770,16 @@ function WidgetStep({
   onSkip: () => void;
   onExit: (() => void) | undefined;
 }) {
-  const router = useRouter();
+  const openScreen = useOpenScreen();
+  const { voice } = useEdition();
   const texts = strings.widgetStep;
+  // A second tap while the first finishes the onboarding does nothing.
+  const showing = useRef(false);
   const show = () => {
+    if (showing.current) return;
+    showing.current = true;
     void keep('the onboarding', onShow()).then(() => {
-      router.push('/settings/widgets');
+      openScreen('/settings/widgets');
     });
   };
   return (
@@ -800,6 +805,7 @@ function WidgetStep({
       {/* A picture of the widget: VoiceOver reads it as one image, its Word and Definition. */}
       <View
         accessible
+        {...voice}
         accessibilityRole="image"
         accessibilityLabel={`${texts.sample.lemma}. ${texts.sample.definition}`}
       >

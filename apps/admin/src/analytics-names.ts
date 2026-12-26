@@ -60,6 +60,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/narrator-voice': 'Голос диктора',
   '/settings/notifications': 'Сповіщення',
   '/settings/privacy': 'Конфіденційність',
+  '/settings/help': 'Допомога',
   '/settings/profile': 'Профіль',
   '/settings/questionnaire': 'Анкета',
   '/settings/rarity-test': 'Тест рідкісності',
