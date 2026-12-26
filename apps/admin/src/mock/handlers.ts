@@ -3,10 +3,14 @@ import { HttpHandler, HttpResponse, type HttpResponseResolver, type JsonBodyType
 
 import { FIXTURES } from './fixtures';
 
-type Name = Exclude<keyof typeof adminApiContract, 'content' | 'contentQueue' | 'services'>;
+type Name = Exclude<
+  keyof typeof adminApiContract,
+  'content' | 'contentQueue' | 'services' | 'feedback'
+>;
 type ContentName = keyof typeof adminApiContract.content;
 type QueueName = keyof typeof adminApiContract.contentQueue;
 type ServicesName = keyof typeof adminApiContract.services;
+type FeedbackName = keyof typeof adminApiContract.feedback;
 
 interface Route {
   method?: string;
@@ -55,6 +59,14 @@ function servicesHandlerOf<N extends ServicesName>(
   fixture: AdminApiOutputs['services'][N],
 ): HttpHandler {
   return routeHandler(adminApiContract.services[name]['~orpc'].route, name, fixture);
+}
+
+/** The handler of one «Побажання» procedure, as `handlerOf`. */
+function feedbackHandlerOf<N extends FeedbackName>(
+  name: N,
+  fixture: AdminApiOutputs['feedback'][N],
+): HttpHandler {
+  return routeHandler(adminApiContract.feedback[name]['~orpc'].route, name, fixture);
 }
 
 /** The MSW handlers of every admin API procedure; a new procedure needs a fixture to compile. */
@@ -172,6 +184,8 @@ export function mockHandlers(fixtures: AdminApiOutputs = FIXTURES): HttpHandler[
     ...Object.values(contentHandlers),
     ...Object.values(queueHandlers),
     ...Object.values(servicesHandlers),
+    feedbackHandlerOf('list', fixtures.feedback.list),
+    feedbackHandlerOf('markRead', fixtures.feedback.markRead),
   ];
 }
 
@@ -180,7 +194,7 @@ type Outputs = { [N in Name]: AdminApiOutputs[N] } & {
   [N in ContentName as `content.${N}`]: AdminApiOutputs['content'][N];
 } & { [N in QueueName as `contentQueue.${N}`]: AdminApiOutputs['contentQueue'][N] } & {
   [N in ServicesName as `services.${N}`]: AdminApiOutputs['services'][N];
-};
+} & { [N in FeedbackName as `feedback.${N}`]: AdminApiOutputs['feedback'][N] };
 export type Procedure = keyof Outputs;
 
 /** An error answer of an override: the status and the body the API would send. */
