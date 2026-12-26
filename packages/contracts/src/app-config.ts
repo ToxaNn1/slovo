@@ -149,7 +149,7 @@ export type AppConfig = z.infer<typeof AppConfigSchema>;
  */
 export const editionSite = (domain: string, editionId: string) => `https://${domain}/${editionId}`;
 
-/** The app's page on Google Play, by its Android package, the bundle id (ADR 0238). */
+/** The app's page on Google Play, by its Android package, the bundle id (ADR 0239). */
 export const googlePlayAddress = (bundleId: string) =>
   `https://play.google.com/store/apps/details?id=${bundleId}`;
 

@@ -79,7 +79,7 @@ function appSplash(app: AppFolder): SplashPluginOptions {
 }
 
 /**
- * The Android side of the one app (ADR 0238): the package is the bundle id,
+ * The Android side of the one app (ADR 0239): the package is the bundle id,
  * the icon is the AppConfig's adaptive icon, and the permissions are only
  * those the app uses. Notifications ask for no exact alarm. Each Edition's
  * Collection Links, `https://<domain>/<edition>/c/<id>`, open in the app,

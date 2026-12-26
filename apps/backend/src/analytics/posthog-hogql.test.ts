@@ -64,6 +64,7 @@ const scope = {
   editionIds: ['uk', 'en'],
   period: { from: '2026-12-01', to: '2026-12-07' },
   readers: 'all',
+  platform: 'all',
 } as const;
 
 /** Every read, each kind once. */
@@ -142,7 +143,7 @@ const everyQuery: AnalyticsQuery[] = [
     installId: 'install-1',
     features: ['newGames', 'pickV2'],
   },
-  { kind: 'variants', editionIds: ['uk'], readers: 'all', feature: 'newGames' },
+  { kind: 'variants', editionIds: ['uk'], readers: 'all', platform: 'all', feature: 'newGames' },
   { kind: 'anonymousReaders', editionIds: ['uk'] },
 ];
 
@@ -171,9 +172,17 @@ describe('the HogQL of every read', () => {
     async (readers, filter) => {
       const { client, sent } = recording();
 
-      await client.query({ ...scope, readers, kind: 'activeByDay' });
-      await client.query({ ...scope, readers, kind: 'retention' });
-      await client.query({ kind: 'variants', editionIds: ['uk'], readers, feature: 'newGames' });
+      // One platform, so that the platform filter adds no `AND true` of its own.
+      const platform = 'ios';
+      await client.query({ ...scope, readers, platform, kind: 'activeByDay' });
+      await client.query({ ...scope, readers, platform, kind: 'retention' });
+      await client.query({
+        kind: 'variants',
+        editionIds: ['uk'],
+        readers,
+        platform,
+        feature: 'newGames',
+      });
 
       for (const { sql } of sent) expect(sql).toContain(filter);
       expect(sent[1]?.sql.split(filter)).toHaveLength(3);
@@ -185,7 +194,13 @@ describe('the HogQL of every read', () => {
 
     for (const feature of ['1abc', 'new-games', "x') OR 1=1", 'abc ', ' abc', ''])
       await expect(
-        client.query({ kind: 'variants', editionIds: ['uk'], readers: 'all', feature }),
+        client.query({
+          kind: 'variants',
+          editionIds: ['uk'],
+          readers: 'all',
+          platform: 'all',
+          feature,
+        }),
       ).rejects.toThrow(`not a Feature Switch: ${feature}`);
     await expect(
       client.query({

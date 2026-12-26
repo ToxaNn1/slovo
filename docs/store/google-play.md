@@ -1,6 +1,6 @@
 # Google Play kit
 
-Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0238), ready to paste. The texts are the live App Store copy ([app-store.md](app-store.md)) adapted to Google Play's limits and to the first Android release, which has no widget (ADR 0238). SLOVO is free: no text speaks of payment, a subscription or a price (ADR 0233), so the App Store's «SLOVO безкоштовний.» is left out. Graphics are in [google-play/](google-play/), made by [frames.py](frames.py) from the Android app pass (android.yml run 51793743525, artifact `android-launch`, large emulator, light Theme).
+Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0239), ready to paste. The texts are the live App Store copy ([app-store.md](app-store.md)) adapted to Google Play's limits and to the first Android release, which has no widget (ADR 0239). SLOVO is free: no text speaks of payment, a subscription or a price (ADR 0233), so the App Store's «SLOVO безкоштовний.» is left out. Graphics are in [google-play/](google-play/), made by [frames.py](frames.py) from the Android app pass (android.yml run 51793743525, artifact `android-launch`, large emulator, light Theme).
 
 ## Store listing (Ukrainian, default language `uk-UA`)
 

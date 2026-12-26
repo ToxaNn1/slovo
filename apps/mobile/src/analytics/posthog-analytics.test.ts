@@ -311,7 +311,7 @@ describe('The PostHog adapter', () => {
 
   it('sends the first event of a reader who shares again before the client has loaded', async () => {
     const { sdk, sent, load, flush } = loadingSdk();
-    const analytics = postHogAnalytics('phc_test', (apiKey) => createPostHog(apiKey, sdk));
+    const analytics = postHogAnalytics('phc_test', 'ios', (apiKey) => createPostHog(apiKey, sdk));
 
     analytics.track('seen', seen, reader);
     analytics.stop();
