@@ -65,13 +65,14 @@ async function renderMascot(
     decor = withMascot,
     onRed = false,
     shown = true,
-  }: { decor?: Decor; onRed?: boolean; shown?: boolean } = {},
+    still = false,
+  }: { decor?: Decor; onRed?: boolean; shown?: boolean; still?: boolean } = {},
 ) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
       <DecorProvider decor={decor}>
         <MascotShownProvider shown={shown}>
-          <Mascot state={state} line="A line" onRed={onRed} />
+          <Mascot state={state} line="A line" onRed={onRed} still={still} />
         </MascotShownProvider>
       </DecorProvider>
     </EditionProvider>,
@@ -328,6 +329,17 @@ describe('Mascot', () => {
 
     expect(figureNow()).toEqual({ up: 0, opacity: 1, moving: false });
   });
+
+  it.each([false, true])(
+    'is whole and at rest at once as a still figure, Reduce Motion %s',
+    async (reduced) => {
+      reduceMotion(reduced);
+      await renderMascot('happy', { still: true });
+      await pass(320);
+
+      expect(figureNow()).toEqual({ up: 0, opacity: 1, moving: false });
+    },
+  );
 
   it('only fades in, without moving, under Reduce Motion', async () => {
     reduceMotion(true);
