@@ -190,38 +190,36 @@ describe('the Round machine', () => {
 
     const move = answerRound(rules, plan, started(rules, plan), WRONG);
 
-    expect(move?.game).toMatchObject({
-      reportable: {
-        entryId: 'w-oko',
-        round: {
-          mode: 'test-mode',
-          options: [
-            { key: 'w-oko', text: 'oko' },
-            { key: 'one', text: 'one' },
-            { key: 'two', text: 'two' },
-            { key: 'three', text: 'three' },
-          ],
-          right: 'w-oko',
-          chosen: 'one',
-        },
+    expect(move?.game.played.at(-1)?.reportable).toEqual({
+      entryId: 'w-oko',
+      round: {
+        mode: 'test-mode',
+        options: [
+          { key: 'w-oko', text: 'oko' },
+          { key: 'one', text: 'one' },
+          { key: 'two', text: 'two' },
+          { key: 'three', text: 'three' },
+        ],
+        right: 'w-oko',
+        chosen: 'one',
       },
     });
   });
 
-  it('names no other Round for a report of its options, and leaves the report behind on «Далі»', () => {
+  it('names no Round in another form for a report of its options', () => {
     const rules = rulesOf();
     const plan = planOf(typed('w-oko'), pick('w-lis'), pick('w-dub'));
     const answered = playing(
       answerRound(rules, plan, started(rules, plan), { form: 'typed', text: 'oko' }),
     );
 
-    expect(answered.status === 'answered' && answered.reportable).toBeUndefined();
+    expect(answered.played).toHaveLength(1);
+    expect(answered.played[0]?.reportable).toBeUndefined();
 
     const picked = playing(
       answerRound(rules, plan, playing(nextRound(rules, plan, answered)), RIGHT),
     );
-    expect(picked.status === 'answered' && picked.reportable?.entryId).toBe('w-lis');
-    expect(playing(nextRound(rules, plan, picked))).not.toHaveProperty('reportable');
+    expect(picked.played.at(-1)?.reportable?.entryId).toBe('w-lis');
   });
 
   it('keeps each pick Round played for a report from the Game Review, and no other Round', () => {

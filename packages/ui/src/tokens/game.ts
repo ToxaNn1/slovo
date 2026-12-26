@@ -104,8 +104,8 @@ export const resultLayout = {
   numberRadius: 16,
 } as const;
 
-/** The mark that leads a Round of the Game Review: a square with ✓ or ✗. */
-export const reviewMark = { side: 28, radius: 8 } as const;
+/** The mark that leads a Round of the Game Review, a square with ✓ or ✗, and the flag that ends it. */
+export const reviewMark = { side: 28, radius: 8, flag: 16 } as const;
 
 /**
  * The Round's progress (board «slogo game last»): skewed segments in the

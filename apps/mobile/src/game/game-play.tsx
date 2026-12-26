@@ -35,8 +35,7 @@ export function GamePlay({
   const inEffect = useEditionInEffect();
   // «Вийти з гри?» holds the Game while it asks: a timed Game's clock stops (QA 10.12).
   const [exitAsked, setExitAsked] = useState(false);
-  // «Погане питання?» holds it too while its sheet is open, so its Round waits for it to close.
-  const report = useRoundReport(actions.hold);
+  const report = useRoundReport();
   usePauseInBackground();
   useHoldGame(exitAsked);
   const timeLeft = useTimeLeft(game.time);
@@ -77,7 +76,6 @@ export function GamePlay({
               : undefined
           }
           onWaitFor={actions.waitFor}
-          onReportRound={report.onReportRound}
         />
       )}
       {report.sheet}

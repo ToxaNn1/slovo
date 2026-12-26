@@ -22,12 +22,12 @@ const dont: TypedAnswerBlank[] = [{ letter: 'd' }, {}, {}, { mark: "'" }, {}];
 /** A Round's answer whose text the test types, as a screen holds it. */
 function Answer({
   blanks,
-  answered,
+  judged,
   onSubmit,
   onOpenLetter,
 }: {
   blanks?: readonly TypedAnswerBlank[];
-  answered?: boolean;
+  judged?: 'right' | 'wrong';
   onSubmit: (text: string) => void;
   onOpenLetter?: () => void;
 }) {
@@ -41,7 +41,7 @@ function Answer({
           onSubmit(text);
         }}
         blanks={blanks}
-        answered={answered}
+        judged={judged}
         onOpenLetter={onOpenLetter}
         texts={texts}
         testID="answer"
@@ -60,7 +60,7 @@ describe('TypedAnswer', () => {
     await fireEvent.changeText(screen.getByLabelText('Your answer'), 'dont');
 
     await view.rerender(
-      <Answer blanks={dont} answered onSubmit={onSubmit} onOpenLetter={onOpenLetter} />,
+      <Answer blanks={dont} judged="wrong" onSubmit={onSubmit} onOpenLetter={onOpenLetter} />,
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Check' }));
     await fireEvent(screen.getByLabelText('Your answer'), 'submitEditing');

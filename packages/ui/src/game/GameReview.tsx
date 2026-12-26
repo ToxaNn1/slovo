@@ -3,17 +3,17 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
+import { Icon } from '../primitives/Icon';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { minTouchTarget, reviewMark, space, typeStyle, roleTextSize } from '../tokens';
+import { minTouchTarget, pressedFade, reviewMark, space, typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The Game Review under the result, «Огляд раундів» (spec #1880, D11): every Round of the
  * Game just over, in order, as the Core's rows, a red ✓ or an ink ✗ and
  * the word. A row neither expands nor opens the Entry; VoiceOver reads its
  * number, its word and whether it was right. With `onReportRound`, a pick
- * Round's row has a quiet «Погане питання?» under its word that reports its options
- * (ticket #2697), as the answer banner's does, since a right answer's banner
- * goes too soon to tap it.
+ * Round's row ends in a quiet flag, «Погане питання?» to VoiceOver, that reports its options
+ * (ticket #2697), and a line under the title says what the flag is for (owner 26.12).
  */
 export function GameReview({
   rounds,
@@ -23,7 +23,7 @@ export function GameReview({
   rounds: readonly PlayedRound[];
   /** «Погане питання?» of a pick Round; no button when left out, as while Mistake Reports are off. */
   onReportRound?: ((round: ReportableRound) => void) | undefined;
-  /** The height of «Огляд раундів» over the rows, as laid out. */
+  /** The height of «Огляд раундів» and the line under it over the rows, as laid out. */
   onTitleLayout?: (height: number) => void;
 }) {
   const tokens = useTokens();
@@ -31,17 +31,29 @@ export function GameReview({
   const { strings, voice } = useEdition();
   const { review } = strings.game;
   const rows = useMemo(() => buildGameReview(rounds), [rounds]);
+  const flagged =
+    onReportRound !== undefined && rows.some(({ reportable }) => reportable !== undefined);
   return (
     <View testID="game-review" style={styles.review}>
-      <Text
-        {...roleTextSize('reviewTitle')}
-        accessibilityRole="header"
-        {...voice}
-        onLayout={({ nativeEvent }) => onTitleLayout?.(nativeEvent.layout.height)}
-        style={[typeStyle('reviewTitle', tokens), styles.title, { color: colors.ink }]}
-      >
-        {strings.game.finals.review}
-      </Text>
+      <View onLayout={({ nativeEvent }) => onTitleLayout?.(nativeEvent.layout.height)}>
+        <Text
+          {...roleTextSize('reviewTitle')}
+          accessibilityRole="header"
+          {...voice}
+          style={[typeStyle('reviewTitle', tokens), styles.title, { color: colors.ink }]}
+        >
+          {strings.game.finals.review}
+        </Text>
+        {flagged && (
+          <Text
+            {...roleTextSize('meta')}
+            {...voice}
+            style={[typeStyle('meta', tokens), styles.hint, { color: colors.muted }]}
+          >
+            {strings.mistakeReport.reviewHint}
+          </Text>
+        )}
+      </View>
       {rows.map(({ number, right, word, reportable }) => (
         <View key={number} style={[styles.row, { borderColor: colors.line }]}>
           <View
@@ -69,19 +81,12 @@ export function GameReview({
               accessibilityRole="button"
               accessibilityLabel={strings.mistakeReport.roundAction}
               {...voice}
-              hitSlop={space[2]}
               onPress={() => {
                 onReportRound(reportable);
               }}
-              style={styles.report}
+              style={({ pressed }) => [styles.report, pressed && { opacity: pressedFade }]}
             >
-              <Text
-                {...roleTextSize('fieldLabel')}
-                {...voice}
-                style={[typeStyle('fieldLabel', tokens), styles.reportText, { color: colors.ink }]}
-              >
-                {strings.mistakeReport.roundAction}
-              </Text>
+              <Icon name="flag" size={reviewMark.flag} color={colors.muted} />
             </Pressable>
           )}
         </View>
@@ -113,8 +118,14 @@ function ReviewMark({ number, right }: { number: number; right: boolean }) {
 const styles = StyleSheet.create({
   review: { alignSelf: 'stretch', marginTop: space[4] },
   title: { marginBottom: space[1] },
-  row: { borderBottomWidth: StyleSheet.hairlineWidth },
+  hint: { marginBottom: space[1] },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   head: {
+    flex: 1,
     minHeight: minTouchTarget,
     flexDirection: 'row',
     alignItems: 'center',
@@ -122,15 +133,13 @@ const styles = StyleSheet.create({
     paddingVertical: space[3],
   },
   text: { flex: 1, gap: space[1] },
-  // Under the word, where a long idiom leaves it room on the smallest phone.
+  // A touch target wide, its glyph flush with the row's end.
   report: {
-    alignSelf: 'flex-start',
-    minHeight: minTouchTarget,
+    width: minTouchTarget,
+    height: minTouchTarget,
+    alignItems: 'flex-end',
     justifyContent: 'center',
-    marginTop: -space[3],
-    marginLeft: reviewMark.side + space[3],
   },
-  reportText: { textDecorationLine: 'underline' },
   mark: {
     width: reviewMark.side,
     height: reviewMark.side,

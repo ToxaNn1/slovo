@@ -10,7 +10,7 @@ import {
   typeStyle,
   roleTextSize,
 } from '../tokens';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 
 /**
  * One place of the Word to type, in order: an apostrophe or a hyphen, which
@@ -32,7 +32,7 @@ export function TypedAnswer({
   onChangeText,
   onSubmit,
   blanks,
-  answered = false,
+  judged,
   onOpenLetter,
   texts,
   testID,
@@ -44,10 +44,11 @@ export function TypedAnswer({
   /** The Word's places, in order; no blanks are shown without them. */
   blanks?: readonly TypedAnswerBlank[] | undefined;
   /**
-   * Whether the answer is given: the field keeps it and takes no more typing, and
-   * the buttons go dim, so none looks as if it still checks (app pass 07.12, B-13).
+   * How the answer was judged, once it is given: the field keeps it and takes no more typing, and
+   * the buttons go dim, so none looks as if it still checks (app pass 07.12, B-13). A right one
+   * turns the field red as a right option, since no banner says it (owner 26.12).
    */
-  answered?: boolean | undefined;
+  judged?: 'right' | 'wrong' | undefined;
   /** Opens one more letter; no «Відкрити літеру» without it. */
   onOpenLetter?: (() => void) | undefined;
   /** The Edition's texts. */
@@ -65,6 +66,9 @@ export function TypedAnswer({
   const tokens = useTokens();
   const { colors, radii } = tokens;
   const { voice } = useEdition();
+  const keyInk = useSchemeColors('light').ink;
+  const answered = judged !== undefined;
+  const right = judged === 'right';
   const typed = value.trim() !== '';
   const closed = blanks?.filter((blank) => !('mark' in blank) && blank.letter === undefined);
   const submit = () => {
@@ -77,11 +81,12 @@ export function TypedAnswer({
         <Blanks blanks={blanks} blankLabel={texts.blankLabel} testID={`${testID}-blanks`} />
       )}
       <View
+        testID={`${testID}-box`}
         style={[
           styles.box,
           {
-            backgroundColor: colors.tile,
-            borderColor: colors.ink,
+            backgroundColor: right ? colors.accent : colors.tile,
+            borderColor: right ? colors.accentEdge : colors.ink,
             borderWidth: typedAnswerLayout.frame,
             borderRadius: radii.button,
           },
@@ -103,7 +108,11 @@ export function TypedAnswer({
           spellCheck={false}
           placeholderTextColor={colors.muted}
           selectionColor={colors.accent}
-          style={[typeStyle('typedAnswer', tokens), styles.input, { color: colors.ink }]}
+          style={[
+            typeStyle('typedAnswer', tokens),
+            styles.input,
+            { color: right ? keyInk : colors.ink },
+          ]}
         />
       </View>
       {onOpenLetter !== undefined && (

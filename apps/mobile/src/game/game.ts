@@ -36,11 +36,15 @@ export function useGameInPlay(): boolean {
   });
 }
 
-/** Whether the answered Round's banner shows now, kept up to date. */
+/** Whether the banner of a wrong answer shows now, kept up to date; a right one shows none (owner 26.12). */
 export function useAnswerBannerShown(): boolean {
   return useSubscribed(useComposition().game, ({ state }) => {
     const game = state.current;
-    return game !== undefined && answerBanner(game).at === 'shown';
+    return (
+      game?.status === 'answered' &&
+      game.answered.kind === 'wrong' &&
+      answerBanner(game).at === 'shown'
+    );
   });
 }
 
