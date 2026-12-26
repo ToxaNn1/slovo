@@ -18,6 +18,8 @@ const everything: Shown = {
   selfCheck: false,
   shareCountersSetting: true,
   stats: { streak: true, knowledge: ['word', 'correction', 'idiom', 'synonymRow', 'tip'] },
+  streak: true,
+  goalPill: true,
   xpBar: true,
   celebrations: true,
   levelLadder: true,
@@ -32,6 +34,7 @@ const everything: Shown = {
 interface Case {
   readonly off?: readonly FeatureSwitch[];
   readonly noCounters?: boolean;
+  readonly streakShown?: boolean;
   readonly selfCheck?: boolean;
   readonly correctionsInMix?: boolean;
   readonly idiomsInMix?: boolean;
@@ -127,6 +130,8 @@ describe('what the reader is shown', () => {
         noCounters: true,
         shown: {
           stats: { streak: false, knowledge: ['word', 'correction', 'idiom', 'synonymRow', 'tip'] },
+          streak: false,
+          goalPill: false,
           xpBar: false,
           celebrations: false,
           levelLadder: false,
@@ -139,8 +144,24 @@ describe('what the reader is shown', () => {
       },
     ],
     [
-      'no XP bar and no celebrations with the XP log off',
-      { off: ['xpLog'], shown: { xpBar: false, celebrations: false } },
+      'no Streak, no Break card and no freeze card, but every other counter, with «Показувати серію» off (ADR 0244)',
+      {
+        streakShown: false,
+        shown: {
+          stats: { streak: false, knowledge: ['word', 'correction', 'idiom', 'synonymRow', 'tip'] },
+          streak: false,
+          breakCard: false,
+          streakFreezeCard: false,
+        },
+      },
+    ],
+    [
+      'no goal beside the Streak with the Daily Goal off',
+      { off: ['dailyGoal'], shown: { goalPill: false } },
+    ],
+    [
+      'no XP bar, no celebrations and no goal beside the Streak with the XP log off',
+      { off: ['xpLog'], shown: { xpBar: false, celebrations: false, goalPill: false } },
     ],
     [
       'no Level ladder with its switch off',
@@ -226,6 +247,7 @@ describe('what the reader is shown', () => {
       {
         off = [],
         noCounters = false,
+        streakShown = true,
         selfCheck = false,
         correctionsInMix = true,
         idiomsInMix = true,
@@ -237,7 +259,7 @@ describe('what the reader is shown', () => {
       expect(
         shownOf({
           edition: editionWithout(...off),
-          settings: { noCounters, selfCheck },
+          settings: { noCounters, streakShown, selfCheck },
           mix: {
             kinds: {
               correction: correctionsInMix,

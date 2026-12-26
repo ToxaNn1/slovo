@@ -346,6 +346,8 @@ const storedIn1_0: readonly (readonly [
     '{"date":"2026-09-01","rows":{"x-0":{"t":29700000,"source":"game-round","amount":5,"mode":"guess-word","rarity":3}}}',
   ],
   ['streakBrokenReported', undefined, 'progress.streakBrokenReported', '"2026-10-20"'],
+  ['streakReturnOffered', undefined, 'progress.streakReturnOffered', '"2026-10-21"'],
+  ['streakShown', undefined, 'settings.streakShown', 'false'],
   ['notificationTimes', undefined, 'notifications.times', '["09:00","20:30"]'],
   ['notificationSound', undefined, 'notifications.sound', 'false'],
   ['notificationKeptTimes', undefined, 'notifications.kept', '["10:00","21:00"]'],

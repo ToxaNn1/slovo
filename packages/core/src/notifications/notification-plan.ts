@@ -546,13 +546,18 @@ export function createNotificationPlanner({
     return !(await readCountersShown({ edition, userState })).eveningNotifications;
   }
 
+  /** Whether the Streak warning may be sent: not while the reader hides the Streak (ADR 0244). */
+  async function streakWarningShown(): Promise<boolean> {
+    return (await readCountersShown({ edition, userState })).streakWarning;
+  }
+
   /**
    * The evening message of a local date, projected with no XP earned from now
    * on: the Streak warning while the Streak is 7 or more, the day is below an
    * Active Day's XP and no freeze is held; else the goal-not-met notification while the
    * Daily Goal is not met; else none. None on the days of a Break.
    */
-  function eveningMessageOf(date: string): EveningMessage | undefined {
+  function eveningMessageOf(date: string, streakWarning: boolean): EveningMessage | undefined {
     const { breaks, frozen } = xpLog.days;
     const onBreak = [...breaks].some(([start, days]) => {
       const from = dayNumber(parseLocalDate(start));
@@ -569,7 +574,13 @@ export function createNotificationPlanner({
       today: date,
       freezes: edition.isFeatureEnabled('streakFreezes'),
     });
-    if (xpOn && streak >= STREAK_WARNING_AT && !xpLog.days.active.has(date) && freezesHeld === 0) {
+    if (
+      streakWarning &&
+      xpOn &&
+      streak >= STREAK_WARNING_AT &&
+      !xpLog.days.active.has(date) &&
+      freezesHeld === 0
+    ) {
       return 'streakWarning';
     }
     return dailyGoal !== null && !dailyGoal.met ? 'goalNotMet' : undefined;
@@ -634,8 +645,9 @@ export function createNotificationPlanner({
       }),
     );
     const silent = await eveningSilent();
+    const streakWarning = await streakWarningShown();
     for (const slot of silent ? [] : evenings) {
-      const message = eveningMessageOf(dateKeyOf(slot.date));
+      const message = eveningMessageOf(dateKeyOf(slot.date), streakWarning);
       if (message === undefined) continue;
       notifications.push({
         kind: 'evening',
@@ -668,16 +680,17 @@ export function createNotificationPlanner({
     permission: () => scheduler.permission(),
     askPermission: () => scheduler.askPermission(),
     plan,
-    eveningKey: async (schedule) =>
-      (await eveningSilent())
-        ? ''
-        : slotsOf(schedule)
-            .evenings.flatMap((slot) => {
-              const date = dateKeyOf(slot.date);
-              const message = eveningMessageOf(date);
-              return message === undefined ? [] : [`${date} ${message}`];
-            })
-            .join(),
+    eveningKey: async (schedule) => {
+      if (await eveningSilent()) return '';
+      const streakWarning = await streakWarningShown();
+      return slotsOf(schedule)
+        .evenings.flatMap((slot) => {
+          const date = dateKeyOf(slot.date);
+          const message = eveningMessageOf(date, streakWarning);
+          return message === undefined ? [] : [`${date} ${message}`];
+        })
+        .join();
+    },
     isReserved: (wordId) => reservedWords.isReserved(wordId),
     nextMorning,
   };

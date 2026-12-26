@@ -1,5 +1,5 @@
 ---
-summary: An append-only XP log derives XP, Level, Active Day (goal met, or ≥5 XP with no goal), Streak, freezes and Break, merged by id; the Daily Goal replaces the Daily Limit. Amended by 0205.
+summary: An append-only XP log derives XP, Level, Active Day (goal met, or ≥5 XP with no goal), Streak, freezes and Break, merged by id; the Daily Goal replaces the Daily Limit. Amended by 0205, 0244.
 ---
 
 # The XP log derives the Streak, the Active Day, the Level, freezes and the Break; the Daily Goal replaces the Daily Limit
@@ -27,6 +27,8 @@ Until 1.0 an Active Day was a day on which the app was opened, so scrolling alon
 **Sync.** XP log records merge as a set union by id (ADR 0041), across devices and on first sign-in, so totals never double. The backend stores them per Account per Edition (ADR 0030). The contract and the server Core gain the record shape; there is no new sync mechanism. Offline, everything is computed on the device.
 
 **Amended by ADR 0205.** The records of a local date more than 30 days past are kept inside XP days, one record per day that holds each of them by its id, and merge by id as before.
+
+**Amended by ADR 0244.** A Weekly Goal beside the Daily Goal, its days Active at 5 XP; a Streak of 3 or more that one missed day broke can be returned the next day, once in any 30 days, as a freeze record under a return id (the repair rejected below, now the owner's choice); «Показувати серію» hides only the Streak.
 
 **Switches.** Each part has its own Feature Switch, required of every Edition and turned on or off remotely by Rules (ADR 0006, 0089). «Без лічильників» (it replaced «Приховати Серію») hides XP, Level, Streak, celebrations and in-Game XP feedback while counting goes on.
 

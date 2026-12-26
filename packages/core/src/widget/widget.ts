@@ -275,8 +275,9 @@ export function createWidget({
       const seenOn = edition.isFeatureEnabled('wordOfTheDay')
         ? wordOfTheDaySeenOn(history, clock)
         : undefined;
-      const counters = (await readCountersShown({ edition, userState })).widget;
-      const streak = counters ? streakOf({ progress, activeDays, clock }) : undefined;
+      const shown = await readCountersShown({ edition, userState });
+      const counters = shown.widget;
+      const streak = shown.widgetStreak ? streakOf({ progress, activeDays, clock }) : undefined;
       const dailyGoal = counters ? dailyGoalOf({ xpLog, clock }) : undefined;
       return {
         format: WIDGET_SNAPSHOT_FORMAT,

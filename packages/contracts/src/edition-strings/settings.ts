@@ -21,21 +21,35 @@ export const SettingsStringsSchema = z.strictObject({
   reduceMotion: z.strictObject({ title: TextSchema, explanation: TextSchema }),
   /** The switch that shares the Community Counters, and the explanation under it. */
   anonymousStats: z.strictObject({ title: TextSchema, explanation: TextSchema }),
-  /** The Daily Goal choice, a goal of Words Seen in its plural form («25 слів»), and «Без цілі», which turns the Daily Goal off from today. */
+  /**
+   * The screen «Ціль і серія» (ADR 0244): the Daily Goal or the Weekly Goal in Words
+   * Seen, or «Без цілі», then «Показувати серію» and the row to «Перерва».
+   */
   dailyGoal: z.strictObject({
     title: TextSchema,
-    /** A goal as its option and the Settings row name it, e.g. «25 слів». */
+    /** A Daily Goal as the Settings row names it, e.g. «25 слів». */
     goal: PluralSchema,
+    /** A Weekly Goal as the Settings row names it, e.g. «50 слів на тиждень». */
+    weekGoal: PluralSchema,
     none: TextSchema,
-    /** The line under the Daily Goal screen's title. */
-    subtitle: TextSchema,
-    /** The explaining line under the big number, for each goal of Words Seen and for «Без цілі». */
-    explanations: z.strictObject({
-      '10': TextSchema,
-      '25': TextSchema,
-      '50': TextSchema,
-      none: TextSchema,
-    }),
+    /** The group of the goal and its three segments. */
+    goalGroup: TextSchema,
+    per: z.strictObject({ day: TextSchema, week: TextSchema, none: TextSchema }),
+    /** What VoiceOver reads for the stepper and its − and + tiles. */
+    stepper: TextSchema,
+    fewer: TextSchema,
+    more: TextSchema,
+    /** The line under the stepper: a Daily Goal and a Weekly Goal, each takes `{count}`. */
+    dayLine: PluralSchema,
+    weekLine: PluralSchema,
+    /** The line under «Без цілі». */
+    noneLine: TextSchema,
+    /** The group of the Streak: its switch with its line, and the Break's row with its line. */
+    streakGroup: TextSchema,
+    showStreak: TextSchema,
+    showStreakLine: TextSchema,
+    breakRow: TextSchema,
+    breakLine: TextSchema,
   }),
   /**
    * «Рідкість», the Rarity Range (ADR 0156): its label and the picker's range, `{from}` to `{to}`,

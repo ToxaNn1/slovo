@@ -13,7 +13,7 @@ const strings = editionStrings.settings;
 const subtitles = strings.rowSubtitles;
 
 /**
- * «Навчання»: the Daily Goal, the Rarity Range and «Мої Теми» (while the tab
+ * «Навчання»: «Ціль і серія», the Rarity Range and «Мої Теми» (while the tab
  * «Теми» is hidden), the Vocabulary Size Test or, while it is off, the Rarity
  * Test's retake, the questionnaire, «Перерва», the
  * counters, «Самоперевірка» and the hidden Entries.
@@ -27,7 +27,8 @@ export function LearningGroup({
   progress,
 }: SettingsListBase & { rows: LearningRows; progress: LearningProgress }) {
   const mixTab = edition.isFeatureEnabled('mixTab');
-  const { dailyGoal, breakUntil } = progress;
+  const { dailyGoal, weeklyGoal, breakUntil } = progress;
+  const plural = pluralCount(edition.locale);
   return (
     <SettingsSection testID="settings-group-learning">
       <SettingsGroup title={strings.groups.learning}>
@@ -39,11 +40,13 @@ export function LearningGroup({
             subtitle={subtitles.dailyGoal}
             end={{
               kind: 'chevron',
-              // «Без цілі» while today has no Daily Goal.
+              // The Daily Goal, else the Weekly Goal (ADR 0244), else «Без цілі».
               value:
-                dailyGoal === null
-                  ? strings.dailyGoal.none
-                  : pluralCount(edition.locale)(strings.dailyGoal.goal, dailyGoal.goal),
+                dailyGoal !== null
+                  ? plural(strings.dailyGoal.goal, dailyGoal.goal)
+                  : weeklyGoal !== null
+                    ? plural(strings.dailyGoal.weekGoal, weeklyGoal.goal)
+                    : strings.dailyGoal.none,
               onPress: () => {
                 openScreen('/settings/daily-goal');
               },
