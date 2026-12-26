@@ -53,8 +53,9 @@ export interface FeedbackSheetDraft {
  * the reply email, optional, with a line under it while it is no address; the
  * line that says the app version and the phone model go with it; and
  * «Надіслати», off until the text says something and the email is empty or
- * an address. «Надіслати» hands the draft to `onSend` and the form starts
- * afresh; a tap on the scrim, a drag on its top and VoiceOver's escape gesture
+ * an address. «Надіслати» hands the draft to `onSend` once, however fast
+ * it is tapped again, and the form starts afresh; an `onSend` that throws
+ * leaves the form as written, to send again; a tap on the scrim, a drag on its top and VoiceOver's escape gesture
  * ask `onClose` and keep what was written. With the keyboard up the content
  * scrolls to the field typed in, and «Надіслати» stays below it. The caller turns
  * `visible` off in both callbacks. Needs a `SafeAreaProvider` above it.
@@ -78,6 +79,11 @@ export function FeedbackSheet({
   const [kind, setKind] = useState<FeedbackKind>('idea');
   const [text, setText] = useState('');
   const [replyEmail, setReplyEmail] = useState('');
+  /** Whether «Надіслати» handed this text to `onSend`; the cleared form lets it go again. */
+  const sent = useRef(false);
+  useEffect(() => {
+    sent.current = false;
+  }, [text]);
   const emailWrong = !FeedbackEmailSchema.safeParse(replyEmail).success;
   const ready = text.trim() !== '' && !emailWrong;
   const scroll = useRef<ScrollViewInstance>(null);
@@ -259,8 +265,17 @@ export function FeedbackSheet({
         label={form.send}
         disabled={!ready}
         onPress={() => {
-          if (!ready) return;
-          onSend({ kind, text, replyEmail });
+          // A second tap before the form re-renders sees the same `ready`: the ref holds it back.
+          if (!ready || sent.current) return;
+          sent.current = true;
+          try {
+            onSend({ kind, text, replyEmail });
+          } catch (error) {
+            // Nothing went out: the form stays as written, to send again.
+            console.error('Could not send the Feedback', error);
+            sent.current = false;
+            return;
+          }
           setKind('idea');
           setText('');
           setReplyEmail('');
