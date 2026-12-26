@@ -28,6 +28,7 @@ on:
       - .github/workflows/android.yml
       - .github/actions/setup/**
       - pnpm-lock.yaml
+      - app/**
       - apps/mobile/**
       - apps/backend/**
       - packages/**
@@ -36,8 +37,9 @@ on:
 permissions:
   contents: read
 
+# A push cancels an older push run on its branch, never a run started by hand.
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -78,8 +80,9 @@ jobs:
           lookup-only: true
           key: >-
             emulator-app-${{ runner.os }}-${{ runner.arch }}-${{
-            hashFiles('.github/workflows/android.yml', 'pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**',
-            'apps/mobile/modules/**', 'editions/uk/edition.json', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
+            hashFiles('.github/workflows/android.yml', 'pnpm-lock.yaml', 'app/app.json', 'apps/mobile/package.json',
+            'apps/mobile/app.config.ts', 'apps/mobile/plugins/**', 'apps/mobile/modules/**', 'editions/*/edition.json',
+            'editions/uk/tokens.json', 'packages/ui/src/tokens/**', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
       - uses: ./.github/actions/setup
         if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
       - name: Use JDK 17 and the SDK tools
@@ -280,10 +283,12 @@ jobs:
             -gpu swiftshader_indirect -camera-back none -camera-front none \
             > "$ARTIFACTS/emulator-$name.log" 2>&1 &
           adb wait-for-device
+          booted=
           for _ in $(seq 180); do
-            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && booted=1 && break
             sleep 2
           done
+          [ -n "$booted" ] || { echo "::error::The emulator did not boot in 360 s"; exit 1; }
           for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
             adb shell settings put global "$scale" 0
           done

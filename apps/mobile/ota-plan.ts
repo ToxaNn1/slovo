@@ -34,6 +34,8 @@ export interface OtaInputs {
   message: string;
   /** The Deployment address a new update is built against; empty means the production Deployment. */
   deploymentAddress: string;
+  /** The platform a new update or a promotion is for: all, ios or android. */
+  platform: string;
 }
 
 /** The checked inputs of a new update. */
@@ -42,10 +44,14 @@ export interface OtaPublish {
   channel: UpdateChannel;
   /** Without a trailing slash; undefined means the production Deployment. */
   deploymentAddress: string | undefined;
+  platform: PlatformChoice;
 }
 
-/** The checked inputs of a run: a new update, or a published update group to widen or promote. */
-export type OtaRequest = OtaPublish | { action: 'widen' | 'promote'; channel: UpdateChannel };
+/** The checked inputs of a run: a new update, a published update group to promote, or one to widen. */
+export type OtaRequest =
+  | OtaPublish
+  | { action: 'promote'; channel: UpdateChannel; platform: PlatformChoice }
+  | { action: 'widen'; channel: UpdateChannel };
 
 export interface OtaPlan {
   channel: UpdateChannel;
@@ -56,6 +62,14 @@ export interface OtaPlan {
 
 export type OtaCheck = { ok: true; request: OtaRequest } | { ok: false; error: string };
 export type OtaPlanCheck = { ok: true; plan: OtaPlan } | { ok: false; error: string };
+
+/** The platforms one run publishes an update to, or republishes an update group to. */
+export const PLATFORMS = ['ios', 'android'] as const;
+export type Platform = (typeof PLATFORMS)[number];
+
+/** The platform the owner names for a run: one of them, or every platform with a matching build. */
+const PLATFORM_CHOICES = ['all', ...PLATFORMS] as const;
+export type PlatformChoice = (typeof PLATFORM_CHOICES)[number];
 
 function isOneOf<T extends string>(options: readonly T[], value: string): value is T {
   return options.some((option) => option === value);
@@ -83,6 +97,13 @@ export function checkInputs(inputs: OtaInputs): OtaCheck {
       error: `The Rollout share is "${rollout}": expected a whole number from 1 to 100`,
     };
   }
+  const platform = inputs.platform;
+  if (!isOneOf(PLATFORM_CHOICES, platform)) {
+    return {
+      ok: false,
+      error: `The platform is "${platform}": expected all, ios or android`,
+    };
+  }
   const given = withoutTrailingSlash(inputs.deploymentAddress);
   if (given !== '' && !ADDRESS.test(given)) {
     return {
@@ -101,6 +122,7 @@ export function checkInputs(inputs: OtaInputs): OtaCheck {
         action,
         channel: channel.data,
         deploymentAddress: given === '' ? undefined : given,
+        platform,
       },
     };
   }
@@ -123,7 +145,16 @@ export function checkInputs(inputs: OtaInputs): OtaCheck {
         'A promotion republishes a beta update group to production: choose the channel production',
     };
   }
-  return { ok: true, request: { action, channel: channel.data } };
+  if (action === 'widen') {
+    if (platform !== 'all') {
+      return {
+        ok: false,
+        error: 'A widening changes the whole update group, so it takes no platform: choose all',
+      };
+    }
+    return { ok: true, request: { action, channel: channel.data } };
+  }
+  return { ok: true, request: { action, channel: channel.data, platform } };
 }
 
 /** The plan of a new update, given the production Deployment's address from the EAS environment. */
@@ -145,10 +176,6 @@ export function otaPlan(request: OtaPublish, productionAddressText: string): Ota
   }
   return { ok: true, plan: { channel: request.channel, address, production } };
 }
-
-/** The platforms one run publishes an update to, or republishes an update group to. */
-export const PLATFORMS = ['ios', 'android'] as const;
-export type Platform = (typeof PLATFORMS)[number];
 
 /** What EAS says of one platform, read by the workflow. */
 export interface PlatformReading {
@@ -173,18 +200,25 @@ export type PlatformsCheck =
 const RUNTIME_VERSION = /^[A-Za-z0-9._-]+$/;
 
 /**
- * The platforms an update reaches: each platform whose newest build on the
- * channel has the update's runtime version. A platform with no build, or with
- * no update in the group, is skipped with a notice; a build of another runtime
- * version refuses the whole run, so nothing is published.
+ * The platforms an update reaches: each chosen platform whose newest build on
+ * the channel has the update's runtime version. A platform not chosen, with no
+ * build, or with no update in the group, is skipped with a notice; a chosen
+ * platform's build of another runtime version refuses the whole run, so
+ * nothing is published.
  */
 export function platformsPlan(
   channel: UpdateChannel,
+  choice: PlatformChoice,
   readings: Record<Platform, PlatformReading>,
 ): PlatformsCheck {
   const platforms: Platform[] = [];
   const notices: string[] = [];
+  let built = false;
   for (const platform of PLATFORMS) {
+    if (choice !== 'all' && choice !== platform) {
+      notices.push(`${platform} skipped: the run is for ${choice} only`);
+      continue;
+    }
     const { build, update } = readings[platform];
     for (const version of [build, update]) {
       if (version !== undefined && !RUNTIME_VERSION.test(version)) {
@@ -194,6 +228,7 @@ export function platformsPlan(
         };
       }
     }
+    if (build !== undefined) built = true;
     if (build === undefined) {
       notices.push(`${platform} skipped: no finished ${platform} build on the channel ${channel}`);
     } else if (update === undefined) {
@@ -211,7 +246,9 @@ export function platformsPlan(
   if (only === undefined) {
     return {
       ok: false,
-      error: `No platform has a finished build on the channel ${channel}; nothing is published`,
+      error: built
+        ? `No platform’s newest build on the channel ${channel} has an update in the group; nothing is published`
+        : `No platform has a finished build on the channel ${channel}; nothing is published`,
     };
   }
   return { ok: true, platform: others.length === 0 ? only : 'all', platforms, notices };
@@ -240,12 +277,14 @@ function main(mode: string | undefined): void {
     updateGroup: env['UPDATE_GROUP'] ?? '',
     message: env['MESSAGE'] ?? '',
     deploymentAddress: env['DEPLOYMENT_ADDRESS'] ?? '',
+    platform: env['PLATFORM_CHOICE'] ?? '',
   });
   if (!check.ok) refuse(check.error);
   if (mode === 'inputs') return;
   const { request } = check;
   if (mode === 'platforms') {
-    const planned = platformsPlan(request.channel, {
+    if (request.action === 'widen') refuse('A widening matches no platforms');
+    const planned = platformsPlan(request.channel, request.platform, {
       ios: { build: reading(env['BUILD_IOS']), update: reading(env['UPDATE_IOS']) },
       android: { build: reading(env['BUILD_ANDROID']), update: reading(env['UPDATE_ANDROID']) },
     });
