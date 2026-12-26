@@ -148,7 +148,8 @@ export const wallpaperDrawing = {
   textBottom: 0.8,
   giant: { size: 0.95, right: -0.09, top: 0.3, alpha: 0.2, tracking: -8 },
   band: { height: 0.18, rise: 0.45 },
-  mascot: { size: 4.2, bottom: 0.065 },
+  /** `bottom` is where Рупор stands at most, and `top` how far up its own width its cap reaches. */
+  mascot: { size: 4.2, bottom: 0.065, top: 0.95 },
   /** The raster's dots: the ink at this opacity, lighter in the dark Theme. */
   dotAlpha: { light: 0.1, dark: 0.07 },
   /** A meaning's average letter as a share of its size, to count the letters a line holds. */

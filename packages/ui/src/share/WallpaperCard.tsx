@@ -76,6 +76,12 @@ export function WallpaperCard({
   const glyph = /\p{L}/u.exec(lemma.normalize('NFD'))?.[0].normalize('NFC').toLocaleUpperCase();
   const bandHeight = height * drawing.band.height;
   const mascot = base * drawing.mascot.size;
+  // The band's edge above the figure's left side, so its cream body stands whole on the band, never on a cream ground.
+  const bandEdge = bandHeight * (1 - drawing.band.rise * (0.5 + mascot / width / 2));
+  const mascotBottom = Math.min(
+    height * drawing.mascot.bottom,
+    bandEdge - mascot * drawing.mascot.top,
+  );
   return (
     <View
       testID="wallpaper-card"
@@ -163,11 +169,8 @@ export function WallpaperCard({
         <Polygon points={`0,${String(drawing.band.rise)} 1,0 1,1 0,1`} fill={colors.accent} />
       </Svg>
       {mascotShown && (
-        <View
-          testID="wallpaper-card-mascot"
-          style={[styles.mascot, { bottom: height * drawing.mascot.bottom }]}
-        >
-          <Mascot state="happy" onRed width={mascot} />
+        <View testID="wallpaper-card-mascot" style={[styles.mascot, { bottom: mascotBottom }]}>
+          <Mascot state="happy" onRed still width={mascot} />
         </View>
       )}
     </View>

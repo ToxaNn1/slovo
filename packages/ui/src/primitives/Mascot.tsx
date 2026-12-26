@@ -46,7 +46,8 @@ type Paints = Readonly<Record<'body' | 'ink' | 'accent', string>>;
  * the variant for a red ground; `width` sets a smaller figure, such as the
  * Round's. `plate` sets the line on an ink plate in the surface colour, for
  * a Mascot over any screen, as a celebration is; the figure on it is never
- * the red variant. It is silent and takes no touch, so it never
+ * the red variant. `still` draws the figure whole and unmoving, for a
+ * picture captured at any moment. It is silent and takes no touch, so it never
  * stands in the reader's way. An Edition without a vector shows the line alone;
  * while the Mascot is off (`useMascotShown`) nothing shows, line and all.
  */
@@ -56,12 +57,15 @@ export function Mascot({
   onRed = false,
   plate = false,
   width = mascotWidth,
+  still = false,
   testID = `mascot-${state}`,
 }: {
   state: MascotState;
   line?: string;
   /** The figure's width in points; the Mascot's own by default. */
   width?: number;
+  /** Draws the figure at rest, with no motion and no fade. */
+  still?: boolean;
   testID?: string;
 } & ({ onRed?: boolean; plate?: false } | { plate: true; onRed?: false })) {
   const tokens = useTokens();
@@ -71,7 +75,9 @@ export function Mascot({
   if (!useMascotShown()) return null;
   return (
     <View testID={testID} pointerEvents="none" style={styles.mascot}>
-      {mascot !== undefined && <Figure mascot={mascot} state={state} onRed={onRed} width={width} />}
+      {mascot !== undefined && (
+        <Figure mascot={mascot} state={state} onRed={onRed} width={width} still={still} />
+      )}
       {line !== undefined && (
         <View
           testID={`${testID}-line`}
@@ -105,11 +111,13 @@ function Figure({
   state,
   onRed,
   width,
+  still,
 }: {
   mascot: MascotFigure;
   state: MascotState;
   onRed: boolean;
   width: number;
+  still: boolean;
 }) {
   const { colors } = useTokens();
   // The design's black on red is the light Theme's ink in both Themes, its cream the light background.
@@ -127,7 +135,7 @@ function Figure({
   const [pivotX, pivotY] = mascot.pivot;
   const turn = state === 'sad' ? mascotPose.sadTurn : hatOff ? mascotPose.hatOffTurn : 0;
   const hatDrop = state === 'cringes' ? mascotPose.cringeHatDrop : 0;
-  const style = useFigureMotion(state);
+  const style = useFigureMotion(state, still);
 
   return (
     <DecorView>
@@ -371,15 +379,16 @@ function paintOf(paint: string, paints: Paints): string {
 
 /**
  * The figure's motion in `state` (`mascotMotion`); under Reduce Motion a
- * single fade in place instead, and the hat-off state stays still.
+ * single fade in place instead, and the hat-off state and a `still` figure
+ * stay whole and still.
  */
-function useFigureMotion(state: MascotState) {
-  const reduceMotion = useReduceMotion();
+function useFigureMotion(state: MascotState, still: boolean) {
+  const reduceMotion = useReduceMotion() && !still;
   const progress = useSharedValue(0);
   const shown = useSharedValue(reduceMotion ? 0 : 1);
   // Off screen it stands still and moves once its page comes on screen.
   const onScreen = useFeedPage().phase !== 'waiting';
-  const plan = reduceMotion || !onScreen ? undefined : mascotMotion[state];
+  const plan = reduceMotion || still || !onScreen ? undefined : mascotMotion[state];
 
   useEffect(() => {
     cancelAnimation(progress);
