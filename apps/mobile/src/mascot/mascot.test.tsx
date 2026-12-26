@@ -12,7 +12,8 @@ import { fill } from '@slovo/contracts';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
 import { useSettings } from '../settings/settings';
-import { CELEBRATION_MS, MascotAs, MascotCelebrations } from './mascot';
+import { MascotAs } from '../mascot-as';
+import { CELEBRATION_MS, MascotCelebrations } from './mascot';
 
 /** The UA Edition as it ships, with the Daily Crossword on, so its Badges show. */
 const edition: Edition = {

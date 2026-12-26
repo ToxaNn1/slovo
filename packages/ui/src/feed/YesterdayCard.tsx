@@ -112,7 +112,7 @@ export function YesterdayCard({
       .filter(Boolean)
       .join(', ');
   const title = strings.feedNotices.yesterday.title;
-  const verdictColor = chosen === quiz.right ? colors.accent : colors.ink;
+  const verdictColor = chosen === quiz.right ? colors.accentText : colors.ink;
   const verdict =
     chosen === undefined
       ? ''

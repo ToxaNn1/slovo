@@ -52,7 +52,7 @@ function Line({ sync }: { sync: Sync }) {
     <View testID="account-sync-line" style={styles.line}>
       {line.synced && (
         <Svg testID="account-sync-check" width={13} height={11} viewBox="0 0 26 22">
-          <Polygon points="0,12 4,8 10,14 22,0 26,4 10,22" fill={tokens.colors.accent} />
+          <Polygon points="0,12 4,8 10,14 22,0 26,4 10,22" fill={tokens.colors.accentText} />
         </Svg>
       )}
       <Text style={[typeStyle('meta', tokens), { color: tokens.colors.muted }]}>{line.text}</Text>

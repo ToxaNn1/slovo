@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
-import { MascotAs } from '../mascot/mascot';
+import { MascotAs } from '../mascot-as';
 import { dayText } from './day-text';
 
 const strings = editionStrings.settings.badges;

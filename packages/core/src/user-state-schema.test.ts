@@ -274,6 +274,8 @@ const storedIn1_0: readonly (readonly [
   ['selfCheck', undefined, 'settings.selfCheck', 'true'],
   ['seasonalDecor', undefined, 'settings.seasonalDecor', 'false'],
   ['narratorVoice', undefined, 'settings.narratorVoice', '"taras"'],
+  ['colorSet', undefined, 'settings.colorSet', '"malakhit"'],
+  ['wordFont', undefined, 'settings.wordFont', '"book"'],
   ['shareCounters', undefined, 'settings.shareCounters', 'false'],
   ['reduceMotion', undefined, 'settings.reduceMotion', 'true'],
   ['dailyLimit', undefined, 'settings.dailyLimit', '20'],
@@ -346,9 +348,18 @@ const storedIn1_0: readonly (readonly [
     '{"date":"2026-09-01","rows":{"x-0":{"t":29700000,"source":"game-round","amount":5,"mode":"guess-word","rarity":3}}}',
   ],
   ['streakBrokenReported', undefined, 'progress.streakBrokenReported', '"2026-10-20"'],
+  ['streakReturnOffered', undefined, 'progress.streakReturnOffered', '"2026-10-21"'],
+  ['streakShown', undefined, 'settings.streakShown', 'false'],
   ['notificationTimes', undefined, 'notifications.times', '["09:00","20:30"]'],
   ['notificationSound', undefined, 'notifications.sound', 'false'],
   ['notificationKeptTimes', undefined, 'notifications.kept', '["10:00","21:00"]'],
+  // Not in 1.0 (ADR 0243): a device that has it reads it back as it was stored.
+  [
+    'notificationSchedule',
+    undefined,
+    'notifications.schedule',
+    '{"count":3,"first":"09:00","last":"20:30","days":[1,2,3],"sources":["new","due"],"reminder":{"on":true,"time":"19:00"}}',
+  ],
   ['notificationPlan', '2026-10-31T09:00', 'notifications.plan.2026-10-31T09:00', '"w-5"'],
   [
     'notificationTitles',

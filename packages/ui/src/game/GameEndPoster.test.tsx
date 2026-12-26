@@ -65,11 +65,13 @@ async function renderPoster({
   review = false,
   shown = true,
   best,
+  onAgain = jest.fn(),
 }: {
   ended?: GameEnd;
   best?: number;
   review?: ComponentProps<typeof GameEndPoster>['review'];
   shown?: boolean;
+  onAgain?: () => void;
 } = {}) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
@@ -79,7 +81,7 @@ async function renderPoster({
             game={{ ...game, end: ended }}
             end={ended}
             bestResult={best}
-            onAgain={jest.fn()}
+            onAgain={onAgain}
             onToGames={jest.fn()}
             review={review}
             mascot={<Text>Game over. Nice warm-up! A line far wider than any Mascot figure.</Text>}
@@ -181,6 +183,28 @@ describe('GameEndPoster', () => {
     });
 
     expect(screen.getByText('1 of 1 hit')).toBeOnTheScreen();
+  });
+
+  it.each<[GameEnd, number]>([
+    [{ kind: 'time-up', onTarget: true, played: 1, right: 1, xp: 0, newBest: false }, 0],
+    [end, 1],
+  ])('takes a tap at once unless the time ran out under it (%o)', async (ended, taps) => {
+    jest.useFakeTimers();
+    try {
+      const onAgain = jest.fn();
+      await renderPoster({ ended, onAgain });
+
+      await fireEvent.press(screen.getByTestId('game-again'));
+      expect(onAgain).toHaveBeenCalledTimes(taps);
+
+      await act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      await fireEvent.press(screen.getByTestId('game-again'));
+      expect(onAgain).toHaveBeenCalledTimes(taps + 1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('shows no Game Review, nor its heading, when no Round was played', async () => {

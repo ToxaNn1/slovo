@@ -39,6 +39,15 @@ describe('the Notification times', () => {
 
     expect(notifications.state).toEqual({
       times: { kind: 'on', word: '09:00', reminder: '19:00' },
+      schedule: {
+        count: 1,
+        first: '09:00',
+        last: '20:30',
+        times: ['09:00'],
+        days: [1, 2, 3, 4, 5, 6, 7],
+        sources: ['new'],
+        reminder: { on: true, time: '19:00' },
+      },
       sound: true,
       permission: 'not-asked',
     });

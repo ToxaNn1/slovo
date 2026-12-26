@@ -73,7 +73,7 @@ export function PronunciationButton({
   const key = useSchemeColors('light');
   const onAccent = useOnAccent();
   const colors = onAccent
-    ? { ...tokens.colors, accent: key.ink, ink: key.ink, surface: key.background }
+    ? { ...tokens.colors, accentText: key.ink, ink: key.ink, surface: key.background }
     : tokens.colors;
   const { strings: editionStrings, voice } = useEdition();
   const strings = editionStrings.wordCard.pronunciation;
@@ -103,13 +103,13 @@ export function PronunciationButton({
         style={({ pressed }) => [
           styles.button,
           {
-            borderColor: playing ? colors.accent : withAlpha(colors.accent, 0.45),
-            backgroundColor: playing ? colors.accent : 'transparent',
+            borderColor: playing ? colors.accentText : withAlpha(colors.accentText, 0.45),
+            backgroundColor: playing ? colors.accentText : 'transparent',
             opacity: unavailable ? disabledOpacity : pressed ? 0.7 : 1,
           },
         ]}
       >
-        <SpeakerIcon color={playing ? colors.surface : colors.accent} filled={playing} />
+        <SpeakerIcon color={playing ? colors.surface : colors.accentText} filled={playing} />
       </Pressable>
       {message !== undefined && text !== undefined ? (
         <Pressable

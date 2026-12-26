@@ -1,3 +1,4 @@
+import { STREAK_RETURN_ID } from './xp-log-fold';
 import { todayKey } from '../local-date';
 import type { Clock } from '../ports';
 import type { StagedPiece } from '../user-state/staged-write';
@@ -9,6 +10,7 @@ import type { XpLogWrites } from './xp-log-writes';
 /** The XP log's records that earn no XP: Streak freezes, Breaks, Badges and wrong answers. */
 export interface StreakAndBadgeRecords {
   freeze(dates: readonly string[]): StagedPiece;
+  returnStreak(missed: string): StagedPiece;
   earn(badges: readonly string[]): StagedPiece;
   answeredWrong(mode: string): StagedPiece;
   open(badge: string): StagedPiece;
@@ -36,6 +38,14 @@ export function streakAndBadgeRecords({
       return writes.stage(
         new Map(dates.map((date) => [log.scoped(`freeze-${date}`), { kind: 'freeze', date, at }])),
       );
+    },
+    returnStreak(missed) {
+      // A freeze record, so an app that knows no Streak return keeps the same Streak (ADR 0244).
+      return one(log.scoped(`${STREAK_RETURN_ID}${missed}`), {
+        kind: 'freeze',
+        date: missed,
+        at: clock.now().toISOString(),
+      });
     },
     earn(badges) {
       const date = todayKey(clock);

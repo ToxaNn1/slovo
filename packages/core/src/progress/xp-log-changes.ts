@@ -42,7 +42,7 @@ export function xpLogChanges({
   analytics: Pick<Analytics, 'track'>;
   log: Pick<XpLogRecords, 'folded'>;
   days: Pick<DailyGoalDays, 'dayOf'>;
-  seenToday: Pick<WordsSeenToday, 'count'>;
+  seenToday: Pick<WordsSeenToday, 'count' | 'weekCount'>;
 }): XpLogChanges {
   const subscribers = createSubscribers<XpLogChange>();
   const goalMetSubscribers = createSubscribers();
@@ -50,19 +50,26 @@ export function xpLogChanges({
 
   function derive(): DerivedXpLog {
     const date = todayKey(clock);
-    const { total, byDate, active, frozen, breaks, paused, milestones } = log.folded;
+    const { total, byDate, active, frozen, returned, breaks, paused, milestones } = log.folded;
     const { xp, dailyGoal } = days.dayOf(date);
+    const weekGoal = log.folded.weekGoalOf(date);
+    const weekSeen = weekGoal === undefined ? 0 : seenToday.weekCount();
     return {
       date,
       state: {
         total,
         today: xp,
         dailyGoal: dailyGoal === null ? null : { ...dailyGoal, seen: seenToday.count() },
+        weeklyGoal:
+          weekGoal === undefined
+            ? null
+            : { goal: weekGoal, seen: weekSeen, met: weekSeen >= weekGoal },
         level: levelsOn ? levelOf(levels, total) : undefined,
       },
       byDate,
       active,
       frozen,
+      returned,
       breaks,
       paused,
       milestones,

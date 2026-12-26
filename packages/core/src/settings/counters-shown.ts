@@ -10,8 +10,14 @@ import { userStateRecords } from '../user-state-schema';
  * switches it went by before this one answer.
  */
 export interface CountersShown {
-  /** The Streak on Statistics: while statistics are on. */
+  /** The Streak on Statistics: while statistics are on and the reader shows the Streak. */
   readonly statisticsStreak: boolean;
+  /**
+   * The Streak wherever else the reader sees it: the Feed's header, the
+   * Profile, a Streak share card and the sheet «Повернути серію?»; hidden by
+   * «Без лічильників» or by «Показувати серію» off (ADR 0244).
+   */
+  readonly streak: boolean;
   /** The XP bar: while the XP log is on. */
   readonly xpBar: boolean;
   /** The XP and Level celebrations: while the XP log is on. */
@@ -30,8 +36,12 @@ export interface CountersShown {
   readonly progressShareCards: boolean;
   /** The Streak and the Daily Goal on the widgets: while the goal ring and statistics are on. */
   readonly widget: boolean;
+  /** The Streak on the widgets: as `widget`, while the reader shows the Streak. */
+  readonly widgetStreak: boolean;
   /** The evening notifications, each a nudge by a counter. */
   readonly eveningNotifications: boolean;
+  /** The evening Streak warning: as the evening notifications, while the reader shows the Streak. */
+  readonly streakWarning: boolean;
   /** The Feed Notice of a Level milestone. */
   readonly levelMilestoneNotice: boolean;
   /** The Feed Notice «Ціль дня виконано!». */
@@ -42,15 +52,19 @@ export interface CountersShown {
 export function countersShownOf({
   edition,
   noCounters,
+  streakShown = true,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   noCounters: boolean;
+  /** «Показувати серію»; shown unless given. */
+  streakShown?: boolean;
 }): CountersShown {
   const on = (feature: Parameters<Edition['isFeatureEnabled']>[0]) =>
     !noCounters && edition.isFeatureEnabled(feature);
   const shown = !noCounters;
   return {
-    statisticsStreak: on('statistics'),
+    statisticsStreak: on('statistics') && streakShown,
+    streak: shown && streakShown,
     xpBar: on('xpLog'),
     celebrations: on('xpLog'),
     levelLadder: on('levelLadder'),
@@ -60,13 +74,15 @@ export function countersShownOf({
     todayPending: shown,
     progressShareCards: on('progressShareCards'),
     widget: on('widgetGoalRing') && on('statistics'),
+    widgetStreak: on('widgetGoalRing') && on('statistics') && streakShown,
     eveningNotifications: shown,
+    streakWarning: shown && streakShown,
     levelMilestoneNotice: shown,
     goalReachedNotice: on('goalReachedCard'),
   };
 }
 
-/** Where the counters show, with «Без лічильників» read from the user state. */
+/** Where the counters show, with «Без лічильників» and «Показувати серію» read from the user state. */
 export async function readCountersShown({
   edition,
   userState,
@@ -75,5 +91,6 @@ export async function readCountersShown({
   userState: Pick<UserState, 'read'>;
 }): Promise<CountersShown> {
   const noCounters = (await userState.read(userStateRecords.noCounters)) === true;
-  return countersShownOf({ edition, noCounters });
+  const streakShown = (await userState.read(userStateRecords.streakShown)) !== false;
+  return countersShownOf({ edition, noCounters, streakShown });
 }

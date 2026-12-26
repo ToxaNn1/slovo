@@ -59,6 +59,7 @@ export interface LearningRows {
 /** What the learning group takes from the progress domain, which the Settings domain does not import. */
 export interface LearningProgress {
   readonly dailyGoal: XpLogState['dailyGoal'];
+  readonly weeklyGoal: XpLogState['weeklyGoal'];
   /** The last day of a running Streak Break as the progress screens say it; undefined while none runs. */
   readonly breakUntil: string | undefined;
 }

@@ -204,6 +204,8 @@
     "profile": "on",
     "mascot": "on",
     "sounds": "off",
+    "colorSets": "on",
+    "wordFonts": "on",
     "reduceMotion": "on",
     "forceUpdate": "on",
     "scrollToTop": "on",

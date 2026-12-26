@@ -1,4 +1,4 @@
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 import { fill } from '@slovo/contracts';
 import type { Collection, CollectionEntry } from '@slovo/core';
 import {

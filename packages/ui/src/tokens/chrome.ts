@@ -386,7 +386,7 @@ export const chromeTypeRoles = {
   /** The label of an action a list row's swipe shows. */
   swipeAction: withTextSize('number', role('ui', '700', 15, 18.2)),
   /** The number between a stepper's − and + (board 11, 90). */
-  stepperValue: withTextSize('number', role('word', '900', 64, 64, -2)),
+  stepperValue: withTextSize('number', role('word', '900', 64, 80, -2)),
   /** The − or + on a stepper's tile. */
   stepperGlyph: withTextSize('number', role('word', '900', 26, 26)),
   /** The label under the icon of a tile of an Entry's action row, «Улюблене». */

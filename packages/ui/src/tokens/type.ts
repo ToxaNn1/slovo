@@ -6,7 +6,7 @@
  * scales a role itself.
  */
 
-import { baseTypeRoles, textSizeSteps, type DesignTokens } from './base';
+import { baseTypeRoles, textSizeSteps, type DesignTokens, type Headword } from './base';
 import { chromeTypeRoles } from './chrome';
 import { feedTypeRoles } from './feed';
 import { entryTypeRoles } from './entry';
@@ -114,6 +114,40 @@ export function typeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamili
     letterSpacing,
     textTransform,
     ...capitalMarkStyle(name),
+  };
+}
+
+/** The family and weight a Word Font lays over a type role's style; nothing for the default font. */
+export function headwordFace({ family, weight }: Headword) {
+  return {
+    ...(family === undefined ? {} : { fontFamily: family }),
+    ...(weight === undefined ? {} : { fontWeight: weight }),
+  };
+}
+
+/**
+ * The text style of a type role set as an Entry's own headword where it is
+ * the display title (CONTEXT.md, Word Font): the role's style in the Word
+ * Font in effect, scaled and tracked as that font asks. In the default font
+ * it is the role's own style.
+ */
+export function headwordStyle(
+  name: TypeRole,
+  tokens: Pick<DesignTokens, 'fontFamilies' | 'headword'>,
+) {
+  const { family, size, weight, lineHeight, letterSpacing, textTransform } = typeRoles[name];
+  const { headword } = tokens;
+  const drawn = {
+    fontSize: size * headword.sizeScale,
+    lineHeight: lineHeight * headword.sizeScale,
+  };
+  return {
+    fontFamily: headword.family ?? tokens.fontFamilies[family],
+    ...drawn,
+    fontWeight: headword.weight ?? weight,
+    letterSpacing: letterSpacing * headword.trackingScale,
+    textTransform,
+    ...capitalMarkStyle(name, drawn),
   };
 }
 

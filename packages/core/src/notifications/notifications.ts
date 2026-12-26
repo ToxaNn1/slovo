@@ -9,10 +9,19 @@ import { compareTimesOfDay, parseTimeOfDay, type LocalDate } from '../local-date
 import {
   createNotificationPlanner,
   noNotificationPlanner,
+  NO_PLAN_SCHEDULE,
+  WEEKDAYS,
+  WORD_SOURCES,
   type MorningNotification,
   type NotificationScheduling,
   type PlanEdition,
+  type PlanSchedule,
+  type PlanWordLists,
+  type Weekday,
+  type WordSource,
 } from './notification-plan';
+import { evenTimes } from './notification-schedule';
+import { WORD_NOTIFICATIONS_A_DAY_AT_MOST } from './records';
 import type { Clock, NotificationPermission, Random } from '../ports';
 import type { Subject } from '../subject';
 import { staged, writeStaged, type StagedPiece } from '../user-state/staged-write';
@@ -28,6 +37,8 @@ import type { XpLog } from '../progress/xp-log';
  */
 export interface NotificationsEdition extends PlanEdition {
   readonly userSettingDefaults: Pick<UserSettingDefaults, 'notificationTimes'>;
+  /** Its evening time of the onboarding, the last Word time of a reader who never set one. */
+  readonly onboardingNotificationTimes: { readonly evening: string };
 }
 
 /**
@@ -40,12 +51,36 @@ export type NotificationTimes =
   | { readonly kind: 'off' }
   | { readonly kind: 'on'; readonly word: string; readonly reminder: string | undefined };
 
-/** Which of the two Notification times: the Word's or the Reminder's. */
-export type NotificationSlot = 'word' | 'reminder';
+/** Which Notification time: the first Word's («Перше»), the last Word's («Останнє») or the evening Reminder's. */
+export type NotificationSlot = 'word' | 'last' | 'reminder';
+
+/**
+ * The schedule of the notifications, «Сповіщення» on one screen (ADR 0243),
+ * kept while notifications are off.
+ */
+export interface NotificationSchedule {
+  /** How many Word notifications a day, 1 to `WORD_NOTIFICATIONS_A_DAY_AT_MOST`. */
+  readonly count: number;
+  /** The first Word time of a day, `HH:MM`. */
+  readonly first: string;
+  /** The last Word time of a day, taken while more than one come. */
+  readonly last: string;
+  /** The Word times of a day, in time order: `first`, the times between split evenly, `last`. */
+  readonly times: readonly string[];
+  /** The days of the week the Word notifications come on, Monday first; never none. */
+  readonly days: readonly Weekday[];
+  /** Where their Words come from, in the order of `WORD_SOURCES`; never none. */
+  readonly sources: readonly WordSource[];
+  /** The evening Reminder «Нагадати про серію», which comes every day: whether it is on, and its time. */
+  readonly reminder: { readonly on: boolean; readonly time: string };
+}
 
 /** The Notification times and the sound as they stand. */
 export interface NotificationsState {
+  /** The first Word time and the Reminder's as ADR 0200 named them, or off. */
   readonly times: NotificationTimes;
+  /** The whole schedule, also while off. */
+  readonly schedule: NotificationSchedule;
   /** Whether notifications play their sound. */
   readonly sound: boolean;
   /**
@@ -61,6 +96,9 @@ export interface NotificationsState {
  * or before the Word's.
  */
 export type NotificationTimeRefusal = 'order';
+
+/** Why a change of the days or the sources is refused: the last one on stays on. */
+export type NotificationChoiceRefusal = 'last';
 
 /**
  * Notifications: the reader's Notification times, whether notifications play
@@ -79,11 +117,27 @@ export interface Notifications {
    */
   readonly state: NotificationsState;
   /**
-   * Keeps the time the reader picked for the Word or the Reminder. Resolves
+   * Keeps the time the reader picked for the first Word, the last Word or
+   * the Reminder; a time for the Reminder switches it on. Refused with
+   * `order` when the first would not be before the last while more than one
+   * Word come a day, or the Reminder not after the first Word. Resolves
    * to why it was refused, or nothing when it is kept. While notifications
    * are off it changes nothing.
    */
   keepTime(slot: NotificationSlot, time: string): Promise<NotificationTimeRefusal | undefined>;
+  /**
+   * Keeps how many Word notifications come a day, 1 to
+   * `WORD_NOTIFICATIONS_A_DAY_AT_MOST`; refused with `order` for more than one
+   * while the last time is not after the first. A count outside is a mistake
+   * of the caller and is thrown. While off it changes nothing.
+   */
+  setCount(count: number): Promise<NotificationTimeRefusal | undefined>;
+  /** Switches a day of the week on or off for the Word notifications; the last day on stays on. While off it changes nothing. */
+  toggleDay(day: Weekday): Promise<NotificationChoiceRefusal | undefined>;
+  /** Switches a Word source on or off; the last source on stays on. While off it changes nothing. */
+  toggleSource(source: WordSource): Promise<NotificationChoiceRefusal | undefined>;
+  /** Switches the evening Reminder on, at the time it kept, or off. While off it changes nothing. */
+  setReminder(on: boolean): Promise<void>;
   /**
    * Switches notifications off, keeping their times, or on at the times the
    * last switch off kept, else at the Edition's default Word and Reminder
@@ -93,7 +147,7 @@ export interface Notifications {
   /**
    * The reader's answer to the onboarding's «Коли нагадати?»: `time` becomes
    * the Word's and `reminder`, with the step's switch on, the Reminder's
-   * (ADR 0200, amended 26.12); with no `reminder`, no Reminder until the reader
+   * (ADR 0243); with no `reminder`, the Reminder off until the reader
    * sets one. With nothing («Без нагадувань») notifications are off. A
    * Reminder at or before the Word is refused with `order`, and nothing changes.
    * Either answer is the ask, so the Feed's explainer never comes; a
@@ -127,6 +181,7 @@ export interface Notifications {
 
 const {
   notificationTimes: timesRecord,
+  notificationSchedule: scheduleRecord,
   notificationSound: soundRecord,
   notificationKeptTimes: keptRecord,
   notificationAsk,
@@ -135,23 +190,79 @@ const {
 const earlier = (one: string, other: string) =>
   compareTimesOfDay(parseTimeOfDay(one), parseTimeOfDay(other)) < 0;
 
+const sorted = (list: readonly string[]) =>
+  [...list].sort((one, other) => (earlier(one, other) ? -1 : 1));
+
+/** The schedule as stored, without the times it derives. */
+type StoredSchedule = Omit<NotificationSchedule, 'times'>;
+
+/** The schedule with its Word times of a day. */
+const scheduleOf = (stored: StoredSchedule): NotificationSchedule => ({
+  ...stored,
+  times: evenTimes(stored.count, stored.first, stored.last),
+});
+
 /**
- * The Notification times of a stored list: off with none, else the Word at
- * its first time and the Reminder at its last, as the plan takes them. A list from before ADR 0200 may hold more; the ones between count
- * for nothing.
+ * The schedule of a stored list of Notification times, as ADR 0200 reads
+ * them: one Word a day at the first time and the Reminder at the last, or
+ * the Word alone when the list holds one time; every day and new Words.
+ * A list from before ADR 0200 may hold more; the ones between count
+ * for nothing, as they never brought a notification.
  */
-function timesOf(list: readonly string[]): NotificationTimes {
-  const sorted = [...list].sort((one, other) => (earlier(one, other) ? -1 : 1));
-  const [word] = sorted;
-  if (word === undefined) return { kind: 'off' };
-  const last = sorted.at(-1);
-  return { kind: 'on', word, reminder: last === word ? undefined : last };
+function scheduleOfList(
+  list: readonly string[],
+  fallback: { reminder: string; last: string },
+): StoredSchedule {
+  const [first = fallback.reminder, ...rest] = sorted(list);
+  const reminder = rest.at(-1);
+  return {
+    count: 1,
+    first,
+    last: fallback.last,
+    days: WEEKDAYS,
+    sources: ['new'],
+    reminder:
+      reminder === undefined
+        ? { on: false, time: fallback.reminder }
+        : { on: true, time: reminder },
+  };
 }
 
-/** The list stored for the Notification times, in time order. */
+/** The ADR 0200 view of a schedule: the first Word time and the Reminder's, or off. */
+function timesOf(on: boolean, schedule: NotificationSchedule): NotificationTimes {
+  if (!on) return { kind: 'off' };
+  return {
+    kind: 'on',
+    word: schedule.first,
+    reminder: schedule.reminder.on ? schedule.reminder.time : undefined,
+  };
+}
+
+/** The list stored for the Notification times, in time order, as ADR 0200 reads it: empty while off. */
 function listOf(times: NotificationTimes): string[] {
   if (times.kind === 'off') return [];
   return times.reminder === undefined ? [times.word] : [times.word, times.reminder];
+}
+
+/** What the plan follows of the state. */
+function planScheduleOf({ times, schedule }: NotificationsState): PlanSchedule {
+  if (times.kind === 'off') return NO_PLAN_SCHEDULE;
+  return {
+    wordTimes: schedule.times.map(parseTimeOfDay),
+    days: schedule.days,
+    sources: schedule.sources,
+    reminder: schedule.reminder.on ? parseTimeOfDay(schedule.reminder.time) : undefined,
+  };
+}
+
+/** The list with the item switched: added in the order of `all`, or taken out, unless it is the last. */
+function switched<Item>(
+  list: readonly Item[],
+  item: Item,
+  all: readonly Item[],
+): Item[] | undefined {
+  if (!list.includes(item)) return all.filter((one) => one === item || list.includes(one));
+  return list.length === 1 ? undefined : list.filter((one) => one !== item);
 }
 
 /**
@@ -184,6 +295,7 @@ export async function openNotifications({
   xpLog,
   activeDays,
   analytics,
+  lists,
 }: {
   edition: NotificationsEdition;
   userState: UserState;
@@ -201,15 +313,28 @@ export async function openNotifications({
   xpLog: Pick<XpLog, 'dayOf' | 'days' | 'subscribe'>;
   activeDays: Pick<ActiveDays, 'days' | 'subscribe'>;
   analytics: Pick<Analytics, 'track'>;
+  /** The reader's Favorites and the Entries they learn, which the sources «Улюблені» and «На повторення» take Words from. */
+  lists?: PlanWordLists;
 }): Promise<Notifications> {
-  const [storedTimes, storedSound, storedKept] = await Promise.all([
+  const [storedTimes, storedSchedule, storedSound, storedKept] = await Promise.all([
     userState.read(timesRecord),
+    userState.read(scheduleRecord),
     userState.read(soundRecord),
     userState.read(keptRecord),
   ]);
-  const defaults = timesOf(edition.userSettingDefaults.notificationTimes);
+  const defaultList = edition.userSettingDefaults.notificationTimes;
+  const fallback = {
+    reminder: sorted(defaultList).at(-1) ?? edition.onboardingNotificationTimes.evening,
+    last: edition.onboardingNotificationTimes.evening,
+  };
+  const list = storedTimes ?? defaultList;
+  // A reader with no schedule yet keeps the times they had: those on, else those the last switch off kept.
+  const listKept =
+    list.length > 0 ? list : (storedKept ?? []).length > 0 ? (storedKept ?? []) : defaultList;
+  const schedule = scheduleOf(storedSchedule ?? scheduleOfList(listKept, fallback));
   let state: NotificationsState = {
-    times: storedTimes === undefined ? defaults : timesOf(storedTimes),
+    times: timesOf(list.length > 0, schedule),
+    schedule,
     sound: storedSound ?? true,
     permission: 'not-asked',
   };
@@ -227,11 +352,12 @@ export async function openNotifications({
           wordOfTheDay,
           xpLog,
           activeDays,
+          ...(lists === undefined ? {} : { lists }),
           scheduling,
         });
 
-  /** The Notification times as the plan takes them. */
-  const planTimes = () => listOf(state.times).map(parseTimeOfDay);
+  /** The schedule as the plan takes it. */
+  const planSchedule = () => planScheduleOf(state);
   /** What the evening notifications of the last plan say. */
   let eveningKey = '';
 
@@ -243,18 +369,35 @@ export async function openNotifications({
       subscribers.tell();
     }
     await takeMorningWord();
-    eveningKey = await planner.eveningKey(planTimes());
-    await planner.plan({ ...state, times: planTimes() });
+    eveningKey = await planner.eveningKey(planSchedule());
+    await planner.plan({
+      schedule: planSchedule(),
+      sound: state.sound,
+      permission: state.permission,
+    });
   }
 
   /**
-   * Writes the times, off as an empty list, with the `also` piece, then
-   * makes the change in memory and plans again.
+   * Writes whether notifications are on, as the list of times (empty while
+   * off), and the schedule, with the `also` piece, then makes the change in
+   * memory and plans again.
    */
-  async function writeTimes(times: NotificationTimes, also?: StagedPiece): Promise<void> {
+  async function write(on: boolean, next: StoredSchedule, also?: StagedPiece): Promise<void> {
+    const schedule = scheduleOf(next);
+    const times = timesOf(on, schedule);
+    // Only what is stored: a schedule spread from the state also carries its times.
+    const stored = {
+      count: next.count,
+      first: next.first,
+      last: next.last,
+      days: [...next.days],
+      sources: [...next.sources],
+      reminder: { on: next.reminder.on, time: next.reminder.time },
+    };
     await writeStaged(userState, [
-      staged(timesRecord.change(listOf(times)), () => {
-        state = { ...state, times };
+      staged(timesRecord.change(listOf(times))),
+      staged(scheduleRecord.change(stored), () => {
+        state = { ...state, times, schedule };
         subscribers.tell();
       }),
       also,
@@ -262,17 +405,28 @@ export async function openNotifications({
     await plan();
   }
 
+  /** Writes a change of the schedule while notifications are on; while off, nothing. */
+  const change = async (next: StoredSchedule) => {
+    if (state.times.kind === 'on') await write(true, next);
+  };
+
   async function keepTime(
     slot: NotificationSlot,
     time: string,
   ): Promise<NotificationTimeRefusal | undefined> {
     TimeOfDaySchema.parse(time);
-    const { times } = state;
-    if (times.kind === 'off' || times[slot] === time) return undefined;
-    const { word, reminder } =
-      slot === 'word' ? { ...times, word: time } : { ...times, reminder: time };
-    if (reminder !== undefined && !earlier(word, reminder)) return 'order';
-    await writeTimes({ kind: 'on', word, reminder });
+    const { times, schedule } = state;
+    if (times.kind === 'off') return undefined;
+    const next: StoredSchedule =
+      slot === 'word'
+        ? { ...schedule, first: time }
+        : slot === 'last'
+          ? { ...schedule, last: time }
+          : { ...schedule, reminder: { on: true, time } };
+    if (JSON.stringify(scheduleOf(next)) === JSON.stringify(schedule)) return undefined;
+    if (next.count > 1 && !earlier(next.first, next.last)) return 'order';
+    if (next.reminder.on && !earlier(next.first, next.reminder.time)) return 'order';
+    await change(next);
     // The hour alone: the minutes tell no one.
     await analytics
       .track('settingChanged', {
@@ -283,22 +437,42 @@ export async function openNotifications({
     return undefined;
   }
 
-  /** The times the last switch off kept, as switching on brings them back. */
-  let kept = storedKept === undefined ? defaults : timesOf(storedKept);
+  async function setCount(count: number): Promise<NotificationTimeRefusal | undefined> {
+    if (!Number.isInteger(count) || count < 1 || count > WORD_NOTIFICATIONS_A_DAY_AT_MOST) {
+      throw new RangeError(`No such count of notifications a day: ${String(count)}`);
+    }
+    const { schedule } = state;
+    if (state.times.kind === 'off' || schedule.count === count) return undefined;
+    if (count > 1 && !earlier(schedule.first, schedule.last)) return 'order';
+    await change({ ...schedule, count });
+    return undefined;
+  }
+
+  async function toggleDay(day: Weekday): Promise<NotificationChoiceRefusal | undefined> {
+    if (state.times.kind === 'off') return undefined;
+    const days = switched(state.schedule.days, day, WEEKDAYS);
+    if (days === undefined) return 'last';
+    await change({ ...state.schedule, days });
+    return undefined;
+  }
+
+  async function toggleSource(source: WordSource): Promise<NotificationChoiceRefusal | undefined> {
+    if (state.times.kind === 'off') return undefined;
+    const sources = switched(state.schedule.sources, source, WORD_SOURCES);
+    if (sources === undefined) return 'last';
+    await change({ ...state.schedule, sources });
+    return undefined;
+  }
+
+  async function setReminder(on: boolean): Promise<void> {
+    const { schedule } = state;
+    if (schedule.reminder.on === on) return;
+    await change({ ...schedule, reminder: { ...schedule.reminder, on } });
+  }
 
   async function setOn(on: boolean): Promise<void> {
-    const { times } = state;
-    if ((times.kind === 'on') === on) return;
-    if (on) {
-      await writeTimes(kept.kind === 'on' ? kept : defaults);
-      return;
-    }
-    await writeTimes(
-      { kind: 'off' },
-      staged(keptRecord.change(listOf(times)), () => {
-        kept = times;
-      }),
-    );
+    if ((state.times.kind === 'on') === on) return;
+    await write(on, state.schedule);
   }
 
   async function chooseOnboardingTime(
@@ -308,8 +482,20 @@ export async function openNotifications({
     if (time !== undefined) TimeOfDaySchema.parse(time);
     if (reminder !== undefined) TimeOfDaySchema.parse(reminder);
     if (time !== undefined && reminder !== undefined && !earlier(time, reminder)) return 'order';
-    await writeTimes(
-      time === undefined ? { kind: 'off' } : { kind: 'on', word: time, reminder },
+    const { schedule } = state;
+    await write(
+      time !== undefined,
+      time === undefined
+        ? schedule
+        : {
+            ...schedule,
+            count: 1,
+            first: time,
+            reminder:
+              reminder === undefined
+                ? { ...schedule.reminder, on: false }
+                : { on: true, time: reminder },
+          },
       staged(notificationAsk.change({ step: 'onboarding' })),
     );
     // A device that fails to ask keeps the time and the reader going on.
@@ -350,7 +536,7 @@ export async function openNotifications({
   // The evening notifications follow the XP and the Streak: a change of what they say plans again.
   const replanEvening = () =>
     following(async () => {
-      if ((await planner.eveningKey(planTimes())) !== eveningKey) await plan();
+      if ((await planner.eveningKey(planSchedule())) !== eveningKey) await plan();
     });
   xpLog.subscribe(() => void replanEvening());
   activeDays.subscribe(() => void replanEvening());
@@ -365,6 +551,10 @@ export async function openNotifications({
       return state;
     },
     keepTime: (slot, time) => inTurn(() => keepTime(slot, time)),
+    setCount: (count) => inTurn(() => setCount(count)),
+    toggleDay: (day) => inTurn(() => toggleDay(day)),
+    toggleSource: (source) => inTurn(() => toggleSource(source)),
+    setReminder: (on) => inTurn(() => setReminder(on)),
     setOn: (on) => inTurn(() => setOn(on)),
     chooseOnboardingTime: (time, reminder) => inTurn(() => chooseOnboardingTime(time, reminder)),
     setSound: (on) => inTurn(() => setSound(on)),
@@ -373,7 +563,7 @@ export async function openNotifications({
       inTurn(async () => {
         // As a plan does, so a new day the composition hasn't turned to keeps its morning Word.
         await takeMorningWord();
-        return planner.nextMorning(planTimes());
+        return planner.nextMorning(planSchedule());
       }),
     subscribe: subscribers.subscribe,
   };

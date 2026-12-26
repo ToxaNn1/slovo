@@ -158,6 +158,14 @@ _Avoid_: Hook, override, plugin
 Purely visual elements an Edition supplies for the Core to draw: the Mascot's vector, the accessory it wears and the Category pictograms and covers. Decor never carries behaviour. While «Сезонний декор» is on, the Mascot wears the accessory of the local date's Holiday, or else of its Season; nothing else changes with the date.
 _Avoid_: Skin, theme (a Theme is the user's light/dark choice)
 
+**Colour Set**:
+A full palette of an Edition, with a light and a dark look, that the reader picks on «Кольори» and the whole app is drawn in. The Theme picks the look, the Colour Set the palette, so every Colour Set works in both Themes. The Edition's first one is the default and its own palette; it also draws for an id the Edition no longer has. The UA Edition has six: Кіновар, Вохра, Малахіт, Волошка, Барвінок and Мальва.
+_Avoid_: Theme, accent colour, skin, palette on its own
+
+**Word Font**:
+The font an Entry's own headword is drawn in where it is the display title (the Entry, a Synonym Row, the Word of the Day, the share card), picked by the reader under «Шрифт слова» on «Кольори». Definitions, Examples, the interface and a Correction's two forms keep the Edition's fonts. The Edition's first one is the default. The UA Edition has three: Плакатний, Книжний and Простий.
+_Avoid_: Typeface, app font, Text Size
+
 **Season**:
 The meteorological season of the reader's local date: December–February winter, March–May spring, June–August summer, September–November autumn. The Edition supplies a Mascot accessory for each; it changes at local midnight. Paused in the UA Edition in 1.0 with Holiday Decor behind its Feature Switch; the code stays.
 _Avoid_: Time of year, theme
@@ -325,7 +333,7 @@ A local calendar day on which the reader met the Daily Goal set for it (a `goal-
 _Avoid_: Opened day, visit day
 
 **Streak**:
-The number of consecutive Active Days up to today. A Streak freeze covers a missed day and a Break bridges its days without adding to the count; a missed day with no freeze and no Break resets the Streak, with no repair. Always derived from the XP log by local date, with the freezes and Breaks, never stored on its own.
+The number of consecutive Active Days up to today. A Streak freeze covers a missed day and a Break bridges its days without adding to the count; a missed day with no freeze, Break or Streak return resets the Streak. Always derived from the XP log by local date, with the freezes and Breaks, never stored on its own.
 _Avoid_: Chain, run
 
 **Best Streak**:
@@ -333,7 +341,7 @@ The longest Streak the reader has ever had, derived like the Streak and never st
 _Avoid_: Top streak, longest chain
 
 **XP**:
-The points a learning action earns: a right answer in a Game (1 per Round), a finished Game with at least half the answers right (+5), a new Best result in a Game Mode (+5), the solved Daily Crossword (15), a Review answer, Known or Unknown (1, at most 10 a day), a right answer to a Quick Question (2), and a Word Seen for the first time, in no earlier Cycle and not in History, on a day with a Daily Goal (1, up to the goal; Games stay uncapped beside it). Setting a Daily Goal earns it for the Words Seen earlier that local day while no goal was in force, up to the goal set and once per Word, so the onboarding's first Word, Seen on «Беру!» before the goal step, keeps its XP; a Word Seen past a goal in force earns nothing from a later, higher goal. These are the UA Edition's defaults; the Edition config holds the amounts. Known on a new Entry, Learned, a Streak day, the first visit of the day, sharing and the Word of the Day give 0. A mistake never takes XP away, and a Game has no daily XP cap. Badges give no XP.
+The points a learning action earns: a right answer in a Game (1 per Round), a finished Game with at least half the answers right (+5), a new Best result in a Game Mode (+5), the solved Daily Crossword (15), a Review answer, Known or Unknown (1, at most 10 a day), a right answer to a Quick Question (2), and a Word Seen for the first time, in no earlier Cycle and not in History, on a day with a Daily Goal (1, up to the goal; Games stay uncapped beside it), or under a Weekly Goal (1, up to the week's goal, and always for the first 5 of a day). Setting a Daily Goal earns it for the Words Seen earlier that local day while no goal was in force, up to the goal set and once per Word, so the onboarding's first Word, Seen on «Беру!» before the goal step, keeps its XP; a Word Seen past a goal in force earns nothing from a later, higher goal. These are the UA Edition's defaults; the Edition config holds the amounts. Known on a new Entry, Learned, a Streak day, the first visit of the day, sharing and the Word of the Day give 0. A mistake never takes XP away, and a Game has no daily XP cap. Badges give no XP.
 _Avoid_: Points, score, coins, experience
 
 **XP log**:
@@ -349,8 +357,20 @@ A step derived from total XP: 50 XP reach level 1, each level up to 10 costs 10%
 _Avoid_: Rank, tier, grade
 
 **Daily Goal**:
-The number of Words Seen the reader aims for on a local day: one of the Edition's options (10, 25 or 50 in the UA Edition), chosen in onboarding with 10 highlighted, or none when skipped. Only Words count. It is recorded in the XP log as `word-goal` (the last set on or before a day is in force) and met once by a `goal-met` record, so a past day keeps the goal the reader had then; a change applies from the same local day and a day already met stays met. «Без цілі» in Settings turns it off the same way, a `word-goal` with none. It replaces the Daily Limit.
+The number of Words Seen the reader aims for on a local day: one of the Edition's options (10, 25 or 50 in the UA Edition), chosen in onboarding with 10 highlighted, or none when skipped; «Ціль і серія» in Settings sets it with a stepper or turns it into a Weekly Goal. Only Words count. It is recorded in the XP log as `word-goal` (the last set on or before a day is in force) and met once by a `goal-met` record, so a past day keeps the goal the reader had then; a change applies from the same local day and a day already met stays met. «Без цілі» in Settings turns it off the same way, a `word-goal` with none. It replaces the Daily Limit.
 _Avoid_: Target, quota, Daily Limit
+
+**Weekly Goal**:
+The number of Words Seen the reader aims for from Monday to Sunday of the local week, set in «Ціль і серія» instead of a Daily Goal. Recorded as `week-goal` beside a `word-goal` of none at one instant, so every day under it is an Active Day at 5 XP, as with no goal; a later `word-goal` ends it (ADR 0244).
+_Avoid_: weekly quota, week target
+
+**Streak return**:
+Bringing back a Streak of at least 3 days that exactly one missed day broke, offered on the next day only and at most once in any 30 days, in the sheet «Повернути серію?». Kept as a freeze record of the missed day under a return id: the Streak keeps its length, the missed day earns no XP and is no Active Day (ADR 0244).
+_Avoid_: repair, restore, streak saver
+
+**Streak shown**:
+The setting «Показувати серію»: off, the Streak is hidden wherever the reader sees it while it keeps counting; XP and the Level stay. «Без лічильників» hides it too, with every other counter (ADR 0244).
+_Avoid_: hide streak (the old name of «Без лічильників»)
 
 **Streak freeze**:
 A cover for one missed day that keeps the Streak, used automatically. A new reader holds 2, one is added for every 7 Streak days, and at most 2 are held at once.
@@ -553,8 +573,16 @@ _Avoid_: Emotion, feeling, vibe, roulette
 A Word already promised to a scheduled notification, so no other notification picks it. Reserved is not Seen.
 
 **Notification time**:
-One of the user's local times of day at which a notification comes, such as 09:00. A new user has the Edition's default times; in onboarding «ДЗИНЬ!» («Коли нагадати?») offers the Word's time at the Edition's morning time and the Reminder's at its evening time (UA 09:00 / 20:30) under a switch that is on, each open to the time picker, «Готово» and «Без нагадувань». The user has two (ADR 0200): «Слово», when the Word of the Day comes, and «Нагадування», when the evening notification comes, always after it (UA defaults 09:00 and 19:00); one switch «Сповіщення» turns both on or off, and no time is added or removed. The onboarding's answer sets the Word's time and, with its switch on, the Reminder's (ADR 0200, amended 26.12); «Без нагадувань» turns notifications off. Notification times stay on the device. Notifications come at most 14 days after the user last opened the app: the last one of the 14th day is a farewell with no Word, and nothing comes after it until the next open. From 1.0 the morning notification is the Word of the Day and one evening notification chooses between the Streak warning (Streak of 7 days or more, today below 5 XP, no freeze held) and «Ціль ще не виконана» (while the Daily Goal is not met), or nothing; at most 2 a day and the polite pause cover all of them, and the farewell «Ми зупиняємо нагадування» comes on the 14th day without opening.
+One of the user's local times of day at which a notification comes, such as 09:00. A new user has the Edition's default times; in onboarding «ДЗИНЬ!» («Коли нагадати?») offers the Word's time at the Edition's morning time and the Reminder's at its evening time (UA 09:00 / 20:30) under a switch that is on, each open to the time picker, «Готово» and «Без нагадувань». The Notification schedule (ADR 0243) sets them: 1 to 10 Word notifications a day split evenly from the first time to the last, the times between rounded to 5 minutes, and the evening Reminder's own time; one switch «Сповіщення» turns all of them on or off. The onboarding's answer becomes one Word a day at the Word's time and, with its switch on, the Reminder on at its time (ADR 0243, amended 26.12); «Без нагадувань» turns notifications off. Notification times stay on the device. Notifications come at most 14 days after the user last opened the app: the last one of the 14th day is a farewell with no Word, and nothing comes after it until the next open; the device holds at most 64 pending, so more a day reach fewer days ahead. The first Word notification of a day is the Word of the Day; the evening Reminder chooses between the Streak warning (Streak of 7 days or more, today below 5 XP, no freeze held) and «Ціль ще не виконана» (while the Daily Goal is not met), or nothing; the polite pause covers all of them, and the farewell «Ми зупиняємо нагадування» comes on the 14th day without opening.
 _Avoid_: Reminder, alarm, schedule
+
+**Notification schedule**:
+«Сповіщення» on one screen (ADR 0243): how many Word notifications a day (1 to 10), the first and the last Notification time, the days of the week they come on, their Word sources, and the evening Reminder «Нагадати про серію» with its time, which comes every day. At least one day and one Word source stay on. It stays on the device.
+_Avoid_: Schedule settings, notification plan (the plan is what the device holds)
+
+**Word source**:
+Where a Word notification's Word comes from, «Які слова»: «Нові» (unseen in the Cycle), «Улюблені» (in Favorites) or «На повторення» (Due for Review on the notification's day). The sources on take turns over the times of a day; a source with no Word left gives a new Word.
+_Avoid_: Word kind (a kind is an Entry kind), filter
 
 **Word of the Day**:
 One unseen Word fixed for the user's local calendar day; it is revealed on the Dashboard, opens the Feed and is the morning notification. It is pinned for the whole day: while it is Hidden, Retired or out of the Mix, one other Word stands in for it on the Dashboard and in the Feed alike, and once it is eligible again, such as restored from the Hidden Entries, it is the day's again in both. Each day its card was Seen joins the reader's archive «Слова дня» in Saved, synced, newest first; a Retired Word stays there.

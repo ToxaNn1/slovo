@@ -561,9 +561,11 @@ export const roundShort = {
 /**
  * Motion of the Games (app pass 07.12): the «ФІНІШ» counts its right answers
  * up from 0 in `countUp`; a crossword hint's letter drops into its square in
- * `letterDrop`, from `letterDrop.rise` points above.
+ * `letterDrop`, from `letterDrop.rise` points above; the end poster of a Game
+ * whose time ran out takes no tap for `endHold`, as the last one was meant for an option.
  */
 export const gameMotion = {
   countUp: { duration: 500 },
   letterDrop: { duration: 180, rise: 10 },
+  endHold: { duration: 700 },
 } as const;

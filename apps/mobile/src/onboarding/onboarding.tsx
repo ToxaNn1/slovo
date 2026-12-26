@@ -28,7 +28,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { MascotAs } from '../mascot/mascot';
+import { MascotAs } from '../mascot-as';
 import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import { useSampleReading } from '../entries/pronunciation-button';

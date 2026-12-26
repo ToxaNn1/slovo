@@ -42,6 +42,7 @@ import { useFeedHeaderRows } from '@/feed/feed-page';
 import { useTabBarHeight } from '@/shell/edition-tabs';
 import { ShownCardFeatures } from '@/entries/card-features';
 import { StatsPillAndSheet } from '@/progress/progress';
+import { StreakReturnOffer } from '@/progress/streak-return';
 import { useGesturesHint } from '@/feed/gestures-hint';
 import { todayText } from '@/feed/today-text';
 import { WeeklyRecapPage } from '@/feed/weekly-recap-notice';
@@ -49,7 +50,7 @@ import { useNotificationsChanges } from '@/notifications/notifications';
 import { LaterQuestionNotice } from '@/feed/later-question-notice';
 import { useEditionInEffect } from '@/edition/remote-switches';
 import { mixPlaceOf } from '@/shown';
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 
 const { feed: feedStrings } = editionStrings;
 const turnActionLabels = { next: feedStrings.nextEntry, previous: feedStrings.previousEntry };
@@ -176,6 +177,8 @@ function FeedScreen() {
         onShown={gesturesHint.markShown}
         onDismiss={gesturesHint.dismiss}
       />
+      {/* «Повернути серію?» waits while the gestures sheet shows, so one sheet opens at a time. */}
+      {!gesturesHint.visible && <StreakReturnOffer />}
     </View>
   );
 }
