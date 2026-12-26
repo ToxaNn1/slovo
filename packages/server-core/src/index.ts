@@ -72,6 +72,7 @@ export { createSourceCache, type Fetched, type SourceCache } from './analytics/s
 export { createQueryQueue, type QueryQueue, type Wait } from './analytics/query-queue';
 export { createCommunityCounters, type CommunityCounters } from './counters/community-counters';
 export { createMistakeReports, type MistakeReports } from './reports/mistake-reports';
+export { createFeedbackInbox, type FeedbackInbox } from './feedback/feedback';
 export {
   createDevelopment,
   EAS_TTL_MS,
@@ -147,6 +148,8 @@ export {
   type Mail,
   type Mailer,
   type MistakeReportStore,
+  type FeedbackStore,
+  type ReceivedFeedback,
   type Random,
   type RateLimits,
   type RecordChange,

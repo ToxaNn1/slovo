@@ -8,6 +8,7 @@ import type {
   CollectionLink,
   CountedQuestion,
   CounterEvent,
+  Feedback,
   MistakeReport,
   ForceUpdateMinimum,
   ForceUpdateMinimums,
@@ -653,6 +654,26 @@ export type KeptReport = MistakeReport & {
  */
 export interface MistakeReportStore {
   keep(report: KeptReport): Promise<void>;
+}
+
+/**
+ * A Feedback as the backend keeps it (ADR 0245): what the reader sent, with
+ * none for no reply email, its time of arrival and the Account of a
+ * signed-in reader, none for an anonymous one.
+ */
+export type ReceivedFeedback = Omit<Feedback, 'replyEmail'> & {
+  readonly replyEmail: string | null;
+  readonly receivedAt: Date;
+  readonly accountId: string | null;
+};
+
+/**
+ * The Feedbacks for «Побажання» (Postgres in the backend). It keeps no IP
+ * address, no device id and no Install id; a deleted Account deletes its
+ * Feedbacks, which may carry its email.
+ */
+export interface FeedbackStore {
+  keep(feedback: ReceivedFeedback): Promise<void>;
 }
 
 /**
