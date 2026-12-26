@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { space, textFieldDrawing, typeStyle, roleTextSize } from '../tokens';
+import { useTextScale } from '../text-scale';
+import { roleSize, space, textFieldDrawing, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /**
@@ -46,7 +47,7 @@ export function TextField({
   editable?: boolean;
   /** Whether the label stands in the empty field instead of over it, as in a sheet over the keyboard. */
   labelInside?: boolean;
-  /** Whether the field takes several lines: it opens taller and grows with its text. */
+  /** Whether the field takes several lines: it opens taller and grows with its text up to four lines, then scrolls inside. */
   multiline?: boolean;
   /** The field itself, for the field before it to move the focus here. */
   ref?: Ref<TextInputInstance>;
@@ -64,6 +65,7 @@ export function TextField({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const tallest = roleSize('fieldText').lineHeight * useTextScale() * textFieldDrawing.tallLines;
   return (
     <View style={styles.field}>
       {!labelInside && (
@@ -106,7 +108,7 @@ export function TextField({
           style={[
             typeStyle('fieldText', tokens),
             styles.input,
-            multiline && styles.tallInput,
+            multiline && [styles.tallInput, { maxHeight: tallest }],
             { color: colors.ink },
           ]}
         />

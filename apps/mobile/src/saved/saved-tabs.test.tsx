@@ -231,6 +231,25 @@ describe('the Saved tab', () => {
     }
   });
 
+  it('keeps the ticked Favorites ticked until «До колекції» has slid away', async () => {
+    await openApp('/saved?list=favorites');
+    await settle(() => composition.favorites.add('w_one'));
+    await settle(() => fireEvent.press(screen.getByTestId('favorites-tools-select')));
+    await settle(() => fireEvent.press(screen.getByTestId('entry-row-w_one-open')));
+    await settle(() => fireEvent.press(screen.getByTestId('favorites-to-collection')));
+    expect(screen.getByTestId('collection-sheet')).toBeOnTheScreen();
+
+    await act(() => {
+      fireEvent.press(screen.getByTestId('collection-done'));
+    });
+    expect(screen.getByTestId('collection-sheet')).toBeOnTheScreen();
+    expect(screen.getByTestId('favorites-selection')).toBeOnTheScreen();
+
+    await settle();
+    expect(screen.queryByTestId('collection-sheet')).toBeNull();
+    expect(screen.queryByTestId('favorites-selection')).toBeNull();
+  });
+
   it('says a word the reader has not is gone', async () => {
     await openApp('/saved/own-words/own-none');
     expect(screen.getByTestId('own-word-gone')).toBeOnTheScreen();

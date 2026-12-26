@@ -1,8 +1,9 @@
 import { EditionProvider, TextField } from '@slovo/ui';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { testStrings } from '../test-strings';
+import { typeRoles } from '../tokens';
 
 function Field({
   problem,
@@ -42,6 +43,20 @@ describe('TextField', () => {
     await fireEvent.changeText(screen.getByLabelText('Email'), 'anna@mail.com');
 
     expect(onChangeText).toHaveBeenCalledWith('anna@mail.com');
+  });
+
+  it('grows with several lines of text up to four of them, then scrolls inside', async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <TextField testID="note" label="Note" value="" onChangeText={jest.fn()} multiline />
+      </EditionProvider>,
+    );
+
+    const { lineHeight } = typeRoles.fieldText;
+    const style = screen.getByTestId('note').props['style'] as StyleProp<TextStyle>;
+    const maxHeight = StyleSheet.flatten(style)?.maxHeight;
+    expect(maxHeight).toBeGreaterThanOrEqual(4 * lineHeight);
+    expect(maxHeight).toBeLessThanOrEqual(4 * lineHeight * 1.5);
   });
 
   it('shows its problem in one line under the field and announces it to VoiceOver', async () => {

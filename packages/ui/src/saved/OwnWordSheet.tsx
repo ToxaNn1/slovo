@@ -5,7 +5,14 @@ import {
   type OwnWordRefusal,
 } from '@slovo/core';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import {
+  AccessibilityInfo,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 
 import { capitalised } from '../entries/capitalised';
 import { Button } from '../primitives/Button';
@@ -70,7 +77,7 @@ export function OwnWordSheet({
   onClose: () => void;
   onDismissed?: (() => void) | undefined;
 }) {
-  const { strings } = useEdition();
+  const { strings, voice } = useEdition();
   const { ownWords } = strings;
   const { form } = ownWords;
   const [draft, setDraft] = useState(initial);
@@ -108,6 +115,11 @@ export function OwnWordSheet({
     };
   }, [findWord, wanted]);
   const exists = found?.text === wanted ? found.word : undefined;
+
+  const existsTitle =
+    exists === undefined
+      ? undefined
+      : fill(form.exists.title, { word: capitalised(exists.lemma, voice.accessibilityLanguage) });
 
   function change(next: Partial<OwnWordDraft>) {
     setDraft({ ...draft, ...next });
@@ -147,6 +159,7 @@ export function OwnWordSheet({
           testID="own-word-save"
           label={form.save}
           disabled={exists !== undefined}
+          accessibilityHint={existsTitle}
           onPress={() => void save()}
         />
       }
@@ -167,9 +180,9 @@ export function OwnWordSheet({
           meaningField.current?.focus();
         }}
       />
-      {exists !== undefined && (
+      {exists !== undefined && existsTitle !== undefined && (
         <ExistsNotice
-          word={exists}
+          title={existsTitle}
           onPress={() => {
             onOpenWord(exists);
           }}
@@ -213,21 +226,23 @@ export function OwnWordSheet({
   );
 }
 
-/** «… уже є в SLOVO» under the word's field; a tap opens that Word. */
-function ExistsNotice({ word, onPress }: { word: EditionWord; onPress: () => void }) {
+/**
+ * «… уже є в SLOVO» under the word's field, which VoiceOver announces as it
+ * shows, after the letter it is reading; a tap opens that Word.
+ */
+function ExistsNotice({ title, onPress }: { title: string; onPress: () => void }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const { exists } = strings.ownWords.form;
-  const title = fill(exists.title, {
-    word: capitalised(word.lemma, voice.accessibilityLanguage),
-  });
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibilityWithOptions(title, { queue: true });
+  }, [title]);
   return (
     <Pressable
       testID="own-word-exists"
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${exists.message}`}
-      accessibilityLiveRegion="polite"
       {...voice}
       onPress={onPress}
       style={[styles.notice, { backgroundColor: colors.surfaceSunken }]}

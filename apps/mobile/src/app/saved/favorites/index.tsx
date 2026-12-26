@@ -13,7 +13,7 @@ export default function FavoritesScreen() {
       name="favorites"
       title={strings.title}
       aside={{ kind: 'count', value: list.length, forms: strings.count }}
-      list={(header) => <FavoritesList header={header} />}
+      list={(header) => <FavoritesList header={header} overTabBar={false} />}
     />
   );
 }

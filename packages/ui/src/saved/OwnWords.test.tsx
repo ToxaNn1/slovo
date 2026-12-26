@@ -9,9 +9,10 @@ import {
   TokensProvider,
   type EditionWord,
 } from '@slovo/ui';
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps, ReactElement } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
@@ -99,7 +100,19 @@ const sheet = (props: Partial<SheetProps>) =>
 
 const button = (name: string) => screen.getByRole('button', { name });
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('OwnWordRow', () => {
+  it('shows two lines of a long meaning, which VoiceOver reads whole', async () => {
+    const meaning = 'A small table by the bed, as grandmother called it. '.repeat(6).trim();
+    await render(shell(<OwnWordRow word={{ ...word, meaning }} dayShown onPress={jest.fn()} />));
+
+    expect(screen.getByText(meaning)).toHaveProp('numberOfLines', 2);
+    expect(button(`nightstand, ${meaning}, tomorrow`)).toBeOnTheScreen();
+  });
+
   it('reads the word, its meaning and its Review day, and opens on a tap', async () => {
     const onPress = jest.fn();
     await render(shell(<OwnWordRow word={word} dayShown onPress={onPress} />));
@@ -165,6 +178,21 @@ describe('OwnWordSheet', () => {
     await fireEvent.changeText(screen.getByLabelText('Word'), 'naps');
     expect(screen.queryByTestId('own-word-exists')).not.toBeOnTheScreen();
     expect(button('Save')).toBeEnabled();
+  });
+
+  it('tells VoiceOver that the Edition has the Word, and why «Save» rests', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
+      .mockReturnValue();
+    const findWord = () => Promise.resolve({ entryId: 'w1', lemma: 'doze' });
+    await render(sheet({ findWord }));
+    expect(button('Save')).not.toHaveProp('accessibilityHint', expect.anything());
+
+    await fireEvent.changeText(screen.getByLabelText('Word'), 'doze');
+    await screen.findByTestId('own-word-exists');
+
+    expect(announce).toHaveBeenCalledWith('“Doze” is here already', { queue: true });
+    expect(button('Save')).toHaveProp('accessibilityHint', '“Doze” is here already');
   });
 
   it('lets the reader change a word the Edition has come to have since', async () => {
