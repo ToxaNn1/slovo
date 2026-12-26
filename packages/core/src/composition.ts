@@ -38,6 +38,8 @@ import { leaveUnhandled } from './report-error';
 import { createRecentQueries } from './search/recent-queries';
 import { createSearch, withNoResultEvent, withNotFoundQuery } from './search/search';
 import { openProgressShareCards } from './share/progress-share-cards';
+import { createReservedWords } from './feed/reserved-words';
+import { createDailyWallpaper } from './share/daily-wallpaper';
 import { createSpotlight } from './spotlight/spotlight';
 import { createTextComparison } from './text/text-comparison';
 import { createWidget } from './widget/widget';
@@ -280,6 +282,7 @@ export async function openComposition({
     knowledge,
     day,
   });
+  const reservedWords = createReservedWords({ userState });
   const widget = createWidget({
     edition,
     entries,
@@ -365,6 +368,14 @@ export async function openComposition({
     categoryEntries: (of, categoryId) => entries.ofCategory(of, categoryId),
     widget,
     spotlight: createSpotlight({ edition, entries, favorites, collections, wordOfTheDayArchive }),
+    dailyWallpaper: createDailyWallpaper({
+      edition,
+      clock,
+      wordOfTheDay,
+      morningWordOf: (date) => reservedWords.morningWordOf(date),
+      planned: subjects.planned,
+      entryCard,
+    }),
     analytics: countingShellUses(
       shellAnalytics({
         analytics,

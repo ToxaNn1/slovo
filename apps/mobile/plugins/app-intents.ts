@@ -55,6 +55,14 @@ export const APP_INTENTS_SOURCE = fileURLToPath(
 /** The intents' file in the native project. */
 const APP_INTENTS_FILE = 'SlovoAppIntents.swift';
 
+/** The Foundation-only logic of the daily wallpaper intent, kept in git beside the intents. */
+export const DAILY_WALLPAPER_SOURCE = fileURLToPath(
+  new URL('../modules/spotlight/app-intents/DailyWallpaperDay.swift', import.meta.url),
+);
+
+/** That logic's file in the native project. */
+const DAILY_WALLPAPER_FILE = 'DailyWallpaperDay.swift';
+
 /** The file the prebuild writes with the App Shortcuts made from the Edition's strings. */
 const SHORTCUTS_FILE = 'SlovoAppShortcuts.swift';
 
@@ -131,6 +139,20 @@ export function appIntentTitles(strings: EditionStrings['appIntents']): Record<s
 }
 
 /**
+ * The texts of the daily wallpaper intent in the app's `Localizable.strings`:
+ * its title and its error when there is no picture for today, by the keys
+ * `SlovoAppIntents.swift` names. It has no App Shortcut: Shortcuts lists it as an action.
+ */
+export function dailyWallpaperIntentTexts(
+  strings: EditionStrings['share']['wallpaper']['daily'],
+): Record<string, string> {
+  return {
+    'appIntents.dailyWallpaper': stringsText(strings.intentTitle),
+    'appIntents.dailyWallpaper.noWord': stringsText(strings.noWordToday),
+  };
+}
+
+/**
  * Writes the intents and the App Shortcuts into the app's own folder of the
  * native project (`ios/<project>`) and hands each file, by its path from
  * `ios` (`<project>/<file>`, since the app's group names no folder), to
@@ -145,7 +167,9 @@ export function writeAppIntents(
   const appDir = join(iosDir, projectName);
   mkdirSync(appDir, { recursive: true });
   copyFileSync(APP_INTENTS_SOURCE, join(appDir, APP_INTENTS_FILE));
+  copyFileSync(DAILY_WALLPAPER_SOURCE, join(appDir, DAILY_WALLPAPER_FILE));
   writeFileSync(join(appDir, SHORTCUTS_FILE), appShortcutsSwift(edition));
   compile(join(projectName, APP_INTENTS_FILE));
+  compile(join(projectName, DAILY_WALLPAPER_FILE));
   compile(join(projectName, SHORTCUTS_FILE));
 }

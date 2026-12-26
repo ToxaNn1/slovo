@@ -1,5 +1,5 @@
 import type { ShareCardContent } from '@slovo/core';
-import type { ShareCardFormat, ShareSheetOutcome } from '@slovo/ui';
+import type { ShareCardFormat, ShareSheetFormat, ShareSheetOutcome } from '@slovo/ui';
 import { shareImage } from '@slovo/ui/tokens';
 
 /** What the system share sheet came to: the reader sent the image somewhere, or closed it. */
@@ -75,17 +75,17 @@ export async function shareCardImage(
   }
 }
 
-/** The Share Card format the share sheet opens in. */
+/** The format the share sheet opens in; a card with no wallpaper opens a wallpaper as the Story. */
 export interface ShareFormatMemory {
   /** The format the reader chose last, Story at first. */
-  readonly format: ShareCardFormat;
+  readonly format: ShareSheetFormat;
   /** Remembers the format the reader just chose. */
-  choose(format: ShareCardFormat): void;
+  choose(format: ShareSheetFormat): void;
 }
 
 /** A memory of the Share Card format that lasts as long as itself: the app keeps one per session. */
 export function createShareFormatMemory(): ShareFormatMemory {
-  let format: ShareCardFormat = 'story';
+  let format: ShareSheetFormat = 'story';
   return {
     get format() {
       return format;

@@ -21,6 +21,7 @@ import { DecorInEffect } from '@/shell/decor-in-effect';
 import { InterfaceSoundsInEffect, soundEngine } from '@/sounds/interface-sounds';
 import { appShell } from '@/shell/app-shell';
 import { LaunchSplash } from '@/shell/launch-splash';
+import { DailyWallpaperWriter } from '../wallpaper/daily-wallpaper-writer';
 import { Lifecycle } from '@/shell/lifecycle';
 import { useShell } from '@/shell-value';
 import { NotificationTaps } from '@/entries/notification-taps';
@@ -97,6 +98,8 @@ function Tabs() {
               </BehindOnboarding>
               {/* Over the tabs until the reader finishes or skips it. */}
               <MascotCelebrations />
+              {/* Off screen: draws the daily wallpaper for the App Intent, one day at a time. */}
+              <DailyWallpaperWriter />
               <Onboarding />
             </DecorInEffect>
           </InterfaceSoundsInEffect>

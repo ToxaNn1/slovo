@@ -113,8 +113,8 @@ export class AppConfigError extends Error {
 /** The AppConfig of a repo, with the files it names. */
 export interface AppFolder {
   readonly config: AppConfig;
-  /** Where the icon or the splash the AppConfig names lies, whether or not it is there. */
-  path(file: 'icon' | 'splash'): string;
+  /** Where the icon, the list of app icons or the splash the AppConfig names lies, whether or not it is there. */
+  path(file: 'icon' | 'appIcons' | 'splash'): string;
   /** The native splash, checked against its contract. */
   splash(): SplashDecor;
 }
@@ -139,7 +139,7 @@ export function openAppConfig(
   if (problems.length > 0) {
     throw fail(problems.map(({ field, message }) => ({ file: APP_CONFIG_FILE, field, message })));
   }
-  const path = (file: 'icon' | 'splash') => join(repoDir, config[file]);
+  const path = (file: 'icon' | 'appIcons' | 'splash') => join(repoDir, config[file]);
   return {
     config,
     path,

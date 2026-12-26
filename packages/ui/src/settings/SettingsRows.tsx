@@ -99,6 +99,13 @@ const rowIcons = {
     '0,56 44,52 44,96 0,100',
     '56,52 100,56 100,100 56,96',
   ],
+  /** «Іконка застосунку»: a tile around SLOVO's slanted wedge. */
+  appIcon: ['0,0 100,0 100,100 0,100 0,0 14,14 14,86 86,86 86,14 14,14', '28,40 72,30 72,72 28,62'],
+  /** «Шпалери»: a phone with the slanted band at the bottom of its screen. */
+  wallpaper: [
+    '18,0 82,0 82,100 18,100 18,0 30,12 30,88 70,88 70,12 30,12',
+    '30,70 70,58 70,88 30,88',
+  ],
   /** «Ціль дня»: a flag on its pole. */
   dailyGoal: ['6,0 20,0 20,100 6,100', '20,4 100,14 78,34 100,56 20,50'],
   /** «Мій мікс»: three slanted bars of different lengths, as the Mix tab draws them. */

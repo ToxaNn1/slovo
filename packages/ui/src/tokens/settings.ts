@@ -258,6 +258,8 @@ export const rarityRangeDrawing = {
 export const settingsTypeRoles = {
   /** `sub` that keeps its size at every phone text size. */
   widgetSub: withTextSize('still', role('ui', '500', 15, 21)),
+  /** The name under an icon on the «Іконка застосунку» screen. */
+  appIconName: role('ui', '600', 14, 15.4),
   /** `sub` whose text grows up to the number cap with the phone's text size. */
   widgetGuideSub: withTextSize('number', role('ui', '500', 15, 21)),
   /** The sample Word on the «Кольори» screen's preview card, in the Word Font in effect. */
@@ -307,3 +309,22 @@ export const settingsTypeRoles = {
   /** An option's label in the list of an option screen. */
   optionLabel: role('ui', '600', 15, 15),
 } as const satisfies Record<string, TypeRoleSpec>;
+
+/**
+ * The app icon screen («Іконка застосунку»), from the owner's mock-up of
+ * 25.12: three icons to a row, each preview 92 points with a 23% corner, the
+ * chosen one ringed in ink across a gap. `previewPixels` is the preview's
+ * picture at 3×, and `iconPixels` the side iOS takes for an app icon.
+ */
+export const appIconDrawing = {
+  preview: 92,
+  previewPixels: 276,
+  iconPixels: 1024,
+  cornerShare: 0.23,
+  ringGap: 4,
+  ringWidth: 3,
+  rowGap: 16,
+  /** Three icons to a row fit the SE's 335 points: 3 × 106 + 2 × 8. */
+  columnGap: 8,
+  labelGap: 9,
+} as const;

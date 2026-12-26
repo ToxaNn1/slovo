@@ -570,7 +570,7 @@ _Avoid_: use Daily Goal or the 50-Seen Notice
 _Avoid_: Emotion, feeling, vibe, roulette
 
 **Reserved**:
-A Word already promised to a scheduled notification, so no other notification picks it. Reserved is not Seen.
+A Word already promised to a scheduled notification, so no other notification picks it. While `dailyWallpaper` is on and no notifications come, the Word of each coming morning is Reserved all the same, for the Daily Wallpaper File. Reserved is not Seen.
 
 **Notification time**:
 One of the user's local times of day at which a notification comes, such as 09:00. A new user has the Edition's default times; in onboarding «ДЗИНЬ!» («Коли нагадати?») offers the Word's time at the Edition's morning time and the Reminder's at its evening time (UA 09:00 / 20:30) under a switch that is on, each open to the time picker, «Готово» and «Без нагадувань». The Notification schedule (ADR 0243) sets them: 1 to 10 Word notifications a day split evenly from the first time to the last, the times between rounded to 5 minutes, and the evening Reminder's own time; one switch «Сповіщення» turns all of them on or off. The onboarding's answer becomes one Word a day at the Word's time and, with its switch on, the Reminder on at its time (ADR 0243, amended 26.12); «Без нагадувань» turns notifications off. Notification times stay on the device. Notifications come at most 14 days after the user last opened the app: the last one of the 14th day is a farewell with no Word, and nothing comes after it until the next open; the device holds at most 64 pending, so more a day reach fewer days ahead. The first Word notification of a day is the Word of the Day; the evening Reminder chooses between the Streak warning (Streak of 7 days or more, today below 5 XP, no freeze held) and «Ціль ще не виконана» (while the Daily Goal is not met), or nothing; the polite pause covers all of them, and the farewell «Ми зупиняємо нагадування» comes on the 14th day without opening.
@@ -613,7 +613,7 @@ The mark on a Word whose text or stress changed in the content database; Pronunc
 _Avoid_: Stale audio, outdated recording
 
 **Share Card**:
-A branded image of an Entry, of the reader's Weekly Recap («Мій тиждень у SLOVO»), of their progress on the day it happens (a Level reached, a Badge earned, a Streak milestone), made for sharing outside the app.
+A branded image of an Entry, of the reader's Weekly Recap («Мій тиждень у SLOVO»), of their progress on the day it happens (a Level reached, a Badge earned, a Streak milestone), made for sharing outside the app. A Word's Share Card also comes as a wallpaper («Шпалери»), the size of the phone's screen, which the reader saves to Photos.
 _Avoid_: Screenshot
 
 **Widget Mode**:
@@ -635,6 +635,10 @@ _Avoid_: Pinned Entry, sticky word, Word of the Day
 **Widget Wish**:
 What the widget writes when the reader taps the heart on it: the Entry, whether they want it among the Favorites, and the instant. The widget never writes the reader's state; the app applies the wishes through Favorites at its next opening, the latest wish of an Entry winning (ADR 0241).
 _Avoid_: Widget action, widget favorite
+
+**Daily Wallpaper File**:
+The wallpaper pictures of today's Word of the Day and of the Reserved morning Words of the next days, one per local date, which the app draws and writes into the App Group with a file that lists them by date. The App Intent «Шпалери зі словом дня» hands a Shortcuts automation the picture of the local day, or an error when there is none; it never hands an earlier day's Word. It is separate from the Widget Snapshot.
+_Avoid_: Wallpaper cache, wallpaper snapshot
 
 **Spotlight Snapshot**:
 What the iPhone search may find, decided by the Core: each Entry in Favorites, any Collection or the Word of the Day archive once, and each Collection as «Колекція · {n} слів», Hidden and Retired Entries left out. A local Swift module writes it into CoreSpotlight, replacing the whole index; with `spotlight` off it is empty.

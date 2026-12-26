@@ -1,5 +1,7 @@
 export {
   AppConfigSchema,
+  AppIconsSchema,
+  type AppIcons,
   editionSite,
   DomainSchema,
   appReleaseProblems,

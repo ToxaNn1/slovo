@@ -161,7 +161,19 @@ export { SearchField, SearchLink } from './primitives/SearchField';
 export { ProblemLine, TextField } from './primitives/TextField';
 export { MistakeReportSheet } from './mistake-reports/MistakeReportSheet';
 export { FeedbackSheet, type FeedbackSheetDraft } from './feedback/FeedbackSheet';
-export { ShareSheet, type ShareSheetOutcome } from './share/ShareSheet';
+export {
+  ShareSheet,
+  type ShareSheetFormat,
+  type ShareSheetOutcome,
+  type ShareSheetWallpaper,
+  type WallpaperSaveOutcome,
+} from './share/ShareSheet';
+export {
+  WallpaperCard,
+  wallpaperMeaning,
+  wallpaperMeasure,
+  type ScreenSize,
+} from './share/WallpaperCard';
 export {
   ChoiceRow,
   NavigationRow,
@@ -284,4 +296,5 @@ export {
 } from './primitives/VerticalPager';
 export { VowelButtons } from './game/VowelButtons';
 export { SampleWidget, WidgetGuide, WidgetGuideSteps } from './settings/WidgetGuide';
+export { AppIconPicker, type AppIconOption } from './settings/AppIconPicker';
 export { WidgetPreviews } from './settings/WidgetPreviews';

@@ -1,0 +1,23 @@
+{
+  "default": "red",
+  "icons": [
+    { "id": "red", "mark": { "background": "#FF3B2F", "wedge": "#140C0A", "letter": "#FF3B2F" } },
+    { "id": "dark", "mark": { "background": "#140C0A", "wedge": "#FF3B2F", "letter": "#140C0A" } },
+    { "id": "light", "mark": { "background": "#FFF4E6", "wedge": "#FF3B2F", "letter": "#FFF4E6" } },
+    { "id": "rupor", "mascot": { "background": "#FF3B2F", "body": "#FFF4E6", "ink": "#140C0A" } },
+    { "id": "ochre", "mark": { "background": "#F2A71B", "wedge": "#161005", "letter": "#F2A71B" } },
+    {
+      "id": "malachite",
+      "mark": { "background": "#22B573", "wedge": "#07130D", "letter": "#22B573" }
+    },
+    {
+      "id": "cornflower",
+      "mark": { "background": "#5B8DFF", "wedge": "#080D1C", "letter": "#5B8DFF" }
+    },
+    {
+      "id": "periwinkle",
+      "mark": { "background": "#8387FF", "wedge": "#0B0C1C", "letter": "#8387FF" }
+    },
+    { "id": "mallow", "mark": { "background": "#F0649F", "wedge": "#190A11", "letter": "#F0649F" } }
+  ]
+}

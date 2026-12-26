@@ -50,6 +50,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings': 'Налаштування',
   '/settings/about': 'Про SLOVO',
   '/settings/account': 'Акаунт і синхронізація',
+  '/settings/app-icon': 'Іконка застосунку',
   '/settings/badges': 'Відзнаки',
   '/settings/colors': 'Кольори',
   '/settings/daily-goal': 'Ціль дня',
@@ -68,6 +69,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/test-profile': 'Тестовий профіль',
   '/settings/text-size': 'Шрифт і розмір',
   '/settings/vocabulary-size': 'Налаштування › Скільки слів ти знаєш?',
+  '/settings/wallpaper': 'Шпалери',
   '/settings/widgets': 'Віджети',
 };
 

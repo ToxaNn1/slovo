@@ -41,7 +41,8 @@ import type { Search } from './search/search';
 import type { ReaderName } from './settings/reader-name';
 import type { ProgressShareCards } from './share/progress-share-cards';
 import type { StoreReview } from './store-review/store-review';
-import type { ShareCardKind } from './analytics/analytics';
+import type { ShareCardFormat, ShareCardKind } from './analytics/analytics';
+import type { DailyWallpaper } from './share/daily-wallpaper';
 import type { Spotlight } from './spotlight/spotlight';
 import type { Widget } from './widget/widget';
 
@@ -232,10 +233,13 @@ export interface Composition extends Hiding {
     /** The reader tapped the named control on the screen; a control id that is no plain name sends nothing. */
     controlTapped(screen: string, control: string): Promise<void>;
     /**
-     * The reader sent a Share Card from the system share sheet; an Entry
-     * Share Card names its Entry, which the Community Counters count shared.
+     * The reader sent a Share Card from the system share sheet, or saved its
+     * wallpaper to Photos; an Entry Share Card names its Entry, which the
+     * Community Counters count shared, and the sheet names its format.
      */
-    shareCardShared(card: ShareCardKind, entryId?: string): Promise<void>;
+    shareCardShared(card: ShareCardKind, entryId?: string, format?: ShareCardFormat): Promise<void>;
+    /** The reader put this app icon on the home screen: `settingChanged` with the setting `appIcon`. */
+    appIconChosen(icon: string): Promise<void>;
     /** The reader opened the app from a notification of this kind. */
     notificationOpened(kind: NotificationKind): Promise<void>;
     /** The app came to the foreground: a Visit begins. */
@@ -245,6 +249,8 @@ export interface Composition extends Hiding {
   };
   /** The iPhone search: the Spotlight Snapshot the app hands its native module. */
   readonly spotlight: Spotlight;
+  /** The daily wallpaper: the Words of the Day the app writes ahead for the App Intent «Шпалери зі словом дня». */
+  readonly dailyWallpaper: DailyWallpaper;
   /**
    * Takes a change of the user state made outside the composition: a sync
    * pull that wrote, a Patch or a changed Feature Switch (ADR 0237). Each

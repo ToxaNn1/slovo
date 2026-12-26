@@ -29,7 +29,13 @@ export {
   type ShareCardContent,
   type ShareCardSubject,
 } from './share/share-card';
-export { type ShareCardKind } from './analytics/analytics';
+export { shortenAtBoundary } from './share/wallpaper-text';
+export {
+  DAILY_WALLPAPER_DAYS_AHEAD,
+  type DailyWallpaper,
+  type DailyWallpaperDay,
+} from './share/daily-wallpaper';
+export { type ShareCardFormat, type ShareCardKind } from './analytics/analytics';
 export { partOfSpeechText, registerText } from './entries/part-of-speech';
 export { stressLabel } from './entries/stress-label';
 export { sentences } from './sentences';

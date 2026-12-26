@@ -1,9 +1,10 @@
 import type { Theme } from '@slovo/contracts';
 import { ChoiceRow, SettingsGroup, SettingsRow, space, useHaptics } from '@slovo/ui';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { editionStrings } from '@/edition/edition';
+import { useAppIcon } from '@/settings/app-icon';
 import { colorsOnOffer, colorsRowValue } from '@/settings/colors';
 import type { SettingsListBase } from '@/settings/settings-list-state';
 
@@ -28,9 +29,10 @@ export function SettingsSection({ testID, children }: { testID?: string; childre
   );
 }
 
-/** «Вигляд»: the Theme, «Кольори», «Менше руху» and the text size. */
+/** «Вигляд»: the Theme, «Кольори», «Менше руху», the app icon and the daily wallpaper on an iPhone, and the text size. */
 export function LookGroup({ current, update, edition, openScreen }: SettingsListBase) {
   const haptics = useHaptics();
+  const appIcon = useAppIcon();
   return (
     <SettingsSection testID="settings-group-look">
       <SettingsGroup title={strings.groups.look}>
@@ -72,6 +74,36 @@ export function LookGroup({ current, update, edition, openScreen }: SettingsList
               value: current.reduceMotion,
               onChange: (reduceMotion) => {
                 update({ reduceMotion });
+              },
+            }}
+          />
+        )}
+        {appIcon !== undefined && (
+          <SettingsRow
+            testID="settings-row-app-icon"
+            icon="appIcon"
+            label={strings.rows.appIcon}
+            subtitle={subtitles.appIcon}
+            end={{
+              kind: 'chevron',
+              value: appIcon.chosenName,
+              onPress: () => {
+                openScreen('/settings/app-icon');
+              },
+            }}
+          />
+        )}
+        {/* The daily wallpaper needs Shortcuts, which only iOS has. */}
+        {Platform.OS === 'ios' && edition.isFeatureEnabled('dailyWallpaper') && (
+          <SettingsRow
+            testID="settings-row-wallpaper"
+            icon="wallpaper"
+            label={strings.rows.wallpaper}
+            subtitle={subtitles.wallpaper}
+            end={{
+              kind: 'chevron',
+              onPress: () => {
+                openScreen('/settings/wallpaper');
               },
             }}
           />
