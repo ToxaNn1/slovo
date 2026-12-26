@@ -259,6 +259,25 @@ describe('the Data export', () => {
       history: [],
       knowledgeMarks: [],
       progress: { activeDays: [], xpLog: [], confirmed: [], gameBest: {}, vocabularySize: [] },
+      unsentFeedback: [],
     });
+  });
+
+  it('holds the Feedbacks still waiting to be sent, with their reply email, and nothing of their Support code', async () => {
+    const feedback = {
+      editionId: 'uk',
+      kind: 'idea',
+      text: 'Додайте темну іконку.',
+      replyEmail: 'anna@example.com',
+      appVersion: '1.1.0',
+      deviceModel: 'iPhone 15',
+      supportCode: '7F3K-92QD',
+    };
+
+    const exported = await exportOf(kept({ 'feedback.queue': [feedback] }));
+
+    expect(exported.unsentFeedback).toEqual([
+      { kind: 'idea', text: 'Додайте темну іконку.', replyEmail: 'anna@example.com' },
+    ]);
   });
 });

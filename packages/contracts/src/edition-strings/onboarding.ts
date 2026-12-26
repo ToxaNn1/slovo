@@ -95,9 +95,34 @@ export const OnboardingStringsSchema = z.strictObject({
     /** The word the step shouts large on its red top. */
     shout: TextSchema,
     title: TextSchema,
-    /** Opens the time picker. */
-    otherTime: TextSchema,
+    /** The row of the Word of the Day's time, e.g. «Слово дня». */
+    word: TextSchema,
+    /** The line under it, e.g. «Зранку, щоб почати день». */
+    wordLine: TextSchema,
+    /** The switch row of the Reminder, e.g. «Вечірнє нагадування». */
+    reminder: TextSchema,
+    /** The line under it, e.g. «Якщо за день не було слова». */
+    reminderLine: TextSchema,
+    /** The row of the Reminder's time while it is on, e.g. «Час увечері». */
+    reminderTime: TextSchema,
+    /** Keeps the times and goes on. */
+    done: TextSchema,
     /** Leaves no Notification time. */
     none: TextSchema,
+  }),
+  /**
+   * «НА ВИДУ!», the last step where the platform has widgets: a widget drawn
+   * with a Word of the Edition, «Показати, як», which opens the widget how-to,
+   * and «Пізніше».
+   */
+  widgetStep: z.strictObject({
+    shout: TextSchema,
+    title: TextSchema,
+    /** The line under the drawn widget. */
+    line: TextSchema,
+    /** Opens Settings › «Віджети» and finishes the onboarding. */
+    show: TextSchema,
+    /** The Word the drawn widget shows: a real Word of the Edition, its Lemma with the Stress and its Definition. */
+    sample: z.strictObject({ lemma: TextSchema, definition: TextSchema }),
   }),
 });

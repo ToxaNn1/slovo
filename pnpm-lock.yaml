@@ -970,6 +970,9 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@noble/hashes':
+        specifier: ^2.5.1
+        version: 2.5.1
       '@orpc/client':
         specifier: ^1.17.3
         version: 1.17.4(@opentelemetry/api@1.10.0)

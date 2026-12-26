@@ -15,6 +15,7 @@ import { collectionLinksContract } from './api/collection-links';
 import { contentContract } from './api/content';
 import { countersContract } from './api/counters';
 import { editionContract } from './api/edition';
+import { feedbackContract } from './api/feedback';
 import { reportsContract } from './api/reports';
 import { syncContract } from './api/sync';
 
@@ -59,6 +60,7 @@ export const apiContract = oc.prefix('/v1').router({
   content: contentContract,
   counters: countersContract,
   edition: editionContract,
+  feedback: feedbackContract,
   reports: reportsContract,
   sync: syncContract,
 });
