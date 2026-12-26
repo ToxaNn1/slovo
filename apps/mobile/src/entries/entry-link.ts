@@ -1,5 +1,5 @@
 import { CollectionLinkIdSchema } from '@slovo/contracts';
-import { linkFromOutside, linkTo, parseLink, type FeedOpener } from '@slovo/core';
+import { isOwnWordId, linkFromOutside, linkTo, parseLink, type FeedOpener } from '@slovo/core';
 
 import { EDITION_PARAM } from '../edition/edition-link';
 import { APP_INTENT_PARAM, APP_INTENT_ROUTES, APP_INTENTS, type AppIntent } from './app-intents';
@@ -98,6 +98,18 @@ function outsidePath(route: Route, widgetLinkKey: string | undefined): string | 
     : linkTo(opened.entryId, 'widget', { play: opened.play });
 }
 
+/**
+ * The screen of the Own Word a link names, or nothing for a link to an Entry.
+ * The widget's Swift links to all it shows as `/entry/<id>`, and an Own Word is
+ * no Entry. The screen marks nothing, so it opens whatever the link's source.
+ */
+function ownWordPath(route: Route): string | undefined {
+  const id = parseLink(normalPath(route.path))?.entryId;
+  return id !== undefined && isOwnWordId(id)
+    ? `/saved/own-words/${encodeURIComponent(id)}`
+    : undefined;
+}
+
 /** The App Intent a link's route is, by its path and mark (`APP_INTENT_ROUTES`), or none. */
 function appIntentOf(route: Route, domain: string): AppIntent | undefined {
   const path = normalPath(route.path);
@@ -122,7 +134,7 @@ export interface AppIntentLandings {
 export interface WidgetEntries {
   /** Whether the Feature Switch `replaceOpenEntry` is on in effect. */
   replaceOpenEntry(): Promise<boolean>;
-  /** Opens the widget's Entry in place of the open Entry (`NotificationTaps`). */
+  /** Opens the widget's Entry in place of the open Entry, or an Own Word's screen (`NotificationTaps`). */
   open: (path: string) => void;
 }
 
@@ -133,7 +145,8 @@ export interface WidgetEntries {
  * link to an Entry that comes while the app runs, with `replaceOpenEntry` on
  * in effect, goes to `widgetEntries` in place of Expo Router, which would push
  * its Entry over the open one; the link that launches the app opens as it
- * came, over a stack that holds nothing yet. An App
+ * came, over a stack that holds nothing yet. A link to an Own Word opens its
+ * screen, over Saved while the app runs. An App
  * Intent's link opens its route without its mark: «Слово дня» the Feed,
  * landing on today's Word of the Day card, and «Відкрити гру» the Game; with
  * `appIntents` off in effect, or unknown, both open the app's start, the Feed
@@ -161,6 +174,12 @@ export function createOutsideLinks({
     const route = routeOf(path, domain);
     if (route === undefined) return null;
     if (route.edition !== null && route.edition !== editionId) return '/';
+    const ownWord = ownWordPath(route);
+    if (ownWord !== undefined) {
+      if (initial) return ownWord;
+      widgetEntries.open(ownWord);
+      return null;
+    }
     const intent = appIntentOf(route, domain);
     if (intent === undefined) {
       const opened = outsidePath(route, await widgetLinkKey());

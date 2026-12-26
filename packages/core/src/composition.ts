@@ -278,6 +278,7 @@ export async function openComposition({
     favorites,
     collections,
     history,
+    ownWords,
     onboarding,
     progress,
     activeDays,

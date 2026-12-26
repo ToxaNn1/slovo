@@ -195,7 +195,8 @@ describe('the Saved tab', () => {
 
     await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Де показувати' })));
     const place = (name: string) => screen.getByRole('switch', { name });
-    for (const name of ['Стрічка', 'Ігри', 'Сповіщення']) expect(place(name)).not.toBeChecked();
+    for (const name of ['Стрічка', 'Ігри', 'Віджет', 'Сповіщення'])
+      expect(place(name)).not.toBeChecked();
 
     await settle(() => fireEvent.press(place('Сповіщення')));
     expect(place('Сповіщення')).toBeChecked();

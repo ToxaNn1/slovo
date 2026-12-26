@@ -14,6 +14,7 @@ import { buildEntryRow } from '../entries/entry-row';
 import type { Favorites } from '../saved/favorites';
 import type { AnyEntryCard } from '../feed/feed-card';
 import type { Edition } from '../edition/edition';
+import type { OwnWord, OwnWords } from '../own-words/own-words';
 import type { Onboarding } from '../onboarding/onboarding';
 import { notificationText } from '../notifications/notification-text';
 import type { History } from '../saved/history';
@@ -36,6 +37,7 @@ export interface Widget {
    * The Widget Snapshot of the user state as it is now, for the app to write
    * into the App Group: every Widget Mode with only Eligible Entries in it, a
    * random `WIDGET_ALL_ENTRIES_LIMIT` of them at most in the mode of all Entries,
+   * which the reader's Own Words join while «Де показувати» has them there,
    * and each of those Entries once, with its text ready to show:
    * a Synonym Row's and a Tip's in the Edition's `strings`, as their
    * notification reads. Pure data; the contracts serialize it. Nothing while
@@ -70,6 +72,9 @@ export interface Widget {
  * most 288 a day, and every write draws others.
  */
 export const WIDGET_ALL_ENTRIES_LIMIT = 1000;
+
+/** How many Own Words the mode of all Entries carries, a random draw of more, within `WIDGET_ALL_ENTRIES_LIMIT`. */
+export const WIDGET_OWN_WORDS_LIMIT = 100;
 
 /** The eligible Entries of a kind, or none when the kind as a whole is out. */
 const entriesOf = (eligible: EligibleOfKind) => ('entries' in eligible ? eligible.entries : []);
@@ -107,6 +112,17 @@ function widgetRowOrTip(
   };
 }
 
+/** An Own Word as the widget shows it: the text as the reader wrote it over its meaning. */
+function widgetOwnWord({ ownWordId, text, meaning }: OwnWord): WidgetEntry {
+  return {
+    kind: 'ownWord',
+    id: ownWordId,
+    headline: text,
+    secondLine: meaning,
+    voiceOver: `${withoutStress(text)}, ${meaning}`,
+  };
+}
+
 const isRowOrTip = (entry: Entry): entry is SynonymRow | Tip =>
   entry.kind === 'synonymRow' || entry.kind === 'tip';
 
@@ -119,11 +135,11 @@ function wordOfTheDaySeenOn(history: History, clock: Clock): string | undefined 
   return seen === undefined ? undefined : dateKeyOf(localDateOf(seen.seenAt, clock));
 }
 
-/** The ids of at most `WIDGET_ALL_ENTRIES_LIMIT` of the Entries, drawn at random and kept in their order. */
-function drawn(eligible: readonly WidgetEntry[], random: Random): string[] {
+/** The ids of at most `limit` of the entries, drawn at random and kept in their order. */
+function drawn(eligible: readonly WidgetEntry[], limit: number, random: Random): string[] {
   const ids = eligible.map(({ id }) => id);
-  if (ids.length <= WIDGET_ALL_ENTRIES_LIMIT) return ids;
-  const kept = new Set(shuffled(ids, random).slice(0, WIDGET_ALL_ENTRIES_LIMIT));
+  if (ids.length <= limit) return ids;
+  const kept = new Set(shuffled(ids, random).slice(0, limit));
   return ids.filter((id) => kept.has(id));
 }
 
@@ -172,6 +188,7 @@ export function createWidget({
   favorites,
   collections,
   history,
+  ownWords,
   onboarding,
   progress,
   activeDays,
@@ -186,6 +203,7 @@ export function createWidget({
   favorites: Favorites;
   collections: Collections;
   history: History;
+  ownWords: Pick<OwnWords, 'shownIn'>;
   onboarding: Onboarding;
   progress: Pick<Progress, 'state'>;
   activeDays: Pick<ActiveDays, 'streakTomorrow'>;
@@ -202,7 +220,12 @@ export function createWidget({
       const eligibleIds = new Set(eligible.map(({ id }) => id));
       const onlyEligible = (kept: readonly { entryId: string }[]) =>
         kept.map(({ entryId }) => entryId).filter((id) => eligibleIds.has(id));
-      const allEntries = drawn(eligible, random);
+      const own = ownWords.shownIn('widget').map(widgetOwnWord);
+      const drawnOwn = drawn(own, WIDGET_OWN_WORDS_LIMIT, random);
+      const allEntries = [
+        ...drawn(eligible, WIDGET_ALL_ENTRIES_LIMIT - drawnOwn.length, random),
+        ...drawnOwn,
+      ];
       const keptFavorites = onlyEligible(favorites.list);
       const keptCollections = collections.list.map(({ id, name }) => ({
         id,
@@ -225,7 +248,7 @@ export function createWidget({
         editionId: edition.id,
         writtenAt: clock.now().toISOString(),
         onboardingFinished: onboarding.state.status === 'finished',
-        entries: eligible.filter(({ id }) => shownIds.has(id)),
+        entries: [...eligible, ...own].filter(({ id }) => shownIds.has(id)),
         allEntries,
         favorites: keptFavorites,
         collections: keptCollections,

@@ -62,6 +62,7 @@ export const OwnWordsStringsSchema = z.strictObject({
     done: TextSchema,
     feed: PlaceTextSchema,
     games: PlaceTextSchema,
+    widget: PlaceTextSchema,
     notifications: PlaceTextSchema,
   }),
   /** Search that found nothing: the hint and the button that opens the form with the query. */
