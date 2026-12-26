@@ -120,7 +120,7 @@ export const OnboardingStringsSchema = z.strictObject({
   widgetStep: z.strictObject({
     shout: TextSchema,
     title: TextSchema,
-    /** The line under the drawn widget. */
+    /** The line under the title, over the drawn widget. */
     line: TextSchema,
     /** Opens Settings › «Віджети» and finishes the onboarding. */
     show: TextSchema,
