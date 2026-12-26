@@ -16,7 +16,9 @@ import {
 } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useComposition } from '@/composition';
 import { deviceBack } from '@/device/device-back';
+import { useSubscribed } from '@/opening';
 import { editionStrings } from '@/edition/edition';
 import { useGameOn } from '@/game/game';
 import type { Tab } from '@/shown';
@@ -374,13 +376,6 @@ function FocusedEnter({ route, children }: Pick<ScreenLayoutProps, 'route' | 'ch
   );
 }
 
-/**
- * The tabs the Edition shows in effect, in their final order: the Game's goes
- * and comes back with its Feature Switch, also one turned off remotely while
- * the app runs. As the boards, the tab bar shows only on a tab's
- * first screen and hides over everything a tab or a link pushes: an Entry,
- * Search, the Daily Crossword, a Game's Round and its result.
- */
 /** The tabs' first screens, and the Feed, where Android's Back follows the tabs' history. */
 const tabRoots: ReadonlySet<string> = new Set([
   '(home)',
@@ -403,9 +398,16 @@ type RouteState = NonNullable<NavigatorState['routes'][number]['state']>;
 function tabsState(root: NavigatorState | RouteState): NavigatorState | RouteState | undefined {
   let state: NavigatorState | RouteState | undefined = root;
   while (state !== undefined && !(state.routeNames ?? []).includes('(home)')) {
-    state = state.routes[state.index ?? 0]?.state;
+    state = focusedRoute(state)?.state;
   }
   return state;
+}
+
+/** The route a state focuses: a partial state, with no index, focuses its last, as React Navigation does. */
+function focusedRoute<State extends NavigatorState | RouteState>(
+  state: State,
+): State['routes'][number] | undefined {
+  return state.index === undefined ? state.routes.at(-1) : state.routes[state.index];
 }
 
 /** How many screens the tabs' history holds; one when the navigator keeps none. */
@@ -422,11 +424,15 @@ function historyLength(state: object): number {
  */
 function useBackFollowsTabHistory(gameOn: boolean): void {
   const root = useRootNavigationState();
+  const { onboarding } = useComposition();
+  // The onboarding over the tabs takes every press while it is open (review 26.12).
+  const onboardingOpen = useSubscribed(onboarding, (module) => module.state.status !== 'finished');
   useEffect(
     () =>
       deviceBack.onPress(() => {
+        if (onboardingOpen) return false;
         const tabs = tabsState(root);
-        const focused = tabs?.routes[tabs.index ?? 0];
+        const focused = tabs === undefined ? undefined : focusedRoute(tabs);
         if (tabs === undefined || focused === undefined || !tabRoots.has(focused.name))
           return false;
         if ((focused.name === 'game' && gameOn) || (focused.state?.index ?? 0) > 0) return false;
@@ -434,10 +440,17 @@ function useBackFollowsTabHistory(gameOn: boolean): void {
         else deviceBack.leave();
         return true;
       }),
-    [root, gameOn],
+    [root, gameOn, onboardingOpen],
   );
 }
 
+/**
+ * The tabs the Edition shows in effect, in their final order: the Game's goes
+ * and comes back with its Feature Switch, also one turned off remotely while
+ * the app runs. As the boards, the tab bar shows only on a tab's
+ * first screen and hides over everything a tab or a link pushes: an Entry,
+ * Search, the Daily Crossword, a Game's Round and its result.
+ */
 export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
   const shown = useShown();
   const inEffect = useEditionInEffect();
