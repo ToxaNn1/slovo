@@ -32,6 +32,8 @@ export function WordOfTheDayArchiveList({ header }: { header: ListHeader }) {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         testID="words-of-the-day"
         data={days}
         keyExtractor={({ date }) => dateKeyOf(date)}

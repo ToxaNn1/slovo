@@ -13,14 +13,14 @@ export const WIDGET_ALL_ENTRIES_LIMIT = 1000;
 type WidgetCategories = NonNullable<WidgetSnapshot['categories']>;
 
 /**
- * The ids of at most `WIDGET_ALL_ENTRIES_LIMIT` of the Entries, drawn with the
+ * The ids of at most `limit` of the Entries, drawn with the
  * seed and kept in their order. The same seed draws the same ones, and an
  * Entry that leaves gives its place to one other, so a widget that shows an
  * Entry for an hour or a day keeps it when the app writes again.
  */
-export function drawn(ids: readonly string[], seed: number): string[] {
-  if (ids.length <= WIDGET_ALL_ENTRIES_LIMIT) return [...ids];
-  const kept = new Set(seededOrder(ids, seed).slice(0, WIDGET_ALL_ENTRIES_LIMIT));
+export function drawn(ids: readonly string[], seed: number, limit: number): string[] {
+  if (ids.length <= limit) return [...ids];
+  const kept = new Set(seededOrder(ids, seed).slice(0, limit));
   return ids.filter((id) => kept.has(id));
 }
 
@@ -37,6 +37,7 @@ export function drawnByCategory({
   words,
   categories,
   seed,
+  limit,
 }: {
   /** The id of every Eligible Entry, in the order the widget lists them. */
   ids: readonly string[];
@@ -45,6 +46,8 @@ export function drawnByCategory({
   /** The Word Categories of the Language Pack, in its order. */
   categories: readonly Category[];
   seed: number;
+  /** How many Entries it keeps at most. */
+  limit: number;
 }): { allEntries: string[]; categories: WidgetCategories } {
   const wordIdsOf = new Map<string, string[]>();
   for (const { id, categoryId } of words) {
@@ -57,16 +60,16 @@ export function drawnByCategory({
     return wordIds === undefined ? [] : [{ id, name: displayName, wordIds }];
   });
   const kept = new Set<string>();
-  if (ids.length <= WIDGET_ALL_ENTRIES_LIMIT) {
+  if (ids.length <= limit) {
     for (const id of ids) kept.add(id);
   } else {
-    const share = Math.floor(WIDGET_ALL_ENTRIES_LIMIT / Math.max(withWords.length, 1));
+    const share = Math.floor(limit / Math.max(withWords.length, 1));
     for (const { wordIds } of withWords) {
       const taken = wordIds.length <= share ? wordIds : seededOrder(wordIds, seed).slice(0, share);
       for (const id of taken) kept.add(id);
     }
     const others = ids.filter((id) => !kept.has(id));
-    const left = WIDGET_ALL_ENTRIES_LIMIT - kept.size;
+    const left = limit - kept.size;
     for (const id of seededOrder(others, seed).slice(0, left)) kept.add(id);
   }
   return {

@@ -158,6 +158,8 @@
     "appIcons": "on",
     "wallpapers": "on",
     "dailyWallpaper": "on",
+    "favoritesSelect": "on",
+    "ownWords": "on",
     "collectionLinkCopy": "on",
     "dueQuiz": "on",
     "replaceOpenEntry": "on",

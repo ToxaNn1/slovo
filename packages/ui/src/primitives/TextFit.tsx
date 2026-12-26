@@ -86,24 +86,32 @@ export const shrinkStep = 0.05;
 /**
  * A scale that steps down by `shrinkStep` while what is drawn at it does not
  * fit, until `floor`. Each report names the scale it was measured at, so a
- * stale measure never steps twice.
+ * stale measure never steps twice. It is `settled` once a measure at its
+ * scale fits or finds it at its floor: a text that steps stays hidden until then.
  */
 export function useShrinkSteps(
   floor: number,
-): [scale: number, report: (measuredAt: number, fits: boolean) => void] {
-  const [scale, setScale] = useState(1);
+): [scale: number, report: (measuredAt: number, fits: boolean) => void, settled: boolean] {
+  const [steps, setSteps] = useState<{ scale: number; settledAt: number | undefined }>({
+    scale: 1,
+    settledAt: undefined,
+  });
   const report = useCallback(
     (measuredAt: number, fits: boolean) => {
-      if (fits) return;
-      setScale((current) =>
-        current === measuredAt && current > floor
-          ? Math.max(floor, Math.round((current - shrinkStep) * 100) / 100)
-          : current,
-      );
+      setSteps((current) => {
+        if (current.scale !== measuredAt) return current;
+        if (fits || current.scale <= floor) {
+          return current.settledAt === measuredAt ? current : { ...current, settledAt: measuredAt };
+        }
+        return {
+          scale: Math.max(floor, Math.round((current.scale - shrinkStep) * 100) / 100),
+          settledAt: undefined,
+        };
+      });
     },
     [floor],
   );
-  return [scale, report];
+  return [steps.scale, report, steps.settledAt === steps.scale];
 }
 
 /**

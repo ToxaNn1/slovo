@@ -92,6 +92,12 @@ function schedulerOn(
     return sound === 'system' || inExpoGo ? 'default' : sound.file;
   }
 
+  /** What a tap opens: a Word or an Own Word, and nothing for the others. */
+  function targetOf(planned: PlannedNotification) {
+    if (planned.kind === 'word') return { wordId: planned.wordId };
+    return planned.kind === 'ownWord' ? { ownWordId: planned.ownWordId } : {};
+  }
+
   function schedule(planned: PlannedNotification) {
     const { date, time, body, sound } = planned;
     const { year, month, day } = parseLocalDate(date);
@@ -102,13 +108,10 @@ function schedulerOn(
       content: {
         // The farewell and the evening notification have no title, so the
         // device shows the app's name, and carry no Word: a tap on it only opens the app.
-        title: planned.kind === 'word' ? planned.title : '',
+        title: 'title' in planned ? planned.title : '',
         body,
         sound: soundOf(sound),
-        data:
-          planned.kind === 'word'
-            ? { editionId: planned.editionId, kind: planned.kind, wordId: planned.wordId }
-            : { editionId: planned.editionId, kind: planned.kind },
+        data: { editionId: planned.editionId, kind: planned.kind, ...targetOf(planned) },
       },
       trigger: { type: SchedulableTriggerInputTypes.CALENDAR, year, month, day, hour, minute },
     });
@@ -157,7 +160,17 @@ function wordOf(data: Record<string, unknown>): string | undefined {
   return typeof wordId === 'string' ? wordId : undefined;
 }
 
-const notificationKinds: readonly NotificationKind[] = ['word', 'evening', 'farewell'];
+/** The link a tapped notification opens, a Word's or an Own Word's screen, if it has one. */
+function linkOf(data: Record<string, unknown>): string | undefined {
+  const wordId = wordOf(data);
+  if (wordId !== undefined) return linkTo(wordId, 'notification');
+  const ownWordId = data['ownWordId'];
+  return typeof ownWordId === 'string'
+    ? `/saved/own-words/${encodeURIComponent(ownWordId)}`
+    : undefined;
+}
+
+const notificationKinds: readonly NotificationKind[] = ['word', 'ownWord', 'evening', 'farewell'];
 
 /**
  * The kind of a tapped notification. One planned before notifications
@@ -186,7 +199,7 @@ function activeDataOf(
 }
 
 /**
- * Calls `open` with the link of the Word of each notification of the active
+ * Calls `open` with the link of the Word or the Own Word of each notification of the active
  * Edition the reader taps: the one that launched the app, once, and each tap
  * while it runs. A tap on another Edition's notification opens the app as it
  * is: its Word is not in this Edition. Calls `opened` with the kind of each
@@ -208,8 +221,8 @@ export function onNotificationTap(
     const data = activeDataOf(response, activeEditionId);
     if (data === undefined) return;
     opened(kindOf(data));
-    const wordId = wordOf(data);
-    if (wordId !== undefined) open(linkTo(wordId, 'notification'));
+    const link = linkOf(data);
+    if (link !== undefined) open(link);
   }
   tapped(notifications.getLastNotificationResponse());
   const subscription = notifications.addNotificationResponseReceivedListener(tapped);

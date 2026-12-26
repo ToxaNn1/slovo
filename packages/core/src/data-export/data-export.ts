@@ -4,6 +4,8 @@ import { z } from 'zod';
 import type { EntryRows } from '../entries/entry-row';
 import { withoutStress } from '../entries/stress';
 import type { Edition } from '../edition/edition';
+import type { KnowledgeRecord } from '../knowledge/knowledge-record';
+import { isOwnWordId, type OwnWordDraft } from '../own-words/own-words';
 import type { Clock } from '../ports';
 import type { XpRecord } from '../progress/records';
 import { readXpLog } from '../progress/xp-days';
@@ -13,14 +15,35 @@ import type { UserState } from '../user-state/user-state';
 import { declareRecords } from '../user-state/user-state-record';
 import { userStateRecords } from '../user-state-schema';
 
-/** The version of the Data export format; a change to the format raises it. */
-export const DATA_EXPORT_VERSION = 3;
+/** The version of the Data export format; a change to the format raises it. Version 4 added the Own Words. */
+export const DATA_EXPORT_VERSION = 4;
 
 /** An Entry as the Data export names it: by id and Lemma only, never its content (ADR 0135). */
 export interface ExportedEntry {
   readonly entryId: string;
   /** The Entry's Lemma without the Stress mark, or `null` when the Language Pack no longer has the Entry. */
   readonly lemma: string | null;
+}
+
+/** A place in an exported Collection: an Entry by id and Lemma, or an Own Word by its id in `ownWords`. */
+export type ExportedCollectionItem = (ExportedEntry | { readonly ownWordId: string }) & {
+  readonly addedAt: string;
+};
+
+/** An Own Word as the Data export holds it: all the reader wrote, with its Knowledge Mark. */
+export interface ExportedOwnWord extends OwnWordDraft {
+  readonly ownWordId: string;
+  readonly addedAt: string;
+  readonly editedAt: string;
+  /** `null` while its mark is still to come with a later page of a pull. */
+  readonly knowledgeMark: ExportedMark | null;
+}
+
+interface ExportedMark {
+  readonly mark: 'known' | 'unknown';
+  readonly learned: boolean;
+  readonly reviewDay: string | null;
+  readonly markedAt: string | null;
 }
 
 /**
@@ -37,6 +60,8 @@ export interface ExportedEntry {
  * - `settings`: only the settings the reader chose, by name; a default is left out.
  * - `favorites`, `collections` (each with its Entries), `history`: the
  *   reader's words, with the instant each was added or Seen.
+ * - `ownWords`: the words the reader wrote down, whole, each with its
+ *   Knowledge Mark (ADR 0242); also those kept while `ownWords` is off.
  * - `knowledgeMarks`: each marked Entry's Knowledge Mark, whether it is
  *   Learned, its next Review day and when it was marked; a mark kept before
  *   its instant was recorded has none and comes first.
@@ -59,18 +84,14 @@ export interface DataExport {
     readonly id: string;
     readonly name: string;
     readonly createdAt: string;
-    readonly entries: readonly (ExportedEntry & { readonly addedAt: string })[];
+    readonly entries: readonly ExportedCollectionItem[];
   }[];
+  readonly ownWords: readonly ExportedOwnWord[];
   readonly history: readonly (ExportedEntry & {
     readonly seenAt: string;
     readonly wordOfTheDay: boolean;
   })[];
-  readonly knowledgeMarks: readonly (ExportedEntry & {
-    readonly mark: 'known' | 'unknown';
-    readonly learned: boolean;
-    readonly reviewDay: string | null;
-    readonly markedAt: string | null;
-  })[];
+  readonly knowledgeMarks: readonly (ExportedEntry & ExportedMark)[];
   readonly progress: {
     readonly activeDays: readonly string[];
     readonly xpLog: readonly (XpRecord & { readonly id: string })[];
@@ -90,6 +111,13 @@ const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 function inTimeOrder<T>(values: ReadonlyMap<string, T>, timeOf: (value: T) => string) {
   return [...values].sort(([a, x], [b, y]) => byId(timeOf(x), timeOf(y)) || byId(a, b));
 }
+
+const markOf = ({ mark, learned, reviewDay, markedAt }: KnowledgeRecord): ExportedMark => ({
+  mark,
+  learned,
+  reviewDay,
+  markedAt: markedAt ?? null,
+});
 
 /** Builds the reader's Data export of the Edition from the user state, at the Clock's now (ADR 0135). */
 export async function buildDataExport({
@@ -113,6 +141,10 @@ export async function buildDataExport({
       userState.list(r.knowledge),
       userState.list(r.confirmed),
     ]);
+  const [ownWords, ownMarks] = await Promise.all([
+    userState.list(r.ownWords),
+    userState.list(r.ownWordKnowledge),
+  ]);
   const [activeDays, xpLog, gameBest, vocabularySize, readerName, feedback] = await Promise.all([
     userState.list(r.activeDays),
     readXpLog(userState).then(({ records }) => records),
@@ -128,7 +160,7 @@ export async function buildDataExport({
   });
   const rowOf = await rows.rows([
     ...favorites.keys(),
-    ...inCollections.map(({ entryId }) => entryId),
+    ...inCollections.map(({ entryId }) => entryId).filter((id) => !isOwnWordId(id)),
     ...history.keys(),
     ...knowledge.keys(),
     ...confirmed.keys(),
@@ -165,22 +197,25 @@ export async function buildDataExport({
         name,
         createdAt,
         entries: inCollections
-          .filter(({ collectionId }) => collectionId === id)
-          .map(({ entryId, addedAt }) => ({ ...entry(entryId), addedAt }))
-          .sort((a, b) => byId(a.addedAt, b.addedAt) || byId(a.entryId, b.entryId)),
+          .filter(
+            ({ collectionId, entryId }) =>
+              collectionId === id && (!isOwnWordId(entryId) || ownWords.has(entryId)),
+          )
+          .sort((a, b) => byId(a.addedAt, b.addedAt) || byId(a.entryId, b.entryId))
+          .map(({ entryId, addedAt }) =>
+            isOwnWordId(entryId) ? { ownWordId: entryId, addedAt } : { ...entry(entryId), addedAt },
+          ),
       }),
     ),
+    ownWords: inTimeOrder(ownWords, ({ addedAt }) => addedAt).map(([ownWordId, word]) => {
+      const mark = ownMarks.get(ownWordId);
+      return { ownWordId, ...word, knowledgeMark: mark === undefined ? null : markOf(mark) };
+    }),
     history: inTimeOrder(history, ({ seenAt }) => seenAt).map(
       ([entryId, { seenAt, wordOfTheDay }]) => ({ ...entry(entryId), seenAt, wordOfTheDay }),
     ),
     knowledgeMarks: inTimeOrder(knowledge, ({ markedAt }) => markedAt ?? '').map(
-      ([entryId, record]) => ({
-        ...entry(entryId),
-        mark: record.mark,
-        learned: record.learned,
-        reviewDay: record.reviewDay,
-        markedAt: record.markedAt ?? null,
-      }),
+      ([entryId, record]) => ({ ...entry(entryId), ...markOf(record) }),
     ),
     progress: {
       activeDays: [...activeDays.keys()].sort(byId),

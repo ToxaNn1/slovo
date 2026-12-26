@@ -120,6 +120,19 @@ struct SnapshotTests {
     #expect(snapshot.pinnedEntry(at: Date(timeIntervalSince1970: 0)) == nil)
   }
 
+  @Test("an Own Word is told from the Entries by its id")
+  func ownWord() throws {
+    var json = try #require(
+      JSONSerialization.jsonObject(with: data(newExample)) as? [String: Any])
+    let entry = ["kind": "ownWord", "id": "own-abc", "headline": "накастлик", "secondLine": "Тумбочка.", "voiceOver": "накастлик, Тумбочка."]
+    json["entries"] = [entry]
+    let own = try JSONDecoder().decode(
+      WidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(own.entries.map(\.isOwnWord) == [true])
+    let snapshot = try JSONDecoder().decode(WidgetSnapshot.self, from: data(newExample))
+    #expect(snapshot.entries.allSatisfy { !$0.isOwnWord })
+  }
+
   @Test("an instant reads with or without fractions of a second and writes as the contracts read it")
   func instants() {
     #expect(WidgetClock.instant("2026-12-25T19:11:01Z") == Date(timeIntervalSince1970: 1_798_225_861))

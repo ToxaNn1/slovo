@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { openComposition, systemRandom, type Composition } from '@slovo/core';
+import { openComposition, systemRandom, type Composition, type FeatureSwitch } from '@slovo/core';
 import type { Word } from '@slovo/contracts';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { act, fireEvent, screen } from '@testing-library/react-native';
@@ -85,9 +85,13 @@ async function settle() {
   });
 }
 
-async function renderSearch() {
+async function renderSearch(off: readonly FeatureSwitch[] = []) {
+  const inEffect: typeof edition = {
+    ...edition,
+    isFeatureEnabled: (feature) => !off.includes(feature) && edition.isFeatureEnabled(feature),
+  };
   await renderApp(<SearchScreen />, {
-    shell: testShell({ composition: opened(composition), remoteSwitches: switchedTo(edition) }),
+    shell: testShell({ composition: opened(composition), remoteSwitches: switchedTo(inEffect) }),
   });
   await settle();
 }
@@ -98,6 +102,14 @@ async function type(query: string) {
 }
 
 describe('the Search screen', () => {
+  it('starts building what Search reads as it opens, before a letter is typed', async () => {
+    const prepare = jest.spyOn(composition.search, 'prepare');
+
+    await renderSearch();
+
+    expect(prepare).toHaveBeenCalledTimes(1);
+  });
+
   it('shows what the query finds, each kind in its group under its chip', async () => {
     await renderSearch();
 
@@ -128,14 +140,18 @@ describe('the Search screen', () => {
 
     await type('жжж');
     expect(screen.getByTestId('search-nothing-found')).toHaveTextContent(
-      'Нічого не знайдено' + 'Спробуй інше написання.',
+      'Нічого не знайдено' +
+        'Спробуй інше написання або запиши це слово собі.' +
+        'Додати моє слово',
       { exact: true },
     );
     expect(screen.getByTestId('search-nothing-found')).not.toHaveTextContent(/Про SLOVO/);
     expect(screen.queryByTestId('search-label')).not.toBeOnTheScreen();
 
     const short =
-      'Нічого не знайдено' + 'Спробуй інше написання. Пошук за значенням працює від трьох літер.';
+      'Нічого не знайдено' +
+      'Спробуй інше написання або запиши це слово собі. Пошук за значенням працює від трьох літер.' +
+      'Додати моє слово';
     await type('жж');
     expect(screen.getByTestId('search-nothing-found')).toHaveTextContent(short, { exact: true });
     expect(screen.queryByTestId('search-label')).not.toBeOnTheScreen();
@@ -250,6 +266,35 @@ describe('the Search screen', () => {
     await fireEvent.press(screen.getByTestId('search-meaning-w_polite'));
     await settle();
     expect(mockPushed).toEqual([`/search/w_polite?back=${encodeURIComponent(strings.title)}`]);
+  });
+
+  it('offers to write down what nothing was found for, shows it once kept and opens it', async () => {
+    await renderSearch();
+    await type(' накастлик ');
+
+    await fireEvent.press(screen.getByTestId('search-add-own-word'));
+    await settle();
+    expect(screen.getByTestId('own-word-text')).toHaveProp('value', 'накастлик');
+    await fireEvent.changeText(screen.getByTestId('own-word-meaning'), 'Тумбочка.');
+    await settle();
+    await fireEvent.press(screen.getByTestId('own-word-save'));
+    await settle();
+
+    const id = composition.ownWords.list[0]?.ownWordId ?? '';
+    expect(screen.getByTestId('search-group-ownWords')).toHaveTextContent('Мої слова');
+    await fireEvent.press(screen.getByTestId(`own-word-row-${id}-open`));
+    await settle();
+    expect(mockPushed).toEqual([`/search/own-words/${id}`]);
+  });
+
+  it('offers no word of the reader’s own while Own Words are off', async () => {
+    await renderSearch(['ownWords']);
+    await type('жжж');
+
+    expect(screen.getByTestId('search-nothing-found')).toHaveTextContent(
+      'Нічого не знайдено' + 'Спробуй інше написання.',
+      { exact: true },
+    );
   });
 
   it('shows no «За значенням» for 2 letters', async () => {

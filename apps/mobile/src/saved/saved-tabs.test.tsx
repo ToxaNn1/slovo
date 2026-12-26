@@ -14,6 +14,7 @@ import { Text } from 'react-native';
 
 import SavedLayout from '../app/saved/_layout';
 import SavedScreen from '../app/saved/index';
+import SavedOwnWordScreen from '../app/saved/own-words/[ownWordId]';
 import { activeEditionFiles } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
 import { opened, switchedTo, testShell } from '../shell/test-support';
@@ -100,6 +101,7 @@ async function openApp(url: string, off: readonly FeatureSwitch[] = []) {
       'search/index': () => <Text>Search</Text>,
       'saved/_layout': SavedLayout,
       'saved/index': SavedScreen,
+      'saved/own-words/[ownWordId]': SavedOwnWordScreen,
     },
     {
       shell: testShell({
@@ -186,5 +188,97 @@ describe('the Saved tab', () => {
 
     expect(screen.getByTestId('saved')).toBeTruthy();
     expect(screen.queryByTestId('saved-search')).toBeNull();
+  });
+
+  it('keeps a word the reader writes in «Мої слова», opens it, and brings it back from a delete', async () => {
+    const app = await openApp('/saved?list=own-words');
+    expect(screen.getByTestId('own-words-empty')).toBeOnTheScreen();
+
+    await settle(() => fireEvent.press(screen.getByTestId('own-words-add')));
+    await settle(() => fireEvent.changeText(screen.getByTestId('own-word-text'), 'накастлик'));
+    await settle(() => fireEvent.changeText(screen.getByTestId('own-word-meaning'), 'Тумбочка.'));
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-save')));
+    const [word] = composition.ownWords.list;
+    expect(word).toMatchObject({ text: 'накастлик', meaning: 'Тумбочка.' });
+
+    const id = word?.ownWordId ?? '';
+    await settle(() => fireEvent.press(screen.getByTestId(`own-word-row-${id}`)));
+    expect(app.pathname()).toBe(`/saved/own-words/${id}`);
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-delete')));
+    expect(composition.ownWords.list).toEqual([]);
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-undo')));
+    expect(composition.ownWords.get(id)).toMatchObject({ text: 'накастлик' });
+  });
+
+  it('lets the reader choose under «Де показувати» where Own Words are shown, each place off at first', async () => {
+    await openApp('/saved?list=own-words');
+    expect(screen.queryByTestId('own-words-places')).toBeNull();
+    await settle(() =>
+      composition.ownWords.add({ text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' }),
+    );
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Де показувати' })));
+    const place = (name: string) => screen.getByRole('switch', { name });
+    for (const name of ['Стрічка', 'Ігри', 'Віджет', 'Сповіщення'])
+      expect(place(name)).not.toBeChecked();
+
+    await settle(() => fireEvent.press(place('Сповіщення')));
+    expect(place('Сповіщення')).toBeChecked();
+    expect(place('Стрічка')).not.toBeChecked();
+    expect(composition.ownWords.shownIn('notifications')).toHaveLength(1);
+    expect(composition.ownWords.shownIn('feed')).toEqual([]);
+
+    await settle(() => fireEvent.press(place('Сповіщення')));
+    expect(place('Сповіщення')).not.toBeChecked();
+    expect(composition.ownWords.shownIn('notifications')).toEqual([]);
+  });
+
+  it('puts «Мої слова» first in Collections, with no menu, and opens the tab from it each time', async () => {
+    await openApp('/saved?list=collections');
+    expect(screen.getByTestId('collections-empty')).toBeOnTheScreen();
+
+    await settle(() =>
+      composition.ownWords.add({ text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' }),
+    );
+    expect(screen.queryByTestId('collections-empty')).toBeNull();
+    expect(screen.getByTestId('collections-add')).toBeOnTheScreen();
+    const card = () => screen.getByRole('button', { name: 'Мої слова, 1 слово: накастлик' });
+    await settle(() => fireEvent(card(), 'longPress'));
+    expect(screen.queryByTestId('collections-menu-rename')).toBeNull();
+    expect(card()).toHaveProp('accessibilityActions', []);
+
+    for (let time = 0; time < 2; time += 1) {
+      await settle(() => fireEvent.press(card()));
+      expect(screen.getByTestId('saved-own-words')).toBeSelected();
+      expect(screen.getByTestId('own-words')).toBeOnTheScreen();
+      await settle(() => fireEvent.press(screen.getByTestId('saved-collections')));
+    }
+  });
+
+  it('keeps the ticked Favorites ticked until «До колекції» has slid away', async () => {
+    await openApp('/saved?list=favorites');
+    await settle(() => composition.favorites.add('w_one'));
+    await settle(() => fireEvent.press(screen.getByTestId('favorites-tools-select')));
+    await settle(() => fireEvent.press(screen.getByTestId('entry-row-w_one-open')));
+    await settle(() => fireEvent.press(screen.getByTestId('favorites-to-collection')));
+    expect(screen.getByTestId('collection-sheet')).toBeOnTheScreen();
+
+    await act(() => fireEvent.press(screen.getByTestId('collection-done')));
+    expect(screen.getByTestId('collection-sheet')).toBeOnTheScreen();
+    expect(screen.getByTestId('favorites-selection')).toBeOnTheScreen();
+
+    await settle();
+    expect(screen.queryByTestId('collection-sheet')).toBeNull();
+    expect(screen.queryByTestId('favorites-selection')).toBeNull();
+  });
+
+  it('says a word the reader has not is gone', async () => {
+    await openApp('/saved/own-words/own-none');
+    expect(screen.getByTestId('own-word-gone')).toBeOnTheScreen();
+  });
+
+  it('has no «Мої слова» while Own Words are off', async () => {
+    await openApp('/saved', ['ownWords']);
+    expect(screen.queryByTestId('saved-own-words')).toBeNull();
   });
 });

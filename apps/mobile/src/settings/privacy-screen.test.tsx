@@ -111,7 +111,7 @@ describe('Settings › «Конфіденційність»', () => {
     expect(file?.name).toBe('SLOVO — мої дані.json');
     expect(JSON.parse(file?.text ?? '')).toMatchObject({
       format: 'slovo-data-export',
-      version: 3,
+      version: 4,
       edition: edition.id,
       reader: { name: null },
     });

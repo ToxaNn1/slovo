@@ -1,4 +1,5 @@
 import type { NotificationKind } from '@slovo/core';
+import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 
 import { onDeviceNotificationTap } from '../notifications/device-notifications';
@@ -12,7 +13,8 @@ import { widgetEntryLinks } from './widget-entry-links';
  * the widget or the Feed, a Correction opened over one, or the Entry the
  * reader left with «Назад»), the new Entry takes the place of the whole
  * stack, so one «Назад» returns to where the reader was before it, the Feed
- * (`useReplaceOpenEntry`). Hands the kind of each tapped notification to
+ * (`useReplaceOpenEntry`). An Own Word's notification opens its screen over
+ * Saved. Hands the kind of each tapped notification to
  * `onOpened`, for Analytics. Draws nothing.
  */
 export function NotificationTaps({
@@ -21,7 +23,7 @@ export function NotificationTaps({
   onOpened = () => undefined,
 }: {
   /**
-   * Calls `open` with the link of each tapped notification of a Word and
+   * Calls `open` with the link of each tapped notification of a Word or an Own Word and
    * `opened` with the kind of each tapped one; returns the call that stops it.
    */
   onTap?: (open: (link: string) => void, opened: (kind: NotificationKind) => void) => () => void;
@@ -31,8 +33,11 @@ export function NotificationTaps({
   onOpened?: ((kind: NotificationKind) => void) | undefined;
 }) {
   const replaceOpenEntry = useReplaceOpenEntry();
+  const router = useRouter();
   const open = useEffectEvent((link: string) => {
-    replaceOpenEntry(link);
+    // An Own Word is no Entry: its screen is in Saved, not on the stack of links.
+    if (link.startsWith('/entry/')) replaceOpenEntry(link);
+    else router.push(link, { withAnchor: true });
   });
   const opened = useEffectEvent((kind: NotificationKind) => {
     onOpened(kind);

@@ -44,6 +44,35 @@ const lemmasFound = async (app: Awaited<ReturnType<typeof run>>, query: string) 
   (await app.search.search(query)).words.map(({ lemma }) => lemma);
 
 describe("the composition's Search", () => {
+  it('builds what it reads in turns of the device schedule, and a query waits for them', async () => {
+    const { clock, advance } = fakeClock();
+    const turns: (() => void)[] = [];
+    const app = await openComposition({
+      content,
+      edition: edition(),
+      userState: await openUserState({ port: createMemoryUserStatePort(new Map()) }),
+      clock,
+      random: { next: () => 0.25 },
+      schedule: (turn, delay) => {
+        if (delay === 0) turns.push(turn);
+        return () => undefined;
+      },
+    });
+    advance(10);
+
+    let found: string[] | undefined;
+    void lemmasFound(app, 'сум').then((lemmas) => (found = lemmas));
+    await settle();
+    expect(found).toBeUndefined();
+    expect(turns.length).toBeGreaterThan(0);
+    while (turns.length > 0) {
+      for (const turn of turns.splice(0)) turn();
+      await settle();
+    }
+
+    expect(found).toEqual(['сумирний', 'сумний']);
+  });
+
   it("finds Words out of the Mix, reading letters as the Edition's `searchLetters` say", async () => {
     const app = await run();
 

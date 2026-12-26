@@ -15,7 +15,7 @@ export default function FavoritesScreen() {
       title={strings.title}
       aside={{ kind: 'count', value: list.length, forms: strings.count }}
       play={<ListPlay entryIds={list.map(({ entryId }) => entryId)} />}
-      list={(header) => <FavoritesList header={header} />}
+      list={(header) => <FavoritesList header={header} overTabBar={false} />}
     />
   );
 }

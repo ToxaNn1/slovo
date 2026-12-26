@@ -768,6 +768,9 @@ export const buttonHeight = { large: 62, medium: 48, small: 44 } as const;
 /** The main button's height inside a sheet, a little lower than on a screen. */
 export const buttonHeightInSheet = 60;
 
+/** The side of the icon before a button's label. */
+export const buttonIcon = 16;
+
 /** The side of the design's square icon button, and of the icon inside it. */
 export const iconButton = { side: 44, icon: 20 } as const;
 

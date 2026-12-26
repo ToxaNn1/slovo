@@ -28,6 +28,29 @@ export const FavoritesStringsSchema = z.strictObject({
     /** A day of another year. Takes `{day}`, `{month}` and `{year}`. */
     dateInYear: templateOf('day', 'month', 'year'),
   }),
+  /** The order above the list (`favoritesSelect`) and the sheet that picks it. */
+  order: z.strictObject({
+    /** The sheet's title. */
+    title: TextSchema,
+    newest: TextSchema,
+    oldest: TextSchema,
+    alphabet: TextSchema,
+    /** What VoiceOver reads for the button that opens the sheet. Takes `{order}`, the order in use. */
+    label: templateOf('order'),
+  }),
+  /** «Вибрати» above the list (`favoritesSelect`): several rows at once, to a Collection or out. */
+  select: z.strictObject({
+    start: TextSchema,
+    done: TextSchema,
+    toCollection: TextSchema,
+    remove: TextSchema,
+    /** A bar button with how many rows are ticked. Takes `{action}` and `{count}`. */
+    withCount: templateOf('action', 'count'),
+    /** How many rows are ticked, as the Collection sheet's header and VoiceOver read it. */
+    chosen: PluralSchema,
+    /** The toast after «Прибрати», with «Скасувати». */
+    removed: PluralSchema,
+  }),
   /** The empty list. */
   empty: z.strictObject({
     title: TextSchema,

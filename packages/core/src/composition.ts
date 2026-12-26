@@ -16,6 +16,7 @@ import { coreGameModes } from './composition-game-modes';
 import { openCompositionKnowledge } from './composition-knowledge';
 import type { Composition } from './composition-interface';
 import { openProgressParts } from './composition-progress';
+import { openOwnWords } from './own-words/own-words';
 import { createCompositionSubjects } from './composition-parts';
 import { buildDataExport } from './data-export/data-export';
 import { noFeedNotices } from './feed/feed-notices';
@@ -23,7 +24,7 @@ import { openDailyCrossword } from './game/daily-crossword';
 import { openFlashcards } from './game/flashcards';
 import { openGame } from './game/game';
 import { seededRandomOf } from './game/seeded-random';
-import { openDueQuiz } from './knowledge/due-quiz';
+import { openDueQuiz } from './due-quiz/due-quiz';
 import { openChosenMix } from './mix/chosen-mix';
 import { createHiding } from './mix/hiding';
 import { openEligibility } from './mix/open-eligibility';
@@ -85,9 +86,33 @@ export async function openComposition({
     ...ports,
     ...(written === undefined ? {} : { written }),
   });
+  /**
+   * The turns Search builds what it reads in, so the app draws between its
+   * slices: a timer of 0 ms on the device's schedule, unwrapped, since a pause
+   * the closing cancelled would hold a query of a screen still drawn over this
+   * composition for good. Without a schedule, as in tools and tests, in one piece.
+   */
+  const { schedule: deviceSchedule } = ports;
+  const searchTurns =
+    deviceSchedule === undefined
+      ? undefined
+      : {
+          clock,
+          pause: () =>
+            new Promise<void>((resolve) => {
+              deviceSchedule(resolve, 0);
+            }),
+        };
   /** Search, sending the backend each query that found nothing while there is one. */
   const searchSendingMisses = () => {
-    const search = createSearch({ content, edition, comparison, userState });
+    const search = createSearch({
+      content,
+      edition,
+      comparison,
+      userState,
+      ownWords,
+      turns: searchTurns,
+    });
     return backend === undefined
       ? search
       : withNotFoundQuery(search, { edition, backend, userState, consent });
@@ -154,6 +179,17 @@ export async function openComposition({
     communityCounters,
     entryEvents,
   });
+  // Before the notification plan, the Feed and the Game, which show Own Words where the reader chose.
+  const ownWords = await openOwnWords({
+    edition,
+    userState,
+    clock,
+    random,
+    comparison: session.comparison,
+    dayStarted: session.subjects.dayStarted,
+    xp: xpLog,
+    analytics,
+  });
   const modes = [...coreGameModes, ...gameModes];
   let favoriteIds = (): readonly string[] => [];
   const { notifications, later, mood, wordOfTheDayArchive, feed } = await openFeedParts({
@@ -171,6 +207,7 @@ export async function openComposition({
     xpLog,
     activeDays,
     knowledge,
+    ownWords,
     entryEvents,
     scheduling,
     feedNotices,
@@ -194,6 +231,7 @@ export async function openComposition({
     entries,
     history,
     knowledge: countingGameAnswers(knowledge, communityCounters),
+    ownWords,
     xp: xpLog,
     userState,
     clock,
@@ -211,6 +249,7 @@ export async function openComposition({
     history,
     game,
     knowledge,
+    ownWords,
     xpLog,
     activeDays,
     communityCounters,
@@ -289,6 +328,7 @@ export async function openComposition({
     favorites,
     collections,
     history,
+    ownWords,
     onboarding,
     progress,
     activeDays,
@@ -320,6 +360,7 @@ export async function openComposition({
     dueQuiz: openDueQuiz({
       edition,
       knowledge,
+      ownWords,
       entries,
       hiddenEntries,
       comparison,
@@ -359,6 +400,7 @@ export async function openComposition({
       dayTurned,
       eligibility,
     }),
+    ownWords,
     ...createHiding({ rows, hiddenEntries, mix }),
     entryCard,
     openedFromNotification: openings.from('notification', openedFromOutside),
@@ -403,6 +445,7 @@ export async function openComposition({
         collections,
         history,
         knowledge,
+        ownWords,
         mood,
         xpLog,
         activeDays,

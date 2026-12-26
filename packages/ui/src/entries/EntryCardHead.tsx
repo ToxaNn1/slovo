@@ -264,7 +264,7 @@ function CardTitle({
 }
 
 /** The slanted red rule under a card's title (board XEntry2). */
-function TitleRule({ testID }: { testID: string }) {
+export function TitleRule({ testID }: { testID: string }) {
   const { colors } = useTokens();
   return (
     <Wedge

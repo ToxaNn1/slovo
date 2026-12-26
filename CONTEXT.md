@@ -292,7 +292,7 @@ _Avoid_: font scale, zoom
 ### User's words
 
 **Favorites**:
-The single built-in list of Entries the user marked with the heart ("save word").
+The single built-in list of Entries the user marked with the heart ("save word"). With `favoritesSelect` the reader picks its order above the list, «Спершу нові» (the default), «Спершу давні» or «За абеткою» (the Edition's sort order), kept on the device alone, and «Вибрати» ticks several rows to put into a Collection or take out at once; one «Скасувати» after «Прибрати» brings them all back with the days they were added.
 _Avoid_: Saved words, likes
 
 **Dashboard**:
@@ -308,22 +308,26 @@ A Curated Collection marked Retired in the content database (never deleted), so 
 _Avoid_: Deleted collection, archived collection
 
 **Collection**:
-A list of Entries the user created and named; an Entry may be in many Collections. A Collection can be shared by a Collection Link, and «Додати собі» on a Collection Link, and «+ Додати» on a Curated Collection, copy it as the reader's own Collection, which syncs like any other; a copy of a Curated Collection remembers its source.
+A list of Entries and Own Words the user created and named; each may be in many Collections. A Collection can be shared by a Collection Link, which leaves its Own Words out, and «Додати собі» on a Collection Link, and «+ Додати» on a Curated Collection, copy it as the reader's own Collection, which syncs like any other; a copy of a Curated Collection remembers its source.
 _Avoid_: Folder, playlist, list
+
+**Own Word**:
+A word the reader wrote down, «Мої слова»: a text, a meaning and a part of speech («Іменник», «Дієслово», «Прикметник», «Прислівник», «Інше»). Not an Entry: it has no rarity, Stress, forms, pictures or sound. It starts Unknown and comes back for Review by the same steps; its text leaves the device only in the reader's own Sync and Data export (ADR 0242). It is always in Review, Collections and Search; the Feed, «Пари», the widget and notifications show it only where the reader turns them on under «Де показувати».
+_Avoid_: Custom word, user word, personal Entry
 
 **Collection Link**:
 An immutable, never-expiring snapshot of a Collection on the server (its name and its Entry ids in order) behind `https://<domain>/<edition>/c/<id>` (the app's domain, the Edition's path), made by «Поділитися посиланням». Later edits to the Collection never reach it; sharing again makes a new link. Neither side needs an Account.
 _Avoid_: Share link, invite
 
 **Saved**:
-Only the name of the tab that groups Favorites, Collections and History. Not a concept of its own.
+Only the name of the tab that groups Favorites, Own Words, Collections and History. Not a concept of its own.
 
 **History**:
 The most recent Seen Entries, newest first, without duplicates (a re-seen Entry moves to the top), capped at 500. Survives Cycles.
 _Avoid_: Recent, log
 
 **Data export**:
-«Експортувати мої дані» on the screen «Конфіденційність», beside the one privacy switch: one versioned, human-readable JSON file of the reader's words, progress, settings and name in this Edition, built on the device without an Account or the network and handed only to the system share window. It never holds the Session, a token, the Install id or content the reader did not make; Entries appear by id and Lemma only (ADR 0135).
+«Експортувати мої дані» on the screen «Конфіденційність», beside the one privacy switch: one versioned, human-readable JSON file of the reader's words, progress, settings and name in this Edition, built on the device without an Account or the network and handed only to the system share window. It never holds the Session, a token, the Install id or content the reader did not make; Entries appear by id and Lemma only (ADR 0135), Own Words whole with their Knowledge Marks (ADR 0242).
 _Avoid_: backup, Sync
 
 ### Progress
@@ -617,7 +621,7 @@ A branded image of an Entry, of the reader's Weekly Recap («Мій тижден
 _Avoid_: Screenshot
 
 **Widget Mode**:
-What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, Категорія (one Word Category, while `widgetCategoryMode` is on) or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, the same for a week from Monday, so an Entry shown for an hour or a day stays when the app writes again; while `widgetCategoryMode` is on every Word Category with Eligible Words first gets an equal share of the 1000, so none is left empty). Every mode shows only Eligible Entries. With `widgetCategoryMode` the reader also sets the frequency («Нове слово») with which a widget moves to the next Entry.
+What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, Категорія (one Word Category, while `widgetCategoryMode` is on) or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, the same for a week from Monday, so an Entry shown for an hour or a day stays when the app writes again; while `widgetCategoryMode` is on every Word Category with Eligible Words first gets an equal share of the 1000, so none is left empty). Every mode shows only Eligible Entries, and Усі слова also up to 100 Own Words, within the 1000, once the reader turns «Віджет» on under «Де показувати»; an Own Word on the widget has no buttons. With `widgetCategoryMode` the reader also sets the frequency («Нове слово») with which a widget moves to the next Entry.
 _Avoid_: Game Mode, filter
 
 **Widget Snapshot**:
@@ -641,7 +645,7 @@ The wallpaper pictures of today's Word of the Day and of the Reserved morning Wo
 _Avoid_: Wallpaper cache, wallpaper snapshot
 
 **Spotlight Snapshot**:
-What the iPhone search may find, decided by the Core: each Entry in Favorites, any Collection or the Word of the Day archive once, and each Collection as «Колекція · {n} слів», Hidden and Retired Entries left out. A local Swift module writes it into CoreSpotlight, replacing the whole index; with `spotlight` off it is empty.
+What the iPhone search may find, decided by the Core: each Entry in Favorites, any Collection or the Word of the Day archive once, and each Collection as «Колекція · {n} слів», Hidden and Retired Entries left out and never an Own Word. A local Swift module writes it into CoreSpotlight, replacing the whole index; with `spotlight` off it is empty.
 _Avoid_: Search index cache
 
 ### Game

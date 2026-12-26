@@ -1,10 +1,11 @@
 import { MascotAs } from '@/mascot-as';
-import type { DueQuestion } from '@slovo/core';
+import type { DueQuestion, LearningItem } from '@slovo/core';
 import {
   DueQuizCard,
   DueQuizSheet,
   EmptyState,
   LearningRow,
+  OwnWordRow,
   scrollToTopRoom,
   space,
   useListScroll,
@@ -20,12 +21,13 @@ import type { ListHeader } from '@/saved/list-header';
 import { useDueQuiz } from '@/saved/due-quiz';
 import { useLearningList } from '@/saved/learning';
 import { ListTopButton } from '@/shell/list-top';
+import { useOpenScreen } from '@/use-open-screen';
 
 const { learning: strings } = editionStrings;
 
 /**
- * The «Вчу» list: every Entry the reader is learning, the next Review first,
- * each row with its meaning and its Review day on a chip (board 09). A tap opens the Entry screen. The list is the
+ * The «Вчу» list: every Entry and Own Word the reader is learning, the next Review first,
+ * each row with its meaning and its Review day on a chip (board 09). A tap opens its screen. The list is the
  * Core's own: it has no rename, delete or swipe action, and an Entry leaves it
  * once it is Learned or its mark is removed. Over the rows, while Words are
  * due today, the Due Quiz card «Перевір себе» opens its sheet, which asks the
@@ -43,7 +45,8 @@ export function LearningList({ header }: { header: ListHeader }) {
 function Learning({ header }: { header: ListHeader }) {
   const list = useLearningList();
   const openEntry = useOpenEntry();
-  const scroll = useListScroll<FlatList<(typeof list)[number]>>();
+  const openScreen = useOpenScreen();
+  const scroll = useListScroll<FlatList<LearningItem>>();
   const { list: listRef, onScroll: onListScroll } = scroll;
   const dueQuiz = useDueQuiz();
   const showToast = useUndoToast();
@@ -63,22 +66,34 @@ function Learning({ header }: { header: ListHeader }) {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         testID="learning"
         data={list}
-        keyExtractor={(entry) => entry.entryId}
+        keyExtractor={(item) => (item.kind === 'entry' ? item.entry.entryId : item.word.ownWordId)}
         // Each batch of rows is a commit of its own: a few rows at a time over about three
         // screens around the visible one, in place of ten rows a batch over ten screens,
         // so the rows that follow the tab's first frame never hold a frame long.
         windowSize={7}
         maxToRenderPerBatch={4}
-        renderItem={({ item: entry }) => (
-          <LearningRow
-            entry={entry}
-            onPress={() => {
-              openEntry(entry.entryId, `/saved/learning/${entry.entryId}`);
-            }}
-          />
-        )}
+        renderItem={({ item }) =>
+          item.kind === 'entry' ? (
+            <LearningRow
+              entry={item.entry}
+              onPress={() => {
+                openEntry(item.entry.entryId, `/saved/learning/${item.entry.entryId}`);
+              }}
+            />
+          ) : (
+            <OwnWordRow
+              word={item.word}
+              dayShown
+              onPress={() => {
+                openScreen(`/saved/own-words/${item.word.ownWordId}`);
+              }}
+            />
+          )
+        }
         ListHeaderComponent={
           dueQuiz.questions.length === 0 ? (
             top

@@ -47,6 +47,20 @@ function keptPerText(work: (text: string) => string): (text: string) => string {
   };
 }
 
+/**
+ * Writes each character of the text that `characters` names as the one it
+ * maps to, in one pass of a regular expression: building an array of every
+ * character of a text took most of the first Search (26.12). A name of more
+ * than one character is never one character, so it is left out.
+ */
+function writingAs(characters: ReadonlyMap<string, string>): (text: string) => string {
+  const single = [...characters.keys()].filter((character) => Array.from(character).length === 1);
+  if (single.length === 0) return (text) => text;
+  const codePoint = (character: string) => `\\u{${(character.codePointAt(0) ?? 0).toString(16)}}`;
+  const pattern = new RegExp(`[${single.map(codePoint).join('')}]`, 'gu');
+  return (text) => text.replace(pattern, (character) => characters.get(character) ?? character);
+}
+
 /** A stretch of a text, from its first character to the one after its last, in UTF-16 places. */
 export interface FoundRange {
   readonly start: number;
@@ -120,10 +134,10 @@ export function createTextComparison({
   const upperCase = foldsCaseItsOwnWay(sortLocale)
     ? (text: string) => text.toLocaleUpperCase(sortLocale)
     : (text: string) => text.toUpperCase();
-  const withApostrophe = (text: string) =>
-    Array.from(text, (character) =>
-      apostrophe !== undefined && isApostrophe(character) ? apostrophe : character,
-    ).join('');
+  const withApostrophe = writingAs(
+    new Map(apostrophe === undefined ? [] : apostrophes.map((other) => [other, apostrophe])),
+  );
+  const withSearchLetters = writingAs(new Map(Object.entries(searchLetters)));
   /** The text as every Comparison Key writes it, before its ends are dropped. */
   const keyed = keptPerText((text) =>
     withApostrophe(lowerCase(text.normalize('NFD').replaceAll(STRESS_MARK, '').normalize('NFC'))),
@@ -176,9 +190,7 @@ export function createTextComparison({
   }
   const keyFor: Readonly<Record<ComparisonPurpose, (text: string) => string>> = {
     typedAnswer,
-    searchQuery: keptPerText((text) =>
-      Array.from(typedAnswer(text), (letter) => searchLetters[letter] ?? letter).join(''),
-    ),
+    searchQuery: keptPerText((text) => withSearchLetters(typedAnswer(text))),
     definition: keptPerText((text) => typedAnswer(text).replace(/\s+/g, ' ')),
   };
   /** The reflexive ending a word given in lower case, with no Stress mark, ends in, after letters of its own. */

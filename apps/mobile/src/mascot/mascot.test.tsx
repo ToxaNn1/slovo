@@ -4,6 +4,7 @@ import { openComposition, type Composition, type Edition, type UserStateFact } f
 import { createMemoryContentPort, seedUserState, SEEN_DWELL_MS } from '@slovo/core/testing';
 import { EndOfCycleCard } from '@slovo/ui';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { editionStrings } from '../edition/edition';
@@ -360,6 +361,29 @@ describe('two Badges earned at once', () => {
       await jest.advanceTimersByTimeAsync(0);
     });
     expect(composition.badges.state.filter((badge) => badge.earned && badge.isNew)).toEqual([]);
+  });
+
+  it('stamps the second with its own stamp, as the first was', async () => {
+    const composition = await renderCelebrations();
+    /** How opaque the stamped mark is: 0 before its stamp comes down, 1 once it has. */
+    const markOpacity = () => {
+      const box = screen.getByTestId('badge-stamp-mark', hidden).parent;
+      return box === null ? undefined : (getAnimatedStyle(box) as { opacity?: number }).opacity;
+    };
+
+    await winCorrectionsFlawlessly(composition);
+    expect(markOpacity()).toBe(0);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(3000);
+    });
+    expect(markOpacity()).toBe(1);
+    await fireEvent.press(screen.getByRole('button', { name: stamp.done }));
+
+    expect(markOpacity()).toBe(0);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(3000);
+    });
+    expect(markOpacity()).toBe(1);
   });
 
   it('are stamped in turn on a Game’s «ФІНІШ», never toasted over it', async () => {
