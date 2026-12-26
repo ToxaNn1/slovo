@@ -1,5 +1,5 @@
 import { gameEndOutcome, type CurrentGame, type GameEnd, type ReportableRound } from '@slovo/core';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ScrollView,
   type ScrollViewInstance,
@@ -92,6 +92,23 @@ export function GameEndPoster({
   const won = gameEndOutcome(end);
   const onTarget = won !== undefined;
   useOutcomeFeedback(won);
+
+  // Time runs out under the reader's finger: «Ще раз!» stands where the last option stood, so a tap
+  // meant for that option would start a new Game over this result.
+  const timeUp = end.kind === 'time-up';
+  const held = useRef(timeUp);
+  useEffect(() => {
+    if (!timeUp) return undefined;
+    const hold = setTimeout(() => {
+      held.current = false;
+    }, gameMotion.endHold.duration);
+    return () => {
+      clearTimeout(hold);
+    };
+  }, [timeUp]);
+  const unlessHeld = (act: () => void) => () => {
+    if (!held.current) act();
+  };
 
   const shownRight = useCountUp(end.right, gameMotion.countUp.duration);
   const reduceMotion = useReduceMotion();
@@ -308,12 +325,12 @@ export function GameEndPoster({
       {/* «Ще раз!» the main action across the screen, «До ігор» across under it (owner, 15.11),
           under the poster as it scrolls, so a short screen shows both (app pass 06.12). */}
       <View testID="game-end-actions" style={styles.actions}>
-        <Button testID="game-again" label={words.finals.again} onPress={onAgain} />
+        <Button testID="game-again" label={words.finals.again} onPress={unlessHeld(onAgain)} />
         <Button
           variant="neutral"
           testID="game-to-games"
           label={game.list === undefined ? words.finals.toGames : words.flashcards.end.toList}
-          onPress={onToGames}
+          onPress={unlessHeld(onToGames)}
         />
       </View>
     </View>
