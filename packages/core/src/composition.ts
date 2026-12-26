@@ -32,6 +32,7 @@ import { createVocabularySize } from './vocabulary-size/vocabulary-size';
 import { openOnboarding } from './onboarding/onboarding';
 import { openStoreReview } from './store-review/store-review';
 import { openStreakBreak } from './progress/streak-break';
+import { openStreakReturn } from './progress/streak-return';
 import { moveToReplacingWords } from './replaced-words/replaced-words';
 import { leaveUnhandled } from './report-error';
 import { createRecentQueries } from './search/recent-queries';
@@ -210,6 +211,7 @@ export async function openComposition({
     entryEvent,
     reservedCollectionNames,
   });
+  const streakReturn = await openStreakReturn({ edition, userState, clock, xpLog, activeDays });
   const weeklySnapshot = createWeeklySnapshot({
     userState,
     clock,
@@ -321,6 +323,7 @@ export async function openComposition({
     xpLog,
     badges,
     streakBreak: openStreakBreak({ edition, userState, clock, xpLog, analytics }),
+    streakReturn,
     readerName,
     weeklyRecap,
     progressShareCards: openProgressShareCards({ edition, clock, xpLog, badges, activeDays }),

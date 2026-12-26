@@ -19,6 +19,16 @@ export interface TodaysDailyGoal extends DailyGoalState {
   readonly seen: number;
 }
 
+/**
+ * This week's Weekly Goal (ADR 0244): the Words to See from Monday to Sunday,
+ * the Words Seen so far this week, and whether they reached it.
+ */
+export interface WeeklyGoalState {
+  readonly goal: DailyGoal;
+  readonly seen: number;
+  readonly met: boolean;
+}
+
 /** One local day as the XP log derives it. */
 export interface XpDay {
   /** The XP earned on the day. */
@@ -37,6 +47,12 @@ export interface XpLogState {
   readonly level: LevelState | undefined;
   /** Today's Daily Goal and whether it is met; `null` before the reader set one, or while the Daily Goal is off. */
   readonly dailyGoal: TodaysDailyGoal | null;
+  /**
+   * This week's Weekly Goal; `null` while none is in force, or while the
+   * Daily Goal is off. A Weekly Goal in force leaves `dailyGoal` `null`, as
+   * its record sets the Daily Goal to none (ADR 0244).
+   */
+  readonly weeklyGoal: WeeklyGoalState | null;
 }
 
 /** What the XP log holds by local date `YYYY-MM-DD`, for the Active Days and the Streak. */
@@ -50,8 +66,10 @@ export interface XpLogDays {
    * it is met, a day without one with at least 5 XP.
    */
   readonly active: ReadonlySet<string>;
-  /** The missed local dates a consumed Streak freeze covers. */
+  /** The missed local dates a consumed Streak freeze covers, the Streak returns' included. */
   readonly frozen: ReadonlySet<string>;
+  /** The missed local dates a Streak return covers (ADR 0244). */
+  readonly returned: ReadonlySet<string>;
   /**
    * The Breaks: the days each covers by the local date it starts on, cut at
    * the day a Break ended early; a Break ended on its first day
