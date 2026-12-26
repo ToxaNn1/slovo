@@ -98,6 +98,14 @@ async function type(query: string) {
 }
 
 describe('the Search screen', () => {
+  it('starts building what Search reads as it opens, before a letter is typed', async () => {
+    const prepare = jest.spyOn(composition.search, 'prepare');
+
+    await renderSearch();
+
+    expect(prepare).toHaveBeenCalledTimes(1);
+  });
+
   it('shows what the query finds, each kind in its group under its chip', async () => {
     await renderSearch();
 

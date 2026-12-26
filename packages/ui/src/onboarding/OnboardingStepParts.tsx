@@ -126,18 +126,26 @@ function CurrentDot() {
   );
 }
 
-/** The red top's art at `at`: the shout word flying in with `flyIn` and the on-red Mascot. */
+/**
+ * The red top's art at `at`: the shout word flying in with `flyIn` and the
+ * on-red Mascot, sliding in with its step by `mascotSlide`. With `place`,
+ * its scale and the shout word's top follow the red top on its way to its height.
+ */
 export function OnboardingStepArt({
   at,
   shout,
   mascot,
   flyIn,
+  mascotSlide,
+  place,
   onShoutHeight,
 }: {
   at: OnboardingStepArtPlace;
   shout: string;
   mascot: ReactNode;
   flyIn: AnimatedViewStyle;
+  mascotSlide?: AnimatedViewStyle;
+  place?: { art: AnimatedViewStyle; shout: AnimatedViewStyle } | undefined;
   onShoutHeight: (height: number) => void;
 }) {
   const { fontFamilies } = useTokens();
@@ -156,11 +164,12 @@ export function OnboardingStepArt({
   if (reachesMascot && !beside) setBeside(true);
   const clearOfMascot = mascotShown && mascot !== undefined && (reachesMascot || beside);
   return (
-    <View
+    <Animated.View
       testID="onboarding-art"
       style={[
         styles.art,
         { width: at.artWidth, top: at.top ?? 0, transform: [{ scale: at.scale }] },
+        place?.art,
       ]}
     >
       <Animated.View
@@ -168,7 +177,13 @@ export function OnboardingStepArt({
         onLayout={({ nativeEvent }) => {
           if (nativeEvent.layout.height > 0) onShoutHeight(nativeEvent.layout.height);
         }}
-        style={[styles.shout, { top: at.shoutTop }, clearOfMascot && styles.shoutBeside, flyIn]}
+        style={[
+          styles.shout,
+          { top: at.shoutTop },
+          place?.shout,
+          clearOfMascot && styles.shoutBeside,
+          flyIn,
+        ]}
       >
         {/* Scaled down until the whole word fits across the top, never cut. */}
         <WholeWordsText
@@ -180,8 +195,10 @@ export function OnboardingStepArt({
           style={[typeStyle('stepShout', { fontFamilies }), { color: inkOnRed }]}
         />
       </Animated.View>
-      {mascotShown && mascot !== undefined && <View style={styles.mascot}>{mascot}</View>}
-    </View>
+      {mascotShown && mascot !== undefined && (
+        <Animated.View style={[styles.mascot, mascotSlide]}>{mascot}</Animated.View>
+      )}
+    </Animated.View>
   );
 }
 

@@ -16,6 +16,7 @@ import {
   TextField,
   typeStyle,
   useEdition,
+  useReduceMotion,
   useTokens,
 } from '@slovo/ui';
 import {
@@ -102,20 +103,28 @@ function AccountContent({
   const bottomRoom = useSafeAreaInsets().bottom > 0 ? space[2] : space[5];
   // Signed out, the keyboard and a problem line under the email field never cover
   // «НАДІСЛАТИ КОД»: the form scrolls to its end (app pass 07.12, B-25: on an SE it went under).
+  // iOS lifts the form with the keyboard only as far as the field's caret
+  // (`automaticallyAdjustKeyboardInsets`), so the scroll to the end starts with that lift, as the
+  // keyboard starts to show, not after it: the form moves once.
   const scroll = useRef<ScrollViewInstance>(null);
+  const reduceMotion = useReduceMotion();
   const signedOut = state.status === 'signed-out';
   useEffect(() => {
     if (!signedOut) return undefined;
-    const shown = Keyboard.addListener('keyboardDidShow', () => {
-      scroll.current?.scrollToEnd({ animated: true });
-    });
+    const shown = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      () => {
+        scroll.current?.scrollToEnd({ animated: !reduceMotion });
+      },
+    );
     return () => {
       shown.remove();
     };
-  }, [signedOut]);
+  }, [signedOut, reduceMotion]);
   useEffect(() => {
-    if (signedOut && problem !== undefined) scroll.current?.scrollToEnd({ animated: true });
-  }, [signedOut, problem]);
+    if (signedOut && problem !== undefined)
+      scroll.current?.scrollToEnd({ animated: !reduceMotion });
+  }, [signedOut, problem, reduceMotion]);
   return (
     <SafeAreaView
       testID="account"
@@ -296,6 +305,8 @@ function SignIn({
         }}
         problem={problem !== undefined && !maybeSent}
         busy={state.inFlight === 'verifyCode'}
+        // Straight after the email the keyboard is up: the code field takes it over, so it stays.
+        autoFocus={email !== ''}
       />
       {maybeSent ? (
         <Text

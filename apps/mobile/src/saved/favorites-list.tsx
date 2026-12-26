@@ -56,6 +56,8 @@ export function FavoritesList({ header }: { header: ListHeader }) {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         testID="favorites"
         data={list}
         keyExtractor={(favorite) => favorite.entryId}

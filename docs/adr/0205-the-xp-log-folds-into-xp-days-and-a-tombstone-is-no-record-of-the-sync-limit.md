@@ -1,5 +1,5 @@
 ---
-summary: The XP log's days more than 30 days past fold into XP days, one record per day that keeps every record by its id; a push sends deletions first; a tombstone does not count toward the 20 000 records of Sync, and the backend keeps the latest 20 000 tombstones (amends 0041, 0066).
+summary: The XP log's days more than 30 days past fold into XP days, one record per day that keeps every record by its id; a push sends deletions first; a tombstone does not count toward the 120 000 records of Sync (20 000 until 2026-12-26), and the backend keeps the latest 20 000 tombstones (amends 0041, 0066).
 ---
 
 # The XP log folds into XP days, and a tombstone is no record of the Sync limit
@@ -23,7 +23,7 @@ The Data export reads the log through the XP days, so it lists every record as b
 
 **The push sends deletions first**, so a batch that adds records comes after the one that frees their room. The deletion of a record a pending XP day holds is the exception: it goes in the push of that XP day, or right after it, never before, so a push that fails midway leaves the Account every record, as a record or in its XP day.
 
-**A tombstone does not count toward the limit.** The 20 000 are records with a value. A deletion that is kept frees the room of its record, also for the other changes of the same push; a deletion that loses to a later change, or of a key that holds no record, frees nothing; a value in place of a tombstone adds a record. The count stays in the push's transaction, after the row lock.
+**A tombstone does not count toward the limit.** The 120 000 are records with a value. A deletion that is kept frees the room of its record, also for the other changes of the same push; a deletion that loses to a later change, or of a key that holds no record, frees nothing; a value in place of a tombstone adds a record. The count stays in the push's transaction, after the row lock.
 
 **The backend keeps the latest 20 000 tombstones** of an Account in an Edition, by sequence, and deletes the older ones for good in the push that brings a tombstone. Without a bound, uncounted tombstones would let one Account fill the database, which is what the limit is for. A deletion so reaches every device that syncs before 20 000 more deletions follow it.
 
@@ -31,11 +31,13 @@ _Note (audit of 2026-11-21):_ that is about a year of daily use, not years. Ever
 
 A device that stays away longer misses the oldest deletions: it keeps those records itself, and an earlier pending change of such a key could bring the record back. For the XP log this costs nothing: its tombstones are ignored by the `union` mark anyway, and a device deletes its own single records once it holds the XP day.
 
+_Amended 2026-12-26, the owner's call:_ the limit of records rises from 20 000 to 120 000. A Word finished leaves up to four records (Seen, its mark, confirmed, its Review day), so a reader refused at about 5 000 Words, while the whole pack needs about 90 000. Measured on Postgres 18 before the raise: about 370 bytes a record with both indexes, 45 MB a full Account (about $0.016 a month at $0.35 per GB), a push of 500 changes at 120 000 records in about 60 ms, and 19 MB of JSON (0.8 MB compressed) for a new device's pull. The tombstones kept stay 20 000.
+
 **What it gives.** A day of the past costs the Account one XP day and one Active Day, about 730 records a year, beside History (at most 500) and what the reader saves and marks: the limit lasts over two decades of daily use.
 
 ## Amends
 
-- **ADR 0041**: "tombstones are kept for good" becomes the latest 20 000 per Account and Edition; the limit of 20 000 counts no tombstone; the push sends deletions first. The backend still reads no key and no value: both rules look only at whether the value is null.
+- **ADR 0041**: "tombstones are kept for good" becomes the latest 20 000 per Account and Edition; the limit of records, now 120 000, counts no tombstone; the push sends deletions first. The backend still reads no key and no value: both rules look only at whether the value is null.
 - **ADR 0066**: the XP log stays append-only in what it means, but its records older than 30 days are kept inside XP days.
 
 ## Considered

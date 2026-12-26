@@ -144,6 +144,32 @@ describe('useShrinkSteps', () => {
     });
     expect(result.current[0]).toBe(0.95);
   });
+  it('is settled once what it draws fits at its scale, or once it is at its floor', async () => {
+    const { result } = await renderHook(() => useShrinkSteps(0.9));
+    expect(result.current[2]).toBe(false);
+    await act(() => {
+      result.current[1](1, false);
+    });
+    expect(result.current[2]).toBe(false);
+    await act(() => {
+      result.current[1](0.95, true);
+    });
+    expect(result.current[2]).toBe(true);
+    // A stale measure of a scale it has left settles nothing.
+    await act(() => {
+      result.current[1](0.95, false);
+    });
+    expect(result.current[0]).toBe(0.9);
+    expect(result.current[2]).toBe(false);
+    await act(() => {
+      result.current[1](1, true);
+    });
+    expect(result.current[2]).toBe(false);
+    await act(() => {
+      result.current[1](0.9, false);
+    });
+    expect(result.current[2]).toBe(true);
+  });
 });
 
 describe('useTextFit', () => {

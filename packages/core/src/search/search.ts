@@ -13,7 +13,7 @@ import type {
 import type { Edition } from '../edition/edition';
 import { byKind, featureOfKind, type ByKind, type MixKind } from '../entries/entry-kinds';
 import { entryOn } from '../entries/mix';
-import type { Backend, ContentReadPort } from '../ports';
+import type { Backend, Clock, ContentReadPort } from '../ports';
 import { sharesStatistics, type StatisticsConsent } from '../statistics/statistics-consent';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
@@ -28,6 +28,12 @@ const SHORTEST_MEANING_QUERY = 3;
 
 /** The most Entries a group of results holds. */
 const GROUP_LIMIT = 50;
+
+/** How long one slice of building what Search reads runs before the app gets its turn, in milliseconds. */
+const SLICE = 8;
+
+/** After how many Entries a slice reads the clock again. */
+const ENTRIES_BETWEEN_CLOCK_READS = 16;
 
 /**
  * What Search found, each kind in its own group («Слова», «Виправлення»,
@@ -84,6 +90,14 @@ export interface Search {
    * found nothing reads «Продовжуй вводити».
    */
   answersByMeaning(query: string): boolean;
+  /**
+   * Starts building what Search reads, in slices that let the app draw
+   * between them, so the first query finds it ready, as when the Search
+   * screen opens; nothing while the Edition turns Search off. A query asked
+   * before it is ready waits for it, without blocking. A read that fails is
+   * tried again by the next query.
+   */
+  prepare(): void;
 }
 
 const NOTHING: SearchResults = {
@@ -139,6 +153,7 @@ export function createSearch({
   edition,
   comparison,
   userState,
+  turns,
 }: {
   content: Pick<ContentReadPort, 'listWords' | 'getEntries' | 'listIds'>;
   edition: Pick<Edition, 'isFeatureEnabled'> & {
@@ -147,18 +162,24 @@ export function createSearch({
   /** The Edition's text comparison, built once by the composition. */
   comparison: TextComparison;
   userState: Pick<UserState, 'list'>;
+  /**
+   * The clock a slice of building is timed by, and the pause that gives the
+   * app its turn between slices, as a timer of 0 ms does; without them, as in
+   * tools and tests of other features, it builds in one piece.
+   */
+  turns?: { readonly clock: Pick<Clock, 'now'>; readonly pause: () => Promise<void> } | undefined;
 }): Search {
   const keyOf = (text: string) => comparison.key(text, 'searchQuery');
   /**
    * Whether the text, as its Comparison Key, or any of its words starts with
    * the query's key; a word starts after a space, a quote, a bracket or a hyphen.
    */
-  const matches = (key: string, query: string) =>
-    Array.from({ length: key.length }).some(
-      (_, index) =>
-        key.startsWith(query, index) &&
-        (index === 0 || breaksWord(key.charAt(index - 1), comparison.apostrophe)),
-    );
+  const matches = (key: string, query: string) => {
+    for (let index = key.indexOf(query); index !== -1; index = key.indexOf(query, index + 1)) {
+      if (index === 0 || breaksWord(key.charAt(index - 1), comparison.apostrophe)) return true;
+    }
+    return false;
+  };
   /**
    * How close the query stands in a «За значенням» text: 0 as a whole word,
    * 1 at a word's start, 2 inside a word.
@@ -210,22 +231,38 @@ export function createSearch({
     return typed === query.toLowerCase() ? undefined : typed;
   };
 
+  /** When the slice that runs started, in milliseconds; every kind's building shares it. */
+  let sliceStarted = turns?.clock.now().getTime() ?? 0;
+  /** Gives the app its turn once the slice that runs has taken `SLICE`. */
+  async function takeTurns(): Promise<void> {
+    if (turns === undefined || turns.clock.now().getTime() - sliceStarted < SLICE) return;
+    await turns.pause();
+    sliceStarted = turns.clock.now().getTime();
+  }
+  /** The Entries with the Comparison Keys of their texts, built in slices. */
+  async function keyedOf<Found extends Entry>(
+    entries: readonly Found[],
+  ): Promise<readonly Keyed<Found>[]> {
+    const keyed: Keyed<Found>[] = [];
+    for (const entry of entries) {
+      if (keyed.length % ENTRIES_BETWEEN_CLOCK_READS === 0) await takeTurns();
+      const texts = byKind(entry, TEXTS);
+      keyed.push({
+        entry,
+        shown: texts[0],
+        keys: texts.map(keyOf),
+        meaningKeys: byKind(entry, MEANING_TEXTS).map(keyOf),
+      });
+    }
+    return keyed;
+  }
+
   /** Reads the live Entries once, with their texts. Comparison Keys; a read that fails is tried again. */
   const readKeyedOnce = <Found extends Entry>(read: () => Promise<readonly Found[]>) => {
     let keyed: Promise<readonly Keyed<Found>[]> | undefined;
     return () =>
       (keyed ??= read()
-        .then((entries) =>
-          entries.map((entry) => {
-            const texts = byKind(entry, TEXTS);
-            return {
-              entry,
-              shown: texts[0],
-              keys: texts.map(keyOf),
-              meaningKeys: byKind(entry, MEANING_TEXTS).map(keyOf),
-            };
-          }),
-        )
+        .then(keyedOf)
         .catch((error: unknown) => {
           keyed = undefined;
           throw error;
@@ -247,6 +284,20 @@ export function createSearch({
     synonymRow: readKeyedOnce(entriesOf('synonymRow')),
     tip: readKeyedOnce(entriesOf('tip')),
   } satisfies Record<MixKind, unknown>;
+
+  const ofKind = <Found extends Entry>(
+    kind: MixKind,
+    read: () => Promise<readonly Keyed<Found>[]>,
+  ) => (edition.isFeatureEnabled(featureOfKind(kind)) ? read() : Promise.resolve([]));
+  /** Every kind the Edition turns on, built. */
+  const everyKind = () =>
+    Promise.all([
+      words(),
+      ofKind('correction', others.correction),
+      ofKind('idiom', others.idiom),
+      ofKind('synonymRow', others.synonymRow),
+      ofKind('tip', others.tip),
+    ]);
 
   const answersFrom = (shortest: number) => (query: string) =>
     edition.isFeatureEnabled('search') && Array.from(keyOf(query)).length >= shortest;
@@ -295,18 +346,10 @@ export function createSearch({
             .map(({ keyed }) => keyed)
             .slice(0, GROUP_LIMIT)
             .map(({ entry }) => entry);
-    const ofKind = <Found extends Entry>(
-      kind: MixKind,
-      read: () => Promise<readonly Keyed<Found>[]>,
-    ) => (edition.isFeatureEnabled(featureOfKind(kind)) ? read() : Promise.resolve([]));
 
-    const [hidden, wordsFound, corrections, idioms, synonymRows, tips] = await Promise.all([
+    const [hidden, [wordsFound, corrections, idioms, synonymRows, tips]] = await Promise.all([
       userState.list(userStateRecords.hiddenEntries),
-      words(),
-      ofKind('correction', others.correction),
-      ofKind('idiom', others.idiom),
-      ofKind('synonymRow', others.synonymRow),
-      ofKind('tip', others.tip),
+      everyKind(),
     ]);
     const groups = {
       words: group(wordsFound, hidden),
@@ -325,6 +368,10 @@ export function createSearch({
   return {
     answers,
     answersByMeaning,
+    prepare() {
+      // A read that fails is tried again by the next query, which answers its failure.
+      if (edition.isFeatureEnabled('search')) everyKind().catch(() => undefined);
+    },
     async search(query) {
       const results = await find(query);
       if (found(results) > 0) return results;
@@ -357,6 +404,9 @@ export function withNoResultEvent(search: Search, analytics: Pick<Analytics, 'tr
   return {
     answers: (query) => search.answers(query),
     answersByMeaning: (query) => search.answersByMeaning(query),
+    prepare: () => {
+      search.prepare();
+    },
     async search(query) {
       const results = await search.search(query);
       if (search.answersByMeaning(query) && found(results) === 0)
@@ -402,6 +452,9 @@ export function withNotFoundQuery(
   return {
     answers: (query) => search.answers(query),
     answersByMeaning: (query) => search.answersByMeaning(query),
+    prepare: () => {
+      search.prepare();
+    },
     async search(query) {
       const results = await search.search(query);
       if (search.answersByMeaning(query) && found(results) === 0)

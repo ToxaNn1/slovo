@@ -6,6 +6,7 @@ import {
   noCardFeatures,
   LaterButton,
   OnboardingStep,
+  OnboardingSteps,
   OnboardingVoiceList,
   OnboardingWelcome,
   Button,
@@ -194,7 +195,7 @@ export function Onboarding() {
       style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
       accessibilityViewIsModal
     >
-      {shown}
+      <OnboardingSteps>{shown}</OnboardingSteps>
     </View>
   );
 }
@@ -444,13 +445,16 @@ function RarityTestStep({
     testID,
     footer,
     children,
+    waiting,
   }: {
     testID: string;
     footer: ReactNode;
     children: ReactNode;
+    waiting?: boolean;
   }) => (
     <OnboardingStep
       testID={testID}
+      waiting={waiting}
       step={step.number}
       total={step.total}
       shout={strings.level.shout}
@@ -462,8 +466,7 @@ function RarityTestStep({
       {children}
     </OnboardingStep>
   );
-  if (words === undefined)
-    return frame({ testID: 'onboarding-rarity', footer: null, children: null });
+  // One step for the draw and the questions, so it comes in once.
   return (
     <RarityTestQuestions
       testID="onboarding-rarity"

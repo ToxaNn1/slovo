@@ -15,14 +15,13 @@ const { swap, barStagger, barLight } = rarityTestLayout.motion;
  * answered one slides out to the side as the next rises in; under Reduce
  * Motion the next one shows at once.
  */
-export function AskedWord({ children }: { children: ReactNode }) {
+export function AskedWord({ enters, children }: { enters: boolean; children: ReactNode }) {
   const reduceMotion = useReduceMotion();
   return (
     <Animated.View
-      {...(!reduceMotion && {
-        entering: FadeInUp.duration(swap),
-        exiting: FadeOutLeft.duration(swap),
-      })}
+      // The first Word comes in with its step: only the Words after it rise in.
+      {...(!reduceMotion && enters && { entering: FadeInUp.duration(swap) })}
+      {...(!reduceMotion && { exiting: FadeOutLeft.duration(swap) })}
     >
       {children}
     </Animated.View>

@@ -11,6 +11,20 @@ export interface OnboardingStepArtPlace {
 }
 
 /**
+ * Where the shout word sits on art `artWidth` wide: the board's place, or
+ * lower so its turned right end stays under «Пропустити», whose row ends
+ * `skipBottom` below the art's top (with the room the capitals' marks take
+ * over the word's line), both at the board's size.
+ */
+function shoutTopIn(artWidth: number, skipBottom: number): number {
+  'worklet';
+  // Turned about its middle, the word's right end rises by half its width times the turn's sine.
+  const shoutWidth = artWidth - shoutAt.left - onboardingLayout.side;
+  const rise = (shoutWidth / 2) * Math.abs(Math.sin((shoutAt.turn * Math.PI) / 180));
+  return Math.max(shoutAt.top, skipBottom + rise);
+}
+
+/**
  * The red top on a screen `width` × `height`: as tall as the board draws it,
  * or shorter so the content keeps the board's room, and shorter still, down
  * to the shortest top that holds its art, so a step's `content` shows whole
@@ -45,27 +59,22 @@ export function onboardingHero({
     height - bottom - onboardingLayout.contentRoom,
     Math.max(minHeight, height - bottom - footer - content),
   );
-  const scale = heroHeight / onboardingLayout.heroHeight;
-  const artWidth = width / scale;
-  return {
-    height: heroHeight,
-    scale,
-    artWidth,
-    shoutTop: shoutTopIn(artWidth, skipBottom / scale + shoutRoom),
-  };
+  return { height: heroHeight, ...artPlaceOn(heroHeight, { width, skipBottom, shoutRoom }) };
 }
 
 /**
- * Where the shout word sits on art `artWidth` wide: the board's place, or
- * lower so its turned right end stays under «Пропустити», whose row ends
- * `skipBottom` below the art's top (with the room the capitals' marks take
- * over the word's line), both at the board's size.
+ * The art's place on a red top `heroHeight` tall: drawn at the board's size
+ * over `artWidth` and scaled by `scale`, its shout word at `shoutTop`. A worklet,
+ * so a red top on its way to its height carries its art along.
  */
-function shoutTopIn(artWidth: number, skipBottom: number): number {
-  // Turned about its middle, the word's right end rises by half its width times the turn's sine.
-  const shoutWidth = artWidth - shoutAt.left - onboardingLayout.side;
-  const rise = (shoutWidth / 2) * Math.abs(Math.sin((shoutAt.turn * Math.PI) / 180));
-  return Math.max(shoutAt.top, skipBottom + rise);
+export function artPlaceOn(
+  heroHeight: number,
+  { width, skipBottom, shoutRoom }: { width: number; skipBottom: number; shoutRoom: number },
+): { scale: number; artWidth: number; shoutTop: number } {
+  'worklet';
+  const scale = heroHeight / onboardingLayout.heroHeight;
+  const artWidth = width / scale;
+  return { scale, artWidth, shoutTop: shoutTopIn(artWidth, skipBottom / scale + shoutRoom) };
 }
 
 /**

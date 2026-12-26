@@ -2,7 +2,7 @@ import { BottomSheet, EditionProvider, RouteProvider, SheetScrollView } from '@s
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, Pressable, Text } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -472,5 +472,129 @@ describe('SheetScrollView', () => {
     await pull(200, 300);
 
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('BottomSheet as it closes', () => {
+  beforeEach(() => {
+    modalGone = watchModals().gone;
+    jest.useFakeTimers();
+    reduceMotion(false);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  /**
+   * An owner whose sheet shows the `target` it opened for, as a sheet that
+   * deletes a Collection does: closing clears the target, and an action
+   * closes it.
+   */
+  function TargetOwner({ onAction }: { onAction: (target: string) => void }) {
+    const [target, setTarget] = useState<string | null>(null);
+    return (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setTarget('Birds');
+            }}
+          >
+            <Text>Open Birds</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setTarget('Trees');
+            }}
+          >
+            <Text>Open Trees</Text>
+          </Pressable>
+          <BottomSheet
+            visible={target !== null}
+            onClose={() => {
+              setTarget(null);
+            }}
+            testID="sheet"
+          >
+            <Text>{`Delete «${target ?? ''}»?`}</Text>
+            {target !== null && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  onAction(target);
+                  setTarget(null);
+                }}
+              >
+                <Text>Delete</Text>
+              </Pressable>
+            )}
+          </BottomSheet>
+        </EditionProvider>
+      </SafeAreaProvider>
+    );
+  }
+
+  async function renderTarget() {
+    const onAction = jest.fn();
+    await render(<TargetOwner onAction={onAction} />);
+    await fireEvent.press(screen.getByText('Open Birds'));
+    await layOut();
+    await pass(450);
+    return { onAction };
+  }
+
+  it('keeps the content it showed until it has slid away', async () => {
+    const { onAction } = await renderTarget();
+
+    await fireEvent.press(screen.getByText('Delete'));
+    await pass(100);
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Delete «Birds»?')).toBeTruthy();
+    expect(screen.getByText('Delete')).toBeTruthy();
+    expect(screen.queryByText('Delete «»?')).toBeNull();
+
+    await pass(200);
+    await modalGone();
+
+    expect(screen.queryByText('Delete «Birds»?')).toBeNull();
+  });
+
+  it('takes no taps while it slides away, so an action runs once', async () => {
+    const { onAction } = await renderTarget();
+
+    await fireEvent.press(screen.getByText('Delete'));
+    await pass(50);
+    await fireEvent.press(screen.getByText('Delete'));
+    await fireEvent.press(screen.getByTestId('sheet-scrim'));
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows fresh content at once when opened again while it slides away', async () => {
+    await renderTarget();
+
+    await fireEvent.press(screen.getByText('Delete'));
+    await pass(100);
+    await fireEvent.press(screen.getByText('Open Trees'));
+
+    expect(screen.getByText('Delete «Trees»?')).toBeTruthy();
+    expect(screen.queryByText('Delete «Birds»?')).toBeNull();
+  });
+
+  it('takes taps again once opened anew', async () => {
+    const { onAction } = await renderTarget();
+
+    await fireEvent.press(screen.getByText('Delete'));
+    await pass(100);
+    await fireEvent.press(screen.getByText('Open Trees'));
+    await pass(450);
+    await fireEvent.press(screen.getByText('Delete'));
+
+    expect(onAction.mock.calls).toEqual([['Birds'], ['Trees']]);
   });
 });
