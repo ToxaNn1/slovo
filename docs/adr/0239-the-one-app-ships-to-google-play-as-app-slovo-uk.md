@@ -26,6 +26,6 @@ Proposed by spec #2834 (Android release) and recorded by ticket #2836. Status: *
 
 ## Consequences
 
-- The iOS fingerprint changes once, from `5f1795e21ea19eb32dc3d66f999ac667a6a54823` to `1b335cf080f03042a11e16d20c12bec09c38d69f`. The Android integration branch reaches `main` only together with the next iOS store build (1.0.2); until then iOS 1.0.1 keeps getting OTA updates from `main` without it, and `ota-update.yml` refuses an update whose fingerprint matches no iOS build.
+- The iOS fingerprint changes once, from `5f1795e21ea19eb32dc3d66f999ac667a6a54823` to `d1de163e7128214075ad0d1adf68bf157363d1e2`. The Android integration branch reaches `main` only together with the next iOS store build (1.0.2); until then iOS 1.0.1 keeps getting OTA updates from `main` without it, and `ota-update.yml` refuses an update whose fingerprint matches no iOS build.
 - A native ticket checks the iOS fingerprint and names any change in its report.
 - The Play closed test adds at least 14 days between the first upload and production.
