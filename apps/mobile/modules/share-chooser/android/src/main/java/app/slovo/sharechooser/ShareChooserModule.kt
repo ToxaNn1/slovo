@@ -34,8 +34,11 @@ class ShareChooserModule : Module() {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
       pending?.resolve(null)
-      pending = promise
+      pending = null
+      // Kept only once the chooser is open: a throw rejects this promise, so it
+      // must not stay behind for the next share to resolve again.
       activity.startActivityForResult(chooser, CHOOSER_REQUEST_CODE)
+      pending = promise
     }
 
     OnActivityResult { _, payload ->
