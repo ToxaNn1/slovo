@@ -52,7 +52,13 @@ beforeEach(async () => {
   composition = await openComposition({
     content: createMemoryContentPort({
       categories: [{ id: 'nature', displayName: 'Природа', description: 'Природа.', tone: 'loud' }],
-      words: [word('w_one', 'тихий'), word('w_two', 'лагідний')],
+      words: [
+        word('w_one', 'тихий'),
+        word('w_two', 'лагідний'),
+        word('w_three', 'рясний'),
+        word('w_four', 'стрімкий'),
+        word('w_five', 'погідний'),
+      ],
     }),
     edition: loadEdition(config),
     userState: await seedUserState(),
@@ -128,6 +134,24 @@ describe('the Saved tab', () => {
     expect(screen.getByTestId('collections-empty')).toBeOnTheScreen();
     // The same row, never drawn afresh at its start.
     expect(screen.getByTestId('saved-row')).toBe(row);
+  });
+
+  it('has «Грати» over Favorites and History once they hold enough to play', async () => {
+    const played = ['w_one', 'w_two', 'w_three', 'w_four', 'w_five'];
+    for (const id of played.slice(0, 4)) await composition.favorites.toggle(id);
+    await openApp('/saved?list=favorites');
+    expect(screen.queryByTestId('list-play-button')).toBeNull();
+
+    await settle(() => composition.favorites.toggle('w_five'));
+    expect(screen.getByTestId('list-play-button')).toBeOnTheScreen();
+
+    await settle(() => fireEvent.press(screen.getByTestId('saved-history')));
+    expect(screen.queryByTestId('list-play-button')).toBeNull();
+
+    await settle(async () => {
+      for (const id of played) await composition.openedFromNotification(id);
+    });
+    expect(screen.getByTestId('list-play-button')).toBeOnTheScreen();
   });
 
   it('opens on the list its `list` parameter names', async () => {

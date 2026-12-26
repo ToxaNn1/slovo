@@ -6,6 +6,7 @@ import {
   ScreenTitle,
   SearchLink,
   space,
+  UndoToastProvider,
   useEdition,
   useTokens,
   type SavedTab,
@@ -18,13 +19,14 @@ import { editionStrings } from '@/edition/edition';
 import { useOpenScreen } from '@/use-open-screen';
 import { useCollectionCount } from '@/saved/collections';
 import { CollectionsList } from '@/saved/collections-list';
-import { useFavoriteCount } from '@/saved/favorites';
+import { useFavoriteCount, useFavoriteList } from '@/saved/favorites';
 import { FavoritesList } from '@/saved/favorites-list';
-import { useHistoryCount } from '@/saved/history';
+import { useHistoryCount, useHistoryIds } from '@/saved/history';
 import { HistoryList } from '@/saved/history-list';
 import { useLearningCount } from '@/saved/learning';
 import { LearningList } from '@/saved/learning-list';
 import type { ListHeader } from '@/saved/list-header';
+import { ListPlay } from '@/saved/list-play';
 import { useWordOfTheDayArchiveCount } from '@/saved/word-of-the-day-archive';
 import { WordOfTheDayArchiveList } from '@/saved/word-of-the-day-archive-list';
 import { useQueryParam } from '@/route-params';
@@ -42,11 +44,32 @@ type ListId = 'learning' | 'favorites' | 'history' | 'collections' | 'words-of-t
 
 const LISTS = {
   learning: LearningList,
-  favorites: FavoritesList,
-  history: HistoryList,
+  favorites: PlayableFavorites,
+  history: PlayableHistory,
   collections: CollectionsList,
   'words-of-the-day': WordOfTheDayArchiveList,
 } as const;
+
+/** Favorites with «Грати» over its rows. */
+function PlayableFavorites({ header }: { header: ListHeader }) {
+  const entryIds = useFavoriteList().map(({ entryId }) => entryId);
+  return <FavoritesList header={playable(header, entryIds)} />;
+}
+
+/** History with «Очистити», then «Грати», over its rows. */
+function PlayableHistory({ header }: { header: ListHeader }) {
+  return <HistoryList header={playable(header, useHistoryIds())} />;
+}
+
+/** A list's header with «Грати» under it. */
+const playable =
+  (header: ListHeader, entryIds: readonly string[]): ListHeader =>
+  (tool) => (
+    <>
+      {header(tool)}
+      <ListPlay entryIds={entryIds} />
+    </>
+  );
 
 /** The lists shown in effect, in their order. */
 function shownLists(learningShown: boolean, archiveShown: boolean): readonly ListId[] {
@@ -130,7 +153,8 @@ const header: ListHeader = (tool) => (
  * Favorites, History, Collections, and «Слова дня» while the Word of the Day
  * archive is on in effect. The active tab's list shows under them, the first
  * tab's unless the `list` parameter names another; a tap on a tab shows its
- * list in place. Only the list scrolls; the title, search and tabs stay over it.
+ * list in place. Favorites and History start with «Грати» while something can
+ * be played from them. Only the list scrolls; the title, search and tabs stay over it.
  */
 export default function SavedScreen() {
   const inEffect = useEditionInEffect();
@@ -184,7 +208,9 @@ export default function SavedScreen() {
           }}
         />
       </View>
-      <ShownList key={shownList} id={shownList} />
+      <UndoToastProvider>
+        <ShownList key={shownList} id={shownList} />
+      </UndoToastProvider>
     </SafeAreaView>
   );
 }
