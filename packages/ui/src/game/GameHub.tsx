@@ -338,7 +338,7 @@ function ChosenCard({
           >
             <Text
               {...roleTextSize('hubButton')}
-              style={[typeStyle('hubButton', tokens), { color: light.ink }]}
+              style={[typeStyle('hubButton', tokens), styles.rulesMark, { color: light.ink }]}
             >
               i
             </Text>
@@ -458,6 +458,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // The buttons' face sets caps, in which an «i» reads as a bare stroke.
+  rulesMark: { textTransform: 'none' },
   play: {
     alignSelf: 'flex-start',
     marginTop: card.button.marginTop,

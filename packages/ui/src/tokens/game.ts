@@ -96,6 +96,8 @@ export const vocabularySizeLayout = {
  */
 export const resultLayout = {
   panelHeight: 400,
+  /** The panel's height on a short window (iPhone SE) with a list under it. */
+  shortPanelHeight: 214,
   panelFootBottom: 96,
   numbersGap: 10,
   numberGap: 6,
@@ -478,6 +480,8 @@ export const gameTypeRoles = {
   answerVerdict: role('word', '900', 26, 32.9, -0.5, 'uppercase'),
   /** A Round's explanation, and the Definition under its prompt. */
   roundExplanation: role('ui', '400', 19, 29.6),
+  /** The same Definition on a short window (iPhone SE), so the options under it stay clear of the banner. */
+  roundExplanationShort: role('ui', '400', 17, 23.6),
   /** The answer banner's line, the right answer: a line smaller than the explanation, growing only to the number cap (A-17). */
   roundBannerLine: withTextSize('number', role('ui', '400', 17, 23)),
   /** A round's question when it is a text, such as a Definition to guess the Word by. */
@@ -547,7 +551,8 @@ export const gameTypeRoles = {
  */
 export const roundShort = {
   below: 700,
-  optionMinHeight: 54,
+  optionMinHeight: 50,
+  optionGap: 6,
   padding: 16,
   gap: 12,
   bannerBottom: 16,

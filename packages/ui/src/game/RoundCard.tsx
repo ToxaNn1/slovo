@@ -183,6 +183,8 @@ export function RoundCard({
     short && quickQuestion === undefined && Array.from(prompt).length > SHORT_WINDOW_MOST;
   const promptRole: TypeRole =
     (tight || crowded) && fullRole === 'roundPrompt' ? 'roundOptionLong' : fullRole;
+  const explanationRole: TypeRole =
+    short && quickQuestion === undefined ? 'roundExplanationShort' : 'roundExplanation';
   // The banner over an answered Round takes room from its question, which then ends under the last
   // line that fits whole, rather than be cut through one (iPhone SE, 24.12).
   const { fontScale } = useWindowDimensions();
@@ -275,10 +277,10 @@ export function RoundCard({
       )}
       {definition !== undefined && !bare && (
         <Text
-          {...roleTextSize('roundExplanation')}
+          {...roleTextSize(explanationRole)}
           testID="game-definition"
           {...voice}
-          style={[typeStyle('roundExplanation', tokens), { color: colors.ink }]}
+          style={[typeStyle(explanationRole, tokens), { color: colors.ink }]}
         >
           {definition}
         </Text>
