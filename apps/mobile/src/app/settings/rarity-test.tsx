@@ -21,8 +21,9 @@ import { useQueryParam } from '@/route-params';
  * Settings › «Пройти тест ще раз»: the Rarity Test of the onboarding, drawn
  * afresh from the Mix. Its result overwrites the Rarity Range, from 1 (ADR 0156);
  * «ГОТОВО» goes back to Settings and «Перевірити рівень ще раз» draws a new
- * test at once. Going back before the last answer sets nothing. A draw with
- * no Word goes back at once. Opened from the tab «Теми» (`?from=mix`) or from
+ * test, the result staying with its buttons off until it is drawn, and alive
+ * again when the draw fails. Going back before the last answer sets nothing.
+ * A draw with no Word goes back at once. Opened from the tab «Теми» (`?from=mix`) or from
  * the Feed's later question (`?from=feed`), its back link names that tab,
  * where it goes back to.
  */
@@ -32,9 +33,12 @@ export default function RarityTestScreen() {
   const router = useRouter();
   const { rarityTest } = useComposition();
   const applyRarityTest = useApplyRarityTest();
-  const [words, setWords] = useState<readonly RarityTestQuestion[]>();
+  /** The test drawn last, and the round it was drawn for. */
+  const [test, setTest] = useState<{ round: number; words: readonly RarityTestQuestion[] }>();
   /** How many times the test was started here, so «Перевірити рівень ще раз» draws anew. */
   const [round, setRound] = useState(0);
+  /** The round whose draw failed, so the result before it comes back alive. */
+  const [failed, setFailed] = useState<number>();
   /** Draws from the Rarity Test as it stands: a reopen gives a new one, which draws nothing until the next round. */
   const draw = useEffectEvent(() => rarityTest.draw());
   useEffect(() => {
@@ -43,11 +47,14 @@ export default function RarityTestScreen() {
       .then((drawn) => {
         if (!open) return;
         if (drawn.length === 0) router.back();
-        else setWords(drawn.map(rarityTestQuestionOf));
+        else setTest({ round, words: drawn.map(rarityTestQuestionOf) });
       })
       .catch((error: unknown) => {
         logError('Could not draw the Rarity Test', error);
-        if (open) router.back();
+        if (!open) return;
+        // The first draw has nothing to show; a later one leaves the result before it.
+        if (round === 0) router.back();
+        else setFailed(round);
       });
     return () => {
       open = false;
@@ -79,19 +86,19 @@ export default function RarityTestScreen() {
     </SafeAreaView>
   );
 
-  if (words === undefined)
+  if (test === undefined)
     return frame({ testID: 'settings-rarity', footer: null, children: null });
   return (
     <RarityTestQuestions
-      key={round}
+      key={test.round}
       testID="settings-rarity"
-      words={words}
+      words={test.words}
       onApply={applyRarityTest}
       onDone={back}
       onAgain={() => {
-        setWords(undefined);
         setRound((started) => started + 1);
       }}
+      waiting={test.round !== round && failed !== round}
       frame={frame}
     />
   );

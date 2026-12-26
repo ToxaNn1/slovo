@@ -48,6 +48,8 @@ export interface RarityTestScreen {
   /** The screen's buttons, pinned under the content. */
   readonly footer: ReactNode;
   readonly children: ReactNode;
+  /** Whether the Words are still drawn: the screen waits for its content. */
+  readonly waiting?: boolean;
 }
 
 /** Where the Rarity Test is: the Word asked about, or the top of the Rarity Range it set. */
@@ -64,7 +66,8 @@ type RarityTestPhase =
  * «Твоя рідкість — до {n}…», five bars lit up to it and how many Words the
  * reader knew; no range line. With `onAgain` (Settings) it closes
  * on «ГОТОВО» and offers the test again; without it (onboarding) one «Далі»
- * goes on. The caller draws each screen in its own frame.
+ * goes on. While `waiting`, the result stays with its buttons off, as the next
+ * test is drawn. The caller draws each screen in its own frame.
  */
 export function RarityTestQuestions({
   testID,
@@ -72,12 +75,13 @@ export function RarityTestQuestions({
   onApply,
   onDone,
   onAgain,
+  waiting = false,
   frame,
 }: {
   /** The prefix of the screens' and buttons' testIDs. */
   testID: string;
-  /** The Words to ask about, in the order asked. */
-  words: readonly RarityTestQuestion[];
+  /** The Words to ask about, in the order asked; undefined while they are drawn, in the same frame. */
+  words: readonly RarityTestQuestion[] | undefined;
   /**
    * Applies the answers and resolves to the Rarity Range they set, or to
    * nothing when none was set; it never rejects.
@@ -89,12 +93,15 @@ export function RarityTestQuestions({
   onDone: () => void;
   /** Starts the test again from the result; only Settings offers it. */
   onAgain?: (() => void) | undefined;
+  /** Whether the next test is being drawn: the result's buttons take no tap until it is. */
+  waiting?: boolean | undefined;
   frame: (screen: RarityTestScreen) => ReactNode;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice, strings } = useEdition();
   const [phase, setPhase] = useState<RarityTestPhase>({ kind: 'asking', answers: [] });
+  const list = words ?? [];
   /** Whether the answers are applied, so a second tap on the last Word applies nothing. */
   const applied = useRef(false);
   /** The answers given so far, ahead of `phase` until the screen redraws. */
@@ -104,16 +111,16 @@ export function RarityTestQuestions({
   const haptics = useHaptics();
   /** «3 з 10» over the Word asked about. */
   const progressOf = (asked: number) =>
-    fill(strings.rarityTest.progress, { n: String(asked + 1), total: String(words.length) });
+    fill(strings.rarityTest.progress, { n: String(asked + 1), total: String(list.length) });
   // VoiceOver stays on the buttons, so it says where the test is and each next Word.
   const asked = phase.kind === 'asking' ? phase.answers.length : 0;
-  const spoken = asked > 0 ? words[asked] : undefined;
+  const spoken = asked > 0 ? list[asked] : undefined;
   const announcement =
     spoken === undefined
       ? undefined
       : fill(strings.rarityTest.announcement, {
           n: String(asked + 1),
-          total: String(words.length),
+          total: String(list.length),
           word: spoken.accessibilityLabel,
         });
   useEffect(() => {
@@ -125,7 +132,7 @@ export function RarityTestQuestions({
   const lemmaScale = compact ? rarityTestLayout.compactLemma : 1;
 
   const answer = (known: boolean) => {
-    const word = words[given.current.length];
+    const word = list[given.current.length];
     if (word === undefined || swapping.current) return;
     swapping.current = true;
     setTimeout(() => {
@@ -135,7 +142,7 @@ export function RarityTestQuestions({
     const answers = [...given.current, { rarity: word.rarity, known }];
     given.current = answers;
     setPhase({ kind: 'asking', answers });
-    if (answers.length < words.length || applied.current) return;
+    if (answers.length < list.length || applied.current) return;
     applied.current = true;
     void onApply(answers).then((result) => {
       if (result === undefined) onDone();
@@ -155,11 +162,13 @@ export function RarityTestQuestions({
               testID={`${testID}-done`}
               variant="inverse"
               label={strings.rarityTest.done}
+              disabled={waiting}
               onPress={onDone}
             />
             <QuietButton
               testID={`${testID}-again`}
               label={strings.rarityTest.again}
+              disabled={waiting}
               onPress={onAgain}
             />
           </>
@@ -167,8 +176,12 @@ export function RarityTestQuestions({
       children: <RarityTestOutcome result={phase.result} />,
     });
   }
-  const word = words[phase.answers.length];
-  const applying = word === undefined;
+  // One frame from the draw on, so the step comes in once.
+  if (words === undefined) return frame({ testID, footer: null, children: null, waiting: true });
+  const applying = phase.answers.length >= words.length;
+  // The last Word stays in place while the answers are applied, until the result comes.
+  const at = Math.min(phase.answers.length, words.length - 1);
+  const word = words[at];
   return frame({
     testID: `${testID}-question`,
     footer: (
@@ -212,7 +225,7 @@ export function RarityTestQuestions({
             style={rarityTestLayout.progressBar}
           />
           <View style={styles.askLine}>
-            {[progressOf(phase.answers.length), '·', strings.rarityTest.question].map(
+            {[progressOf(at), '·', strings.rarityTest.question].map(
               (part, index) => (
                 <Text
                   {...roleTextSize('rarityTestCount')}
@@ -227,7 +240,7 @@ export function RarityTestQuestions({
             )}
           </View>
         </View>
-        <AskedWord key={phase.answers.length}>
+        <AskedWord key={at} enters={at > 0}>
           <WholeWordsText
             {...roleTextSize('heroLemma')}
             text={word.lemma}
@@ -318,10 +331,12 @@ function RarityTestOutcome({ result }: { result: RarityTestResult }) {
 function QuietButton({
   testID,
   label,
+  disabled,
   onPress,
 }: {
   testID: string;
   label: string;
+  disabled: boolean;
   onPress: () => void;
 }) {
   const tokens = useTokens();
@@ -331,7 +346,9 @@ function QuietButton({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
       {...voice}
+      disabled={disabled}
       onPress={onPress}
       style={styles.quiet}
     >
