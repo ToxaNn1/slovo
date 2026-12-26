@@ -4,7 +4,7 @@
 import { fill, type Correction } from '@slovo/contracts';
 import { withoutStress } from '@slovo/core';
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type TextLayoutEvent } from 'react-native';
+import { Platform, StyleSheet, Text, View, type TextLayoutEvent } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -26,6 +26,17 @@ import { hardShadow, motion, railScreen as place, typeStyle, roleTextSize } from
 const cascade: Cascade = { variant: 'rise', ...place.cascade, delay: place.cascadeDelay };
 const popEasing = Easing.bezier(...motion.pop.easing);
 const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
+
+/**
+ * A thin space on each side of the chip's label on Android. React Native
+ * measures the label by its glyphs' advances and the `TextView` lays it out
+ * again in the rounded width, where a heavy last letter can fall a fraction
+ * short and wrap out of sight («суржи», #2870). The trailing space is counted
+ * in the measured width but hangs past the line's end when the view breaks
+ * it, so the word always fits; the leading one keeps the label centred. iOS
+ * draws the label as it measures it and takes none.
+ */
+const chipSpace = Platform.OS === 'android' ? '\u2009' : '';
 
 /**
  * One Correction on its type's screen, a cream card as the board
@@ -75,7 +86,7 @@ export function CorrectionTypeRow({
             {...voice}
             style={[typeStyle('railChip', tokens), { color: colors.ink }]}
           >
-            {card.correctionTypes[correctionType]}
+            {`${chipSpace}${card.correctionTypes[correctionType]}${chipSpace}`}
           </Text>
         </View>
         <View style={styles.said}>
