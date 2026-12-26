@@ -2,17 +2,48 @@
 # hero kicker stays inside the screen's margins, in the largest text size.
 appId: app.slovo.uk
 ---
-- runFlow:
-    file: ../set-text-size.yaml
-    env:
-      SIZE: largest
+- openLink: slovo://settings
+- runFlow: ../dismiss-dev-menu.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-row-text-size
+    centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-row-text-size
+    direction: UP
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn:
+    id: settings-row-text-size
+- tapOn:
+    id: text-size-largest
+- tapOn:
+    id: text-size-back
 - openLink: slovo://correction-type/surzhyk
 - runFlow: ../dismiss-dev-menu.yaml
 - waitForAnimationToEnd
 - assertVisible:
     id: correction-type-hero-kicker
 - takeScreenshot: 2870-correction-type
-- runFlow:
-    file: ../set-text-size.yaml
-    env:
-      SIZE: system
+- openLink: slovo://settings
+- runFlow: ../dismiss-dev-menu.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-row-text-size
+    centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-row-text-size
+    direction: UP
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn:
+    id: settings-row-text-size
+- tapOn:
+    id: text-size-system
+- tapOn:
+    id: text-size-back
+- runFlow: ../leave-settings.yaml
