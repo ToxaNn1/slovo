@@ -19,7 +19,7 @@ import { NoAnswerError } from '@slovo/contracts/api';
 import { EditionProvider, OfflinePlateProvider, fill } from '@slovo/ui';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderInGestureRoot } from '../shell/test-render';
-import { Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Keyboard, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { activeEditionFiles, editionStrings } from '../edition/edition';
@@ -467,6 +467,49 @@ describe('signing in with a Sign-in code on the Account screen', () => {
         ],
     );
     expect(cells).toEqual(['1', '2', '3', '', '', '']);
+  });
+});
+
+// Speed list 26.12: between the email and the code the keyboard dropped.
+describe('the keyboard between the email and the code on the Account screen', () => {
+  it('stays up: the code field takes the focus as it appears after the email', async () => {
+    const { reopen } = await renderScreen();
+
+    await fireEvent.changeText(screen.getByTestId('account-email'), 'olena@ukr.net');
+    await settle(() => fireEvent.press(screen.getByTestId('account-send-code')));
+    expect(screen.getByLabelText(strings.codeLabel)).toHaveProp('autoFocus', true);
+
+    // Opened again on the code, the screen raises no keyboard by itself.
+    await reopen();
+    expect(screen.getByLabelText(strings.codeLabel)).toHaveProp('autoFocus', false);
+  });
+});
+
+describe('the scroll to «НАДІСЛАТИ КОД» as the keyboard shows on the Account screen', () => {
+  const keyboardShows = async (event: string) => {
+    const listeners = new Map<string, () => void>();
+    const real = Keyboard.addListener.bind(Keyboard);
+    jest.spyOn(Keyboard, 'addListener').mockImplementation((name, listener, context) => {
+      listeners.set(name, listener as () => void);
+      return real(name, listener, context);
+    });
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+    await renderScreen();
+    const before = scrollToEnd.mock.calls.length;
+    await settle(() => listeners.get(event)?.());
+    const calls = scrollToEnd.mock.calls.slice(before);
+    jest.restoreAllMocks();
+    return calls;
+  };
+
+  it('starts with the keyboard on iOS, so the form moves once with the lift iOS gives it', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    expect(await keyboardShows('keyboardWillShow')).toEqual([[{ animated: true }]]);
+  });
+
+  it('moves at once with Reduce Motion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    expect(await keyboardShows('keyboardWillShow')).toEqual([[{ animated: false }]]);
   });
 });
 

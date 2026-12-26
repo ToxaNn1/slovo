@@ -7,14 +7,19 @@ import { introBand, onboardingHero } from './OnboardingStepLayout';
 /**
  * The room a step's parts take on the screen: the red top's height and its
  * art, the intro's cover, and whether the buttons scroll under the content.
- * It measures the content, the buttons and the shout word as they are laid out.
+ * It measures the content, the buttons and the shout word as they are laid out;
+ * `measured` says the red top's height counts them all, not a guess before.
  */
 export function useOnboardingStepRoom({ framed, intro }: { framed: boolean; intro: boolean }) {
   const { top, bottom } = useSafeAreaInsets();
   const { width, height } = useSafeAreaFrame();
   // The content's and the buttons' own heights, once laid out: a taller content gets a shorter red top.
-  const [content, setContent] = useState(0);
-  const [footerHeight, setFooterHeight] = useState(0);
+  const [contentLaid, setContent] = useState<number>();
+  const [footerLaid, setFooterHeight] = useState<number>();
+  const content = contentLaid ?? 0;
+  const footerHeight = footerLaid ?? 0;
+  // A framed step's content takes whatever room there is, so only its buttons count.
+  const measured = footerLaid !== undefined && (framed || contentLaid !== undefined);
   // How far the shout word is shrunk to fit across the top, from its height as drawn (a word
   // that wraps counts as unshrunk): the marks over its capitals rise above it in proportion.
   const shoutSize = roleSize('stepShout');
@@ -58,6 +63,9 @@ export function useOnboardingStepRoom({ framed, intro }: { framed: boolean; intr
     band,
     inline,
     short,
+    measured,
+    skipBottom: top + minTouchTarget,
+    shoutRoom,
     setContent,
     setFooterHeight,
     setShoutHeight,
