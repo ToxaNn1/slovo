@@ -23,7 +23,7 @@ const SHORTCUTS_LINK = 'shortcuts://';
 
 /**
  * Settings › «Шпалери» (mock-up 7.3, variant Б): why SLOVO needs a Shortcuts
- * automation to change the lock-screen wallpaper each morning, its four
+ * automation to change the lock-screen wallpaper each morning, its
  * steps, and the button that opens Shortcuts. The automation runs the daily
  * wallpaper intent, which hands over today's picture from the App Group.
  */
