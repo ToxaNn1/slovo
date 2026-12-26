@@ -91,6 +91,15 @@ export const settingsRecords = {
    */
   reduceMotion: declareRecord('settings.reduceMotion', z.boolean(), { sync: 'device-only' }),
   /**
+   * Whether the reader has their Own Words shown in each place of «Де
+   * показувати», off without a record. They sync last write wins like the
+   * Theme (ADR 0041), each on its own, and need no migration.
+   */
+  ownWordsInFeed: declareRecord('settings.ownWordsInFeed', z.boolean()),
+  ownWordsInGames: declareRecord('settings.ownWordsInGames', z.boolean()),
+  ownWordsInWidget: declareRecord('settings.ownWordsInWidget', z.boolean()),
+  ownWordsInNotifications: declareRecord('settings.ownWordsInNotifications', z.boolean()),
+  /**
    * The Daily Limit of 0.9, retired in 1.0 for the Daily Goal
    * (ADR 0066): no longer read, and kept declared so it still syncs last
    * write wins between devices on an older app.
