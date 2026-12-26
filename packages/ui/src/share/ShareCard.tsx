@@ -17,7 +17,7 @@ import {
 } from '../primitives/TextFit';
 import { BadgeMark } from '../progress/BadgeMark';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { SchemeTokens, useTokens } from '../providers/TokensProvider';
 import {
   badgeShareMark,
   halftone,
@@ -67,7 +67,6 @@ interface Paint {
   chip: string;
   footer: string;
   onFooter: string;
-  onRed: boolean;
 }
 
 function usePaint(body: ShareCardBody): Paint {
@@ -84,7 +83,6 @@ function usePaint(body: ShareCardBody): Paint {
       chip: colors.surfaceSunken,
       footer: colors.ink,
       onFooter: colors.background,
-      onRed: false,
     };
   }
   if (colorScheme === 'light') {
@@ -97,7 +95,6 @@ function usePaint(body: ShareCardBody): Paint {
       chip: withAlpha(colors.background, shareCardDrawing.chipAlpha.light),
       footer: colors.ink,
       onFooter: colors.background,
-      onRed: true,
     };
   }
   return {
@@ -109,7 +106,6 @@ function usePaint(body: ShareCardBody): Paint {
     chip: withAlpha(colors.ink, shareCardDrawing.chipAlpha.dark),
     footer: colors.surfaceSunken,
     onFooter: colors.ink,
-    onRed: false,
   };
 }
 
@@ -297,7 +293,11 @@ function FittedCard({
                 { transform: [{ scale: mascotSize / shareCardDrawing.mascotBox }] },
               ]}
             >
-              <Mascot state={mascotState(body)} onRed={paint.onRed} />
+              {/* The foot is dark in both Themes, so the figure is the dark Theme's: in the
+                  light one's ink its horn and hat were lost on it (26.12). */}
+              <SchemeTokens colorScheme="dark">
+                <Mascot state={mascotState(body)} />
+              </SchemeTokens>
             </View>
           </View>
         )}

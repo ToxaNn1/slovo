@@ -64,9 +64,11 @@ export function EntryScreen({
   const { top, bottom } = useSafeAreaInsets();
   const router = useRouter();
   const openEntryScreen = useOpenEntry();
-  // `null` once read for an id the Language Pack doesn't have.
+  // `null` once read for an id the Language Pack doesn't have. A screen the tabs keep in
+  // hiding loses its id: it asks for nothing, or it would go «Назад» from under another screen.
   const read = useCallback(
-    async (open: Composition) => (await openEntry(open, entryId, openedFrom)) ?? null,
+    async (open: Composition) =>
+      entryId === '' ? undefined : ((await openEntry(open, entryId, openedFrom)) ?? null),
     [entryId, openedFrom],
   );
   // A tap that opened it read the card first, so the card mounts before the push slides.

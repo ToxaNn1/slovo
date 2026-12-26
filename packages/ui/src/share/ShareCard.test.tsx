@@ -1,9 +1,15 @@
-import type { ShareCardContent } from '@slovo/core';
-import { coreTokens, EditionProvider, TokensProvider, type ColorScheme } from '@slovo/ui';
+import { loadDecor, type ShareCardContent } from '@slovo/core';
+import {
+  coreTokens,
+  DecorProvider,
+  EditionProvider,
+  TokensProvider,
+  type ColorScheme,
+} from '@slovo/ui';
 import { shareCardDrawing, withAlpha } from '../tokens';
 import { describe, expect, it } from '@jest/globals';
-import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { processColor, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
 import { ShareCard, type ShareCardProps } from './ShareCard';
 import { testStrings } from '../test-strings';
@@ -93,6 +99,46 @@ describe('ShareCard', () => {
       color: withAlpha(dark.accent, shareCardDrawing.giantAlpha),
     });
   });
+
+  it.each(['light', 'dark'] as const)(
+    'draws the Mascot for its dark foot in the %s Theme: red, with cream parts (26.12)',
+    async (colorScheme) => {
+      const part = (fill: string) => [{ path: 'M0 0h1v1H0z', fill }];
+      const states = ['sleeps', 'waits', 'shouts', 'happy', 'surprised', 'cringes', 'sad'];
+      const decor = loadDecor({
+        mascot: {
+          width: 150,
+          height: 112,
+          pivot: [30, 56],
+          figure: [...part('body'), ...part('ink')],
+          shine: part('#FFFFFF'),
+          eyes: Object.fromEntries(
+            [...states, 'celebrates', 'hatOff'].map((state) => [state, part('ink')]),
+          ),
+          hat: part('accent'),
+          hatOnGround: part('body'),
+          rays: part('ink'),
+          confetti: part('body'),
+          sleepMarks: [...part('ink'), ...part('ink')],
+        },
+      });
+      await render(
+        <TokensProvider tokens={coreTokens} colorScheme={colorScheme}>
+          <DecorProvider decor={decor}>
+            <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+              <ShareCard content={word} watermark="SLOVO" format="story" width={300} />
+            </EditionProvider>
+          </DecorProvider>
+        </TokensProvider>,
+      );
+
+      const { dark } = coreTokens.colors;
+      const fills = screen
+        .getAllByTestId(/^mascot-body-\d+$/, { includeHiddenElements: true })
+        .map((path) => (path.props['fill'] as { payload: number }).payload);
+      expect(fills).toEqual([processColor(dark.accent), processColor(dark.ink)]);
+    },
+  );
 
   it("puts an Entry's first letter, without its Stress, behind it, and the Mascot shouting", async () => {
     const card = await renderCard(
