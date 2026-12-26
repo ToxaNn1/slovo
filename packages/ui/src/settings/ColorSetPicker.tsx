@@ -93,7 +93,10 @@ export function ColorSetPicker({
               {...voice}
               numberOfLines={1}
               adjustsFontSizeToFit
-              style={[headwordStyle('colorSample', tokens), { color: colors.ink }]}
+              style={[
+                headwordStyle('colorSample', tokens),
+                { color: colors.ink, lineHeight: drawing.previewHeadwordLine },
+              ]}
             >
               {sample.headword}
             </Text>

@@ -72,16 +72,6 @@ export const widgetDrawing = {
 } as const;
 
 /**
- * The Narrator Voice screen (design `XVoice`): the red scene of the sample
- * Word, its play button and the 16 bars beside it, and the 2×2 voice tiles.
- * The bars take their heights, as shares of `barsHeight`, in turn from the
- * pattern in `barShares` at the chosen voice's position (the board's seeds); while the voice reads, each swings between `barRest` and its full
- * height in `barSwing` ms plus `barSwingStep` for every third bar, a bar
- * `barDelay` ms after the one before it. Each syllable lifts by
- * `syllableLift` for `syllableLiftDuration` ms, `syllableStep` ms after the
- * one before it.
- */
-/**
  * The «Кольори» screen (CONTEXT.md, Colour Set, Word Font): the preview card
  * with its accent shadow, then the Colour Sets two to a row, each tile its
  * set's sunken fill with a slanted accent stripe on its right, then the Word
@@ -94,6 +84,8 @@ export const colorSetDrawing = {
   previewShadow: 5,
   previewPadding: 18,
   previewGap: 10,
+  /** The sample headword's line in every Word Font, so a font tapped never moves the tiles below. */
+  previewHeadwordLine: 38,
   barWidth: 90,
   barHeight: 5,
   definitionLines: 2,
@@ -112,6 +104,16 @@ export const colorSetDrawing = {
   sectionGap: 24,
 } as const;
 
+/**
+ * The Narrator Voice screen (design `XVoice`): the red scene of the sample
+ * Word, its play button and the 16 bars beside it, and the 2×2 voice tiles.
+ * The bars take their heights, as shares of `barsHeight`, in turn from the
+ * pattern in `barShares` at the chosen voice's position (the board's seeds); while the voice reads, each swings between `barRest` and its full
+ * height in `barSwing` ms plus `barSwingStep` for every third bar, a bar
+ * `barDelay` ms after the one before it. Each syllable lifts by
+ * `syllableLift` for `syllableLiftDuration` ms, `syllableStep` ms after the
+ * one before it.
+ */
 export const narratorVoiceDrawing = {
   sceneRadius: 26,
   scenePaddingTop: 22,
