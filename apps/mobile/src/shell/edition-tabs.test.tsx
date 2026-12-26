@@ -18,6 +18,7 @@ import * as homeLayout from '../app/(home)/_layout';
 import * as mixLayout from '../app/mix/_layout';
 import * as settingsLayout from '../app/settings/_layout';
 import { EditionTabs } from './edition-tabs';
+import { Onboarding } from '../onboarding/onboarding';
 import { opened, settingsAt, switchedTo, testShell } from './test-support';
 import { createFakeDeviceBack } from '../device/fake-device-back';
 
@@ -36,15 +37,24 @@ async function renderTabs(
   url: string,
   editionInEffect: Edition = edition,
   screens: Record<string, () => ReactNode> = {},
+  over: ReactNode = null,
 ) {
+  const composition = await testShell().composition.opened();
+  // A reader past the onboarding, unless the test draws it over the tabs.
+  if (over === null) await composition.onboarding.finish();
   const shell = testShell({
-    composition: opened(await testShell().composition.opened()),
+    composition: opened(composition),
     settings: await settingsAt({}),
     remoteSwitches: switchedTo(editionInEffect),
   });
   return renderApp(
     {
-      _layout: () => <EditionTabs screenOptions={{ headerShown: false }} />,
+      _layout: () => (
+        <>
+          <EditionTabs screenOptions={{ headerShown: false }} />
+          {over}
+        </>
+      ),
       '(home)/_layout': homeLayout,
       '(home)/index': () => <Text>Feed</Text>,
       '(home)/curated-collection/[collectionId]': () => <Text>Curated Collection</Text>,
@@ -805,6 +815,43 @@ describe("Android's Back on a tab's first screen (owner, 25.12)", () => {
 
     expect(mockBack.left).toBe(1);
     expect(screen.getByText('Saved')).toBeOnTheScreen();
+  });
+});
+
+describe("Android's Back over the onboarding (review 26.12)", () => {
+  /** Presses Back, and lets the navigators finish what it does. */
+  async function pressBack() {
+    await settle(() => {
+      mockBack.press();
+    });
+  }
+  const step = (number: number) => screen.queryByLabelText(new RegExp(`^Крок ${String(number)} з`));
+
+  it('goes one step back after the navigation changed under the onboarding, and never leaves the app', async () => {
+    await renderTabs('/', edition, {}, <Onboarding />);
+    await settle(() => fireEvent.press(screen.getByTestId('onboarding-start')));
+    expect(step(2)).toBeTruthy();
+
+    // A link or a late Feature Switch changes the navigation under the onboarding.
+    await settle(() => {
+      router.navigate('/saved');
+    });
+    await pressBack();
+
+    expect(step(1)).toBeTruthy();
+    expect(mockBack.left).toBe(0);
+  });
+
+  it('leaves the app from the first step, whatever the tabs hold', async () => {
+    await renderTabs('/', edition, {}, <Onboarding />);
+    await settle(() => {
+      router.navigate('/saved');
+    });
+
+    await pressBack();
+
+    expect(step(1)).toBeTruthy();
+    expect(mockBack.left).toBe(1);
   });
 });
 

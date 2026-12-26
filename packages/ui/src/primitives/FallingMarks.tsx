@@ -59,7 +59,12 @@ export function withMarks(
             </Text>,
           ]
         : index < parts.length - 1
-          ? [part, mark]
+          ? [
+              part,
+              <Text key={`mark-${String(index)}`} style={markStyle}>
+                {mark}
+              </Text>,
+            ]
           : [part],
     );
   }

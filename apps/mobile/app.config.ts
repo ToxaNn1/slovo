@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 
 import type * as EditionFolders from '@slovo/language-pack/edition';
@@ -243,7 +243,7 @@ interface AndroidFontFamily {
  */
 function androidFontFamilies(edition: EditionFolder, projectRoot: string): AndroidFontFamily[] {
   const families = new Map<string, Map<number, string>>();
-  for (const file of edition.fonts()) {
+  for (const file of [...edition.fonts(), ...androidOnlyFonts(edition)]) {
     const bytes = readFileSync(file);
     const family = readFontFamily(bytes);
     const weight = readFontWeight(bytes);
@@ -266,6 +266,21 @@ function androidFontFamilies(edition: EditionFolder, projectRoot: string): Andro
       .toSorted(([a], [b]) => a - b)
       .map(([weight, file]) => ({ path: relative(projectRoot, file), weight })),
   }));
+}
+
+/**
+ * The faces only Android draws: the files of the fonts' `android` folder with
+ * no file of their name one folder up. iOS draws the nearest face of the
+ * family for their weights, as it did before Android (review 26.12).
+ */
+function androidOnlyFonts(edition: EditionFolder): string[] {
+  const folder = edition.asset('fonts/android');
+  if (!existsSync(folder)) return [];
+  const shared = new Set(edition.fonts().map((font) => basename(font)));
+  return readdirSync(folder)
+    .filter((file) => /\.(otf|ttf)$/.test(file) && !shared.has(file))
+    .toSorted()
+    .map((file) => join(folder, file));
 }
 
 /**

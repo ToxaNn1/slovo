@@ -489,20 +489,19 @@ describe('app config', () => {
     expect(appConfig(repoWithEdition(() => undefined)).ios?.bundleIdentifier).toBe('app.slovo.uk');
   });
 
-  it("embeds the Edition's fonts in the iOS app, which knows each by the family in its file", () => {
+  // iOS draws the nearest face of a family for a weight it has no file of, as in 1.0.1; the
+  // faces only Android needs stay out of it, so the iOS type stays as it was (review 26.12).
+  it("embeds the Edition's fonts in the iOS app, which knows each by the family in its file, and none of the Android-only faces", () => {
     const { fonts } = (pluginOptions(appConfig(context), 'expo-font') as FontOptions).ios;
 
     expect(fonts).toEqual(
       [
         'Onest-Bold.ttf',
-        'Onest-ExtraBold.ttf',
         'Onest-Medium.ttf',
         'Onest-Regular.ttf',
         'Onest-SemiBold.ttf',
         'Unbounded-Black.ttf',
-        'Unbounded-Bold.ttf',
         'Unbounded-ExtraBold.ttf',
-        'Unbounded-Medium.ttf',
         'Unbounded-Regular.ttf',
         'Unbounded-SemiBold.ttf',
       ].map((file) => `../../editions/uk/assets/fonts/${file}`),
@@ -563,14 +562,14 @@ describe('app config', () => {
       const repo = repoWithEdition(() => undefined, {
         change: (edition) => {
           const fonts = join(edition.dir, FONTS_DIR);
-          renameSync(join(fonts, 'Onest-Bold.ttf'), join(fonts, 'Plain.ttf'));
+          renameSync(join(fonts, 'Unbounded-ExtraBold.ttf'), join(fonts, 'Plain.ttf'));
         },
       });
 
-      expect(androidFamilies(repo)['Onest']).toMatchObject({ 700: 'Plain.ttf' });
+      expect(androidFamilies(repo)['Unbounded']).toMatchObject({ 800: 'Plain.ttf' });
     });
 
-    it('declares each font file once, drawn from its Android copy where the Edition brings one', () => {
+    it('declares each font file once, drawn from its Android copy where the Edition brings one, and the Android-only faces', () => {
       const { android, ios } = pluginOptions(appConfig(context), 'expo-font') as FontOptions;
       const paths = android.fonts.flatMap(({ fontDefinitions }) =>
         fontDefinitions.map(({ path }) => path ?? ''),
@@ -579,8 +578,11 @@ describe('app config', () => {
         const copy = join(dirname(font), 'android', basename(font));
         return existsSync(join(context.projectRoot, copy)) ? copy : font;
       };
+      const androidOnly = ['Onest-ExtraBold.ttf', 'Unbounded-Bold.ttf', 'Unbounded-Medium.ttf'].map(
+        (file) => `../../editions/uk/assets/fonts/android/${file}`,
+      );
 
-      expect(paths.toSorted()).toEqual(ios.fonts.map(androidCopy).toSorted());
+      expect(paths.toSorted()).toEqual([...ios.fonts.map(androidCopy), ...androidOnly].toSorted());
     });
 
     // Onest has no anchor for the Stress mark over а, є, і, о, у, А, Є and О, and Android's
@@ -813,9 +815,7 @@ describe('app config', () => {
     const generated = join(repo.projectRoot, '../widget/Generated');
     expect(readdirSync(generated).filter((file) => file.endsWith('.ttf'))).toEqual([
       'Unbounded-Black.ttf',
-      'Unbounded-Bold.ttf',
       'Unbounded-ExtraBold.ttf',
-      'Unbounded-Medium.ttf',
       'Unbounded-Regular.ttf',
       'Unbounded-SemiBold.ttf',
     ]);

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Mascot } from '../primitives/Mascot';
 import { Wedge } from '../primitives/Wedge';
@@ -7,6 +7,7 @@ import { useMascotShown } from '../decor/MascotShown';
 import { useTokens } from '../providers/TokensProvider';
 import { quietScreen as place, space, typeStyle, roleTextSize } from '../tokens';
 import { HeroBack, useHeroRoom } from './HeroBack';
+import { useColumnWidth } from '../primitives/useColumnWidth';
 
 /**
  * The hero of a quiet Category's screen (board 05.2 k3): the sunken surface
@@ -33,8 +34,8 @@ export function QuietScreenHero({
   const { colors } = tokens;
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
-  // The window's width, as the rail hero's: an Svg sized in % draws short on iOS (owner 15.11).
-  const { width } = useWindowDimensions();
+  // The phone column's width, as the rail hero's: an Svg sized in % draws short on iOS (owner 15.11).
+  const width = useColumnWidth();
   const { shift, height, onLayout } = useHeroRoom(place.height);
   return (
     <View

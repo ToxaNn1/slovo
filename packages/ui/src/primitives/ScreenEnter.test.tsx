@@ -2,7 +2,7 @@ import { ReduceMotionProvider, ScreenEnter } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Dimensions, Text } from 'react-native';
-import { screenEnter } from '@slovo/ui/tokens';
+import { phoneColumnWidth, screenEnter } from '@slovo/ui/tokens';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
 async function renderScreen({
@@ -71,7 +71,8 @@ describe('ScreenEnter', () => {
   });
 
   it('shows the top right of the screen in its first frame, never only the cover', async () => {
-    const { width } = Dimensions.get('window');
+    // The screen is as wide as the phone column it stands in (review 26.12).
+    const width = Math.min(Dimensions.get('window').width, phoneColumnWidth);
     await renderScreen({ focused: true });
 
     // The cover's slanted edge already lies inside the screen at its top, so the
