@@ -146,13 +146,18 @@ export interface Notifications {
   setOn(on: boolean): Promise<void>;
   /**
    * The reader's answer to the onboarding's «Коли нагадати?»: `time` becomes
-   * the Word's alone, with no Reminder until the reader sets one (ADR 0200),
-   * or with nothing («Без нагадувань»)
-   * notifications are off. Either answer is the ask, so the Feed's explainer never comes; a
+   * the Word's and `reminder`, with the step's switch on, the Reminder's
+   * (ADR 0243); with no `reminder`, the Reminder off until the reader
+   * sets one. With nothing («Без нагадувань») notifications are off. A
+   * Reminder at or before the Word is refused with `order`, and nothing changes.
+   * Either answer is the ask, so the Feed's explainer never comes; a
    * time then asks for permission to notify, as `askPermission` does; a
    * device that fails to ask leaves the time kept and the ask unanswered.
    */
-  chooseOnboardingTime(time: string | undefined): Promise<void>;
+  chooseOnboardingTime(
+    time: string | undefined,
+    reminder?: string,
+  ): Promise<NotificationTimeRefusal | undefined>;
   /** Switches the notification sound on or off. */
   setSound(on: boolean): Promise<void>;
   /**
@@ -470,18 +475,32 @@ export async function openNotifications({
     await write(on, state.schedule);
   }
 
-  async function chooseOnboardingTime(time: string | undefined): Promise<void> {
+  async function chooseOnboardingTime(
+    time: string | undefined,
+    reminder?: string,
+  ): Promise<NotificationTimeRefusal | undefined> {
     if (time !== undefined) TimeOfDaySchema.parse(time);
+    if (reminder !== undefined) TimeOfDaySchema.parse(reminder);
+    if (time !== undefined && reminder !== undefined && !earlier(time, reminder)) return 'order';
     const { schedule } = state;
     await write(
       time !== undefined,
       time === undefined
         ? schedule
-        : { ...schedule, count: 1, first: time, reminder: { ...schedule.reminder, on: false } },
+        : {
+            ...schedule,
+            count: 1,
+            first: time,
+            reminder:
+              reminder === undefined
+                ? { ...schedule.reminder, on: false }
+                : { on: true, time: reminder },
+          },
       staged(notificationAsk.change({ step: 'onboarding' })),
     );
     // A device that fails to ask keeps the time and the reader going on.
     if (time !== undefined) await askPermission().catch(() => undefined);
+    return undefined;
   }
 
   async function setSound(on: boolean): Promise<void> {
@@ -537,7 +556,7 @@ export async function openNotifications({
     toggleSource: (source) => inTurn(() => toggleSource(source)),
     setReminder: (on) => inTurn(() => setReminder(on)),
     setOn: (on) => inTurn(() => setOn(on)),
-    chooseOnboardingTime: (time) => inTurn(() => chooseOnboardingTime(time)),
+    chooseOnboardingTime: (time, reminder) => inTurn(() => chooseOnboardingTime(time, reminder)),
     setSound: (on) => inTurn(() => setSound(on)),
     askPermission: () => inTurn(askPermission),
     nextMorning: () =>

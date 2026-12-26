@@ -443,6 +443,12 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'У меню запису є пункт, щоб повідомити про помилку в ньому.',
     group: 'content',
   },
+  /** Feedback «Побажання»: the row «Написати нам» of Settings › «Допомога», its form and the queue that sends them (ADR 0245). */
+  feedback: {
+    name: 'Побажання',
+    line: 'У Налаштуваннях › Допомога є форма, щоб написати нам ідею чи помилку.',
+    group: 'account',
+  },
   /** Community Counters: the line under the mark buttons and the changes the device sends. */
   communityCounters: {
     name: 'Лічильники спільноти',
@@ -804,6 +810,12 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'У вступі читач обирає час нагадування або вимикає його.',
     group: 'notifications',
     dependsOn: ['notifications'],
+  },
+  /** «НА ВИДУ!»: the onboarding's last step, which shows the widget, on a device with home-screen widgets. */
+  widgetStep: {
+    name: 'Крок «НА ВИДУ!»',
+    line: 'У кінці вступу читач бачить віджет зі словом і може відкрити, як його додати.',
+    group: 'onboarding',
   },
   /** The later questions through Feed Notices (the interests, the self-rating, the Mix review, the Rarity Test offer and, for an existing reader, the Daily Goal) and the questionnaire retake in Settings. */
   laterQuestions: {

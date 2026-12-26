@@ -1,4 +1,4 @@
-import type { AnonymousReader } from '@slovo/contracts/admin-api';
+import { type AnonymousReader, readSupportCode, supportCodeOf } from '@slovo/contracts/admin-api';
 
 import type { AnalyticsRow } from '../ports';
 
@@ -43,6 +43,7 @@ export function readerOf({ key, count }: AnalyticsRow): AnonymousReader | undefi
   if (![first, last, visits].every((part) => COUNT.test(part))) return undefined;
   return {
     installId,
+    supportCode: supportCodeOf(installId),
     editionIds: editions === '' ? [] : editions.split(',').sort(),
     firstSeenAt: new Date(Number(first) * 1000).toISOString(),
     lastSeenAt: new Date(Number(last) * 1000).toISOString(),
@@ -51,15 +52,21 @@ export function readerOf({ key, count }: AnalyticsRow): AnonymousReader | undefi
   };
 }
 
-/** The page, from 1, of the readers of the rows, newest last seen first. */
+/**
+ * The page, from 1, of the readers of the rows, newest last seen first; with
+ * a Support code as typed, only its reader, and none for text that is no code.
+ */
 export function anonymousReadersOf(
   rows: readonly AnalyticsRow[],
   page: number,
   pageSize: number,
+  typedSupportCode?: string,
 ): AnonymousReadersPage {
+  const wanted = typedSupportCode === undefined ? undefined : readSupportCode(typedSupportCode);
   const readers = rows
     .map(readerOf)
     .filter((reader) => reader !== undefined)
+    .filter((reader) => typedSupportCode === undefined || reader.supportCode === wanted)
     .sort(
       (a, b) =>
         Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt) ||

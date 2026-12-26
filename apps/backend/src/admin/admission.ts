@@ -163,6 +163,11 @@ const ADMISSION = {
   quality: read(PEOPLE),
   ciHistory: read(PEOPLE),
   pushCiRun: { callers: ['ci'], access: 'write' },
+  // A Feedback may carry a reply email: the Власник alone (ADR 0245).
+  feedback: {
+    list: read(OWNER),
+    markRead: write(OWNER),
+  },
 } as const satisfies AdmissionTable<typeof apiContract.admin>;
 
 /**

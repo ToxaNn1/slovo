@@ -17,6 +17,7 @@ import { HistoryStringsSchema } from './history';
 import { IdiomCardStringsSchema } from './idiom-card';
 import { KnowledgeStringsSchema } from './knowledge';
 import { LearningStringsSchema } from './learning';
+import { FeedbackStringsSchema } from './feedback';
 import { MistakeReportStringsSchema } from './mistake-report';
 import { MixStringsSchema } from './mix';
 import { NotificationBodyStringsSchema } from './notification-body';
@@ -65,6 +66,7 @@ export const EditionStringsSchema = z.strictObject({
   knowledge: KnowledgeStringsSchema,
   learning: LearningStringsSchema,
   mistakeReport: MistakeReportStringsSchema,
+  feedback: FeedbackStringsSchema,
   mix: MixStringsSchema,
   hidden: HiddenStringsSchema,
   stats: StatsStringsSchema,

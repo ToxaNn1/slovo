@@ -5,6 +5,7 @@ import {
   openComposition,
   openCounterSending,
   openMistakeReports,
+  openFeedback,
   evaluateSwitches,
   openRemoteSwitches,
   type ReaderFacts,
@@ -30,6 +31,7 @@ import {
   type FeatureSwitches,
   type IllustrationRow,
   type RecordingRow,
+  supportCodeOf,
 } from '@slovo/contracts';
 
 import { edition as shipped } from '../edition/edition';
@@ -279,7 +281,7 @@ export function testShell(overrides: Partial<Shell> = {}): Shell {
           userState: await userState.opened(),
           backend: createFakeBackend().backend,
           edition: (await remoteSwitches.opened()).edition,
-          appVersion: 'test',
+          appVersion: '1.1.0',
           contentVersion: (await languagePack.opened()).contentVersion,
           clock,
           schedule: never,
@@ -287,6 +289,22 @@ export function testShell(overrides: Partial<Shell> = {}): Shell {
         }),
       { onError },
     ),
+    feedback: openOnce(
+      async () =>
+        openFeedback({
+          userState: await userState.opened(),
+          backend: createFakeBackend().backend,
+          edition: (await remoteSwitches.opened()).edition,
+          appVersion: '1.1.0',
+          deviceModel: 'iPhone 15',
+          supportCode: supportCodeOf(TEST_INSTALL_ID),
+          clock,
+          schedule: never,
+          random,
+        }),
+      { onError },
+    ),
+    supportCode: openOnce(() => Promise.resolve(supportCodeOf(TEST_INSTALL_ID)), { onError }),
     counterSending: openOnce(
       async () =>
         openCounterSending({

@@ -7,6 +7,7 @@ import {
 } from '@slovo/core';
 import type { PackReader } from '@slovo/language-pack/reader';
 import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { logError } from './diagnostics/log';
 import { deviceNotificationScheduler } from './notifications/device-notifications';
@@ -39,6 +40,8 @@ async function openOver(
     starterWords: activeEditionFiles.starterWords,
     // A Collection can't take the name of Favorites, which the Saved tab keeps itself.
     reservedCollectionNames: [editionStrings.favorites.title],
+    // «НА ВИДУ!» shows a widget: the iPhone has home-screen widgets, the Android build none yet.
+    homeScreenWidgets: Platform.OS === 'ios',
     // The app run's Visit, so a reopen in the foreground still ends the Visit begun before it.
     visit,
     // A write through it, also once a reopen replaced it, is read again in the composition open by then.

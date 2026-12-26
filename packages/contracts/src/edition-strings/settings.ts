@@ -99,6 +99,8 @@ export const SettingsStringsSchema = z.strictObject({
     account: TextSchema,
     /** The row that opens the privacy screen, e.g. «Конфіденційність». */
     privacy: TextSchema,
+    /** The row that opens the Help screen, e.g. «Допомога». */
+    help: TextSchema,
   }),
   /** The line under each Settings row's title, as board 11 draws it; a row the board does not draw has one of its own. */
   rowSubtitles: z.strictObject({
@@ -120,6 +122,7 @@ export const SettingsStringsSchema = z.strictObject({
     gesturesHint: TextSchema,
     profile: TextSchema,
     privacy: TextSchema,
+    help: TextSchema,
     /** The Account row while signed out. */
     signedOut: TextSchema,
     /** The Account row while signed in. */
@@ -408,6 +411,19 @@ export const SettingsStringsSchema = z.strictObject({
     font: TextSchema,
     /** The name of every Word Font, by its id in the Edition tokens, e.g. «Книжний». */
     fonts: z.record(z.string(), TextSchema),
+  }),
+  /** Settings › «Допомога»: its rows and the toast of the copied Support code (ADR 0245). */
+  help: z.strictObject({
+    /** Opens the Feedback form, e.g. «Написати нам». */
+    write: TextSchema,
+    /** Opens the store's review page, e.g. «Оцінити в App Store». */
+    rate: TextSchema,
+    /** The row of the Support code, e.g. «Код для підтримки». */
+    supportCode: TextSchema,
+    /** The line under it, e.g. «Торкнись, щоб скопіювати». */
+    supportCodeLine: TextSchema,
+    /** The toast once the code is copied. */
+    copied: TextSchema,
   }),
   /** The About screen. */
   about: z.strictObject({

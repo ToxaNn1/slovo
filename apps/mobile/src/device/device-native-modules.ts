@@ -16,7 +16,8 @@ import { createNativeModules } from './native-module';
  * Sign in with Apple Expo's Apple authentication module. About reports the
  * installed build with `expo-application` and the update it runs with
  * `expo-updates`. The iPhone search needs the app's own Spotlight module
- * (`modules/spotlight`). The Interface sounds play with `expo-audio`.
+ * (`modules/spotlight`). The Interface sounds play with `expo-audio`. A
+ * Feedback names the phone's model with `expo-device`.
  */
 export const nativeModules = createNativeModules({
   notifications: () =>
@@ -38,4 +39,5 @@ export const nativeModules = createNativeModules({
   updates: () => requireOptionalNativeModule('ExpoUpdates') !== null,
   spotlight: () => requireOptionalNativeModule('SlovoSpotlight') !== null,
   audio: () => requireOptionalNativeModule('ExpoAudio') !== null,
+  device: () => requireOptionalNativeModule('ExpoDevice') !== null,
 });

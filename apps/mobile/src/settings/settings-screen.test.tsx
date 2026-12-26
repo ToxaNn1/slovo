@@ -18,6 +18,7 @@ import TextSizeScreen from '../app/settings/text-size';
 import NarratorVoiceScreen from '../app/settings/narrator-voice';
 import ColorsScreen from '../app/settings/colors';
 import PrivacyScreen from '../app/settings/privacy';
+import HelpScreen from '../app/settings/help';
 import WidgetGuideScreen from '../app/settings/widgets';
 import { activeEditionFiles, edition, editionStrings } from '../edition/edition';
 import { type ShareFile } from '../shell-value';
@@ -168,6 +169,7 @@ async function renderSettings(
       'settings/daily-goal': DailyGoalScreen,
       'settings/text-size': TextSizeScreen,
       'settings/privacy': PrivacyScreen,
+      'settings/help': HelpScreen,
     },
     { shell, initialUrl: '/settings' },
   );
@@ -221,7 +223,7 @@ describe('Settings, as the board', () => {
         'settings-self-check',
         'settings-row-hidden',
       ],
-      account: ['settings-row-privacy', 'settings-row-about'],
+      account: ['settings-row-privacy', 'settings-row-help', 'settings-row-about'],
     };
     for (const [key, rows] of Object.entries(groups)) {
       const group = screen.getByTestId(`settings-group-${key}`);
@@ -568,6 +570,22 @@ describe('Settings › «Менше руху»', () => {
     expect(
       screen.queryByTestId('settings-reduce-motion', { includeHiddenElements: true }),
     ).not.toBeOnTheScreen();
+  });
+});
+
+// Plan point 11 (owner 26.12); ADR 0245.
+describe('Settings › «Допомога»', () => {
+  it('has a row, «Написати нам, код для підтримки» under it, that opens the Help screen', async () => {
+    await renderSettings();
+
+    const row = screen.getByTestId('settings-row-help');
+    expect(
+      within(row).getByText('Написати нам, код для підтримки', { includeHiddenElements: true }),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Допомога' }));
+
+    expect(await screen.findByTestId('help')).toBeTruthy();
   });
 });
 
