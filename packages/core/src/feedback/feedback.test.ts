@@ -25,6 +25,8 @@ async function device({
 }: { off?: FeatureSwitch[]; session?: string } = {}) {
   /** The device's Session as it stands: `undefined` while signed out. */
   let session = signedInAs;
+  /** Whether the Account is off in effect or failed to open. */
+  let accountDown = false;
   const time = fakeClock('2026-12-26T09:00:00.000Z');
   const timers = testSchedule(time);
   const api = createFakeBackend();
@@ -41,7 +43,10 @@ async function device({
       deviceModel: 'iPhone 15',
       supportCode: SUPPORT_CODE,
       account: {
-        withSession: async (request) => (session === undefined ? undefined : request(session)),
+        withSession: async (request) => {
+          if (accountDown) throw new Error('The Account is off');
+          return session === undefined ? undefined : request(session);
+        },
       },
       clock: time.clock,
       schedule: timers.schedule,
@@ -59,6 +64,10 @@ async function device({
     /** Signs the device in with the Session, or out with `undefined`. */
     signIn(next: string | undefined) {
       session = next;
+    },
+    /** Turns the Account off, or back on. */
+    accountOff(off: boolean) {
+      accountDown = off;
     },
     advance: timers.advance,
     async send(draft: FeedbackDraft = idea, opened = feedback) {
@@ -214,6 +223,33 @@ describe('the Session a queued Feedback goes out with', () => {
 
     expect(sent.received).toEqual([]);
     expect(JSON.parse(app.records.get('feedback.queue') ?? 'null')).toEqual([]);
+  });
+
+  it('keeps one written signed in while the Account is off, and sends it with its Session once it is back', async () => {
+    const app = await device({ session: 'session-of-anna' });
+    app.api.online = false;
+    await app.send();
+    app.accountOff(true);
+    app.api.online = true;
+    app.feedback.foreground();
+    await app.advance(ALL_TRIES);
+
+    expect(app.api.feedback.received).toEqual([]);
+
+    app.accountOff(false);
+    app.feedback.foreground();
+    await app.advance(ALL_TRIES);
+
+    expect(app.api.feedback.sessions).toEqual(['session-of-anna']);
+  });
+
+  it('sends one written while the Account is off with no Session', async () => {
+    const app = await device({ session: 'session-of-anna' });
+    app.accountOff(true);
+
+    await app.send();
+
+    expect(app.api.feedback.sessions).toEqual([undefined]);
   });
 
   it('parses and sends, with no Session, one an earlier app version queued bare', async () => {
