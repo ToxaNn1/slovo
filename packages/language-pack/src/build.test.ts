@@ -2184,14 +2184,7 @@ describe('the fonts of the word and UI families', () => {
         'Onest-SemiBold',
         'Onest-Bold',
         'Onest-ExtraBold',
-      ].map((name) => {
-        // The faces only Android draws lie in the fonts' `android` folder (review 26.12).
-        const top = join(ukFonts, `${name}.ttf`);
-        return [
-          `${name}.ttf`,
-          readFileSync(existsSync(top) ? top : join(ukFonts, 'android', `${name}.ttf`)),
-        ];
-      }),
+      ].map((name) => [`${name}.ttf`, readFileSync(join(ukFonts, `${name}.ttf`))]),
     );
     const editionDir = withFamilies(files);
     writeFileSync(

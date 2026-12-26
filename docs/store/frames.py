@@ -87,7 +87,7 @@ def feature_graphic(src: str, title: str, lines: list[str]) -> Image.Image:
     canvas = Image.new("RGB", (1024, 500), RED)
     draw = ImageDraw.Draw(canvas)
     draw.text((64, 92), title, font=font("Unbounded-Black", 104), fill=INK)
-    sub = font("android/Unbounded-Bold", 40)
+    sub = font("Unbounded-Bold", 40)
     for k, line in enumerate(lines):
         draw.text((68, 262 + k * 54), line, font=sub, fill=INK)
     body = phone(Image.open(src), screen_w=300, border=12, radius=44)
