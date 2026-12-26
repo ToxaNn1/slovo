@@ -4,7 +4,6 @@ import type { FeatureSwitch } from '@slovo/contracts';
 
 import {
   openComposition,
-  PENDING_NOTIFICATIONS_AT_MOST,
   WORD_NOTIFICATIONS_A_DAY_AT_MOST,
   type Composition,
   type PlannedNotification,
@@ -12,6 +11,7 @@ import {
 import { createFakeNotificationScheduler, createMemoryContentPort } from '../testing';
 import { fakeClock, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import { PENDING_NOTIFICATIONS_AT_MOST } from './notification-plan';
 import { evenTimes } from './notification-schedule';
 
 /** A Wednesday morning, before the first time of the day. */
