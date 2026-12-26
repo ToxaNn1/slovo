@@ -3,6 +3,7 @@ import {
   coreTokens,
   EditionProvider,
   OwnWordCard,
+  OwnWordFeedCard,
   OwnWordRow,
   OwnWordSheet,
   TokensProvider,
@@ -198,5 +199,19 @@ describe('OwnWordCard', () => {
     expect(onMark).toHaveBeenCalledWith('known');
     await fireEvent.press(button('Edit'));
     expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('OwnWordFeedCard', () => {
+  it('reads whose word it is, the word and its meaning, and opens it with a tap', async () => {
+    const onOpen = jest.fn();
+    await render(shell(<OwnWordFeedCard word={word} onOpen={onOpen} />));
+
+    await fireEvent.press(
+      screen.getByLabelText('My word, nightstand, Noun, A small table by the bed.'),
+    );
+
+    expect(screen.getByTestId('feed-own-word-kicker')).toBeTruthy();
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
