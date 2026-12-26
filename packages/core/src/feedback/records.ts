@@ -14,7 +14,11 @@ export const feedbackRecords = {
    * They stay on the device, with no Sync, so an app that knows no Feedback
    * never meets them. A new key, so no migration.
    */
-  feedbackQueue: declareRecord('feedback.queue', z.array(queuedSchemaOf(FeedbackSchema)).max(FEEDBACK_QUEUE_SIZE), {
-    sync: 'device-only',
-  }),
+  feedbackQueue: declareRecord(
+    'feedback.queue',
+    z.array(queuedSchemaOf(FeedbackSchema)).max(FEEDBACK_QUEUE_SIZE),
+    {
+      sync: 'device-only',
+    },
+  ),
 };
