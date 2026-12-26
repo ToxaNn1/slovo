@@ -31,7 +31,11 @@ async function open(
 }
 
 const summaryOf = ({ notifications }: Composition) =>
-  notificationsSummary({ notifications: notifications.state, strings: strings.notifications });
+  notificationsSummary({
+    notifications: notifications.state,
+    strings: strings.notifications,
+    locale: 'uk',
+  });
 
 describe('the «Сповіщення» row of Settings', () => {
   it("shows the Edition's default Word and Reminder times, in the order of the day", async () => {
@@ -48,6 +52,16 @@ describe('the «Сповіщення» row of Settings', () => {
 
     await composition.notifications.setOn(false);
     expect(summaryOf(composition)).toBe('Вимкнено');
+  });
+
+  it('counts the Word notifications of a day, with the Reminder, while more than one come', async () => {
+    const composition = await open();
+
+    await composition.notifications.setCount(3);
+    expect(summaryOf(composition)).toBe('3 рази на день, 19:00');
+
+    await composition.notifications.setReminder(false);
+    expect(summaryOf(composition)).toBe('3 рази на день');
   });
 
   it('shows the Word time alone with no Reminder', async () => {

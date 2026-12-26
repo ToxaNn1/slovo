@@ -97,7 +97,8 @@ function schedulerOn(
     const { year, month, day } = parseLocalDate(date);
     const { hour, minute } = parseTimeOfDay(time);
     return notifications.scheduleNotificationAsync({
-      identifier: `${date}T${time}`,
+      // A Word and the evening Reminder may share a time (ADR 0243): each kind but the Word's names itself.
+      identifier: planned.kind === 'word' ? `${date}T${time}` : `${date}T${time}-${planned.kind}`,
       content: {
         // The farewell and the evening notification have no title, so the
         // device shows the app's name, and carry no Word: a tap on it only opens the app.

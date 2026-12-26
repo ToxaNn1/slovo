@@ -239,10 +239,20 @@ export { openMistakeReports, type MistakeReports } from './mistake-reports/mista
 export type { StoreReviewMoment } from './store-review/store-review';
 export { openSync, type Sync, type SyncState } from './sync/sync';
 export {
+  type NotificationChoiceRefusal,
+  type NotificationSchedule,
   type NotificationSlot,
   type NotificationTimeRefusal,
   type NotificationsState,
 } from './notifications/notifications';
+export {
+  PENDING_NOTIFICATIONS_AT_MOST,
+  WEEKDAYS,
+  WORD_SOURCES,
+  type Weekday,
+  type WordSource,
+} from './notifications/notification-plan';
+export { WORD_NOTIFICATIONS_A_DAY_AT_MOST } from './notifications/records';
 export {
   systemClock,
   systemRandom,

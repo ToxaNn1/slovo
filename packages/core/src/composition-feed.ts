@@ -174,6 +174,7 @@ export async function openFeedParts({
   backend,
   signedIn,
   weeklyRecap,
+  favoriteIds,
   modes,
 }: {
   session: CompositionSession;
@@ -197,6 +198,8 @@ export async function openFeedParts({
   signedIn: (() => boolean) | undefined;
   /** The Weekly Recap, read only when asked: it opens after the Feed. */
   weeklyRecap: () => WeeklyRecap;
+  /** The Entries in Favorites, newest first, read only when asked: Favorites open after the Feed. */
+  favoriteIds: () => readonly string[];
   modes: readonly GameMode[];
 }): Promise<FeedParts> {
   const {
@@ -227,6 +230,7 @@ export async function openFeedParts({
     xpLog,
     activeDays,
     analytics,
+    lists: { favorites: favoriteIds, learning: () => knowledge.state.learning },
   });
   const later = openQuestionnaire({
     edition,
