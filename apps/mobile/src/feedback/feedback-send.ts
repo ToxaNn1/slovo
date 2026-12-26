@@ -1,10 +1,10 @@
 import type { FeedbackDraft } from '@slovo/core';
 import { useUndoToast } from '@slovo/ui';
 
-import { editionStrings } from './edition/edition';
-import { useEditionInEffect } from './edition/remote-switches';
-import { keep } from './keep';
-import { useShell } from './shell-value';
+import { editionStrings } from '../edition/edition';
+import { useEditionInEffect } from '../edition/remote-switches';
+import { keep } from '../keep';
+import { useShell } from '../shell-value';
 
 /**
  * The one send of Feedback «Побажання» (ADR 0245): `undefined` while

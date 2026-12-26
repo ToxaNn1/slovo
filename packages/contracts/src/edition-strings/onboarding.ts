@@ -107,6 +107,8 @@ export const OnboardingStringsSchema = z.strictObject({
     reminderTime: TextSchema,
     /** Keeps the times and goes on. */
     done: TextSchema,
+    /** The line «Готово» shows for a Reminder at or before the Word, which keeps the step. */
+    orderHint: TextSchema,
     /** Leaves no Notification time. */
     none: TextSchema,
   }),

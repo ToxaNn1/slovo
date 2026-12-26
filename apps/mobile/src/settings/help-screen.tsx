@@ -21,7 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { logError } from '../diagnostics/log';
 import { editionStrings } from '../edition/edition';
-import { useSendFeedback } from '../feedback-send';
+import { useSendFeedback } from '../feedback/feedback-send';
 import { reviewAddress } from '../force-update/store-link';
 import { useSubscribed } from '../opening';
 import { useShell } from '../shell-value';
@@ -121,7 +121,7 @@ function HelpList() {
 /**
  * The Support code in its own group: its name, the code large, and «Торкнись,
  * щоб скопіювати». A tap copies the code and a toast says so; while the code
- * reads, the row shows its name alone.
+ * reads, the row shows its name alone and is off.
  */
 function SupportCodeRow() {
   const tokens = useTokens();
@@ -134,7 +134,7 @@ function SupportCodeRow() {
   const texts = strings.help;
   const copy = () => {
     if (code === undefined) return;
-    Clipboard.setStringAsync(code).then(
+    void Clipboard.setStringAsync(code).then(
       () => {
         showToast({ message: texts.copied });
       },
@@ -154,7 +154,9 @@ function SupportCodeRow() {
             ? texts.supportCode
             : `${texts.supportCode}, ${code.split('').join(' ')}`
         }
-        accessibilityHint={texts.supportCodeLine}
+        accessibilityHint={code === undefined ? undefined : texts.supportCodeLine}
+        accessibilityState={{ disabled: code === undefined }}
+        disabled={code === undefined}
         {...voice}
         onPress={copy}
         style={({ pressed }) => [styles.code, pressed && { backgroundColor: colors.surfaceSunken }]}
@@ -168,18 +170,19 @@ function SupportCodeRow() {
         {code !== undefined && (
           <DigitText
             {...roleTextSize('heading')}
-            selectable
             style={[typeStyle('heading', tokens), { color: colors.ink }]}
           >
             {code}
           </DigitText>
         )}
-        <Text
-          {...roleTextSize('rowSub')}
-          style={[typeStyle('rowSub', tokens), { color: colors.muted }]}
-        >
-          {texts.supportCodeLine}
-        </Text>
+        {code !== undefined && (
+          <Text
+            {...roleTextSize('rowSub')}
+            style={[typeStyle('rowSub', tokens), { color: colors.muted }]}
+          >
+            {texts.supportCodeLine}
+          </Text>
+        )}
       </Pressable>
     </SettingsGroup>
   );
