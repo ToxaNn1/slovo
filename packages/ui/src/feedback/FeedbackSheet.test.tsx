@@ -1,6 +1,7 @@
 import { EditionProvider, FeedbackSheet } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Keyboard, ScrollView, type KeyboardEvent } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
@@ -40,7 +41,47 @@ const send = () => screen.getByRole('button', { name: 'Send' });
 const text = () => screen.getByLabelText('Your feedback');
 const email = () => screen.getByLabelText('Email for a reply');
 
+/** Tells every listener added since `listen` began that the keyboard is up. */
+async function showKeyboard(listen: jest.SpiedFunction<typeof Keyboard.addListener>) {
+  const event: KeyboardEvent = {
+    duration: 250,
+    easing: 'keyboard',
+    startCoordinates: { screenX: 0, screenY: 667, width: 375, height: 260 },
+    endCoordinates: { screenX: 0, screenY: 407, width: 375, height: 260 },
+    isEventFromThisApp: true,
+  };
+  await act(() => {
+    for (const [name, handler] of listen.mock.calls) {
+      if (name === 'keyboardDidShow') handler(event);
+    }
+  });
+}
+
 describe('FeedbackSheet', () => {
+  it('scrolls to the field typed in once the keyboard is up: the text at its top, the email at the end', async () => {
+    const listen = jest.spyOn(Keyboard, 'addListener');
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+    await renderSheet();
+    await fireEvent(screen.getByTestId('feedback-sheet-text-group'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 120, width: 327, height: 130 } },
+    });
+
+    await fireEvent(text(), 'focus');
+    await showKeyboard(listen);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 120, animated: true });
+    expect(scrollToEnd).not.toHaveBeenCalled();
+
+    await fireEvent(text(), 'blur');
+    await fireEvent(email(), 'focus');
+    await showKeyboard(listen);
+    expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+
+    listen.mockRestore();
+    scrollTo.mockRestore();
+    scrollToEnd.mockRestore();
+  });
+
   it('shows its title, what it adds, «Idea» chosen and «Send» off until the text says something', async () => {
     await renderSheet();
 

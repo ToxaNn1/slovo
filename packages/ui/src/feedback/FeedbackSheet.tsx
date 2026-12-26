@@ -1,5 +1,5 @@
 import { FEEDBACK_TEXT_LENGTH, FeedbackEmailSchema, type FeedbackKind } from '@slovo/contracts';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   ScrollView,
@@ -55,7 +55,7 @@ export interface FeedbackSheetDraft {
  * an address. «Надіслати» hands the draft to `onSend` and the form starts
  * afresh; a tap on the scrim, a drag on its top and VoiceOver's escape gesture
  * ask `onClose` and keep what was written. With the keyboard up the content
- * scrolls to its end, and «Надіслати» stays below it. The caller turns
+ * scrolls to the field typed in, and «Надіслати» stays below it. The caller turns
  * `visible` off in both callbacks. Needs a `SafeAreaProvider` above it.
  */
 export function FeedbackSheet({
@@ -80,21 +80,25 @@ export function FeedbackSheet({
   const emailWrong = !FeedbackEmailSchema.safeParse(replyEmail).success;
   const ready = text.trim() !== '' && !emailWrong;
   const scroll = useRef<ScrollViewInstance>(null);
+  const inText = useRef(false);
+  const textTop = useRef(0);
   // As in the Mistake Report's sheet: once the keyboard settles, up or down,
-  // the field typed in would sit below the fold of the shrunk sheet.
+  // the field typed in would sit below the fold of the shrunk sheet. The end
+  // shows the email; on the smallest phone the text is above it, out of sight.
+  const toField = useCallback(() => {
+    if (inText.current) scroll.current?.scrollTo({ y: textTop.current, animated: true });
+    else scroll.current?.scrollToEnd({ animated: true });
+  }, []);
   useEffect(() => {
     if (!visible) return undefined;
-    const toEnd = () => {
-      scroll.current?.scrollToEnd({ animated: true });
-    };
     const listeners = [
-      Keyboard.addListener('keyboardDidShow', toEnd),
-      Keyboard.addListener('keyboardDidHide', toEnd),
+      Keyboard.addListener('keyboardDidShow', toField),
+      Keyboard.addListener('keyboardDidHide', toField),
     ];
     return () => {
       for (const listener of listeners) listener.remove();
     };
-  }, [visible]);
+  }, [visible, toField]);
 
   const fieldStyle = [
     typeStyle('fieldText', tokens),
@@ -142,7 +146,13 @@ export function FeedbackSheet({
             setKind(value);
           }}
         />
-        <View style={styles.group}>
+        <View
+          testID={`${testID}-text-group`}
+          style={styles.group}
+          onLayout={({ nativeEvent }) => {
+            textTop.current = nativeEvent.layout.y;
+          }}
+        >
           <View style={styles.header}>
             {/* The field says the same name to VoiceOver, so this line is not read twice. */}
             <Text
@@ -172,6 +182,13 @@ export function FeedbackSheet({
             {...voice}
             value={text}
             onChangeText={setText}
+            onFocus={() => {
+              inText.current = true;
+              toField();
+            }}
+            onBlur={() => {
+              inText.current = false;
+            }}
             maxLength={FEEDBACK_TEXT_LENGTH}
             multiline
             numberOfLines={mistakeReportField.lines}
