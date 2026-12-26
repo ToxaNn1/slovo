@@ -18,7 +18,14 @@ import { Button } from '../primitives/Button';
 import { SheetTitle } from '../primitives/SheetParts';
 import { fitsWidth, UnseenMeasure, useTextFit } from '../primitives/TextFit';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { minTouchTarget, sheetLayout, space, typeStyle, roleTextSize } from '../tokens';
+import {
+  oneLineBreakMode,
+  minTouchTarget,
+  sheetLayout,
+  space,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { useNameSubmit } from '../primitives/useNameSubmit';
 
@@ -212,6 +219,7 @@ function SheetContent({
               <TextInput
                 {...roleTextSize('fieldText')}
                 testID="collection-name"
+                lineBreakModeIOS={oneLineBreakMode}
                 accessibilityLabel={sheet.namePlaceholder}
                 {...voice}
                 value={name}

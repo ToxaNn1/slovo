@@ -25,6 +25,7 @@ import {
   typeRoles,
   typeStyle,
   roleTextSize,
+  oneLineBreakMode,
 } from '../tokens';
 import { useTextScale } from '../text-scale';
 
@@ -217,6 +218,7 @@ export function FeedbackSheet({
           <TextInput
             {...roleTextSize('fieldText')}
             testID={`${testID}-email`}
+            lineBreakModeIOS={oneLineBreakMode}
             accessibilityLabel={form.email}
             accessibilityHint={emailWrong ? form.emailInvalid : undefined}
             {...voice}

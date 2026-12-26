@@ -12,7 +12,14 @@ import {
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTextScale } from '../text-scale';
-import { roleSize, space, textFieldDrawing, typeStyle, roleTextSize } from '../tokens';
+import {
+  oneLineBreakMode,
+  roleSize,
+  space,
+  textFieldDrawing,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /**
@@ -102,6 +109,7 @@ export function TextField({
           autoCorrect={false}
           spellCheck={false}
           multiline={multiline}
+          {...(!multiline && { lineBreakModeIOS: oneLineBreakMode })}
           {...(labelInside && { placeholder: label })}
           placeholderTextColor={colors.muted}
           selectionColor={colors.accent}
