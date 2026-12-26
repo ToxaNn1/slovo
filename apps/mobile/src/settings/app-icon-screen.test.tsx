@@ -119,6 +119,20 @@ describe('Settings › Іконка застосунку', () => {
     expect(screen.getByRole('radio', { name: 'Червона', selected: true })).toBeOnTheScreen();
   });
 
+  it('names the new icon in the Settings row under the screen', async () => {
+    mockNative.name = null;
+    await draw(
+      <>
+        <SettingsScreen />
+        <AppIconScreen />
+      </>,
+    );
+    expect(screen.getByTestId('settings-row-app-icon')).toHaveTextContent(/Червона/);
+    await fireEvent.press(screen.getByTestId('app-icons-rupor'));
+    await settle();
+    expect(screen.getByTestId('settings-row-app-icon')).toHaveTextContent(/Рупор/);
+  });
+
   it('shows the row with the icon chosen in «Вигляд», and none with the switch off', async () => {
     mockNative.name = 'AppIcon-ochre';
     await draw(<SettingsScreen />);

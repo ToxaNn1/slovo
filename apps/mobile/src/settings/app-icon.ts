@@ -29,7 +29,8 @@ export interface AppIconChoice {
 /**
  * The app icon of this device, which iOS keeps and nothing syncs; undefined
  * on Android, in a build without the module and with `appIcons` off. A
- * choice shows at once and goes back when iOS refuses it.
+ * choice shows at once and goes back when iOS refuses it; the Settings row
+ * under the icon screen takes it too.
  */
 export function useAppIcon(): AppIconChoice | undefined {
   const on = useEditionInEffect().isFeatureEnabled('appIcons');
@@ -41,8 +42,10 @@ export function useAppIcon(): AppIconChoice | undefined {
     void icons?.current().then((id) => {
       if (live) setChosen(id);
     });
+    const stop = icons?.onChosen(setChosen);
     return () => {
       live = false;
+      stop?.();
     };
   }, [icons]);
   if (icons === undefined) return undefined;
