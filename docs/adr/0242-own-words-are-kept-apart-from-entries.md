@@ -1,5 +1,5 @@
 ---
-summary: Proposed 25.12.2026. An Own Word is one synced user-state record `ownWords.<own-id>` with its Knowledge Mark in `ownWordKnowledge.<own-id>`, never an Entry and never in `knowledge.*`, so app 1.0.1 and the backend carry both without reading them.
+summary: Accepted 26.12.2026. An Own Word is one synced user-state record `ownWords.<own-id>` with its Knowledge Mark in `ownWordKnowledge.<own-id>`, never an Entry and never in `knowledge.*`, so app 1.0.1 and the backend carry both without reading them.
 ---
 
 # Own Words are kept apart from Entries
