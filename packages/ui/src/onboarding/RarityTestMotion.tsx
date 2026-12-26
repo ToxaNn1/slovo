@@ -13,15 +13,25 @@ const { swap, barStagger, barLight } = rarityTestLayout.motion;
 /**
  * The Word the Rarity Test asks about: keyed by its place in the test, the
  * answered one slides out to the side as the next rises in; under Reduce
- * Motion the next one shows at once.
+ * Motion the next one shows at once. The last one (`exits` false) goes with
+ * its question when the result takes its place: sliding out, it peeped from
+ * beside the result's card (owner's video, 26.12).
  */
-export function AskedWord({ enters, children }: { enters: boolean; children: ReactNode }) {
+export function AskedWord({
+  enters,
+  exits,
+  children,
+}: {
+  enters: boolean;
+  exits: boolean;
+  children: ReactNode;
+}) {
   const reduceMotion = useReduceMotion();
   return (
     <Animated.View
       // The first Word comes in with its step: only the Words after it rise in.
       {...(!reduceMotion && enters && { entering: FadeInUp.duration(swap) })}
-      {...(!reduceMotion && { exiting: FadeOutLeft.duration(swap) })}
+      {...(!reduceMotion && exits && { exiting: FadeOutLeft.duration(swap) })}
     >
       {children}
     </Animated.View>

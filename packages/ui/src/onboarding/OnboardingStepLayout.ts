@@ -77,6 +77,64 @@ export function artPlaceOn(
   return { scale, artWidth, shoutTop: shoutTopIn(artWidth, skipBottom / scale + shoutRoom) };
 }
 
+/** How far the shout word's line ends from the art's right edge: beside the Mascot, or the board's side. */
+export function shoutEndInset(besideMascot: boolean): number {
+  'worklet';
+  const { mascot } = onboardingLayout;
+  return besideMascot ? mascot.right + mascot.width + mascot.clear : onboardingLayout.side;
+}
+
+/** How the art laid out once follows its red top on the way to a height: by transforms alone. */
+export interface OnboardingArtFollow {
+  /** The Mascot's shift sideways, which keeps it at the screen's right edge. */
+  mascotX: number;
+  /** The shout word's shift and scale about its middle, which put it where it is drawn now. */
+  shoutX: number;
+  shoutY: number;
+  shoutScale: number;
+}
+
+/**
+ * The art laid out once at `laid` (its width and its shout word's top), drawn
+ * on a red top `heroHeight` tall: where today's art would put the Mascot and
+ * the shout word's line at that height, reached by translating and scaling
+ * them. The shout word's line, `shoutHeight` tall and ending `inset` before the
+ * art's right edge, is scaled to the width that height gives it, so a layout
+ * width never moves under the word while the red top moves: a word fitted to
+ * one width and laid out on a narrower one broke in two (owner's video, 26.12).
+ */
+export function artFollowOn(
+  heroHeight: number,
+  {
+    width,
+    skipBottom,
+    shoutRoom,
+    laid,
+    inset,
+    shoutHeight,
+  }: {
+    width: number;
+    skipBottom: number;
+    shoutRoom: number;
+    laid: { artWidth: number; shoutTop: number };
+    inset: number;
+    shoutHeight: number;
+  },
+): OnboardingArtFollow {
+  'worklet';
+  const now = artPlaceOn(heroHeight, { width, skipBottom, shoutRoom });
+  const laidLine = laid.artWidth - shoutAt.left - inset;
+  const line = now.artWidth - shoutAt.left - inset;
+  const shoutScale = line / laidLine;
+  return {
+    mascotX: now.artWidth - laid.artWidth,
+    // Scaled about its middle, the line keeps its left end where it is laid out.
+    shoutX: (line - laidLine) / 2,
+    shoutY: now.shoutTop - laid.shoutTop + ((shoutScale - 1) * shoutHeight) / 2,
+    shoutScale,
+  };
+}
+
 /**
  * The first Word's red top: a band that holds «Пропустити» over the wedge's
  * cut, `intro.cut` points deep, with no art (owner, 15.12).

@@ -238,7 +238,7 @@ export function RarityTestQuestions({
             ))}
           </View>
         </View>
-        <AskedWord key={at} enters={at > 0}>
+        <AskedWord key={at} enters={at > 0} exits={at < words.length - 1}>
           <WholeWordsText
             {...roleTextSize('heroLemma')}
             text={word.lemma}

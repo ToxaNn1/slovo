@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { makeMutable } from 'react-native-reanimated';
 
 import { FontSizeProvider } from '../providers/FontSizeProvider';
 import { coreTokens, titleScale, typeRoles, typeStyle } from '../tokens';
@@ -368,4 +370,47 @@ describe('WholeWordsText', () => {
     expect(label).toHaveTextContent('Known');
     expect(label).toHaveStyle({ fontSize: role.size * widthScale(100, 160) });
   });
+
+  // Owner's video, 26.12: on the onboarding's first Word the red stressed letter stood in place
+  // while the Lemma flew in with a second one, as the clear text under it kept its letter red.
+  it.each([
+    ['still', undefined],
+    ['falling', { mark: '\u0301', playing: false }],
+  ])(
+    'draws the text under a flying one clear, its stressed letter too, with a %s mark',
+    async (_, falling) => {
+      await render(
+        <WholeWordsText
+          testID="word"
+          text={'La\u0301va'}
+          typeRole="heroWord"
+          flying={{ landed: makeMutable(0.5) }}
+          falling={falling}
+          stressed={{ mark: '\u0301', style: { color: 'red' } }}
+          style={{ color: 'black' }}
+        />,
+      );
+      const under = screen.getByTestId('word');
+      const flying = screen.getByTestId('word-flying', { includeHiddenElements: true });
+      // The colours of the text's parts that draw letters: the text and every part inside it.
+      const colours = (text: Drawn): unknown[] => [
+        (StyleSheet.flatten(text.props['style'] as StyleProp<TextStyle>) as TextStyle | undefined)
+          ?.color,
+        ...text.children.flatMap((part) => (typeof part === 'string' ? [] : colours(part))),
+      ];
+      expect(colours(under).length).toBeGreaterThan(1);
+      expect(new Set(colours(under))).toEqual(new Set(['transparent']));
+      // The flying Lemma carries the red stressed letter with it.
+      const flown = flying.children.flatMap((part) =>
+        typeof part === 'string' ? [] : colours(part),
+      );
+      expect(flown).toContain('red');
+    },
+  );
 });
+
+/** A drawn text: its style and its parts. */
+interface Drawn {
+  props: Record<string, unknown>;
+  children: (string | Drawn)[];
+}

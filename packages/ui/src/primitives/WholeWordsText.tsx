@@ -235,22 +235,25 @@ export function WholeWordsText({
   };
 
   // The text as drawn: marks that fall on their own left clear, stressed letters in their style.
-  const shown =
+  // Under a flying text every part is clear: a stressed letter in its own colour stood in place
+  // while the flying Lemma brought a second one (owner's video, 26.12).
+  const partsOver = (over: StyleProp<TextStyle>) =>
     falling !== undefined ? (
-      withMarks(text, falling.mark, clearMarks, stressed?.style)
+      withMarks(text, falling.mark, clearMarks, [stressed?.style, over])
     ) : stressed !== undefined ? (
-      withMarks(text, stressed.mark, stressed.style, stressed.style)
+      withMarks(text, stressed.mark, [stressed.style, over], [stressed.style, over])
     ) : highlight === undefined ? (
       text
     ) : (
       <>
         {text.slice(0, highlight.range.start)}
-        <Text style={highlight.style}>
+        <Text style={[highlight.style, over]}>
           {text.slice(highlight.range.start, highlight.range.end)}
         </Text>
         {text.slice(highlight.range.end)}
       </>
     );
+  const shown = partsOver(undefined);
 
   return (
     <View onLayout={onRoomLayout}>
@@ -258,7 +261,7 @@ export function WholeWordsText({
         {...props}
         style={flying === undefined ? textStyle : [textStyle, styles.clear]}
       >
-        {shown}
+        {flying === undefined ? shown : partsOver(styles.clear)}
       </WholeLinesText>
       {falling === undefined ? null : (
         <FallingMarks

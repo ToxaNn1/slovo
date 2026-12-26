@@ -10,11 +10,13 @@ import {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { motion, onboardingLayout } from '../tokens';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
+import type { OnboardingArtFollow } from './OnboardingStepLayout';
 
 /** How long a step takes to slide in. */
 const SLIDE_MS = 300;
@@ -34,13 +36,16 @@ export interface OnboardingStepEntrance {
  * from the left; with Reduce Motion both only fade in where they are. Once a
  * step after the first has slid in, VoiceOver starts at its dots (`dots`).
  * `known` is the system's Reduce Motion answer, undefined until it comes.
+ * With `follow`, the shout word also follows its red top on the way to a height.
  */
 export function useOnboardingStepEntrance({
   step,
   intro,
+  follow,
 }: {
   step: number;
   intro: boolean;
+  follow?: SharedValue<OnboardingArtFollow> | undefined;
 }): OnboardingStepEntrance {
   // With Reduce Motion the step only fades in, so the timing runs whatever the system says.
   const known = useReduceMotionKnown();
@@ -85,12 +90,18 @@ export function useOnboardingStepEntrance({
       { translateX: reduceMotion ? 0 : (1 - progress.value) * onboardingLayout.slideDistance },
     ],
   }));
-  const flyIn = useAnimatedStyle(() => ({
-    opacity: Math.min(1, fly.value),
-    transform: [
-      { translateX: known === false ? (1 - fly.value) * shoutAt.flyFrom : 0 },
-      { rotate: SHOUT_TURN },
-    ],
-  }));
+  const flyIn = useAnimatedStyle(() => {
+    const place = follow?.value;
+    const flown = known === false ? (1 - fly.value) * shoutAt.flyFrom : 0;
+    return {
+      opacity: Math.min(1, fly.value),
+      transform: [
+        { translateX: flown + (place?.shoutX ?? 0) },
+        { translateY: place?.shoutY ?? 0 },
+        { rotate: SHOUT_TURN },
+        { scale: place?.shoutScale ?? 1 },
+      ],
+    };
+  });
   return { known, dots, slide, flyIn };
 }
