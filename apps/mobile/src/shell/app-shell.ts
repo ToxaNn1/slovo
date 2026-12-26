@@ -32,7 +32,7 @@ import { activeEditionId, edition } from '../edition/edition';
 import { openOnce, type Opening } from '../opening';
 import { settingsOpening } from '../settings/settings';
 import { postHogAnalytics } from '../analytics/posthog-analytics';
-import { shareCardOnDevice, shareFileOnDevice } from '../share/device-share';
+import { shareCardOnDevice, shareFileOnDevice, sweepSharedFiles } from '../share/device-share';
 import { storedUserStateOpening } from '../user-state/stored-user-state';
 import type { DevicePorts, DeviceSources, EditionSwitches, Shell } from '../shell-value';
 import { editionAtLaunch } from '../edition/edition-at-launch';
@@ -311,3 +311,6 @@ export function createShell(
  * resolves outside React, read it here.
  */
 export const appShell = createShell(activeEditionId);
+
+// The Data export Android's chooser took in the last run goes before anything else.
+sweepSharedFiles();
