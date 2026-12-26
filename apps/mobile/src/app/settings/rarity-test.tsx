@@ -86,8 +86,7 @@ export default function RarityTestScreen() {
     </SafeAreaView>
   );
 
-  if (test === undefined)
-    return frame({ testID: 'settings-rarity', footer: null, children: null });
+  if (test === undefined) return frame({ testID: 'settings-rarity', footer: null, children: null });
   return (
     <RarityTestQuestions
       key={test.round}

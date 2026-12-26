@@ -225,19 +225,17 @@ export function RarityTestQuestions({
             style={rarityTestLayout.progressBar}
           />
           <View style={styles.askLine}>
-            {[progressOf(at), '·', strings.rarityTest.question].map(
-              (part, index) => (
-                <Text
-                  {...roleTextSize('rarityTestCount')}
-                  key={index}
-                  testID={index === 0 ? `${testID}-progress` : undefined}
-                  {...voice}
-                  style={[typeStyle('rarityTestCount', tokens), { color: colors.muted }]}
-                >
-                  {part}
-                </Text>
-              ),
-            )}
+            {[progressOf(at), '·', strings.rarityTest.question].map((part, index) => (
+              <Text
+                {...roleTextSize('rarityTestCount')}
+                key={index}
+                testID={index === 0 ? `${testID}-progress` : undefined}
+                {...voice}
+                style={[typeStyle('rarityTestCount', tokens), { color: colors.muted }]}
+              >
+                {part}
+              </Text>
+            ))}
           </View>
         </View>
         <AskedWord key={at} enters={at > 0}>

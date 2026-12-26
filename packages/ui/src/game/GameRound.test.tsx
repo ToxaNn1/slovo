@@ -60,7 +60,14 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
-import { entryCardFrame, roundBanner, roundShort, space, swipeStampLayout, typeRoles } from '../tokens';
+import {
+  entryCardFrame,
+  roundBanner,
+  roundShort,
+  space,
+  swipeStampLayout,
+  typeRoles,
+} from '../tokens';
 
 /** What a Game takes from the registered Game Mode it is played in. */
 const inMode = ({ id, presentation = {} }: GameMode) => ({ modeId: id, presentation });

@@ -122,7 +122,8 @@ function AccountContent({
     };
   }, [signedOut, reduceMotion]);
   useEffect(() => {
-    if (signedOut && problem !== undefined) scroll.current?.scrollToEnd({ animated: !reduceMotion });
+    if (signedOut && problem !== undefined)
+      scroll.current?.scrollToEnd({ animated: !reduceMotion });
   }, [signedOut, problem, reduceMotion]);
   return (
     <SafeAreaView
