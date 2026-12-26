@@ -98,7 +98,7 @@ export function GoalAndStreakScreen() {
         contentContainerStyle={styles.content}
       >
         <View style={styles.section}>
-          <SectionLabel>{strings.goalGroup}</SectionLabel>
+          <SectionLabel style={styles.label}>{strings.goalGroup}</SectionLabel>
           <SegmentedControl
             accessibilityLabel={strings.goalGroup}
             segments={[
@@ -159,5 +159,7 @@ const styles = StyleSheet.create({
   // The back header stays above the list, so the list scrolls under it, not the header under the status bar.
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
   content: { paddingHorizontal: space[5], paddingBottom: space[8] },
+  // In line with the title of the settings group below.
+  label: { paddingHorizontal: space[1] },
   section: { gap: space[3], paddingTop: space[2], paddingBottom: space[6] },
 });
