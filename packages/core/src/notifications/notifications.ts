@@ -5,7 +5,7 @@ import type { Cycle } from '../feed/cycle';
 import type { UserSettingDefaults } from '../edition/edition';
 import type { Entries } from '../entries/entries';
 import { createInTurn, createSubscribers } from '../in-turn';
-import { compareTimesOfDay, parseTimeOfDay, type LocalDate } from '../local-date';
+import { compareTimesOfDay, formatTimeOfDay, parseTimeOfDay, type LocalDate } from '../local-date';
 import {
   createNotificationPlanner,
   noNotificationPlanner,
@@ -137,8 +137,13 @@ export interface Notifications {
   toggleDay(day: Weekday): Promise<NotificationChoiceRefusal | undefined>;
   /** Switches a Word source on or off; the last source on stays on. While off it changes nothing. */
   toggleSource(source: WordSource): Promise<NotificationChoiceRefusal | undefined>;
-  /** Switches the evening Reminder on, at the time it kept, or off. While off it changes nothing. */
-  setReminder(on: boolean): Promise<void>;
+  /**
+   * Switches the evening Reminder on, at the time it kept, or off. While off it
+   * changes nothing. A kept time at or before the Word's moves to an hour after
+   * it, at 23:59 the latest; a Word at 23:59 leaves no later time, so switching
+   * on is refused with `order` and nothing changes.
+   */
+  setReminder(on: boolean): Promise<NotificationTimeRefusal | undefined>;
   /**
    * Switches notifications off, keeping their times, or on at the times the
    * last switch off kept, else at the Edition's default Word and Reminder
@@ -190,6 +195,25 @@ const {
 
 const earlier = (one: string, other: string) =>
   compareTimesOfDay(parseTimeOfDay(one), parseTimeOfDay(other)) < 0;
+
+/** How far after the Word a Reminder switched on moves when its kept time is not later. */
+const REMINDER_AFTER_WORD_MINUTES = 60;
+
+/** The last minute of a day: no Reminder comes after it on the same day. */
+const LAST_MINUTE = 23 * 60 + 59;
+
+/** The Reminder's time an hour after `word`, at the day's last minute the latest; none after 23:59. */
+function reminderAfter(word: string): string | undefined {
+  const { hour, minute } = parseTimeOfDay(word);
+  const at = hour * 60 + minute;
+  if (at >= LAST_MINUTE) return undefined;
+  return formatTimeOfDay(minutesToTime(Math.min(at + REMINDER_AFTER_WORD_MINUTES, LAST_MINUTE)));
+}
+
+const minutesToTime = (minutes: number) => ({
+  hour: Math.floor(minutes / 60),
+  minute: minutes % 60,
+});
 
 const sorted = (list: readonly string[]) =>
   [...list].sort((one, other) => (earlier(one, other) ? -1 : 1));
@@ -442,8 +466,11 @@ export async function openNotifications({
           ? { ...schedule, last: time }
           : { ...schedule, reminder: { on: true, time } };
     if (JSON.stringify(scheduleOf(next)) === JSON.stringify(schedule)) return undefined;
-    if (next.count > 1 && !earlier(next.first, next.last)) return 'order';
-    if (next.reminder.on && !earlier(next.first, next.reminder.time)) return 'order';
+    // Each slot keeps the order only with the times it stands beside, so a schedule
+    // stored out of order never locks a time that has no part in it.
+    if (slot !== 'reminder' && next.count > 1 && !earlier(next.first, next.last)) return 'order';
+    if (slot !== 'last' && next.reminder.on && !earlier(next.first, next.reminder.time))
+      return 'order';
     await change(next);
     // The hour alone: the minutes tell no one.
     await analytics
@@ -482,10 +509,17 @@ export async function openNotifications({
     return undefined;
   }
 
-  async function setReminder(on: boolean): Promise<void> {
+  async function setReminder(on: boolean): Promise<NotificationTimeRefusal | undefined> {
     const { schedule } = state;
-    if (schedule.reminder.on === on) return;
-    await change({ ...schedule, reminder: { ...schedule.reminder, on } });
+    if (state.times.kind === 'off' || schedule.reminder.on === on) return undefined;
+    if (!on || earlier(schedule.first, schedule.reminder.time)) {
+      await change({ ...schedule, reminder: { ...schedule.reminder, on } });
+      return undefined;
+    }
+    const time = reminderAfter(schedule.first);
+    if (time === undefined) return 'order';
+    await change({ ...schedule, reminder: { on: true, time } });
+    return undefined;
   }
 
   async function setOn(on: boolean): Promise<void> {

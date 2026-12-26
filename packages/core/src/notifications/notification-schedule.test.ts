@@ -182,6 +182,69 @@ describe('the schedule of the notifications', () => {
     expect(plan().find(({ kind }) => kind === 'evening')?.time).toBe('19:00');
   });
 
+  it('switches the Reminder on after the Word, so the other times stay free to change', async () => {
+    const { app, plan } = await run({ records: new Map([goalSet]) });
+    // One time, as the onboarding or the App Store version stored it: the Reminder off at 19:00.
+    await app.notifications.chooseOnboardingTime('20:00');
+
+    expect(await app.notifications.setReminder(true)).toBeUndefined();
+
+    expect(app.notifications.state.times).toEqual({ kind: 'on', word: '20:00', reminder: '21:00' });
+    expect(plan().find(({ kind }) => kind === 'evening')?.time).toBe('21:00');
+    expect(await app.notifications.keepTime('last', '22:00')).toBeUndefined();
+    expect(await app.notifications.keepTime('word', '19:30')).toBeUndefined();
+  });
+
+  it('keeps a Reminder that already comes after the Word at its time', async () => {
+    const { app } = await run();
+    await app.notifications.chooseOnboardingTime('08:00');
+
+    await app.notifications.setReminder(true);
+
+    expect(app.notifications.state.schedule.reminder).toEqual({ on: true, time: '19:00' });
+  });
+
+  it('switches the Reminder on before midnight after a late Word, and refuses when no minute is left', async () => {
+    const { app } = await run();
+    await app.notifications.chooseOnboardingTime('23:30');
+
+    expect(await app.notifications.setReminder(true)).toBeUndefined();
+    expect(app.notifications.state.schedule.reminder).toEqual({ on: true, time: '23:59' });
+
+    await app.notifications.chooseOnboardingTime('23:59');
+    expect(app.notifications.state.schedule.reminder.on).toBe(false);
+    expect(await app.notifications.setReminder(true)).toBe('order');
+    expect(app.notifications.state.times).toEqual({
+      kind: 'on',
+      word: '23:59',
+      reminder: undefined,
+    });
+  });
+
+  it('lets a reader whose stored Reminder comes before the Word change the other times and mend it', async () => {
+    const schedule = {
+      count: 2,
+      first: '20:00',
+      last: '22:00',
+      days: [1, 2, 3, 4, 5, 6, 7],
+      sources: ['new'],
+      reminder: { on: true, time: '19:00' },
+    };
+    const records = new Map([
+      ['notifications.times', JSON.stringify(['19:00', '20:00'])],
+      ['notifications.schedule', JSON.stringify(schedule)],
+    ]);
+    const { app } = await run({ records });
+
+    expect(await app.notifications.keepTime('last', '22:30')).toBeUndefined();
+    expect(await app.notifications.setCount(3)).toBeUndefined();
+    expect(app.notifications.state.schedule.last).toBe('22:30');
+    // The Word's own time still keeps the order with the Reminder, so it moves with it.
+    expect(await app.notifications.keepTime('word', '19:30')).toBe('order');
+    expect(await app.notifications.keepTime('reminder', '23:00')).toBeUndefined();
+    expect(await app.notifications.keepTime('word', '19:30')).toBeUndefined();
+  });
+
   it('takes the Words of the later times from Favorites, then new Words once Favorites run out', async () => {
     const { app, words } = await run();
     await app.notifications.setCount(2);

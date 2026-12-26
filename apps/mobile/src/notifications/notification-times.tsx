@@ -208,7 +208,12 @@ export function NotificationTimes() {
                 label={strings.streak.reminder}
                 subtitle={strings.streak.line}
                 value={schedule.reminder.on}
-                onChange={setReminder}
+                onChange={(on) => {
+                  const before = state;
+                  void setReminder(on).then((refusal) => {
+                    if (refusal === 'order') refuse(strings.orderHint, 'streak', before);
+                  });
+                }}
               />
               {schedule.reminder.on && (
                 <NavigationRow

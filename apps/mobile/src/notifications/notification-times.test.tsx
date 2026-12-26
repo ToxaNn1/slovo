@@ -201,6 +201,18 @@ describe('the notifications screen', () => {
     );
   });
 
+  it('says why the Reminder stays off after a Word at 23:59', async () => {
+    await act(() => mockComposition.notifications.chooseOnboardingTime('23:59'));
+    await settle();
+    const reminder = screen.getByRole('switch', { name: strings.streak.reminder });
+
+    await fireEvent(reminder, 'valueChange', true);
+    await settle();
+
+    expect(screen.getByTestId('notifications-streak-hint')).toHaveTextContent(strings.orderHint);
+    expect(mockComposition.notifications.state.times).toMatchObject({ reminder: undefined });
+  });
+
   it("hides the Reminder's time once the Reminder is off", async () => {
     await fireEvent(
       screen.getByRole('switch', { name: strings.streak.reminder }),
