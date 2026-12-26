@@ -25,6 +25,8 @@ function LongList() {
         testID="list"
         ref={scroll.list}
         onScroll={scroll.onScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         data={rows}
         keyExtractor={(row) => row}
         renderItem={({ item }) => <Text>{item}</Text>}
@@ -38,7 +40,7 @@ async function scrollDownTo(y: number) {
   await fireEvent.scroll(screen.getByTestId('list'), {
     nativeEvent: {
       contentOffset: { x: 0, y },
-      contentSize: { width: 390, height: 5000 },
+      contentSize: { width: 390, height: 9000 },
       layoutMeasurement: { width: 390, height: 800 },
     },
   });
@@ -95,6 +97,78 @@ describe('ScrollToTopButton', () => {
     expect(offsets.at(-1)).toBe(0);
     expect(offsets.some((y) => y > 0 && y < 1200)).toBe(true);
     expect(jest.mocked(scrollTo)).toHaveBeenLastCalledWith(expect.anything(), 0, 0, false);
+  });
+
+  it('stops gliding at a touch on the list, leaving it where the finger caught it', async () => {
+    await render(<LongList />);
+    await scrollDownTo(1200);
+    await passTime(50);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to top' }));
+    await passTime(200);
+    await fireEvent(screen.getByTestId('list'), 'touchStart');
+    const caught = glidedThrough().length;
+    await passTime(1000);
+
+    expect(glidedThrough()).toHaveLength(caught);
+    expect(glidedThrough().at(-1)).toBeGreaterThan(0);
+  });
+
+  it('stops gliding as a drag of the list starts', async () => {
+    await render(<LongList />);
+    await scrollDownTo(1200);
+    await passTime(50);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to top' }));
+    await passTime(200);
+    await fireEvent(screen.getByTestId('list'), 'scrollBeginDrag');
+    const caught = glidedThrough().length;
+    await passTime(1000);
+
+    expect(glidedThrough()).toHaveLength(caught);
+    expect(glidedThrough().at(-1)).toBeGreaterThan(0);
+  });
+
+  it('glides again at the next tap after a touch stopped it', async () => {
+    await render(<LongList />);
+    await scrollDownTo(1200);
+    await passTime(50);
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to top' }));
+    await passTime(200);
+    await fireEvent(screen.getByTestId('list'), 'touchStart');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to top' }));
+    await passTime(1000);
+
+    expect(glidedThrough().at(-1)).toBe(0);
+  });
+
+  it('jumps first to two screens from the top when more than three screens down, then glides', async () => {
+    await render(<LongList />);
+    // The list is 800 points tall: 4000 points down is five screens.
+    await scrollDownTo(4000);
+    await passTime(50);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to top' }));
+    await passTime(1000);
+
+    const offsets = glidedThrough();
+    expect(offsets[0]).toBe(1600);
+    expect(offsets.every((y) => y <= 1600)).toBe(true);
+    expect(offsets.some((y) => y > 0 && y < 1600)).toBe(true);
+    expect(offsets.at(-1)).toBe(0);
+  });
+
+  it('glides the whole way from three screens down', async () => {
+    await render(<LongList />);
+    await scrollDownTo(2400);
+    await passTime(50);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to top' }));
+    await passTime(1000);
+
+    expect(glidedThrough().some((y) => y > 1600 && y < 2400)).toBe(true);
+    expect(glidedThrough().at(-1)).toBe(0);
   });
 
   it('jumps straight to the top under Reduce Motion', async () => {

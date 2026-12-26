@@ -4,10 +4,13 @@ import { useCallback, useState, type Component } from 'react';
 import {
   Pressable,
   StyleSheet,
+  useWindowDimensions,
+  type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   FadeIn,
   FadeOut,
@@ -36,21 +39,48 @@ export interface ListScroll<List extends Component> {
   readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   /** How far down the list is scrolled, in points. */
   readonly offset: SharedValue<number>;
+  /** How tall the list's window is, in points, once it has scrolled. */
+  readonly screen: SharedValue<number>;
+  /** Goes on the list as its `onTouchStart`: a finger on it stops a glide to the top. */
+  readonly onTouchStart: (event: GestureResponderEvent) => void;
+  /** Goes on the list as its `onScrollBeginDrag`: a drag stops a glide to the top. */
+  readonly onScrollBeginDrag: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /** Where the glide to the top has the list now; it moves the list only while `gliding`. */
+  readonly glideAt: SharedValue<number>;
+  readonly gliding: SharedValue<boolean>;
 }
 
 /** The ref and the scroll offset of a long list that has a {@link ScrollToTopButton}. */
 export function useListScroll<List extends Component>(): ListScroll<List> {
   const list = useAnimatedRef<List>();
   const offset = useSharedValue(0);
+  const screen = useSharedValue(0);
+  const glideAt = useSharedValue(0);
+  const gliding = useSharedValue(false);
   // The list's own `onScroll`, not Reanimated's scroll offset: a virtualized
   // list hands every scroll to JavaScript anyway, and so it is testable.
   const onScroll = useCallback(
     ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
       offset.value = nativeEvent.contentOffset.y;
+      screen.value = nativeEvent.layoutMeasurement.height;
     },
-    [offset],
+    [offset, screen],
   );
-  return { list, onScroll, offset };
+  // The reader's finger wins over the glide, which would fight it to the top.
+  const stopGlide = useCallback(() => {
+    cancelAnimation(glideAt);
+    gliding.value = false;
+  }, [glideAt, gliding]);
+  return {
+    list,
+    onScroll,
+    offset,
+    screen,
+    onTouchStart: stopGlide,
+    onScrollBeginDrag: stopGlide,
+    glideAt,
+    gliding,
+  };
 }
 
 /**
@@ -58,7 +88,9 @@ export function useListScroll<List extends Component>(): ListScroll<List> {
  * long list. It fades in once the reader has scrolled `showAfter` points
  * down and out near the top; a tap glides the list back to its top over
  * `motion.scrollToTop`, easing in and out, so the rows stay readable as they
- * pass. Under Reduce Motion or «Менше руху» the list jumps and the tile
+ * pass. From more than three screens down it jumps first to two screens from
+ * the top, so a windowed list never flies through rows it has not drawn. A
+ * finger on the list stops the glide where it is. Under Reduce Motion or «Менше руху» the list jumps and the tile
  * neither fades in nor out. It sits `bottom` points above the list's bottom
  * edge, plus the home indicator unless the tab bar is under the list.
  */
@@ -78,11 +110,9 @@ export function ScrollToTopButton<List extends Component>({
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const [shown, setShown] = useState(false);
-  // Where the glide has the list now; it moves the list only while `gliding`.
-  const glideAt = useSharedValue(0);
-  const gliding = useSharedValue(false);
-  const { list, offset } = scroll;
+  const { list, offset, screen, glideAt, gliding } = scroll;
 
   useAnimatedReaction(
     () => offset.value > place.showAfter,
@@ -99,7 +129,10 @@ export function ScrollToTopButton<List extends Component>({
 
   const glide = () => {
     gliding.value = true;
-    glideAt.value = offset.value;
+    // A list that has not scrolled yet reports no window: the screen's height stands in.
+    const page = screen.value > 0 ? screen.value : windowHeight;
+    glideAt.value =
+      !reduceMotion && offset.value > page * place.jumpAfter ? page * place.jumpTo : offset.value;
     glideAt.value = withTiming(
       0,
       {
