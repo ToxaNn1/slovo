@@ -3,7 +3,7 @@ import { parseWidgetWishes, type WidgetWish } from '@slovo/contracts';
 import { logWarning } from '../diagnostics/log';
 import type { SharedContainer } from './widget-snapshot';
 
-/** The file in the App Group the widget appends its Widget Wishes to (ADR 0239). */
+/** The file in the App Group the widget appends its Widget Wishes to (ADR 0241). */
 export const WIDGET_WISHES_FILE = 'widget-wishes.json';
 
 /**

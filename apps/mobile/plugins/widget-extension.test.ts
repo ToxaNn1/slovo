@@ -228,7 +228,7 @@ describe("the widget extension's Edition files", () => {
   it("writes the widget's strings, its Widget Modes and its states into the string table of the Edition's language", () => {
     expect(text(files, 'Generated/uk.lproj/Localizable.strings')).toBe(
       '"galleryName" = "Рідкісне слово";\n' +
-        '"galleryDescription" = "Нове рідкісне слово на головному екрані кожні пʼять хвилин.";\n' +
+        '"galleryDescription" = "Рідкісні слова просто на головному екрані.";\n' +
         '"allEntries" = "РІДКІСНЕ СЛОВО";\n' +
         '"favorites" = "УЛЮБЛЕНЕ";\n' +
         '"collection" = "КОЛЕКЦІЯ · {name}";\n' +

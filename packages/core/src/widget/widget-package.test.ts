@@ -104,6 +104,7 @@ function largePack(count: number, perCategory: (index: number) => number, correc
 async function runLarge(
   large: ReturnType<typeof largePack>,
   on: readonly FeatureSwitch[],
+  clock = fakeClock(start).clock,
 ): Promise<Composition> {
   return openComposition({
     content: large.content,
@@ -113,7 +114,7 @@ async function runLarge(
       userSettingDefaults: { mix: { categoryIds: large.categories.map(({ id }) => id) } },
     }),
     userState: await openUserState({ port: createMemoryUserStatePort() }),
-    clock: fakeClock(start).clock,
+    clock,
     random: steppingRandom(),
   });
 }
@@ -176,6 +177,27 @@ describe("The Widget Snapshot of the widget's package", () => {
       expect(snapshot.allEntries).toEqual(expect.arrayContaining(entryIds));
     }
     expect(() => serializeWidgetSnapshot(snapshot)).not.toThrow();
+  });
+
+  it('keeps the draw for a week from Monday, whatever is hidden meanwhile, and then draws others', async () => {
+    const large = largePack(3, () => 1000);
+    // A Monday morning.
+    const { clock, set } = fakeClock('2026-12-21T09:00:00+02:00');
+    const app = await runLarge(large, ['widgetCategoryMode'], clock);
+    const first = await snapshotOf(app);
+    const hidden = first.allEntries[0];
+    if (hidden === undefined) throw new Error('Nothing was drawn');
+
+    await app.hide({ kind: 'entry', entryId: hidden });
+    set('2026-12-27T23:00:00+02:00');
+    const sunday = await snapshotOf(app);
+    set('2026-12-28T09:00:00+02:00');
+    const monday = await snapshotOf(app);
+
+    const stayed = first.allEntries.filter((id) => sunday.allEntries.includes(id));
+    expect(stayed).toEqual(first.allEntries.slice(1));
+    expect(sunday.allEntries).toHaveLength(1000);
+    expect(monday.allEntries.filter((id) => stayed.includes(id)).length).toBeLessThan(600);
   });
 
   it('draws as before the package while Category mode is off', async () => {
@@ -306,17 +328,19 @@ describe('The Pinned Word', () => {
       largePack(1, () => 1500),
       ['widgetPin'],
     );
-    await app.widget.pin('w_cat0x7');
+    const { allEntries } = await snapshotOf(app);
+    const undrawn = Array.from({ length: 1500 }, (_, n) => `w_cat0x${String(n)}`).find(
+      (id) => !allEntries.includes(id),
+    );
+    if (undrawn === undefined) throw new Error('Every Entry was drawn');
 
-    const snapshots = [await snapshotOf(app), await snapshotOf(app), await snapshotOf(app)];
+    await app.widget.pin(undrawn);
 
-    const undrawn = snapshots.filter(({ allEntries }) => !allEntries.includes('w_cat0x7'));
-    expect(undrawn.length).toBeGreaterThan(0);
-    for (const snapshot of snapshots) {
-      expect(snapshot.pinned?.entryId).toBe('w_cat0x7');
-      expect(snapshot.entries.map(({ id }) => id)).toContain('w_cat0x7');
-      expect(() => serializeWidgetSnapshot(snapshot)).not.toThrow();
-    }
+    const snapshot = await snapshotOf(app);
+    expect(snapshot.pinned?.entryId).toBe(undrawn);
+    expect(snapshot.allEntries).not.toContain(undrawn);
+    expect(snapshot.entries.map(({ id }) => id)).toContain(undrawn);
+    expect(() => serializeWidgetSnapshot(snapshot)).not.toThrow();
   });
 
   it('leaves the snapshot while it is not Eligible, and never pins an Entry the Language Pack lacks', async () => {

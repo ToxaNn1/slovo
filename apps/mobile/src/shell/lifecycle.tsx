@@ -37,7 +37,9 @@ export interface LifecycleDevice {
  * (a new local day, the permission). The Widget Snapshot is written when the
  * composition opens, each time the app leaves the foreground for inactive and
  * each time it goes to the background. The
- * Widget Wishes are taken over at launch and on each return (ADR 0239): once
+ * Widget Wishes are taken over at launch and on each return (ADR 0241): once
+ * any is applied, the Widget Snapshot is written again and each counts as a
+ * tap of the widget's heart for Analytics. The remote
  * any is applied, the Widget Snapshot is written again and each counts as a
  * tap of the widget's heart for Analytics. The remote
  * Feature Switches are asked for at launch and each time the app comes back,

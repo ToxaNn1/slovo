@@ -117,7 +117,7 @@ struct WidgetPalette {
 /// red bar; the medium one adds the second line and the play square, the
 /// large one the date or the Streak, the example and the waiting Mascot. With
 /// the buttons on, the medium one stacks ▶, the heart and share on its right
-/// and the large one sets them in a row at its foot. The Pinned Word takes
+/// and the large one sets them in a row at its foot, in the Mascot's place. The Pinned Word takes
 /// the sticker «МОЄ СЛОВО» with a pin. An empty or broken mode, and the
 /// medium widget of Усі слова once the Word of the Day is Seen, draw a plain
 /// tile with a dashed edge instead.
@@ -233,7 +233,8 @@ struct EntryView: View {
         SlovoMark(wedge: color("accent"), letter: color("markLetter")).frame(width: 18, height: 18)
       }
       Spacer(minLength: 8)
-      headline(entry.headline, size: 21)
+      // The longest proverb takes the height between the sticker and the bar.
+      headline(entry.headline, size: 21, lines: 5)
       bar(width: 44, height: 5).padding(.top, 7)
     }
   }
@@ -285,40 +286,43 @@ struct EntryView: View {
       Spacer(minLength: 8)
       HStack(alignment: .bottom, spacing: 8) {
         if showsButtons {
-          HStack(spacing: 8) {
-            listenButton(entry, size: 40)
-            heartButton(entry, size: 40)
-            shareButton(entry, size: 40)
-          }
+          // The buttons take the Mascot's place, so the meaning and the example keep the height.
+          listenButton(entry, size: 44)
+          heartButton(entry, size: 44)
+          shareButton(entry, size: 44)
         } else {
           Text(Self.text("tapToListen"))
             .font(EditionInfo.uiFont(size: 12, weight: .semibold))
             .foregroundStyle(color("mute"))
             .lineLimit(1)
+          Spacer(minLength: 0)
+          mascot("mascot", width: 76)
         }
-        Spacer(minLength: 0)
-        mascot("mascot", width: 76)
       }
     }
   }
 
-  /// The large widget's headline, bar, second line and example.
+  /// The large widget's headline, bar, second line and example. On a small
+  /// phone the example gives its lines up before the second line does.
   private func largeText(_ entry: WidgetEntry) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      headline(entry.headline, size: 38).padding(.top, 18)
+      headline(entry.headline, size: 38).padding(.top, 14).layoutPriority(1)
       bar(width: 96, height: 6).padding(.top, 12).padding(.leading, 1)
       Text(entry.secondLine)
         .font(EditionInfo.uiFont(size: 16, weight: .medium))
         .foregroundStyle(color("inkSecondary"))
-        .lineLimit(3)
-        .padding(.top, 14)
+        // With no example, the second line takes its lines too.
+        .lineLimit(entry.example == nil ? 5 : 4)
+        .minimumScaleFactor(0.85)
+        .padding(.top, 12)
+        .layoutPriority(1)
       if let example = entry.example {
         Text(Self.text("example").replacingOccurrences(of: "{example}", with: example))
           .font(EditionInfo.uiFont(size: 14, weight: .regular))
           .italic()
           .foregroundStyle(color("mute"))
           .lineLimit(3)
-          .padding(.top, 10)
+          .padding(.top, 8)
       }
     }
   }
@@ -383,12 +387,13 @@ struct EntryView: View {
 
   /// The headline scales down before it wraps, and wraps only between words,
   /// so a word is never cut mid-letter: a single word stays on one line.
-  private func headline(_ text: String, size: CGFloat) -> some View {
+  private func headline(_ text: String, size: CGFloat, lines: Int = 3) -> some View {
     Text(text)
       .font(EditionInfo.wordFont(size: size, weight: .black))
       .foregroundStyle(color("ink"))
-      .lineLimit(text.contains(" ") ? 3 : 1)
-      .minimumScaleFactor(0.4)
+      .lineLimit(text.contains(" ") ? lines : 1)
+      // The longest Words («транспортувальний») need 8.3 pt on the smallest small widget.
+      .minimumScaleFactor(0.35)
   }
 
   /// The red bar under the headline, slanted as the board's `skewX(-24deg)`.
@@ -396,7 +401,6 @@ struct EntryView: View {
     Slant(angle: 24).fill(color("accent")).frame(width: width, height: height)
   }
 
-  /// The red play square of the medium widget without its buttons; the whole widget opens the Entry.
   /// The medium widget's ▶: its own link opens the Entry and reads its Word.
   private func playSquare(_ entry: WidgetEntry) -> some View {
     listenButton(entry, size: 44)

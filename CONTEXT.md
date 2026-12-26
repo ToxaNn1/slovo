@@ -569,7 +569,7 @@ A branded image of an Entry, of the reader's Weekly Recap («Мій тижден
 _Avoid_: Screenshot
 
 **Widget Mode**:
-What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, Категорія (one Word Category, while `widgetCategoryMode` is on) or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, drawn again at every write; while `widgetCategoryMode` is on every Word Category with Eligible Words first gets an equal share of the 1000, so none is left empty). Every mode shows only Eligible Entries. With `widgetCategoryMode` the reader also sets the frequency («Нове слово») with which a widget moves to the next Entry.
+What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, Категорія (one Word Category, while `widgetCategoryMode` is on) or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, the same for a week from Monday, so an Entry shown for an hour or a day stays when the app writes again; while `widgetCategoryMode` is on every Word Category with Eligible Words first gets an equal share of the 1000, so none is left empty). Every mode shows only Eligible Entries. With `widgetCategoryMode` the reader also sets the frequency («Нове слово») with which a widget moves to the next Entry.
 _Avoid_: Game Mode, filter
 
 **Widget Snapshot**:
@@ -585,7 +585,7 @@ The one Entry, of any kind, the reader pinned from its card («Закріпит�
 _Avoid_: Pinned Entry, sticky word, Word of the Day
 
 **Widget Wish**:
-What the widget writes when the reader taps the heart on it: the Entry, whether they want it among the Favorites, and the instant. The widget never writes the reader's state; the app applies the wishes through Favorites at its next opening, the latest wish of an Entry winning (ADR 0239).
+What the widget writes when the reader taps the heart on it: the Entry, whether they want it among the Favorites, and the instant. The widget never writes the reader's state; the app applies the wishes through Favorites at its next opening, the latest wish of an Entry winning (ADR 0241).
 _Avoid_: Widget action, widget favorite
 
 **Spotlight Snapshot**:

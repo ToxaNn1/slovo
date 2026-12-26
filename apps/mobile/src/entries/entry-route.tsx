@@ -131,7 +131,10 @@ export function entryRoute(stack: keyof typeof stacks): () => ReactElement {
     };
     const defaultBack = useDefaultBack(params);
     return (
+      // A stack back from hiding fills its one screen with the next link's Entry
+      // (`useReplaceOpenEntry`), which must take that link's asks as a new screen does.
       <EntryScreen
+        key={[params.entryId, params.from, params.play, params.share].join(' ')}
         entryId={params.entryId}
         back={params.back ?? defaultBack}
         openedFrom={openedFrom(params)}

@@ -94,31 +94,45 @@ struct WidgetDayTests {
     #expect(tomorrow.moments == [at(18, 9), at(19, 0)])
   }
 
+  private let ids = (0..<20).map { "w_\($0)" }
+
   @Test("a timeline built again within a turn shows the Entry it showed")
   func sameEntryOnReload() {
-    let first = WidgetDay.picks(of: 50, at: [at(18, 21, 31)], step: 300, key: "allEntries", in: kyiv)
-    let again = WidgetDay.picks(of: 50, at: [at(18, 21, 34)], step: 300, key: "allEntries", in: kyiv)
+    let first = WidgetDay.picks(of: ids, at: [at(18, 21, 31)], step: 300, key: "allEntries", in: kyiv)
+    let again = WidgetDay.picks(of: ids, at: [at(18, 21, 34)], step: 300, key: "allEntries", in: kyiv)
     #expect(first == again)
+  }
+
+  @Test("once a day keeps its Entry when the app writes the Entries in another order, or without another one")
+  func sameEntryAfterWrite() throws {
+    let step = WidgetCadence.day.step
+    let shown = try #require(
+      WidgetDay.picks(of: ids, at: [at(18, 9)], step: step, key: "allEntries", in: kyiv).first)
+    let other = try #require(ids.first { $0 != shown })
+    let written = ids.reversed().filter { $0 != other }
+    #expect(
+      WidgetDay.picks(of: written, at: [at(18, 15)], step: step, key: "allEntries", in: kyiv)
+        == [shown])
   }
 
   @Test("in a day no Entry comes back before every one has shown")
   func everyEntryOnce() {
-    let turns = (0..<10).map { at(18, 10, $0 * 5) }
-    let picks = WidgetDay.picks(of: 10, at: turns, step: 300, key: "allEntries", in: kyiv)
-    #expect(Set(picks) == Set(0..<10))
+    let turns = (0..<20).map { at(18, 10, $0 * 5) }
+    let picks = WidgetDay.picks(of: ids, at: turns, step: 300, key: "allEntries", in: kyiv)
+    #expect(Set(picks) == Set(ids))
   }
 
   @Test("each day and each Widget Mode has its own shuffle")
   func shuffles() {
-    #expect(WidgetDay.shuffle(30, seed: "2026-12-18|a") == WidgetDay.shuffle(30, seed: "2026-12-18|a"))
-    #expect(WidgetDay.shuffle(30, seed: "2026-12-18|a") != WidgetDay.shuffle(30, seed: "2026-12-19|a"))
-    #expect(WidgetDay.shuffle(30, seed: "2026-12-18|a") != WidgetDay.shuffle(30, seed: "2026-12-18|b"))
+    #expect(WidgetDay.shuffle(ids, seed: "2026-12-18|a") == WidgetDay.shuffle(ids, seed: "2026-12-18|a"))
+    #expect(WidgetDay.shuffle(ids, seed: "2026-12-18|a") != WidgetDay.shuffle(ids, seed: "2026-12-19|a"))
+    #expect(WidgetDay.shuffle(ids, seed: "2026-12-18|a") != WidgetDay.shuffle(ids, seed: "2026-12-18|b"))
   }
 
   @Test("once a day shows one Entry all day")
   func oneADay() {
     let picks = WidgetDay.picks(
-      of: 20, at: [at(18, 0), at(18, 12), at(18, 23, 59)], step: WidgetCadence.day.step,
+      of: ids, at: [at(18, 0), at(18, 12), at(18, 23, 59)], step: WidgetCadence.day.step,
       key: "x", in: kyiv)
     #expect(Set(picks).count == 1)
   }

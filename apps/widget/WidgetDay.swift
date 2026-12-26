@@ -42,28 +42,44 @@ enum WidgetDay {
     return Int(date.timeIntervalSince(calendar.startOfDay(for: date)) / step)
   }
 
-  /// The index, among `count` Entries, each of `dates` shows: each local day
-  /// takes the Entries in a shuffle of its own, one per turn of `step`, so
-  /// none comes back before every one has shown. The shuffle follows from
-  /// the day and `key` alone, so a timeline built again, after a tap on the
-  /// heart, shows the same Entry at the same moment.
+  /// Which of `ids` each of `dates` shows: each local day takes the Entries
+  /// in an order of its own, one per turn of `step`, so none comes back
+  /// before every one has shown. The order follows from the day, `key` and
+  /// each id alone, so a timeline built again, after a tap on the heart or a
+  /// write of the app, shows the same Entry at the same moment.
   static func picks(
-    of count: Int, at dates: [Date], step: TimeInterval, key: String, in calendar: Calendar
-  ) -> [Int] {
-    guard count > 0 else { return [] }
-    var orders: [String: [Int]] = [:]
+    of ids: [String], at dates: [Date], step: TimeInterval, key: String, in calendar: Calendar
+  ) -> [String] {
+    guard !ids.isEmpty else { return [] }
+    var orders: [String: [String]] = [:]
     return dates.map { date in
       let day = localDate(date, in: calendar)
-      let order = orders[day] ?? shuffle(count, seed: "\(day)|\(key)")
+      let order = orders[day] ?? shuffle(ids, seed: "\(day)|\(key)")
       orders[day] = order
-      return order[slot(of: date, step: step, in: calendar) % count]
+      return order[slot(of: date, step: step, in: calendar) % order.count]
     }
   }
 
-  /// 0..<count in an order that `seed` alone decides.
-  static func shuffle(_ count: Int, seed: String) -> [Int] {
-    var random = SeededRandom(seed: seed)
-    return Array(0..<count).shuffled(using: &random)
+  /// The ids in an order that `seed` and each id alone decide, so the ids
+  /// that stay keep theirs when some leave or come.
+  static func shuffle(_ ids: [String], seed: String) -> [String] {
+    ids.map { (id: $0, rank: rank("\(seed)|\($0)")) }
+      .sorted { ($0.rank, $0.id) < ($1.rank, $1.id) }
+      .map(\.id)
+  }
+
+  /// A text's place in a shuffle: its FNV-1a hash, its bits mixed as
+  /// SplitMix64 does; the same on every launch (Swift's `Hasher` is seeded
+  /// per process).
+  private static func rank(_ text: String) -> UInt64 {
+    var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+    for byte in text.utf8 {
+      hash ^= UInt64(byte)
+      hash = hash &* 0x100_0000_01b3
+    }
+    hash = (hash ^ (hash >> 30)) &* 0xbf58_476d_1ce4_e5b9
+    hash = (hash ^ (hash >> 27)) &* 0x94d0_49bb_1331_11eb
+    return hash ^ (hash >> 31)
   }
 
   /// The Streak the flame shows at `date`: the snapshot's on its own day, on
@@ -102,28 +118,5 @@ enum WidgetCadence: CaseIterable {
     case .hour: 60 * 60
     case .day: WidgetDay.span
     }
-  }
-}
-
-/// SplitMix64 seeded with the FNV-1a hash of a text: the same text, the
-/// same numbers, on every launch (Swift's `Hasher` is seeded per process).
-struct SeededRandom: RandomNumberGenerator {
-  private var state: UInt64
-
-  init(seed: String) {
-    var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-    for byte in seed.utf8 {
-      hash ^= UInt64(byte)
-      hash = hash &* 0x100_0000_01b3
-    }
-    state = hash
-  }
-
-  mutating func next() -> UInt64 {
-    state &+= 0x9e37_79b9_7f4a_7c15
-    var z = state
-    z = (z ^ (z >> 30)) &* 0xbf58_476d_1ce4_e5b9
-    z = (z ^ (z >> 27)) &* 0x94d0_49bb_1331_11eb
-    return z ^ (z >> 31)
   }
 }

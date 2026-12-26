@@ -49,7 +49,7 @@ struct EntryTimeline: AppIntentTimelineProvider {
   /// Word shows over them until its instant. The timeline ends at midnight,
   /// so the Streak and the sleeping Mascot go with the day they speak of. The
   /// shuffle follows from the day and the mode, so a timeline built again
-  /// after a tap on the heart shows the same Entry.
+  /// after a tap on the heart or a write of the app shows the same Entry.
   static func moments(
     of content: ModeContent, on background: BackgroundChoice, from start: Date
   ) -> (moments: [EntryMoment], reload: Date) {
@@ -58,12 +58,13 @@ struct EntryTimeline: AppIntentTimelineProvider {
       from: start, entries: content.entries.count, step: step, until: content.pinned?.until,
       in: calendar)
     let picks = WidgetDay.picks(
-      of: content.entries.count, at: schedule.moments, step: step, key: content.shuffleKey,
+      of: content.entries.map(\.id), at: schedule.moments, step: step, key: content.shuffleKey,
       in: calendar)
+    let entries = Dictionary(content.entries.map { ($0.id, $0) }) { first, _ in first }
     let moments = schedule.moments.enumerated().map { index, date in
       moment(
         of: content, on: background, at: date,
-        showing: picks.isEmpty ? nil : content.entries[picks[index]])
+        showing: picks.isEmpty ? nil : entries[picks[index]])
     }
     return (moments, schedule.reload)
   }

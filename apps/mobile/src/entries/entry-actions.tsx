@@ -25,7 +25,6 @@ import { useKnowledgeMark } from '../knowledge/marks';
 import { useHide } from '../mix/hiding';
 import { useSendMistakeReport } from '../mistake-report-send';
 import { sessionShareFormat, shareCardFileName } from '../share/share-card';
-import { takeShareWhenShown } from './share-when-shown';
 import { usePinnedWordItem } from '../widget/pinned-word-item';
 import { useShell, type ShareCard } from '../shell-value';
 import { useEditionInEffect } from '../edition/remote-switches';
@@ -82,14 +81,14 @@ interface EntryCardActions {
 }
 
 /** The actions of the card of an Entry, wherever the card appears. */
-function useEntryCardActions(card: AnyEntryCard): EntryCardActions {
+function useEntryCardActions(card: AnyEntryCard, askedToShare?: AskedToShare): EntryCardActions {
   const { entryId } = card;
   const title = entryCardTitle(card);
   const marks = useEntryMarks(entryId);
   const favorite = useFavorite(entryId);
   const hide = useHide(card);
   const collection = useCollectionAction(entryId, title);
-  const share = useShareAction(card);
+  const share = useShareAction(card, askedToShare);
   const report = useMistakeReportAction(entryId);
   const hideable = !(card.kind === 'word' && card.wordOfTheDay !== undefined);
   return {
@@ -114,11 +113,23 @@ function useEntryCardActions(card: AnyEntryCard): EntryCardActions {
 }
 
 /**
- * The slots of an Entry card, wherever the card appears: its corner
- * (`EntryCorner`) and its side swipes.
+ * The widget's share button asked the screen of a card to share it. The screen
+ * holds the ask until the reader closes the sheet: a return to the foreground
+ * can open the composition again and mount the card anew, sheet and all.
  */
-export function useEntrySlots(card: AnyEntryCard): EntryCardSlots {
-  const actions = useEntryCardActions(card);
+export interface AskedToShare {
+  readonly asked: boolean;
+  /** The reader closed the share sheet. */
+  readonly done: () => void;
+}
+
+/**
+ * The slots of an Entry card, wherever the card appears: its corner
+ * (`EntryCorner`) and its side swipes. With `askedToShare` its share sheet
+ * opens as the card shows.
+ */
+export function useEntrySlots(card: AnyEntryCard, askedToShare?: AskedToShare): EntryCardSlots {
+  const actions = useEntryCardActions(card, askedToShare);
   return {
     corner: <EntryCorner actions={actions} />,
     swipe: entrySwipe(actions.marks),
@@ -258,9 +269,11 @@ interface OpenedAction {
  * there only when the binary can capture the Share Card and the Share Cards
  * switch is on in effect.
  */
-function useShareAction(card: AnyEntryCard): OpenedAction | undefined {
-  // The widget's share button opens the sheet as the card shows.
-  const [open, setOpen] = useState(() => takeShareWhenShown(card.entryId));
+function useShareAction(
+  card: AnyEntryCard,
+  askedToShare: AskedToShare | undefined,
+): OpenedAction | undefined {
+  const [open, setOpen] = useState(askedToShare?.asked === true);
   const { shareCard } = useShell();
   const share = useEditionInEffect().isFeatureEnabled('shareCards') ? shareCard : undefined;
   if (share === undefined) return undefined;
@@ -275,6 +288,7 @@ function useShareAction(card: AnyEntryCard): OpenedAction | undefined {
         visible={open}
         onClose={() => {
           setOpen(false);
+          askedToShare?.done();
         }}
       />
     ),

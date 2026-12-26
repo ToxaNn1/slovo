@@ -19,7 +19,7 @@ import type { Edition } from '../edition/edition';
 import type { Onboarding } from '../onboarding/onboarding';
 import { notificationText } from '../notifications/notification-text';
 import type { History } from '../saved/history';
-import { dateKeyOf, localDateOf, todayDate } from '../local-date';
+import { dateKeyOf, localDateOf, todayDate, weekNumber } from '../local-date';
 import type { ActiveDays } from '../progress/active-days';
 import type { Progress } from '../progress/progress';
 import type { XpLog } from '../progress/xp-log';
@@ -250,10 +250,11 @@ export function createWidget({
       const onlyEligible = (kept: readonly { entryId: string }[]) =>
         kept.map(({ entryId }) => entryId).filter((id) => eligibleIds.has(id));
       const ids = eligible.map(({ id }) => id);
+      const seed = weekNumber(todayDate(clock));
       const byCategory = edition.isFeatureEnabled('widgetCategoryMode')
-        ? drawnByCategory({ ids, words, categories: await entries.categories(), random })
+        ? drawnByCategory({ ids, words, categories: await entries.categories(), seed })
         : undefined;
-      const allEntries = byCategory?.allEntries ?? drawn(ids, random);
+      const allEntries = byCategory?.allEntries ?? drawn(ids, seed);
       const pin = await pinned();
       const keptPin = pin !== undefined && eligibleIds.has(pin.entryId) ? pin : undefined;
       const keptFavorites = onlyEligible(favorites.list);
