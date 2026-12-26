@@ -282,7 +282,7 @@ describe('app config', () => {
     expect(config.ios?.infoPlist?.['CFBundleDevelopmentRegion']).toBe('uk');
   });
 
-  describe('Android (ADR 0238)', () => {
+  describe('Android (ADR 0239)', () => {
     it('names the Android package by the bundle id, one id in both stores', () => {
       expect(appConfig(context).android?.package).toBe(app.config.bundleId);
     });

@@ -5,7 +5,7 @@ export const ASSET_LINKS_PATH = '/.well-known/assetlinks.json';
 
 /**
  * The Digital Asset Links file: it lets the one app on Android, whose package
- * is the AppConfig's bundle id (ADR 0238), open the verified links of its
+ * is the AppConfig's bundle id (ADR 0239), open the verified links of its
  * domain, the Collection Links its intent filter claims, under each
  * certificate it is signed with. With no certificate there is no app to
  * name, so there is no file.

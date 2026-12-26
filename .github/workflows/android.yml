@@ -3,7 +3,7 @@ name: Android
 # Builds the Android development client on a Linux runner, without EAS, once,
 # and runs launch.yaml on an emulator in the smallest and the largest phone
 # size, in the light and the dark Theme, each pair its own job, with Metro and
-# the backend (ADR 0226, 0238). Another job compiles the release bundle with
+# the backend (ADR 0226, 0239). Another job compiles the release bundle with
 # no secrets and lists its permissions. Started by hand (Actions → Android → Run workflow) or by a push
 # to a branch of the Android spec, so a cloud session can start it too. It uses
 # only local dev values; the backend's AUTH_SECRET is made fresh on each run.

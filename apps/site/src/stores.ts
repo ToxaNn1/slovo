@@ -1,7 +1,7 @@
 import { appStoreLink, type AppStoreCampaign } from './site-path';
 
 /**
- * SLOVO's package on Google Play (ADR 0238). Empty until the app is public
+ * SLOVO's package on Google Play (ADR 0239). Empty until the app is public
  * there: while it is, no Google Play badge shows, every link leads to the App
  * Store and nothing on the site speaks of Android. The launch sets it to
  * `app.slovo.uk`.
