@@ -518,7 +518,7 @@ describe('«НА ВИДУ!»', () => {
     await press('onboarding-widget-show');
 
     expect(composition.onboarding.state.status).toBe('finished');
-    expect(screen.getByTestId('widgets-screen')).toBeTruthy();
+    expect(screen.getByTestId('widget-guide')).toBeTruthy();
   });
 
   it('finishes on «Пропустити» and opens nothing', async () => {
@@ -528,7 +528,7 @@ describe('«НА ВИДУ!»', () => {
     await press('onboarding-skip');
 
     expect(composition.onboarding.state.status).toBe('finished');
-    expect(screen.queryByTestId('widgets-screen')).toBeNull();
+    expect(screen.queryByTestId('widget-guide')).toBeNull();
   });
 
   it('is left out on a phone with no home-screen widgets', async () => {

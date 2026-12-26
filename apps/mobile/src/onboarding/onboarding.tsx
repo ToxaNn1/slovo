@@ -12,7 +12,6 @@ import {
   onboardingLayout,
   PressedTile,
   RarityTestQuestions,
-  space,
   stepStyles,
   typeStyle,
   useEdition,
@@ -20,7 +19,12 @@ import {
   type RarityTestQuestion,
   roleTextSize,
   DigitText,
+  NavigationRow,
+  SampleWidget,
+  SettingsGroup,
+  SwitchRow,
 } from '@slovo/ui';
+import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -132,12 +136,25 @@ export function Onboarding() {
   } else if (step.kind === 'notificationTime') {
     shown = (
       <NotificationTimeStep
+        // A new step on screen starts from the times it offers.
+        key={step.number}
         step={step}
         times={step.times}
+        reminder={step.reminder}
         mascot={mascot}
-        onChoose={(time) => {
-          void keep('the onboarding', onboarding.chooseNotificationTime(time));
-        }}
+        onChoose={(time, reminder) =>
+          keep('the onboarding', onboarding.chooseNotificationTime(time, reminder))
+        }
+        onSkip={skip}
+        onExit={exit}
+      />
+    );
+  } else if (step.kind === 'widgetStep') {
+    shown = (
+      <WidgetStep
+        step={step}
+        mascot={mascot}
+        onShow={() => onboarding.finish()}
         onSkip={skip}
         onExit={exit}
       />
@@ -199,6 +216,7 @@ const mascotState: Readonly<Record<Step['kind'], MascotState>> = {
   source: 'waits',
   dailyGoal: 'waits',
   notificationTime: 'waits',
+  widgetStep: 'happy',
 };
 
 /** A step's title, read as its header. */
@@ -599,25 +617,23 @@ function StatisticsConsentStep({
   );
 }
 
-/** A local time `HH:MM` as the chip says it: `09:00` as 9:00. */
-const chipTime = (time: string): string => time.replace(/^0/, '');
+/** A local time `HH:MM` as its row says it: `09:00` as 9:00. */
+const shownTime = (time: string): string => time.replace(/^0/, '');
+
+/** Which time the open time picker sets. */
+type Picking = 'word' | 'reminder' | undefined;
 
 /**
- * Where «Інший час» starts the picker: at the Edition's default time for the
- * Word, which the answer sets, on the day of `now`; not at the time it is now.
- */
-function pickerStart(now: Date): Date {
-  const [wordTime] = edition.userSettingDefaults.notificationTimes;
-  return wordTime === undefined ? now : dateOfTime(wordTime, now);
-}
-
-/**
- * «Коли нагадати?»: a chip per time, «Інший час», which opens the time picker
- * at the Edition's default time while the binary has it, and «Без нагадувань». Each answer goes on.
+ * «ДЗИНЬ!» (ADR 0200, amended 26.12): the Word of the Day's time, the evening
+ * Reminder's switch, on, and its time while it is on, each time row opening
+ * the time picker while the binary has it. «Готово» keeps them and goes on;
+ * a Reminder at or before the Word is told and the step stays. «Без
+ * нагадувань» turns the notifications off and goes on.
  */
 function NotificationTimeStep({
   step,
   times,
+  reminder: offeredReminder,
   mascot,
   onChoose,
   onSkip,
@@ -625,61 +641,176 @@ function NotificationTimeStep({
 }: {
   step: Step;
   times: readonly string[];
+  reminder: string;
   mascot: ReactNode;
-  onChoose: (time: string | undefined) => void;
+  onChoose: (
+    time: string | undefined,
+    reminder: string | undefined,
+  ) => Promise<'order' | undefined>;
   onSkip: () => void;
   onExit: (() => void) | undefined;
 }) {
-  const [picking, setPicking] = useState(false);
-  const chip = (testID: string, label: string, onPress: () => void) => (
-    <Button
-      size="small"
-      variant="neutral"
-      key={testID}
-      testID={testID}
-      label={label}
-      onPress={onPress}
-    />
+  const tokens = useTokens();
+  const { colors } = tokens;
+  const { voice } = useEdition();
+  const texts = strings.notificationTime;
+  const [word, setWord] = useState(
+    () => times[0] ?? edition.userSettingDefaults.notificationTimes[0] ?? offeredReminder,
   );
+  const [reminder, setReminder] = useState(offeredReminder);
+  const [reminderOn, setReminderOn] = useState(true);
+  const [picking, setPicking] = useState<Picking>();
+  const [refused, setRefused] = useState(false);
+  const pickable = timePickerAvailable();
+  const open = (slot: Exclude<Picking, undefined>) => () => {
+    if (pickable) setPicking(slot);
+  };
+  const done = () => {
+    void onChoose(word, reminderOn ? reminder : undefined).then((answer) => {
+      setRefused(answer === 'order');
+    });
+  };
   return (
     <OnboardingStep
       testID="onboarding-notification-time"
       step={step.number}
       total={step.total}
-      shout={strings.notificationTime.shout}
+      shout={texts.shout}
       mascot={mascot}
       onSkip={onSkip}
       onExit={onExit}
-      footer={null}
+      footer={
+        <>
+          <Button testID="onboarding-time-done" label={texts.done} onPress={done} />
+          <Button
+            size="small"
+            variant="neutral"
+            testID="onboarding-time-none"
+            label={texts.none}
+            onPress={() => {
+              void onChoose(undefined, undefined);
+            }}
+          />
+        </>
+      }
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.notificationTime.title}</Title>
+        <Title>{texts.title}</Title>
       </View>
-      <View style={styles.options}>
-        {times.map((time) =>
-          chip(`onboarding-time-${time}`, chipTime(time), () => {
-            onChoose(time);
-          }),
+      <SettingsGroup>
+        <NavigationRow
+          testID="onboarding-time-word"
+          label={texts.word}
+          subtitle={texts.wordLine}
+          value={shownTime(word)}
+          onPress={open('word')}
+        />
+        <SwitchRow
+          testID="onboarding-time-reminder-switch"
+          label={texts.reminder}
+          subtitle={texts.reminderLine}
+          value={reminderOn}
+          onChange={(on) => {
+            setReminderOn(on);
+            setRefused(false);
+          }}
+        />
+        {reminderOn && (
+          <NavigationRow
+            testID="onboarding-time-reminder"
+            label={texts.reminderTime}
+            value={shownTime(reminder)}
+            onPress={open('reminder')}
+          />
         )}
-        {timePickerAvailable() &&
-          chip('onboarding-time-other', strings.notificationTime.otherTime, () => {
-            setPicking(true);
-          })}
-        {chip('onboarding-time-none', strings.notificationTime.none, () => {
-          onChoose(undefined);
-        })}
-      </View>
+      </SettingsGroup>
+      {refused && (
+        <Text
+          {...voice}
+          {...roleTextSize('hint')}
+          accessibilityLiveRegion="polite"
+          style={[typeStyle('hint', tokens), { color: colors.accent }]}
+        >
+          {editionStrings.notifications.orderHint}
+        </Text>
+      )}
       <TimePickerSheet
-        visible={picking}
-        value={pickerStart(deviceClock.now())}
+        visible={picking !== undefined}
+        value={dateOfTime(picking === 'reminder' ? reminder : word, deviceClock.now())}
         onPick={(picked) => {
-          setPicking(false);
-          onChoose(timeOfDay(picked));
+          const time = timeOfDay(picked);
+          if (picking === 'reminder') setReminder(time);
+          else setWord(time);
+          setPicking(undefined);
+          setRefused(false);
         }}
         onClose={() => {
-          setPicking(false);
+          setPicking(undefined);
         }}
       />
+    </OnboardingStep>
+  );
+}
+
+/**
+ * «НА ВИДУ!», the last step on a device with home-screen widgets: the medium
+ * widget drawn with a Word of the Edition, «Показати, як», which finishes the
+ * onboarding and opens Settings › «Віджети», and «Пізніше», which finishes it.
+ */
+function WidgetStep({
+  step,
+  mascot,
+  onShow,
+  onSkip,
+  onExit,
+}: {
+  step: Step;
+  mascot: ReactNode;
+  onShow: () => Promise<void>;
+  onSkip: () => void;
+  onExit: (() => void) | undefined;
+}) {
+  const router = useRouter();
+  const texts = strings.widgetStep;
+  const show = () => {
+    void keep('the onboarding', onShow()).then(() => {
+      router.push('/settings/widgets');
+    });
+  };
+  return (
+    <OnboardingStep
+      testID="onboarding-widget"
+      step={step.number}
+      total={step.total}
+      shout={texts.shout}
+      mascot={mascot}
+      onSkip={onSkip}
+      onExit={onExit}
+      footer={
+        <>
+          <Button testID="onboarding-widget-show" label={texts.show} onPress={show} />
+          <LaterButton testID="onboarding-later" onPress={onSkip} />
+        </>
+      }
+    >
+      <View style={stepStyles.heading}>
+        <Title>{texts.title}</Title>
+        <Subtitle>{texts.line}</Subtitle>
+      </View>
+      {/* A picture of the widget: VoiceOver reads it as one image, its Word and Definition. */}
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={`${texts.sample.lemma}. ${texts.sample.definition}`}
+      >
+        <SampleWidget
+          testID="onboarding-widget-sample"
+          size="medium"
+          mode={editionStrings.widget.allEntries}
+          lemma={texts.sample.lemma}
+          definition={texts.sample.definition}
+        />
+      </View>
     </OnboardingStep>
   );
 }
@@ -767,8 +898,6 @@ function DailyGoalStep({
 }
 
 const styles = StyleSheet.create({
-  // The same gap the step puts between its blocks.
-  options: { gap: space[3] },
   // The gap a short window puts between its buttons, across a row as down the column.
   pair: { flexDirection: 'row', gap: onboardingLayout.short.gap },
   paired: { flex: 1 },

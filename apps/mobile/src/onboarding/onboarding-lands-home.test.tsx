@@ -182,7 +182,7 @@ describe('the whole onboarding flow', () => {
 
     expectStep(9);
     expect(screen.getByTestId('onboarding-notification-time')).toBeTruthy();
-    await press('onboarding-time-20:30');
+    await press('onboarding-time-done');
 
     // The Dashboard: nothing covers it.
     expect(composition.onboarding.state).toEqual({ status: 'finished', finishedAt: clock.now() });

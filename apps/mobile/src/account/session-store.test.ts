@@ -19,6 +19,7 @@ const installed: NativeModuleProbes = {
   updates: () => true,
   spotlight: () => true,
   audio: () => true,
+  device: () => true,
 };
 
 /** A Keychain that keeps its items in a map, as `expo-secure-store` does in the device's Keychain. */

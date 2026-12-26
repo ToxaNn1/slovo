@@ -226,7 +226,7 @@ describe('the whole Dashboard', () => {
     await press('onboarding-later');
     await press('onboarding-later');
     await press('onboarding-done');
-    await press('onboarding-time-20:30');
+    await press('onboarding-time-done');
     expect(composition.onboarding.state).toEqual({ status: 'finished', finishedAt: clock.now() });
     expect(screen.getByTestId('dashboard')).toBeTruthy();
 
@@ -350,7 +350,7 @@ const onboarding = [
   'later',
   'later',
   'done',
-  'time-20:30',
+  'time-done',
 ];
 
 describe('a landing on the Word of the Day card', () => {
