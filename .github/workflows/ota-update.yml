@@ -5,7 +5,8 @@ name: OTA update
 # of its readers (ADR 0167). One run reaches each platform, iOS and Android,
 # whose newest build on the channel has the update's runtime version; a
 # platform with no build there is skipped with a notice (apps/mobile/
-# ota-plan.ts). Started by hand only: Actions → OTA update → Run workflow. Publishing is never a side effect of merging, so there is no
+# ota-plan.ts). The input `platform` limits a run to one platform, so another
+# platform's build of an older runtime version does not hold it back. Started by hand only: Actions → OTA update → Run workflow. Publishing is never a side effect of merging, so there is no
 # push trigger and no schedule. Three actions:
 #
 # - publish: builds a new update against a Deployment address and publishes it
@@ -51,6 +52,11 @@ on:
       deployment-address:
         description: The Deployment address a new update is built against; empty means the production Deployment
         required: false
+      platform:
+        description: The platform a new update or a promotion is for; all reaches each platform with a matching build (all for a widening)
+        type: choice
+        options: [all, ios, android]
+        default: all
 
 permissions:
   contents: read
@@ -69,6 +75,8 @@ env:
   MESSAGE: ${{ inputs.message }}
   UPDATE_GROUP: ${{ inputs.update-group }}
   DEPLOYMENT_ADDRESS: ${{ inputs.deployment-address }}
+  # The owner's choice; `PLATFORM` in the steps below is the plan's.
+  PLATFORM_CHOICE: ${{ inputs.platform }}
   # Marks the message of an update built against any address but the
   # production Deployment's, so a promotion can refuse it.
   STAGING_MARK: '[built against '
@@ -155,8 +163,9 @@ jobs:
 
       # The update reaches only builds of its runtime version, so for each
       # platform it must match that platform's newest finished build on the
-      # channel. A platform with no build there is skipped with a notice; a
-      # build of another runtime version publishes nothing (ota-plan.ts).
+      # channel. A platform not chosen or with no build there is skipped with a
+      # notice; a chosen platform's build of another runtime version publishes
+      # nothing (ota-plan.ts).
       - name: Match the update to each platform's newest build
         if: ${{ inputs.action == 'publish' }}
         id: platforms
@@ -175,19 +184,28 @@ jobs:
             echo "::error::The secret SENTRY_AUTH_TOKEN is not set; without it the update's runtime version matches no build"
             exit 1
           fi
+          errors="$RUNNER_TEMP/eas-errors"
+          failed() {
+            echo "::error::$1; nothing is published"
+            cat "$errors"
+            exit 1
+          }
           for platform in ios android; do
+            if [[ "$PLATFORM_CHOICE" != all && "$PLATFORM_CHOICE" != "$platform" ]]; then continue; fi
             build=$(pnpm exec eas build:list --platform "$platform" --channel "$CHANNEL" \
-              --status finished --limit 1 --json --non-interactive 2>/dev/null \
-              | jq -r '.[0].runtime.version // empty')
+              --status finished --limit 1 --json --non-interactive 2>"$errors" \
+              | jq -r '.[0].runtime.version // empty') || failed "Could not list the $platform builds"
             if [[ "$PRODUCTION" == "true" ]]; then
               fingerprint=$(pnpm exec eas fingerprint:generate --platform "$platform" \
-                --environment "$EAS_ENVIRONMENT" --json 2>/dev/null)
+                --environment "$EAS_ENVIRONMENT" --json 2>"$errors") ||
+                failed "Could not work out the update's $platform runtime version"
             else
               export PLATFORM="$platform"
               fingerprint=$(pnpm exec eas env:exec "$EAS_ENVIRONMENT" \
                 'env -u EXPO_PUBLIC_POSTHOG_KEY EXPO_PUBLIC_SLOVO_API_URL="$ADDRESS" \
                   pnpm exec eas fingerprint:generate --platform "$PLATFORM" --json' \
-                --non-interactive 2>/dev/null)
+                --non-interactive 2>"$errors") ||
+                failed "Could not work out the update's $platform runtime version"
             fi
             # eas-cli prints a line on the loaded variables before the JSON.
             fingerprint=$(printf '%s\n' "$fingerprint" | sed -n '/^{/,$p' | jq -r '.hash // empty')
@@ -309,13 +327,19 @@ jobs:
           # The group reaches only production builds of its runtime version:
           # for each platform, its update in the group must match that
           # platform's newest production build. A platform with no build
-          # there, or with no update in the group, is skipped with a notice.
+          # there, with no update in the group, or not chosen, is skipped with
+          # a notice.
           for platform in ios android; do
+            if [[ "$PLATFORM_CHOICE" != all && "$PLATFORM_CHOICE" != "$platform" ]]; then continue; fi
             runtime=$(jq -r --arg p "$platform" \
               '[.[] | select(.platform == $p)][0].runtimeVersion // empty' "$RUNNER_TEMP/source.json")
             build=$(pnpm exec eas build:list --platform "$platform" --channel production \
-              --status finished --limit 1 --json --non-interactive 2>/dev/null \
-              | jq -r '.[0].runtime.version // empty')
+              --status finished --limit 1 --json --non-interactive 2>"$RUNNER_TEMP/eas-errors" \
+              | jq -r '.[0].runtime.version // empty') || {
+              echo "::error::Could not list the $platform builds on production"
+              cat "$RUNNER_TEMP/eas-errors"
+              exit 1
+            }
             upper=${platform^^}
             export "BUILD_$upper=$build" "UPDATE_$upper=$runtime"
             echo "$platform: update group ${runtime:-none}, newest build on production ${build:-none}"
