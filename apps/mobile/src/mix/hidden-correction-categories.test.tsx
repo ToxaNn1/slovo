@@ -144,6 +144,8 @@ describe('a Category of Corrections hidden from its card', () => {
     );
 
     await fireEvent.press(screen.getByTestId(`hidden-correction-category-${work.id}-show`));
+    // The row folds away first, as a taken-out row does, and does not vanish at once (speed list 26.12).
+    expect(screen.getByTestId(`hidden-correction-category-${work.id}`)).toBeOnTheScreen();
     await waitFor(() => {
       expect(screen.queryByTestId(`hidden-correction-category-${work.id}`)).toBeNull();
     });

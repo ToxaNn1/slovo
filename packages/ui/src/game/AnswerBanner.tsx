@@ -147,17 +147,21 @@ export function AnswerBanner({
   // Unknown until the system answers: a slide started before then would show in part.
   const reduceMotion = useReduceMotionKnown();
   const { height } = useWindowDimensions();
+  // Out of sight until measured; then the slide starts from the banner's own height, so the
+  // toast's overshoot stays inside the slab's bleed under the screen's foot.
   const rise = useSharedValue(reduceMotion === true ? 0 : height);
   const [size, setSize] = useState<{ width: number; height: number } | undefined>(undefined);
-  // The slide starts once the banner is measured, so its slab rises with its text (27.11 pass).
-  const measured = size !== undefined;
+  // The slide starts once the banner is measured, so its slab rises with its text (27.11 pass),
+  // from the height it first measured: a later layout starts no slide again.
+  const [measured, setMeasured] = useState<number>();
   useEffect(() => {
     if (reduceMotion === undefined) return;
     if (reduceMotion) {
       rise.value = 0;
       return;
     }
-    if (!measured) return;
+    if (measured === undefined) return;
+    rise.value = measured;
     rise.value = withTiming(0, {
       duration: motion.toast.duration,
       easing: bezier(motion.toast.easing),
@@ -179,6 +183,7 @@ export function AnswerBanner({
       onLayout={(event) => {
         const { width, height: bannerHeight } = event.nativeEvent.layout;
         setSize({ width, height: bannerHeight });
+        setMeasured((first) => first ?? bannerHeight);
         onHeight?.(bannerHeight);
       }}
       style={[
@@ -190,11 +195,11 @@ export function AnswerBanner({
     >
       {size === undefined ? null : (
         <Wedge
-          points={slanted(size.height)}
+          points={slanted(size.height + roundBanner.bleed)}
           color={right ? colors.accent : colors.ink}
           width={size.width}
-          height={size.height}
-          style={StyleSheet.absoluteFill}
+          height={size.height + roundBanner.bleed}
+          style={styles.slab}
         />
       )}
       <Scheme>
@@ -271,11 +276,12 @@ const slidTo = (height: number, reduceMotion: boolean | undefined): number =>
 /**
  * The room the answer banner takes at the foot of the Round (owner 06.12: «МИМО»
  * covered the options): it grows with the banner's slide, so the options rise
- * clear of it, at once with Reduce Motion.
+ * clear of it, at once with Reduce Motion. It stands at its height from its first frame, so the
+ * options never drift up at a Game's start.
  */
 export function BannerRoom({ height }: { height: number }) {
   const reduceMotion = useReduceMotionKnown();
-  const room = useSharedValue(0);
+  const room = useSharedValue(height);
   useEffect(() => {
     room.value = slidTo(height, reduceMotion);
   }, [height, reduceMotion, room]);
@@ -468,6 +474,7 @@ const styles = StyleSheet.create({
     paddingTop: roundBanner.top,
     paddingHorizontal: space[6],
   },
+  slab: { position: 'absolute', top: 0, left: 0 },
   givingRoom: { flexShrink: ROOM_SHRINK },
   body: { flexDirection: 'row', flexShrink: 1, gap: roundBanner.buttonGap },
   text: { flex: 1, justifyContent: 'center', gap: roundBanner.gap },
