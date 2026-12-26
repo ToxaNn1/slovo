@@ -1,10 +1,38 @@
-import { NotificationTimesSchema } from '@slovo/contracts';
+import { NotificationTimesSchema, TimeOfDaySchema } from '@slovo/contracts';
 import { z } from 'zod';
 
 import { declareRecord, declareRecords, LocalDateKeySchema } from '../user-state/user-state-record';
 
+/** The most Word notifications a day: with the Reminder and the farewell, 64 pending notifications still reach 5 days ahead. */
+export const WORD_NOTIFICATIONS_A_DAY_AT_MOST = 10;
+
+/** The schedule of the notifications as Settings › Сповіщення sets it (ADR 0243). */
+export const NotificationScheduleSchema = z.strictObject({
+  /** How many Word notifications a day, «Скільки разів на день». */
+  count: z.number().int().min(1).max(WORD_NOTIFICATIONS_A_DAY_AT_MOST),
+  /** The first Word time of a day, «Перше». */
+  first: TimeOfDaySchema,
+  /** The last Word time of a day, «Останнє», taken while more than one come. */
+  last: TimeOfDaySchema,
+  /** The days of the week the Word notifications come on, Monday 1 to Sunday 7. */
+  days: z.array(z.literal([1, 2, 3, 4, 5, 6, 7])).min(1),
+  /** Where their Words come from. */
+  sources: z.array(z.enum(['new', 'favorite', 'due'])).min(1),
+  /** The evening Reminder «Нагадати про серію»: whether it comes, and its time, kept while it is off. */
+  reminder: z.strictObject({ on: z.boolean(), time: TimeOfDaySchema }),
+});
+
 /** The records of the notifications. */
 export const notificationRecords = {
+  /**
+   * The schedule of the notifications (ADR 0243). Without the record, the
+   * schedule of the stored Notification times: one Word a day at the first,
+   * the Reminder at the last, as ADR 0200 reads them. Whether notifications
+   * are on stays the times' record.
+   */
+  notificationSchedule: declareRecord('notifications.schedule', NotificationScheduleSchema, {
+    sync: 'device-only',
+  }),
   /**
    * The user's notification times, local times `HH:MM`. Without the record,
    * the Edition's default times; an empty list is a record of its own, so no

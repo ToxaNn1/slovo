@@ -151,6 +151,7 @@ export async function openComposition({
     entryEvents,
   });
   const modes = [...coreGameModes, ...gameModes];
+  let favoriteIds = (): readonly string[] => [];
   const { notifications, later, mood, wordOfTheDayArchive, feed } = await openFeedParts({
     session,
     content,
@@ -175,6 +176,8 @@ export async function openComposition({
     // open; the Feed asks for a day's Feed Notices only for a card after the
     // first, which none asks for before the composition opens.
     weeklyRecap: () => weeklyRecap,
+    // Favorites open below; until then the notifications take no Favorites.
+    favoriteIds: () => favoriteIds(),
     modes,
   });
   // The Game Modes are planned once the day is turned to, last of what follows
@@ -210,6 +213,7 @@ export async function openComposition({
     entryEvent,
     reservedCollectionNames,
   });
+  favoriteIds = () => favorites.list.map(({ entryId }) => entryId);
   const weeklySnapshot = createWeeklySnapshot({
     userState,
     clock,
