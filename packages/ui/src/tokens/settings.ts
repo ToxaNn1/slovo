@@ -274,6 +274,7 @@ export const appIconDrawing = {
   ringGap: 4,
   ringWidth: 3,
   rowGap: 16,
-  columnGap: 12,
+  /** Three icons to a row fit the SE's 335 points: 3 × 106 + 2 × 8. */
+  columnGap: 8,
   labelGap: 9,
 } as const;

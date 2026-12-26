@@ -16,6 +16,8 @@ export interface AppIcons {
   current(): Promise<string>;
   /** Puts the icon on the home screen; false when iOS refuses it. */
   choose(id: string): Promise<boolean>;
+  /** Calls `listener` with the id of each icon put on the home screen, until the returned function is called. */
+  onChosen(listener: (id: string) => void): () => void;
 }
 
 /** The asset catalog's name of an alternate icon, as the prebuild writes it (plugins/app-icons.ts). */
@@ -31,6 +33,7 @@ export function createAppIcons(
   list: AppIconList,
 ): AppIcons | undefined {
   if (native === undefined) return undefined;
+  const listeners = new Set<(id: string) => void>();
   return {
     async current() {
       const name = await native.current();
@@ -38,9 +41,18 @@ export function createAppIcons(
     },
     async choose(id) {
       return native.choose(id === list.default ? null : assetName(id)).then(
-        () => true,
+        () => {
+          for (const listener of listeners) listener(id);
+          return true;
+        },
         () => false,
       );
+    },
+    onChosen(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
 }
