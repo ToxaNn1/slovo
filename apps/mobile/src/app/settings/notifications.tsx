@@ -24,8 +24,8 @@ import { NotificationTimes } from '@/notifications/notification-times';
 const strings = editionStrings.notifications;
 
 /**
- * Settings › Сповіщення: the switch «Сповіщення» with the Word's and the
- * Reminder's times under it (ADR 0200), and the switch for the notification
+ * Settings › Сповіщення: the switch «Сповіщення» with the notifications on
+ * one screen under it (ADR 0243), and the switch for the notification
  * sound, shown only while notifications are on. A change applies at once.
  * While the reader hasn't been asked for permission, as after «Пізніше» in the
  * onboarding, switching «Сповіщення» on asks, and a grant plans the

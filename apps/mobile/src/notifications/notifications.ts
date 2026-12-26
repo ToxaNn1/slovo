@@ -1,10 +1,17 @@
-import type { NotificationSlot, NotificationsState, NotificationTimeRefusal } from '@slovo/core';
+import type {
+  NotificationChoiceRefusal,
+  NotificationSlot,
+  NotificationsState,
+  NotificationTimeRefusal,
+  Weekday,
+  WordSource,
+} from '@slovo/core';
 import { useMemo } from 'react';
 import { Linking } from 'react-native';
 
 import { useComposition } from '../composition';
 import { logError } from '../diagnostics/log';
-import { editionStrings } from '../edition/edition';
+import { edition, editionStrings } from '../edition/edition';
 import { keep } from '../keep';
 import { useSubscribed } from '../opening';
 import { notificationsSummary } from './notifications-summary';
@@ -34,7 +41,12 @@ export function openNotificationSettings(): void {
 export function useNotificationsSummary(): string {
   const state = useNotificationsState();
   return useMemo(
-    () => notificationsSummary({ notifications: state, strings: editionStrings.notifications }),
+    () =>
+      notificationsSummary({
+        notifications: state,
+        strings: editionStrings.notifications,
+        locale: edition.locale,
+      }),
     [state],
   );
 }
@@ -56,6 +68,13 @@ export function useNotificationsChanges(): {
    * because the reader denied it before, opens the app's iOS settings.
    */
   setOn: (on: boolean) => void;
+  /** Keeps how many Word notifications come a day; resolves to why it was refused, or nothing. */
+  setCount: (count: number) => Promise<NotificationTimeRefusal | undefined>;
+  /** Switches a day of the week; resolves to `last` when it is the last day on, which stays on. */
+  toggleDay: (day: Weekday) => Promise<NotificationChoiceRefusal | undefined>;
+  /** Switches a Word source; resolves to `last` when it is the last source on, which stays on. */
+  toggleSource: (source: WordSource) => Promise<NotificationChoiceRefusal | undefined>;
+  setReminder: (on: boolean) => void;
   setSound: (on: boolean) => void;
   /** Asks the reader for permission to notify; a grant plans the notifications. */
   askPermission: () => void;
@@ -74,6 +93,12 @@ export function useNotificationsChanges(): {
         if (!on || before !== 'not-asked') return;
         await keep(subject, notifications.askPermission());
       });
+    },
+    setCount: (count) => keep(subject, notifications.setCount(count)),
+    toggleDay: (day) => keep(subject, notifications.toggleDay(day)),
+    toggleSource: (source) => keep(subject, notifications.toggleSource(source)),
+    setReminder: (on) => {
+      void keep(subject, notifications.setReminder(on));
     },
     setSound: (on) => {
       void keep(subject, notifications.setSound(on));

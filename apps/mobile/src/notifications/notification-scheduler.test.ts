@@ -97,6 +97,28 @@ describe('the notification scheduler on expo-notifications', () => {
       expect(trigger).not.toHaveProperty('timezone');
   });
 
+  it('schedules a Word and the evening Reminder at the same time as two notifications', async () => {
+    const { module, notifications } = mockNotifications();
+    const scheduler = createNotificationScheduler(notifications, native);
+
+    await scheduler.replacePlan([
+      planned({ time: '20:30' }),
+      {
+        kind: 'evening',
+        editionId: 'uk',
+        date: '2026-10-15',
+        time: '20:30',
+        message: 'goalNotMet',
+        body: 'Ціль ще не виконана',
+        sound: 'system',
+      },
+    ]);
+
+    expect(
+      module.scheduleNotificationAsync.mock.calls.map(([request]) => request.identifier),
+    ).toEqual(['2026-10-15T20:30', '2026-10-15T20:30-evening']);
+  });
+
   it('schedules the farewell with no title and no Word', async () => {
     const { module, notifications } = mockNotifications();
     const scheduler = createNotificationScheduler(notifications, native);
