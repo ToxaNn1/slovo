@@ -145,6 +145,17 @@ export async function openComposition({
     communityCounters,
     entryEvents,
   });
+  // Before the notification plan, the Feed and the Game, which show Own Words where the reader chose.
+  const ownWords = await openOwnWords({
+    edition,
+    userState,
+    clock,
+    random,
+    comparison: session.comparison,
+    dayStarted: session.subjects.dayStarted,
+    xp: xpLog,
+    analytics,
+  });
   const modes = [...coreGameModes, ...gameModes];
   const { notifications, later, mood, wordOfTheDayArchive, feed } = await openFeedParts({
     session,
@@ -161,6 +172,7 @@ export async function openComposition({
     xpLog,
     activeDays,
     knowledge,
+    ownWords,
     entryEvents,
     scheduling,
     feedNotices,
@@ -191,16 +203,6 @@ export async function openComposition({
     eligibility,
     dayTurned,
     returned,
-    analytics,
-  });
-  const ownWords = await openOwnWords({
-    edition,
-    userState,
-    clock,
-    random,
-    comparison: session.comparison,
-    dayStarted: session.subjects.dayStarted,
-    xp: xpLog,
     analytics,
   });
   const { favorites, collections, badges, progress, weeklyRecap } = await openProgressParts({

@@ -119,6 +119,30 @@ describe('the notification scheduler on expo-notifications', () => {
     });
   });
 
+  it('schedules an Own Word with its title, and its id for the tap', async () => {
+    const { module, notifications } = mockNotifications();
+    const scheduler = createNotificationScheduler(notifications, native);
+    await scheduler.replacePlan([
+      {
+        kind: 'ownWord',
+        editionId: 'uk',
+        date: '2026-10-28',
+        time: '09:00',
+        title: 'накастлик',
+        body: 'Тумбочка біля ліжка.',
+        ownWordId: 'own-abc',
+        sound: 'silent',
+      },
+    ]);
+
+    expect(module.scheduleNotificationAsync.mock.calls[0]?.[0].content).toEqual({
+      title: 'накастлик',
+      body: 'Тумбочка біля ліжка.',
+      sound: false,
+      data: { editionId: 'uk', kind: 'ownWord', ownWordId: 'own-abc' },
+    });
+  });
+
   it('cancels the old plan before it schedules the new one', async () => {
     const { module, notifications } = mockNotifications();
     const scheduler = createNotificationScheduler(notifications, native);
@@ -330,6 +354,18 @@ describe('a tap on a notification', () => {
     tap(tapOn({ editionId: 'uk' }));
 
     expect(opened.mock.calls).toEqual([['evening'], ['word'], ['word'], ['farewell']]);
+  });
+
+  it("opens an Own Word's screen from its notification", () => {
+    const { notifications, tap } = mockNotifications();
+    const open = vi.fn();
+    const opened = vi.fn();
+
+    onNotificationTap(notifications, 'uk', open, opened);
+    tap(tapOn({ editionId: 'uk', kind: 'ownWord', ownWordId: 'own-abc' }));
+
+    expect(open.mock.calls).toEqual([['/saved/own-words/own-abc']]);
+    expect(opened.mock.calls).toEqual([['ownWord']]);
   });
 
   it('listens to nothing without the module', () => {

@@ -16,6 +16,7 @@ import {
 import type { Clock, NotificationPermission, Random } from '../ports';
 import type { Subject } from '../subject';
 import { staged, writeStaged, type StagedPiece } from '../user-state/staged-write';
+import type { OwnWords } from '../own-words/own-words';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import type { WordOfTheDay } from '../feed/word-of-the-day';
@@ -159,7 +160,8 @@ function listOf(times: NotificationTimes): string[] {
  * calls `takeMorningWord`, the composition's day change, so a plan made on a
  * new day before the composition turned to it keeps the day's morning Word.
  * On `seen` it plans again when the Entry just Seen is a Reserved Word, so
- * its notification gets a new Word. Without `scheduling`, as in tools and in
+ * its notification gets a new Word, and when the Own Words notifications may
+ * show change. Without `scheduling`, as in tools and in
  * tests of other features, nothing is planned and there is no next morning.
  */
 export async function openNotifications({
@@ -167,6 +169,7 @@ export async function openNotifications({
   userState,
   cycle,
   entries,
+  ownWords,
   clock,
   random,
   wordOfTheDay,
@@ -184,6 +187,7 @@ export async function openNotifications({
   userState: UserState;
   cycle: Pick<Cycle, 'order' | 'unseen'>;
   entries: Pick<Entries, 'get' | 'getMany'>;
+  ownWords: Pick<OwnWords, 'shownIn' | 'subscribe'>;
   clock: Clock;
   random: Random;
   wordOfTheDay: Pick<WordOfTheDay, 'chosen'>;
@@ -215,6 +219,7 @@ export async function openNotifications({
       : createNotificationPlanner({
           cycle,
           entries,
+          ownWords,
           userState,
           clock,
           random,
@@ -229,6 +234,14 @@ export async function openNotifications({
   const planTimes = () => listOf(state.times).map(parseTimeOfDay);
   /** What the evening notifications of the last plan say. */
   let eveningKey = '';
+  const ownWordsNow = () =>
+    JSON.stringify(
+      ownWords
+        .shownIn('notifications')
+        .map(({ ownWordId, text, meaning }) => [ownWordId, text, meaning]),
+    );
+  /** The Own Words of the last plan, as it read them. */
+  let ownWordsKey = ownWordsNow();
 
   /** Reads the permission, telling the subscribers when it changed, and plans by it. */
   async function plan(): Promise<void> {
@@ -239,6 +252,7 @@ export async function openNotifications({
     }
     await takeMorningWord();
     eveningKey = await planner.eveningKey(planTimes());
+    ownWordsKey = ownWordsNow();
     await planner.plan({ ...state, times: planTimes() });
   }
 
@@ -343,6 +357,13 @@ export async function openNotifications({
     });
   xpLog.subscribe(() => void replanEvening());
   activeDays.subscribe(() => void replanEvening());
+  // Turned off, changed or deleted, an Own Word leaves the notifications already scheduled; a mark alone changes none.
+  ownWords.subscribe(
+    () =>
+      void following(async () => {
+        if (ownWordsNow() !== ownWordsKey) await plan();
+      }),
+  );
   seen.subscribe((entryId) =>
     following(async () => {
       if (await planner.isReserved(entryId)) await plan();
