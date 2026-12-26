@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AnyEntryCard, WordFeedCard } from '../feed/entry-feed-card';
 import { dateKeyOf, type LocalDate } from '../local-date';
+import { createSubject } from '../subject';
 import { fakeClock } from '../test-support';
 import { createDailyWallpaper } from './daily-wallpaper';
 
@@ -39,6 +40,7 @@ function dailyWallpaper({
         chosen === null ? undefined : { wordId: chosen, date: { year: 2026, month: 12, day: 25 } },
     },
     morningWordOf: (date: LocalDate) => Promise.resolve(mornings[dateKeyOf(date)]),
+    planned: createSubject(),
     entryCard: (entryId) => Promise.resolve(cards.get(entryId)),
   });
 }

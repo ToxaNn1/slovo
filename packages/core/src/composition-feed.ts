@@ -205,7 +205,7 @@ export async function openFeedParts({
     clock,
     random,
     analytics,
-    subjects: { eligibility, seen, dayTurned, opened, returned },
+    subjects: { eligibility, seen, dayTurned, opened, returned, planned },
   } = session;
   // On a day turned to, the plan is made again before the Feed opens the day
   // and the Game plans its offers; on a change of eligibility, before the Feed
@@ -224,6 +224,7 @@ export async function openFeedParts({
     seen,
     dayTurned,
     returned,
+    planned,
     xpLog,
     activeDays,
     analytics,

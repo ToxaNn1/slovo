@@ -1,5 +1,5 @@
 import { buildShareCardContent, type DailyWallpaperDay } from '@slovo/core';
-import { useTokens, WallpaperCard } from '@slovo/ui';
+import { useMascotShown, useTokens, WallpaperCard } from '@slovo/ui';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Dimensions, StyleSheet, View, type HostInstance } from 'react-native';
 
@@ -9,7 +9,11 @@ import { nativeModules } from '../device/device-native-modules';
 import { appGroup, edition, editionStrings } from '../edition/edition';
 import { writeDailyWallpaper, type DailyWallpaperContainer } from './daily-wallpaper-file';
 
-/** How long after the app comes to the foreground the write waits, so the Dashboard has chosen today's Word of the Day. */
+/**
+ * How long the write waits after the app comes to the foreground, so the
+ * Dashboard has chosen today's Word of the Day, and after the coming days'
+ * Words change, so changes one after another are written once.
+ */
 const WRITE_DELAY_MS = 3000;
 
 /** A path as a `file://` URL. */
@@ -37,6 +41,10 @@ const device = nativeModules.load('widget', () => {
     async keep(drawn, name) {
       await new File(fileUrl(drawn)).move(file(name), { overwrite: true });
     },
+    async read(name) {
+      const there = file(name);
+      return there.exists ? there.text() : undefined;
+    },
     async write(name, text) {
       await file(name).write(text);
     },
@@ -53,6 +61,17 @@ const device = nativeModules.load('widget', () => {
   return { container, viewShot };
 });
 
+/** The texts of a Word's wallpaper. */
+function wordOf(card: DailyWallpaperDay['card']) {
+  const { body, label } = buildShareCardContent(
+    { card },
+    editionStrings,
+    edition.locale,
+    deviceClock,
+  );
+  return body.kind === 'word' ? { ...body, label } : undefined;
+}
+
 /** The day being drawn, and what to call once its view is laid out. */
 interface Drawing {
   readonly day: DailyWallpaperDay;
@@ -62,14 +81,17 @@ interface Drawing {
 /**
  * Writes the daily wallpaper into the App Group for the App Intent
  * «Шпалери зі словом дня»: a few seconds after the composition opens and
- * after each return to the foreground, and again on a change of Theme. It
- * draws each day the Core knows (`composition.dailyWallpaper`) as the share
- * sheet's wallpaper, at this phone's screen in the current Theme, off screen,
+ * after each return to the foreground, and again once a coming day's Word
+ * changes, such as one Seen in the Feed, or the Theme does. It
+ * draws, of the days the Core knows (`composition.dailyWallpaper`), each whose
+ * picture would change as the share sheet's wallpaper, at this phone's screen in the current Theme, off screen,
  * one day at a time, and captures it. Draws nothing on screen.
  */
 export function DailyWallpaperWriter() {
   const composition = useComposition();
-  const { colorScheme } = useTokens();
+  const { colors } = useTokens();
+  // What the picture takes from the app rather than from its Word.
+  const look = [colors.background, colors.ink, colors.accent, String(useMascotShown())].join();
   const [drawing, setDrawing] = useState<Drawing | undefined>(undefined);
   const view = useRef<HostInstance>(null);
 
@@ -79,6 +101,11 @@ export function DailyWallpaperWriter() {
     const screen = Dimensions.get('screen');
     let writing = Promise.resolve();
     let timer: ReturnType<typeof setTimeout> | undefined;
+
+    function shows({ card }: DailyWallpaperDay): string {
+      const { lemma, grammar, definition } = wordOf(card) ?? {};
+      return JSON.stringify([lemma, grammar, definition, look, screen.width, screen.height]);
+    }
 
     function draw(day: DailyWallpaperDay): Promise<string> {
       return new Promise((resolve, reject) => {
@@ -109,7 +136,8 @@ export function DailyWallpaperWriter() {
       timer = setTimeout(() => {
         writing = writing
           .then(async () => {
-            await writeDailyWallpaper(await composition.dailyWallpaper.days(), draw, container);
+            const days = await composition.dailyWallpaper.days();
+            await writeDailyWallpaper(days, { shows, draw }, container);
           })
           .finally(() => {
             setDrawing(undefined);
@@ -122,20 +150,19 @@ export function DailyWallpaperWriter() {
       if (state === 'active') writeSoon();
       else clearTimeout(timer);
     });
+    const stopFollowing = composition.dailyWallpaper.subscribe(() => {
+      if (AppState.currentState === 'active') writeSoon();
+    });
     return () => {
       clearTimeout(timer);
+      stopFollowing();
       subscription.remove();
     };
-  }, [composition, colorScheme]);
+  }, [composition, look]);
 
   if (drawing === undefined) return null;
-  const { body, label } = buildShareCardContent(
-    { card: drawing.day.card },
-    editionStrings,
-    edition.locale,
-    deviceClock,
-  );
-  if (body.kind !== 'word') return null;
+  const word = wordOf(drawing.day.card);
+  if (word === undefined) return null;
   const screen = Dimensions.get('screen');
   return (
     <View
@@ -152,10 +179,10 @@ export function DailyWallpaperWriter() {
       }}
     >
       <WallpaperCard
-        lemma={body.lemma}
-        grammar={body.grammar}
-        definition={body.definition}
-        label={label}
+        lemma={word.lemma}
+        grammar={word.grammar}
+        definition={word.definition}
+        label={word.label}
         width={screen.width}
         height={screen.height}
       />

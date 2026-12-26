@@ -11,6 +11,7 @@ import {
 function memoryContainer(files: Record<string, string> = {}) {
   const held = new Map(Object.entries(files));
   const container: DailyWallpaperContainer = {
+    read: (name) => Promise.resolve(held.get(name)),
     keep: (file, name) => {
       held.set(name, `picture:${file}`);
       return Promise.resolve();
@@ -40,23 +41,56 @@ const day = (date: string, entryId: string): DailyWallpaperDay => ({
   card: { kind: 'word', entryId, model: {} as DailyWallpaperDay['card']['model'] },
 });
 
-const draw = (shown: DailyWallpaperDay) => Promise.resolve(`/tmp/${shown.card.entryId}.jpg`);
+/** Draws each day as a file named by its Word, in the Theme named. */
+const drawing = (theme = 'light') => ({
+  shows: (shown: DailyWallpaperDay) => `${shown.card.entryId} ${theme}`,
+  draw: vi.fn((shown: DailyWallpaperDay) => Promise.resolve(`/tmp/${shown.card.entryId}.jpg`)),
+});
 
 describe('writing the daily wallpaper', () => {
   it('keeps each day’s picture under its date and lists them in the file the App Intent reads', async () => {
     const { container, held } = memoryContainer();
 
-    await writeDailyWallpaper([day('2026-12-25', 'w1'), day('2026-12-26', 'w2')], draw, container);
+    await writeDailyWallpaper(
+      [day('2026-12-25', 'w1'), day('2026-12-26', 'w2')],
+      drawing(),
+      container,
+    );
 
     expect(held.get('daily-wallpaper-2026-12-25.jpg')).toBe('picture:/tmp/w1.jpg');
     expect(held.get('daily-wallpaper-2026-12-26.jpg')).toBe('picture:/tmp/w2.jpg');
     expect(JSON.parse(held.get(DAILY_WALLPAPER_FILE) ?? '')).toEqual({
       days: [
-        { date: '2026-12-25', picture: 'daily-wallpaper-2026-12-25.jpg' },
-        { date: '2026-12-26', picture: 'daily-wallpaper-2026-12-26.jpg' },
+        { date: '2026-12-25', picture: 'daily-wallpaper-2026-12-25.jpg', drawn: 'w1 light' },
+        { date: '2026-12-26', picture: 'daily-wallpaper-2026-12-26.jpg', drawn: 'w2 light' },
       ],
     });
     expect([...held.keys()]).not.toContain('daily-wallpaper.staged.json');
+  });
+
+  it('draws again only a day whose Word or look changed, or whose picture is gone', async () => {
+    const { container, held } = memoryContainer();
+    const days = [day('2026-12-25', 'w1'), day('2026-12-26', 'w2')];
+    await writeDailyWallpaper(days, drawing(), container);
+
+    const same = drawing();
+    await writeDailyWallpaper(days, same, container);
+    expect(same.draw).not.toHaveBeenCalled();
+
+    const otherWord = drawing();
+    const changed = [day('2026-12-25', 'w1'), day('2026-12-26', 'w3')];
+    await writeDailyWallpaper(changed, otherWord, container);
+    expect(otherWord.draw.mock.calls).toEqual([[day('2026-12-26', 'w3')]]);
+    expect(held.get('daily-wallpaper-2026-12-26.jpg')).toBe('picture:/tmp/w3.jpg');
+
+    const dark = drawing('dark');
+    await writeDailyWallpaper(changed, dark, container);
+    expect(dark.draw).toHaveBeenCalledTimes(2);
+
+    held.delete('daily-wallpaper-2026-12-25.jpg');
+    const gone = drawing('dark');
+    await writeDailyWallpaper(changed, gone, container);
+    expect(gone.draw.mock.calls).toEqual([[day('2026-12-25', 'w1')]]);
   });
 
   it('removes the pictures of days it no longer lists, and nothing else', async () => {
@@ -65,7 +99,7 @@ describe('writing the daily wallpaper', () => {
       'widget-snapshot.json': '{}',
     });
 
-    await writeDailyWallpaper([day('2026-12-25', 'w1')], draw, container);
+    await writeDailyWallpaper([day('2026-12-25', 'w1')], drawing(), container);
 
     expect([...held.keys()].sort()).toEqual([
       'daily-wallpaper-2026-12-25.jpg',
@@ -80,14 +114,14 @@ describe('writing the daily wallpaper', () => {
       'daily-wallpaper-2026-12-25.jpg': 'picture:old',
     });
 
-    await writeDailyWallpaper(undefined, draw, container);
+    await writeDailyWallpaper(undefined, drawing(), container);
 
     expect([...held.keys()]).toEqual([]);
   });
 
   it('leaves the last good file when a picture cannot be drawn', async () => {
     const { container, held } = memoryContainer({ 'daily-wallpaper.json': '{"days":[]}' });
-    const failing = vi.fn(() => Promise.reject(new Error('no view')));
+    const failing = { ...drawing(), draw: () => Promise.reject(new Error('no view')) };
 
     await writeDailyWallpaper([day('2026-12-25', 'w1')], failing, container);
 
