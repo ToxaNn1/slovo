@@ -10,6 +10,8 @@ Until 0.9 the backend ran only in the owner's local Docker (`compose.yaml`: the 
 
 **Amended by ADR 0099.** Postgres is Neon's, in Frankfurt; `DATABASE_URL` is set in Railway's environment.
 
+**Amended 2026-12-26.** `/health` asks the database only until it has once answered with every migration run; from then on it answers `200` from the process alone. Railway keeps probing a live server every 30 seconds, and a probe that reached Neon each time never let it sleep, which doubled its bill. A database that goes down later shows in the errors of real requests and in the hourly alerts run.
+
 **Amended by ticket #2223 (see ADR 0030).** With `EDGE_SECRET` set, which production and staging do, the backend refuses with 403 every request except `/health` that lacks the header `X-Slovo-Edge-Secret`, and takes the client address from `CF-Connecting-IP`, not from the forwarded-for header.
 
 **One container image, built from the monorepo, runs on Railway as the one Deployment for every Edition.** A Dockerfile at the repository root builds the backend with pnpm and the workspace packages it depends on, leaving the Language Pack build out: content lives in the Deployment's Postgres and the pack is built at EAS build time (ADR 0090), not in the image. The same image serves the UA Edition and every Edition after it (ADR 0030); Postgres is Neon's (ADR 0099), and `DATABASE_URL` comes from Railway's environment. `.railway/railway.ts` (ADR 0103) names the release command and the health route, so the host, not the code, knows how to start and watch the server.

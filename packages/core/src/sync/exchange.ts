@@ -83,6 +83,16 @@ export interface SyncExchange {
    * answers `unexpected` while it waits. Call it once at a time.
    */
   sync(token: string, account: string): Promise<SyncResult>;
+  /**
+   * Pushes the pending changes as `sync` does, without a pull first, for an
+   * app about to be suspended (ADR 0238). The backend settles last write wins
+   * and `union` by the change time, as after a pull; a change of a `highest`
+   * record stays pending for the next sync, since a push alone could replace
+   * a higher one of the Account. Before the first pull of this Account it
+   * syncs whole: the first-sign-in rule comes first. Call it once at a time,
+   * and never during a `sync`.
+   */
+  push(token: string, account: string): Promise<SyncResult>;
   /** Forgets which changes were refused, as when the Session ends: the next Session's Account may take them. */
   forgetRefused(): void;
 }
@@ -391,53 +401,76 @@ export function createSyncExchange({
   let refusal: SyncApiFailure | undefined;
   const isRefused = ([key, { changedAt }]: Pending) => refused.get(key) === changedAt.getTime();
 
+  /** Pushes the pending changes but the ones held back; `changed` is what the pull before it did. */
+  async function pushPending(
+    token: string,
+    { changed, heldBack }: { changed: boolean; heldBack: (key: string) => boolean },
+  ): Promise<SyncResult> {
+    const all = [...(await userState.pendingChanges())];
+    // Never sent: the backend refuses the whole push of a change over the limits (ADR 0208).
+    const over = new Set(
+      all.filter(([key, change]) => !fitsSyncRecord(changeOf(key, change))).map(([key]) => key),
+    );
+    const isWithheld = (change: Pending) =>
+      isRefused(change) || over.has(change[0]) || heldBack(change[0]);
+    for (const batch of pushesOf(all, isWithheld)) {
+      const answer = await api.push(
+        token,
+        [...batch].map(([key, change]) => changeOf(key, change)),
+      );
+      if (!answer.ok) {
+        if (refusalOf(answer.reason) !== undefined) {
+          for (const [key, { changedAt }] of batch) refused.set(key, changedAt.getTime());
+          refusal = answer;
+        }
+        return { ...answer, changed };
+      }
+      await userState.deleteSent(batch);
+    }
+    // A refused change that still waits keeps the sync refused.
+    if (refusal !== undefined && all.some(isRefused)) return { ...refusal, changed };
+    if (over.size > 0) return { ok: false, reason: 'unexpected', changed };
+    return { ok: true, changed };
+  }
+
+  /** The whole sync: the pull, then the push. */
+  async function sync(token: string, account: string): Promise<SyncResult> {
+    const keptFor = await userState.read(syncCursorAccount);
+    if (keptFor !== undefined && keptFor !== account) {
+      // Another Account's place says nothing of this one's records.
+      await userState.write(
+        new Map([...syncCursor.change(undefined), ...syncCursorAccount.change(undefined)]),
+      );
+    }
+    if ((await userState.cursor()) === undefined) await joinAccount();
+    let changed = false;
+    for (let more = true; more;) {
+      const after = await userState.cursor();
+      const page = await api.pull(token, after);
+      if (!page.ok) return { ...page, changed };
+      if (await apply(page, account)) changed = true;
+      // A page that leaves the cursor where it was is the last, whatever it says: asking again would never end.
+      more = page.more && page.cursor !== after;
+    }
+    return pushPending(token, { changed, heldBack: () => false });
+  }
+
   return {
     forgetRefused() {
       refused.clear();
       refusal = undefined;
     },
-    async sync(token, account) {
-      const keptFor = await userState.read(syncCursorAccount);
-      if (keptFor !== undefined && keptFor !== account) {
-        // Another Account's place says nothing of this one's records.
-        await userState.write(
-          new Map([...syncCursor.change(undefined), ...syncCursorAccount.change(undefined)]),
-        );
-      }
-      if ((await userState.cursor()) === undefined) await joinAccount();
-      let changed = false;
-      for (let more = true; more;) {
-        const after = await userState.cursor();
-        const page = await api.pull(token, after);
-        if (!page.ok) return { ...page, changed };
-        if (await apply(page, account)) changed = true;
-        // A page that leaves the cursor where it was is the last, whatever it says: asking again would never end.
-        more = page.more && page.cursor !== after;
-      }
-      const all = [...(await userState.pendingChanges())];
-      // Never sent: the backend refuses the whole push of a change over the limits (ADR 0208).
-      const over = new Set(
-        all.filter(([key, change]) => !fitsSyncRecord(changeOf(key, change))).map(([key]) => key),
-      );
-      const isOver = ([key]: Pending) => over.has(key);
-      for (const batch of pushesOf(all, (change) => isRefused(change) || isOver(change))) {
-        const answer = await api.push(
-          token,
-          [...batch].map(([key, change]) => changeOf(key, change)),
-        );
-        if (!answer.ok) {
-          if (refusalOf(answer.reason) !== undefined) {
-            for (const [key, { changedAt }] of batch) refused.set(key, changedAt.getTime());
-            refusal = answer;
-          }
-          return { ...answer, changed };
-        }
-        await userState.deleteSent(batch);
-      }
-      // A refused change that still waits keeps the sync refused.
-      if (refusal !== undefined && all.some(isRefused)) return { ...refusal, changed };
-      if (over.size > 0) return { ok: false, reason: 'unexpected', changed };
-      return { ok: true, changed };
+    async push(token, account) {
+      const [keptFor, cursor] = await Promise.all([
+        userState.read(syncCursorAccount),
+        userState.cursor(),
+      ]);
+      if (cursor === undefined || keptFor !== account) return sync(token, account);
+      return pushPending(token, {
+        changed: false,
+        heldBack: (key) => syncMarkOf(key) === 'highest',
+      });
     },
+    sync,
   };
 }
