@@ -200,11 +200,16 @@ describe('the Share Card analytics', () => {
     expect(silent.filter(([event]) => event === 'shareCardShared')).toEqual([]);
   });
 
-  it('names the format a card was sent or saved in, a wallpaper among them', async () => {
+  it('sends which card was saved to Photos and its format, and nothing while sharing is off', async () => {
     const events: unknown[][] = [];
     const app = await run({ xps: [], events });
-    await app.analytics.shareCardShared('entry', undefined, 'wallpaper');
-    expect(events).toContainEqual(['shareCardShared', { card: 'entry', format: 'wallpaper' }]);
+    await app.analytics.shareCardSaved('entry', 'wallpaper');
+    expect(events).toContainEqual(['shareCardSaved', { card: 'entry', format: 'wallpaper' }]);
+
+    const silent: unknown[][] = [];
+    const off = await run({ xps: [], events: silent, sharing: false });
+    await off.analytics.shareCardSaved('entry', 'story');
+    expect(silent.filter(([event]) => event === 'shareCardSaved')).toEqual([]);
   });
 });
 

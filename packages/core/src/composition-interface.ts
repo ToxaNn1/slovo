@@ -236,11 +236,12 @@ export interface Composition extends Hiding {
     /** The reader tapped the named control on the screen; a control id that is no plain name sends nothing. */
     controlTapped(screen: string, control: string): Promise<void>;
     /**
-     * The reader sent a Share Card from the system share sheet, or saved its
-     * wallpaper to Photos; an Entry Share Card names its Entry, which the
-     * Community Counters count shared, and the sheet names its format.
+     * The reader sent a Share Card from the system share sheet; an Entry
+     * Share Card names its Entry, which the Community Counters count shared.
      */
-    shareCardShared(card: ShareCardKind, entryId?: string, format?: ShareCardFormat): Promise<void>;
+    shareCardShared(card: ShareCardKind, entryId?: string): Promise<void>;
+    /** The reader saved a Share Card to Photos in this format; no Community Counter counts it. */
+    shareCardSaved(card: ShareCardKind, format: ShareCardFormat): Promise<void>;
     /** The reader put this app icon on the home screen: `settingChanged` with the setting `appIcon`. */
     appIconChosen(icon: string): Promise<void>;
     /** The reader opened the app from a notification of this kind. */
