@@ -174,6 +174,15 @@ describe('the web page of a Collection Link', () => {
       expect(textOf(page)).not.toContain(PLAY_LINE);
     });
 
+    it("tells a cache the page depends on the visitor's User-Agent", async () => {
+      const { request, id } = await shared(['w_00g2ap'], 'uk', onPlay);
+
+      const response = await request(`/uk/c/${id}`, { headers: { ...HTML, 'user-agent': IPHONE } });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('vary')).toMatch(/\bUser-Agent\b/i);
+    });
+
     it('keeps the TestFlight line for an iPhone visitor', async () => {
       const { request, id } = await shared(['w_00g2ap'], 'uk', onPlay);
 

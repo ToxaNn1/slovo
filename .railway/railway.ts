@@ -44,6 +44,8 @@ export default defineRailway((ctx) => {
       ZEPTOMAIL_TOKEN: preserve(),
       MAIL_FROM: preserve(),
       GOOGLE_CLIENT_IDS: preserve(),
+      // The Android app's signing fingerprints for /.well-known/assetlinks.json.
+      ANDROID_CERT_FINGERPRINTS: preserve(),
       APPLE_TEAM_ID: preserve(),
       APPLE_KEY_ID: preserve(),
       APPLE_PRIVATE_KEY: preserve(),

@@ -181,8 +181,10 @@ export interface Onboarding {
   /**
    * Shows the step before the one on screen, for Android's Back: the Rarity
    * Test goes back to «Рівень». What the reader answered stays as it is, and
-   * the step shown takes a new answer. The first step, a finished onboarding
-   * or a call while another ends the step does nothing.
+   * the step shown takes a new answer. An answer given again is counted
+   * again: the questionnaire counter, `track` and the Daily Goal's XP record
+   * see both (accepted, the volumes are small). The first step, a finished
+   * onboarding or a call while another ends the step does nothing.
    */
   back(): Promise<void>;
   /** Calls `listener` after each change of the state. Returns the call that stops it. */

@@ -105,6 +105,8 @@ export function routeCollectionLinkPages(
     const android = /\bAndroid\b/.test(c.req.header('user-agent') ?? '');
     const googlePlay =
       android && appConfig.onGooglePlay ? googlePlayAddress(appConfig.bundleId) : undefined;
+    // The page differs by User-Agent, so a cache must not serve one visitor's to another.
+    c.header('vary', 'User-Agent');
     return c.html(collectionPage(edition, appConfig.scheme, id, found.link, entries, googlePlay));
   });
 }

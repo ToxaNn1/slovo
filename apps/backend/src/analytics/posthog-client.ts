@@ -41,10 +41,11 @@ const OF_READERS: Readonly<Record<AnalyticsReaders, string>> = {
   signedOut: `toString(properties.${P.signedIn}) = 'false'`,
 };
 /**
- * An event's platform, `ios` or `android`: its own `platform`, or PostHog's
- * `$os` (`iOS`, `Android`) for an event sent before it existed.
+ * An event's platform, `ios` or `android`: its own `platform`, or for an event
+ * sent before it existed PostHog's `$os_name` (`iOS`, `Android`), which the
+ * React Native SDK sends, or else `$os`, which posthog-js sends.
  */
-const PLATFORM_OF_EVENT = `lower(coalesce(nullIf(toString(properties.${P.platform}), ''), toString(properties.$os)))`;
+const PLATFORM_OF_EVENT = `lower(coalesce(nullIf(toString(properties.${P.platform}), ''), nullIf(toString(properties.$os_name), ''), toString(properties.$os)))`;
 /** The events of the platform an Аналітика read counts: every event for `all`. */
 const OF_PLATFORM: Readonly<Record<AnalyticsPlatform, string>> = {
   all: 'true',
@@ -81,10 +82,11 @@ type ReaderQuery = Extract<AnalyticsQuery, { readonly limit: number; readonly in
 /**
  * A reader's key as `anonymousReaderKey` builds it: the Install id, the
  * Editions, the first and last event, the Відвідини, and the platform of the
- * newest event that names one, by its own `platform` or else PostHog's `$os`
- * for the events sent before it, lowercased (`ios`, `android`).
+ * newest event that names one, by its own `platform` or else PostHog's
+ * `$os_name` or `$os` for the events sent before it, lowercased (`ios`,
+ * `android`).
  */
-const READER_KEY = `concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.${P.edition}))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = '${E.sessionStarted}')), ' ', lower(coalesce(nullIf(argMaxIf(toString(properties.${P.platform}), timestamp, properties.${P.platform} IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os), timestamp, properties.$os IS NOT NULL), ''), '')))`;
+const READER_KEY = `concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.${P.edition}))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = '${E.sessionStarted}')), ' ', lower(coalesce(nullIf(argMaxIf(toString(properties.${P.platform}), timestamp, properties.${P.platform} IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os_name), timestamp, properties.$os_name IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os), timestamp, properties.$os IS NOT NULL), ''), '')))`;
 
 /** The HogQL of a read of one reader's page, each a key and a count per row. */
 function readerHogQl(

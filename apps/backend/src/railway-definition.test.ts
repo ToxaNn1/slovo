@@ -119,6 +119,12 @@ describe('the Railway project file', () => {
     for (const value of Object.values(studio)) expect(value).toEqual({ type: 'preserve' });
   });
 
+  it("keeps the backend's Android app fingerprints, with no value in the repository", async () => {
+    const variables = servicesOf(await projectIn('production')).get('backend')?.variables ?? {};
+
+    expect(variables['ANDROID_CERT_FINGERPRINTS']).toEqual({ type: 'preserve' });
+  });
+
   it('keeps the studio out of the Staging Deployment', async () => {
     const services = servicesOf(await projectIn('staging'));
     const variables = services.get('backend')?.variables ?? {};
