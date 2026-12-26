@@ -45,6 +45,12 @@ describe('TextField', () => {
     expect(onChangeText).toHaveBeenCalledWith('anna@mail.com');
   });
 
+  it('cuts a long text at the end of its one line rather than wrapping it to a second', async () => {
+    await render(<Field />);
+
+    expect(screen.getByTestId('email')).toHaveProp('lineBreakModeIOS', 'tail');
+  });
+
   it('grows with several lines of text up to four of them, then scrolls inside', async () => {
     await render(
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>

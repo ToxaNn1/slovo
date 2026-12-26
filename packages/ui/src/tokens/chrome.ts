@@ -133,6 +133,12 @@ export const recentQueryDrawing = {
   cascade: { variant: 'rise', duration: 300, delay: 50, stagger: 50 },
 } as const;
 
+/**
+ * How a field of one line shows a text wider than itself while it isn't being
+ * typed in: iOS would wrap it to a second, cut line.
+ */
+export const oneLineBreakMode = 'tail' as const;
+
 /** The text field's drawing (design `XSettings`): its box, and the border a problem draws. */
 export const textFieldDrawing = {
   height: 58,

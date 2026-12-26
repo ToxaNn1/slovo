@@ -9,6 +9,7 @@ import {
   typedAnswerLayout,
   typeStyle,
   roleTextSize,
+  oneLineBreakMode,
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 
@@ -95,6 +96,7 @@ export function TypedAnswer({
         <TextInput
           {...roleTextSize('typedAnswer')}
           testID={testID}
+          lineBreakModeIOS={oneLineBreakMode}
           accessibilityLabel={texts.label}
           placeholder={texts.label}
           {...voice}

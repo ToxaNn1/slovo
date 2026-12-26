@@ -14,7 +14,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useNameSubmit } from './useNameSubmit';
-import { collectionNameField, typeStyle, roleTextSize } from '../tokens';
+import { oneLineBreakMode, collectionNameField, typeStyle, roleTextSize } from '../tokens';
 import { Button } from './Button';
 import { TitledSheet } from './TitledSheet';
 
@@ -118,6 +118,7 @@ export function NameSheet({
         <TextInput
           {...roleTextSize('fieldText')}
           testID={`${testID}-input`}
+          lineBreakModeIOS={oneLineBreakMode}
           accessibilityLabel={placeholder}
           {...voice}
           value={name}
