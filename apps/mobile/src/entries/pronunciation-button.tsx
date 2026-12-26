@@ -107,21 +107,32 @@ function messageOf(
   }
 }
 
-/** The Entry whose Word reads as its card shows, once: the one the widget's link opened to play. */
-let playOnShow: string | undefined;
+/** An ask to read an Entry's Word as its card shows, owned by the screen that made it. */
+export interface PlayAsk {
+  readonly entryId: string;
+}
+
+/** The ask a card takes once: the one the widget's link opened to play. */
+let playOnShow: PlayAsk | undefined;
 
 /**
  * Asks the card of this Entry to read its Word once as it shows, as the
  * large widget's link or the medium widget's ▶ ask; the next ask, or
- * `forgetPlayWhenShown`, drops it.
+ * `forgetPlayWhenShown` with the ask it gives, drops it.
  */
-export function playWhenShown(entryId: string) {
-  playOnShow = entryId;
+export function playWhenShown(entryId: string): PlayAsk {
+  const ask = { entryId };
+  playOnShow = ask;
+  return ask;
 }
 
-/** Drops the ask to read this Entry's Word as its card shows, if no card took it yet. */
-export function forgetPlayWhenShown(entryId: string) {
-  if (playOnShow === entryId) playOnShow = undefined;
+/**
+ * Drops this ask, if no card took it yet and no later ask replaced it, so
+ * a screen of the same Entry that gives way to a new one never drops the
+ * new one's ask.
+ */
+export function forgetPlayWhenShown(ask: PlayAsk) {
+  if (playOnShow === ask) playOnShow = undefined;
 }
 
 const dismiss = () => {
@@ -188,7 +199,7 @@ function PlayingLemma({ lemma, entryId }: { lemma: string; entryId: string }) {
 
   // Opened to play from the widget: the Word reads once, as from a tap.
   useEffect(() => {
-    if (playOnShow !== entryId) return;
+    if (playOnShow?.entryId !== entryId) return;
     playOnShow = undefined;
     toggle();
   }, [entryId, toggle]);

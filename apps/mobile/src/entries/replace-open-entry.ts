@@ -7,7 +7,11 @@ const entryRoute = '[entryId]';
 /** A navigator's state as far as this file reads it: its key and its routes, each with its own. */
 interface NavigatorState {
   readonly key?: string;
-  readonly routes: readonly { readonly name: string; readonly state?: NavigatorState }[];
+  readonly routes: readonly {
+    readonly name: string;
+    readonly params?: object | undefined;
+    readonly state?: NavigatorState;
+  }[];
 }
 
 /** The navigator, at any depth, that holds a route named `name`, the tabs for a stack of links. */
@@ -31,7 +35,10 @@ function navigatorWith(
  * which the stack keeps out of sight. The stack is left with the new Entry
  * alone and comes to the front, so one «Назад» returns to where the reader
  * was before it, the Feed. A stack never opened takes the Entry on top of the
- * screen the reader is on.
+ * screen the reader is on. So does the stack the reader left with «Назад» once
+ * its tab waits in a hidden Activity (`EditionTabs`): there the stack holds one
+ * Entry screen without its id and hears nothing sent to it, and the push fills
+ * that screen.
  */
 export function useReplaceOpenEntry(): (link: string) => void {
   const router = useRouter();
@@ -42,7 +49,8 @@ export function useReplaceOpenEntry(): (link: string) => void {
       const [, stackName = '', entryId = ''] = path.split('/');
       const tabs = navigatorWith(navigation.getRootState(), stackName);
       const stack = tabs?.routes.find((route) => route.name === stackName)?.state;
-      if (tabs?.key === undefined || stack?.key === undefined) {
+      const inHiding = stack?.routes[0]?.params === undefined;
+      if (tabs?.key === undefined || stack?.key === undefined || inHiding) {
         router.push(link);
         return;
       }

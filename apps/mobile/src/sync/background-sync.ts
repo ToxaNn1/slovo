@@ -37,6 +37,7 @@ export function syncInBackground({
         opened.background();
         break;
       case 'new-day':
+      case 'inactive':
         break;
     }
   });

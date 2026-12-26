@@ -165,7 +165,15 @@ describe('the foreground reports', () => {
     appState.change('background');
     appState.change('active');
 
-    expect(heard).toEqual(['launch', 'background', 'return', 'background', 'return']);
+    expect(heard).toEqual([
+      'launch',
+      'inactive',
+      'background',
+      'return',
+      'inactive',
+      'background',
+      'return',
+    ]);
   });
 
   it('tells no return when the app comes back from inactive without going to the background', async () => {
@@ -175,7 +183,18 @@ describe('the foreground reports', () => {
     appState.change('inactive');
     appState.change('active');
 
-    expect(heard).toEqual(['launch']);
+    expect(heard).toEqual(['launch', 'inactive']);
+  });
+
+  it('tells each move from the foreground to inactive once, such as to the Today View, and none from the background', async () => {
+    const { heard, appState } = await start();
+
+    appState.change('inactive');
+    appState.change('inactive');
+    appState.change('background');
+    appState.change('inactive');
+
+    expect(heard).toEqual(['launch', 'inactive', 'background']);
   });
 
   it('tells the first move to the foreground of an app that launched out of it as a return', async () => {
