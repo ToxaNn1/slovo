@@ -1,23 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { saveWallpaper, type WallpaperPorts } from './wallpaper';
+import { saveToPhotos, type PhotosPorts } from './photos';
 
-function fakePorts(overrides: Partial<WallpaperPorts> = {}) {
+function fakePorts(overrides: Partial<PhotosPorts> = {}) {
   return {
-    capture: vi.fn(() => Promise.resolve('/tmp/ReactNative/wallpaper.png')),
+    capture: vi.fn(() => Promise.resolve('/tmp/ReactNative/card.png')),
     addImage: vi.fn(() => Promise.resolve<'saved' | 'denied'>('saved')),
     ...overrides,
-  } satisfies WallpaperPorts;
+  } satisfies PhotosPorts;
 }
 
-describe('saving the wallpaper of a Word', () => {
+describe('saving a picture to Photos', () => {
   it('adds the captured picture to Photos by its file URL and reports the save', async () => {
     const ports = fakePorts();
     const onSaved = vi.fn();
 
-    const outcome = await saveWallpaper(ports, onSaved);
+    const outcome = await saveToPhotos(ports, onSaved);
 
-    expect(ports.addImage).toHaveBeenCalledWith('file:///tmp/ReactNative/wallpaper.png');
+    expect(ports.addImage).toHaveBeenCalledWith('file:///tmp/ReactNative/card.png');
     expect(outcome).toBe('saved');
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
@@ -25,7 +25,7 @@ describe('saving the wallpaper of a Word', () => {
   it('says denied, and reports no save, when the reader gave Photos no access', async () => {
     const onSaved = vi.fn();
 
-    const outcome = await saveWallpaper(
+    const outcome = await saveToPhotos(
       fakePorts({ addImage: () => Promise.resolve('denied') }),
       onSaved,
     );
@@ -38,13 +38,13 @@ describe('saving the wallpaper of a Word', () => {
     const onSaved = vi.fn();
 
     expect(
-      await saveWallpaper(
+      await saveToPhotos(
         fakePorts({ capture: () => Promise.reject(new Error('no view')) }),
         onSaved,
       ),
     ).toBe('failed');
     expect(
-      await saveWallpaper(
+      await saveToPhotos(
         fakePorts({ addImage: () => Promise.reject(new Error('refused')) }),
         onSaved,
       ),

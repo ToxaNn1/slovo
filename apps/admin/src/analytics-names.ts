@@ -328,6 +328,7 @@ const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   questionnaireAnswered: 'Відповідь анкети',
   badgeEarned: 'Отримано відзнаку',
   shareCardShared: 'Поширено картку',
+  shareCardSaved: 'Збережено картку у Фото',
   notificationOpened: 'Відкрито сповіщення',
   laterQuestionAnswered: 'Відповідь на запитання згодом',
   signedIn: 'Вхід в акаунт',

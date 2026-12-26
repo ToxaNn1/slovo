@@ -113,10 +113,9 @@ export function shellAnalytics({
       if (isControlId(control))
         await analytics.track('controlTapped', { screen, control }).catch(() => undefined);
     },
-    shareCardShared: (card, _entryId, format) =>
-      analytics
-        .track('shareCardShared', format === undefined ? { card } : { card, format })
-        .catch(() => undefined),
+    shareCardShared: (card) => analytics.track('shareCardShared', { card }).catch(() => undefined),
+    shareCardSaved: (card, format) =>
+      analytics.track('shareCardSaved', { card, format }).catch(() => undefined),
     appIconChosen: (icon) =>
       analytics.track('settingChanged', { setting: 'appIcon', value: icon }).catch(() => undefined),
     notificationOpened: (kind) =>

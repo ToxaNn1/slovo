@@ -57,15 +57,18 @@ export type ShareSheetOutcome = 'closed' | 'failed';
 /** A format of the sheet: a Share Card's, or the wallpaper of a Word. */
 export type ShareSheetFormat = ShareCardFormat | 'wallpaper';
 
-/** What saving the wallpaper to Photos came to, as the shell reports it. */
-export type WallpaperSaveOutcome = 'saved' | 'denied' | 'failed';
+/** What saving the picture to Photos came to, as the shell reports it. */
+export type PhotosSaveOutcome = 'saved' | 'denied' | 'failed';
 
-/** The wallpaper the sheet offers for a Word, where the phone can save it to Photos. */
-export interface ShareSheetWallpaper {
-  /** This phone's screen in points: the picture is drawn at its size and saved at its pixels. */
-  screen: ScreenSize;
-  /** Captures the wallpaper in the view and saves it to Photos; resolves once saving is over. */
-  onSave: (wallpaperView: HostInstance) => Promise<WallpaperSaveOutcome>;
+/** Saving to Photos, where the phone can. */
+export interface ShareSheetPhotos {
+  /**
+   * This phone's screen in points, where a Word also comes as a wallpaper: the
+   * picture is drawn at its size and saved at its pixels.
+   */
+  wallpaper: ScreenSize | undefined;
+  /** Captures the picture in the view, drawn in the format, and saves it to Photos; resolves once saving is over. */
+  onSave: (view: HostInstance, format: ShareSheetFormat) => Promise<PhotosSaveOutcome>;
   /** Opens SLOVO's page in the system settings, where the reader allows Photos. */
   onOpenSettings: () => void;
 }
@@ -78,17 +81,18 @@ export interface ShareSheetWallpaper {
  * capture and share. It opens in `initialFormat` and reports each format the
  * reader picks, so the shell can open it in the last one. Once the system share
  * sheet closes, shared or cancelled, the sheet closes too; when sharing fails,
- * a short toast says so and the sheet stays open to try again. With
+ * a short toast says so and the sheet stays open to try again. With `photos`,
+ * «Зберегти» stands beside «Поділитися», saves the same image to Photos and
+ * then says «Збережено»; a save that came to nothing says why in one line under
+ * them, a denied one with a button to the system settings. With its
  * `wallpaper`, a Word's card adds a third format, «Шпалери» (mock-up 7.3): the
- * Word drawn at this phone's screen, saved to Photos by its own button, with
- * one line under it on what saving came to; a denied save adds a button to the
- * system settings. Any other card opens a wallpaper format as the Story. The preview
+ * Word drawn at this phone's screen, which is only saved. Any other card opens
+ * a wallpaper format as the Story. The preview
  * shows a card only once it has settled at its size, and keeps the card of
  * the format it showed until the one picked has settled. The card the image
  * is drawn from comes once the sheet has slid in, its Mascot held still;
- * «Поділитися», like the wallpaper's button, is busy from the tap, which waits
- * for that card, until sharing or saving is over, and takes no second tap
- * meanwhile. A tap on the
+ * «Поділитися», like the button that saves, waits from the tap for that card
+ * and takes no second tap until sharing or saving is over. A tap on the
  * scrim, a drag down on its top or its preview (QA 10.12) or VoiceOver's
  * escape closes it without sharing. Needs a
  * `SafeAreaProvider` above it.
@@ -99,7 +103,7 @@ export function ShareSheet({
   onFormatChange,
   onShare,
   onClose,
-  wallpaper,
+  photos,
   ...card
 }: ShareCardProps & {
   visible: boolean;
@@ -109,8 +113,8 @@ export function ShareSheet({
   /** Captures the card in the view, drawn in the format, and shares it; resolves once sharing is over. */
   onShare: (cardView: HostInstance, format: ShareCardFormat) => Promise<ShareSheetOutcome>;
   onClose: () => void;
-  /** The wallpaper format, offered for a Word's card; undefined where the phone cannot save to Photos. */
-  wallpaper?: ShareSheetWallpaper | undefined;
+  /** Saving to Photos; undefined where the phone cannot. */
+  photos?: ShareSheetPhotos | undefined;
 }) {
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="share-sheet">
@@ -120,7 +124,7 @@ export function ShareSheet({
         onFormatChange={onFormatChange}
         onShare={onShare}
         onClose={onClose}
-        wallpaper={wallpaper}
+        photos={photos}
       />
     </BottomSheet>
   );
@@ -133,21 +137,21 @@ function ShareSheetContent({
   onFormatChange,
   onShare,
   onClose,
-  wallpaper: offered,
+  photos,
 }: {
   card: ShareCardProps;
   initialFormat: ShareSheetFormat;
   onFormatChange: (format: ShareSheetFormat) => void;
   onShare: (cardView: HostInstance, format: ShareCardFormat) => Promise<ShareSheetOutcome>;
   onClose: () => void;
-  wallpaper: ShareSheetWallpaper | undefined;
+  photos: ShareSheetPhotos | undefined;
 }) {
   const tokens = useTokens();
   const { radii, colors } = tokens;
   const { strings, voice } = useEdition();
   const { body } = card.content;
   // Only a Word has a wallpaper.
-  const wallpaper = body.kind === 'word' ? offered : undefined;
+  const wallpaper = body.kind === 'word' ? photos?.wallpaper : undefined;
   const { width, height } = useWindowDimensions();
   const captured = useRef<HostInstance>(null);
   const sharing = useRef(false);
@@ -157,10 +161,12 @@ function ShareSheetContent({
   const [format, setFormat] = useState<ShareSheetFormat>(
     initialFormat === 'wallpaper' && wallpaper === undefined ? 'story' : initialFormat,
   );
-  /** What the last save of the wallpaper came to. */
-  const [saved, setSaved] = useState<WallpaperSaveOutcome>();
+  /** What the last save to Photos came to, and the format it saved. */
+  const [saved, setSaved] = useState<{ format: ShareSheetFormat; outcome: PhotosSaveOutcome }>();
+  // A save that ends after the reader changed the format says nothing about the new one.
+  const outcome = saved?.format === format ? saved.outcome : undefined;
   const sizeOf = (each: ShareSheetFormat) =>
-    each === 'wallpaper' ? (wallpaper?.screen ?? SHARE_CARD.story) : SHARE_CARD[each];
+    each === 'wallpaper' ? (wallpaper ?? SHARE_CARD.story) : SHARE_CARD[each];
   /** The format whose card the preview shows: none until the first has settled. */
   const [shownFormat, setShownFormat] = useState<ShareSheetFormat>();
   const boxFormat = shownFormat ?? format;
@@ -170,7 +176,7 @@ function ShareSheetContent({
   /** The format the image's card has settled in, and the one it is ready to share in. */
   const [copySettled, setCopySettled] = useState<ShareSheetFormat>();
   const [copyReady, setCopyReady] = useState<ShareSheetFormat>();
-  /** The button tapped, «Поділитися» or the wallpaper's: busy until it is over. */
+  /** The button tapped, «Поділитися» or the one that saves, until it is over. */
   const [asked, setAsked] = useState<'share' | 'save'>();
   // The scroll's height and its content's, to tell when the sheet's own limit cuts the preview
   // (the Story on the SE, app pass 07.12): the preview then shrinks to the room the scroll had.
@@ -194,7 +200,7 @@ function ShareSheetContent({
   const previewHeight = Math.max(
     SHARE_CARD.story.height * scaleOf('story'),
     SHARE_CARD.square.height * scaleOf('square'),
-    wallpaper === undefined ? 0 : wallpaper.screen.height * scaleOf('wallpaper'),
+    wallpaper === undefined ? 0 : wallpaper.height * scaleOf('wallpaper'),
   );
 
   useEffect(() => {
@@ -216,36 +222,52 @@ function ShareSheetContent({
     };
   }, [copySettled]);
 
+  /** What saving came to, in one line: a wallpaper's also says how to set it. */
+  const outcomeText = (came: PhotosSaveOutcome) =>
+    came === 'saved' && format === 'wallpaper'
+      ? strings.share.wallpaper.saved
+      : strings.share.photos[came];
+  // A saved card needs no line: its button says so, and the preview keeps its size.
+  const note =
+    outcome === undefined || (outcome === 'saved' && format !== 'wallpaper')
+      ? undefined
+      : outcomeText(outcome);
+  const askToSave = () => {
+    if (asked !== undefined) return;
+    setSaved(undefined);
+    setAsked('save');
+  };
+
   const save = useEffectEvent(async () => {
-    if (savingNow.current || captured.current === null || wallpaper === undefined) return;
+    if (savingNow.current || captured.current === null || photos === undefined) return;
     savingNow.current = true;
-    let outcome: WallpaperSaveOutcome;
+    let came: PhotosSaveOutcome;
     try {
-      outcome = await wallpaper.onSave(captured.current);
+      came = await photos.onSave(captured.current, format);
     } catch {
-      outcome = 'failed';
+      came = 'failed';
     } finally {
       savingNow.current = false;
     }
     setAsked((was) => (was === 'save' ? undefined : was));
-    setSaved(outcome);
-    AccessibilityInfo.announceForAccessibility(strings.share.wallpaper[outcome]);
+    setSaved({ format, outcome: came });
+    AccessibilityInfo.announceForAccessibility(outcomeText(came));
   });
 
   const share = useEffectEvent(async () => {
     if (format === 'wallpaper' || sharing.current || captured.current === null) return;
     sharing.current = true;
-    let outcome: Awaited<ReturnType<typeof onShare>> | 'failed';
+    let came: Awaited<ReturnType<typeof onShare>> | 'failed';
     try {
-      outcome = await onShare(captured.current, format);
+      came = await onShare(captured.current, format);
     } catch {
       // A share that throws is one that failed: the button takes the next tap.
-      outcome = 'failed';
+      came = 'failed';
     } finally {
       sharing.current = false;
     }
     setAsked((was) => (was === 'share' ? undefined : was));
-    if (outcome === 'failed') setFailures((count) => count + 1);
+    if (came === 'failed') setFailures((count) => count + 1);
     else onClose();
   });
   const ready = copyOn && copyReady === format;
@@ -369,44 +391,65 @@ function ShareSheetContent({
           onFormatChange(chosen);
         }}
       />
-      {format === 'wallpaper' && wallpaper !== undefined ? (
-        <>
-          <Button
-            testID="share-sheet-save"
-            label={asked === 'save' ? strings.share.wallpaper.saving : strings.share.wallpaper.save}
-            busy={asked === 'save'}
-            onPress={() => {
-              setSaved(undefined);
-              setAsked('save');
-            }}
-          />
-          {saved !== undefined && (
-            <Text
-              testID="share-sheet-saved"
-              {...roleTextSize('shareSheetNote')}
-              {...voice}
-              style={[typeStyle('shareSheetNote', tokens), { color: colors.muted }]}
-            >
-              {strings.share.wallpaper[saved]}
-            </Text>
-          )}
-          {saved === 'denied' && (
-            <Button
-              variant="neutral"
-              testID="share-sheet-settings"
-              label={strings.share.wallpaper.openSettings}
-              onPress={wallpaper.onOpenSettings}
-            />
-          )}
-        </>
-      ) : (
+      {format === 'wallpaper' && photos !== undefined ? (
         <Button
-          testID="share-sheet-share"
-          label={strings.share.share}
-          busy={asked === 'share'}
-          onPress={() => {
-            setAsked('share');
-          }}
+          testID="share-sheet-save"
+          label={asked === 'save' ? strings.share.photos.saving : strings.share.photos.save}
+          busy={asked === 'save'}
+          onPress={askToSave}
+        />
+      ) : (
+        // One row, so the sheet is as tall as with the wallpaper's one button.
+        <View style={styles.buttons}>
+          <View style={styles.shareButton}>
+            <Button
+              testID="share-sheet-share"
+              label={strings.share.share}
+              oneLine
+              busy={asked === 'share'}
+              onPress={() => {
+                setAsked((was) => was ?? 'share');
+              }}
+            />
+          </View>
+          {photos !== undefined && (
+            <View style={styles.saveButton}>
+              <Button
+                testID="share-sheet-save"
+                variant="neutral"
+                label={
+                  outcome === 'saved'
+                    ? strings.share.photos.savedShort
+                    : strings.share.photos.saveShort
+                }
+                accessibilityLabel={
+                  outcome === 'saved' ? strings.share.photos.saved : strings.share.photos.save
+                }
+                oneLine
+                // A second tap would put the same picture in Photos twice.
+                disabled={asked === 'save' || outcome === 'saved'}
+                onPress={askToSave}
+              />
+            </View>
+          )}
+        </View>
+      )}
+      {note !== undefined && (
+        <Text
+          testID="share-sheet-saved"
+          {...roleTextSize('shareSheetNote')}
+          {...voice}
+          style={[typeStyle('shareSheetNote', tokens), { color: colors.muted }]}
+        >
+          {note}
+        </Text>
+      )}
+      {outcome === 'denied' && photos !== undefined && (
+        <Button
+          variant="neutral"
+          testID="share-sheet-settings"
+          label={strings.share.photos.openSettings}
+          onPress={photos.onOpenSettings}
         />
       )}
       {/* The card the image is drawn from: at the image's size, off screen, out of VoiceOver's
@@ -477,6 +520,10 @@ const styles = StyleSheet.create({
   settled: { opacity: 1 },
   // Laid out unseen over the shown card until it has settled at its size.
   settling: { position: 'absolute', top: 0, left: 0, opacity: 0 },
+  buttons: { flexDirection: 'row', gap: space[3] },
+  // The labels' own widths, so both keep one size of type on the narrowest phone.
+  shareButton: { flex: 6 },
+  saveButton: { flex: 5 },
   // Left of the screen: the card is never wider than its image in pixels.
   offScreen: {
     position: 'absolute',
