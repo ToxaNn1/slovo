@@ -18,6 +18,16 @@ export function storeAddress(platform: Platform, store = appStore): string {
     : `https://apps.apple.com/app/id${store.appStoreConnectAppId}`;
 }
 
+/**
+ * The address where a reader writes a review of the app in the App Store: its
+ * page with the review sheet open, or the search by its name until the app is created.
+ */
+export function reviewAddress(store = appStore): string {
+  return store.appStoreConnectAppId === ''
+    ? storeAddress('ios', store)
+    : `${storeAddress('ios', store)}?action=write-review`;
+}
+
 /** Opens the app's page in the store of `platform`. */
 export function openStore(platform: Platform) {
   Linking.openURL(storeAddress(platform)).catch((error: unknown) => {
