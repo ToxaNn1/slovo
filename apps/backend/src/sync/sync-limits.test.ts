@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
 import type { ApiClient } from '@slovo/contracts/api';
+import { and, count, eq, max, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
+import type { Database } from '../database/database';
+import { accounts, userRecords } from '../database/schema';
 import { passTime, testApp } from '../test-support';
 
 const MINUTE = 60 * 1000;
@@ -186,8 +189,25 @@ describe('the largest push', () => {
   });
 });
 
-// Each test keeps 20 000 records, 40 pushes and 40 pulls, which takes a
-// while beside the other files.
+/** The most records an Account keeps in an Edition (ADR 0205). */
+const RECORDS_PER_EDITION = 120_000;
+
+/** Of the records the email's Account keeps in the Edition: how many, with a value, and the last sequence. */
+async function keptOf({ db }: Database, email: string) {
+  const [kept] = await db
+    .select({
+      all: count(),
+      records: count(userRecords.value),
+      cursor: max(userRecords.sequence),
+    })
+    .from(userRecords)
+    .innerJoin(accounts, eq(accounts.id, userRecords.accountId))
+    .where(and(eq(accounts.email, email), eq(userRecords.editionId, 'uk')));
+  return { all: kept?.all ?? 0, records: kept?.records ?? 0, cursor: kept?.cursor ?? 0 };
+}
+
+// Each test keeps up to 120 000 records, written straight in SQL as that many
+// pushes would keep them: 240 pushes a test through the API take too long.
 describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
   /** Pushes `count` changes of the keys `<prefix>.0` to `<prefix>.<count - 1>`, 500 a push. */
   async function push(
@@ -207,22 +227,27 @@ describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
     }
   }
 
-  /** Keeps the records `history.0` to `history.<count - 1>`. */
-  const keep = (device: ApiClient, count: number, changedAt: number) =>
-    push(device, 'history', count, true, changedAt);
+  /** Keeps the records `history.0` to `history.<count - 1>` of the email's Account, each `true`. */
+  async function keep({ db }: Database, email: string, records: number, changedAt: number) {
+    await db.execute(sql`
+      insert into ${userRecords} (account_id, edition_id, key, value, changed_at)
+      select ${accounts.id}, 'uk', 'history.' || i, 'true'::jsonb, ${new Date(changedAt).toISOString()}::timestamptz
+      from ${accounts}, generate_series(0, ${records - 1}) as i
+      where ${accounts.email} = ${email}`);
+  }
 
-  it('are at most 20 000: a push over is TOO_MANY_RECORDS, and nothing of it is kept', async () => {
-    const { signIn } = syncing();
+  it('are at most 120 000: a push over is TOO_MANY_RECORDS, and nothing of it is kept', async () => {
+    const { signIn, database } = syncing();
     const email = newEmail();
     // Each Session counts its own requests, so the tablet reads what the phone keeps.
     const { device: phone } = await signIn(email);
     const { device: tablet } = await signIn(email);
     const now = Date.now();
-    await keep(phone, 19_999, now - 1);
-    const kept = await pullAll(tablet);
-    expect(kept.records).toHaveLength(19_999);
+    await keep(database, email, RECORDS_PER_EDITION - 1, now - 1);
+    const kept = await keptOf(database, email);
+    expect(kept.records).toBe(RECORDS_PER_EDITION - 1);
 
-    // The 20 000th and the 20 001st record, with a record kept replaced.
+    // The 120 000th and the 120 001st record, with a record kept replaced.
     const overTheLimit = phone.sync.push({
       editionId: 'uk',
       changes: [
@@ -242,7 +267,7 @@ describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
       cursor: kept.cursor,
       more: false,
     });
-    // The 20 000th record alone fits.
+    // The 120 000th record alone fits.
     const last = { key: 'favorites.aa', value: true, changedAt: now };
     await expect(phone.sync.push({ editionId: 'uk', changes: [last] })).resolves.toEqual({});
     await expect(tablet.sync.pull({ editionId: 'uk', after: kept.cursor })).resolves.toMatchObject({
@@ -250,13 +275,13 @@ describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
     });
   });
 
-  it('are at most 20 000 when two pushes come at once: one is kept, the other is TOO_MANY_RECORDS', async () => {
-    const { signIn } = syncing();
+  it('are at most 120 000 when two pushes come at once: one is kept, the other is TOO_MANY_RECORDS', async () => {
+    const { signIn, database } = syncing();
     const email = newEmail();
     const { device: phone } = await signIn(email);
     const { device: tablet } = await signIn(email);
     const now = Date.now();
-    await keep(phone, 19_500, now - 1);
+    await keep(database, email, RECORDS_PER_EDITION - 500, now - 1);
 
     // Each push alone fits, but not both.
     const pushes = await Promise.allSettled(
@@ -276,16 +301,16 @@ describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
     expect(pushes.find((push) => push.status === 'rejected')?.reason).toMatchObject({
       code: 'TOO_MANY_RECORDS',
     });
-    expect((await pullAll(tablet)).records).toHaveLength(20_000);
+    expect((await keptOf(database, email)).records).toBe(RECORDS_PER_EDITION);
   });
 
   it('at the limit still take a push that only replaces records kept', async () => {
-    const { signIn } = syncing();
+    const { signIn, database } = syncing();
     const email = newEmail();
     const { device: phone } = await signIn(email);
     const { device: tablet } = await signIn(email);
     const now = Date.now();
-    await keep(phone, 20_000, now - 2);
+    await keep(database, email, RECORDS_PER_EDITION, now - 2);
     const tooMany = { code: 'TOO_MANY_RECORDS' };
     await expect(
       phone.sync.push({
@@ -293,7 +318,7 @@ describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
         changes: [{ key: 'favorites.aa', value: true, changedAt: now }],
       }),
     ).rejects.toMatchObject(tooMany);
-    const kept = await pullAll(tablet);
+    const kept = await keptOf(database, email);
 
     // A value in place of a value, and a change that loses.
     const replaced = [{ key: 'history.0', value: 'again', changedAt: now }];
@@ -311,12 +336,13 @@ describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
   });
 
   it('do not count a tombstone: a deletion frees the room of its record, also for the push it comes in (ADR 0205)', async () => {
-    const { signIn } = syncing();
+    const { signIn, database } = syncing();
     const email = newEmail();
     const { device: phone } = await signIn(email);
     const { device: tablet } = await signIn(email);
     const now = Date.now();
-    await keep(phone, 20_000, now - 3);
+    await keep(database, email, RECORDS_PER_EDITION, now - 3);
+    const seeded = await keptOf(database, email);
     const tooMany = { code: 'TOO_MANY_RECORDS' };
     const added = (key: string) => ({ key, value: true, changedAt: now - 1 });
     const deleted = (key: string, changedAt = now - 1) => ({ key, value: null, changedAt });
@@ -345,9 +371,12 @@ describe('the records of an Account in an Edition', { timeout: 60_000 }, () => {
       }),
     ).rejects.toMatchObject(tooMany);
 
-    // The tombstones stay for the other devices, beside the 20 000 records.
-    const { records } = await pullAll(tablet);
-    expect(records).toHaveLength(20_002);
+    // The tombstones stay for the other devices, beside the 120 000 records.
+    expect(await keptOf(database, email)).toMatchObject({
+      all: RECORDS_PER_EDITION + 2,
+      records: RECORDS_PER_EDITION,
+    });
+    const { records } = await tablet.sync.pull({ editionId: 'uk', after: seeded.cursor });
     expect(records.filter(({ value }) => value === null).map(({ key }) => key)).toEqual([
       'history.1',
       'history.2',

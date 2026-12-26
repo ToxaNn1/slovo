@@ -93,9 +93,15 @@ async function searchScreenModel(
 /**
  * The results of the query as typed, read again on each change of it. The
  * results of a query typed over come too late and are dropped, so the screen
- * always shows the last one's.
+ * always shows the last one's. What Search reads starts to build as the
+ * screen opens, and again over a composition reopened, so the first letters
+ * seldom wait for it; a reader who never opens Search never pays for it.
  */
 export function useSearchScreen(query: string): SearchScreenModel {
+  const composition = useComposition();
+  useEffect(() => {
+    composition.search.prepare();
+  }, [composition]);
   const read = useCallback(
     async (composition: Composition) => ({
       query,
