@@ -225,7 +225,10 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
         ]}
       >
         <ToggleIcon testID={`${common.testID}-icon`} on={on} color={on ? cream : keyInk} />
+        {/* A new Text for each label: Android kept the line width of the label before a toggle
+            («ДОДАТИ») and broke «У ТЕМАХ» after «У», cutting the rest (#2867). */}
         <Text
+          key={action.label}
           {...roleTextSize('railAdd')}
           {...voice}
           style={[typeStyle('railAdd', tokens), { color: on ? cream : keyInk }]}
