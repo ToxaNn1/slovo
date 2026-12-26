@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -16,6 +16,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
 import { motion, screenEnter } from '../tokens';
+import { useColumnWidth } from './useColumnWidth';
 
 const screenEasing = Easing.bezier(...motion.screen.easing);
 const sweepEasing = Easing.bezier(...motion.sweep.easing);
@@ -60,7 +61,7 @@ export function ScreenEnter({
 }) {
   const { colors } = useTokens();
   const reduceMotion = useReduceMotion();
-  const { width } = useWindowDimensions();
+  const width = useColumnWidth();
   // 1 when the screen has entered, 0 where it starts.
   const entered = useSharedValue(0);
   const swept = useSharedValue(0);
