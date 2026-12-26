@@ -2,6 +2,7 @@ import type { LanguageTraits } from '@slovo/contracts';
 
 import type { RoundForm } from './answer-forms';
 import type { Edition } from '../edition/edition';
+import type { OwnWord } from '../own-words/own-words';
 import type { TextComparison } from '../text/text-comparison';
 import type { DistractorTraits } from './distractors/grammar';
 import type { AskableEntry, AskableKind, KindRefusal, ShownKind } from '../entries/entries';
@@ -118,6 +119,11 @@ export interface RoundInput {
    * such a place takes its Entry before any other.
    */
   readonly weakNext: ReadonlySet<string>;
+  /**
+   * The reader's Own Words a pairs grid may ask one of beside its Entries,
+   * in the order to ask them; none when left out, as in a Quick Question.
+   */
+  readonly ownWords?: readonly OwnWord[];
   /** How many Rounds the content may hold at most, such as the pairs of a grid: the Rounds the Game still plans. */
   readonly upTo: number;
   /** Which Round of the Game the content starts at, from 1, such as a stage of «Вгадай слово». */

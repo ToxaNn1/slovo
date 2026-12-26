@@ -1,5 +1,6 @@
 import type { AskableEntry, EligibleOfKind } from '../entries/entries';
 import type { Knowledge } from '../knowledge/knowledge';
+import type { OwnWord } from '../own-words/own-words';
 import type { Random } from '../ports';
 import type { History } from '../saved/history';
 import { entriesIn, roundsIn, wellFormed } from './answer-forms';
@@ -138,7 +139,8 @@ function checkedRound(mode: GameMode, round: RoundContent, upTo: number): RoundC
  * no Round limit, once a Game under way has asked about every eligible Entry,
  * the rest of its Rounds ask about them again, reshuffled. In a mode whose
  * Rounds take turns, the kinds of Entry take turns within the weak Entries
- * and within the rest, the pool first in each kind. The one place that
+ * and within the rest, the pool first in each kind. Own Words come only beside
+ * Entries, in the grids of «Пари». The one place that
  * decides whether a mode can start: its offer and a start both come from it,
  * so they always agree.
  */
@@ -202,6 +204,8 @@ export interface RoundPlannerDeps {
   edition: GameEdition;
   /** The Edition's text comparison, built once by the composition. */
   comparison: TextComparison;
+  /** The reader's Own Words the Games may ask now, read again for each Round built. */
+  ownWords: () => readonly OwnWord[];
 }
 
 /**
@@ -214,6 +218,7 @@ function createRoundPlanning({
   random,
   edition,
   comparison,
+  ownWords,
 }: RoundPlannerDeps) {
   return function* planning(
     mode: GameMode,
@@ -293,6 +298,15 @@ function createRoundPlanning({
     /** How many weak Rounds are due by the place and not built: one that could not be built waits here. */
     const weakDue = (place: number, weakAsked: number) =>
       weakPlaces.filter((weakPlace) => weakPlace <= place).length - weakAsked;
+    /** The Own Words not asked yet, in an order drawn anew, the ones due for Review first. */
+    function ownWordsNext(): OwnWord[] {
+      const free = shuffled(
+        ownWords().filter(({ ownWordId }) => !asked.has(ownWordId) && !taken.has(ownWordId)),
+        random,
+      );
+      const due = ({ shown }: OwnWord) => shown === 'review';
+      return [...free.filter(due), ...free.filter((word) => !due(word))];
+    }
     /** The Round the mode makes about the answer at the next place, the answers after it `next`, if it makes one. */
     function make(answer: AskableEntry, nextOf: NextOf): PlannedRound | undefined {
       const upTo = count - planned;
@@ -304,6 +318,9 @@ function createRoundPlanning({
         },
         get weakNext() {
           return nextOf().weakNext;
+        },
+        get ownWords() {
+          return ownWordsNext();
         },
         upTo,
         round: from + planned,

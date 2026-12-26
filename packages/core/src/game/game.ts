@@ -3,6 +3,7 @@ import type { Entries } from '../entries/entries';
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { Knowledge } from '../knowledge/knowledge';
 import type { LocalDate } from '../local-date';
+import type { OwnWords } from '../own-words/own-words';
 import type { Clock, Random, Schedule } from '../ports';
 import type { History } from '../saved/history';
 import type { Subject } from '../subject';
@@ -146,6 +147,7 @@ export async function openGame({
   entries,
   history,
   knowledge,
+  ownWords,
   xp,
   userState,
   clock,
@@ -163,6 +165,8 @@ export async function openGame({
   entries: Pick<Entries, 'eligibleOfKind'>;
   history: Pick<History, 'list'>;
   knowledge: Pick<Knowledge, 'weak' | 'answer' | 'confirm'>;
+  /** The reader's Own Words, which «Пари» asks once they are on in Games. */
+  ownWords: Pick<OwnWords, 'shownIn' | 'mark' | 'subscribe'>;
   /**
    * The XP log, which a right Round, a finished Game and a new Best result
    * earn XP in, and which keeps each Round answered wrong.
@@ -202,12 +206,21 @@ export async function openGame({
     subscribers.tell,
   );
   /** The one place that decides whether a mode can start, see `createRoundPlanner`. */
-  const planners = { history, knowledge, random, edition, comparison };
+  const planners = {
+    history,
+    knowledge,
+    random,
+    edition,
+    comparison,
+    ownWords: () => ownWords.shownIn('games'),
+  };
   const planRounds = createRoundPlanner(planners);
   const offers = createGameOffers({
     modes,
     entries,
-    planRounds,
+    // A mode starts on its Entries alone, so it plays on once Own Words leave the Games.
+    planRounds: createRoundPlanner({ ...planners, ownWords: () => [] }),
+    ownWords,
     awards,
     xp,
     schedule,
@@ -243,6 +256,7 @@ export async function openGame({
   const finish = createFinishGame({ modes, awards, analytics: gameAnalytics, session });
   const moves = createGameMoves({
     knowledge,
+    ownWords,
     awards,
     analytics: gameAnalytics,
     time,
@@ -253,6 +267,9 @@ export async function openGame({
   });
 
   eligibility.subscribe(() => inTurn(() => offers.followEligibility()));
+  ownWords.subscribe(() => {
+    offers.followOwnWords();
+  });
   xp.subscribe(() => {
     inTurn(() => offers.followReset()).catch(() => undefined);
   });

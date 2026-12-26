@@ -1,4 +1,4 @@
-import type { AnswerSheet as RoundSheet, AskableEntry, RoundAnswer } from '@slovo/core';
+import type { AnswerSheet as RoundSheet, PlayedRound, RoundAnswer } from '@slovo/core';
 import { useState } from 'react';
 
 import { BottomSheet } from '../primitives/BottomSheet';
@@ -7,10 +7,15 @@ import { AnswerCard } from './AnswerCard';
 
 /**
  * The answer card's line: the sheet's explanation, such as a Correction's,
- * else the primary Definition of the Entry the Round asked about, if it has one.
+ * else the primary Definition of the Entry the Round asked about, if it has
+ * one, or the meaning of the Own Word.
  */
-export function cardLine(sheet: RoundSheet, entry: AskableEntry | undefined): string | undefined {
+export function cardLine(
+  sheet: RoundSheet,
+  entry: PlayedRound['entry'] | undefined,
+): string | undefined {
   if (sheet.explanation !== undefined) return sheet.explanation;
+  if (entry?.kind === 'ownWord') return entry.meaning;
   return entry !== undefined && 'primaryDefinition' in entry ? entry.primaryDefinition : undefined;
 }
 

@@ -1,10 +1,18 @@
 import type { AskableEntry } from '../entries/entries';
+import type { OwnWord } from '../own-words/own-words';
 import { ROUND_OPTIONS, type AnswerForm, type AnswerSheet, type RoundOption } from './answer-form';
+
+/** What a Round asks about: an Entry or, in a pairs grid, one of the reader's Own Words. */
+export type Asked = AskableEntry | OwnWord;
+
+/** The id of what a Round asks about; an Own Word's never meets an Entry's. */
+export const askedId = (asked: Asked): string =>
+  asked.kind === 'ownWord' ? asked.ownWordId : asked.id;
 
 /** A Word of a pairs grid with its Definition: one Round of the grid. */
 export interface GridPair {
-  /** The Entry the pair asks about, marked Unknown on a wrong match. */
-  readonly entry: AskableEntry;
+  /** What the pair asks about, marked Unknown on a wrong match. */
+  readonly entry: Asked;
   readonly word: RoundOption;
   readonly definition: string;
   readonly sheet: AnswerSheet;
@@ -86,7 +94,7 @@ export const pairsForm: AnswerForm<PairsContent, PairsRound, PairsGiven, PairsAn
     );
   },
   roundsIn: ({ pairs }) => pairs.length,
-  entriesIn: ({ pairs }) => pairs.map(({ entry }) => entry.id),
+  entriesIn: ({ pairs }) => pairs.map(({ entry }) => askedId(entry)),
   shown({ pairs, wordOrder, definitionOrder }, answered) {
     const wordStates = new Map(answered.map(({ word, right }) => [word, stateOf(right)]));
     const definitionStates = new Map(

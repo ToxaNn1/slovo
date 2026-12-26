@@ -1,6 +1,7 @@
 import type { Knowledge } from '../knowledge/knowledge';
+import type { OwnWords } from '../own-words/own-words';
 import type { GivenAnswer } from './answer-forms';
-import { markAnswer } from './answer-mark';
+import { markRound } from './answer-mark';
 import type { GameAnalytics } from './game-analytics';
 import type { GameAwards } from './game-awards';
 import type { FinishGame } from './game-finish';
@@ -44,6 +45,7 @@ export interface GameMoves {
 
 export function createGameMoves({
   knowledge,
+  ownWords,
   awards,
   analytics,
   time,
@@ -53,6 +55,7 @@ export function createGameMoves({
   inTurn,
 }: {
   knowledge: Pick<Knowledge, 'answer' | 'confirm'>;
+  ownWords: Pick<OwnWords, 'mark'>;
   awards: Pick<GameAwards, 'round' | 'writeRound' | 'earned'>;
   analytics: Pick<GameAnalytics, 'abandoned' | 'pickAnswered'>;
   time: Pick<PlayTime, 'stop' | 'isOut' | 'clocked'>;
@@ -97,12 +100,12 @@ export function createGameMoves({
     const answered = moved(played && answerRound(played.rules, played.plan, game, given));
     if (answered === undefined) return;
     const round = answered.played.at(-1);
-    const content = played && plannedAt(played.plan.rounds, game.round.number)?.planned.content;
-    if (round?.answer.form === 'pick' && content?.form === 'pick')
+    const planned = played && plannedAt(played.plan.rounds, game.round.number)?.planned;
+    if (round?.answer.form === 'pick' && planned?.content.form === 'pick')
       analytics.pickAnswered({
         mode: game.modeId,
-        entryId: round.entry.id,
-        keys: content.keys,
+        entryId: planned.entry.id,
+        keys: planned.content.keys,
         chosen: round.answer.chosen,
         right: round.answer.right,
       });
@@ -123,8 +126,7 @@ export function createGameMoves({
         }
       } catch (error) {
         // The answer is given and its Life taken: its Knowledge Mark is written all the same.
-        if (round !== undefined)
-          await inTurn(() => markAnswer(knowledge, round.entry.id, round.right));
+        if (round !== undefined) await inTurn(() => markRound({ knowledge, ownWords }, round));
         throw error;
       }
     } else {
@@ -139,7 +141,7 @@ export function createGameMoves({
     }
     if (round === undefined) return;
     // The Knowledge Mark of the answer, written in the background of the Game going on.
-    await inTurn(() => markAnswer(knowledge, round.entry.id, round.right));
+    await inTurn(() => markRound({ knowledge, ownWords }, round));
   }
 
   async function next(): Promise<void> {

@@ -1,3 +1,5 @@
+import type { AskableEntry } from '../entries/entries';
+import type { RoundAnswer } from './answer-forms';
 import type { PlayedRound, ReportableRound } from './game';
 import type { RoundOption } from './game-mode';
 import { rowWordOption } from './guess-word';
@@ -8,9 +10,13 @@ const plain = (text: string): RoundOption => ({ text, stressedVowels: [] });
 /**
  * What a row leads with, by the kind of the Entry: a Word's is the Round's own
  * sheet, with its Stress; a Correction's the non-standard form the Round asked
- * about; an idiom's its expression; a Synonym Row's its dominant; a Tip's its title.
+ * about; an idiom's its expression; a Synonym Row's its dominant; a Tip's its
+ * title. An Own Word's is its text.
  */
 const titleOf = ({ entry, answer }: PlayedRound): RoundOption =>
+  entry.kind === 'ownWord' ? answer.sheet.answer : titleOfEntry(entry, answer);
+
+const titleOfEntry = (entry: AskableEntry, answer: RoundAnswer): RoundOption =>
   byKind(entry, {
     word: () => answer.sheet.asked ?? answer.sheet.answer,
     correction: ({ nonStandardForm }) => plain(nonStandardForm),

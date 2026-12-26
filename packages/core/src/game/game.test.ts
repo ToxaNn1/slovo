@@ -34,6 +34,7 @@ import {
 } from '../index';
 import { renderStress } from '../entries/stress';
 import { SEEN_DWELL_MS } from '../feed/feed';
+import { askedId } from './pairs-form';
 import { type GameMode } from './game-mode';
 import { type UserStateChanges } from '../ports';
 import { GAME_LIVES } from './game';
@@ -781,7 +782,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
     expect(played).toHaveLength(GAME_ROUNDS);
     for (const { entry, prompt, options, answer } of played.map(pickPlayed)) {
-      if (entry.kind !== 'idiom') throw new Error(`A Round asked about ${entry.id}`);
+      if (entry.kind !== 'idiom') throw new Error(`A Round asked about ${askedId(entry)}`);
       expect(prompt).toBe(entry.primaryDefinition);
       expect(options).toHaveLength(4);
       expect(options.map(({ text }) => text)).toContain(shown(entry.expression));
@@ -800,7 +801,8 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
     expect(buildGameReview(played)).toMatchObject(
       played.map((round) => {
-        if (round.entry.kind !== 'idiom') throw new Error(`A Round asked about ${round.entry.id}`);
+        if (round.entry.kind !== 'idiom')
+          throw new Error(`A Round asked about ${askedId(round.entry)}`);
         const { entry } = round;
         return {
           number: round.number,
@@ -818,8 +820,8 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
       const played = await playAll(app);
 
-      const twinRounds = played.filter(({ entry }) => twins.includes(entry.id));
-      expect(twinRounds.map(({ entry }) => entry.id).toSorted()).toEqual(twins);
+      const twinRounds = played.filter(({ entry }) => twins.includes(askedId(entry)));
+      expect(twinRounds.map(({ entry }) => askedId(entry)).toSorted()).toEqual(twins);
       for (const round of twinRounds) {
         expect(offered(round).filter(({ id }) => twins.includes(id))).toEqual([round.entry]);
       }
@@ -899,7 +901,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
     const played = await playAll(app);
 
-    const shown = played.flatMap((round) => [round.entry, ...offered(round)]).map(({ id }) => id);
+    const shown = played.flatMap((round) => [round.entry, ...offered(round)]).map(askedId);
     expect(
       shown.filter((id) => placeNames.includes(id) || proverbs.includes(id) || id === 'i_old'),
     ).toEqual([]);
@@ -932,7 +934,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
     const played = await playAll(app);
 
     // History is below the threshold, so the Game asks about the whole pack, not History first.
-    expect(played.filter(({ entry }) => !met.includes(entry.id)).length).toBeGreaterThan(1);
+    expect(played.filter(({ entry }) => !met.includes(askedId(entry))).length).toBeGreaterThan(1);
   });
 
   it('asks about Words and idioms in one Game: a Word Round offers Words only, an idiom Round idioms only', async () => {
@@ -948,7 +950,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
     for (const round of picksOf(played)) {
       expect(offered(round).map(({ kind }) => kind)).toEqual(Array(4).fill(round.entry.kind));
     }
-    expect(played.filter(({ entry }) => unknown.includes(entry.id))).toHaveLength(3);
+    expect(played.filter(({ entry }) => unknown.includes(askedId(entry)))).toHaveLength(3);
   });
 
   it('asks an idiom due for Review today along with the Words in History', async () => {
@@ -970,7 +972,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
     const after = await playAll(await runOver(new Map([...history, ...due])));
 
     expect(before.map(({ entry }) => entry.kind)).not.toContain('idiom');
-    expect(after.map(({ entry }) => entry.id)).toContain('i_idiom01');
+    expect(after.map(({ entry }) => askedId(entry))).toContain('i_idiom01');
   });
 
   it('never offers a Hidden idiom as a Distractor, whatever the draw', async () => {
@@ -981,7 +983,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
       const played = await playAll(app);
 
-      const shown = played.flatMap((round) => [round.entry, ...offered(round)]).map(({ id }) => id);
+      const shown = played.flatMap((round) => [round.entry, ...offered(round)]).map(askedId);
       expect(shown.filter((id) => hidden.includes(id))).toEqual([]);
     }
   });
@@ -1112,11 +1114,11 @@ describe('the Synonym Rows «Вгадай слово» asks about', () => {
     const played = await playAll(app);
 
     const rowRounds = played.filter(({ entry }) => entry.kind === 'synonymRow');
-    expect(rowRounds.map(({ entry }) => entry.id)).toEqual(
+    expect(rowRounds.map(({ entry }) => askedId(entry))).toEqual(
       expect.arrayContaining(live.slice(0, 5)),
     );
     for (const { entry, prompt, options, answer } of rowRounds.map(pickPlayed)) {
-      if (entry.kind !== 'synonymRow') throw new Error(`A Round asked about ${entry.id}`);
+      if (entry.kind !== 'synonymRow') throw new Error(`A Round asked about ${askedId(entry)}`);
       expect(prompt).toBe(shownAs(entry.dominant));
       expect(options).toHaveLength(4);
       const members = options.filter(({ text }) => entry.members.map(shownAs).includes(text));
@@ -1190,7 +1192,7 @@ describe('the Synonym Rows «Вгадай слово» asks about', () => {
     const rowRounds = played.filter(({ entry }) => entry.kind === 'synonymRow');
     expect(rowRounds.length).toBeGreaterThan(0);
     for (const { entry, right } of rowRounds) {
-      expect(app.knowledge.state.shown.get(entry.id)).toBe(right ? undefined : 'unknown');
+      expect(app.knowledge.state.shown.get(askedId(entry))).toBe(right ? undefined : 'unknown');
     }
     expect(rowRounds.some(({ right }) => !right)).toBe(true);
   });
@@ -1200,8 +1202,8 @@ describe('the Synonym Rows «Вгадай слово» asks about', () => {
 
     const played = await playAll(app, ['r_go', 'r_say', 'w_nnoun01', 'w_nnoun02']);
 
-    const right = new Set(played.filter(({ right }) => right).map(({ entry }) => entry.id));
-    const wrong = played.filter(({ right }) => !right).map(({ entry }) => entry.id);
+    const right = new Set(played.filter(({ right }) => right).map(({ entry }) => askedId(entry)));
+    const wrong = played.filter(({ right }) => !right).map(({ entry }) => askedId(entry));
     expect(wrong.length).toBeGreaterThan(0);
     const rightWords = [...right].filter((id) => id.startsWith('w_'));
     expect(rightWords.length).toBeGreaterThan(0);
@@ -1319,9 +1321,9 @@ describe('the Tips «Вгадай слово» asks about', () => {
     const played = await playAll(app);
 
     const tipRounds = played.filter(({ entry }) => entry.kind === 'tip');
-    expect(tipRounds.map(({ entry }) => entry.id).toSorted()).toEqual(live.toSorted());
+    expect(tipRounds.map(({ entry }) => askedId(entry)).toSorted()).toEqual(live.toSorted());
     for (const { entry, prompt, options, answer } of tipRounds.map(pickPlayed)) {
-      if (entry.kind !== 'tip') throw new Error(`A Round asked about ${entry.id}`);
+      if (entry.kind !== 'tip') throw new Error(`A Round asked about ${askedId(entry)}`);
       const { gameQuestion } = entry;
       expect(prompt).toBe(gameQuestion.prompt);
       expect(options.map(({ text }) => text).toSorted()).toEqual(
@@ -1369,7 +1371,7 @@ describe('the Tips «Вгадай слово» asks about', () => {
     const tipRounds = played.filter(({ entry }) => entry.kind === 'tip');
     expect(tipRounds.length).toBeGreaterThan(0);
     for (const { entry, right } of tipRounds) {
-      expect(app.knowledge.state.shown.get(entry.id)).toBe(right ? undefined : 'unknown');
+      expect(app.knowledge.state.shown.get(askedId(entry))).toBe(right ? undefined : 'unknown');
     }
     expect(tipRounds.some(({ right }) => !right)).toBe(true);
   });
@@ -3115,7 +3117,7 @@ describe('weak Rounds and reshuffled repeats in every Game Mode', () => {
       await app.game.answer({ form: 'pairs', word, definition: round.words.length - 1 - word });
       await app.game.next();
     }
-    const ids = current(app).played.map(({ entry }) => entry.id);
+    const ids = current(app).played.map(({ entry }) => askedId(entry));
 
     expect(current(app)).toMatchObject({ roundsPassed: GAME_ROUNDS, status: 'won' });
     expect(grids).toEqual([4, 4, 4, 3]);
