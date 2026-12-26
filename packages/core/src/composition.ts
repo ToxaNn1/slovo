@@ -75,6 +75,7 @@ export async function openComposition({
   reportError = leaveUnhandled,
   writeWidgetSnapshot,
   written,
+  homeScreenWidgets,
   ...ports
 }: CompositionDependencies): Promise<Composition> {
   const { userState, scheduling, schedule, stopped, close } = closable({
@@ -265,6 +266,7 @@ export async function openComposition({
     notifications,
     consent,
     reportError,
+    homeScreenWidgets,
   });
   const { entryCard, openedFromOutside } = createEntryCards({
     entries,

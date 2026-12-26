@@ -1,0 +1,198 @@
+import type { ClientPromiseResult } from '@slovo/contracts/api';
+
+import type { Account } from './account/account';
+import { answerOf } from './backend';
+import { createInTurn } from './in-turn';
+import type { Clock, Random, RequestFailure, Schedule } from './ports';
+import { withRetries } from './retry';
+import type { UserState } from './user-state/user-state';
+import type { UserStateRecord } from './user-state/user-state-record';
+
+/**
+ * Something the queue sent that the backend didn't take, as any request may
+ * fail, or because it serves none of it for the Edition (404).
+ */
+export type SendQueueFailure =
+  RequestFailure | { readonly ok: false; readonly reason: 'not-found' };
+
+/** What adding to the queue comes to: sent or kept to send later, or over the daily limit. */
+export type SendQueueAnswer = 'thanked' | 'too-many-requests';
+
+/** The failures after which an item just added stays in the queue: they may pass by themselves. */
+const newStaysFor: ReadonlySet<SendQueueFailure['reason']> = new Set([
+  'offline',
+  'no-answer',
+  'server-error',
+]);
+
+/** The failures after which a queued item stays: those, and too many requests, until `Retry-After`. */
+const queuedStaysFor: ReadonlySet<SendQueueFailure['reason']> = new Set([
+  ...newStaysFor,
+  'too-many-requests',
+]);
+
+/**
+ * What a reader sends the owner through a `device-only` queue of at most
+ * `size` unsent items, so an item written offline goes out later: Mistake
+ * Reports and Feedback. The queue sends at launch, on each return to the
+ * foreground and after an item the backend took, oldest first, each by the
+ * one retry rule. An item leaves the queue when the backend takes it or
+ * refuses it with a 4xx; a queued item that meets too many requests waits
+ * for the answer's `Retry-After`, and a new item while it holds is answered
+ * `too-many-requests` unsent. Nothing goes out while `available` says no,
+ * read each time, and the queued items stay. Nothing it does rejects.
+ */
+export interface SendQueue<Item> {
+  /**
+   * Puts the item in the queue, one over `size` pushing out the oldest, and
+   * sends it at once. It answers once the backend took it, refused it, or
+   * every try failed; it leaves the queue unless every try failed in a way
+   * that may pass, and over the daily limit too, since the reader is told to
+   * try tomorrow. Its caller checks `available` and the item's shape first.
+   */
+  add(item: Item): Promise<SendQueueAnswer>;
+  /** The app is in the foreground, at launch or on a return: sends the queue. */
+  foreground(): void;
+}
+
+/** Sends one item; `context` carries the Session of a signed-in reader. */
+export type SendCall<Item, E> = (
+  item: Item,
+  options: { readonly context?: { readonly token: string } },
+) => ClientPromiseResult<unknown, E>;
+
+export function openSendQueue<Item, E>({
+  userState,
+  record,
+  size,
+  call,
+  available,
+  clock,
+  schedule,
+  random,
+  account,
+}: {
+  userState: Pick<UserState, 'read' | 'write'>;
+  /** The `device-only` record that keeps the unsent items, oldest first. */
+  record: UserStateRecord<readonly Item[]>;
+  /** How many unsent items the device keeps at most. */
+  size: number;
+  /** Sends one item; the backend answers 202 when it keeps it. */
+  call: SendCall<Item, E>;
+  /** Whether anything may go out: its Feature Switch is on in effect, read each time. */
+  available: () => boolean;
+  clock: Clock;
+  /** What the waits between tries wait by. */
+  schedule: Schedule;
+  /** What the waits between tries are jittered by. */
+  random: Random;
+  /** The device's Account, whose Session an item goes out with while the reader is signed in. */
+  account?: Pick<Account, 'withSession'> | undefined;
+}): SendQueue<Item> {
+  // One change of the queue at a time, a send included, so no item goes out twice.
+  const inTurn = createInTurn();
+  /** Until when, in milliseconds, no queued item goes out, by a 429's `Retry-After`. */
+  let heldUntil: number | undefined;
+  let draining = false;
+  let again = false;
+
+  const queue = async () => (await userState.read(record)) ?? [];
+
+  /** Sends the item, with the Session of a signed-in reader and none otherwise. */
+  async function sendOnce(item: Item): Promise<{ readonly ok: true } | SendQueueFailure> {
+    const send = (token?: string) =>
+      answerOf(call(item, token === undefined ? {} : { context: { token } }), (error) =>
+        error.code === 'NOT_FOUND' ? ({ ok: false, reason: 'not-found' } as const) : undefined,
+      );
+    const answer = (await account?.withSession(send)) ?? (await send());
+    return answer.ok ? { ok: true } : answer;
+  }
+
+  /** Takes the oldest item equal to `item` off the queue, if it is still there. */
+  async function remove(item: Item): Promise<void> {
+    const items = await queue();
+    const text = JSON.stringify(item);
+    const at = items.findIndex((queued) => JSON.stringify(queued) === text);
+    if (at === -1) return;
+    await userState.write(record.change(items.filter((_, index) => index !== at)));
+  }
+
+  /**
+   * Sends the item by the one rule, and takes it off the queue unless it
+   * failed for one of the reasons it `staysFor`. Answers what the backend answered.
+   */
+  async function send(
+    item: Item,
+    staysFor: ReadonlySet<SendQueueFailure['reason']>,
+  ): Promise<{ readonly ok: true } | SendQueueFailure> {
+    const answer = await withRetries(() => sendOnce(item), { schedule, random });
+    if (answer.ok) heldUntil = undefined;
+    if (!answer.ok && answer.reason === 'too-many-requests' && answer.retryAfter !== undefined) {
+      heldUntil = clock.now().getTime() + answer.retryAfter * 1000;
+    }
+    if (answer.ok || !staysFor.has(answer.reason)) await remove(item);
+    return answer;
+  }
+
+  const held = () => heldUntil !== undefined && clock.now().getTime() < heldUntil;
+
+  /** Sends the oldest queued item; answers whether it left the queue, so the next may follow. */
+  function sendOldest(): Promise<boolean> {
+    return inTurn(async () => {
+      if (!available() || held()) return false;
+      const [oldest] = await queue();
+      if (oldest === undefined) return false;
+      const answer = await send(oldest, queuedStaysFor);
+      return answer.ok || !queuedStaysFor.has(answer.reason);
+    });
+  }
+
+  /** Whether a call during the drain asked for one more. */
+  const askedAgain = () => again;
+
+  /** Sends the queue, one drain at a time; a call during one drains once more after it. */
+  async function drain(): Promise<void> {
+    if (draining) {
+      again = true;
+      return;
+    }
+    draining = true;
+    try {
+      do {
+        again = false;
+        while (await sendOldest());
+      } while (askedAgain());
+    } catch {
+      // Silent: the user state failed to be read or written, and the next return tries again.
+    } finally {
+      draining = false;
+    }
+  }
+
+  return {
+    async add(item) {
+      // Still over the limit by an earlier `Retry-After`: the backend would refuse it too.
+      if (held()) return 'too-many-requests';
+      const answer = await inTurn(async () => {
+        try {
+          await userState.write(record.change([...(await queue()), item].slice(-size)));
+        } catch {
+          // Silent: a queue that fails to be kept still lets the item go out now.
+        }
+        return send(item, newStaysFor);
+      }).catch(() => undefined);
+      if (answer?.ok === false && answer.reason === 'too-many-requests') {
+        return 'too-many-requests';
+      }
+      if (answer?.ok === true) void drain();
+      return 'thanked';
+    },
+    foreground() {
+      void drain();
+    },
+  };
+}
+
+/** A milestone's version, such as 0.9 (ADR 0044), in the three parts a report's contract takes. */
+export const reportedVersionOf = (appVersion: string): string =>
+  /^\d+\.\d+$/.test(appVersion) ? `${appVersion}.0` : appVersion;

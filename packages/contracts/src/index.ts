@@ -230,6 +230,23 @@ export {
   type MistakeReport,
   type MistakeType,
 } from './mistake-report';
+export { ReportedAppVersionSchema } from './mistake-report';
+export {
+  DEVICE_MODEL_LENGTH,
+  FEEDBACK_EMAIL_LENGTH,
+  FEEDBACK_TEXT_LENGTH,
+  FeedbackEmailSchema,
+  FeedbackKindSchema,
+  FeedbackSchema,
+  type Feedback,
+  type FeedbackKind,
+} from './feedback';
+export {
+  readSupportCode,
+  SupportCodeSchema,
+  supportCodeOf,
+  type SupportCode,
+} from './support-code';
 export {
   byRecordKind,
   bySnapshotKey,

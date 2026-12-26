@@ -1,3 +1,4 @@
+import type { Feedback } from '@slovo/contracts';
 import { z } from 'zod';
 
 import type { EntryRows } from '../entries/entry-row';
@@ -13,7 +14,7 @@ import { declareRecords } from '../user-state/user-state-record';
 import { userStateRecords } from '../user-state-schema';
 
 /** The version of the Data export format; a change to the format raises it. */
-export const DATA_EXPORT_VERSION = 2;
+export const DATA_EXPORT_VERSION = 3;
 
 /** An Entry as the Data export names it: by id and Lemma only, never its content (ADR 0135). */
 export interface ExportedEntry {
@@ -42,6 +43,9 @@ export interface ExportedEntry {
  * - `progress`: the Active Days, the XP log as kept (ADR 0066), the
  *   confirmed Entries, the best result of each Game Mode and the results of
  *   the Vocabulary Size Test, each with the instant it was taken.
+ * - `unsentFeedback`: the Feedbacks still waiting on the device to be sent,
+ *   what each is about, its text and its reply email (version 3, ADR 0245);
+ *   one sent is on the server alone, and the device keeps nothing of it.
  */
 export interface DataExport {
   readonly format: 'slovo-data-export';
@@ -74,6 +78,7 @@ export interface DataExport {
     readonly gameBest: Readonly<Record<string, number>>;
     readonly vocabularySize: readonly (VocabularySizeKept & { readonly takenAt: string })[];
   };
+  readonly unsentFeedback: readonly Pick<Feedback, 'kind' | 'text' | 'replyEmail'>[];
 }
 
 /** The prefix every settings record is kept under. */
@@ -108,12 +113,13 @@ export async function buildDataExport({
       userState.list(r.knowledge),
       userState.list(r.confirmed),
     ]);
-  const [activeDays, xpLog, gameBest, vocabularySize, readerName] = await Promise.all([
+  const [activeDays, xpLog, gameBest, vocabularySize, readerName, feedback] = await Promise.all([
     userState.list(r.activeDays),
     readXpLog(userState).then(({ records }) => records),
     userState.list(r.gameBest),
     userState.list(r.vocabularySizeResults),
     userState.read(r.readerName),
+    userState.read(r.feedbackQueue),
   ]);
   // Kept by Collection id, a `.` and the Entry id; neither holds a `.`.
   const inCollections = [...collectionEntries].map(([key, addedAt]) => {
@@ -188,5 +194,10 @@ export async function buildDataExport({
         .sort(([a], [b]) => byId(a, b))
         .map(([takenAt, result]) => ({ takenAt, ...result })),
     },
+    unsentFeedback: (feedback ?? []).map(({ kind, text, replyEmail }) => ({
+      kind,
+      text,
+      replyEmail,
+    })),
   };
 }
