@@ -1,8 +1,9 @@
-import type { Category } from '@slovo/contracts';
+import type { Category, Subcategory } from '@slovo/contracts';
 import type { CategoryKind } from '@slovo/core';
 import { toneByPosition, type CategoryTone } from '@slovo/ui';
 
 import { useComposition } from '../composition';
+import { useEditionInEffect } from '../edition/remote-switches';
 import { useSubscribed } from '../opening';
 
 const none: readonly Category[] = [];
@@ -27,6 +28,19 @@ export function useBlockCategories(of: CategoryKind): readonly Category[] {
         return block.categories;
     return none;
   });
+}
+
+const noSubcategories: readonly Subcategory[] = [];
+
+/**
+ * The Subcategories of the Category of Words in their order (ADR 0239): none
+ * for one that has none, a quiet one, and while `subcategories` is off.
+ */
+export function useSubcategories(category: Category | undefined): readonly Subcategory[] {
+  const edition = useEditionInEffect();
+  if (category === undefined || isQuiet(category) || !edition.isFeatureEnabled('subcategories'))
+    return noSubcategories;
+  return edition.subcategories[category.id] ?? noSubcategories;
 }
 
 /** Whether a Category draws quiet, its k3 screen and quiet tile: its tone is `quiet`. */

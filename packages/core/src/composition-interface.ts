@@ -224,6 +224,8 @@ export interface Composition extends Hiding {
     pronunciationPlayed(entryId: string): Promise<void>;
     wordHistoryOpened(entryId: string): Promise<void>;
     screenViewed(screen: string): Promise<void>;
+    /** Tells of a Subcategory's screen viewed (ADR 0239); it never fails. */
+    subcategoryViewed(categoryId: string, subcategoryId: string): Promise<void>;
     /** The reader tapped the named control on the screen; a control id that is no plain name sends nothing. */
     controlTapped(screen: string, control: string): Promise<void>;
     /**

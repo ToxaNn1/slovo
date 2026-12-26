@@ -1,5 +1,10 @@
-import { fill, type Category } from '@slovo/contracts';
-import { buildEntryRow, type CategoryKind, type Composition } from '@slovo/core';
+import { fill, type Category, type Entry, type Subcategory } from '@slovo/contracts';
+import {
+  buildEntryRow,
+  type CategoryKind,
+  type CategoryShare,
+  type Composition,
+} from '@slovo/core';
 import { useUndoToast, type RailBoardCard } from '@slovo/ui';
 import { useCallback, useMemo } from 'react';
 
@@ -16,7 +21,12 @@ import { listFeedHref } from './list-feed-href';
 
 const { toasts } = editionStrings.dashboard.category;
 
-/** What a Category's screen draws and does. */
+/** The Subcategory a Word is sorted into; none for an unsorted one and every other Entry. */
+export function subcategoryIdOf(entry: Entry): string | undefined {
+  return entry.kind === 'word' ? entry.subcategoryId : undefined;
+}
+
+/** What a Category's screen, or a Subcategory's, draws and does. */
 export interface CategoryScreen {
   /**
    * A card per live Entry of the Category, the Known ones first, each group in
@@ -24,13 +34,19 @@ export interface CategoryScreen {
    * `undefined` till the first read ends, so nothing counts the Entries before.
    */
   readonly cards: readonly RailBoardCard[] | undefined;
+  /**
+   * How many of the Category's live Words each Subcategory holds, by id;
+   * empty till the first read ends.
+   */
+  readonly subcategoryCounts: ReadonlyMap<string, number>;
   /** Set once the read failed: reads the Entries again. */
   readonly retry: (() => void) | undefined;
-  /** Whether the Category is in the Mix, which reads «У МІКСІ». */
-  readonly inMix: boolean;
+  /** How much of the Category is in the Mix: all of it reads «У МІКСІ», a part «ЧАСТКОВО»; a Subcategory is all in or out. */
+  readonly share: CategoryShare;
   /**
-   * Puts the Category in the Mix or takes it out, and says so in a toast; the
-   * last Category of its list stays in, with the Mix screen's reason why.
+   * Puts the Category in the Mix, all of it also from a part, or takes it out,
+   * and says so in a toast; the last Category of its list stays in, with the
+   * Mix screen's reason why, and so does its last Subcategory.
    */
   readonly toggleMix: () => void;
   /**
@@ -43,10 +59,15 @@ export interface CategoryScreen {
 /**
  * A Category's screen, of the Words' or the Corrections' list: its live
  * Entries as cards, their «ЗНАЮ» following each Knowledge Mark, and its place in the
- * Mix through the Chosen Mix, as «Теми» changes it. Must sit under an
- * `UndoToastProvider`.
+ * Mix through the Chosen Mix, as «Теми» changes it. With a `subcategory` of a
+ * Category of Words it is that Subcategory's screen: its Words alone, and its
+ * own place in the Mix (ADR 0239). Must sit under an `UndoToastProvider`.
  */
-export function useCategoryScreen(of: CategoryKind, category: Category): CategoryScreen {
+export function useCategoryScreen(
+  of: CategoryKind,
+  category: Category,
+  subcategory?: Subcategory,
+): CategoryScreen {
   const { chosenMix } = useComposition();
   const showToast = useUndoToast();
   const openScreen = useOpenScreen();
@@ -56,39 +77,65 @@ export function useCategoryScreen(of: CategoryKind, category: Category): Categor
     async (open: Composition) =>
       (await open.categoryEntries(of, category.id)).map((entry) => {
         const row = buildEntryRow(entry);
-        return { entryId: row.entryId, row };
+        return { entryId: row.entryId, row, subcategoryId: subcategoryIdOf(entry) };
       }),
     [of, category.id],
   );
   const reading = useCompositionRead(read, 'Could not read the Entries of a Category');
-  const cards = useKnownCards(reading.status === 'ready' ? reading.value : undefined);
+  const all = reading.status === 'ready' ? reading.value : undefined;
+  const subcategoryId = subcategory?.id;
+  const rows = useMemo(
+    () =>
+      subcategoryId === undefined ? all : all?.filter((row) => row.subcategoryId === subcategoryId),
+    [all, subcategoryId],
+  );
+  const subcategoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { subcategoryId: id } of all ?? [])
+      if (id !== undefined) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return counts;
+  }, [all]);
+  const cards = useKnownCards(rows);
   const listed = useMemo(
     () => cards && [...cards.filter((card) => card.known), ...cards.filter((card) => !card.known)],
     [cards],
   );
   // The reader's choice shows at once, and the Mix keeps it once the taps settle (owner 15.11).
-  const place = useSubscribed(chosenMix, (chosen) => chosen.categoryPlace(of, category.id));
-  const inMix = place === 'in' || place === 'last';
-  const name = category.displayName;
+  const place = useSubscribed(chosenMix, (chosen) =>
+    subcategoryId === undefined
+      ? chosen.categoryPlace(of, category.id)
+      : chosen.subcategoryPlace(category.id, subcategoryId),
+  );
+  const categoryShare = useSubscribed(chosenMix, (chosen) => chosen.categoryShare(category.id));
+  // Only a Category of Words has a part: a Subcategory and a Category of Corrections are all in or out.
+  const whole = place === 'in' || place === 'last' ? 'all' : 'none';
+  const share = of === 'word' && subcategoryId === undefined ? categoryShare : whole;
+  const name = (subcategory ?? category).displayName;
   return {
     cards: listed,
+    subcategoryCounts,
     retry: reading.status === 'failed' ? reading.retry : undefined,
-    inMix,
+    share,
     toggleMix: () => {
-      // The last Category of its list stays in, with the Mix screen's reason why.
-      if (place === 'last') {
+      // The last one left in stays in, with the Mix screen's reason why; one in in part takes the rest.
+      if (place === 'last' && share === 'all') {
         showToast({ message: lastCategoryHint[of] });
         return;
       }
-      const want = !inMix;
+      const want = share !== 'all';
       showToast({ message: fill(want ? toasts.added : toasts.removed, { name }), brief: true });
       // A choice that could not be kept goes back, and is logged.
-      void keep('the Mix', chosenMix.chooseCategory(of, category.id, want));
+      void keep(
+        'the Mix',
+        subcategoryId === undefined
+          ? chosenMix.chooseCategory(of, category.id, want)
+          : chosenMix.chooseSubcategory(category.id, subcategoryId, want),
+      );
     },
     // The Entry route of Search opens the card through `entryCard`, with the way back named.
     openEntry: (entryId) => {
       if (of === 'word' && categoryFeed) {
-        openScreen(listFeedHref(`/category-feed/${category.id}`, entryId));
+        openScreen(listFeedHref(`/category-feed/${category.id}`, entryId, subcategoryId));
         return;
       }
       openEntryScreen(entryId, `/search/${entryId}?back=${encodeURIComponent(name)}`);

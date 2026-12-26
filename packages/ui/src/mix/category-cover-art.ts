@@ -560,6 +560,195 @@ export const categoryCoverArt: Readonly<Record<string, CoverArt>> = {
       fill: 'red',
     },
   ],
+  actions: [
+    {
+      draw: { kind: 'path', d: 'M6 40 H34 M2 56 H26 M10 72 H30' },
+      stroke: { ink: 'ink', width: 3.4, cap: 'round' },
+    },
+    {
+      draw: {
+        kind: 'path',
+        d: 'M52 8 H88 L86 52 Q88 62 104 65 Q124 68 124 82 V88 H52 Q47 88 48 82 Q54 48 52 8 Z',
+      },
+      fill: 'red',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+      transform: 'rotate(-14 74 56)',
+    },
+    {
+      draw: { kind: 'path', d: 'M49 8 H91 V24 H49 Z' },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+      transform: 'rotate(-14 74 56)',
+    },
+    {
+      draw: { kind: 'path', d: 'M55 20 l5 -8 5 8 5 -8 5 8 5 -8 5 8' },
+      stroke: { ink: 'red', width: 2.6, cap: 'round' },
+      transform: 'rotate(-14 74 56)',
+    },
+    {
+      draw: { kind: 'path', d: 'M70 58 q10 6 18 4 M69 66 q10 6 20 4' },
+      stroke: { ink: 'dark', width: 2, cap: 'round' },
+      transform: 'rotate(-14 74 56)',
+    },
+    {
+      draw: { kind: 'path', d: 'M48 86 H125 V93 H84 L80 90 L78 98 H50 Z' },
+      fill: 'dark',
+      transform: 'rotate(-14 74 56)',
+    },
+    {
+      draw: {
+        kind: 'path',
+        d: 'M22 98 q-10 0 -10 -8 q0 -8 9 -8 q3 -9 12 -7 q8 2 7 10 q8 1 7 7 q-1 6 -8 6 z',
+      },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M122 50 l11 -5 M112 44 l5 -7' },
+      stroke: { ink: 'ink', width: 3.4, cap: 'round' },
+    },
+  ],
+  qualities: [
+    {
+      draw: { kind: 'ellipse', cx: 42, cy: 50, rx: 27, ry: 36 },
+      fill: 'red',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M17 38 Q42 47 67 38 M15.500 52 Q42 62 68.500 52' },
+      stroke: { ink: 'dark', width: 2, cap: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M17 41 l6 9 5 -7 6 9 6 -8 6 8 6 -9 5 7 8 -9' },
+      stroke: { ink: 'cream', width: 2.6, cap: 'round', join: 'round' },
+    },
+    { draw: { kind: 'ellipse', cx: 42, cy: 21.5, rx: 2.6, ry: 4 }, fill: 'cream' },
+    {
+      draw: { kind: 'ellipse', cx: 42, cy: 21.5, rx: 2.6, ry: 4 },
+      fill: 'cream',
+      transform: 'rotate(72 42 27)',
+    },
+    {
+      draw: { kind: 'ellipse', cx: 42, cy: 21.5, rx: 2.6, ry: 4 },
+      fill: 'cream',
+      transform: 'rotate(144 42 27)',
+    },
+    {
+      draw: { kind: 'ellipse', cx: 42, cy: 21.5, rx: 2.6, ry: 4 },
+      fill: 'cream',
+      transform: 'rotate(216 42 27)',
+    },
+    {
+      draw: { kind: 'ellipse', cx: 42, cy: 21.5, rx: 2.6, ry: 4 },
+      fill: 'cream',
+      transform: 'rotate(288 42 27)',
+    },
+    { draw: { kind: 'circle', cx: 42, cy: 27, r: 2 }, fill: 'dark' },
+    {
+      draw: { kind: 'ellipse', cx: 88, cy: 59, rx: 20, ry: 27 },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    { draw: { kind: 'circle', cx: 80, cy: 50, r: 4 }, fill: 'red' },
+    { draw: { kind: 'circle', cx: 94, cy: 46, r: 4 }, fill: 'red' },
+    { draw: { kind: 'circle', cx: 88, cy: 60, r: 4 }, fill: 'red' },
+    { draw: { kind: 'circle', cx: 76, cy: 66, r: 4 }, fill: 'red' },
+    { draw: { kind: 'circle', cx: 99, cy: 64, r: 4 }, fill: 'red' },
+    { draw: { kind: 'circle', cx: 87, cy: 76, r: 4 }, fill: 'red' },
+    { draw: { kind: 'ellipse', cx: 121, cy: 69, rx: 12.5, ry: 17 }, fill: 'dark' },
+    {
+      draw: { kind: 'ellipse', cx: 121, cy: 69, rx: 12.5, ry: 17 },
+      stroke: { ink: 'cream', width: 2, cap: 'round', join: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M110 65 h22 M110 73 h22' },
+      stroke: { ink: 'cream', width: 2.4, cap: 'round', join: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M8 86 H134 V102 H8 Z' },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: {
+        kind: 'path',
+        d: 'M17 86 v8 M26 86 v5 M35 86 v8 M44 86 v5 M53 86 v8 M62 86 v5 M71 86 v8 M80 86 v5 M89 86 v8 M98 86 v5 M107 86 v8 M116 86 v5 M125 86 v8',
+      },
+      stroke: { ink: 'dark', width: 1.8, cap: 'round' },
+    },
+  ],
+  'law-money': [
+    {
+      draw: { kind: 'path', d: 'M54 100 Q54 90 70 90 Q86 90 86 100 Z' },
+      fill: 'red',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M66.500 26 H73.500 V92 H66.500 Z' },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M22 25 H118 V31 H22 Z' },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+      transform: 'rotate(7 70 28)',
+    },
+    {
+      draw: { kind: 'circle', cx: 70, cy: 22, r: 8 },
+      fill: 'red',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M24 23 L8 58 M24 23 L42 58 M116 34 L98 70 M116 34 L133 70' },
+      stroke: { ink: 'ink', width: 1.8, cap: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M15 34 H37 V58 H15 Z' },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M20 40 h12 M20 45 h12 M20 50 h7' },
+      stroke: { ink: 'dark', width: 1.8, cap: 'round' },
+    },
+    { draw: { kind: 'circle', cx: 32, cy: 52, r: 3.6 }, fill: 'red' },
+    {
+      draw: { kind: 'path', d: 'M4 57 H46 Q42 72 25 72 Q8 72 4 57 Z' },
+      fill: 'red',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'ellipse', cx: 110, cy: 66, rx: 10, ry: 4 },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'ellipse', cx: 110, cy: 61, rx: 10, ry: 4 },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'ellipse', cx: 110, cy: 56, rx: 10, ry: 4 },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'ellipse', cx: 124, cy: 67, rx: 8, ry: 3.6 },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'ellipse', cx: 124, cy: 62.5, rx: 8, ry: 3.6 },
+      fill: 'cream',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+    {
+      draw: { kind: 'path', d: 'M95 69 H137 Q133 84 116 84 Q99 84 95 69 Z' },
+      fill: 'red',
+      stroke: { ink: 'dark', width: 2, join: 'round' },
+    },
+  ],
   misc: [
     {
       draw: { kind: 'path', d: 'M28 52 L36 28 Q70 16 104 28 L112 52 Z' },

@@ -1645,9 +1645,12 @@
       "quiet": "Категорія",
       "add": "ДОДАТИ",
       "inMix": "У ТЕМАХ",
+      "partlyInMix": "ЧАСТКОВО",
+      "allWords": "Усі слова",
       "known": "ЗНАЮ {x} З {n}",
       "knownStamp": "ЗНАЮ",
       "feedKicker": "Категорія\u00a0· {name}\u00a0· {place}\u00a0з\u00a0{of}",
+      "subcategoryFeedKicker": "Підкатегорія\u00a0· {name}\u00a0· {place}\u00a0з\u00a0{of}",
       "toasts": {
         "added": "«{name}» тепер у твоїх темах.",
         "removed": "«{name}» прибрано з твоїх тем."

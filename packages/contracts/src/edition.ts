@@ -60,6 +60,47 @@ export const CategorySchema = z.discriminatedUnion('tone', [
 
 export type Category = z.infer<typeof CategorySchema>;
 
+/** A Subcategory of a Category of Words (ADR 0239): its id, unique in the Category, and its name in the Edition's language. */
+export const SubcategorySchema = z.strictObject({
+  id: KebabCaseIdSchema,
+  displayName: z.string().min(1),
+});
+
+export type Subcategory = z.infer<typeof SubcategorySchema>;
+
+/** A Category's Subcategories, in their order, no id twice. */
+const subcategoriesField = z
+  .array(SubcategorySchema)
+  .min(1)
+  .refine(
+    (subcategories) => hasNoRepeats(subcategories.map(({ id }) => id)),
+    'Subcategory ids must not repeat within a Category',
+  )
+  .optional();
+
+/**
+ * A Category of Words as the Edition config holds it: a Category with, at
+ * most, its Subcategories in their order (ADR 0239). They stay in the config
+ * and the app's bundle: the pack and the Patch carry the Category alone
+ * (`categoryAlone`), so an app before them reads every Patch.
+ */
+export const WordCategorySchema = z.discriminatedUnion('tone', [
+  z.strictObject({ ...categoryFields, tone: z.literal('loud'), subcategories: subcategoriesField }),
+  z.strictObject({
+    ...categoryFields,
+    tone: z.literal('quiet'),
+    subcategories: subcategoriesField,
+  }),
+]);
+
+export type WordCategory = z.infer<typeof WordCategorySchema>;
+
+/** The Category without its Subcategories, as the Language Pack and a Patch carry it. */
+export function categoryAlone(category: WordCategory | Category): Category {
+  const { id, displayName, description, tone } = category;
+  return { id, displayName, description, tone };
+}
+
 /** A named group of Categories of Words, as the Mix screen shows them, by id in their order. */
 export const CategoryGroupSchema = z.strictObject({
   /** The group's heading, in the Edition's language. */
@@ -828,7 +869,7 @@ export const EditionConfigSchema = z
      * The Categories, in their order, as the Language Pack build writes them
      * into the pack. The app reads them from the pack only.
      */
-    categories: z.array(CategorySchema).min(1),
+    categories: z.array(WordCategorySchema).min(1),
     /**
      * The Categories of Corrections, a list of their own beside the Words',
      * in their order, as the Language Pack build writes them into

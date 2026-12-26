@@ -111,7 +111,7 @@ export function RailScreenHero({
                   />
                 )}
               </View>
-              <Text {...voice} testID={`${id}-kicker`} style={text('railKicker')}>
+              <Text {...voice} testID={`${id}-kicker`} style={[text('railKicker'), styles.kicker]}>
                 {kicker}
               </Text>
             </View>
@@ -163,12 +163,13 @@ export function RailScreenHero({
 
 /**
  * The hero's right button: a toggle reads its label beside a plus, and once
- * on, beside a tick in reverse; `opens` looks like a toggle that is on but is
+ * on, beside a tick in reverse; one on in part (`mixed`) is in reverse as on,
+ * but keeps the plus, as a tap adds the rest; `opens` looks like a toggle that is on but is
  * a plain button that opens what it names, with an optional VoiceOver hint;
  * the menu is an ink tile with the «more» glyph.
  */
 export type HeroAction =
-  | { kind: 'toggle'; label: string; on: boolean; onPress: () => void; testID?: string }
+  | { kind: 'toggle'; label: string; on: boolean | 'mixed'; onPress: () => void; testID?: string }
   | { kind: 'opens'; label: string; hint?: string; onPress: () => void; testID?: string }
   | { kind: 'menu'; label: string; onPress: () => void; testID?: string };
 
@@ -197,14 +198,16 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
       </Pressable>
     );
   }
-  const on = action.kind === 'opens' || action.on;
+  const checked = action.kind === 'opens' || action.on;
+  /** Drawn in reverse: on, whole or in part. */
+  const on = checked !== false;
   const role =
     action.kind === 'opens'
       ? ({
           accessibilityRole: 'button',
           ...(action.hint !== undefined && { accessibilityHint: action.hint }),
         } as const)
-      : ({ accessibilityRole: 'togglebutton', accessibilityState: { checked: on } } as const);
+      : ({ accessibilityRole: 'togglebutton', accessibilityState: { checked } } as const);
   return (
     <View style={[styles.addPlace, { top }]}>
       {/* The board's hard shadow, below the button and over the red, while it is off. */}
@@ -224,7 +227,11 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
           pressed && !on && styles.addPressed,
         ]}
       >
-        <ToggleIcon testID={`${common.testID}-icon`} on={on} color={on ? cream : keyInk} />
+        <ToggleIcon
+          testID={`${common.testID}-icon`}
+          on={checked === true}
+          color={on ? cream : keyInk}
+        />
         <Text
           {...roleTextSize('railAdd')}
           {...voice}
@@ -320,6 +327,8 @@ const styles = StyleSheet.create({
   },
   progressRow: { paddingBottom: place.bottom },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: place.column.kickerGap },
+  // A long kicker, such as a Category's name, wraps beside the icon rather than run off.
+  kicker: { flexShrink: 1 },
   icon: {
     width: place.icon.side,
     height: place.icon.side,

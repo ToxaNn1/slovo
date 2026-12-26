@@ -17,6 +17,11 @@ export {
 export {
   CategoryGroupSchema,
   CategorySchema,
+  categoryAlone,
+  SubcategorySchema,
+  WordCategorySchema,
+  type Subcategory,
+  type WordCategory,
   DailyGoalSchema,
   DailyGoalsSchema,
   OnboardingNotificationTimesSchema,

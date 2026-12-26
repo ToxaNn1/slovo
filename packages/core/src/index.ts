@@ -202,6 +202,7 @@ export {
   categoryTarget,
   kindsShown,
   mixGroupToggle,
+  type CategoryShare,
   type EntryToHide,
   type HideOption,
   type HideTarget,

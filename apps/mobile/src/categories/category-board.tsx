@@ -1,9 +1,10 @@
-import { fill, type Category } from '@slovo/contracts';
+import { fill, type Category, type Subcategory } from '@slovo/contracts';
 import type { CategoryKind } from '@slovo/core';
 import {
   CascadeList,
   categoryGrid,
   correctionGrid,
+  HeroTiles,
   knownShare,
   QuietScreenHero,
   QuietScreenRow,
@@ -17,15 +18,18 @@ import {
   useEdition,
   useTokens,
 } from '@slovo/ui';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { isQuiet, useBlockCategories } from '@/categories/categories';
+import { isQuiet, useBlockCategories, useSubcategories } from '@/categories/categories';
 import { useCategoryScreen } from '@/categories/category-screen';
+import { useComposition } from '@/composition';
 import { editionStrings } from '@/edition/edition';
 import { ReadFailed } from '@/read-failed';
 import { ListTopButton } from '@/shell/list-top';
 import { useSegmentParam } from '@/route-params';
+import { useOpenScreen } from '@/use-open-screen';
 
 const { dashboard } = editionStrings;
 /** The kicker and its count of Entries, «КАТЕГОРІЯ · N слів» or «… виправлень», by the list. */
@@ -36,18 +40,96 @@ const kickerOf: Record<CategoryKind, typeof dashboard.categories> = {
 /** The shape pairs of the Category's grid, k1 or k2, whose big shape at its place is the hero's glyph. */
 const shapesOf = { word: categoryGrid.shapes, correction: correctionGrid.shapes } as const;
 
+/** Where a Category's screen lies: the Dashboard's stack, «Мій Мікс»'s or the Settings'. */
+type CategoryStack = '' | '/mix' | '/settings';
+
+/**
+ * The id the «Усі слова» tile and its screen take among a Category's
+ * Subcategories: no Subcategory has it, as their ids are kebab-case.
+ */
+const ALL_WORDS = 'all_words';
+
+/** What a Category's screen shows under its hero: its Subcategories' tiles where it has them, all its Words, or one Subcategory's. */
+type Shows =
+  | { readonly of: 'subcategories'; readonly open: (id: string) => void }
+  | { readonly of: 'words' }
+  | { readonly of: 'subcategory'; readonly subcategory: Subcategory };
+
+const WORDS: Shows = { of: 'words' };
+
+/** The Category of the kind's list the route's `[categoryId]` names, with its place there. */
+function useRouteCategory(of: CategoryKind) {
+  const categoryId = useSegmentParam('categoryId');
+  const categories = useBlockCategories(of);
+  const place = categories.findIndex(({ id }) => id === categoryId);
+  return { category: categories[place], place };
+}
+
 /**
  * The route of a Category's screen, of Words from its tile on the rail or in
  * k1, of Corrections from its tile in k2 (board 05.1). An id the Language
  * Pack doesn't have, or the kind's Category screens off, returns to the Dashboard.
+ * A Subcategory's tile opens its screen on the same `stack`.
  */
-export function CategoryRoute({ of }: { of: CategoryKind }) {
-  const categoryId = useSegmentParam('categoryId');
-  const categories = useBlockCategories(of);
-  const place = categories.findIndex(({ id }) => id === categoryId);
-  const category = categories[place];
+export function CategoryRoute({ of, stack = '' }: { of: CategoryKind; stack?: CategoryStack }) {
+  const { category, place } = useRouteCategory(of);
+  const openScreen = useOpenScreen();
   if (category === undefined) return <Redirect href="/" />;
-  return <CategoryBoardScreen of={of} category={category} place={place} />;
+  const shows: Shows =
+    of === 'word'
+      ? {
+          of: 'subcategories',
+          open: (id) => {
+            openScreen(`${stack}/category/${category.id}/${id}`);
+          },
+        }
+      : WORDS;
+  return <CategoryBoardScreen of={of} category={category} place={place} shows={shows} />;
+}
+
+/**
+ * The route of a Subcategory's screen (ADR 0239), from its tile on its
+ * Category's, or of all the Category's Words, from «Усі слова». An id the
+ * Language Pack or the Category doesn't have, or the `subcategories` switch
+ * off, returns to the Dashboard.
+ */
+export function SubcategoryRoute() {
+  const { category, place } = useRouteCategory('word');
+  const subcategoryId = useSegmentParam('subcategoryId');
+  const subcategories = useSubcategories(category);
+  const subcategory = subcategories.find(({ id }) => id === subcategoryId);
+  if (category === undefined || subcategories.length === 0) return <Redirect href="/" />;
+  if (subcategoryId === ALL_WORDS)
+    return <CategoryBoardScreen of="word" category={category} place={place} shows={WORDS} />;
+  if (subcategory === undefined) return <Redirect href="/" />;
+  return (
+    <>
+      <SubcategoryView categoryId={category.id} subcategoryId={subcategory.id} />
+      <CategoryBoardScreen
+        of="word"
+        category={category}
+        place={place}
+        shows={{ of: 'subcategory', subcategory }}
+      />
+    </>
+  );
+}
+
+/** Tells the statistics each view of a Subcategory's screen, as `ScreenViews` tells its route; draws nothing. */
+function SubcategoryView({
+  categoryId,
+  subcategoryId,
+}: {
+  categoryId: string;
+  subcategoryId: string;
+}) {
+  const { analytics } = useComposition();
+  useFocusEffect(
+    useCallback(() => {
+      void analytics.subcategoryViewed(categoryId, subcategoryId);
+    }, [analytics, categoryId, subcategoryId]),
+  );
+  return null;
 }
 
 /**
@@ -60,9 +142,11 @@ export function CategoryRoute({ of }: { of: CategoryKind }) {
  * Words draws its quiet screen instead (board 05.2 k3): «Категорія»,
  * its name and description, no right button and no progress, its Entries as
  * plain rows. k2 draws no quiet tile, so a Category of Corrections is never
- * quiet.
+ * quiet. A Category with sorted Words shows a tile per Subcategory in place of
+ * the cards, and a Subcategory's screen is the same board over its own Words,
+ * its Category's name over its own and no description (ADR 0239).
  */
-function CategoryBoardScreen(props: { of: CategoryKind; category: Category; place: number }) {
+function CategoryBoardScreen(props: BoardProps) {
   const quiet = props.of === 'word' && isQuiet(props.category);
   return (
     <UndoToastProvider>
@@ -71,8 +155,21 @@ function CategoryBoardScreen(props: { of: CategoryKind; category: Category; plac
   );
 }
 
-function Board({ of, category, place }: { of: CategoryKind; category: Category; place: number }) {
-  const { cards, retry, inMix, toggleMix, openEntry } = useCategoryScreen(of, category);
+interface BoardProps {
+  of: CategoryKind;
+  category: Category;
+  place: number;
+  shows: Shows;
+}
+
+function Board({ of, category, place, shows }: BoardProps) {
+  const subcategory = shows.of === 'subcategory' ? shows.subcategory : undefined;
+  const { cards, subcategoryCounts, retry, share, toggleMix, openEntry } = useCategoryScreen(
+    of,
+    category,
+    subcategory,
+  );
+  const subcategories = useSubcategories(category);
   const scroll = useListScroll<FlatList<RailBoardCard>>();
   const { count } = useEdition();
   const router = useRouter();
@@ -80,6 +177,15 @@ function Board({ of, category, place }: { of: CategoryKind; category: Category; 
   const strings = dashboard.category;
   const { known, total, done } = knownShare(cards ?? []);
   const read = cards !== undefined;
+  const { kicker, count: words } = kickerOf[of];
+  /** A tile over its count of Words, read «Музика. 446 слів». */
+  const tileOf = (id: string, name: string, holds: number) => {
+    const line = count(words, holds);
+    return { id, name, count: line, accessibilityLabel: `${name}. ${line}` };
+  };
+  // A Subcategory without live Words has no tile, and a Category with no sorted Words lists them all.
+  const sorted =
+    shows.of === 'subcategories' ? subcategories.filter(({ id }) => subcategoryCounts.has(id)) : [];
   if (retry !== undefined)
     return (
       <ReadFailed
@@ -91,7 +197,21 @@ function Board({ of, category, place }: { of: CategoryKind; category: Category; 
   return (
     <RailBoard
       testID="category"
-      cards={cards ?? []}
+      cards={sorted.length > 0 ? [] : (cards ?? [])}
+      empty={
+        shows.of === 'subcategories' && sorted.length > 0 ? (
+          <HeroTiles
+            testID="category-subcategory"
+            tiles={[
+              ...sorted.map(({ id, displayName }) =>
+                tileOf(id, displayName, subcategoryCounts.get(id) ?? 0),
+              ),
+              tileOf(ALL_WORDS, strings.allWords, total),
+            ]}
+            onOpen={shows.open}
+          />
+        ) : undefined
+      }
       onOpen={openEntry}
       scroll={scroll}
       corner={<ListTopButton scroll={scroll} />}
@@ -100,10 +220,14 @@ function Board({ of, category, place }: { of: CategoryKind; category: Category; 
           id="category-hero"
           glyph={glyph}
           kicker={
-            read ? fill(kickerOf[of].kicker, { count: count(kickerOf[of].count, total) }) : ''
+            subcategory !== undefined
+              ? category.displayName
+              : read
+                ? fill(kicker, { count: count(words, total) })
+                : ''
           }
-          title={category.displayName}
-          description={category.description}
+          title={(subcategory ?? category).displayName}
+          {...(subcategory === undefined && { description: category.description })}
           progress={read ? fill(strings.known, { x: String(known), n: String(total) }) : ''}
           done={done}
           mascot="waits"
@@ -117,8 +241,8 @@ function Board({ of, category, place }: { of: CategoryKind; category: Category; 
           action={{
             kind: 'toggle',
             testID: 'category-mix',
-            label: inMix ? strings.inMix : strings.add,
-            on: inMix,
+            label: { all: strings.inMix, part: strings.partlyInMix, none: strings.add }[share],
+            on: share === 'part' ? 'mixed' : share === 'all',
             onPress: toggleMix,
           }}
         />

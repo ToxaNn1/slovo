@@ -99,11 +99,11 @@ describe('the Edition config', () => {
     expect(
       configIssues({
         categoryGroups: [
-          { ...first, categories: [...first.categories, 'misc'] },
+          { ...first, categories: [...first.categories, 'science'] },
           ...groups.slice(1),
         ],
       }),
-    ).toEqual(['categoryGroups.1.categories.4: Category "misc" is in two groups']);
+    ).toEqual(['categoryGroups.1.categories.3: Category "science" is in two groups']);
     expect(
       configIssues({
         categoryGroups: [{ ...first, categories: first.categories.slice(1) }, ...groups.slice(1)],

@@ -13,6 +13,7 @@ import {
   isList,
   isObject,
   isVowel,
+  subcategoryOptionsOf,
   withFieldValue,
 } from './kinds';
 
@@ -31,6 +32,7 @@ const isLeaf = (control: FieldControl) =>
   control.type === 'number' ||
   control.type === 'choice' ||
   control.type === 'category' ||
+  control.type === 'subcategory' ||
   control.type === 'pictogram';
 
 interface ControlProps {
@@ -38,7 +40,7 @@ interface ControlProps {
   readonly label: string;
   readonly control: FieldControl;
   readonly value: FormValue;
-  /** The values of the fields beside this one, which a Stress control reads its text from. */
+  /** The values of the fields beside this one, which a Stress control reads its text from and a Subcategory its Category. */
   readonly siblings: FormObject;
   readonly categories: CategoryOptions;
   /** The Edition's lowercase vowels: the letters a Stress control offers. */
@@ -137,6 +139,7 @@ function Leaf({
   id,
   control,
   value,
+  siblings,
   categories,
   onChange,
   invalid,
@@ -159,13 +162,20 @@ function Leaf({
     'aria-describedby': describedBy,
     className: FIELD_SIZE,
   };
-  if (control.type === 'choice' || control.type === 'category' || control.type === 'pictogram') {
+  if (
+    control.type === 'choice' ||
+    control.type === 'category' ||
+    control.type === 'subcategory' ||
+    control.type === 'pictogram'
+  ) {
     const options =
       control.type === 'choice'
         ? control.options
         : control.type === 'category'
           ? categories[control.of]
-          : [...categories.categories, ...categories.correctionCategories];
+          : control.type === 'subcategory'
+            ? subcategoryOptionsOf(categories, siblings[control.of])
+            : [...categories.categories, ...categories.correctionCategories];
     const known = text === '' || options.some((option) => option.value === text);
     return (
       <select

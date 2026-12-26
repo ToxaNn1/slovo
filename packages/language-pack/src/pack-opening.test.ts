@@ -179,6 +179,17 @@ describe('openPack', () => {
     });
   });
 
+  it("refuses a pack built before a Word's Subcategory, whose Words have no column for it", async () => {
+    const file = builtPack();
+    editMetadata(file, 'ALTER TABLE words DROP COLUMN subcategory_id');
+
+    expect(await open(file, { bundle: 'fixture', native: 'fixture' })).toEqual({
+      ok: false,
+      reason:
+        "The Language Pack was built before a Word's Subcategory: its Words have no subcategory_id column. Rebuild the Language Pack.",
+    });
+  });
+
   it.each(['words', 'idioms'])(
     'refuses a pack built before an Entry could be kept out of the games, whose %s have no column for it',
     async (table) => {
