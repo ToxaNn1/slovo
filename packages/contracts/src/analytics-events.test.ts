@@ -30,6 +30,7 @@ describe('the Analytics event catalogue', () => {
       ['pronunciationPlayed', [...ENTRY, 'narratorVoice']],
       ['wordHistoryOpened', ENTRY],
       ['screenViewed', ['screen']],
+      ['subcategoryViewed', ['categoryId', 'subcategoryId']],
       ['freezeUsed', ['freezesHeld']],
       ['streakBroken', ['streak']],
       ['breakStarted', ['days']],

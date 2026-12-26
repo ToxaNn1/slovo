@@ -736,6 +736,43 @@ describe('the Entry rules', () => {
     ]);
   });
 
+  describe('a Word’s Subcategory', () => {
+    const edition = {
+      ...config,
+      categories: config.categories.map((category) =>
+        category.id === 'speech'
+          ? { ...category, subcategories: [{ id: 'gossip', displayName: 'Плітки' }] }
+          : { ...category, subcategories: [{ id: 'trees', displayName: 'Дерева' }] },
+      ),
+    };
+
+    it('passes a Subcategory of the Word’s own Category, and a Word with none', () => {
+      expect(check(fixtureSet({ w_fx0002: { subcategoryId: 'gossip' } }), edition)).toEqual([]);
+      expect(check(fixtureSet({}), edition)).toEqual([]);
+    });
+
+    it.each([
+      ['trees', 'Subcategory "trees" is not of the Category "speech"'],
+      ['unknown', 'Subcategory "unknown" is not of the Category "speech"'],
+    ])('refuses the Subcategory %s, naming the field', (subcategoryId, message) => {
+      expect(check(fixtureSet({ w_fx0002: { subcategoryId } }), edition)).toEqual([
+        {
+          rule: 'subcategory',
+          file: 'w_fx0002.json',
+          entryId: 'w_fx0002',
+          field: 'subcategoryId',
+          message,
+        },
+      ]);
+    });
+
+    it('refuses a Subcategory where the Category has none', () => {
+      expect(check(fixtureSet({ w_fx0002: { subcategoryId: 'gossip' } }))).toEqual([
+        expect.objectContaining({ rule: 'subcategory', field: 'subcategoryId' }),
+      ]);
+    });
+  });
+
   it('refuses a Stress mark and a wrong-stress Correction where the Edition marks no Stress', () => {
     const edition = withTraits({ stress: { marked: false } });
     const refusals = check(fixtureSet({ w_fx0002: { stress: [] } }), edition);

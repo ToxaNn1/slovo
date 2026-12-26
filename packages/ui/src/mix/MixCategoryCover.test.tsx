@@ -49,7 +49,7 @@ function drawnShapes(): number {
 
 describe('the cover art of the Categories', () => {
   it('draws every Category of Words of the uk Edition', () => {
-    expect(ukCategoryIds).toHaveLength(17);
+    expect(ukCategoryIds).toHaveLength(20);
     for (const id of ukCategoryIds) {
       expect(coverArtOf(id)).not.toBe(fallbackCoverArt);
       expect(coverArtOf(id).length).toBeGreaterThan(0);

@@ -215,7 +215,9 @@ export interface Entries {
  */
 export interface EligibilityChoices {
   /** The Mix as it stands, or `everything-in`: every Category and every kind in it. */
-  mix(): Pick<MixState, 'categoryIds' | 'correctionCategories' | 'kinds'> | 'everything-in';
+  mix():
+    | Pick<MixState, 'categoryIds' | 'subcategoriesOut' | 'correctionCategories' | 'kinds'>
+    | 'everything-in';
   /** The Rarity Range in force. */
   rarityRange(): RarityRange;
   /** Whether the Entry is Hidden. */
@@ -395,13 +397,30 @@ export function createEntries({
     });
   }
 
+  /**
+   * The live Words the Mix lets in, whatever their rarity: those of its
+   * Categories but the ones of a Subcategory taken out (ADR 0239). A Word
+   * without a Subcategory follows its Category. The Words are read only while
+   * a Subcategory is out.
+   */
+  async function wordIdsIn(mix: MixChoice): Promise<readonly string[]> {
+    const ids = await idsInCategories('word', categoryIdsIn('word', mix));
+    if (mix === 'everything-in' || Object.keys(mix.subcategoriesOut).length === 0) return ids;
+    const words = await live.word();
+    return ids.filter((id) => {
+      const word = words.get(id);
+      if (word?.kind !== 'word' || word.subcategoryId === undefined) return true;
+      return mix.subcategoriesOut[word.categoryId]?.includes(word.subcategoryId) !== true;
+    });
+  }
+
   async function eligible(): Promise<EntryIds> {
     const mix = choices.mix();
     const kinds = kindsOf(mix);
     const ofKind = async (kind: MixKind) =>
       kindShown(edition, kinds, kind) ? inRarityRange(kind, await listIds[kind]()) : [];
     const [words, corrections, idioms, synonymRows, tips] = await Promise.all([
-      idsInCategories('word', categoryIdsIn('word', mix)).then((ids) => inRarityRange('word', ids)),
+      wordIdsIn(mix).then((ids) => inRarityRange('word', ids)),
       eligibleCorrectionIds(mix),
       ofKind('idiom').then(idiomsOn),
       ofKind('synonymRow'),
@@ -445,10 +464,7 @@ export function createEntries({
   }
 
   async function eligibleWordsOfAnyRarity(): Promise<readonly Word[]> {
-    const [words, ids] = await Promise.all([
-      live.word(),
-      idsInCategories('word', categoryIdsIn('word', choices.mix())),
-    ]);
+    const [words, ids] = await Promise.all([live.word(), wordIdsIn(choices.mix())]);
     return ids.flatMap((id) => {
       const entry = words.get(id);
       return entry?.kind === 'word' && !choices.isHidden(id) ? [entry] : [];

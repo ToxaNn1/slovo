@@ -1,6 +1,6 @@
 /**
  * The tool commands of the CLI (./cli.ts): forms, games, gate, rewrite,
- * verify, word-depth, dedupe, the model commands and the conveyor. The CLI
+ * verify, word-depth, subcategories, dedupe, the model commands and the conveyor. The CLI
  * imports this module only for them, so the write commands an agent runs
  * most load none of the sourcing tool or the model clients.
  */
@@ -60,6 +60,7 @@ import { dedupeWords } from './dedupe';
 import { readDraftFiles } from './input';
 import { rewriteSummary, rewriteWords } from './rewrite';
 import { verifyEntries, type VerifyTargets } from './verify';
+import { setSubcategories } from './subcategories';
 import { applyWordDepth } from './word-depth';
 import { writeDistractorsCommand, writerOn } from './write-distractors';
 import {
@@ -171,6 +172,26 @@ export async function runTool(
           {
             editionId,
             file: resolve(process.env['INIT_CWD'] ?? process.cwd(), rest[0]),
+            apply: values.apply === true,
+            description: values.description,
+          },
+          terminal,
+        );
+  }
+  if (command === 'subcategories' && rest.length === 1 && rest[0] !== undefined) {
+    const edition = openedEdition(editionId);
+    if (typeof edition === 'number') return edition;
+    const api = apiFromEnv((line) => {
+      terminal.problem(line);
+    });
+    return api === undefined
+      ? 1
+      : setSubcategories(
+          api,
+          {
+            editionId,
+            file: here(rest[0]),
+            config: edition.config,
             apply: values.apply === true,
             description: values.description,
           },

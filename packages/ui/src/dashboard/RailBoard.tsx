@@ -41,6 +41,7 @@ export function RailBoard({
   testID,
   hero,
   cards,
+  empty,
   onOpen,
   scroll,
   corner,
@@ -49,6 +50,8 @@ export function RailBoard({
   testID: string;
   hero: ReactElement;
   cards: readonly RailBoardCard[];
+  /** What shows under the hero while there are no cards, such as a Category's Subcategories. */
+  empty?: ReactElement | undefined;
   onOpen: (entryId: string) => void;
   /** The list's scroll, for its «Нагору» button. */
   scroll?: ListScroll<FlatList<RailBoardCard>> | undefined;
@@ -60,6 +63,7 @@ export function RailBoard({
       testID={testID}
       hero={hero}
       items={cards}
+      empty={empty}
       keyOf={({ entryId }) => entryId}
       renderItem={({ item: { entryId, row, known }, index }) => (
         <RailScreenCard
@@ -88,6 +92,7 @@ export function RailList<Item>({
   testID,
   hero,
   items,
+  empty,
   keyOf,
   renderItem,
   gap,
@@ -97,6 +102,8 @@ export function RailList<Item>({
   testID: string;
   hero: ReactElement;
   items: readonly Item[];
+  /** What shows under the hero while there are no items. */
+  empty?: ReactElement | undefined;
   keyOf: (item: Item) => string;
   renderItem: ListRenderItem<Item>;
   gap: number;
@@ -119,6 +126,7 @@ export function RailList<Item>({
           renderItem={renderItem}
           ListHeaderComponent={hero}
           ListHeaderComponentStyle={styles.hero}
+          ListEmptyComponent={empty}
           ItemSeparatorComponent={() => <View style={{ height: gap }} />}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets

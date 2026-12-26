@@ -90,6 +90,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/category/[categoryId]'
       SCREEN: category
+# A Category with sorted Words shows its Subcategories; «Усі слова» lists its cards.
+- runFlow:
+    when:
+      visible:
+        id: 'category-subcategory-all_words'
+    commands:
+      - tapOn:
+          id: 'category-subcategory-all_words'
+      - waitForAnimationToEnd
 # With `categoryFeed` off a Category's Entry opens on its own screen.
 - scrollUntilVisible:
     element:
@@ -104,6 +113,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/category-feed/[categoryId]'
       SCREEN: category-feed|entry-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/category/[categoryId]/[subcategoryId]'
+      LINK_PATH: 'category/emotions-character/all_words'
+      SCREEN: category
 # The grid the Dashboard's «Виправлення» rail opens: with `correctionTypeGrid`
 # on, the Correction types (`correction-types`), each opening its type;
 # off, the Categories of Corrections (`correction-categories`), each opening
@@ -236,8 +251,20 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - runFlow:
     file: app-pass/open.yaml
     env:
+      ROUTE: '/mix/category/[categoryId]/[subcategoryId]'
+      LINK_PATH: 'mix/category/emotions-character/all_words'
+      SCREEN: category
+- runFlow:
+    file: app-pass/open.yaml
+    env:
       ROUTE: '/settings/category/[categoryId]'
       LINK_PATH: 'settings/category/emotions-character'
+      SCREEN: category
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/settings/category/[categoryId]/[subcategoryId]'
+      LINK_PATH: 'settings/category/emotions-character/all_words'
       SCREEN: category
 
 # Saved

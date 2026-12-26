@@ -260,7 +260,7 @@ describe('the Ukrainian Language Pack', { timeout: PACK_TIMEOUT_MS }, () => {
     expect(result.ok).toBe(true);
   });
 
-  it('lists the 12 Categories in their order, keeping the ids its Words already use', async () => {
+  it('lists the Categories in their order, keeping the ids its Words already use', async () => {
     const pack = openUkrainianPack();
     try {
       const categories = await pack.listCategories();
@@ -282,6 +282,9 @@ describe('the Ukrainian Language Pack', { timeout: PACK_TIMEOUT_MS }, () => {
         'Старі ремесла',
         'Розстріляна лексика',
         'Слова-хамелеони',
+        'Дії та рухи',
+        'Якості й ознаки',
+        'Право, гроші, громада',
         'Різне',
       ]);
       expect(categories.map(({ id }) => id)).toEqual(
