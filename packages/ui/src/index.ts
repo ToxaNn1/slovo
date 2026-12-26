@@ -155,6 +155,7 @@ export { Switch } from './primitives/Switch';
 export { SearchField, SearchLink } from './primitives/SearchField';
 export { ProblemLine, TextField } from './primitives/TextField';
 export { MistakeReportSheet } from './mistake-reports/MistakeReportSheet';
+export { FeedbackSheet, type FeedbackSheetDraft } from './feedback/FeedbackSheet';
 export { ShareSheet, type ShareSheetOutcome } from './share/ShareSheet';
 export {
   ChoiceRow,
