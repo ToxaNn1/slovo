@@ -1,7 +1,7 @@
 import type { ClientPromiseResult } from '@slovo/contracts/api';
-import { z } from 'zod';
 
 import type { Account } from './account/account';
+import type { Queued } from './send-queue-record';
 import { answerOf } from './backend';
 import { createInTurn } from './in-turn';
 import type { Clock, Random, RequestFailure, Schedule } from './ports';
@@ -17,30 +17,6 @@ export type SendQueueFailure =
   | RequestFailure
   | { readonly ok: false; readonly reason: 'not-found' }
   | { readonly ok: false; readonly reason: 'session-ended' };
-
-/**
- * An item in the queue and the Session the reader wrote it in: the tag of
- * that Session, or `null` when the reader was signed out. It goes out with
- * that Session alone: one written signed out goes out with none, even after a
- * sign-in, and one written signed in is dropped unsent once that Session is
- * no longer the device's, by a sign-out, the Account's deletion or another
- * sign-in. A tag, never the token, which the Keychain alone keeps.
- */
-export interface Queued<Item> {
-  readonly item: Item;
-  readonly session: string | null;
-}
-
-/**
- * The schema of a queued item. An app before this one kept the item bare,
- * with no Session: it parses as written signed out.
- */
-export function queuedSchemaOf<Item>(item: z.ZodType<Item>): z.ZodType<Queued<Item>> {
-  return z.union([
-    z.object({ item, session: z.string().nullable() }),
-    item.transform((bare): Queued<Item> => ({ item: bare, session: null })),
-  ]);
-}
 
 /**
  * The tag that names a Session in the queue: 53 bits of a hash of its token
