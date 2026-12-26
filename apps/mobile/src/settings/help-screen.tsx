@@ -150,15 +150,14 @@ function SupportCodeRow() {
         accessibilityRole="button"
         // VoiceOver spells the code a character at a time.
         accessibilityLabel={
-          code === undefined ? texts.supportCode : `${texts.supportCode}, ${code.split('').join(' ')}`
+          code === undefined
+            ? texts.supportCode
+            : `${texts.supportCode}, ${code.split('').join(' ')}`
         }
         accessibilityHint={texts.supportCodeLine}
         {...voice}
         onPress={copy}
-        style={({ pressed }) => [
-          styles.code,
-          pressed && { backgroundColor: colors.surfaceSunken },
-        ]}
+        style={({ pressed }) => [styles.code, pressed && { backgroundColor: colors.surfaceSunken }]}
       >
         <Text
           {...roleTextSize('rowLabel')}
