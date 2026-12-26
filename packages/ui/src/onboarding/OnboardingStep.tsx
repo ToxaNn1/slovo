@@ -3,11 +3,13 @@
 
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { HalftoneGround } from '../primitives/HalftoneGround';
-import { onboardingLayout, wedges } from '../tokens';
+import { onboardingLayout } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
+import { OnboardingHeroGround, useOnboardingHeroHeight } from './OnboardingHero';
+import { artPlaceOn } from './OnboardingStepLayout';
 import { contentStyles, OnboardingStepContent } from './OnboardingStepContent';
 import {
   OnboardingStepArt,
@@ -25,7 +27,11 @@ export { LaterButton } from './OnboardingStepLaterButton';
  * the red halftone top cut by a wedge, with the step's shout word, the
  * on-red Mascot and «Пропустити»; under it the step dots, the step's content
  * and its buttons. On a ground that stands from the first frame, the step's
- * art and content slide in from the side and its shout word flies in from the left; with Reduce Motion both only fade in where they are.
+ * Mascot and content slide in from the side and its shout word flies in from the left over a
+ * red top that stands still; with Reduce Motion both only fade in where they are. The red top
+ * goes from the step before's height to its own in 400 ms, its art with it, and to each later
+ * height of the step the same way (`OnboardingSteps` holds the height between steps); while
+ * `waiting` for its content it keeps the height it came with.
  * VoiceOver starts a step at its dots, which say its number. A `framed`
  * step's content never scrolls: it takes the whole room under the red top,
  * kept at its shortest, for a card in its fixed frame that scrolls inside
@@ -44,6 +50,7 @@ export function OnboardingStep({
   footer,
   framed = false,
   intro: introStep = false,
+  waiting = false,
   testID,
 }: {
   /** This step's number, from 1. */
@@ -64,12 +71,28 @@ export function OnboardingStep({
   framed?: boolean;
   /** Opens on the red top over the whole screen, which gives way to the framed content. */
   intro?: boolean;
+  /** Its content is still on the way: the red top keeps the height it came with. */
+  waiting?: boolean | undefined;
   testID?: string;
 }) {
   const { colors } = useTokens();
   const room = useOnboardingStepRoom({ framed, intro: introStep });
   const { top, bottom, width, hero, band, inline } = room;
   const entrance = useOnboardingStepEntrance({ step, intro: introStep });
+  // The intro's band is the height the step after it starts from.
+  const drawn = useOnboardingHeroHeight({
+    target: introStep ? band.height : hero.height,
+    ready: introStep || (room.measured && !waiting),
+  });
+  const { skipBottom, shoutRoom } = room;
+  const heroStyle = useAnimatedStyle(() => ({ height: drawn.height.value }));
+  const artStyle = useAnimatedStyle(() => {
+    const { scale, artWidth } = artPlaceOn(drawn.height.value, { width, skipBottom, shoutRoom });
+    return { width: artWidth, transform: [{ scale }] };
+  });
+  const shoutStyle = useAnimatedStyle(() => ({
+    top: artPlaceOn(drawn.height.value, { width, skipBottom, shoutRoom }).shoutTop,
+  }));
 
   const body = (
     <OnboardingStepBody step={step} total={total} dots={entrance.dots} reveal={undefined}>
@@ -82,6 +105,8 @@ export function OnboardingStep({
       shout={shout}
       mascot={mascot}
       flyIn={entrance.flyIn}
+      mascotSlide={entrance.slide}
+      place={{ art: artStyle, shout: shoutStyle }}
       onShoutHeight={room.setShoutHeight}
     />
   );
@@ -126,18 +151,18 @@ export function OnboardingStep({
     // The ground and the red top stand opaque from the first frame and only what is on them
     // slides in: a step coming in from clear let the Feed behind blink through (owner, 15.12).
     <View testID={testID} style={[styles.step, { backgroundColor: colors.background }]}>
-      <View testID="onboarding-hero" style={[styles.hero, { height: hero.height }]}>
-        <HalftoneGround
-          id="onboarding-top"
-          width={width}
-          height={hero.height}
-          points={wedges.cut}
-        />
-        <Animated.View style={[StyleSheet.absoluteFill, entrance.slide]} pointerEvents="none">
+      {/* The very first step shows its red top once measured, at its own height. */}
+      <Animated.View
+        testID="onboarding-hero"
+        style={[styles.hero, heroStyle, !drawn.shown && styles.unseen]}
+      >
+        <OnboardingHeroGround width={width} height={drawn.height} />
+        {/* Out of the sliding layer: the shout word flies in over a red top that stands still. */}
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
           {art}
-        </Animated.View>
+        </View>
         {skipRow}
-      </View>
+      </Animated.View>
       <Animated.View
         testID={testID === undefined ? undefined : `${testID}-sliding`}
         style={[styles.step, entrance.slide]}
@@ -166,4 +191,5 @@ const styles = StyleSheet.create({
   hero: { overflow: 'hidden' },
   // The intro's red band and «Пропустити» lie over the step.
   cover: { position: 'absolute', left: 0, right: 0, top: 0 },
+  unseen: { opacity: 0 },
 });

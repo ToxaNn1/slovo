@@ -59,7 +59,14 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
-import { entryCardFrame, roundShort, space, swipeStampLayout, typeRoles } from '../tokens';
+import {
+  entryCardFrame,
+  roundBanner,
+  roundShort,
+  space,
+  swipeStampLayout,
+  typeRoles,
+} from '../tokens';
 
 /** What a Game takes from the registered Game Mode it is played in. */
 const inMode = ({ id, presentation = {} }: GameMode) => ({ modeId: id, presentation });
@@ -1516,6 +1523,34 @@ describe('GameRound', () => {
       expect(banner()).toBe(0);
     });
 
+    // Speed list 26.12: from the window's height the toast's overshoot showed a strip of ground under the banner.
+    it('slides the banner in from its own height, not the window’s', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
+      const banner = () => styleOf(screen.getByTestId('game-answer-banner')).translateY;
+
+      await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 240 } },
+      });
+      await wait(16);
+      expect(banner()).toBeGreaterThan(0);
+      expect(banner()).toBeLessThanOrEqual(240);
+      await wait(1000);
+      expect(banner()).toBe(0);
+    });
+
+    // Speed list 26.12: at a Game's start the options drifted up while the room grew from nothing.
+    it('stands the banner’s room at its height from a Round’s first frame', async () => {
+      await renderRound();
+      const room = () => styleOf(screen.getByTestId('game-banner-room')).height;
+      const first = room();
+
+      await wait(1000);
+      expect(first).toBeGreaterThan(0);
+      expect(room()).toBe(first);
+    });
+
     // Owner 07.12: the question and the options jumped up as the banner came in.
     it('keeps the banner’s room under a Round before its answer, so the answer moves nothing', async () => {
       await renderRound();
@@ -1609,6 +1644,23 @@ describe('GameRound', () => {
 
       it('rises no further than its question, which stays in sight', async () => {
         expect(await answeredTall(700)).toEqual([{ y: 26 + space[5], animated: true }]);
+      });
+
+      // Speed list 26.12: each new height of the growing room started the same scroll again.
+      it('asks no scroll again for a place it already rises to', async () => {
+        await answeredTall(700);
+        const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+        await fireEvent(screen.getByTestId('game-round-scroll'), 'contentSizeChange', 375, 720);
+        await wait(1000);
+        const calls = scrollTo.mock.calls.length;
+        scrollTo.mockRestore();
+
+        expect(calls).toBe(0);
+      });
+
+      it('rises at once with Reduce Motion', async () => {
+        jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+        expect(await answeredTall(700)).toEqual([{ y: 26 + space[5], animated: false }]);
       });
 
       // Owner 24.12 (iPhone SE, largest text): a right option low in the list stayed under «МИМО».
@@ -1888,7 +1940,7 @@ describe('GameRound', () => {
       await fireEvent(banner, 'layout', { nativeEvent: { layout: { width: 393, height: 180 } } });
 
       expect(banner.children[0]).toHaveProp('width', 393);
-      expect(banner.children[0]).toHaveProp('height', 180);
+      expect(banner.children[0]).toHaveProp('height', 180 + roundBanner.bleed);
     });
 
     it('shows the sheet and its button to the next Round when the Core says the Round waits for it', async () => {

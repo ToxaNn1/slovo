@@ -23,6 +23,7 @@ import { ConfirmationDialog } from '../primitives/ConfirmationDialog';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useTokens } from '../providers/TokensProvider';
+import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTapHold } from '../primitives/useTapHold';
 import {
   entryCardFrame,
@@ -215,6 +216,9 @@ export function GameRound({
   const riseTop = labelShown && labelFoot !== undefined ? labelFoot + labelGap : questionTop;
   // Rises as far as the content reaches now: the banner's room grows for a while, and iOS stops a
   // scroll past the content's end, so each new height of the content asks again (iPhone SE).
+  // A place it already rises to is not asked again, so a slide under way never starts over.
+  const reduceMotion = useReduceMotion();
+  const risenTo = useRef<{ round: number; y: number }>(undefined);
   const rise = () => {
     if (!bannerMeasured) return;
     const end = Math.max(0, contentHeight.current - viewport);
@@ -222,7 +226,9 @@ export function GameRound({
       rightFoot?.round === round.number ? rightFoot.foot - (viewport - banner.own) : 0;
     const y = Math.min(end, Math.max(riseTop ?? end, overBanner));
     if (labelShown && questionTop !== undefined && y > questionTop) setLabelGoneIn(round.number);
-    scroll.current?.scrollTo({ y, animated: true });
+    if (risenTo.current?.round === round.number && risenTo.current.y === y) return;
+    risenTo.current = { round: round.number, y };
+    scroll.current?.scrollTo({ y, animated: !reduceMotion });
   };
   const riseNow = useEffectEvent(rise);
   useEffect(() => {

@@ -144,6 +144,12 @@ export const roundBanner = {
   buttonGap: 12,
   room: 84,
   answerMost: 30,
+  /**
+   * How far the banner's slab reaches below the screen's foot: more than the toast's overshoot
+   * (2.34 % of the slide) of the tallest banner, half a Pro Max's window, so the slide in shows
+   * no strip of ground under it.
+   */
+  bleed: 16,
 } as const;
 
 /**
