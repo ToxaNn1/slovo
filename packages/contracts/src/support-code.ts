@@ -28,7 +28,8 @@ export function supportCodeOf(installId: string): SupportCode {
   let bits = 0n;
   for (const byte of hash.subarray(0, 5)) bits = (bits << 8n) | BigInt(byte);
   let code = '';
-  for (let shift = 35n; shift >= 0n; shift -= 5n) code += ALPHABET[Number((bits >> shift) & 31n)];
+  for (let shift = 35n; shift >= 0n; shift -= 5n)
+    code += ALPHABET.charAt(Number((bits >> shift) & 31n));
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 

@@ -129,6 +129,8 @@ export function openMistakeReports({
       if (!parsed.success) return Promise.resolve('invalid');
       return queue.add(parsed.data);
     },
-    foreground: queue.foreground,
+    foreground: () => {
+      queue.foreground();
+    },
   };
 }
