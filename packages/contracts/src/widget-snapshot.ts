@@ -83,7 +83,7 @@ export const WidgetSnapshotSchema = z
     onboardingFinished: z.boolean(),
     /** Each Entry any mode shows, once. */
     entries: z.array(WidgetEntrySchema),
-    /** Усі слова: every Eligible Entry. */
+    /** Усі слова: every Eligible Entry, or a random draw of them when they are too many for the widget's memory. */
     allEntries: EntryIdsSchema,
     /** Улюблене: the Favorites that are Eligible Entries, newest first. */
     favorites: EntryIdsSchema,

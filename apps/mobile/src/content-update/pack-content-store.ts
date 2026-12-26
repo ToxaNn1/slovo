@@ -7,6 +7,8 @@ import {
   type PackWriteDatabase,
 } from '@slovo/language-pack/reader';
 
+import { logError } from '../diagnostics/log';
+
 /** A Patch the content store applies. */
 type Patch = Parameters<ContentStore['apply']>[0];
 
@@ -37,7 +39,13 @@ export async function openPackContentStore(
     etag: () => state.etag,
     async apply(patch, etag) {
       await applyPatch(db, patch, etag);
-      state = await stateOf(db);
+      try {
+        state = await stateOf(db);
+      } catch (error) {
+        // The Patch is committed: the pack holds what it brought, so a failed read again takes it from the Patch.
+        logError('Could not read the pack again after a Patch', error);
+        state = { ...state, contentVersion: patch.contentVersion, etag };
+      }
       await patchApplied(store, patch);
     },
     async mediaOf(wordId) {

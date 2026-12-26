@@ -6,8 +6,8 @@ import type { Opening } from '../opening';
 
 /**
  * Lets the Sync module follow the app's moments: it syncs at the
- * launch and on each return to the foreground, and waits while the app is in
- * the background. Sync opens apart from the composition and nothing waits
+ * launch and on each return to the foreground, and sends what waits as the
+ * app goes to the background. Sync opens apart from the composition and nothing waits
  * for it: the report tells it its moments once it is open, and the launch of
  * everything else has long begun. When a sync changed the user state, the
  * shell has what keeps it in memory read it again, with `reopen`, which never
@@ -37,6 +37,7 @@ export function syncInBackground({
         opened.background();
         break;
       case 'new-day':
+      case 'inactive':
         break;
     }
   });

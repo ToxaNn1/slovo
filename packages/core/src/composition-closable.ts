@@ -3,19 +3,24 @@ import type { Schedule } from './ports';
 import type { UserState } from './user-state/user-state';
 
 /**
- * The ports the composition writes through, made to do nothing once it
- * closes: a write, a plan handed to the device or a planning of the Game's
- * offers tried again. `close` cancels the tries waiting and resolves once the
- * writes and the plans under way end.
+ * The ports the composition writes through. Once it closes, a plan handed to
+ * the device and a planning of the Game's offers tried again do nothing; a
+ * write to the user state still goes through, the reader's own made by a
+ * screen that still holds this composition, and `written` hears of each
+ * write once it is applied, so the shell can read it again in the
+ * composition open now. `close` cancels the tries waiting and resolves once
+ * the writes and the plans under way end.
  */
 export function closable({
   userState,
   scheduling,
   schedule,
+  written,
 }: {
   userState: UserState;
   scheduling?: NotificationScheduling;
   schedule?: Schedule;
+  written?: () => void;
 }): {
   userState: UserState;
   scheduling: NotificationScheduling | undefined;
@@ -31,17 +36,28 @@ export function closable({
   });
   const underWay = new Set<Promise<void>>();
   const waiting = new Set<() => void>();
-  /** Runs `change` unless the composition is closed, and keeps it under way until it ends. */
-  function unlessClosed(change: () => Promise<void>): Promise<void> {
-    if (closed) return Promise.resolve();
+  /** Runs `change` and keeps it under way until it ends. */
+  function track(change: () => Promise<void>): Promise<void> {
     const done = change();
     underWay.add(done);
     const end = () => underWay.delete(done);
     done.then(end, end);
     return done;
   }
+  /** Runs `change` unless the composition is closed, and keeps it under way until it ends. */
+  function unlessClosed(change: () => Promise<void>): Promise<void> {
+    if (closed) return Promise.resolve();
+    return track(change);
+  }
   return {
-    userState: { ...userState, write: (changes) => unlessClosed(() => userState.write(changes)) },
+    userState: {
+      ...userState,
+      write: (changes) =>
+        track(async () => {
+          await userState.write(changes);
+          written?.();
+        }),
+    },
     scheduling: scheduling && {
       ...scheduling,
       scheduler: {

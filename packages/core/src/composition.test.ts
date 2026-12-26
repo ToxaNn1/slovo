@@ -29,6 +29,7 @@ async function run({
   pack = content,
   categories = ['test'],
   schedule,
+  written,
 }: {
   records?: Map<string, string>;
   port?: UserStatePort;
@@ -36,6 +37,7 @@ async function run({
   /** The Categories in the Mix by default. */
   categories?: readonly string[];
   schedule?: Schedule;
+  written?: () => void;
 } = {}) {
   const time = fakeClock('2026-10-14T08:00:00+03:00');
   const scheduler = createFakeNotificationScheduler();
@@ -60,29 +62,41 @@ async function run({
       goalNotMet: 'Goal not met',
     },
     ...(schedule === undefined ? {} : { schedule }),
+    ...(written === undefined ? {} : { written }),
   });
   return { app, time, scheduler, records };
 }
 
 describe('a closed composition', () => {
-  it('keeps nothing of a card that leaves the screen, a Reserved Word included, and plans nothing', async () => {
-    const { app, time, scheduler, records } = await run();
+  it('keeps a write made through it, so the composition open now can read it again, and tells `written` once it is applied', async () => {
+    const written = vi.fn();
+    const { app, scheduler, records } = await run({ written });
+    const plan = scheduler.plan;
+    written.mockClear();
+
+    await app.close();
+    await app.favorites.add('w_03');
+
+    expect(records.has('favorites.w_03')).toBe(true);
+    expect(written).toHaveBeenCalledTimes(1);
+    expect(scheduler.plan).toBe(plan);
+  });
+
+  it('plans nothing for a card that leaves the screen', async () => {
+    const { app, time, scheduler } = await run();
     await app.feed.show(0);
     time.advance(2 * SECOND);
-    const kept = new Map(records);
     const plan = scheduler.plan;
 
     await app.close();
     await app.feed.show(undefined);
     await app.feed.show(1);
 
-    expect(records).toEqual(kept);
     expect(scheduler.plan).toBe(plan);
   });
 
-  it('turns to no new day: it writes no Active Day and makes no plan', async () => {
-    const { app, time, scheduler, records } = await run();
-    const kept = new Map(records);
+  it('makes no plan on a new day', async () => {
+    const { app, time, scheduler } = await run();
     const plan = scheduler.plan;
 
     await app.close();
@@ -90,20 +104,21 @@ describe('a closed composition', () => {
     await app.resume();
     await app.notifications.keepTime('word', '11:00');
 
-    expect(records).toEqual(kept);
     expect(scheduler.plan).toBe(plan);
   });
 
-  it('takes no hide back: an undo held from before the close restores nothing', async () => {
+  it('keeps an undo held from before the close, but plans nothing', async () => {
     const { app, scheduler, records } = await run();
+    const before = new Map(records);
     const hidden = await app.hide({ kind: 'entry', entryId: 'w_05' });
-    const kept = new Map(records);
     const plan = scheduler.plan;
 
     await app.close();
     await hidden?.undo(app);
 
-    expect(records).toEqual(kept);
+    expect([...records.keys()].filter((key) => !before.has(key) && key.includes('w_05'))).toEqual(
+      [],
+    );
     expect(scheduler.plan).toBe(plan);
   });
 
