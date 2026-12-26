@@ -454,7 +454,7 @@ The Mix as the reader chose it now on «Теми», against the Mix as kept and 
 _Avoid_: draft Mix, pending Mix
 
 **Rarity Range**:
-«Рідкість»: the rarities of Entries the reader wants, from a bottom to a top, «від 1 до 5» by default, «лише 3» when both are one. Only Entries within it appear anywhere new: the Feed, notifications, widgets, every Game Mode, and the Daily Crossword of Words. A Correction, Idiom, Synonym Row or Tip whose rarity is not written yet stays in every range (ADR 0217). A setting of its own, not part of the Mix; set on five slanted bars in the «Рідкість» sheet of «Мої Теми» on the tab «Теми», in Settings while that tab is off, and its top alone by the Rarity Test, which puts the bottom back to 1 (ADR 0156); onboarding's «Рівень» sets nothing.
+«Рідкість»: the rarities of Entries the reader wants, from a bottom to a top, «від 1 до 5» by default, «лише 3» when both are one. Only Entries within it appear anywhere new: the Feed, notifications, widgets, every Game Mode, and the Daily Crossword of Words. A Correction, Idiom, Synonym Row or Tip whose rarity is not written yet stays in every range (ADR 0217). A setting of its own, not part of the Mix; set on five slanted bars in the «Рідкість» sheet of «Мої Теми» on the tab «Теми», in Settings while that tab is off, and its top alone by the Rarity Test or the Vocabulary Size Test, which put the bottom back to 1 (ADR 0156); onboarding's «Рівень» sets nothing.
 _Avoid_: Rarity Ceiling, Rarity Floor, ceiling, floor, difficulty, level, maximum difficulty
 
 **Mix kind weight**:
