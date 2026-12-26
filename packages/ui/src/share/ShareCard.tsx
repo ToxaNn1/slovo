@@ -209,9 +209,11 @@ function FittedCard({
             typeStyle('shareGiant', tokens),
             styles.giant,
             {
-              right: layout.giant.right * unit,
+              // A box wider than the card, so a wide glyph runs off it whole and never ends in «…».
+              left: -width,
+              right: layout.giant.right * giantScale(glyph) * unit,
               top: layout.giant.top * unit,
-              ...roleAt('shareGiant', layout.giant.size * unit),
+              ...roleAt('shareGiant', layout.giant.size * giantScale(glyph) * unit),
               letterSpacing: shareCardDrawing.tracking.giant * unit,
               color: paint.giant,
             },
@@ -352,6 +354,12 @@ function giantGlyph(body: ShareCardBody): string | undefined {
     case 'tip':
       return firstLetter(body.title);
   }
+}
+
+/** A letter or a digit stands at its full size; a longer number is scaled to keep its digits on the card. */
+function giantScale(glyph: string): number {
+  const { two, more } = shareCardDrawing.giantNumberScale;
+  return glyph.length < 2 || !/\d/.test(glyph) ? 1 : glyph.length === 2 ? two : more;
 }
 
 function firstLetter(value: string): string | undefined {
@@ -603,7 +611,7 @@ function WeeklyRecapBlocks({ card, ...props }: BlockProps & { card: BodyOf<'week
 
 const styles = StyleSheet.create({
   card: { overflow: 'hidden' },
-  giant: { position: 'absolute' },
+  giant: { position: 'absolute', textAlign: 'right' },
   brand: { flexDirection: 'row' },
   room: { flex: 1 },
   strike: { textDecorationLine: 'line-through' },

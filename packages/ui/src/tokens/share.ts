@@ -77,6 +77,8 @@ export const shareCardDrawing = {
   brand: { width: 9, height: 13 },
   /** The kicker's letter spacing, the headline's and the giant glyph's. */
   tracking: { kicker: 1.5, headline: -1, giant: -8 },
+  /** What a giant number's size and its run off the edge are scaled by: two digits, then three or more, so each digit reads. */
+  giantNumberScale: { two: 0.5, more: 0.32 },
   /** The raster's dots in the dark Theme, the ink at this opacity. */
   darkDotAlpha: 0.08,
   /** Secondary text over the card: the reading text and the watermark. */
