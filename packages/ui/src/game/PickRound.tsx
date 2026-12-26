@@ -165,6 +165,7 @@ export function AnswerOptions({
 }) {
   const keys = Array.from(useEdition().strings.game.round.optionKeys);
   const { onGround, optionStamp, optionFace } = useRoundLook();
+  const short = useShortRound();
   const tier = setTier(options, optionStamp, inQuickQuestion ? 'text' : optionFace);
   const reduceMotion = useReduceMotion();
   const cascade = onGround && !reduceMotion;
@@ -191,7 +192,11 @@ export function AnswerOptions({
       onLayout={({ nativeEvent }) => {
         laidOut(undefined, nativeEvent.layout);
       }}
-      style={[styles.options, onGround && styles.optionsAtBottom]}
+      style={[
+        styles.options,
+        onGround && styles.optionsAtBottom,
+        onGround && short && styles.shortOptions,
+      ]}
     >
       {options.map((option, place) => (
         <Animated.View
@@ -426,6 +431,7 @@ const styles = StyleSheet.create({
   // keeps a whole gap over the options, not 4 pt (app pass 07.12, B-09).
   shortRoom: { marginTop: -roundShort.gap },
   optionsAtBottom: { marginTop: 'auto' },
+  shortOptions: { gap: roundShort.optionGap },
   option: {
     minHeight: answerOption.minHeight,
     flexDirection: 'row',

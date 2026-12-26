@@ -29,9 +29,10 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useLemmaSize, useWordTextSizes } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { entryCardFrame, roleTextSize, space, typeStyle, wedges } from '../tokens';
+import { entryCardFrame, resultLayout, roleTextSize, space, typeStyle, wedges } from '../tokens';
 import { GameHeader } from './GameHeader';
 import { ResultButtons, ResultNumber, ResultPanel } from './ResultPanel';
+import { useShortRound } from './round-short';
 
 /** How long the card takes to turn to its meaning, or to fade to it under Reduce Motion. */
 const FLIP_MS = 450;
@@ -251,17 +252,19 @@ function Front({ card, onFlip }: { card: WordCardModel; onFlip: () => void }) {
     >
       <Frame testID="flashcards-front-card">
         <View style={styles.front}>
-          <WholeWordsText
-            {...roleTextSize('heroWord')}
-            text={capitalised(card.lemma, voice.accessibilityLanguage)}
-            size={lemmaSize}
-            typeRole="heroWord"
-            testID="flashcards-lemma"
-            falling={undefined}
-            lines={2}
-            stressed={{ mark: STRESS_MARK, style: { color: colors.accent } }}
-            style={[typeStyle('heroWord', tokens), styles.centred, { color: colors.ink }]}
-          />
+          <View style={styles.frontWord}>
+            <WholeWordsText
+              {...roleTextSize('heroWord')}
+              text={capitalised(card.lemma, voice.accessibilityLanguage)}
+              size={lemmaSize}
+              typeRole="heroWord"
+              testID="flashcards-lemma"
+              falling={undefined}
+              lines={2}
+              stressed={{ mark: STRESS_MARK, style: { color: colors.accent } }}
+              style={[typeStyle('heroWord', tokens), styles.centred, { color: colors.ink }]}
+            />
+          </View>
           <Wedge
             testID="flashcards-rule"
             points={wedges.slant}
@@ -311,7 +314,9 @@ function Back({ card }: { card: WordCardModel }) {
 /**
  * The end of Flashcards: «ФІНІШ» on the red panel, the tiles «Знаю N» and
  * «Не знаю N», the unknown Lemmas under their title (the list scrolls), then
- * the way out and «Повторити ці N», absent when none was unknown.
+ * the way out and «Повторити ці N», absent when none was unknown. On a short
+ * window (iPhone SE) with unknown Lemmas the panel is lower, so the first of
+ * them show without a scroll.
  */
 export function FlashcardsEnd({
   known,
@@ -332,6 +337,7 @@ export function FlashcardsEnd({
   const { colors } = tokens;
   const { strings, voice, count } = useEdition();
   const texts = strings.game.flashcards.end;
+  const lowPanel = useShortRound() && unknown.length > 0;
   return (
     <View testID="flashcards-end" style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -343,6 +349,7 @@ export function FlashcardsEnd({
           title={strings.game.finish.title.toLocaleUpperCase(voice.accessibilityLanguage)}
           line={undefined}
           mascot={mascot}
+          {...(lowPanel && { minHeight: resultLayout.shortPanelHeight })}
         />
         <View style={styles.body}>
           <View style={styles.tiles}>
@@ -364,12 +371,12 @@ export function FlashcardsEnd({
             </View>
           </View>
           {unknown.length === 0 ? null : (
-            <View style={styles.list}>
+            <View>
               <Text
                 {...roleTextSize('eyebrow')}
                 {...voice}
                 accessibilityRole="header"
-                style={[typeStyle('eyebrow', tokens), { color: colors.muted }]}
+                style={[typeStyle('eyebrow', tokens), styles.listTitle, { color: colors.muted }]}
               >
                 {texts.unknownList}
               </Text>
@@ -430,6 +437,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: entryCardFrame.padding.side,
     paddingVertical: entryCardFrame.padding.top,
   },
+  // The full width: a view that hugs the Lemma narrows as it shrinks, and shrinks it again.
+  frontWord: { alignSelf: 'stretch' },
   centred: { textAlign: 'center' },
   back: {
     gap: entryCardFrame.gap,
@@ -450,7 +459,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: space[5], gap: space[5], paddingTop: space[4] },
   tiles: { flexDirection: 'row', gap: space[3] },
   tile: { flex: 1 },
-  list: { gap: 0 },
+  listTitle: { paddingBottom: space[2] },
   row: { paddingVertical: space[3], borderTopWidth: 1 },
   actions: {
     paddingHorizontal: space[5],

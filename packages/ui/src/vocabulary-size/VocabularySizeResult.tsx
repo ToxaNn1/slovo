@@ -60,7 +60,12 @@ export function VocabularySizeResult({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        <View accessible accessibilityLabel={sentences([`${lead} ${estimate} ${of}`])} {...voice}>
+        <View
+          accessible
+          accessibilityLabel={sentences([`${lead} ${estimate} ${of}`])}
+          {...voice}
+          style={styles.estimate}
+        >
           <Text
             {...roleTextSize('vocabularySizeLead')}
             style={[typeStyle('vocabularySizeLead', tokens), { color: colors.ink }]}
@@ -132,6 +137,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     paddingVertical: space[6],
   },
+  estimate: { gap: space[2] },
   bar: { height: result.barHeight, overflow: 'hidden', transform: [{ skewX: result.barSkew }] },
   barFill: { height: '100%' },
   footer: { paddingHorizontal: space[5], paddingTop: space[3], gap: space[3] },
