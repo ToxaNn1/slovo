@@ -92,7 +92,7 @@ describe('FeedbackSheet', () => {
     await fireEvent.changeText(text(), 'Hello');
 
     expect(screen.getByLabelText('5 of 2000 characters')).toBeOnTheScreen();
-    expect(text().props.maxLength).toBe(2000);
+    expect(text().props['maxLength']).toBe(2000);
   });
 
   it('keeps what was written when it is closed', async () => {
