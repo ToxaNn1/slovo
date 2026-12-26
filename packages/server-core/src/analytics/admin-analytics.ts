@@ -142,10 +142,15 @@ export interface AdminAnalytics {
     editionIds: readonly string[],
     period: AnalyticsPeriod,
   ): Promise<AdminApiOutputs['analyticsSearchNotFound']>;
-  /** The page, from 1, of the readers PostHog keeps by their Install id, newest last seen first, for Безпека. */
+  /**
+   * The page, from 1, of the readers PostHog keeps by their Install id,
+   * newest last seen first, for Безпека; with a Support code as typed, only
+   * the reader of that code, and none for text that is no code.
+   */
   anonymousReaders(
     editionIds: readonly string[],
     page: number,
+    supportCode?: string,
   ): Promise<PostHogRead<Tab<AdminApiOutputs['anonymousReaders']>>>;
   /**
    * One reader's page by the Install id, with the page, from 1, of its
@@ -515,12 +520,13 @@ export function createAdminAnalytics({
       };
     },
 
-    anonymousReaders: (editionIds, page) =>
+    anonymousReaders: (editionIds, page, supportCode) =>
       guarded(async (rows) =>
         anonymousReadersOf(
           await rows({ kind: 'anonymousReaders', editionIds }),
           page,
           ANONYMOUS_READERS_PAGE_SIZE,
+          supportCode,
         ),
       ),
 

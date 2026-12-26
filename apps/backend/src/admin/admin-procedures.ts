@@ -18,6 +18,7 @@ import type {
   ServiceMoneyBook,
   ServiceUsage,
   UsdRates,
+  Clock,
 } from '@slovo/server-core';
 
 import type { LiveEntries } from '../analytics/pick-choice-names';
@@ -32,6 +33,8 @@ import { alertsProcedures } from './admin-procedures-alerts';
 import { analyticsProcedures } from './admin-procedures-analytics';
 import { contentProcedures } from './admin-procedures-content';
 import { contentQueueProcedures } from './admin-procedures-content-queue';
+import { feedbackProcedures } from './admin-procedures-feedback';
+import type { FeedbackList } from '../feedback/feedback-store';
 import { developmentProcedures } from './admin-procedures-development';
 import { editionsProcedures } from './admin-procedures-editions';
 import type { AdminRequest } from './admin-procedures-parts';
@@ -56,6 +59,9 @@ export interface AdminDependencies {
   readonly mailer: Mailer;
   readonly development: DevelopmentOverview;
   readonly contentQueue: ContentQueue;
+  /** «Побажання»: the Feedbacks readers sent. */
+  readonly feedback: FeedbackList;
+  readonly clock: Clock;
   readonly ownerChecks: OwnerChecks;
   readonly analytics: AdminAnalytics;
   /** The landing site's visits from Cloudflare Web Analytics. */
@@ -98,6 +104,8 @@ export function adminProcedures({
   mailer,
   development,
   contentQueue,
+  feedback,
+  clock,
   ownerChecks,
   analytics,
   landingVisits,
@@ -142,6 +150,7 @@ export function adminProcedures({
     }),
     content: contentProcedures({ contentWrites, illustrations }),
     contentQueue: contentQueueProcedures({ contentWrites, contentQueue, alertSettings }),
+    feedback: feedbackProcedures({ feedback, clock }),
     ...developmentProcedures({ development, ownerChecks }),
     ...qualityProcedures({ quality, served }),
   });
