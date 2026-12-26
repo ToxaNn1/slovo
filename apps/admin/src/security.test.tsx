@@ -1,4 +1,4 @@
-import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
+import { type AdminApiOutputs, supportCodeOf } from '@slovo/contracts/admin-api';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
@@ -398,6 +398,7 @@ function anonymousReadersBackend() {
     { length: 51 },
     (_, i) => ({
       installId: `${String(i).padStart(8, '0')}-2b4d-4e6f-8a1b-5c7d9e0f2a4b`,
+      supportCode: supportCodeOf(`${String(i).padStart(8, '0')}-2b4d-4e6f-8a1b-5c7d9e0f2a4b`),
       editionIds: i === 0 ? ['pl', 'uk'] : ['uk'],
       firstSeenAt: '2026-10-12T07:30:00.000Z',
       lastSeenAt: '2026-11-08T18:45:00.000Z',
