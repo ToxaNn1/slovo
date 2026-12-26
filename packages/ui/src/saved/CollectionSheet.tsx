@@ -37,6 +37,7 @@ export function CollectionSheet({
   onToggle,
   onCreate,
   onClose,
+  onDismissed,
 }: {
   visible: boolean;
   /** What the Entry's row leads with, shown over the Collections. */
@@ -54,9 +55,16 @@ export function CollectionSheet({
    */
   onCreate: (name: string) => Promise<string | undefined>;
   onClose: () => void;
+  /** Runs once the sheet has slid away. */
+  onDismissed?: (() => void) | undefined;
 }) {
   return (
-    <BottomSheet visible={visible} onClose={onClose} testID="collection-sheet">
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      onDismissed={onDismissed}
+      testID="collection-sheet"
+    >
       <SheetContent
         entryTitle={entryTitle}
         collections={collections}

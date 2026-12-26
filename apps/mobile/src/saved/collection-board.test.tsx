@@ -213,6 +213,8 @@ describe('a Collection in the board style', () => {
       fireEvent.press(screen.getByRole('button', { name: strings.shareSheet.cancel })),
     );
 
+    // The sheet keeps what it showed until it has slid away.
+    await settle();
     expect(screen.queryByText(strings.shareSheet.snapshot)).not.toBeOnTheScreen();
     expect(api.calls).not.toContain('collectionLinks.create');
   });
@@ -251,6 +253,8 @@ describe('a Collection in the board style', () => {
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/.+\/uk\/c\/[A-Za-z0-9]+$/),
     );
+    // The sheet keeps what it showed until it has slid away.
+    await settle();
     expect(screen.queryByText(strings.shareSheet.snapshot)).not.toBeOnTheScreen();
     expect(screen.getByText(strings.toasts.copied)).toBeOnTheScreen();
   });
@@ -282,6 +286,8 @@ describe('a Collection in the board style', () => {
     const message = await screen.findByTestId('undo-toast-message', {}, { timeout: 10_000 });
 
     expect(message).toHaveTextContent(strings.link.failed);
+    // The sheet keeps what it showed until it has slid away.
+    await settle();
     expect(screen.queryByText(strings.shareSheet.snapshot)).not.toBeOnTheScreen();
   });
 
@@ -316,6 +322,55 @@ describe('a Collection in the board style', () => {
 
     expect(screen.queryByRole('button', { name: strings.shareSheet.copy })).toBeNull();
     expect(screen.getByRole('button', { name: strings.shareSheet.share })).toBeOnTheScreen();
+  });
+
+  it('lists an Own Word, takes it out and back, and offers no link for it alone', async () => {
+    const added = await composition.ownWords.add({
+      text: 'накастлик',
+      meaning: 'Тумбочка.',
+      partOfSpeech: 'noun',
+    });
+    if (!added.ok) throw new Error(added.reason);
+    const id = added.word.ownWordId;
+    const collectionId = await collectionOf([id]);
+    await renderCollection(collectionId);
+
+    expect(screen.getByText('Тумбочка.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('collection-share')).toBeNull();
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: menuLabel })));
+    expect(screen.getByTestId('collection-menu-rename')).toBeOnTheScreen();
+    expect(screen.queryByTestId('collection-menu-share')).toBeNull();
+    await settle(() =>
+      fireEvent.press(screen.getByRole('button', { name: strings.screen.menu.cancel })),
+    );
+
+    await settle(() =>
+      fireEvent(screen.getByTestId(`collection-row-${id}-open`), 'accessibilityAction', {
+        nativeEvent: { actionName: 'remove' },
+      }),
+    );
+    await settle();
+    expect(composition.collections.items(collectionId)).toEqual([]);
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: strings.toasts.undo })));
+    expect(composition.collections.items(collectionId)).toHaveLength(1);
+  });
+
+  it('says in the share sheet that Own Words stay out of the link, only when it holds one', async () => {
+    const { notShared } = editionStrings.ownWords;
+    const collectionId = await collectionOf(['w_one']);
+    await renderCollection(collectionId);
+    await settle(() => fireEvent.press(screen.getByTestId('collection-share')));
+    expect(screen.queryByText(notShared)).toBeNull();
+
+    await settle(async () => {
+      const added = await composition.ownWords.add({
+        text: 'накастлик',
+        meaning: 'Тумбочка.',
+        partOfSpeech: 'noun',
+      });
+      if (added.ok) await composition.collections.add(collectionId, added.word.ownWordId);
+    });
+    expect(screen.getByText(notShared)).toBeOnTheScreen();
   });
 
   it('opens the Collection menu under its name with share, rename and delete', async () => {

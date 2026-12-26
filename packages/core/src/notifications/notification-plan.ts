@@ -34,6 +34,7 @@ import {
 } from '../feed/reserved-words';
 import { renderStress } from '../entries/stress';
 import { notificationBody } from './notification-text';
+import type { OwnWord, OwnWords } from '../own-words/own-words';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import { readCountersShown } from '../settings/counters-shown';
@@ -112,6 +113,21 @@ export interface NotificationScheduling {
   /** The evening texts of the 1.0 plan. */
   readonly streakWarning: string;
   readonly goalNotMet: string;
+}
+
+/** An Own Word may take the morning of every third local day, so Words keep the others. */
+const OWN_WORD_EVERY = 3;
+/** The fewest turns the Own Words go round in, so one alone comes once in 15 days. */
+const OWN_WORD_TURNS = 5;
+
+/**
+ * The Own Word of a day's morning notification, or nothing on a Word's day.
+ * It follows from the date alone, so planning again gives a day the same one.
+ */
+function ownWordOn(date: LocalDate, ownWords: readonly OwnWord[]): OwnWord | undefined {
+  const day = dayNumber(date);
+  if (day % OWN_WORD_EVERY !== 0) return undefined;
+  return ownWords[(day / OWN_WORD_EVERY) % Math.max(ownWords.length, OWN_WORD_TURNS)];
 }
 
 /** The Streak below which the evening notification never warns of it. */
@@ -341,7 +357,11 @@ export const noPlanWordLists: PlanWordLists = { favorites: () => [], learning: (
  * for that one Edition, so no other Edition plans, and every plan replaces
  * all the device held. Each notification carries the Edition's id.
  *
- * Each notification is titled by one of the Edition's title templates with
+ * While the reader has Own Words shown in notifications, the morning of every
+ * third day may carry one instead of a Word, and then Reserves none; its title
+ * is the Own Word as written.
+ *
+ * Each notification of a Word is titled by one of the Edition's title templates with
  * its Word, the Lemma with its Stress; the body is the primary Definition.
  * A notification still ahead keeps its template unless the one before it now
  * has the same; any other is drawn with `random`, never the template of the
@@ -353,6 +373,7 @@ export const noPlanWordLists: PlanWordLists = { favorites: () => [], learning: (
 export function createNotificationPlanner({
   cycle,
   entries,
+  ownWords,
   userState,
   clock,
   random,
@@ -365,6 +386,7 @@ export function createNotificationPlanner({
 }: {
   cycle: Pick<Cycle, 'order' | 'unseen'>;
   entries: Pick<Entries, 'get' | 'getMany'>;
+  ownWords: Pick<OwnWords, 'shownIn'>;
   userState: UserState;
   clock: Clock;
   random: Random;
@@ -517,17 +539,20 @@ export function createNotificationPlanner({
   const notificationsOn = () => edition.isFeatureEnabled('notifications');
 
   /**
-   * The Word slots, the evening slots and the farewell's while the polite
-   * pause and the farewell are on, at most `PENDING_NOTIFICATIONS_AT_MOST`
-   * of them in all: the latest past it are left out.
+   * The Word slots, those with an Own Word, the evening slots and the
+   * farewell's while the polite pause and the farewell are on, at most
+   * `PENDING_NOTIFICATIONS_AT_MOST` of them in all: the latest past it are
+   * left out. An Own Word takes the earliest Word time of its day alone.
    */
   function slotsOf(schedule: PlanSchedule): {
     slots: TimedSlot[];
+    own: { slot: Slot; word: OwnWord }[];
     evenings: Slot[];
     farewell: Slot | undefined;
   } {
-    if (schedule.wordTimes.length === 0 && schedule.reminder === undefined) {
-      return { slots: [], evenings: [], farewell: undefined };
+    const [earliest] = schedule.wordTimes;
+    if (earliest === undefined && schedule.reminder === undefined) {
+      return { slots: [], own: [], evenings: [], farewell: undefined };
     }
     const paused = edition.isFeatureEnabled('politePause')
       ? slotsUntilPause(schedule, clock)
@@ -539,8 +564,17 @@ export function createNotificationPlanner({
       0,
       PENDING_NOTIFICATIONS_AT_MOST - (farewellSlot === undefined ? 0 : 1),
     );
+    const wordSlots = within.filter(({ kind }) => kind === 'word');
+    const shown = ownWords.shownIn('notifications');
+    const own = wordSlots.flatMap(({ slot }) => {
+      if (earliest === undefined || compareTimesOfDay(slot.time, earliest) !== 0) return [];
+      const word = ownWordOn(slot.date, shown);
+      return word === undefined ? [] : [{ slot, word }];
+    });
+    const taken = new Set(own.map(({ slot }) => slot));
     return {
-      slots: within.filter(({ kind }) => kind === 'word'),
+      slots: wordSlots.filter(({ slot }) => !taken.has(slot)),
+      own,
       evenings: within.filter(({ kind }) => kind === 'evening').map(({ slot }) => slot),
       farewell: farewellSlot,
     };
@@ -640,11 +674,12 @@ export function createNotificationPlanner({
   async function plan({ schedule, sound, permission }: PlanSettings): Promise<void> {
     const {
       slots,
+      own,
       evenings,
       farewell: farewellSlot,
     } = permission === 'allowed' && notificationsOn()
       ? slotsOf(schedule)
-      : { slots: [], evenings: [], farewell: undefined };
+      : { slots: [], own: [], evenings: [], farewell: undefined };
     const [morning = MORNING_WITHOUT_TIME] = schedule.wordTimes;
     const mornings = morningsWithout(slots, morning);
     const reservedSlots = [...slots, ...mornings].sort((one, other) => one.day - other.day);
@@ -671,6 +706,18 @@ export function createNotificationPlanner({
         sound: soundOf(sound),
       }),
     );
+    for (const { slot, word } of own) {
+      notifications.push({
+        kind: 'ownWord',
+        editionId: edition.id,
+        date: dateKeyOf(slot.date),
+        time: formatTimeOfDay(slot.time),
+        title: word.text,
+        body: notificationBody(word.meaning, ellipsis),
+        ownWordId: word.ownWordId,
+        sound: soundOf(sound),
+      });
+    }
     const silent = await eveningSilent();
     const streakWarning = await streakWarningShown();
     for (const slot of silent ? [] : evenings) {

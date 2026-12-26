@@ -302,6 +302,7 @@ const storedIn1_0: readonly (readonly [
   ['wordOfTheDay', undefined, 'feed.wordOfTheDay', '{"entryId":"w-3","date":"2026-10-30"}'],
   ['wordOfTheDayArchive', '2026-10-30', 'wordOfTheDayArchive.2026-10-30', '"w-3"'],
   ['favorites', 'w-1', 'favorites.w-1', '"2026-10-30T08:15:00.000Z"'],
+  ['favoritesOrder', undefined, 'favoritesOrder', '"alphabet"'],
   [
     'collections',
     'c-1',
@@ -441,6 +442,22 @@ const storedIn1_0: readonly (readonly [
     '{"estimate":7000,"total":12000,"top":3,"date":"2026-10-30"}',
   ],
   ['widgetPinned', undefined, 'widget.pinned', '{"entryId":"w-1","at":"2026-10-30T08:15:00.000Z"}'],
+  [
+    'ownWords',
+    'own-abc123def456',
+    'ownWords.own-abc123def456',
+    '{"text":"накастлик","meaning":"Тумбочка.","partOfSpeech":"noun","addedAt":"2026-10-30T08:15:00.000Z","editedAt":"2026-10-30T08:15:00.000Z"}',
+  ],
+  ['ownWordsInFeed', undefined, 'settings.ownWordsInFeed', 'true'],
+  ['ownWordsInGames', undefined, 'settings.ownWordsInGames', 'true'],
+  ['ownWordsInWidget', undefined, 'settings.ownWordsInWidget', 'true'],
+  ['ownWordsInNotifications', undefined, 'settings.ownWordsInNotifications', 'true'],
+  [
+    'ownWordKnowledge',
+    'own-abc123def456',
+    'ownWordKnowledge.own-abc123def456',
+    '{"mark":"unknown","step":1,"reviewDay":"2026-10-31","learned":false}',
+  ],
 ];
 
 describe('a user state kept by 1.0', () => {

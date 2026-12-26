@@ -1,4 +1,4 @@
-import { withoutStress, type CollectionEntry } from '@slovo/core';
+import { withoutStress, type CollectionItem } from '@slovo/core';
 import { useId, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { collectionScreen, space, typeStyle, wedges, roleTextSize } from '../tokens';
+import { OwnWordRow } from './OwnWordRow';
 
 /**
  * The head of a Collection's screen (board 09): the back tile on the left and
@@ -79,18 +80,18 @@ export function CollectionHeader({
 }
 
 /**
- * An Entry of a Collection on its screen (board 09): the Lemma over its short
- * meaning and the chevron on the right. A tap opens the Entry; a swipe (or the
- * VoiceOver action) takes it out of this Collection only: the row folds away,
- * then `onRemove` runs. Needs a `GestureHandlerRootView` above it.
+ * An Entry or an Own Word of a Collection on its screen (board 09): the Lemma
+ * over its short meaning and the chevron on the right. A tap opens it; a swipe
+ * (or the VoiceOver action) takes it out of this Collection only: the row folds
+ * away, then `onRemove` runs. Needs a `GestureHandlerRootView` above it.
  */
 export function CollectionWordRow({
-  entry: { row },
+  item,
   collectionName,
   onPress,
   onRemove,
 }: {
-  entry: CollectionEntry;
+  item: CollectionItem;
   collectionName: string;
   onPress: () => void;
   onRemove: () => void;
@@ -98,28 +99,31 @@ export function CollectionWordRow({
   const { strings } = useEdition();
   const { entries } = strings.collections;
   const [leaving, setLeaving] = useState(false);
+  const shared = {
+    onPress,
+    accessory: <RowChevron tone="ink" size={collectionScreen.chevron} />,
+    actions: [
+      {
+        name: 'remove',
+        label: entries.remove,
+        accessibilityLabel: fill(entries.removeLabel, {
+          title: item.kind === 'entry' ? withoutStress(item.row.title) : item.word.text,
+          name: collectionName,
+        }),
+        tone: 'destructive' as const,
+        onPress: () => {
+          setLeaving(true);
+        },
+      },
+    ],
+  };
   return (
     <TakenOut as="row" leaving={leaving} onGone={onRemove}>
-      <EntryRow
-        row={row}
-        testID={`collection-row-${row.entryId}`}
-        onPress={onPress}
-        accessory={<RowChevron tone="ink" size={collectionScreen.chevron} />}
-        actions={[
-          {
-            name: 'remove',
-            label: entries.remove,
-            accessibilityLabel: fill(entries.removeLabel, {
-              title: withoutStress(row.title),
-              name: collectionName,
-            }),
-            tone: 'destructive',
-            onPress: () => {
-              setLeaving(true);
-            },
-          },
-        ]}
-      />
+      {item.kind === 'entry' ? (
+        <EntryRow {...shared} row={item.row} testID={`collection-row-${item.entryId}`} />
+      ) : (
+        <OwnWordRow {...shared} word={item.word} testID={`collection-row-${item.word.ownWordId}`} />
+      )}
     </TakenOut>
   );
 }

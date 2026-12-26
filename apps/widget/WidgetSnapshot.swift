@@ -134,6 +134,10 @@ struct WidgetEntry: Decodable, Hashable {
   let voiceOver: String
   /// A Word's first example, which the large widget shows; none for another kind.
   let example: String?
+
+  /// Whether it is one of the reader's Own Words, by its id as the Core makes
+  /// it: no Entry, so there is nothing to listen to, add to Favorites or share.
+  var isOwnWord: Bool { id.hasPrefix("own-") }
 }
 
 /// Today's Daily Goal as the Core derived it on its local date `on`.

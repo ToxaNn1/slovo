@@ -195,6 +195,15 @@ export type PlannedNotification = {
       readonly wordId: string;
     }
   | {
+      /** An Own Word's notification, which a tap opens on the Own Word. */
+      readonly kind: 'ownWord';
+      /** The Own Word as the reader wrote it: the title templates are written for Words. */
+      readonly title: string;
+      /** Its meaning, cut short at a word boundary. */
+      readonly body: string;
+      readonly ownWordId: string;
+    }
+  | {
       /** The evening notification of the 1.0 plan: no title and no Word; a tap opens the app. */
       readonly kind: 'evening';
       /** Which of the Edition's evening texts it carries. */
@@ -210,7 +219,7 @@ export type PlannedNotification = {
     }
 );
 
-/** What a notification is: a Word's, the evening one or the farewell; a tap reports it to Analytics. */
+/** What a notification is: a Word's, an Own Word's, the evening one or the farewell; a tap reports it to Analytics. */
 export type NotificationKind = PlannedNotification['kind'];
 
 /**

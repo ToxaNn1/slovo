@@ -12,6 +12,7 @@ import {
 import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
 import { seededRandom, testComparison, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import { askedId } from './answer-form';
 import { entriesIn } from './answer-forms';
 import { pairsMode } from './pairs-mode';
 
@@ -270,7 +271,8 @@ describe('the grids of «Пари»', () => {
       right: false,
     });
     expect(game.lives).toBe(2);
-    const tapped = game.played[0]?.entry.id ?? '';
+    const entry = game.played[0]?.entry;
+    const tapped = entry === undefined ? '' : askedId(entry);
     expect(wordsShownAs(grid.words[0]?.shown.text ?? '').map(({ id }) => id)).toContain(tapped);
     expect(app.knowledge.state.shown.get(tapped)).toBe('unknown');
     for (const { id } of wordsShownAs(grid.words[other]?.shown.text ?? '')) {
@@ -357,7 +359,7 @@ describe('the grids of «Пари»', () => {
         for (const id of weak) await app.knowledge.tap(id, 'unknown');
 
         const grids = gridsOf(await playGame(app));
-        const asked = new Set(current(app).played.map(({ entry }) => entry.id));
+        const asked = new Set(current(app).played.map(({ entry }) => askedId(entry)));
 
         for (const id of weak) if (!asked.has(id)) leftOut.push(`seed ${String(seed)}: ${id}`);
         for (const grid of grids) {

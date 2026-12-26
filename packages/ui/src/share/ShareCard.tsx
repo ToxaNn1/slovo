@@ -1,6 +1,6 @@
 import type { BadgeShape, BadgeTone, MascotState } from '@slovo/contracts';
 import type { ShareCardBody, ShareCardContent } from '@slovo/core';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polygon, Rect } from 'react-native-svg';
 
@@ -35,6 +35,7 @@ import {
   type Wedge,
   roleTextSize,
 } from '../tokens';
+import { useSettled } from './useSettled';
 
 /**
  * A Share Card at the design's scale, in points, by format: the Story 270
@@ -132,8 +133,16 @@ function usePaint(body: ShareCardBody): Paint {
  * proportions whatever the reader's text size. A headline too wide for its
  * line shrinks to a floor and then wraps between its words, never inside one;
  * text too tall for the card shrinks until it fits; nothing is cut.
+ * `onSettled` runs once the card is drawn at its final size, so it can be
+ * shown only then.
  */
-export function ShareCard(props: ShareCardProps & { format: ShareCardFormat; width: number }) {
+export function ShareCard(
+  props: ShareCardProps & {
+    format: ShareCardFormat;
+    width: number;
+    onSettled?: (() => void) | undefined;
+  },
+) {
   // A new Entry, week or format measures from the design's sizes again.
   return <FittedCard key={`${props.content.shows}-${props.format}`} {...props} />;
 }
@@ -144,7 +153,12 @@ function FittedCard({
   badge,
   format,
   width,
-}: ShareCardProps & { format: ShareCardFormat; width: number }) {
+  onSettled,
+}: ShareCardProps & {
+  format: ShareCardFormat;
+  width: number;
+  onSettled?: (() => void) | undefined;
+}) {
   const tokens = useTokens();
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
@@ -152,8 +166,10 @@ function FittedCard({
   const layout = shareCardLayout[format];
   /** The design's points in this card's points. */
   const unit = width / SHARE_CARD[format].width;
+  const [headlineSettled, setHeadlineSettled] = useState(false);
   // No floor: shrinking is all that keeps a long text whole on the card.
-  const [textScale, reportText] = useShrinkSteps(shrinkStep);
+  const [textScale, reportText, textSettled] = useShrinkSteps(shrinkStep);
+  useSettled(headlineSettled && textSettled, onSettled);
   const [room, setRoom] = useState<number>();
   const [measured, setMeasured] = useState<{ height: number; at: number }>();
 
@@ -177,6 +193,9 @@ function FittedCard({
       room={width - 2 * layout.padding.horizontal * unit}
       letterSpacing={shareCardDrawing.tracking.headline * unit}
       color={paint.ink}
+      onSettled={() => {
+        setHeadlineSettled(true);
+      }}
     />
   );
   const glyph = giantGlyph(body);
@@ -231,12 +250,14 @@ function FittedCard({
         />
       </View>
       <View
+        testID="share-card-room"
         onLayout={({ nativeEvent }) => {
           setRoom(nativeEvent.layout.height);
         }}
         style={[styles.room, { marginTop: layout.kickerTop * unit - layout.gap * unit }]}
       >
         <View
+          testID="share-card-text"
           onLayout={({ nativeEvent }) => {
             setMeasured({ height: nativeEvent.layout.height, at: textScale });
           }}
@@ -330,6 +351,7 @@ function FittedCard({
  * size or more fits there, else wrapped between its words, its widest word
  * whole. Both are measured first in an unseen copy, and the headline is hidden
  * until then: iOS breaks a word a hair wider than its line inside it.
+ * `onSettled` runs once both are known.
  */
 function Headline({
   value,
@@ -339,6 +361,7 @@ function Headline({
   room,
   letterSpacing,
   color,
+  onSettled,
 }: {
   value: string;
   /** The font it is set, sized, tracked and measured in. */
@@ -349,12 +372,17 @@ function Headline({
   room: number;
   letterSpacing: number;
   color: string;
+  onSettled: () => void;
 }) {
   const tokens = useTokens();
   const measuredFor = `${value}|${String(size)}|${wordFont.family ?? ''}`;
   const line = useTextFit(measuredFor);
   const words = useTextFit(measuredFor);
   const settled = line.widest !== undefined && words.widest !== undefined;
+  const tellSettled = useEffectEvent(onSettled);
+  useEffect(() => {
+    if (settled) tellSettled();
+  }, [settled]);
   // Measured before the card's text scale, which narrows a line by its own share.
   const lineScale = widthScale(room, (line.widest ?? 0) * textScale);
   const wordScale = widthScale(room, (words.widest ?? 0) * textScale);

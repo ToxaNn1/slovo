@@ -273,6 +273,8 @@ function QuietBoard({ of, category }: { of: CategoryKind; category: Category }) 
           showsHorizontalScrollIndicator={false}
           ref={listRef}
           onScroll={onListScroll}
+          onTouchStart={scroll.onTouchStart}
+          onScrollBeginDrag={scroll.onScrollBeginDrag}
           data={cards ?? []}
           keyExtractor={({ entryId }) => entryId}
           renderItem={({ item: { entryId, row }, index }) => (

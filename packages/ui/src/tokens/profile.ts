@@ -693,3 +693,27 @@ export const profileTypeRoles = {
   /** A day's number on its tile of the Active Days calendar. */
   calendarDay: withTextSize('number', role('word', '800', 15, 18.5)),
 } as const satisfies Record<string, TypeRoleSpec>;
+
+/**
+ * Favorites' tools (`favoritesSelect`): the small chevron after the order
+ * above the list, as the mock-up of 25.12 draws it, and the bar of the
+ * ticked rows' actions under the list.
+ */
+export const favoritesTools = {
+  chevron: { width: 11, height: 7, stroke: 2 },
+  barGap: 10,
+} as const;
+
+/**
+ * An Own Word's form and screen (`ownWords`): the gap between the form's
+ * chips, the notice of a Word the Edition has, which is as tall as a tap
+ * area, and the gaps of the word's screen.
+ */
+export const ownWordDrawing = {
+  chipGap: 8,
+  notice: { radius: 14, paddingVertical: 11, paddingHorizontal: 14, gap: 12 },
+  titleTop: 18,
+  meaningTop: 22,
+  buttonGap: 10,
+  addBottom: 14,
+} as const;

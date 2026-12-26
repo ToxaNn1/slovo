@@ -27,6 +27,8 @@ import { useLearningCount } from '@/saved/learning';
 import { LearningList } from '@/saved/learning-list';
 import type { ListHeader } from '@/saved/list-header';
 import { ListPlay } from '@/saved/list-play';
+import { ShowOwnWordsTab, useOwnWordCount } from '@/saved/own-words';
+import { OwnWordsList } from '@/saved/own-words-list';
 import { useWordOfTheDayArchiveCount } from '@/saved/word-of-the-day-archive';
 import { WordOfTheDayArchiveList } from '@/saved/word-of-the-day-archive-list';
 import { useQueryParam } from '@/route-params';
@@ -37,14 +39,17 @@ const {
   collections: collectionStrings,
   history: historyStrings,
   learning: learningStrings,
+  ownWords: ownWordStrings,
   wordOfTheDayArchive: archiveStrings,
 } = editionStrings;
 
-type ListId = 'learning' | 'favorites' | 'history' | 'collections' | 'words-of-the-day';
+type ListId =
+  'learning' | 'favorites' | 'own-words' | 'history' | 'collections' | 'words-of-the-day';
 
 const LISTS = {
   learning: LearningList,
   favorites: PlayableFavorites,
+  'own-words': OwnWordsList,
   history: PlayableHistory,
   collections: CollectionsList,
   'words-of-the-day': WordOfTheDayArchiveList,
@@ -72,10 +77,19 @@ const playable =
   );
 
 /** The lists shown in effect, in their order. */
-function shownLists(learningShown: boolean, archiveShown: boolean): readonly ListId[] {
+function shownLists({
+  learningShown,
+  ownWordsShown,
+  archiveShown,
+}: {
+  learningShown: boolean;
+  ownWordsShown: boolean;
+  archiveShown: boolean;
+}): readonly ListId[] {
   return [
     ...(learningShown ? (['learning'] as const) : []),
     'favorites',
+    ...(ownWordsShown ? (['own-words'] as const) : []),
     'history',
     'collections',
     ...(archiveShown ? (['words-of-the-day'] as const) : []),
@@ -96,6 +110,7 @@ function SavedChips({
   onSelect: (id: ListId) => void;
 }) {
   const favorites = useFavoriteCount();
+  const ownWords = useOwnWordCount();
   const collections = useCollectionCount();
   const learning = useLearningCount();
   const archive = useWordOfTheDayArchiveCount();
@@ -115,6 +130,7 @@ function SavedChips({
   const tabOf = {
     learning: () => tab('learning', learningStrings, learning),
     favorites: () => tab('favorites', favoriteStrings, favorites),
+    'own-words': () => tab('own-words', ownWordStrings, ownWords),
     history: () => tab('history', historyStrings, history),
     collections: () =>
       tab(
@@ -150,7 +166,8 @@ const header: ListHeader = (tool) => (
 /**
  * The Saved tab: its title, a search field that opens Search, and a tab per
  * list with its count: «Вчу» while Knowledge Marks are on in effect,
- * Favorites, History, Collections, and «Слова дня» while the Word of the Day
+ * Favorites, «Мої слова» while Own Words are on in effect, History,
+ * Collections, and «Слова дня» while the Word of the Day
  * archive is on in effect. The active tab's list shows under them, the first
  * tab's unless the `list` parameter names another; a tap on a tab shows its
  * list in place. Favorites and History start with «Грати» while something can
@@ -159,10 +176,11 @@ const header: ListHeader = (tool) => (
 export default function SavedScreen() {
   const inEffect = useEditionInEffect();
   const searchShown = inEffect.isFeatureEnabled('search');
-  const lists = shownLists(
-    inEffect.isFeatureEnabled('knowledge'),
-    inEffect.isFeatureEnabled('wordOfTheDayArchive'),
-  );
+  const lists = shownLists({
+    learningShown: inEffect.isFeatureEnabled('knowledge'),
+    ownWordsShown: inEffect.isFeatureEnabled('ownWords'),
+    archiveShown: inEffect.isFeatureEnabled('wordOfTheDayArchive'),
+  });
   const { colors } = useTokens();
   const openScreen = useOpenScreen();
   const list = useQueryParam('list');
@@ -175,6 +193,9 @@ export default function SavedScreen() {
   }>();
   const wanted = picked !== undefined && picked.over === list ? picked.id : list;
   const active = lists.find((id) => id === wanted) ?? lists[0] ?? 'favorites';
+  const showOwnWords = () => {
+    setPicked({ over: list, id: 'own-words' });
+  };
   // The tab's highlight moves at once; the list it shows mounts in a render that
   // waits for it and yields, so a long list never holds the tap's frame.
   const shownList = useDeferredValue(active);
@@ -209,7 +230,9 @@ export default function SavedScreen() {
         />
       </View>
       <UndoToastProvider>
-        <ShownList key={shownList} id={shownList} />
+        <ShowOwnWordsTab value={showOwnWords}>
+          <ShownList key={shownList} id={shownList} />
+        </ShowOwnWordsTab>
       </UndoToastProvider>
     </SafeAreaView>
   );

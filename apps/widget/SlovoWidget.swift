@@ -144,9 +144,10 @@ struct EntryView: View {
   /// The plain tile: an empty or broken mode, or the sleeping medium widget.
   private var isPlain: Bool { moment.homeEntry == nil || showsSeen }
 
-  /// Whether the widget draws its buttons: the medium and the large one, with an Entry.
+  /// Whether the widget draws its buttons: the medium and the large one, with
+  /// an Entry; an Own Word has none.
   private var showsButtons: Bool {
-    moment.buttons && family != .systemSmall && !isPlain
+    moment.buttons && family != .systemSmall && !isPlain && moment.homeEntry?.isOwnWord != true
   }
 
   /// The sticker's text: the Pinned Word's «МОЄ СЛОВО» or the Widget Mode's name.
@@ -262,7 +263,7 @@ struct EntryView: View {
           shareButton(entry, size: 32)
         }
         .frame(maxHeight: .infinity)
-      } else {
+      } else if !entry.isOwnWord {
         playSquare(entry)
       }
     }
@@ -291,10 +292,12 @@ struct EntryView: View {
           heartButton(entry, size: 44)
           shareButton(entry, size: 44)
         } else {
-          Text(Self.text("tapToListen"))
-            .font(EditionInfo.uiFont(size: 12, weight: .semibold))
-            .foregroundStyle(color("mute"))
-            .lineLimit(1)
+          if !entry.isOwnWord {
+            Text(Self.text("tapToListen"))
+              .font(EditionInfo.uiFont(size: 12, weight: .semibold))
+              .foregroundStyle(color("mute"))
+              .lineLimit(1)
+          }
           Spacer(minLength: 0)
           mascot("mascot", width: 76)
         }

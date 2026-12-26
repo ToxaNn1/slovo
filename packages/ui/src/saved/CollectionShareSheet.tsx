@@ -8,7 +8,8 @@ import { typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The share sheet of a Collection (board 09): «share a link» on the ink plate,
- * the line that the Collection is shared as it is now, «copy the link» while it
+ * the line that the Collection is shared as it is now, with a `note` under it when
+ * something in it stays behind, «copy the link» while it
  * is offered, the system Share as the second action, and the cancel button
  * last. It shows while `visible`; no Collection Link exists while it is open,
  * so it shows none: a tap on «copy» or «share» asks for one. While `busy`
@@ -22,6 +23,7 @@ export function CollectionShareSheet({
   visible,
   busy,
   copy,
+  note,
   onCopy,
   onShare,
   onClose,
@@ -32,6 +34,8 @@ export function CollectionShareSheet({
   /** The action whose Collection Link is on its way; both actions take no tap meanwhile. */
   busy?: 'copy' | 'share' | undefined;
   copy: { title: string; snapshot: string; copy: string; share: string; cancel: string };
+  /** What the link leaves out, such as the reader's Own Words; none when it carries everything. */
+  note?: string | undefined;
   /** Copies the link; without it the sheet keeps the system Share alone. */
   onCopy?: (() => void) | undefined;
   onShare: () => void;
@@ -62,6 +66,15 @@ export function CollectionShareSheet({
           >
             {copy.snapshot}
           </Text>
+          {note !== undefined && (
+            <Text
+              {...roleTextSize('collectionSheetNote')}
+              {...voice}
+              style={[typeStyle('collectionSheetNote', tokens), { color: colors.muted }]}
+            >
+              {note}
+            </Text>
+          )}
           {onCopy !== undefined && (
             <Button
               variant="inverse"

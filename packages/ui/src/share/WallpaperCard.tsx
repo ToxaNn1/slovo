@@ -7,6 +7,7 @@ import { useMascotShown } from '../decor/MascotShown';
 import { Mascot } from '../primitives/Mascot';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
+import { useSettled } from './useSettled';
 import {
   halftone,
   roleAt,
@@ -57,6 +58,7 @@ export function WallpaperCard({
   label,
   width,
   height,
+  onSettled,
 }: {
   lemma: string;
   grammar: string;
@@ -65,7 +67,10 @@ export function WallpaperCard({
   label: string;
   width: number;
   height: number;
+  /** Runs once the card is drawn: its type has one size, so nothing measures it. */
+  onSettled?: (() => void) | undefined;
 }) {
+  useSettled(true, onSettled);
   const tokens = useTokens();
   const { colors, colorScheme } = tokens;
   const { voice } = useEdition();

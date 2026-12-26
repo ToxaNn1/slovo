@@ -16,6 +16,7 @@ import { buildEntryRow } from '../entries/entry-row';
 import type { Favorites } from '../saved/favorites';
 import type { AnyEntryCard } from '../feed/feed-card';
 import type { Edition } from '../edition/edition';
+import { isOwnWordId, type OwnWord, type OwnWords } from '../own-words/own-words';
 import type { Onboarding } from '../onboarding/onboarding';
 import { notificationText } from '../notifications/notification-text';
 import type { History } from '../saved/history';
@@ -29,7 +30,7 @@ import { readCountersShown } from '../settings/counters-shown';
 import type { Clock, Random } from '../ports';
 import type { TextComparisonEdition } from '../text/text-comparison';
 import { withoutStress } from '../entries/stress';
-import { drawn, drawnByCategory } from './widget-draw';
+import { drawn, drawnByCategory, WIDGET_ALL_ENTRIES_LIMIT } from './widget-draw';
 import { widgetQuizOf } from './widget-quiz';
 
 export { WIDGET_ALL_ENTRIES_LIMIT } from './widget-draw';
@@ -44,6 +45,7 @@ export interface Widget {
    * The Widget Snapshot of the user state as it is now, for the app to write
    * into the App Group: every Widget Mode with only Eligible Entries in it, a
    * random `WIDGET_ALL_ENTRIES_LIMIT` of them at most in the mode of all Entries,
+   * which the reader's Own Words join while «Де показувати» has them there,
    * and each of those Entries once, with its text ready to show:
    * a Synonym Row's and a Tip's in the Edition's `strings`, as their
    * notification reads. Pure data; the contracts serialize it. Nothing while
@@ -106,6 +108,9 @@ export interface PinnedWord {
 /** How long a Pinned Word stays pinned: 24 hours. */
 export const PINNED_WORD_MS = 24 * 60 * 60 * 1000;
 
+/** How many Own Words the mode of all Entries carries, a random draw of more, within `WIDGET_ALL_ENTRIES_LIMIT`. */
+export const WIDGET_OWN_WORDS_LIMIT = 100;
+
 /** The eligible Entries of a kind, or none when the kind as a whole is out. */
 const entriesOf = (eligible: EligibleOfKind) => ('entries' in eligible ? eligible.entries : []);
 
@@ -141,6 +146,17 @@ function widgetRowOrTip(
     headline: title,
     secondLine: body,
     voiceOver: `${withoutStress(title)}, ${withoutStress(body)}`,
+  };
+}
+
+/** An Own Word as the widget shows it: the text as the reader wrote it over its meaning. */
+function widgetOwnWord({ ownWordId, text, meaning }: OwnWord): WidgetEntry {
+  return {
+    kind: 'ownWord',
+    id: ownWordId,
+    headline: text,
+    secondLine: meaning,
+    voiceOver: `${withoutStress(text)}, ${meaning}`,
   };
 }
 
@@ -212,6 +228,7 @@ export function createWidget({
   favorites,
   collections,
   history,
+  ownWords,
   onboarding,
   progress,
   activeDays,
@@ -226,6 +243,7 @@ export function createWidget({
   favorites: Favorites;
   collections: Collections;
   history: History;
+  ownWords: Pick<OwnWords, 'shownIn'>;
   onboarding: Onboarding;
   progress: Pick<Progress, 'state'>;
   activeDays: Pick<ActiveDays, 'streakTomorrow'>;
@@ -249,12 +267,19 @@ export function createWidget({
       const eligibleIds = new Set(eligible.map(({ id }) => id));
       const onlyEligible = (kept: readonly { entryId: string }[]) =>
         kept.map(({ entryId }) => entryId).filter((id) => eligibleIds.has(id));
-      const ids = eligible.map(({ id }) => id);
       const seed = weekNumber(todayDate(clock));
+      const own = ownWords.shownIn('widget').map(widgetOwnWord);
+      const drawnOwn = drawn(
+        own.map(({ id }) => id),
+        seed,
+        WIDGET_OWN_WORDS_LIMIT,
+      );
+      const ids = eligible.map(({ id }) => id);
+      const limit = WIDGET_ALL_ENTRIES_LIMIT - drawnOwn.length;
       const byCategory = edition.isFeatureEnabled('widgetCategoryMode')
-        ? drawnByCategory({ ids, words, categories: await entries.categories(), seed })
+        ? drawnByCategory({ ids, words, categories: await entries.categories(), seed, limit })
         : undefined;
-      const allEntries = byCategory?.allEntries ?? drawn(ids, seed);
+      const allEntries = [...(byCategory?.allEntries ?? drawn(ids, seed, limit)), ...drawnOwn];
       const pin = await pinned();
       const keptPin = pin !== undefined && eligibleIds.has(pin.entryId) ? pin : undefined;
       const keptFavorites = onlyEligible(favorites.list);
@@ -284,7 +309,7 @@ export function createWidget({
         editionId: edition.id,
         writtenAt: clock.now().toISOString(),
         onboardingFinished: onboarding.state.status === 'finished',
-        entries: eligible.filter(({ id }) => shownIds.has(id)),
+        entries: [...eligible, ...own].filter(({ id }) => shownIds.has(id)),
         allEntries,
         favorites: keptFavorites,
         collections: keptCollections,
@@ -303,7 +328,8 @@ export function createWidget({
     opened,
     async applyWishes(wishes) {
       for (const [entryId, favorite] of latestWishes(wishes)) {
-        if (favorite === favorites.has(entryId)) continue;
+        // An Own Word is no Entry, so Favorites never hold one.
+        if (isOwnWordId(entryId) || favorite === favorites.has(entryId)) continue;
         if (favorite) await favorites.add(entryId);
         else await favorites.remove(entryId);
       }

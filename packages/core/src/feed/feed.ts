@@ -7,6 +7,7 @@ import { createFeedDay } from './word-of-the-day-card';
 import { createFeedEligibility } from './feed-eligibility';
 import { createFeedNoticeCards } from './feed-notice-cards';
 import type { FeedCards } from './feed-parts';
+import { createFeedOwnWords } from './feed-own-words';
 import { createFeedQuickQuestions } from './feed-quick-question';
 import { createFeedReviews } from './feed-review';
 import { createFeedScreen } from './feed-screen';
@@ -234,6 +235,9 @@ export interface Feed {
  * nothing Seen and keeps no reader's place, and the Feed keeps the next card
  * after it ready too. Swiping past one to another card closes it for its
  * local day on this device.
+ *
+ * While the reader has Own Words shown in the Feed, one comes after every
+ * 10th card that takes turns (`createFeedOwnWords`), in no turn either.
  */
 export async function openFeed({
   entries,
@@ -241,6 +245,7 @@ export async function openFeed({
   clock,
   cycle,
   knowledge,
+  ownWords,
   wordOfTheDay,
   history,
   seenBefore,
@@ -278,6 +283,7 @@ export async function openFeed({
   const day = createFeedDay({ entries, clock, knowledge, wordOfTheDay, cards, inTurn });
   const noticeCards = createFeedNoticeCards({ notices, knowledge, userState, clock, day, cards });
   const quickQuestions = createFeedQuickQuestions({ quickQuestion, mix, cards });
+  const ownWordCards = createFeedOwnWords({ ownWords, clock, cards });
   const nextCard = createNextCard({
     entries,
     userState,
@@ -289,6 +295,7 @@ export async function openFeed({
     reviews,
     noticeCards,
     quickQuestions,
+    ownWordCards,
     cards,
   });
   const next = () => inTurn(nextCard.add);
@@ -313,6 +320,7 @@ export async function openFeed({
     seen: feedSeen,
     noticeCards,
     notices,
+    ownWordCards,
     cards,
     inTurn,
   });
@@ -334,6 +342,10 @@ export async function openFeed({
   notices.subscribeStale(() => {
     const stale = (card: FeedCard) => card.kind === 'notice' && notices.stale(card);
     if (session.cards.some(stale)) eligible.follow().catch(() => undefined);
+  });
+  ownWords.subscribe(() => {
+    if (session.all.some((card) => card.kind === 'own-word'))
+      eligible.follow().catch(() => undefined);
   });
   dayTurned.subscribe(async (turned) => {
     await day.turn(turned);

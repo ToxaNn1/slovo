@@ -11315,6 +11315,22 @@
                           ],
                           "type": "string"
                         },
+                        "favoritesSelect": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "ownWords": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "replaceOpenEntry": {
                           "enum": [
                             "on",
@@ -12006,6 +12022,8 @@
                         "wallpapers",
                         "dailyWallpaper",
                         "collectionLinks",
+                        "favoritesSelect",
+                        "ownWords",
                         "replaceOpenEntry",
                         "mixKindWeights",
                         "mixTab",
@@ -13321,6 +13339,22 @@
                           ],
                           "type": "string"
                         },
+                        "favoritesSelect": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "ownWords": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "replaceOpenEntry": {
                           "enum": [
                             "on",
@@ -14012,6 +14046,8 @@
                         "wallpapers",
                         "dailyWallpaper",
                         "collectionLinks",
+                        "favoritesSelect",
+                        "ownWords",
                         "replaceOpenEntry",
                         "mixKindWeights",
                         "mixTab",
@@ -15251,6 +15287,22 @@
                           ],
                           "type": "string"
                         },
+                        "favoritesSelect": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "ownWords": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "replaceOpenEntry": {
                           "enum": [
                             "on",
@@ -15942,6 +15994,8 @@
                         "wallpapers",
                         "dailyWallpaper",
                         "collectionLinks",
+                        "favoritesSelect",
+                        "ownWords",
                         "replaceOpenEntry",
                         "mixKindWeights",
                         "mixTab",
@@ -53213,7 +53267,7 @@
       "post": {
         "operationId": "sync.push",
         "summary": "Keep a device's changes of its records",
-        "description": "Each change replaces the record kept under its key only when its change time is later; a change time later than the server's own time counts as the server's. A change that is not later is ignored without an error: the next pull answers the record kept. A key has at most 200 characters and a value at most 8 KB as compact JSON in UTF-8, nested at most 32 levels deep; a push with one over is BAD_REQUEST. An Account keeps at most 20 000 records in an Edition, a tombstone not one, so a deletion frees the room of its record; a push that would go over is TOO_MANY_RECORDS. So is one that would take the values of the Account in every Edition over 20 MB as Postgres writes their JSON, unless it takes none more. Either is refused whole. Of the tombstones the latest 20 000 are kept.",
+        "description": "Each change replaces the record kept under its key only when its change time is later; a change time later than the server's own time counts as the server's. A change that is not later is ignored without an error: the next pull answers the record kept. A key has at most 200 characters and a value at most 8 KB as compact JSON in UTF-8, nested at most 32 levels deep; a push with one over is BAD_REQUEST. An Account keeps at most 120 000 records in an Edition, a tombstone not one, so a deletion frees the room of its record; a push that would go over is TOO_MANY_RECORDS. So is one that would take the values of the Account in every Edition over 20 MB as Postgres writes their JSON, unless it takes none more. Either is refused whole. Of the tombstones the latest 20 000 are kept.",
         "tags": [
           "sync"
         ],

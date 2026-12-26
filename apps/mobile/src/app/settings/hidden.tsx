@@ -59,6 +59,8 @@ function HiddenList() {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         // The last row scrolls clear of «Нагору», which sits over the home indicator.
         contentContainerStyle={[styles.content, { paddingBottom: scrollToTopRoom + bottom }]}
         data={rows}

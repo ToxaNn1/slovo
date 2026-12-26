@@ -2,6 +2,7 @@ import type { Cycle } from './cycle';
 import type { FeedCard } from './feed-card';
 import { isEmptyPage, type FeedNoticeCards } from './feed-notice-cards';
 import type { FeedNoticeQueue } from './feed-notices';
+import type { FeedOwnWords } from './feed-own-words';
 import type { FeedCards, InTurn } from './feed-parts';
 import type { FeedScreen } from './feed-screen';
 import type { FeedSeen } from './feed-seen';
@@ -16,7 +17,8 @@ import type { WordOfTheDay } from './word-of-the-day';
  * page of a Weekly Recap folded with nothing left under it does. A Feed
  * Notice whose content changed takes its new content in place, on the
  * reader's screen too; one got ready ahead that no longer comes leaves,
- * never from the reader's screen, which a swipe closes.
+ * never from the reader's screen, which a swipe closes. An Own Word follows
+ * the reader's changes of it, and leaves once deleted or shown here no more.
  *
  * Only the card of the Word that is today's Word of the Day shows as one:
  * when the pinned Word leaves, such as Hidden, the card of the Word chosen
@@ -40,6 +42,7 @@ export function createFeedEligibility({
   seen,
   noticeCards,
   notices,
+  ownWordCards,
   cards: { session, tell },
   inTurn,
 }: {
@@ -51,13 +54,19 @@ export function createFeedEligibility({
   seen: Pick<FeedSeen, 'inTurnTelling'>;
   noticeCards: Pick<FeedNoticeCards, 'fold'>;
   notices: Pick<FeedNoticeQueue, 'stale' | 'renewed'>;
+  ownWordCards: Pick<FeedOwnWords, 'renewed'>;
   cards: FeedCards;
   inTurn: InTurn;
 }): FeedEligibility {
-  /** Puts each Feed Notice whose content changed in its place with its new content, and tells. */
-  function renewNotices(): void {
+  /** Puts each Feed Notice and Own Word whose content changed in its place with its new content, and tells. */
+  function renewContents(): void {
     const renewed = new Map<FeedCard, FeedCard>();
     for (const card of session.all) {
+      if (card.kind === 'own-word') {
+        const own = ownWordCards.renewed(card);
+        if (own !== undefined && own !== card) renewed.set(card, own);
+        continue;
+      }
       if (card.kind !== 'notice') continue;
       const content = notices.renewed(card);
       if (content !== undefined && content !== card)
@@ -79,6 +88,7 @@ export function createFeedEligibility({
       session.all.filter((card) => {
         if (isEmptyPage(card)) return true;
         if (card.kind === 'notice') return card !== session.readerCard && notices.stale(card);
+        if (card.kind === 'own-word') return ownWordCards.renewed(card) === undefined;
         const entryId = card.entryId;
         // Today's Word of the Day keeps its card while it stays the day's,
         // out of the Rarity Range since, Seen or not; another Word's card
@@ -121,7 +131,7 @@ export function createFeedEligibility({
   return {
     async follow() {
       await seen.inTurnTelling(async () => {
-        renewNotices();
+        renewContents();
         await followTodays();
         const seenId = await followCovered();
         keepOpening();

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type Ref } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -6,11 +6,13 @@ import {
   Text,
   TextInput,
   View,
+  type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { space, textFieldDrawing, typeStyle, roleTextSize } from '../tokens';
+import { useTextScale } from '../text-scale';
+import { roleSize, space, textFieldDrawing, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
 /**
@@ -26,6 +28,9 @@ export function TextField({
   problemCause,
   busy = false,
   editable = true,
+  labelInside = false,
+  multiline = false,
+  ref,
   testID,
   ...input
 }: {
@@ -40,6 +45,12 @@ export function TextField({
   /** Whether the request of what was typed is on the way. */
   busy?: boolean | undefined;
   editable?: boolean;
+  /** Whether the label stands in the empty field instead of over it, as in a sheet over the keyboard. */
+  labelInside?: boolean;
+  /** Whether the field takes several lines: it opens taller and grows with its text up to four lines, then scrolls inside. */
+  multiline?: boolean;
+  /** The field itself, for the field before it to move the focus here. */
+  ref?: Ref<TextInputInstance>;
   testID: string;
 } & Pick<
   TextInputProps,
@@ -48,23 +59,28 @@ export function TextField({
   | 'maxLength'
   | 'onSubmitEditing'
   | 'returnKeyType'
+  | 'submitBehavior'
   | 'textContentType'
 >) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const tallest = roleSize('fieldText').lineHeight * useTextScale() * textFieldDrawing.tallLines;
   return (
     <View style={styles.field}>
-      <Text
-        {...roleTextSize('fieldLabel')}
-        {...voice}
-        style={[typeStyle('fieldLabel', tokens), { color: colors.muted }]}
-      >
-        {label}
-      </Text>
+      {!labelInside && (
+        <Text
+          {...roleTextSize('fieldLabel')}
+          {...voice}
+          style={[typeStyle('fieldLabel', tokens), { color: colors.muted }]}
+        >
+          {label}
+        </Text>
+      )}
       <View
         style={[
           styles.box,
+          multiline && styles.tallBox,
           {
             backgroundColor: editable ? colors.surface : colors.surfaceSunken,
             borderColor: problem === undefined ? colors.line : colors.accent,
@@ -78,15 +94,23 @@ export function TextField({
           accessibilityState={{ busy, disabled: !editable }}
           {...voice}
           {...input}
+          ref={ref}
           value={value}
           onChangeText={onChangeText}
           editable={editable && !busy}
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
+          multiline={multiline}
+          {...(labelInside && { placeholder: label })}
           placeholderTextColor={colors.muted}
           selectionColor={colors.accent}
-          style={[typeStyle('fieldText', tokens), styles.input, { color: colors.ink }]}
+          style={[
+            typeStyle('fieldText', tokens),
+            styles.input,
+            multiline && [styles.tallInput, { maxHeight: tallest }],
+            { color: colors.ink },
+          ]}
         />
         {busy && <ActivityIndicator color={colors.muted} />}
       </View>
@@ -145,5 +169,7 @@ const styles = StyleSheet.create({
     borderWidth: textFieldDrawing.border,
     borderRadius: textFieldDrawing.radius,
   },
+  tallBox: { minHeight: textFieldDrawing.tallHeight, paddingVertical: space[3] },
   input: { flex: 1, alignSelf: 'stretch' },
+  tallInput: { textAlignVertical: 'top' },
 });

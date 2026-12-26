@@ -184,6 +184,10 @@ export type AnalyticsEvents = Catalogued<{
   readonly featureUsed: { readonly feature: FeatureSwitch };
   /** Search answered a query with nothing found; only its length goes, never the query. */
   readonly searchNoResult: { readonly queryLength: number };
+  /** The reader added an Own Word; nothing of the word goes, not even its length (ADR 0242). */
+  readonly ownWordAdded: Record<string, never>;
+  /** The reader deleted an Own Word. */
+  readonly ownWordDeleted: Record<string, never>;
   /** The reader answered the device's question to allow notifications. */
   readonly notificationPermissionAnswered: { readonly granted: boolean };
   /** The reader answered «Наскільки ймовірно, що ти порадиш застосунок?» from 0 to 10. */

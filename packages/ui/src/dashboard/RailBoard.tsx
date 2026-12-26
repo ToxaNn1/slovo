@@ -121,6 +121,8 @@ export function RailList<Item>({
           showsHorizontalScrollIndicator={false}
           ref={scroll?.list}
           onScroll={scroll?.onScroll}
+          onTouchStart={scroll?.onTouchStart}
+          onScrollBeginDrag={scroll?.onScrollBeginDrag}
           data={items}
           keyExtractor={keyOf}
           renderItem={renderItem}

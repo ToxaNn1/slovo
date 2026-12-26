@@ -10,24 +10,41 @@ import { todayKey } from '../local-date';
 import type { HiddenEntries } from '../mix/hidden-entries';
 import type { Clock, Random } from '../ports';
 import type { TextComparison } from '../text/text-comparison';
-import type { Knowledge } from './knowledge';
-import type { KnowledgeMark } from './knowledge-record';
-import { meaningQuiz, type MeaningQuiz } from './meaning-quiz';
+import { learningWithOwnWords } from '../own-words/learning-list';
+import { ownWordQuiz } from './own-word-quiz';
+import type { OwnWords } from '../own-words/own-words';
+import type { Knowledge } from '../knowledge/knowledge';
+import type { KnowledgeMark } from '../knowledge/knowledge-record';
+import { meaningQuiz, type MeaningQuiz } from '../knowledge/meaning-quiz';
 
 /**
  * A question of the Due Quiz: a Word due for Review today, its Lemma written
  * with its Stress as a Word card writes it, the stressed vowels VoiceOver
  * names, and its three meanings.
  */
-export interface DueQuestion extends MeaningQuiz {
+interface DueWordQuestion extends MeaningQuiz {
+  readonly kind: 'word';
   readonly wordId: string;
   readonly lemma: string;
   readonly stressedVowels: readonly string[];
 }
 
+/** A question of the Due Quiz about an Own Word, written as the reader wrote it: it has no Stress. */
+interface DueOwnWordQuestion extends MeaningQuiz {
+  readonly kind: 'ownWord';
+  readonly ownWordId: string;
+  readonly text: string;
+}
+
+export type DueQuestion = DueWordQuestion | DueOwnWordQuestion;
+
+/** The id of the Word or the Own Word asked, one of a kind among the questions. */
+export const dueQuestionId = (question: DueQuestion): string =>
+  question.kind === 'word' ? question.wordId : question.ownWordId;
+
 /**
  * The Due Quiz «Перевір себе» on the «Вчу» list: the Words due
- * for Review today, each asked as Yesterday asks its Word.
+ * for Review today, each asked as Yesterday asks its Word, and the Own Words due.
  */
 export interface DueQuiz {
   /**
@@ -35,7 +52,8 @@ export interface DueQuiz {
    * Review first: every eligible Word due today or on a day past, not Hidden,
    * that has three distinct meanings; a Word without them is left out. The
    * meanings of a Word keep their order all the local day. None with the
-   * `dueQuiz` Feature Switch off. Read afresh on every call.
+   * `dueQuiz` Feature Switch off. An Own Word is asked among Words of its part
+   * of speech (`ownWordQuiz`). Read afresh on every call.
    */
   questions(): Promise<readonly DueQuestion[]>;
   /**
@@ -60,6 +78,7 @@ export interface DueQuiz {
 export function openDueQuiz({
   edition,
   knowledge,
+  ownWords,
   entries,
   hiddenEntries,
   comparison,
@@ -69,6 +88,7 @@ export function openDueQuiz({
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   knowledge: Pick<Knowledge, 'state' | 'set' | 'setAll'>;
+  ownWords: Pick<OwnWords, 'list' | 'mark'>;
   entries: Pick<Entries, 'eligibleOfKind' | 'wordsInRarityRange'>;
   hiddenEntries: Pick<HiddenEntries, 'has'>;
   /** The Edition's text comparison, which tells the meanings apart and fits Distractors to the Word's form. */
@@ -84,22 +104,40 @@ export function openDueQuiz({
 
   async function questions(): Promise<readonly DueQuestion[]> {
     if (!edition.isFeatureEnabled('dueQuiz')) return [];
-    const due = knowledge.state.learning.filter(
-      ({ daysUntilReview, row }) => daysUntilReview <= 0 && row.kind === 'word',
+    const due = learningWithOwnWords(
+      knowledge.state.learning,
+      edition.isFeatureEnabled('knowledge') ? ownWords.list : [],
+    ).filter(
+      (item) =>
+        item.daysUntilReview <= 0 && (item.kind === 'ownWord' || item.entry.row.kind === 'word'),
     );
     if (due.length === 0) return [];
-    const [eligible, underCeiling] = await Promise.all([
+    const [eligible, underCeiling, rows] = await Promise.all([
       entries.eligibleOfKind('word').then(eligibleInGames),
       entries.wordsInRarityRange().then(ofGames),
+      due.some(({ kind }) => kind === 'ownWord')
+        ? entries.eligibleOfKind('word', ['synonymRow'])
+        : undefined,
     ]);
-    if ('refusal' in eligible) return [];
+    const synonymRows = (rows === undefined || 'refusal' in rows ? [] : rows.entries).filter(
+      (entry) => entry.kind === 'synonymRow',
+    );
+    // Own Words are asked also when no Word may be.
     const wordOf = new Map<string, Word>(
-      eligible.entries.flatMap((entry) => (entry.kind === 'word' ? [[entry.id, entry]] : [])),
+      ('refusal' in eligible ? [] : eligible.entries).flatMap((entry) =>
+        entry.kind === 'word' ? [[entry.id, entry]] : [],
+      ),
     );
     const pool = underCeiling.filter((word) => !hiddenEntries.has(word.id));
     const today = todayKey(clock);
-    return due.flatMap(({ entryId }) => {
-      const word = wordOf.get(entryId);
+    return due.flatMap((item): DueQuestion[] => {
+      if (item.kind === 'ownWord') {
+        const { ownWordId, text } = item.word;
+        const random = seeded(`dueQuiz:${today}:${ownWordId}`);
+        const quiz = ownWordQuiz(item.word, pool, synonymRows, random, comparison);
+        return quiz === undefined ? [] : [{ kind: 'ownWord', ownWordId, text, ...quiz }];
+      }
+      const word = wordOf.get(item.entry.entryId);
       if (word === undefined) return [];
       const keyed = meaningQuiz(
         word,
@@ -109,6 +147,7 @@ export function openDueQuiz({
       );
       if (keyed === undefined) return [];
       const question: DueQuestion = {
+        kind: 'word',
         wordId: word.id,
         lemma: renderStress(word),
         stressedVowels: stressedVowelsOf(word),
@@ -127,7 +166,9 @@ export function openDueQuiz({
     return option === question.right ? 'known' : 'unknown';
   }
 
+  /** Tells Analytics the pick of a Word; of an Own Word nothing goes, not even its id. */
   function track(question: DueQuestion, option: number, mark: KnowledgeMark): void {
+    if (question.kind === 'ownWord') return;
     trackPick(analytics, {
       mode: 'due-quiz',
       entryId: question.wordId,
@@ -137,11 +178,19 @@ export function openDueQuiz({
     });
   }
 
+  /** The ids due today: `review` is shown of an Own Word exactly while it is due. */
+  const dueIds = () =>
+    new Set([
+      ...knowledge.state.due,
+      ...ownWords.list.filter(({ shown }) => shown === 'review').map(({ ownWordId }) => ownWordId),
+    ]);
+
   async function answer(question: DueQuestion, option: number): Promise<KnowledgeMark | undefined> {
-    if (!knowledge.state.due.includes(question.wordId)) return undefined;
+    if (!dueIds().has(dueQuestionId(question))) return undefined;
     const mark = markOf(question, option);
     if (mark === undefined) return undefined;
-    await knowledge.set(question.wordId, mark);
+    if (question.kind === 'ownWord') await ownWords.mark(question.ownWordId, mark);
+    else await knowledge.set(question.wordId, mark);
     track(question, option, mark);
     return mark;
   }
@@ -149,16 +198,20 @@ export function openDueQuiz({
   async function answerAll(
     picks: readonly { question: DueQuestion; option: number }[],
   ): Promise<void> {
-    const due = new Set(knowledge.state.due);
+    const due = dueIds();
     const marked = picks.flatMap(({ question, option }) => {
       const mark = markOf(question, option);
-      if (mark === undefined || !due.delete(question.wordId)) return [];
+      if (mark === undefined || !due.delete(dueQuestionId(question))) return [];
       return [{ question, option, mark }];
     });
     if (marked.length === 0) return;
-    await knowledge.setAll(
-      marked.map(({ question, mark }) => ({ entryId: question.wordId, mark })),
+    const ofWords = marked.flatMap(({ question, mark }) =>
+      question.kind === 'word' ? [{ entryId: question.wordId, mark }] : [],
     );
+    if (ofWords.length > 0) await knowledge.setAll(ofWords);
+    for (const { question, mark } of marked) {
+      if (question.kind === 'ownWord') await ownWords.mark(question.ownWordId, mark);
+    }
     for (const { question, option, mark } of marked) track(question, option, mark);
   }
 

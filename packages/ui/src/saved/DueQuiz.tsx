@@ -1,4 +1,4 @@
-import { askedOutcome, stressLabel, type DueQuestion } from '@slovo/core';
+import { askedOutcome, dueQuestionId, stressLabel, type DueQuestion } from '@slovo/core';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -103,7 +103,7 @@ function useResultText(): (known: number, count: number) => string {
 
 /**
  * The Due Quiz sheet (board 09): «1 з N» and a segment per Word,
- * the Lemma, «Що це означає?» and its three meanings marked «А», «Б», «В».
+ * the Lemma, or an Own Word under the title «Моє слово», «Що це означає?» and its three meanings marked «А», «Б», «В».
  * The first pick is the answer, told to `onAnswer`: the right meaning lights
  * red and pops, a wrong pick turns ink, struck through, and shakes, the
  * right one lit too; then «Далі» fades in, or «Готово» after the last Word,
@@ -201,7 +201,7 @@ export function DueQuizSheet({
   return (
     <TitledSheet
       visible={visible}
-      title={texts.title}
+      title={question?.kind === 'ownWord' ? strings.ownWords.one : texts.title}
       cancelLabel={texts.cancel}
       onClose={onClose}
       onDismissed={onDismissed}
@@ -229,7 +229,7 @@ export function DueQuizSheet({
           <View style={styles.segments} importantForAccessibility="no-hide-descendants">
             {questions.map((each, at) => (
               <View
-                key={each.wordId}
+                key={dueQuestionId(each)}
                 style={[
                   styles.segment,
                   {
@@ -245,10 +245,10 @@ export function DueQuizSheet({
               const at = firstLayer + index;
               return (
                 <DueQuizFade
-                  key={each.wordId}
+                  key={dueQuestionId(each)}
                   shown={at === place}
                   style={layerStyle(index === 0)}
-                  testID={`due-quiz-word-${each.wordId}`}
+                  testID={`due-quiz-word-${dueQuestionId(each)}`}
                 >
                   <DueQuestionFace
                     question={each}
@@ -306,7 +306,10 @@ function DueQuestionFace({
     if (option === question.right) return 'right';
     return option === picked ? 'wrong' : 'dimmed';
   };
-  const lemma = capitalised(question.lemma, voice.accessibilityLanguage);
+  const lemma = capitalised(
+    question.kind === 'word' ? question.lemma : question.text,
+    voice.accessibilityLanguage,
+  );
   return (
     <View style={styles.question}>
       <Text
@@ -314,7 +317,11 @@ function DueQuestionFace({
         {...voice}
         accessibilityRole="header"
         testID={asked ? 'due-quiz-lemma' : undefined}
-        accessibilityLabel={stressLabel(strings.wordCard, lemma, question.stressedVowels)}
+        accessibilityLabel={stressLabel(
+          strings.wordCard,
+          lemma,
+          question.kind === 'word' ? question.stressedVowels : [],
+        )}
         style={[typeStyle('dueQuizLemma', tokens), { color: colors.ink }]}
       >
         {lemma}
@@ -329,7 +336,7 @@ function DueQuestionFace({
       <View style={styles.options}>
         {question.meanings.map((meaning, option) => (
           <QuizOption
-            key={`${question.wordId}-${String(option)}`}
+            key={`${dueQuestionId(question)}-${String(option)}`}
             testID={
               asked ? `due-quiz-option-${String(option)}` : `due-quiz-aside-${String(option)}`
             }

@@ -83,7 +83,12 @@ describe('CollectionWordRow', () => {
     const remove = jest.fn();
     await within(
       <CollectionWordRow
-        entry={{ entryId: 'w1', row: word, addedAt: new Date('2026-10-13T09:00:00Z') }}
+        item={{
+          kind: 'entry',
+          entryId: 'w1',
+          row: word,
+          addedAt: new Date('2026-10-13T09:00:00Z'),
+        }}
         collectionName="For essays"
         onPress={open}
         onRemove={remove}

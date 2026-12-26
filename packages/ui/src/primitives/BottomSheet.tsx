@@ -1,7 +1,7 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import { type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,6 +62,9 @@ export function BottomSheet({
   const reduceMotion = useReduceMotion();
   const { colors } = useTokens();
   const slide = useBottomSheetSlide({ shown, reduceMotion, onDismissed });
+  /** The content the sheet showed while open, drawn as it is to the end of its slide away. */
+  const lastShown = useRef(children);
+  if (shown) lastShown.current = children;
   const { pull, strip } = useBottomSheetDrag({
     onClose,
     shown,
@@ -87,10 +90,10 @@ export function BottomSheet({
     <Modal
       transparent
       animationType="none"
-      onRequestClose={onClose ?? (() => undefined)}
+      onRequestClose={(shown ? onClose : undefined) ?? (() => undefined)}
       supportedOrientations={['portrait']}
     >
-      <View style={styles.root} testID={testID}>
+      <View style={[styles.root, !shown && styles.leaving]} testID={testID}>
         <BottomSheetScrim onClose={onClose} testID={testID} scrimStyle={slide.scrimStyle} />
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -106,7 +109,7 @@ export function BottomSheet({
             top={top}
           >
             <SheetPullContext value={pull}>
-              <ButtonsInSheet>{children}</ButtonsInSheet>
+              <ButtonsInSheet>{shown ? children : lastShown.current}</ButtonsInSheet>
             </SheetPullContext>
           </BottomSheetPanel>
         </KeyboardAvoidingView>
@@ -120,6 +123,8 @@ export function BottomSheet({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  // A sheet sliding away takes no taps.
+  leaving: { pointerEvents: 'none' },
   // Over the scrim, which takes the taps beside the sheet.
   avoiding: { flex: 1, justifyContent: 'flex-end', pointerEvents: 'box-none' },
   // Under a sheet that shrank and still sits higher for a moment.

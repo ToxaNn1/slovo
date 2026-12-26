@@ -36,6 +36,8 @@ export function HistoryList({ header }: { header: ListHeader }) {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         testID="history"
         data={rows}
         keyExtractor={(entry) => entry.entryId}

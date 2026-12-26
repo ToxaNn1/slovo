@@ -53,6 +53,12 @@ export const WidgetEntrySchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('idiom'), id: IdiomIdSchema, ...WidgetEntryText }),
   z.strictObject({ kind: z.literal('synonymRow'), id: SynonymRowIdSchema, ...WidgetEntryText }),
   z.strictObject({ kind: z.literal('tip'), id: TipIdSchema, ...WidgetEntryText }),
+  /** The reader's Own Word, as they wrote it over its meaning: no Entry, but drawn the same. */
+  z.strictObject({
+    kind: z.literal('ownWord'),
+    id: z.string().startsWith('own-'),
+    ...WidgetEntryText,
+  }),
 ]);
 
 const EntryIdsSchema = z
@@ -108,7 +114,11 @@ export const WidgetSnapshotSchema = z
     onboardingFinished: z.boolean(),
     /** Each Entry any mode shows, once. */
     entries: z.array(WidgetEntrySchema),
-    /** Усі слова: every Eligible Entry, or a random draw of them when they are too many for the widget's memory. */
+    /**
+     * Усі слова: every Eligible Entry, or a random draw of them when they are
+     * too many for the widget's memory, then the reader's Own Words while
+     * «Де показувати» has them on the widget.
+     */
     allEntries: EntryIdsSchema,
     /** Улюблене: the Favorites that are Eligible Entries, newest first. */
     favorites: EntryIdsSchema,
