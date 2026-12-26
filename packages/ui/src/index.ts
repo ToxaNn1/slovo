@@ -274,5 +274,5 @@ export {
   type VerticalPagerHandle,
 } from './primitives/VerticalPager';
 export { VowelButtons } from './game/VowelButtons';
-export { WidgetGuide, WidgetGuideSteps } from './settings/WidgetGuide';
+export { SampleWidget, WidgetGuide, WidgetGuideSteps } from './settings/WidgetGuide';
 export { WidgetPreviews } from './settings/WidgetPreviews';
