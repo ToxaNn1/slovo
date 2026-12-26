@@ -135,7 +135,7 @@ One of two or three values of a Feature Switch under test, picked on the device 
 _Avoid_: Experiment arm, A/B group, treatment
 
 **Install id**:
-The one random anonymous id the app makes at first launch and keeps until reinstall: the key of Rollouts and Variants and, while Analytics are on, the Analytics distinct id; with Analytics off it stays on the phone. Tied to no Account and no device identifier; never sent in a switch request, a Community Counter or a Mistake Report (ADR 0089).
+The one random anonymous id the app makes at first launch and keeps until reinstall: the key of Rollouts and Variants and, while Analytics are on, the Analytics distinct id; with Analytics off it stays on the phone. Tied to no Account and no device identifier, with one exception the reader makes: a Feedback carries the Support code made from it, so the Owner admin can see that device's Analytics beside the Feedback and, when it was sent signed in, beside its Account and email (ADR 0245). Never sent in a switch request, a Community Counter or a Mistake Report (ADR 0089).
 _Avoid_: Device id, user id, anonymous id (the old ADR 0068 wording), installation id
 
 **Support code**:
