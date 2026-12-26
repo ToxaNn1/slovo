@@ -5,6 +5,7 @@
 # and on a tab's first screen goes back in the tabs' history (#2857). Starts on the Feed.
 appId: app.slovo.uk
 ---
+- runFlow: ../dismiss-dev-menu.yaml
 - runFlow: ../app-pass/close-first-week.yaml
 # The error report of the Feed's card, its comment field tapped.
 - tapOn: 'Більше дій'

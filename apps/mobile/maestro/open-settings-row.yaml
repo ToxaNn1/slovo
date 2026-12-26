@@ -25,6 +25,16 @@ appId: ${APP_ID || 'app.slovo.uk'}
           direction: UP
       - tapOn:
           id: profile-settings
+# A tab keeps the screen it was left on: a flow that stopped on Сповіщення
+# leaves it there, over the list, so go back to the list first.
+- runFlow:
+    when:
+      visible:
+        id: notifications-back
+    commands:
+      - tapOn:
+          id: notifications-back
+      - waitForAnimationToEnd
 # On a busy machine the scroll may run past the row before it is seen, leaving
 # it under the header: then scroll back up to it.
 - scrollUntilVisible:
