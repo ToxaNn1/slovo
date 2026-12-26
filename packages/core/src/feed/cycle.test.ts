@@ -323,7 +323,7 @@ describe('the Cycle', () => {
       expect({ order: restarted.order(), unseen: restarted.unseen() }).toEqual(before);
     });
 
-    it('deletes every Seen record, also those another Cycle over the user state kept', async () => {
+    it('deletes every Seen mark of the Cycle it ends, also those another Cycle over the user state kept, and keeps one of a further Cycle', async () => {
       const records = new Map<string, string>();
       const one = await open({ records });
       const other = await open({ records });
@@ -331,12 +331,14 @@ describe('the Cycle', () => {
       await keep(records, one.markSeen(first ?? ''));
       await keep(records, other.markSeen(second ?? ''));
 
-      // And one a device kept in another Cycle.
+      // And one a device kept in a further Cycle, pulled before that Cycle.
       records.set('feed.seen.w_9', '7');
 
       await keep(records, await one.start());
 
-      expect([...records.keys()].filter((key) => key.startsWith('feed.seen.'))).toEqual([]);
+      expect([...records.keys()].filter((key) => key.startsWith('feed.seen.'))).toEqual([
+        'feed.seen.w_9',
+      ]);
       const restarted = await open({ records });
       expect(restarted.unseen()).toEqual(restarted.order());
     });

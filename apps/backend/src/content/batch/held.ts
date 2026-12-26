@@ -3,7 +3,7 @@ import type { Actor } from '@slovo/server-core';
 
 import { contentDrafts } from '../../database/schema';
 import { toJson } from '../content-records';
-import { Refused, staleAt, type WriteRefusal, type Writer } from '../content-write';
+import { Refused, type WriteRefusal, type Writer } from '../content-write';
 import {
   adminActor,
   authorOf,
@@ -25,9 +25,10 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
 
   /**
    * Publishes the ticked Drafts of a held Batch, in its order, each through
-   * the ordinary save, as one content version (ADR 0220). A Draft whose
-   * record changed since it was written, or which the checks now refuse, is
-   * skipped; the unticked ones return to the Агент, and the Batch ends.
+   * the ordinary save, as one content version (ADR 0220). A Draft the checks
+   * refuse is tried again after the others, in order, until a pass publishes
+   * nothing; one whose record changed since it was written, or still refused,
+   * is skipped. The unticked ones return to the Агент, and the Batch ends.
    */
   async function publishBatch(
     email: string,
@@ -45,17 +46,15 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
         skipped: [] as string[],
         returned: [] as string[],
       };
-      for (const draft of await heldDrafts(tx, batchId)) {
+      const drafts = await heldDrafts(tx, batchId);
+      /** Publishes the Draft, or says why not: `stale` stays so, `refused` may pass later. */
+      const publish = async (draft: (typeof drafts)[number]) => {
         const { kind, id } = draft;
-        if (!chosen.has(`${kind} ${id}`)) {
-          outcome.returned.push(id);
-          continue;
-        }
         try {
           const live = await writes.live(tx, editionId, kind, id);
           const stale =
             draft.op === 'create' ? live !== undefined : live?.recordVersion !== draft.baseVersion;
-          if (stale) throw new Refused(staleAt(live?.recordVersion ?? 0));
+          if (stale) return 'stale';
           await publication.save({
             kind,
             change: draftChange(draft),
@@ -67,12 +66,35 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
             who: agent,
             reason,
           });
-          outcome.published.push(id);
+          return 'published';
         } catch (error) {
           if (!(error instanceof Refused)) throw error;
-          outcome.skipped.push(id);
+          return 'refused';
         }
+      };
+      const skipped = new Set<(typeof drafts)[number]>();
+      let pending = drafts.filter((draft) => {
+        const ticked = chosen.has(`${draft.kind} ${draft.id}`);
+        if (!ticked) outcome.returned.push(draft.id);
+        return ticked;
+      });
+      // A Draft can name a record a later Draft creates (bug hunt 25.12,
+      // finding 3): the refused ones are tried again while a pass publishes.
+      while (pending.length > 0) {
+        const refused = [];
+        for (const draft of pending) {
+          const result = await publish(draft);
+          if (result === 'published') outcome.published.push(draft.id);
+          else if (result === 'stale') skipped.add(draft);
+          else refused.push(draft);
+        }
+        if (refused.length === pending.length) {
+          for (const draft of refused) skipped.add(draft);
+          break;
+        }
+        pending = refused;
       }
+      outcome.skipped.push(...drafts.filter((draft) => skipped.has(draft)).map(({ id }) => id));
       const published = publication.end();
       await endBatch(tx, batchId, now, outcome);
       await change.log({

@@ -519,7 +519,7 @@ function CategoryGroups({ model }: { model: MixScreen }) {
   const refuse = useCallback(() => {
     showToast({ message: strings.lastCategoryHint });
   }, [showToast]);
-  const places = new Map(chips.map((chip, order) => [chip.id, { chip, order }]));
+  const places = new Map(chips.map((chip) => [chip.id, { chip }]));
   const named = (edition.categoryGroups ?? []).map(({ name, categories }) => ({
     name,
     members: categories.flatMap((id) => places.get(id) ?? []),
@@ -591,15 +591,12 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                   {Array.from({ length: columns }, (_, column) => {
                     const member = row[column];
                     if (member === undefined) return <View key={column} style={styles.cell} />;
-                    const { chip, order } = member;
-                    const inGroup = at * columns + column;
+                    const { chip } = member;
                     return (
                       <View key={chip.id} style={styles.cell}>
                         <CoverCell
                           id={chip.id}
                           name={chip.name}
-                          order={order}
-                          inGroup={inGroup}
                           // Every cover on the one sunken ground, quiet or not (owner 02.12).
                           tone="tile"
                           size={size}
@@ -627,8 +624,6 @@ function CategoryGroups({ model }: { model: MixScreen }) {
 const CoverCell = memo(function CoverCell({
   id,
   name,
-  order,
-  inGroup,
   tone,
   size,
   on,
@@ -639,9 +634,6 @@ const CoverCell = memo(function CoverCell({
 }: {
   id: string;
   name: string;
-  /** Where the Category stands among the Edition's Categories, which picks its pictogram. */
-  order: number;
-  inGroup: number;
   tone: MixCoverTone;
   size: 'two' | 'three';
   on: boolean;
@@ -656,8 +648,7 @@ const CoverCell = memo(function CoverCell({
     <MixCategoryCover
       testID={`mix-chip-${id}`}
       name={name}
-      place={order}
-      inGroup={inGroup}
+      categoryId={id}
       tone={tone}
       size={size}
       on={on}

@@ -3,17 +3,26 @@
 
 import type { TextRange } from '@slovo/core';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import {
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
+import { useShortRound } from './round-short';
 import { useRoundLook } from './round-look';
 import {
   roundHeader,
   roundLayout,
   quickQuestionCard,
   space,
+  typeRoles,
   typeStyle,
   type TypeRole,
   roleTextSize,
@@ -23,6 +32,12 @@ import { unorphaned } from './unorphaned';
 
 /** The longest question the board sets in the large display face on the ground; a longer one takes the text face. */
 const DISPLAY_MOST = 40;
+
+/**
+ * The longest question a short window (iPhone SE) sets at its full size, in characters: four lines
+ * but for 13 of the Edition's 23,752 Definitions. At 88 one in five takes a fifth line.
+ */
+const SHORT_WINDOW_MOST = 77;
 
 /** The longest question on the ground that takes two lines at most; a longer one takes three. */
 const TWO_LINES_MOST = 26;
@@ -119,6 +134,7 @@ export function RoundCard({
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const look = useRoundLook();
+  const short = useShortRound();
   // The board's ink-headed faces show their ask and nothing of the Round besides.
   const bare =
     quickQuestion === undefined &&
@@ -161,7 +177,26 @@ export function RoundCard({
         : 'roundQuestion';
   // A question in the text face too tall for its room, such as a long Definition on iPhone SE,
   // steps down to the long options' face, so it reads whole or nearly so before it scrolls (QA 10.12).
-  const promptRole: TypeRole = tight && fullRole === 'roundPrompt' ? 'roundOptionLong' : fullRole;
+  // One of five lines or more on a short window takes it from the start: at its full size the answer
+  // banner would cover the lower options, with no room left to rise (iPhone SE, 24.12).
+  const crowded =
+    short && quickQuestion === undefined && Array.from(prompt).length > SHORT_WINDOW_MOST;
+  const promptRole: TypeRole =
+    (tight || crowded) && fullRole === 'roundPrompt' ? 'roundOptionLong' : fullRole;
+  // The banner over an answered Round takes room from its question, which then ends under the last
+  // line that fits whole, rather than be cut through one (iPhone SE, 24.12).
+  const { fontScale } = useWindowDimensions();
+  const [answeredRoom, setAnsweredRoom] = useState<{ round: number; height: number }>();
+  const textSize = roleTextSize(promptRole);
+  const lineHeight =
+    typeRoles[promptRole].lineHeight *
+    ('allowFontScaling' in textSize ? 1 : Math.min(fontScale, textSize.maxFontSizeMultiplier));
+  const wholeLinesHeight =
+    look.questionScrolls?.answered === true &&
+    tight &&
+    answeredRoom?.round === look.questionScrolls.round
+      ? Math.floor((answeredRoom.height + 1) / lineHeight) * lineHeight
+      : undefined;
   // A short question takes two lines at most and a longer one three, so it never towers over the options.
   const promptLines =
     promptRole === 'roundQuestion'
@@ -206,7 +241,7 @@ export function RoundCard({
             // scale; on the ground the text face already sets a long one.
             lines={fullRole === 'roundPrompt' ? undefined : promptLines}
             stepped={fullRole !== 'roundPrompt'}
-            {...roleTextSize(promptRole)}
+            {...textSize}
             style={[
               typeStyle(promptRole, tokens),
               { color: face?.look === 'heading' ? colors.muted : colors.ink },
@@ -268,12 +303,17 @@ export function RoundCard({
   );
   if (look.questionScrolls === undefined || quickQuestion !== undefined) return drawn;
   // A new Round's question is a new scroll, so it starts at its top, whatever the one before scrolled to.
-  const { round } = look.questionScrolls;
+  const { round, answered } = look.questionScrolls;
   return (
     <QuestionScroll
       key={round}
+      answered={answered}
+      maxHeight={wholeLinesHeight}
       onOverflow={() => {
         setOverflowed(round);
+      }}
+      onRoom={(height) => {
+        if (answered) setAnsweredRoom({ round, height });
       }}
     >
       {drawn}
@@ -284,9 +324,23 @@ export function RoundCard({
 /**
  * A question as tall as itself, down to the room the Round leaves it over the options. One taller
  * than its room says so once, to step down its face, and flashes the scroll indicator once as it
- * shows, so the reader sees there is more.
+ * shows, so the reader sees there is more. Once answered it flashes nothing.
  */
-function QuestionScroll({ children, onOverflow }: { children: ReactNode; onOverflow: () => void }) {
+function QuestionScroll({
+  children,
+  answered,
+  maxHeight,
+  onOverflow,
+  onRoom,
+}: {
+  children: ReactNode;
+  /** The most height it takes; as much as its room if none. */
+  maxHeight: number | undefined;
+  answered: boolean;
+  onOverflow: () => void;
+  /** Hears the height left to the question, as it changes. */
+  onRoom: (height: number) => void;
+}) {
   const scroll = useRef<ScrollViewInstance>(null);
   const [room, setRoom] = useState(0);
   const [content, setContent] = useState(0);
@@ -296,15 +350,16 @@ function QuestionScroll({ children, onOverflow }: { children: ReactNode; onOverf
     if (!overflows || flashed.current) return;
     flashed.current = true;
     onOverflow();
-    scroll.current?.flashScrollIndicators();
-  }, [overflows, onOverflow]);
+    if (!answered) scroll.current?.flashScrollIndicators();
+  }, [overflows, answered, onOverflow]);
   return (
     <ScrollView
       ref={scroll}
       testID="game-question-scroll"
-      style={styles.questionScroll}
+      style={[styles.questionScroll, { maxHeight }]}
       onLayout={({ nativeEvent }) => {
         setRoom(nativeEvent.layout.height);
+        onRoom(nativeEvent.layout.height);
       }}
       onContentSizeChange={(_, height) => {
         setContent(height);

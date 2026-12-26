@@ -72,9 +72,13 @@ export async function openComposition({
   signedIn,
   reportError = leaveUnhandled,
   writeWidgetSnapshot,
+  written,
   ...ports
 }: CompositionDependencies): Promise<Composition> {
-  const { userState, scheduling, schedule, stopped, close } = closable(ports);
+  const { userState, scheduling, schedule, stopped, close } = closable({
+    ...ports,
+    ...(written === undefined ? {} : { written }),
+  });
   /** Search, sending the backend each query that found nothing while there is one. */
   const searchSendingMisses = () => {
     const search = createSearch({ content, edition, comparison, userState });
@@ -269,6 +273,7 @@ export async function openComposition({
     userState,
     xpLog,
     clock,
+    random,
     opened: openings.from('widget', openedFromOutside),
   });
   return {
@@ -360,6 +365,7 @@ export async function openComposition({
         mix,
         rarityRange,
         hiddenEntries,
+        cycle,
         favorites,
         collections,
         history,

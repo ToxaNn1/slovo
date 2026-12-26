@@ -37,7 +37,7 @@ import {
   typeStyle,
   roleTextSize,
 } from '../tokens';
-import { AnswerBanner, BannerRoom, bannerFoot } from './AnswerBanner';
+import { AnswerBanner, BannerRoom, bannerFoot, GivingBannerRoom, RoundLabel } from './AnswerBanner';
 import { useShortRound } from './round-short';
 import { AnswerSheet, cardLine } from './AnswerSheet';
 import { ChipsRound } from './ChipsRound';
@@ -147,7 +147,7 @@ export function GameRound({
       });
     } else onAnswer(given);
   };
-  // The answer banner's last height, and the Round it answered. A Game with the banner keeps its room
+  // The answer banner's tallest height, and the Round it answered last with its own height there. A Game with the banner keeps its room
   // under every Round from the Round's start, so an answer moves nothing (owner 07.12): only the
   // room's change to this banner's own height, small, slides.
   // How tall the Round's scroll is, and where its question starts in it: a Round taller than the
@@ -157,8 +157,7 @@ export function GameRound({
   const insets = useSafeAreaInsets();
   // The banner's height before the Game has measured one: a one-line answer's.
   const bannerGuess = roundBanner.room + bannerFoot(insets.bottom, short);
-  // `before` is the room the Round had before this banner, which the scroll's measured height still holds.
-  const [banner, setBanner] = useState<{ round: number; height: number; before: number }>();
+  const [banner, setBanner] = useState<{ round: number; height: number; own: number }>();
   // The Core says whether the banner shows over the answered Round or is still ahead of it: every form
   // but pairs answers with it when the Game moves on by itself, as it does in the app, a timed Game too:
   // its room keeps a fitted Round's options clear of «Мимо» (owner pass 08.12, iPhone SE).
@@ -171,9 +170,14 @@ export function GameRound({
   const bannerRoom = bannerAhead ? (banner?.height ?? bannerGuess) : undefined;
   // The Round rises over this banner once it has its own height, so it never rises and drops back.
   const bannerMeasured = bannerShown && banner?.round === round.number;
-  const scrollHeight = useRef(0);
+  const contentHeight = useRef(0);
   const scroll = useRef<ScrollViewInstance>(null);
   const [questionTop, setQuestionTop] = useState<number>();
+  const [labelFoot, setLabelFoot] = useState<number>();
+  // Where the right option's foot is in the Round it answered.
+  const [rightFoot, setRightFoot] = useState<{ round: number; foot: number }>();
+  // The Round whose label went out of sight as it rose over its banner.
+  const [labelGoneIn, setLabelGoneIn] = useState<number>();
   const roundPadding = short ? roundShort.padding : space[6];
   const exit = strings.game.exit;
   const {
@@ -194,7 +198,7 @@ export function GameRound({
       ? mascot?.({ state: mascotState(answer, game.lives), width: roundMascotWidth })
       : undefined,
     // The header has no title: the mode and the Round head the question (board «slogo game last»).
-    questionScrolls: fitted ? { round: round.number } : undefined,
+    questionScrolls: fitted ? { round: round.number, answered: bannerShown } : undefined,
     kicker:
       game.roundLimit === undefined
         ? title
@@ -208,15 +212,26 @@ export function GameRound({
   const kickerPinned = round.form !== 'vowel';
   // An ink-headed mode heads its body alone.
   const labelShown = !look.inkHeaded;
-  // A Round too tall for the screen shows its options over the banner, scrolled to its foot, rising
-  // no further than its question's top. The room is there before the answer, so the banner itself starts it.
-  const grown = bannerMeasured ? banner.height - banner.before : undefined;
+  // A Round too tall for the screen shows its options over the banner, scrolled to its foot. Its label
+  // gives up its place when they need it, whole and never cut in half; its question stays in sight,
+  // unless the right option would stay under the banner: that one is always seen (owner 24.12).
+  const labelGap = short ? roundShort.gap : space[5];
+  const riseTop = labelShown && labelFoot !== undefined ? labelFoot + labelGap : questionTop;
+  // Rises as far as the content reaches now: the banner's room grows for a while, and iOS stops a
+  // scroll past the content's end, so each new height of the content asks again (iPhone SE).
+  const rise = () => {
+    if (!bannerMeasured) return;
+    const end = Math.max(0, contentHeight.current - viewport);
+    const overBanner =
+      rightFoot?.round === round.number ? rightFoot.foot - (viewport - banner.own) : 0;
+    const y = Math.min(end, Math.max(riseTop ?? end, overBanner));
+    if (labelShown && questionTop !== undefined && y > questionTop) setLabelGoneIn(round.number);
+    scroll.current?.scrollTo({ y, animated: true });
+  };
+  const riseNow = useEffectEvent(rise);
   useEffect(() => {
-    if (grown === undefined) return;
-    // The scroll's height once its room takes this banner's own height: the Round rises there at once.
-    const end = Math.max(0, scrollHeight.current + grown - viewport);
-    scroll.current?.scrollTo({ y: Math.min(end, questionTop ?? end), animated: true });
-  }, [grown, viewport, questionTop]);
+    riseNow();
+  }, [bannerMeasured, viewport, riseTop, rightFoot, banner?.own]);
 
   // A new Round starts at its top, whatever the Round before scrolled to (app pass 07.12, A-13).
   useEffect(() => {
@@ -259,8 +274,9 @@ export function GameRound({
           onLayout={({ nativeEvent }) => {
             setViewport(nativeEvent.layout.height);
           }}
-          onContentSizeChange={(_, contentHeight) => {
-            scrollHeight.current = contentHeight;
+          onContentSizeChange={(_, height) => {
+            contentHeight.current = height;
+            rise();
           }}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
@@ -280,7 +296,7 @@ export function GameRound({
           {round.form === 'pick' && (
             <View testID="game-room-over" style={[styles.room, short && styles.shortRoom]} />
           )}
-          {/* Where the question starts: the Round rises over the banner no further. */}
+          {/* Where the question's label starts: a Round that rises past it hides it. */}
           <View
             testID="game-question-top"
             onLayout={({ nativeEvent }) => {
@@ -289,11 +305,13 @@ export function GameRound({
             style={[styles.questionTop, short && styles.shortQuestionTop]}
           />
           {labelShown && (
-            <RoundHead
-              label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
-              heading={round.form === 'vowel' || round.form === 'pairs'}
-              testID={round.form === 'pairs' ? 'game-prompt' : undefined}
-            />
+            <RoundLabel gone={bannerMeasured && labelGoneIn === round.number} onFoot={setLabelFoot}>
+              <RoundHead
+                label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
+                heading={round.form === 'vowel' || round.form === 'pairs'}
+                testID={round.form === 'pairs' ? 'game-prompt' : undefined}
+              />
+            </RoundLabel>
           )}
           <RoundLookContext.Provider value={look}>
             <FormRound
@@ -302,17 +320,28 @@ export function GameRound({
               card={card}
               onAnswer={answerRound}
               onOpenLetter={onOpenLetter}
+              onRightFoot={(foot) => {
+                setRightFoot({ round: round.number, foot });
+              }}
             />
           </RoundLookContext.Provider>
           {/* The Round's own padding at its foot already keeps the options off the banner's top. */}
-          {bannerRoom !== undefined && (
-            <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
-          )}
+          {bannerRoom !== undefined &&
+            (timed && round.form === 'pick' ? (
+              <GivingBannerRoom
+                key={round.number}
+                height={Math.max(0, bannerRoom - roundPadding)}
+                shown={bannerShown}
+              />
+            ) : (
+              <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
+            ))}
         </ScrollView>
         {game.status === 'answered' && bannerShown ? (
           <AnswerBanner
             key={round.number}
             answered={game.answered}
+            answerInOptions={round.form === 'pick'}
             praise={game.played.filter(({ right }) => right).length - 1}
             onWaitFor={onWaitFor}
             onNext={bannerAt.movesOn === 'on-next' ? onNext : undefined}
@@ -325,17 +354,13 @@ export function GameRound({
                   }
             }
             onHeight={(height) => {
-              setBanner((last) => {
-                const before =
-                  last?.round === round.number ? last.before : (last?.height ?? bannerGuess);
-                // The room never shrinks in a Game: a right answer's shorter banner leaves the next
-                // wrong one its room, so it moves nothing (app pass 07.12, A-13).
-                return {
-                  round: round.number,
-                  height: Math.max(height, last?.height ?? bannerGuess),
-                  before,
-                };
-              });
+              // The room never shrinks in a Game: a right answer's shorter banner leaves the next
+              // wrong one its room, so it moves nothing (app pass 07.12, A-13).
+              setBanner((last) => ({
+                round: round.number,
+                height: Math.max(height, last?.height ?? bannerGuess),
+                own: height,
+              }));
             }}
           />
         ) : (
@@ -394,17 +419,27 @@ function FormRound({
   card,
   onAnswer,
   onOpenLetter,
+  onRightFoot,
 }: {
   round: Round;
   label: string;
   card: CardText;
   onAnswer: (given: GivenAnswer) => void;
   onOpenLetter: () => void;
+  onRightFoot: (foot: number) => void;
 }) {
   const { prompt } = card;
   switch (round.form) {
     case 'pick':
-      return <PickRound round={round} label={label} {...card} onAnswer={onAnswer} />;
+      return (
+        <PickRound
+          round={round}
+          label={label}
+          {...card}
+          onAnswer={onAnswer}
+          onRightFoot={onRightFoot}
+        />
+      );
     case 'vowel':
       return <VowelRound round={round} label={label} prompt={prompt} onAnswer={onAnswer} />;
     case 'pairs':

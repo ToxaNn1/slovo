@@ -11,6 +11,7 @@ import {
   adminCommandDeps,
   countingProxy,
   importedDatabases,
+  newIp,
   publishedAtOnce,
   silentLogger,
   testApp,
@@ -144,6 +145,35 @@ describe('the content snapshot over HTTP', () => {
     };
     expect(next.contentVersion).toBe(kept.contentVersion + 1);
     expect(next.words.find(({ id }) => id === WORD_ID)).toMatchObject({ retired: true });
+  });
+
+  // Bug hunt 25.12, finding 8.
+  it('reads no content table for a reader over its limit, even after a write', async () => {
+    const backend = await snapshotBackend();
+    const ip = newIp();
+    for (let read = 0; read < 60; read += 1) {
+      await bytesOf(await backend.request(SNAPSHOT, undefined, ip));
+    }
+    await backend.retireWord();
+
+    const refused = await backend.read(async () => {
+      expect((await backend.request(SNAPSHOT, undefined, ip)).status).toBe(429);
+    });
+
+    expect(refused).toBeLessThan(5_000);
+  });
+
+  it('reads the tables once for the requests that come together after a write', async () => {
+    const backend = await snapshotBackend();
+    const one = await backend.read(() => get(backend, { 'accept-encoding': 'gzip' }));
+    await backend.retireWord();
+
+    const together = await backend.read(async () => {
+      const answers = await Promise.all([1, 2, 3].map(() => get(backend, {})));
+      for (const answer of answers) expect(answer.status).toBe(200);
+    });
+
+    expect(together).toBeLessThan(one * 1.5);
   });
 
   it('leaves an Edition the backend does not serve to the contract: NOT_FOUND', async () => {

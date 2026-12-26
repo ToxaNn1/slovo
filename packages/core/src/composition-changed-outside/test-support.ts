@@ -2,6 +2,7 @@
 import { openComposition, type Composition, type UserStatePort } from '../index';
 import { createFakeNotificationScheduler, createMemoryContentPort } from '../testing';
 import { fakeClock, testEdition, word } from '../test-support';
+import { trackChanges } from '../user-state/tracked-user-state';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 /** Twenty Words of the Category in the Mix. */
@@ -74,13 +75,15 @@ export function holdingPort(records: Map<string, string>) {
 
 export const time = () => fakeClock('2026-10-14T08:00:00+03:00');
 
-/** A composition of one app run over the port, as the app opens it. */
+/** A composition of one app run over the port, as the app opens it; `tracked` keeps the changes for Sync, as a signed-in app does. */
 export async function open(
   port: UserStatePort,
   random: number,
   clock: ReturnType<typeof time>,
   writeWidgetSnapshot?: (widget: Composition['widget']) => void,
+  tracked = false,
 ): Promise<Composition> {
+  const userState = await openUserState({ port });
   return openComposition({
     content,
     edition: testEdition({
@@ -90,7 +93,7 @@ export async function open(
         mix: { categoryIds: ['test'] },
       },
     }),
-    userState: await openUserState({ port }),
+    userState: tracked ? trackChanges({ userState, clock: clock.clock }) : userState,
     clock: clock.clock,
     random: { next: () => random },
     scheduling: {
@@ -110,13 +113,16 @@ export async function open(
  * composition of another device over the same records, whose writes come
  * behind the first one's back, as a sync pull writes them.
  */
-export async function twoDevices(writeWidgetSnapshot?: (widget: Composition['widget']) => void) {
+export async function twoDevices(
+  writeWidgetSnapshot?: (widget: Composition['widget']) => void,
+  { tracked = false }: { tracked?: boolean } = {},
+) {
   const records = new Map<string, string>();
   const holding = holdingPort(records);
   const appTime = time();
-  const app = await open(holding.port, 0.25, appTime, writeWidgetSnapshot);
+  const app = await open(holding.port, 0.25, appTime, writeWidgetSnapshot, tracked);
   const otherTime = time();
-  const other = await open(createMemoryUserStatePort(records), 0.75, otherTime);
+  const other = await open(createMemoryUserStatePort(records), 0.75, otherTime, undefined, tracked);
   /** The other device shows the Feed's card (the first by default) long enough for it to be Seen. */
   const seeOnOther = async (card = 0) => {
     await other.feed.show(card);

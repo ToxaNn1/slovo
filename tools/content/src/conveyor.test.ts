@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -1343,5 +1351,882 @@ describe('the Word conveyor’s run metrics', () => {
     });
     const rows = readFileSync(join(reviewDir, 'history.tsv'), 'utf8').trimEnd().split('\n');
     expect(rows).toHaveLength(2);
+  });
+});
+
+describe('the Word conveyor’s log', () => {
+  async function logged(made: {
+    p: Partial<ConveyorPorts> & Pick<ConveyorPorts, 'api'>;
+    r?: Partial<ConveyorRequest>;
+  }) {
+    const lines: string[] = [];
+    const result = await conveyWords(
+      request(ports({ ...made.p, log: (line) => lines.push(line) }), made.r),
+    );
+    return { lines, result };
+  }
+
+  it('logs every stage and the refused token, then how to resume', async () => {
+    expect(
+      await logged({
+        p: {
+          api: backend(
+            {
+              batches: () => ({ batches: [] }),
+              openBatch: () => {
+                throw refused('UNAUTHORIZED', 401);
+              },
+            },
+            { content: { snapshot: () => SNAPSHOT } },
+          ).api,
+          pick: fakePicker(['ковадло']).picker,
+          source: fakeSourcer({ ковадло: 'ready' }).sourcer,
+        },
+      }),
+    ).toEqual({
+      lines: [
+        'Run 20261210-2130: target 2, 3 Lemmas per chunk',
+        'chunk 1: picked 1: 0 cross-reference(s), 0 obvious',
+        'chunk 1: 1 clean candidate(s) to source',
+        'chunk 1: sourced 1 ready draft(s) of 1 Lemma(s)',
+        'chunk 1: verified: 1 pass, 0 drop',
+        'chunk 1: rewritten 1 of 1',
+        'chunk 1: gate 1: 1 pass, 0 fix, 0 drop',
+        'Stopped: the API refused the Агент token (batch: UNAUTHORIZED: Unauthorized): set SLOVO_AGENT_TOKEN in ~/projects/SLOVO/.env',
+        'Resume with: pnpm content conveyor words --edition uk --target 2',
+        'Requests: none',
+        'Dropped: 0',
+      ],
+      result: {
+        outcome: 'stopped',
+        run: '20261210-2130',
+        reason: 'unauthorized',
+        held: 0,
+        message:
+          'the API refused the Агент token (batch: UNAUTHORIZED: Unauthorized): set SLOVO_AGENT_TOKEN in ~/projects/SLOVO/.env',
+        resume: 'pnpm content conveyor words --edition uk --target 2',
+      },
+    });
+  });
+
+  it('logs the failed fetches of a chunk and how to resume', async () => {
+    expect(
+      await logged({
+        p: {
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло', 'молот', 'кліщі']).picker,
+          source: fakeSourcer({ ковадло: 'fetch-failed', молот: 'fetch-failed', кліщі: 'ready' })
+            .sourcer,
+        },
+      }),
+    ).toEqual({
+      lines: [
+        'Run 20261210-2130: target 2, 3 Lemmas per chunk',
+        'chunk 1: picked 3: 0 cross-reference(s), 0 obvious',
+        'chunk 1: 3 clean candidate(s) to source',
+        'Stopped: goroh failed for 2 of 3 Lemmas of chunk 1; the chunk is sourced again, from the cache, on resume',
+        'Resume with: pnpm content conveyor words --edition uk --target 2',
+        'Requests: none',
+        'Dropped: 0',
+      ],
+      result: {
+        outcome: 'stopped',
+        run: '20261210-2130',
+        reason: 'fetch-failed',
+        held: 0,
+        message:
+          'goroh failed for 2 of 3 Lemmas of chunk 1; the chunk is sourced again, from the cache, on resume',
+        resume: 'pnpm content conveyor words --edition uk --target 2',
+      },
+    });
+  });
+
+  it('logs the subscription limit and how to resume', async () => {
+    expect(
+      await logged({
+        p: {
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло', 'молот']).picker,
+          source: fakeSourcer({ ковадло: 'ready', молот: 'ready' }).sourcer,
+          model: fakeModel({
+            fail: (c) =>
+              c.prompt.includes('"lemma": "молот"')
+                ? new Error("claude -p: You've hit your limit · resets 3am")
+                : undefined,
+          }).model,
+        },
+      }),
+    ).toEqual({
+      lines: [
+        'Run 20261210-2130: target 2, 3 Lemmas per chunk',
+        'chunk 1: picked 2: 0 cross-reference(s), 0 obvious',
+        'chunk 1: 2 clean candidate(s) to source',
+        'chunk 1: sourced 2 ready draft(s) of 2 Lemma(s)',
+        'chunk 1: verified: 2 pass, 0 drop',
+        "Stopped: the subscription limit is reached (claude -p: You've hit your limit · resets 3am); resume once it resets",
+        'Resume with: pnpm content conveyor words --edition uk --target 2',
+        'Requests: none',
+        'Dropped: 0',
+      ],
+      result: {
+        outcome: 'stopped',
+        run: '20261210-2130',
+        reason: 'subscription-limit',
+        held: 0,
+        message:
+          "the subscription limit is reached (claude -p: You've hit your limit · resets 3am); resume once it resets",
+        resume: 'pnpm content conveyor words --edition uk --target 2',
+      },
+    });
+  });
+
+  it('logs a failed model call as a drop and ends when no candidates are left', async () => {
+    expect(
+      await logged({
+        p: {
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло', 'молот']).picker,
+          source: fakeSourcer({ ковадло: 'ready', молот: 'ready' }).sourcer,
+          model: fakeModel({
+            fail: (c) => (c.prompt.includes('"lemma": "молот"') ? new Error('boom') : undefined),
+          }).model,
+        },
+      }),
+    ).toEqual({
+      lines: [
+        'Run 20261210-2130: target 2, 3 Lemmas per chunk',
+        'chunk 1: picked 2: 0 cross-reference(s), 0 obvious',
+        'chunk 1: 2 clean candidate(s) to source',
+        'chunk 1: sourced 2 ready draft(s) of 2 Lemma(s)',
+        'chunk 1: verified: 2 pass, 0 drop',
+        'chunk 1: rewritten 1 of 2',
+        'chunk 1: gate 1: 1 pass, 0 fix, 0 drop',
+        'chunk 1: added 1 held Word(s) to batch 0b0a7c1e-1a2b-4c3d-8e4f-5a6b7c8d9e0f',
+        'chunk 1: 2 → 2 ready → 1 held, 2 req, 3.1k tok, 0 min',
+        'No candidates left: 1 Word(s) held.',
+        'Requests: none',
+        'Dropped: 1 (rewrite: the model call failed: boom 1)',
+      ],
+      result: { outcome: 'done', run: '20261210-2130', reason: 'no-candidates', held: 1 },
+    });
+  });
+
+  it('logs an empty run that finds no candidates', async () => {
+    expect(await logged({ p: { api: fakeBackend().api } })).toEqual({
+      lines: [
+        'Run 20261210-2130: target 2, 3 Lemmas per chunk',
+        'No candidates left: 0 Word(s) held.',
+        'Requests: none',
+        'Dropped: 0',
+      ],
+      result: { outcome: 'done', run: '20261210-2130', reason: 'no-candidates', held: 0 },
+    });
+  });
+
+  it('logs a Ctrl-C after the pick and how to resume', async () => {
+    let stop = false;
+    const fp = fakePicker(['ковадло', 'молот']).picker;
+    expect(
+      await logged({
+        p: {
+          api: fakeBackend().api,
+          pick: async (a) => {
+            const x = await fp(a);
+            stop = true;
+            return x;
+          },
+          source: fakeSourcer({ ковадло: 'ready', молот: 'ready' }).sourcer,
+          stopRequested: () => stop,
+        },
+      }),
+    ).toEqual({
+      lines: [
+        'Run 20261210-2130: target 2, 3 Lemmas per chunk',
+        'chunk 1: picked 2: 0 cross-reference(s), 0 obvious',
+        'Stopped: Ctrl-C: the current stage is finished',
+        'Resume with: pnpm content conveyor words --edition uk --target 2',
+        'Requests: none',
+        'Dropped: 0',
+      ],
+      result: {
+        outcome: 'stopped',
+        run: '20261210-2130',
+        reason: 'interrupted',
+        held: 0,
+        message: 'Ctrl-C: the current stage is finished',
+        resume: 'pnpm content conveyor words --edition uk --target 2',
+      },
+    });
+  });
+
+  it('logs the reached target and the run’s requests by page kind', async () => {
+    const counted = countRequests(fakeFetch().fetch);
+    expect(
+      await logged({
+        p: {
+          api: fakeBackend().api,
+          fetch: counted.fetch,
+          requests: counted.counts,
+          pick: fakePicker(['ковадло', 'молот']).picker,
+          source: fakeSourcer({ ковадло: 'ready', молот: 'ready' }).sourcer,
+        },
+      }),
+    ).toEqual({
+      lines: [
+        'Run 20261210-2130: target 2, 3 Lemmas per chunk',
+        'chunk 1: picked 2: 0 cross-reference(s), 0 obvious',
+        'chunk 1: 2 clean candidate(s) to source',
+        'chunk 1: sourced 2 ready draft(s) of 2 Lemma(s)',
+        'chunk 1: verified: 2 pass, 0 drop',
+        'chunk 1: rewritten 2 of 2',
+        'chunk 1: gate 1: 2 pass, 0 fix, 0 drop',
+        'chunk 1: added 2 held Word(s) to batch 0b0a7c1e-1a2b-4c3d-8e4f-5a6b7c8d9e0f',
+        'chunk 1: 2 → 2 ready → 2 held, 2 req, 4.1k tok, 0 min',
+        'Target reached: 2 Word(s) held in run 20261210-2130.',
+        'Requests: goroh Тлумачення 2',
+        'Dropped: 0',
+      ],
+      result: { outcome: 'done', run: '20261210-2130', reason: 'target', held: 2 },
+    });
+  });
+});
+
+describe('the Word conveyor’s runs, lock and ports', () => {
+  it('opens a new run after one that ended, and resumes one that stopped', async () => {
+    const lines: string[] = [];
+    const log = (line: string) => lines.push(line);
+    const first = await conveyWords(request(ports({ api: fakeBackend().api, log })));
+    const second = await conveyWords(request(ports({ api: fakeBackend().api, log })));
+    const third = await conveyWords(request(ports({ api: fakeBackend().api, log })));
+
+    expect([first, second, third].map((result) => result.outcome === 'done' && result.run)).toEqual(
+      [RUN, `${RUN}-2`, `${RUN}-3`],
+    );
+    const state = readFileSync(join(reviewDir, RUN, 'state.jsonl'), 'utf8')
+      .trim()
+      .split('\n');
+    expect(JSON.parse(state.at(-2) ?? '')).toMatchObject({
+      kind: 'end',
+      reason: 'no-candidates',
+      held: 0,
+    });
+    expect(JSON.parse(state[0] ?? '')).toMatchObject({
+      kind: 'run',
+      run: RUN,
+      editionId: 'uk',
+      target: 2,
+      chunk: 3,
+      rounds: 2,
+      pos: null,
+      rarity: null,
+    });
+
+    let stop = false;
+    const picker = fakePicker(['ковадло'], ['молот']).picker;
+    const pick: Picker = async (asked) => {
+      const picked = await picker(asked);
+      stop = true;
+      return picked;
+    };
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    const api = fakeBackend().api;
+    await conveyWords(request(ports({ api, pick, source: sourcer, stopRequested: () => stop })));
+    lines.length = 0;
+    const resumed = await conveyWords(
+      request(ports({ api, pick: picker, source: sourcer, log }), { target: 1 }),
+    );
+
+    expect(resumed).toMatchObject({ outcome: 'done', run: `${RUN}-4`, reason: 'target' });
+    expect(lines[0]).toBe(`Resuming run ${RUN}-4`);
+    const ended = readFileSync(join(reviewDir, `${RUN}-4`, 'state.jsonl'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(ended.find(({ kind }) => kind === 'end')).toMatchObject({ reason: 'target', held: 2 });
+  });
+
+  it('writes its pid to the lock while it runs and says who holds a lock it cannot take', async () => {
+    const lockFile = join(cacheDir, 'conveyor.lock');
+    let lock: unknown;
+    const pick: Picker = (asked) => {
+      lock = JSON.parse(readFileSync(lockFile, 'utf8'));
+      return fakePicker().picker(asked);
+    };
+
+    await conveyWords(request(ports({ api: fakeBackend().api, pick })));
+
+    expect(lock).toEqual({ pid: process.pid, at: new Date(NOW).toISOString() });
+    expect(existsSync(lockFile)).toBe(false);
+
+    writeFileSync(lockFile, JSON.stringify({ pid: process.pid }));
+    expect(await conveyWords(request(ports({ api: fakeBackend().api })))).toEqual({
+      outcome: 'locked',
+      message: `another conveyor runs on this machine (pid ${String(process.pid)}); one at a time. A stale lock is ${lockFile}`,
+    });
+  });
+
+  it('takes over a lock that names no process', async () => {
+    mkdirSync(cacheDir, { recursive: true });
+    const lockFile = join(cacheDir, 'conveyor.lock');
+    for (const content of ['not json', JSON.stringify({ pid: 'me' }), 'null', '{}']) {
+      writeFileSync(lockFile, content);
+      const result = await conveyWords(request(ports({ api: fakeBackend().api })));
+      expect(result.outcome).toBe('done');
+    }
+  });
+
+  it('stops on any other API failure with its line', async () => {
+    const { api } = backend(
+      {
+        batches: () => ({ batches: [] }),
+        openBatch: () => {
+          throw refused('INTERNAL_SERVER_ERROR', 500);
+        },
+      },
+      { content: { snapshot: () => SNAPSHOT } },
+    );
+    const result = await conveyWords(
+      request(
+        ports({
+          api,
+          pick: fakePicker(['ковадло']).picker,
+          source: fakeSourcer({ ковадло: 'ready' }).sourcer,
+        }),
+      ),
+    );
+
+    expect(result).toMatchObject({ outcome: 'stopped', reason: 'api' });
+    expect(result.outcome === 'stopped' && result.message).toMatch(/^the API failed: batch: /);
+  });
+
+  it('calls the model no more once a call meets the subscription limit', async () => {
+    const limited = fakeModel({
+      fail: (call) =>
+        call.prompt.includes('"lemma": "ковадло"') ? new Error('usage limit reached') : undefined,
+    });
+
+    const result = await conveyWords(
+      request(
+        ports({
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло', 'молот']).picker,
+          source: fakeSourcer({ ковадло: 'ready', молот: 'ready' }).sourcer,
+          model: limited.model,
+        }),
+      ),
+    );
+
+    expect(result).toMatchObject({
+      outcome: 'stopped',
+      reason: 'subscription-limit',
+      message: 'the subscription limit is reached (usage limit reached); resume once it resets',
+    });
+    expect(rewrites(limited.calls)).toHaveLength(1);
+  });
+
+  it('waits for the sourcing beside a model step that stops', async () => {
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready' });
+    let sourced = 0;
+    const slow: Sourcer = async (asked) => {
+      const result = await sourcer(asked);
+      await new Promise((resolve) => setTimeout(resolve, sourced === 0 ? 0 : 100));
+      sourced += 1;
+      return result;
+    };
+    const writer = fakeModel({
+      fail: ({ system }) =>
+        system === OBVIOUS_SYSTEM || system === SENSE_SYSTEM
+          ? undefined
+          : new Error('usage limit reached'),
+    });
+    const limited: Model = {
+      complete: async (call) => {
+        if (call.system !== OBVIOUS_SYSTEM) await new Promise((resolve) => setTimeout(resolve, 30));
+        return writer.model.complete(call);
+      },
+    };
+
+    const result = await conveyWords(
+      request(
+        ports({
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло'], ['молот']).picker,
+          source: slow,
+          model: limited,
+        }),
+        { chunk: 1 },
+      ),
+    );
+
+    expect(result).toMatchObject({ outcome: 'stopped', reason: 'subscription-limit' });
+    expect(sourced).toBe(2);
+  });
+});
+
+describe('the request counter and the cross-reference pre-filter', () => {
+  it('counts goroh sections, other hosts and unreadable URLs apart', async () => {
+    const counted = countRequests(() => Promise.resolve({ status: 200, body: '' }));
+    for (const url of [
+      'https://goroh.pp.ua/',
+      'https://example.org/a',
+      'https://example.org/b',
+      'not a url',
+      'https://goroh.pp.ua/%D0%A1%D0%BB%D0%BE%D0%B2%D0%BE/x',
+    ]) {
+      await counted.fetch(url, { timeoutMs: 1 });
+    }
+
+    expect(counted.counts()).toEqual({
+      'goroh ': 1,
+      'example.org': 2,
+      unknown: 1,
+      'goroh Слово': 1,
+    });
+  });
+
+  it('prints the requests by count, then by name', async () => {
+    const lines: string[] = [];
+    await conveyWords(
+      request(
+        ports({
+          api: fakeBackend().api,
+          requests: () => ({ b: 1, a: 1, c: 3 }),
+          log: (line) => lines.push(line),
+        }),
+      ),
+    );
+
+    expect(lines).toContain('Requests: c 3, a 1, b 1');
+  });
+
+  it('keeps every Lemma the dump does not send elsewhere, in order', async () => {
+    const prefilter = crossReferencePrefilter((lemma) =>
+      lemma === 'молот'
+        ? '<div style="margin-left:1em"><font color="maroon"><b>МО́ЛОТ</b></font>, а, <i>ч.</i> Те саме, що <b>моло́ток</b>.</div>'
+        : undefined,
+    );
+    const lines = ['ковадло', 'молот', 'кліщі'].map((lemma) => ({ lemma, line: `${lemma} ? 3` }));
+
+    const { kept, dropped } = await prefilter(lines);
+
+    expect(kept).toEqual([lines[0], lines[2]]);
+    expect(dropped).toEqual([
+      {
+        lemma: 'молот',
+        reason:
+          'cross-reference: the СУМ-11 dump article only points at another: «Те саме, що моло́ток.»',
+      },
+    ]);
+    expect(await noPrefilter(lines)).toEqual({ kept: lines, dropped: [] });
+  });
+});
+
+describe('the Word conveyor’s state journal', () => {
+  it('records every pick round, stage, verdict, drop and pass with its tokens', async () => {
+    const { api } = fakeBackend();
+    const picker = fakePicker(['ковадло', 'обух', 'весло', 'кліщі', 'молот'], [' шило', 'долото']);
+    const { sourcer } = fakeSourcer({
+      ковадло: 'ready',
+      обух: 'ready',
+      весло: 'ready',
+      молот: 'ready',
+    });
+    let fixed = false;
+    const writer = fakeModel({
+      checks: {
+        obvious: ['кліщі'],
+        offSense: (_lemma, example) => !fixed && example.startsWith('Коваль поклав ковадло'),
+      },
+    });
+    const model: Model = {
+      async complete(call) {
+        const answer = await writer.model.complete(call);
+        const usage = { input: 900, output: 120, cacheRead: 30, cacheWrite: 7 };
+        if (!call.prompt.includes('sense: Example')) return { ...answer, usage };
+        fixed = true;
+        const text = JSON.stringify({
+          changes: { ownExamples: ['Коваль бʼє молотом по ковадлу.'] },
+        });
+        return { text, usage };
+      },
+    };
+    const dump = (lemma: string) =>
+      lemma === 'молот'
+        ? '<div style="margin-left:1em"><font color="maroon"><b>МО́ЛОТ</b></font>, а, <i>ч.</i> Те саме, що <b>моло́ток</b>.</div>'
+        : undefined;
+    const lines: string[] = [];
+    const asked: unknown[] = [];
+    const pick: Picker = (a) => {
+      asked.push({ ...a, exclude: [...a.exclude], snapshot: undefined });
+      return picker.picker(a);
+    };
+    const result = await conveyWords(
+      request(
+        ports({
+          api,
+          pick,
+          source: sourcer,
+          model,
+          prefilter: crossReferencePrefilter(dump),
+          log: (l) => lines.push(l),
+        }),
+        { target: 1, chunk: 5, pos: 'noun', rarity: '3' },
+      ),
+    );
+    const state = readFileSync(join(reviewDir, RUN, 'state.jsonl'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .filter(({ kind }) => kind !== 'metrics')
+      .map(({ at: _at, ...line }) => line);
+
+    expect(result).toEqual({ outcome: 'done', run: '20261210-2130', reason: 'target', held: 1 });
+    expect(asked).toEqual([
+      { count: 5, pos: 'noun', rarity: '3', exclude: [] },
+      {
+        count: 2,
+        pos: 'noun',
+        rarity: '3',
+        exclude: ['ковадло', 'обух', 'весло', 'кліщі', 'молот'],
+      },
+    ]);
+    expect(lines).toEqual([
+      'Run 20261210-2130: target 1, 5 Lemmas per chunk',
+      'chunk 1: picked 5: 1 cross-reference(s), 1 obvious',
+      'chunk 1: picked 2: 0 cross-reference(s), 0 obvious',
+      'chunk 1: 5 clean candidate(s) to source',
+      'chunk 1: sourced 3 ready draft(s) of 5 Lemma(s)',
+      'chunk 1: verified: 3 pass, 0 drop',
+      'chunk 1: rewritten 2 of 3',
+      'chunk 1: sense 1: 1 fix',
+      'chunk 1: gate 1: 0 pass, 1 fix, 1 drop',
+      'chunk 1: gate 2: 1 pass, 0 fix, 0 drop',
+      'chunk 1: added 1 held Word(s) to batch 0b0a7c1e-1a2b-4c3d-8e4f-5a6b7c8d9e0f',
+      'chunk 1: 7 → 3 ready → 1 held, 3 req, 8.5k tok, 0 min',
+      'Target reached: 1 Word(s) held in run 20261210-2130.',
+      'Requests: none',
+      'Dropped: 6 (source: no-entry: СУМ-11 has no article 2; gate: вже є: <id> 1; obvious: Це слово знає кожен 1; prefilter: cross-reference: the СУМ-11 dump article only points at another 1; rewrite: no Category of the Edition fits it 1)',
+    ]);
+    expect(state).toEqual([
+      {
+        kind: 'run',
+        run: '20261210-2130',
+        editionId: 'uk',
+        target: 1,
+        chunk: 5,
+        rounds: 2,
+        pos: 'noun',
+        rarity: '3',
+      },
+      {
+        kind: 'usage',
+        chunk: 1,
+        pass: 'obvious',
+        calls: 1,
+        input: 900,
+        output: 120,
+        cacheRead: 30,
+        cacheWrite: 7,
+      },
+      { kind: 'picked', chunk: 1, lemma: 'ковадло', line: 'ковадло ? 3 # noun, Zipf 0' },
+      { kind: 'picked', chunk: 1, lemma: 'обух', line: 'обух ? 3 # noun, Zipf 0' },
+      { kind: 'picked', chunk: 1, lemma: 'весло', line: 'весло ? 3 # noun, Zipf 0' },
+      { kind: 'picked', chunk: 1, lemma: 'кліщі', line: 'кліщі ? 3 # noun, Zipf 0' },
+      { kind: 'picked', chunk: 1, lemma: 'молот', line: 'молот ? 3 # noun, Zipf 0' },
+      {
+        kind: 'dropped',
+        chunk: 1,
+        lemma: 'молот',
+        stage: 'prefilter',
+        reason:
+          'cross-reference: the СУМ-11 dump article only points at another: «Те саме, що моло́ток.»',
+      },
+      {
+        kind: 'dropped',
+        chunk: 1,
+        lemma: 'кліщі',
+        stage: 'obvious',
+        reason: 'Це слово знає кожен.',
+      },
+      {
+        kind: 'usage',
+        chunk: 1,
+        pass: 'obvious',
+        calls: 1,
+        input: 900,
+        output: 120,
+        cacheRead: 30,
+        cacheWrite: 7,
+      },
+      { kind: 'picked', chunk: 1, lemma: 'шило', line: ' шило ? 3 # noun, Zipf 0' },
+      { kind: 'picked', chunk: 1, lemma: 'долото', line: 'долото ? 3 # noun, Zipf 0' },
+      { kind: 'stage', chunk: 1, stage: 'picked', ms: 0 },
+      { kind: 'requests', chunk: 1, stage: 'source', network: 0, cached: 0, backoffs: 0 },
+      { kind: 'sourcing', chunk: 1, lemmas: 5, ready: 3, incomplete: 0, failed: 2 },
+      {
+        kind: 'dropped',
+        chunk: 1,
+        lemma: 'шило',
+        stage: 'source',
+        reason: 'no-entry: СУМ-11 has no article',
+      },
+      {
+        kind: 'dropped',
+        chunk: 1,
+        lemma: 'долото',
+        stage: 'source',
+        reason: 'no-entry: СУМ-11 has no article',
+      },
+      { kind: 'stage', chunk: 1, stage: 'sourced', ms: 0 },
+      { kind: 'requests', chunk: 1, stage: 'verify', network: 3, cached: 0, backoffs: 0 },
+      { kind: 'verdicts', chunk: 1, round: 0, pass: 3, fix: 0, drop: 0, flags: {} },
+      { kind: 'stage', chunk: 1, stage: 'verified', ms: 0 },
+      {
+        kind: 'usage',
+        chunk: 1,
+        pass: 'rewrite',
+        calls: 3,
+        input: 2700,
+        output: 360,
+        cacheRead: 90,
+        cacheWrite: 21,
+      },
+      {
+        kind: 'dropped',
+        chunk: 1,
+        lemma: 'обух',
+        stage: 'rewrite',
+        reason: 'no Category of the Edition fits it',
+      },
+      { kind: 'stage', chunk: 1, stage: 'rewritten', ms: 0 },
+      { kind: 'dropped', chunk: 1, lemma: 'весло', stage: 'gate', reason: 'вже є: w_live08' },
+      {
+        kind: 'usage',
+        chunk: 1,
+        pass: 'sense',
+        calls: 1,
+        input: 900,
+        output: 120,
+        cacheRead: 30,
+        cacheWrite: 7,
+      },
+      {
+        kind: 'verdicts',
+        chunk: 1,
+        round: 1,
+        pass: 0,
+        fix: 1,
+        drop: 1,
+        flags: {
+          'fix: sense: Example N shows a sense none of the Definitions gives': 1,
+          'drop: вже є: <id>': 1,
+        },
+      },
+      {
+        kind: 'usage',
+        chunk: 1,
+        pass: 'fix',
+        calls: 1,
+        input: 900,
+        output: 120,
+        cacheRead: 30,
+        cacheWrite: 7,
+      },
+      { kind: 'round', chunk: 1, round: 1 },
+      {
+        kind: 'usage',
+        chunk: 1,
+        pass: 'sense',
+        calls: 1,
+        input: 900,
+        output: 120,
+        cacheRead: 30,
+        cacheWrite: 7,
+      },
+      { kind: 'verdicts', chunk: 1, round: 2, pass: 1, fix: 0, drop: 0, flags: {} },
+      { kind: 'stage', chunk: 1, stage: 'gated', ms: 0 },
+      { kind: 'batch', chunk: 1, batchId: '0b0a7c1e-1a2b-4c3d-8e4f-5a6b7c8d9e0f' },
+      { kind: 'added', chunk: 1, lemma: 'ковадло', file: 'w_src001.json', id: 'w_new001' },
+      { kind: 'stage', chunk: 1, stage: 'added', ms: 0 },
+      { kind: 'end', reason: 'target', held: 1 },
+    ]);
+  });
+});
+
+describe('the Word conveyor’s pick and sourcing edges', () => {
+  it('shows the obvious check each Lemma’s part of speech and the start of its СУМ-11 article', async () => {
+    const writer = fakeModel();
+    const article = `<div><b>КОВА́ДЛО</b>, а, <i>с.</i>\n  Залізна   підставка. ${'Довго. '.repeat(40)}</div>`;
+
+    await conveyWords(
+      request(
+        ports({
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло', 'молот']).picker,
+          model: writer.model,
+          sumArticle: (lemma) => (lemma === 'ковадло' ? article : undefined),
+        }),
+      ),
+    );
+
+    const prompt = writer.calls.find(({ system }) => system === OBVIOUS_SYSTEM)?.prompt ?? '';
+    const text = `КОВА́ДЛО , а, с. Залізна підставка. ${'Довго. '.repeat(40)}`.slice(0, 160);
+    expect(prompt).toContain(`\n1. ковадло — noun; СУМ-11: ${text}\n`);
+    expect(prompt).toContain('\n2. молот — noun');
+    expect(prompt).not.toContain('2. молот — noun;');
+  });
+
+  it('stops with the picker’s errors and with the sourcing run’s errors', async () => {
+    const failingPick: Picker = () =>
+      Promise.resolve({ ok: false, errors: ['no list', 'bad pos'] });
+    const picked = await conveyWords(request(ports({ api: fakeBackend().api, pick: failingPick })));
+    expect(picked).toMatchObject({
+      outcome: 'stopped',
+      reason: 'tool',
+      message: 'no list; bad pos',
+    });
+
+    rmSync(workDir, { recursive: true, force: true });
+    const failingSource: Sourcer = () =>
+      Promise.resolve({ ok: false, errors: ['no list file', 'x'] });
+    const sourced = await conveyWords(
+      request(
+        ports({
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло']).picker,
+          source: failingSource,
+        }),
+      ),
+    );
+    expect(sourced).toMatchObject({
+      outcome: 'stopped',
+      reason: 'tool',
+      message: 'no list file; x',
+    });
+  });
+
+  it('goes on when exactly half of a chunk fails to fetch', async () => {
+    const result = await conveyWords(
+      request(
+        ports({
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло', 'молот', 'кліщі', 'обух']).picker,
+          source: fakeSourcer({
+            ковадло: 'ready',
+            молот: 'ready',
+            кліщі: 'fetch-failed',
+            обух: 'fetch-failed',
+          }).sourcer,
+        }),
+        { chunk: 4 },
+      ),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 2 });
+  });
+
+  it('drops an incomplete draft with its first issue, else its first flag, before the model step', async () => {
+    const { sourcer } = fakeSourcer({ ковадло: 'ready', молот: 'ready', весло: 'ready' });
+    const incomplete: Sourcer = async (asked) => {
+      const result = await sourcer(asked);
+      if (!result.ok) return result;
+      const words = join(asked.outDir, 'words');
+      const unready = (
+        draft: (typeof result.report.lemmas)[number]['drafts'][number],
+        issues: string[],
+      ) => {
+        const file = `incomplete/${draft.id}.json`;
+        renameSync(join(words, draft.file), join(words, file));
+        return { ...draft, file, ready: false, issues };
+      };
+      const lemmas = result.report.lemmas.map((lemma) => ({
+        ...lemma,
+        drafts: lemma.drafts.map((draft) =>
+          lemma.lemma === 'ковадло'
+            ? unready(draft, ['stress: none'])
+            : lemma.lemma === 'весло'
+              ? unready(draft, [])
+              : draft,
+        ),
+      }));
+      return { ...result, report: { ...result.report, lemmas } };
+    };
+    const writer = fakeModel();
+
+    const result = await conveyWords(
+      request(
+        ports({
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло', 'молот', 'весло']).picker,
+          source: incomplete,
+          model: writer.model,
+        }),
+        { target: 1 },
+      ),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 1 });
+    expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
+      { chunk: 1, lemma: 'ковадло', stage: 'source', reason: 'incomplete: stress: none' },
+      { chunk: 1, lemma: 'весло', stage: 'source', reason: 'incomplete: assign one' },
+    ]);
+    expect(rewrites(writer.calls)).toHaveLength(1);
+  });
+});
+
+describe('the Word conveyor’s last gate and add', () => {
+  it('drops a draft still flagged once the fix rounds run out, with its first flag', async () => {
+    const writer = fakeModel({ checks: { offSense: (lemma) => lemma === 'ковадло' } });
+
+    const result = await conveyWords(
+      request(
+        ports({
+          api: fakeBackend().api,
+          pick: fakePicker(['ковадло', 'молот']).picker,
+          source: fakeSourcer({ ковадло: 'ready', молот: 'ready' }).sourcer,
+          model: writer.model,
+        }),
+        { target: 1, rounds: 0 },
+      ),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', held: 1 });
+    expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
+      {
+        chunk: 1,
+        lemma: 'ковадло',
+        stage: 'gate',
+        reason:
+          'still flagged after 0 fix round(s): sense: Example 1 shows a sense none of the Definitions gives: «Біля кузні лежав ковадло.» (Інше значення.)',
+      },
+    ]);
+    expect(rewrites(writer.calls)).toHaveLength(2);
+  });
+
+  it('drops a draft the API refuses or finds stale, and adds the rest', async () => {
+    const lines: string[] = [];
+    const { api, held } = fakeBackend({
+      create: (_input, count) =>
+        count === 1 ? refused('REFUSED', 400) : count === 2 ? refused('STALE', 409) : undefined,
+    });
+
+    const result = await conveyWords(
+      request(
+        ports({
+          api,
+          pick: fakePicker(['ковадло', 'молот']).picker,
+          source: fakeSourcer({ ковадло: 'ready', молот: 'ready' }).sourcer,
+          log: (line) => lines.push(line),
+        }),
+      ),
+    );
+
+    expect(result).toMatchObject({ outcome: 'done', reason: 'no-candidates', held: 0 });
+    expect(held.map(({ lemma }) => lemma)).toEqual(['ковадло', 'молот']);
+    expect(runSummary(join(reviewDir, RUN)).dropped).toEqual([
+      { chunk: 1, lemma: 'ковадло', stage: 'add', reason: 'w_src001.json: REFUSED: REFUSED' },
+      { chunk: 1, lemma: 'молот', stage: 'add', reason: 'w_src002.json: STALE: STALE' },
+    ]);
+    expect(lines).toContain(`chunk 1: added 0 held Word(s) to batch ${BATCH}`);
   });
 });

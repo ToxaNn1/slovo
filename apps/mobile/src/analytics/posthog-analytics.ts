@@ -44,7 +44,8 @@ export interface PostHogSdk {
  * the device and goes again at its next flush, which runs at every change of
  * the app's state whether the client is opted out or not. So opting out also
  * clears that queue: at once, and again once the client has loaded its
- * storage, unless the reader shares again meanwhile (ADR 0068).
+ * storage, unless the reader shares again meanwhile (ADR 0068). Until then
+ * `optedOut` answers the last choice asked for, not the one saved before.
  */
 export function createPostHog(
   apiKey: string,
@@ -62,9 +63,12 @@ export function createPostHog(
     flushAt: 1,
   });
   const queue = sdk.PostHogPersistedProperty.Queue;
+  // The client applies an opt-in or opt-out only once it has loaded its
+  // storage, so the last one asked for answers `optedOut` until then.
+  let asked: boolean | undefined;
   return {
     get optedOut() {
-      return client.optedOut;
+      return asked ?? client.optedOut;
     },
     getDistinctId: () => client.getDistinctId(),
     identify: (...args) => {
@@ -76,8 +80,12 @@ export function createPostHog(
     setPersonProperties: (...args) => {
       client.setPersonProperties(...args);
     },
-    optIn: () => client.optIn(),
+    optIn: () => {
+      asked = false;
+      return client.optIn();
+    },
     optOut() {
+      asked = true;
       void client.optOut();
       client.setPersistedProperty(queue, null);
       void client.ready().then(() => {

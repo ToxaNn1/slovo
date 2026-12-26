@@ -10,7 +10,7 @@ import type { Hono } from 'hono';
 import type { AppEnv } from '../app-env';
 import { namesEtag } from '../etag';
 import type { ContentStore } from './content-store';
-import { SNAPSHOT_CACHE_CONTROL, takeSnapshotRead } from './snapshot-limit';
+import { giveBackSnapshotRead, SNAPSHOT_CACHE_CONTROL, takeSnapshotRead } from './snapshot-limit';
 
 const compressBrotli = promisify(brotliCompress);
 const compressGzip = promisify(gzip);
@@ -136,8 +136,7 @@ export function routeContentSnapshot(
   app.get('/v1/editions/:editionId/content/snapshot', async (c, next) => {
     if (new URL(c.req.url).search !== '') return next();
     const editionId = c.req.param('editionId');
-    const found = await bodies.built(editionId);
-    if (found === undefined) return next();
+    // The limit comes first, so a reader over it builds nothing (bug hunt 25.12, finding 8).
     const refused = await takeSnapshotRead(limits, c.var.ip);
     if (refused !== undefined) {
       // The contract's body of the error, as the API's handler answers it.
@@ -149,6 +148,11 @@ export function routeContentSnapshot(
       return c.json(error.toJSON(), 429, {
         'retry-after': String(refused.retryAfterSeconds),
       });
+    }
+    const found = await bodies.built(editionId);
+    if (found === undefined) {
+      await giveBackSnapshotRead(limits, c.var.ip);
+      return next();
     }
     const { snapshot, fresh } = found;
     const encoding = encodingFor(c.req.header('accept-encoding'));

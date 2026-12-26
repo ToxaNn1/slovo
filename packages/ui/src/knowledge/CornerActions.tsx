@@ -8,16 +8,19 @@ import { cornerTile } from '../tokens';
 
 /**
  * The actions in an Entry card's top-right corner while marks are swiped
- * (XSwipe bar 6): the heart, the «До колекції» bookmark, each when given, and
+ * (XSwipe bar 6): the «Не подобається» thumbs-down, the heart, the
+ * «До колекції» bookmark, each when given, and
  * the «⋯» button that opens the card's menu sheet, each a dark tile with a
  * cream icon, the heart red on it while the Entry is in Favorites.
  */
 export function CornerActions({
+  dislike,
   favorite,
   collection,
   onMore,
   testID = 'corner-actions',
 }: {
+  dislike?: ReactNode;
   favorite?: ReactNode;
   collection?: ReactNode;
   onMore: () => void;
@@ -28,6 +31,7 @@ export function CornerActions({
   return (
     <View style={styles.row} testID={testID}>
       <ActionRowLookProvider value="corner">
+        {dislike}
         {favorite}
         {collection}
         <ActionTile

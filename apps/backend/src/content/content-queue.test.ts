@@ -285,6 +285,34 @@ describe('the Content queue', () => {
     expect(actions.find(({ what }) => what === 'report.resolve')?.reason).toBe('Виправлено');
   });
 
+  // Bug hunt 25.12, R5: the reports of every reader would make «Звіти» time out.
+  it('lists the 200 oldest Mistake Reports, and the next once those are resolved', async () => {
+    const { database, owner } = await queueBackend();
+    const start = Date.now() - 1000 * 1000;
+    await database.db.insert(mistakeReports).values(
+      Array.from({ length: 201 }, (_, index) => ({
+        editionId: 'uk',
+        entryId: 'w_009orq',
+        type: 'typo' as const,
+        comment: `Звіт ${String(index)}`,
+        appVersion: '1.2.0',
+        contentVersion: 1,
+        receivedAt: new Date(start + index * 1000),
+      })),
+    );
+
+    const { reports } = await owner.admin.contentQueue.reports({ editionId: 'uk' });
+
+    expect(reports).toHaveLength(200);
+    expect(reports[0]?.comment).toBe('Звіт 0');
+    expect(reports.at(-1)?.comment).toBe('Звіт 199');
+    const [oldest] = reports;
+    if (oldest === undefined) throw new Error('no report');
+    await owner.admin.contentQueue.resolveReport({ id: oldest.id, reason: 'Виправлено' });
+    const next = await owner.admin.contentQueue.reports({});
+    expect(next.reports.at(-1)?.comment).toBe('Звіт 200');
+  });
+
   it('shows each Mistake Report with its Entry and the email of a signed-in reader', async () => {
     const { client, clientOf, mailer, owner } = await queueBackend();
     const [word] = (await snapshotOf(client)).words;
