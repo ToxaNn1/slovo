@@ -691,7 +691,7 @@ describe('The wallpaper of a Word', () => {
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
 
-  it('drops a tap on «Поділитися» still waiting for its card once the wallpaper is picked', async () => {
+  it('drops a tap on «Share» still waiting for its card once the wallpaper is picked', async () => {
     const { save } = await renderWallpaper();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
