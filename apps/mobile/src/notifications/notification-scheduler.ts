@@ -135,6 +135,12 @@ function schedulerOn(
       : channelIds.system;
   }
 
+  /**
+   * When a planned Notification fires: on iOS a calendar date, which follows
+   * the phone's time zone; on Android an absolute moment, made in the zone of
+   * when the plan was made, so after a change of zone it fires at the old
+   * wall-clock time until the next plan (review 26.12).
+   */
   function triggerOf({
     date,
     time,
