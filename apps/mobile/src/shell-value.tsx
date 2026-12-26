@@ -1,3 +1,4 @@
+import type { SupportCode } from '@slovo/contracts';
 import type {
   AnalyticsSink,
   Account,
@@ -6,6 +7,7 @@ import type {
   Composition,
   Edition,
   MistakeReports,
+  FeedbackModule,
   openCounterSending,
   openRemoteSwitches,
   Random,
@@ -113,6 +115,10 @@ export interface Shell {
   /** Undefined when the Edition has no Account or no Sync. */
   readonly sync: Opening<Sync> | undefined;
   readonly mistakeReports: Opening<MistakeReports>;
+  /** Feedback «Побажання», sent through its own queue as Mistake Reports are (ADR 0245). */
+  readonly feedback: Opening<FeedbackModule>;
+  /** The device's Support code, from its Install id, which «Допомога» shows (ADR 0245). */
+  readonly supportCode: Opening<SupportCode>;
   readonly counterSending: Opening<CounterSending>;
   /** Undefined when the binary can't capture a view, so no share button shows. */
   readonly shareCard: ShareCard | undefined;

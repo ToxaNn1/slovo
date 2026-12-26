@@ -13,7 +13,26 @@ export interface DeviceFacts extends ForceUpdateFacts {
    * binary that lacks `expo-updates`.
    */
   readonly updateChannel: UpdateChannel | undefined;
+  /**
+   * The phone's model as the device names it, such as `iPhone 15 Pro`, which
+   * a Feedback carries; empty on a binary that lacks `expo-device`.
+   */
+  readonly deviceModel: string;
 }
+
+type DeviceModule = typeof import('expo-device');
+
+/** The model `expo-device` reports, read once: it never changes while the app runs. */
+function installedDeviceModel(): string {
+  const device = nativeModules.load(
+    'device',
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    () => require('expo-device') as DeviceModule,
+  );
+  return device?.modelName ?? '';
+}
+
+let modelRead: string | undefined;
 
 type UpdatesModule = typeof import('expo-updates');
 
@@ -42,5 +61,9 @@ export const deviceFacts: DeviceFacts = {
   get updateChannel() {
     channelRead ??= { channel: installedUpdateChannel() };
     return channelRead.channel;
+  },
+  get deviceModel() {
+    modelRead ??= installedDeviceModel();
+    return modelRead;
   },
 };
