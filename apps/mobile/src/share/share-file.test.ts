@@ -17,6 +17,7 @@ function fakePorts(overrides: Partial<ShareFilePorts> = {}) {
     deleteFromCache: vi.fn((name: string) => {
       calls.push(`delete ${name}`);
     }),
+    deleteShared: 'whenClosed',
     ...overrides,
   } satisfies ShareFilePorts;
   return { ports, calls };
@@ -88,5 +89,37 @@ describe('sharing a text file', () => {
     });
 
     expect(await shareTextFile(ports, file)).toBe('shared');
+  });
+
+  describe('on Android, whose chooser closes before the receiving app may have read the file (review 26.12)', () => {
+    it('keeps the file once the chooser closed, for the next launch to delete', async () => {
+      const { ports, calls } = fakePorts({ deleteShared: 'atNextLaunch' });
+
+      expect(await shareTextFile(ports, file)).toBe('shared');
+      expect(calls).toEqual([
+        'write slovo-uk-data.json',
+        'share file:///caches/slovo-uk-data.json',
+      ]);
+    });
+
+    it('still deletes the file when the chooser fails', async () => {
+      const { ports } = fakePorts({
+        deleteShared: 'atNextLaunch',
+        openShareSheet: vi.fn(() => Promise.reject(new Error('no chooser'))),
+      });
+
+      await expect(shareTextFile(ports, file)).rejects.toThrow('no chooser');
+      expect(ports.deleteFromCache).toHaveBeenCalledWith('slovo-uk-data.json');
+    });
+
+    it('still deletes what was written when the write fails', async () => {
+      const { ports } = fakePorts({
+        deleteShared: 'atNextLaunch',
+        writeToCache: vi.fn(() => Promise.reject(new Error('disk full'))),
+      });
+
+      await expect(shareTextFile(ports, file)).rejects.toThrow('disk full');
+      expect(ports.deleteFromCache).toHaveBeenCalledWith('slovo-uk-data.json');
+    });
   });
 });

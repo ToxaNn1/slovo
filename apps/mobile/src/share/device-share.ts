@@ -2,6 +2,7 @@ import { requireNativeModule } from 'expo';
 import { PixelRatio, Platform, Share } from 'react-native';
 
 import { nativeModules } from '../device/device-native-modules';
+import { logError } from '../diagnostics/log';
 import type { ShareCard, ShareFile } from '../shell-value';
 import { shareCardImage } from './share-card';
 import { shareTextFile } from './share-file';
@@ -99,29 +100,56 @@ const fileModules = nativeModules.load('dataExport', () => ({
 const fileShareSheet = fileModules === undefined ? undefined : shareSheetOf(fileModules.fileSystem);
 
 /**
+ * The cache folder of the Data export's file: on Android a folder of its own,
+ * which the next launch empties, as its file outlives the chooser (review
+ * 26.12); on iOS the cache itself, the file deleted once the sheet closes.
+ */
+const sharedFilesFolder = (fileSystem: FileSystemModule) =>
+  Platform.OS === 'android'
+    ? new fileSystem.Directory(fileSystem.Paths.cache, 'shared-files')
+    : fileSystem.Paths.cache;
+
+/**
+ * Deletes the files the last run handed to Android's chooser, once at launch,
+ * before any new one: a Data export holds the reader's data in plain text.
+ * Does nothing on iOS, which keeps none. A failure is logged.
+ */
+export function sweepSharedFiles(): void {
+  if (Platform.OS !== 'android' || fileModules === undefined) return;
+  try {
+    const folder = sharedFilesFolder(fileModules.fileSystem);
+    if (folder.exists) folder.delete();
+  } catch (error) {
+    logError('Could not delete the shared files of the last run', error);
+  }
+}
+
+/**
  * Writes a file to the cache, hands it to the iOS share sheet or the Android
- * chooser and deletes it once the window closes: the Data export's only way
- * off the device (ADR 0135).
+ * chooser and deletes it once the sheet closes, on Android at the next launch:
+ * the Data export's only way off the device (ADR 0135).
  */
 export const shareFileOnDevice: ShareFile | undefined =
   fileModules === undefined || fileShareSheet === undefined
     ? undefined
-    : (file) => {
+    : (shared) => {
         const { fileSystem } = fileModules;
+        const cached = (name: string) => new fileSystem.File(sharedFilesFolder(fileSystem), name);
         return shareTextFile(
           {
             async writeToCache(name, text) {
-              const cached = new fileSystem.File(fileSystem.Paths.cache, name);
-              cached.create({ overwrite: true });
-              await cached.write(text);
-              return cached.uri;
+              const file = cached(name);
+              file.create({ intermediates: true, overwrite: true });
+              await file.write(text);
+              return file.uri;
             },
             openShareSheet: (url, title) => fileShareSheet(url, title),
             deleteFromCache(name) {
-              const cached = new fileSystem.File(fileSystem.Paths.cache, name);
-              if (cached.exists) cached.delete();
+              const file = cached(name);
+              if (file.exists) file.delete();
             },
+            deleteShared: Platform.OS === 'android' ? 'atNextLaunch' : 'whenClosed',
           },
-          file,
+          shared,
         );
       };
