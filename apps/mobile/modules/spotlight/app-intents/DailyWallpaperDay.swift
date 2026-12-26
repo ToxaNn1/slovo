@@ -20,9 +20,13 @@ enum DailyWallpaperDay {
   static let fileName = "daily-wallpaper.json"
   static let stagedFileName = "daily-wallpaper.staged.json"
 
-  /// The local date of `date` as the app writes it: `yyyy-MM-dd`.
+  /// The local date of `date` as the app writes it: `yyyy-MM-dd` in the
+  /// Gregorian calendar at the time zone of `calendar`, whatever calendar the
+  /// reader chose (Buddhist, Japanese …), as the widget reads its day.
   static func localDate(_ date: Date, in calendar: Calendar) -> String {
-    let day = calendar.dateComponents([.year, .month, .day], from: date)
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.timeZone = calendar.timeZone
+    let day = gregorian.dateComponents([.year, .month, .day], from: date)
     return String(format: "%04d-%02d-%02d", day.year ?? 0, day.month ?? 0, day.day ?? 0)
   }
 
