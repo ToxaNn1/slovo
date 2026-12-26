@@ -67,11 +67,22 @@ export interface DeletedOwnWord {
   readonly ownWordId: string;
 }
 
+/** The places the reader decides about under «Де показувати», each off until they turn it on. */
+export const OWN_WORD_PLACES = ['feed', 'games', 'widget', 'notifications'] as const;
+export type OwnWordPlace = (typeof OWN_WORD_PLACES)[number];
+export type OwnWordPlaces = Readonly<Record<OwnWordPlace, boolean>>;
+
 /** The reader's Own Words, read once when they open; none, and none changed, with `ownWords` off. */
 export interface OwnWords {
   /** The Own Words, newest first; the same array until something changes. */
   readonly list: readonly OwnWord[];
   get(ownWordId: string): OwnWord | undefined;
+  /** Where the reader has them shown besides Review, Collections and Search. */
+  readonly places: OwnWordPlaces;
+  /** Keeps whether they are shown in the place and tells the subscribers, so they leave it at once. */
+  setPlace(place: OwnWordPlace, shown: boolean): Promise<void>;
+  /** The Own Words the place may show, newest first: none while it, or `ownWords`, is off. */
+  shownIn(place: OwnWordPlace): readonly OwnWord[];
   /** Adds the word, Unknown from the start, so its first Review is tomorrow. */
   add(draft: OwnWordDraft): Promise<OwnWordResult>;
   /** Changes the word, its mark and Review as they are. Nothing for a word that doesn't exist. */
@@ -90,6 +101,12 @@ export interface OwnWords {
 }
 
 const { ownWords: wordRecords, ownWordKnowledge: markRecords } = userStateRecords;
+const placeRecords = {
+  feed: userStateRecords.ownWordsInFeed,
+  games: userStateRecords.ownWordsInGames,
+  widget: userStateRecords.ownWordsInWidget,
+  notifications: userStateRecords.ownWordsInNotifications,
+} as const;
 
 const ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 const ID_LENGTH = 12;
@@ -140,6 +157,21 @@ export async function openOwnWords({
   const read = () => Promise.all([userState.list(wordRecords), userState.list(markRecords)]);
   let [words, marks]: [ReadonlyMap<string, Kept>, ReadonlyMap<string, KnowledgeRecord>] =
     await read();
+  async function readPlaces(): Promise<OwnWordPlaces> {
+    const [feed, games, widget, notifications] = await Promise.all([
+      userState.read(placeRecords.feed),
+      userState.read(placeRecords.games),
+      userState.read(placeRecords.widget),
+      userState.read(placeRecords.notifications),
+    ]);
+    return {
+      feed: feed ?? false,
+      games: games ?? false,
+      widget: widget ?? false,
+      notifications: notifications ?? false,
+    };
+  }
+  let places = await readPlaces();
   const inTurn = createInTurn();
   const subscribers = createSubscribers();
 
@@ -285,7 +317,23 @@ export async function openOwnWords({
     changed();
   }
 
+  async function setPlace(place: OwnWordPlace, shown: boolean): Promise<void> {
+    if (!on() || places[place] === shown) return;
+    const record = placeRecords[place];
+    await userState.write(record.change(shown));
+    places = { ...places, [place]: shown };
+    subscribers.tell();
+    // The switch alone, never a word: `settings.` is only where it is kept.
+    const setting = record.key.replace('settings.', '');
+    void analytics.track('settingChanged', { setting, value: shown }).catch(() => undefined);
+  }
+
   return {
+    get places() {
+      return places;
+    },
+    setPlace: (place, shown) => inTurn(() => setPlace(place, shown)),
+    shownIn: (place) => (on() && places[place] ? list : NONE),
     get list() {
       return on() ? list : NONE;
     },
@@ -297,9 +345,9 @@ export async function openOwnWords({
     mark: (id, answer) => inTurn(() => mark(id, answer)),
     readAgain: () =>
       inTurn(async () => {
-        const before = JSON.stringify(list);
-        [words, marks] = await read();
-        if (JSON.stringify(listed()) === before) return false;
+        const before = JSON.stringify([list, places]);
+        [[words, marks], places] = await Promise.all([read(), readPlaces()]);
+        if (JSON.stringify([listed(), places]) === before) return false;
         changed();
         return true;
       }),

@@ -48,11 +48,14 @@ export { buildEntryRow, type EntryRowModel } from './entries/entry-row';
 export { OWN_WORD_PARTS_OF_SPEECH } from './own-words/records';
 export {
   OWN_WORD_MEANING_MAX_LENGTH,
+  OWN_WORD_PLACES,
   OWN_WORD_TEXT_MAX_LENGTH,
   type DeletedOwnWord,
   type OwnWord,
   type OwnWordDraft,
   type OwnWordPartOfSpeech,
+  type OwnWordPlace,
+  type OwnWordPlaces,
   type OwnWordRefusal,
   type OwnWordResult,
   type OwnWords,

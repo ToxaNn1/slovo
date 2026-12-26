@@ -426,6 +426,10 @@ const storedIn1_0: readonly (readonly [
     'ownWords.own-abc123def456',
     '{"text":"накастлик","meaning":"Тумбочка.","partOfSpeech":"noun","addedAt":"2026-10-30T08:15:00.000Z","editedAt":"2026-10-30T08:15:00.000Z"}',
   ],
+  ['ownWordsInFeed', undefined, 'settings.ownWordsInFeed', 'true'],
+  ['ownWordsInGames', undefined, 'settings.ownWordsInGames', 'true'],
+  ['ownWordsInWidget', undefined, 'settings.ownWordsInWidget', 'true'],
+  ['ownWordsInNotifications', undefined, 'settings.ownWordsInNotifications', 'true'],
   [
     'ownWordKnowledge',
     'own-abc123def456',
