@@ -34,6 +34,7 @@ export default {
     // The AppConfig and the splash it names (ADR 0065).
     '^slovo-app/config$': '<rootDir>/../../app/app.json',
     '^slovo-app/splash$': `${EDITION}/decor/splash.json`,
+    '^slovo-app/icons$': '<rootDir>/jest.app-icons.cjs',
   },
   resolver: '@slovo/jest-resolver',
   setupFiles: ['./jest.setup.js'],

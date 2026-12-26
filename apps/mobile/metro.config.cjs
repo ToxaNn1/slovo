@@ -167,12 +167,33 @@ const fontFilesModule = (fileName, filesOf) =>
       .join('\n')}\n};\n`,
   );
 
+/**
+ * The app icons the reader may choose, from the AppConfig's list: the
+ * default one's id and each icon's id with its small preview picture, never
+ * the 1024 one (plugins/app-icons.ts draws both).
+ */
+const appIconsModule = () => {
+  const listFile = app.path('appIcons');
+  const list = JSON.parse(require('node:fs').readFileSync(listFile, 'utf8'));
+  const icons = list.icons
+    .map(
+      ({ id }) =>
+        `    { id: ${JSON.stringify(id)}, preview: ${required(join(dirname(listFile), `${id}-preview.png`))} },`,
+    )
+    .join('\n');
+  return generated(
+    'app-icons.js',
+    `module.exports = {\n  default: ${JSON.stringify(list.default)},\n  icons: [\n${icons}\n  ],\n};\n`,
+  );
+};
+
 /** The generated modules, written once when Metro starts. */
 const generatedModules = {
   'slovo-editions': registryModule(),
   'slovo-editions/plural-rules': pluralRulesModule(),
   'slovo-editions/fonts': fontsModule(),
   'slovo-editions/word-fonts': wordFontsModule(),
+  'slovo-app/icons': appIconsModule(),
 };
 
 module.exports = appMetroConfig(__dirname, { ...appModules, ...generatedModules });

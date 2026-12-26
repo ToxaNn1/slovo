@@ -6,7 +6,8 @@
  * Spotlight module; 0.9: Expo's Apple authentication module, and the
  * application and updates modules About reports the build with; 1.0:
  * `expo-audio`, which plays the Interface sounds; 1.1: `expo-device`, the phone's
- * model a Feedback carries), which a
+ * model a Feedback carries, and the app's own modules of the alternate app
+ * icons and of saving to Photos), which a
  * dev client built before that batch lacks.
  */
 export type NativeModuleName =
@@ -23,7 +24,9 @@ export type NativeModuleName =
   | 'updates'
   | 'spotlight'
   | 'audio'
-  | 'device';
+  | 'device'
+  | 'appIcon'
+  | 'photos';
 
 /** How to tell whether the installed binary has each native module. A probe may throw. */
 export type NativeModuleProbes = Record<NativeModuleName, () => boolean>;

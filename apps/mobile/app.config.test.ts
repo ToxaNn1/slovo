@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -27,7 +28,7 @@ import { compileModsAsync } from 'expo/config-plugins';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import appConfig from './app.config';
-import { APP_INTENTS_SOURCE } from './plugins/app-intents';
+import { APP_INTENTS_SOURCE, DAILY_WALLPAPER_SOURCE } from './plugins/app-intents';
 import { wav } from './plugins/wav-builder';
 
 const context: ConfigContext = {
@@ -160,6 +161,11 @@ const NATIVE_PROJECT = `// !$*UTF8*$!
 /* Begin PBXSourcesBuildPhase section */
 		A5 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B1 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {INFOPLIST_FILE = SLOVO/Info.plist; PRODUCT_NAME = SLOVO; }; name = Debug; };
+		B2 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {INFOPLIST_FILE = widget/Info.plist; PRODUCT_NAME = widget; }; name = Debug; };
+/* End XCBuildConfiguration section */
 	};
 	rootObject = A1 /* Project object */;
 }
@@ -340,6 +346,8 @@ describe('app config', () => {
       'group.app.slovo.next',
     ]);
     expect(config.ios?.infoPlist?.['SlovoLinkScheme']).toBe('slovo');
+    // «Шпалери зі словом дня» reads the daily wallpaper file from the renamed app's App Group.
+    expect(config.ios?.infoPlist?.['SlovoAppGroup']).toBe('group.app.slovo.next');
   });
 
   it('rejects a config whose id differs from its folder name', () => {
@@ -674,6 +682,23 @@ describe('app config', () => {
     ]);
   });
 
+  it('adds every app icon but the default one to the app as an alternate icon, named in the app target alone', async () => {
+    const iosDir = await prebuildIos(repoWithEdition(() => undefined));
+
+    expect(
+      existsSync(join(iosDir, 'SLOVO/Images.xcassets/AppIcon-mallow.appiconset/icon.png')),
+    ).toBe(true);
+    expect(existsSync(join(iosDir, 'SLOVO/Images.xcassets/AppIcon-red.appiconset'))).toBe(false);
+    const project = readFileSync(join(iosDir, 'SLOVO.xcodeproj/project.pbxproj'), 'utf8');
+    const app = /B1 \/\* Debug \*\/ = \{[^}]*\}/.exec(project)?.[0] ?? '';
+    const widget = /B2 \/\* Debug \*\/ = \{[^}]*\}/.exec(project)?.[0] ?? '';
+    expect(app).toContain(
+      'ASSETCATALOG_COMPILER_ALTERNATE_APP_ICON_NAMES = "AppIcon-dark AppIcon-light',
+    );
+    expect(app).toContain('ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES');
+    expect(widget).not.toContain('ASSETCATALOG_COMPILER_ALTERNATE_APP_ICON_NAMES');
+  });
+
   it('compiles the App Intents and their App Shortcuts into the app, however often it is prebuilt', async () => {
     // iOS reads App Shortcuts only from the app's own target, never from a pod.
     const iosDir = await prebuildIos(
@@ -685,15 +710,20 @@ describe('app config', () => {
     const sources = /isa = PBXSourcesBuildPhase;[^}]*files = \(([^)]*)\)/.exec(project)?.[1] ?? '';
     expect(sources.match(/\/\* (\S+) in Sources \*\//g)).toEqual([
       '/* SlovoAppIntents.swift in Sources */',
+      '/* DailyWallpaperDay.swift in Sources */',
       '/* SlovoAppShortcuts.swift in Sources */',
     ]);
     expect(readFileSync(join(iosDir, 'SLOVO/SlovoAppIntents.swift'), 'utf8')).toBe(
       readFileSync(APP_INTENTS_SOURCE, 'utf8'),
     );
+    expect(readFileSync(join(iosDir, 'SLOVO/DailyWallpaperDay.swift'), 'utf8')).toBe(
+      readFileSync(DAILY_WALLPAPER_SOURCE, 'utf8'),
+    );
     // The app's group names no folder, as in Expo's template, so Xcode finds each file by its path from `ios`.
     const references = [...project.matchAll(/isa = PBXFileReference;[^}]*\bpath = "?([^";]+)"?;/g)];
     expect(references.map(([, path]) => path)).toEqual([
       'SLOVO/SlovoAppIntents.swift',
+      'SLOVO/DailyWallpaperDay.swift',
       'SLOVO/SlovoAppShortcuts.swift',
     ]);
   });
@@ -721,6 +751,9 @@ describe('app config', () => {
     const titles = {
       'appIntents.wordOfTheDay': 'Слово дня',
       'appIntents.openGame': 'Відкрити гру',
+      'appIntents.dailyWallpaper': 'Шпалери зі словом дня',
+      'appIntents.dailyWallpaper.noWord':
+        'Слова дня для шпалер на сьогодні ще немає. Відкрий SLOVO, і воно зʼявиться.',
     };
 
     expect(appConfig(context).locales).toEqual({ uk: { ios: { 'Localizable.strings': titles } } });

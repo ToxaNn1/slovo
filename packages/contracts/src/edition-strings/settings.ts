@@ -95,6 +95,10 @@ export const SettingsStringsSchema = z.strictObject({
     textSize: TextSchema,
     /** The row that opens the Widgets screen, e.g. «Віджети». */
     widgets: TextSchema,
+    /** The row that opens the app icon screen, e.g. «Іконка застосунку». */
+    appIcon: TextSchema,
+    /** The row that opens the daily wallpaper screen, e.g. «Шпалери». */
+    wallpaper: TextSchema,
     /** The row that opens the Account screen, e.g. «Акаунт і синхронізація». */
     account: TextSchema,
     /** The row that opens the privacy screen, e.g. «Конфіденційність». */
@@ -110,6 +114,8 @@ export const SettingsStringsSchema = z.strictObject({
     notifications: TextSchema,
     widgets: TextSchema,
     textSize: TextSchema,
+    appIcon: TextSchema,
+    wallpaper: TextSchema,
     dailyGoal: TextSchema,
     selfCheck: TextSchema,
     myMix: TextSchema,
@@ -139,6 +145,15 @@ export const SettingsStringsSchema = z.strictObject({
     /** The sample Word, drawn at the size chosen. */
     preview: z.strictObject({ lemma: TextSchema, definition: TextSchema }),
   }),
+  /**
+   * The app icon screen: its title, the line under the icons and each
+   * icon's name by its id in the AppConfig's list of app icons.
+   */
+  appIcons: z.strictObject({
+    title: TextSchema,
+    note: TextSchema,
+    names: z.record(z.string(), TextSchema),
+  }),
   /** The Widgets screen: its title, the line under it and the names of the view-only previews. */
   widgets: z.strictObject({
     title: TextSchema,
@@ -153,6 +168,13 @@ export const SettingsStringsSchema = z.strictObject({
     quiz: TextSchema,
     /** How to choose the widget's Word Category and how often a new Word comes, under the previews. */
     editHint: TextSchema,
+  }),
+  /** The daily wallpaper screen: its title, the line under it, the steps of the Shortcuts automation and the button that opens Shortcuts. */
+  wallpaper: z.strictObject({
+    title: TextSchema,
+    intro: TextSchema,
+    steps: z.array(TextSchema).min(1),
+    openShortcuts: TextSchema,
   }),
   /** The privacy screen «Конфіденційність» (ADR 0135): the one switch of ADR 0068 and the Data export. */
   privacy: z.strictObject({

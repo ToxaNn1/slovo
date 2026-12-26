@@ -561,6 +561,25 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Команди «Слово дня» та «Відкрити гру» працюють із системи.',
     group: 'widgets',
   },
+  /** App icons: Settings › «Іконка застосунку», where the reader chooses the app's icon on iOS; off, the row is absent. */
+  appIcons: {
+    name: 'Іконка застосунку',
+    line: 'У налаштуваннях можна вибрати іншу іконку SLOVO на iPhone.',
+    group: 'look',
+  },
+  /** Wallpapers: the Share Card of a Word as a wallpaper, «Шпалери» in the share sheet, saved to Photos; off, the format is absent. */
+  wallpapers: {
+    name: 'Шпалери зі словом',
+    line: 'Картку слова можна зберегти у Фото як шпалери екрана блокування.',
+    group: 'look',
+  },
+  /** The daily wallpaper: Settings › «Шпалери» and the App Intent «Шпалери зі словом дня» for a Shortcuts automation; off, both are absent. */
+  dailyWallpaper: {
+    name: 'Шпалери щоранку',
+    line: 'Нове слово дня на екрані блокування щоранку через «Команди».',
+    group: 'look',
+    dependsOn: ['wallpapers'],
+  },
   /** Collection Links: «Поділитися посиланням» on a Collection and the `c/<id>` links that open its copy. */
   collectionLinks: {
     name: 'Посилання на добірки',

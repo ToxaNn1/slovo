@@ -48,6 +48,7 @@ async function run({
   mixCategoryIds = ['test'],
   switchedOff = [],
   politePause = false,
+  dailyWallpaper = false,
   titles = ['{word}'],
   editionId = 'test',
   random = { next: () => 0.25 },
@@ -64,6 +65,8 @@ async function run({
   switchedOff?: readonly FeatureSwitch[];
   /** Whether the polite pause is on; off unless a test is about it. */
   politePause?: boolean;
+  /** Whether the daily wallpaper is on; off unless a test is about it. */
+  dailyWallpaper?: boolean;
   /** The Edition's notification title templates. */
   titles?: readonly string[];
   /** The id of the Edition the app runs as. */
@@ -93,7 +96,9 @@ async function run({
     edition: testEdition({
       id: editionId,
       isFeatureEnabled: (feature) =>
-        !switchedOff.includes(feature) && (politePause || feature !== 'politePause'),
+        !switchedOff.includes(feature) &&
+        (politePause || feature !== 'politePause') &&
+        (dailyWallpaper || feature !== 'dailyWallpaper'),
       userSettingDefaults: {
         mix: { categoryIds: mixCategoryIds },
         notificationTimes: defaultTimes,
@@ -1553,5 +1558,81 @@ describe('the next morning notification of an empty Cycle', () => {
     const { app } = await run({ words: [] });
 
     expect(await app.notifications.nextMorning()).toBeUndefined();
+  });
+});
+
+describe('the morning Words of the daily wallpaper', () => {
+  /** The Word of each day the daily wallpaper lists, by its local date. */
+  async function wallpaperWords(app: Composition): Promise<Map<string, string>> {
+    const days = (await app.dailyWallpaper.days()) ?? [];
+    return new Map(days.map(({ date, card }) => [date, card.entryId]));
+  }
+  const comingDays = Array.from({ length: 7 }, (_, index) => `2026-10-${String(15 + index)}`);
+
+  it('are Reserved for a reader without notifications, who gets none, and become the Words of the Day', async () => {
+    const time = fakeClock(start);
+    const records = new Map<string, string>();
+    const { app, scheduler } = await run({ records, clock: time.clock, dailyWallpaper: true });
+    await app.notifications.setOn(false);
+    await app.feed.show(0);
+
+    const words = await wallpaperWords(app);
+
+    expect(planOf(scheduler)).toEqual([]);
+    expect([...words.keys()]).toEqual(['2026-10-14', ...comingDays]);
+    expect(new Set(words.values()).size).toBe(8);
+
+    time.set('2026-10-15T07:00:00+03:00');
+    const { app: next } = await run({ records, clock: time.clock, dailyWallpaper: true });
+    await next.feed.show(0);
+    expect(wordsOfTheDayIn(next).get('2026-10-15')).toBe(words.get('2026-10-15'));
+    // The days still ahead keep their Words.
+    expect((await wallpaperWords(next)).get('2026-10-16')).toBe(words.get('2026-10-16'));
+  });
+
+  it('are Reserved while the device does not let the app notify, and stay once it does', async () => {
+    const scheduler = createFakeNotificationScheduler({ permission: 'not-asked' });
+    const { app } = await run({ scheduler, dailyWallpaper: true });
+    const words = await wallpaperWords(app);
+    expect(planOf(scheduler)).toEqual([]);
+    expect([...words.keys()]).toEqual(expect.arrayContaining(comingDays));
+
+    await app.notifications.askPermission();
+
+    expect(wordAt(planOf(scheduler), '2026-10-15T09:00')).toBe(words.get('2026-10-15'));
+  });
+
+  it('are Reserved for the days of the week no notification comes on', async () => {
+    const { app, scheduler } = await run({ dailyWallpaper: true });
+    // 17 and 18 October 2026 are a Saturday and a Sunday.
+    await app.notifications.toggleDay(6);
+    await app.notifications.toggleDay(7);
+
+    const words = await wallpaperWords(app);
+
+    const plan = planOf(scheduler);
+    expect(wordAt(plan, '2026-10-16T09:00')).toBe(words.get('2026-10-16'));
+    expect(slotsOf(plan)).not.toContain('2026-10-17T09:00');
+    expect(slotsOf(plan)).not.toContain('2026-10-18T09:00');
+    expect([...words.keys()]).toEqual(expect.arrayContaining(comingDays));
+    expect(new Set(words.values()).size).toBe(words.size);
+  });
+
+  it('are replaced once Seen, and tell the daily wallpaper', async () => {
+    const time = fakeClock(start);
+    const scheduler = createFakeNotificationScheduler({ permission: 'not-asked' });
+    const { app } = await run({ clock: time.clock, scheduler, dailyWallpaper: true });
+    const before = await wallpaperWords(app);
+    const changed = vi.fn();
+    app.dailyWallpaper.subscribe(changed);
+
+    await readTo(app, time, 2);
+
+    const seen = app.feed.cards.slice(0, 2).map(({ entryId }) => entryId);
+    expect([...before.values()]).toContain(seen[1]);
+    const after = await wallpaperWords(app);
+    expect([...after].filter(([date]) => date !== '2026-10-14')).toHaveLength(7);
+    expect(comingDays.map((date) => after.get(date))).not.toContain(seen[1]);
+    expect(changed).toHaveBeenCalled();
   });
 });

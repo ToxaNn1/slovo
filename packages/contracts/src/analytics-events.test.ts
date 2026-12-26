@@ -52,7 +52,7 @@ describe('the Analytics event catalogue', () => {
       ['onboardingFinished', ['skipped']],
       ['questionnaireAnswered', ['question', 'answer']],
       ['badgeEarned', ['badge']],
-      ['shareCardShared', ['card']],
+      ['shareCardShared', ['card', 'format']],
       ['notificationOpened', ['kind']],
       ['laterQuestionAnswered', ['question', 'answer']],
       ['signedIn', ['method']],

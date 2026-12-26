@@ -19,6 +19,9 @@ import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 
 /** Which Share Card the reader shared, as its Analytics event says (ADR 0068). */
+/** The shape a Share Card was sent or saved in: a story, a square, or this phone's wallpaper. */
+export type ShareCardFormat = 'story' | 'square' | 'wallpaper';
+
 export type ShareCardKind =
   'entry' | 'weeklyRecap' | 'level' | 'badge' | 'streak' | 'dailyCrossword' | 'vocabularySize';
 
@@ -146,8 +149,8 @@ export type AnalyticsEvents = Catalogued<{
   };
   /** The reader earned a Badge (ADR 0066). */
   readonly badgeEarned: { readonly badge: string };
-  /** The reader sent a Share Card from the system share sheet. */
-  readonly shareCardShared: { readonly card: ShareCardKind };
+  /** The reader sent a Share Card from the system share sheet, or saved its wallpaper to Photos. */
+  readonly shareCardShared: { readonly card: ShareCardKind; readonly format?: ShareCardFormat };
   /** The reader opened the app from a notification of this kind. */
   readonly notificationOpened: { readonly kind: NotificationKind };
   /**
