@@ -3,7 +3,7 @@
 
 import type { MascotState } from '@slovo/contracts';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -34,6 +34,7 @@ import {
   roleTextSize,
 } from '../tokens';
 import { HeroBack, useHeroRoom } from './HeroBack';
+import { useColumnWidth } from '../primitives/useColumnWidth';
 
 /**
  * The hero of a screen a Dashboard rail's tile opens (board `SlovoApp`,
@@ -77,7 +78,7 @@ export function RailScreenHero({
   const { ink: keyInk, background: cream } = useSchemeColors('light');
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
-  const { width } = useWindowDimensions();
+  const width = useColumnWidth();
   const { shift, height, onLayout } = useHeroRoom(place.height);
   const text = (role: Parameters<typeof typeStyle>[0]) => [
     typeStyle(role, tokens),

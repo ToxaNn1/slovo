@@ -17,7 +17,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
   type HostInstance,
 } from 'react-native';
@@ -50,6 +49,7 @@ import { Wedge } from './Wedge';
 import { WholeWordsText } from './WholeWordsText';
 import { bezier, REDUCED_FADE } from './timing';
 import { unwidowed } from './unwidowed';
+import { useColumnWidth } from './useColumnWidth';
 
 /** How long the toast stays, from the design. */
 const TOAST_MS = 4000;
@@ -354,7 +354,7 @@ function UndoToast({
   /** Where the card it was raised over sits, once measured. */
   place: OverCardPlace | undefined;
 }) {
-  const { width: windowWidth } = useWindowDimensions();
+  const columnWidth = useColumnWidth();
   // Each toast mounts afresh, so it waits for the system's answer before it comes in.
   const reduceMotionKnown = useReduceMotionAskedAfresh();
   const reduceMotion = reduceMotionKnown === true;
@@ -482,7 +482,7 @@ function UndoToast({
     return {
       opacity: (reduceMotion ? shown.value : 1) * staying.value,
       transform: [
-        { translateX: away * undoToast.start.across * windowWidth },
+        { translateX: away * undoToast.start.across * columnWidth },
         { skewX: `${String(away * undoToast.start.lean)}deg` },
       ],
     };

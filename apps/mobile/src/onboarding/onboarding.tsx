@@ -68,12 +68,14 @@ export function Onboarding() {
   const state = useSubscribed(onboarding, (module) => module.state);
   const { colors } = useTokens();
   const stepNumber = state.status === 'open' ? state.step.number : undefined;
-  // Android's Back goes one step back; the first step leaves it to the tabs, which leave the app.
+  // Android's Back goes one step back, and leaves the app from the first step;
+  // the tabs leave every press to it while it is open (review 26.12).
   // Taken anew on each step, so it comes before the navigation's own.
   useEffect(() => {
-    if (stepNumber === undefined || stepNumber === 1) return undefined;
+    if (stepNumber === undefined) return undefined;
     return deviceBack.onPress(() => {
-      void keep('the onboarding', onboarding.back());
+      if (stepNumber === 1) deviceBack.leave();
+      else void keep('the onboarding', onboarding.back());
       return true;
     });
   }, [stepNumber, onboarding]);

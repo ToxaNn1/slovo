@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polygon } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,6 +18,7 @@ import {
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
+import { useColumnWidth } from '../primitives/useColumnWidth';
 
 const TITLE_TRACKING = typeRoles.resultTitle.letterSpacing / typeRoles.resultTitle.size;
 /** The Mascot's own width on the panel: its figure and the padding it draws around it. */
@@ -45,7 +46,7 @@ function PanelMascot({ children }: { children: ReactNode }) {
  */
 function PanelGround({ color }: { color: string }) {
   const id = `result${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const { width } = useWindowDimensions();
+  const width = useColumnWidth();
   const [height, setHeight] = useState<number>(resultLayout.panelHeight);
   const points = wedges.cut.map(([x, y]) => `${String(x * width)},${String(y * height)}`).join(' ');
   return (
