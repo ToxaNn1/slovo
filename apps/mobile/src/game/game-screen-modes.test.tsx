@@ -648,8 +648,8 @@ describe('the Game screen', () => {
       ).toBeOnTheScreen();
       for (let answered = 0; answered < 3; answered += 1) {
         await pickTheWordOfThePrompt();
-        // The banner shows with no sheet, and the next Round comes 550 ms on, the clock stopped under it.
-        expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
+        // No banner and no sheet, and the next Round comes 550 ms on, the clock stopped meanwhile.
+        expect(screen.queryByTestId('game-answer-banner')).toBeNull();
         expect(screen.queryByTestId('game-next')).toBeNull();
         await pass(550);
         expect(screen.getAllByTestId(/^game-option-\d+$/)).toHaveLength(4);

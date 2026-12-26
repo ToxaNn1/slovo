@@ -19,7 +19,7 @@ const strings = testStrings({
   },
   correctionCard: { standard: 'Better' },
   idiomCard: { etymology: 'Origin' },
-  mistakeReport: { roundAction: 'Bad question?' },
+  mistakeReport: { roundAction: 'Bad question?', reviewHint: 'Tap the flag.' },
 });
 
 const candid: Word = {
@@ -431,6 +431,7 @@ describe('GameReview', () => {
 
     expect(screen.getAllByRole('button', { name: 'Bad question?' })).toHaveLength(2);
     expect(screen.queryByTestId('game-review-report-3')).toBeNull();
+    expect(screen.getByText('Tap the flag.')).toBeOnTheScreen();
     expect(rowLabels()[1]).toBe('2, dour, wrong');
 
     await fireEvent.press(screen.getByTestId('game-review-report-2'));
@@ -452,5 +453,6 @@ describe('GameReview', () => {
     ]);
 
     expect(screen.queryAllByRole('button')).toEqual([]);
+    expect(screen.queryByText('Tap the flag.')).toBeNull();
   });
 });

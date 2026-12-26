@@ -49,26 +49,23 @@ describe('the Game screen', () => {
       jest.useRealTimers();
     });
 
-    it('praises each right answer in turn, with no sheet and no «Далі →», and brings the next Round with no tap', async () => {
+    it('shows no banner after a right answer, nor a sheet, and brings the next Round with no tap (owner 26.12)', async () => {
       await renderScreen();
       await startMode('stress');
+      const passed = (): unknown => screen.getByTestId('game-progress').props['accessibilityLabel'];
 
-      for (const [index, praise] of ['Влучив!', 'В яблучко!', 'Точно!', 'Влучив!'].entries()) {
+      for (const round of [1, 2]) {
         await fireEvent.press(screen.getByRole('button', { name: RIGHT_VOWEL }));
 
-        const { title, line } = banner();
-        expect(title).toHaveTextContent(praise);
-        if (line !== null) expect(line).toHaveTextContent(/^\+\d+ XP$/);
+        expect(screen.queryByTestId('game-answer-banner')).toBeNull();
         expect(screen.queryByTestId('game-sheet')).toBeNull();
         expect(screen.queryByRole('button', { name: 'Далі →' })).toBeNull();
 
+        const before = passed();
         await advance(949);
-        expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
+        expect(passed()).toBe(before);
         await advance(1);
-        expect(screen.queryByTestId('game-answer-banner')).toBeNull();
-        expect(screen.getByTestId('game-progress').props['accessibilityLabel']).toBe(
-          `Пройдено раундів: ${String(index + 1)} з 15`,
-        );
+        expect(passed()).toBe(`Пройдено раундів: ${String(round)} з 15`);
       }
     });
 
@@ -96,7 +93,7 @@ describe('the Game screen', () => {
       });
     });
 
-    it('has VoiceOver read the banner, and holds the Round until it has finished', async () => {
+    it('has VoiceOver read the praise of a right answer, and holds the Round until it has finished', async () => {
       jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
       const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
       const finished: (() => void)[] = [];
@@ -116,18 +113,16 @@ describe('the Game screen', () => {
       await advance(0);
 
       expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Влучив!/), { queue: true });
+      const passed = (): unknown => screen.getByTestId('game-progress').props['accessibilityLabel'];
       await advance(2000);
-      expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
+      expect(passed()).toBe('Пройдено раундів: 0 з 15');
       await act(async () => {
         for (const done of finished) done();
         await Promise.resolve();
       });
       await waitFor(() => {
-        expect(screen.queryByTestId('game-answer-banner')).toBeNull();
+        expect(passed()).toBe('Пройдено раундів: 1 з 15');
       });
-      expect(screen.getByTestId('game-progress').props['accessibilityLabel']).toBe(
-        'Пройдено раундів: 1 з 15',
-      );
     });
   });
 

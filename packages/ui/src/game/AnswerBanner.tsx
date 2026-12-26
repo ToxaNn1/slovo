@@ -25,10 +25,9 @@ import { useTapHold } from '../primitives/useTapHold';
 import { Wedge } from '../primitives/Wedge';
 import { bezier } from '../primitives/timing';
 import { fill, useEdition } from '../providers/EditionProvider';
-import { InvertedTokens, SchemeTokens, useTokens } from '../providers/TokensProvider';
+import { InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import {
-  minTouchTarget,
   motion,
   roundBanner,
   roundShort,
@@ -65,10 +64,11 @@ const slanted = (height: number): WedgePoints =>
 const ANNOUNCEMENT_LIMIT = 5000;
 
 /**
- * The slanted banner after an answer (D1 of spec #1880): it slides
- * in from the bottom, the whole width, on the accent for a right answer with
- * the praise alone, on the ink for a wrong one with
+ * The slanted banner after a wrong answer (D1 of spec #1880): it slides
+ * in from the bottom, the whole width, on the ink with
  * «МИМО», or «ЖИТТЯ ВСЕ» when it took the last Life, and the right answer.
+ * A right answer shows no banner: the Round's own red mark says it, and only
+ * VoiceOver reads the praise (owner 26.12).
  * The Game moves on by itself after its delay, or, when the Core gives none
  * (a wrong answer with no time limit), on the banner's «Далі →»,
  * which `onNext` names. A tap anywhere below the header while it shows moves
@@ -78,8 +78,6 @@ const ANNOUNCEMENT_LIMIT = 5000;
  * screen then takes no tap, so VoiceOver's own taps never move the Game on.
  * A long right answer the options show too stays out of the banner, so it
  * covers none of them (owner 24.12); VoiceOver still reads it.
- * With `onReport`, a quiet «Погане питання?» under the text reports the
- * Round's options (ticket #2697); it takes no tap while the banner slides in.
  */
 export function AnswerBanner({
   answered,
@@ -89,14 +87,13 @@ export function AnswerBanner({
   onNext,
   onTap,
   onHeight,
-  onReport,
 }: {
   answered: AnsweredRound;
   /** Whether the Round's options show the right answer over the banner. */
   answerInOptions: boolean;
   /** Hands the screen the banner's height, so the Round can rise clear of it. */
   onHeight?: ((height: number) => void) | undefined;
-  /** Which praise a right answer takes: the praises go in turn, one per right answer. */
+  /** Which praise VoiceOver reads for a right answer: the praises go in turn, one per right answer. */
   praise: number;
   /** Hands the Game what it waits for besides the banner's delay: VoiceOver reading the banner. */
   onWaitFor: (done: Promise<unknown>) => void;
@@ -104,8 +101,6 @@ export function AnswerBanner({
   onNext?: (() => void) | undefined;
   /** A tap anywhere below the header while the banner shows: the Game moves on at once. */
   onTap: () => void;
-  /** «Погане питання?»: reports the answered Round's options; no button when left out. */
-  onReport?: (() => void) | undefined;
 }) {
   const { strings } = useEdition();
   const texts = strings.game.round.banner;
@@ -115,7 +110,7 @@ export function AnswerBanner({
       : answered.lastLife
         ? texts.lastLife
         : texts.wrong;
-  // A right answer shows its praise alone: no XP line under it (owner 02.12).
+  // A right answer has its praise alone: no XP line under it (owner 02.12).
   const line =
     answered.kind === 'right' ? undefined : fill(texts.answer, { answer: answered.answer });
   const announcement = line === undefined ? title : `${title} ${line}`;
@@ -170,11 +165,10 @@ export function AnswerBanner({
   const short = useShortRound();
   const right = answered.kind === 'right';
   const { colors } = useTokens();
-  const Scheme = right ? LightTokens : InvertedTokens;
-  const banner = (
+  const banner = right ? null : (
     <Animated.View
       testID="game-answer-banner"
-      pointerEvents={onNext === undefined && onReport === undefined ? 'none' : 'box-none'}
+      pointerEvents={onNext === undefined ? 'none' : 'box-none'}
       // The slab is drawn at the banner's measured size: an SVG sized in percents comes out short on a phone.
       onLayout={(event) => {
         const { width, height: bannerHeight } = event.nativeEvent.layout;
@@ -191,13 +185,13 @@ export function AnswerBanner({
       {size === undefined ? null : (
         <Wedge
           points={slanted(size.height)}
-          color={right ? colors.accent : colors.ink}
+          color={colors.ink}
           width={size.width}
           height={size.height}
           style={StyleSheet.absoluteFill}
         />
       )}
-      <Scheme>
+      <InvertedTokens>
         {/* «Далі →» stands beside the verdict and the answer, so the banner stays low (owner 08.12). */}
         <View style={styles.body}>
           <View style={styles.text}>
@@ -216,19 +210,11 @@ export function AnswerBanner({
                 </View>
               </ScrollView>
             )}
-            {onReport === undefined ? null : (
-              <ReportButton
-                label={strings.mistakeReport.roundAction}
-                onPress={() => {
-                  hold(onReport);
-                }}
-              />
-            )}
           </View>
           {onNext === undefined ? null : (
             <NextButton
               label={strings.game.round.answerCard.next}
-              right={right}
+              right={false}
               size="medium"
               style={styles.next}
               onPress={() => {
@@ -237,7 +223,7 @@ export function AnswerBanner({
             />
           )}
         </View>
-      </Scheme>
+      </InvertedTokens>
     </Animated.View>
   );
   if (!tappable) return banner;
@@ -382,40 +368,7 @@ function useTapAnywhere(): boolean {
   return tappable;
 }
 
-/** The light scheme's tokens, which the accent of a right answer carries in both Themes. */
-function LightTokens({ children }: { children: ReactNode }) {
-  return <SchemeTokens colorScheme="light">{children}</SchemeTokens>;
-}
-
-/**
- * «Погане питання?»: a quiet underlined line under the banner's text, in the
- * banner's own ink, as tall as a touch target.
- */
-function ReportButton({ label, onPress }: { label: string; onPress: () => void }) {
-  const tokens = useTokens();
-  const { voice } = useEdition();
-  return (
-    <Pressable
-      testID="game-answer-banner-report"
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      {...voice}
-      hitSlop={space[2]}
-      onPress={onPress}
-      style={styles.report}
-    >
-      <Text
-        {...roleTextSize('fieldLabel')}
-        {...voice}
-        style={[typeStyle('fieldLabel', tokens), styles.reportText, { color: tokens.colors.ink }]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** The banner's second line: the XP, or the right answer. */
+/** The banner's second line: the right answer. */
 function BannerLine({ text }: { text: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();
@@ -473,6 +426,4 @@ const styles = StyleSheet.create({
   text: { flex: 1, justifyContent: 'center', gap: roundBanner.gap },
   next: { alignSelf: 'center' },
   lineScroll: { flexGrow: 0, flexShrink: 1 },
-  report: { alignSelf: 'flex-start', minHeight: minTouchTarget, justifyContent: 'center' },
-  reportText: { textDecorationLine: 'underline' },
 });

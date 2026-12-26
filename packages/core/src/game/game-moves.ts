@@ -178,7 +178,7 @@ export function createGameMoves({
     // A mistake took the last of the play time: the Game ends as its banner is done.
     if (game.status === 'answered' && game.time?.endsAt === undefined && game.time?.left === 0) {
       // The answered Round counts as passed, as a time up between Rounds counts it.
-      const { answered: _answered, banner: _banner, reportable: _reportable, ...over } = game;
+      const { answered: _answered, banner: _banner, ...over } = game;
       await finish(game, {
         ...over,
         roundsPassed: game.roundsPassed + 1,

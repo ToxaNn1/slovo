@@ -430,6 +430,7 @@ describe('the 0.8.14 strings', () => {
       commentRequired: 'Коментар (обовʼязково)',
       commentCount: '{count} з {max} символів',
       roundAction: 'Погане питання?',
+      reviewHint: 'Питання здалося поганим? Торкнись прапорця.',
       roundTitle: 'Що не так із варіантами?',
       send: 'Надіслати',
       sent: 'Дякуємо! Ми перевіримо.',

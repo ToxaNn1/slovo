@@ -20,8 +20,10 @@ export const MistakeReportStringsSchema = z.strictObject({
   commentRequired: TextSchema,
   /** The comment's character count as VoiceOver reads it, such as «12 з 500 символів». Takes `{count}` and `{max}`. */
   commentCount: templateOf('count', 'max'),
-  /** The quiet button of an answered pick Round that reports its options, e.g. «Погане питання?». */
+  /** What VoiceOver reads for the flag of a pick Round in the Game Review, which reports its options, e.g. «Погане питання?». */
   roundAction: TextSchema,
+  /** The line under the Game Review's title that says what the flag is for. */
+  reviewHint: TextSchema,
   /** The title of the sheet it opens, e.g. «Що не так із варіантами?». */
   roundTitle: TextSchema,
   /** The button that sends the report and closes the sheet. */

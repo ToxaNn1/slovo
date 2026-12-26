@@ -19,6 +19,7 @@ const strings = testStrings({
     commentRequired: 'Comment (required)',
     commentCount: '{count} of {max} characters',
     roundAction: 'Bad question?',
+    reviewHint: 'Tap the flag.',
     roundTitle: 'What is wrong with the options?',
     send: 'Send',
     sent: 'Thanks!',

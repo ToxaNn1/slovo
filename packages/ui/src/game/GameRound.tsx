@@ -3,7 +3,6 @@ import type {
   GivenAnswer,
   QuickQuestionAnswer,
   QuickQuestionRound as AskedRound,
-  ReportableRound,
   Round,
   RoundAnswer,
 } from '@slovo/core';
@@ -92,7 +91,6 @@ export function GameRound({
   countdownLeft,
   mascot,
   onWaitFor = noWait,
-  onReportRound,
 }: {
   game: CurrentGame;
   /** The Game Mode's title, which the Round's header shows in caps. */
@@ -115,11 +113,6 @@ export function GameRound({
   mascot?: ((look: { state: MascotState; width: number }) => ReactNode) | undefined;
   /** Hands the Game what the banner waits for besides its delay: VoiceOver reading it. */
   onWaitFor?: (done: Promise<unknown>) => void;
-  /**
-   * «Погане питання?» on the banner of an answered pick Round: reports its
-   * options (ticket #2697); none while Mistake Reports are off.
-   */
-  onReportRound?: ((round: ReportableRound) => void) | undefined;
 }) {
   const { strings } = useEdition();
   const mascotShown = useMascotShown();
@@ -163,7 +156,9 @@ export function GameRound({
   // but pairs answers with it when the Game moves on by itself, as it does in the app, a timed Game too:
   // its room keeps a fitted Round's options clear of «Мимо» (owner pass 08.12, iPhone SE).
   const bannerAt = answerBanner(game);
-  const bannerShown = bannerAt.at === 'shown';
+  // A right answer shows no banner, so nothing in the Round moves for one (owner 26.12).
+  const bannerShown =
+    bannerAt.at === 'shown' && game.status === 'answered' && game.answered.kind === 'wrong';
   const bannerAhead = bannerAt.at !== 'none';
   const timed = game.time !== undefined;
   // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
@@ -355,7 +350,7 @@ export function GameRound({
                 <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
               ))}
           </ScrollView>
-          {game.status === 'answered' && bannerShown ? (
+          {game.status === 'answered' && bannerAt.at === 'shown' ? (
             <AnswerBanner
               key={round.number}
               answered={game.answered}
@@ -364,16 +359,9 @@ export function GameRound({
               onWaitFor={onWaitFor}
               onNext={bannerAt.movesOn === 'on-next' ? onNext : undefined}
               onTap={onNext}
-              onReport={
-                onReportRound === undefined || game.reportable === undefined
-                  ? undefined
-                  : () => {
-                      if (game.reportable !== undefined) onReportRound(game.reportable);
-                    }
-              }
               onHeight={(height) => {
-                // The room never shrinks in a Game: a right answer's shorter banner leaves the next
-                // wrong one its room, so it moves nothing (app pass 07.12, A-13).
+                // The room never shrinks in a Game: a shorter banner leaves the next
+                // taller one its room, so it moves nothing (app pass 07.12, A-13).
                 setBanner((last) => ({
                   round: round.number,
                   height: Math.max(height, last?.height ?? bannerGuess),

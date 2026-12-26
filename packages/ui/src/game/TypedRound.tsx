@@ -49,7 +49,7 @@ export function TypedRound({
       <TypedRoundAnswer
         key={round.number}
         blanks={round.blanks}
-        answered={round.answer !== undefined}
+        judged={round.answer === undefined ? undefined : round.answer.right ? 'right' : 'wrong'}
         onAnswer={(text) => {
           onAnswer({ form: 'typed', text });
         }}
@@ -68,14 +68,14 @@ export function TypedRound({
  */
 function TypedRoundAnswer({
   blanks,
-  answered,
+  judged,
   onAnswer,
   onOpenLetter,
 }: {
   /** The Word's blanks, as the Core opens them; none in a Round that shows none. */
   blanks: readonly RoundBlank[] | undefined;
-  /** Whether the Round is answered: the field and its buttons take nothing more. */
-  answered: boolean;
+  /** How the answer was judged, once it is given: the field and its buttons take nothing more. */
+  judged: 'right' | 'wrong' | undefined;
   onAnswer: (text: string) => void;
   onOpenLetter: () => void;
 }) {
@@ -91,7 +91,7 @@ function TypedRoundAnswer({
         onAnswer(text);
       }}
       blanks={blanks}
-      answered={answered}
+      judged={judged}
       onOpenLetter={blanks === undefined ? undefined : onOpenLetter}
       texts={{
         label: round.typed.label,

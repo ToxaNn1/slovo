@@ -185,8 +185,6 @@ export type PlayingGame = GameRounds & {
         readonly status: 'answered';
         readonly answered: AnsweredRound;
         readonly countdown?: never;
-        /** The answered pick Round for a report of its options, «Погане питання?»; none for a Round in another form. */
-        readonly reportable?: ReportableRound;
         /**
          * Whether the answered Round shows the answer banner and moves on by
          * itself after its delay, in place of the sheet and its «Далі»: always, but never after a pair of a pairs grid or in a Game
@@ -336,7 +334,7 @@ export function nextRound(
 ): RoundMove | undefined {
   if (game.status !== 'answered') return undefined;
   // The banner's answer goes with the Round it answered.
-  const { answered: _answered, banner: _banner, reportable: _reportable, ...onward } = game;
+  const { answered: _answered, banner: _banner, ...onward } = game;
   if (game.lives === 0) return { game: { ...onward, status: 'lost' }, plan };
   const roundLimit = roundLimitOf(mode);
   const roundsPassed = game.roundsPassed + 1;
@@ -398,7 +396,6 @@ export function answerRound(
       ? { kind: 'right', xp: undefined }
       : { kind: 'wrong', answer: answer.sheet.answer.text, lastLife: lives === 0 },
     banner: banner && showsBanner(answer),
-    ...reportable,
   };
   const movesOn = mode.movesOn === true && !banner;
   return movesOn ? nextRound(rules, plan, answered) : { game: answered, plan };

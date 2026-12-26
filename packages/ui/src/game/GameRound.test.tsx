@@ -20,7 +20,6 @@ import type {
   PlayedRound,
   QuickQuestionAnswer,
   QuickQuestionRound as AskedRound,
-  ReportableRound,
   RoundAnswer,
   RoundBlank,
 } from '@slovo/core';
@@ -66,7 +65,6 @@ import { entryCardFrame, roundShort, space, swipeStampLayout, typeRoles } from '
 const inMode = ({ id, presentation = {} }: GameMode) => ({ modeId: id, presentation });
 
 const strings = testStrings({
-  mistakeReport: { roundAction: 'Bad question?' },
   game: {
     round: {
       header: '{mode} · {n}/{total}',
@@ -1145,6 +1143,9 @@ describe('GameRound', () => {
 
       expect(onAnswer).toHaveBeenCalledWith({ form: 'typed', text: TYPED });
       expect(screen.getByRole('header', { name: 'Spot on!' })).toBeTruthy();
+      expect(screen.getByTestId('game-typed-box')).toHaveStyle({
+        backgroundColor: coreTokens.colors.light.accent,
+      });
     });
 
     it('takes a Life for a wrong Word and says it is wrong', async () => {
@@ -1155,6 +1156,9 @@ describe('GameRound', () => {
 
       expect(screen.getByRole('header', { name: 'Close. Next one will land.' })).toBeTruthy();
       expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Lives: 4 of 5');
+      expect(screen.getByTestId('game-typed-box')).toHaveStyle({
+        backgroundColor: coreTokens.colors.light.tile,
+      });
     });
   });
 
@@ -1496,7 +1500,7 @@ describe('GameRound', () => {
     });
 
     it('slides the answer banner in once it is measured, so its slab rises with its text', async () => {
-      const shown = answeredPick(first, { form: 'pick', option: CORRECT });
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
       if (shown.status !== 'answered') throw new Error('Not answered');
       await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
       const banner = () => styleOf(screen.getByTestId('game-answer-banner')).translateY;
@@ -1660,7 +1664,7 @@ describe('GameRound', () => {
             answer = resolve;
           }),
         );
-        const shown = answeredPick(first, { form: 'pick', option: CORRECT });
+        const shown = answeredPick(first, { form: 'pick', option: 0 });
         if (shown.status !== 'answered') throw new Error('Not answered');
         await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
         const banner = () => styleOf(screen.getByTestId('game-answer-banner')).translateY;
@@ -1783,12 +1787,13 @@ describe('GameRound', () => {
   });
 
   describe('the answered Round', () => {
-    it('shows the answer banner, with no sheet and its button, when the Core says it moves on by itself', async () => {
+    it('marks a right answer on its option alone, with no banner and no sheet (owner 26.12)', async () => {
       const shown = answeredPick(first, { form: 'pick', option: CORRECT });
       if (shown.status !== 'answered') throw new Error('Not answered');
       await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
 
-      expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'candid, Right' })).toBeOnTheScreen();
+      expect(screen.queryByTestId('game-answer-banner')).toBeNull();
       expect(screen.queryByTestId('game-sheet')).toBeNull();
     });
 
@@ -1860,14 +1865,6 @@ describe('GameRound', () => {
       expect(screen.getByRole('button', { name: 'candid, Right' })).toBeTruthy();
     });
 
-    it('lights the right option under the banner of a right answer', async () => {
-      const shown = answeredPick(first, { form: 'pick', option: CORRECT });
-      if (shown.status !== 'answered') throw new Error('Not answered');
-      await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
-
-      expect(screen.getByRole('button', { name: 'candid, Right' })).toBeTruthy();
-    });
-
     it('shows no button on the banner of a wrong answer in a Game with a time limit', async () => {
       const shown = answeredPick(first, { form: 'pick', option: 0 });
       if (shown.status !== 'answered') throw new Error('Not answered');
@@ -1882,7 +1879,7 @@ describe('GameRound', () => {
     });
 
     it('draws the banner’s slab over the whole banner as it is measured, not at a size in percents', async () => {
-      const shown = answeredPick(first, { form: 'pick', option: CORRECT });
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
       if (shown.status !== 'answered') throw new Error('Not answered');
       await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
       const banner = screen.getByTestId('game-answer-banner');
@@ -1935,72 +1932,6 @@ describe('GameRound', () => {
 
     expect(announce.mock.calls.filter(([said]) => said === 'Spot on!')).toHaveLength(2);
     announce.mockRestore();
-  });
-
-  describe('the report of a Round on the answer banner (#2697)', () => {
-    const reportable: ReportableRound = {
-      entryId: 'w_candid',
-      round: {
-        mode: 'guess-word',
-        options: OPTIONS.map((text, place) => ({ key: `k${String(place)}`, text })),
-        right: `k${String(CORRECT)}`,
-        chosen: 'k0',
-      },
-    };
-
-    /** The pick Round answered with its banner, reportable unless told otherwise. */
-    async function renderReportable(
-      onReportRound: ((round: ReportableRound) => void) | undefined,
-      { right = false, withRound = true } = {},
-    ) {
-      const shown = answeredPick(first, { form: 'pick', option: right ? CORRECT : 0 });
-      if (shown.status !== 'answered') throw new Error('Not answered');
-      await render(
-        <SafeAreaProvider initialMetrics={metrics}>
-          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-            <HapticsProvider haptics={haptics}>
-              <InterfaceSoundsProvider sounds={{ play }}>
-                <GameRound
-                  game={{ ...shown, banner: true, ...(withRound ? { reportable } : {}) }}
-                  title="Definitions"
-                  label="Definition"
-                  onAnswer={jest.fn()}
-                  onNext={jest.fn()}
-                  onLeave={jest.fn()}
-                  onOpenLetter={jest.fn()}
-                  onReportRound={onReportRound}
-                />
-              </InterfaceSoundsProvider>
-            </HapticsProvider>
-          </EditionProvider>
-        </SafeAreaProvider>,
-      );
-    }
-
-    it('hands the answered Round to the report once the banner takes taps, after a wrong answer', async () => {
-      const tick = clock();
-      const onReportRound = jest.fn();
-      await renderReportable(onReportRound);
-
-      tick(BANNER_HOLD);
-      await fireEvent.press(screen.getByRole('button', { name: 'Bad question?' }));
-
-      expect(onReportRound).toHaveBeenCalledWith(reportable);
-    });
-
-    it('offers it after a right answer too', async () => {
-      await renderReportable(jest.fn(), { right: true });
-
-      expect(screen.getByRole('button', { name: 'Bad question?' })).toBeOnTheScreen();
-    });
-
-    it('offers nothing while Mistake Reports are off, or for a Round with no options to report', async () => {
-      await renderReportable(undefined);
-      expect(screen.queryByRole('button', { name: 'Bad question?' })).toBeNull();
-
-      await renderReportable(jest.fn(), { withRound: false });
-      expect(screen.queryByRole('button', { name: 'Bad question?' })).toBeNull();
-    });
   });
 
   describe('VoiceOver reading the answer banner', () => {
