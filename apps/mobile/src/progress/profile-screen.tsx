@@ -252,17 +252,16 @@ function ProfileBlocks() {
                 setSharing(true);
               }}
             />
-            {sharing && (
-              <ShareCardSheet
-                subject={{ level, date: reachedOn }}
-                kind="level"
-                share={share}
-                visible
-                onClose={() => {
-                  setSharing(false);
-                }}
-              />
-            )}
+            {/* Mounted while closed, so it slides away; it builds its card only while open. */}
+            <ShareCardSheet
+              subject={{ level, date: reachedOn }}
+              kind="level"
+              share={share}
+              visible={sharing}
+              onClose={() => {
+                setSharing(false);
+              }}
+            />
           </View>
         )}
         {shown.breakCard && streakBreak.kind === 'running' && (

@@ -29,6 +29,8 @@ export const tabBar = {
  * The «Нагору» button over a long list: an ink tile like the board's back
  * tile, `right` and `bottom` points from the list's corner (above the tab bar
  * or the home indicator), shown once the list is `showAfter` points down.
+ * From more than `jumpAfter` screens down a tap jumps first to `jumpTo`
+ * screens from the top, then glides.
  */
 export const scrollToTopButton = {
   side: 48,
@@ -37,6 +39,8 @@ export const scrollToTopButton = {
   right: 16,
   bottom: 16,
   showAfter: 600,
+  jumpAfter: 3,
+  jumpTo: 2,
 } as const;
 
 /**

@@ -478,6 +478,41 @@ describe('the Profile', () => {
     expect(card).toHaveAccessibleName(/13 жовтня\. Новий рівень у SLOVO\. Рівень 1/);
   });
 
+  it('builds no Share Card before the Level is shared, and keeps its sheet as it slides away once shared', async () => {
+    const shareCard = jest.fn(sendingShareCard);
+    await renderScreen({ rounds: 50, shareCard });
+    expect(screen.queryByTestId('share-card')).not.toBeOnTheScreen();
+
+    // The sheet's timers start as it opens.
+    jest.useFakeTimers();
+    try {
+      await fireEvent.press(screen.getByRole('button', { name: strings.shareLevel }));
+      // The sheet slides once its panel is laid out, which Jest leaves to the test.
+      await fireEvent(screen.getByTestId('share-sheet-panel'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } },
+      });
+      await fireEvent.press(screen.getByTestId('share-sheet-share'));
+      /** Lets a frame pass; React draws once each step is over. */
+      const frame = () =>
+        act(async () => {
+          await jest.advanceTimersByTimeAsync(16);
+        });
+      for (let waited = 0; shareCard.mock.calls.length === 0 && waited < 3000; waited += 16) {
+        await frame();
+      }
+      expect(shareCard).toHaveBeenCalledTimes(1);
+      await frame();
+
+      expect(screen.getByTestId('share-preview')).toBeOnTheScreen();
+
+      for (let waited = 0; waited < 1000; waited += 16) await frame();
+
+      expect(screen.queryByTestId('share-preview')).not.toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('reads the Active Days calendar again only when Progress changes, not at each redraw of the screen', async () => {
     const composition = await renderScreen({ rounds: 50, shareCard: sendingShareCard });
     const calendar = jest.spyOn(composition.progress, 'calendar');

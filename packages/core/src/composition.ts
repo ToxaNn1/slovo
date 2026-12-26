@@ -79,9 +79,26 @@ export async function openComposition({
     ...ports,
     ...(written === undefined ? {} : { written }),
   });
+  /**
+   * The turns Search builds what it reads in, so the app draws between its
+   * slices: a timer of 0 ms on the device's schedule, unwrapped, since a pause
+   * the closing cancelled would hold a query of a screen still drawn over this
+   * composition for good. Without a schedule, as in tools and tests, in one piece.
+   */
+  const { schedule: deviceSchedule } = ports;
+  const searchTurns =
+    deviceSchedule === undefined
+      ? undefined
+      : {
+          clock,
+          pause: () =>
+            new Promise<void>((resolve) => {
+              deviceSchedule(resolve, 0);
+            }),
+        };
   /** Search, sending the backend each query that found nothing while there is one. */
   const searchSendingMisses = () => {
-    const search = createSearch({ content, edition, comparison, userState });
+    const search = createSearch({ content, edition, comparison, userState, turns: searchTurns });
     return backend === undefined
       ? search
       : withNotFoundQuery(search, { edition, backend, userState, consent });

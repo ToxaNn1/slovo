@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
@@ -95,6 +96,22 @@ const card: EntryFeedCard = {
 /** How long the toast stays, from the design. */
 const TOAST_MS = 4000;
 
+/**
+ * Long enough for the card the image is drawn from to be on and settled: it
+ * comes once the sheet has slid in, and Jest measures nothing, so it settles
+ * at its time limit.
+ */
+const COPY_READY_MS = 2000;
+
+/** Lets the given milliseconds pass on the faked timers, a frame at a time, so each step renders. */
+async function pass(ms: number) {
+  for (let left = ms; left > 0; left -= 16) {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(Math.min(16, left));
+    });
+  }
+}
+
 async function renderSheet(outcome: ShareSheetOutcome, shown: AnyEntryCard = card) {
   const onClose = jest.fn();
   await render(
@@ -128,6 +145,7 @@ describe('ShareSheet', () => {
     const { onClose } = await renderSheet('failed');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+    await pass(COPY_READY_MS);
 
     expect(screen.getByText('Could not make the image.')).toBeOnTheScreen();
     expect(onClose).not.toHaveBeenCalled();
@@ -158,9 +176,148 @@ describe('ShareSheet', () => {
     const { onClose } = await renderSheet('closed');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+    await pass(COPY_READY_MS);
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Could not make the image.')).not.toBeOnTheScreen();
+  });
+});
+
+describe('ShareSheet as it draws and shares', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  /** A sheet whose share resolves when the test says. */
+  async function renderSharing() {
+    let finish: (outcome: ShareSheetOutcome) => void = () => undefined;
+    const onShare = jest.fn(
+      () =>
+        new Promise<ShareSheetOutcome>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const sheet = (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <ShareSheet
+            visible
+            content={buildShareCardContent({ card }, strings, 'en', clock)}
+            watermark="SLOVO"
+            initialFormat="story"
+            onFormatChange={jest.fn()}
+            onShare={onShare}
+            onClose={jest.fn()}
+          />
+        </EditionProvider>
+      </SafeAreaProvider>
+    );
+    await render(sheet);
+    return {
+      onShare,
+      finish: async (outcome: ShareSheetOutcome) => {
+        await act(async () => {
+          finish(outcome);
+          await jest.advanceTimersByTimeAsync(0);
+        });
+      },
+      sheet,
+    };
+  }
+
+  const shareButton = () => screen.getByRole('button', { name: 'Share' });
+  const shown = (format: 'story' | 'square') =>
+    screen.getByTestId(`share-preview-${format}`, { includeHiddenElements: true });
+
+  it('shows the card in its preview only once it has settled at its size', async () => {
+    await renderSharing();
+
+    expect(shown('story')).toHaveStyle({ opacity: 0 });
+
+    await pass(COPY_READY_MS);
+
+    expect(shown('story')).toHaveStyle({ opacity: 1 });
+  });
+
+  it('keeps the Story in the preview until the Square has settled', async () => {
+    await renderSharing();
+    await pass(COPY_READY_MS);
+
+    await fireEvent.press(screen.getByTestId('share-format-square'));
+
+    expect(shown('story')).toHaveStyle({ opacity: 1 });
+    expect(shown('square')).toHaveStyle({ opacity: 0 });
+
+    await pass(COPY_READY_MS);
+
+    expect(shown('square')).toHaveStyle({ opacity: 1 });
+    expect(screen.queryByTestId('share-preview-story', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('draws the card for the image only once the sheet has slid in', async () => {
+    await renderSharing();
+
+    expect(screen.queryByTestId('share-capture', { includeHiddenElements: true })).toBeNull();
+
+    await pass(COPY_READY_MS);
+
+    expect(screen.getByTestId('share-capture', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('is busy from the tap until sharing is over, waits for the image card, and takes no second tap', async () => {
+    const { onShare, finish } = await renderSharing();
+
+    await fireEvent.press(shareButton());
+
+    expect(shareButton()).toBeBusy();
+    expect(onShare).not.toHaveBeenCalled();
+
+    await pass(COPY_READY_MS);
+    await fireEvent.press(shareButton());
+
+    expect(onShare).toHaveBeenCalledTimes(1);
+    expect(shareButton()).toBeBusy();
+
+    await finish('closed');
+
+    expect(shareButton()).not.toBeBusy();
+    expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
+  it('is no longer busy once sharing fails, and shares again at the next tap', async () => {
+    const { onShare, finish } = await renderSharing();
+    await pass(COPY_READY_MS);
+
+    await fireEvent.press(shareButton());
+    await finish('failed');
+
+    expect(shareButton()).not.toBeBusy();
+
+    await fireEvent.press(shareButton());
+
+    expect(onShare).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens at the room it found for its preview before, on a phone too short for the Story', async () => {
+    const { sheet } = await renderSharing();
+    const scroll = screen.getByTestId('share-sheet-content');
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } },
+    });
+    await fireEvent(scroll, 'contentSizeChange', 390, 600);
+    const preview = screen.getByTestId('share-preview');
+    const height: unknown = StyleSheet.flatten(
+      preview.props['style'] as StyleProp<ViewStyle>,
+    )?.height;
+
+    await screen.unmount();
+    await render(sheet);
+
+    expect(screen.getByTestId('share-preview')).toHaveStyle({ height: Number(height) });
   });
 });
 

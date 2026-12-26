@@ -154,6 +154,8 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         testID="collections"
         data={cells}
         keyExtractor={(cell) => (cell.kind === 'new' ? 'new' : cell.row.id)}

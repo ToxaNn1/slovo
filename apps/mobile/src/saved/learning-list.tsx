@@ -63,6 +63,8 @@ function Learning({ header }: { header: ListHeader }) {
         showsHorizontalScrollIndicator={false}
         ref={listRef}
         onScroll={onListScroll}
+        onTouchStart={scroll.onTouchStart}
+        onScrollBeginDrag={scroll.onScrollBeginDrag}
         testID="learning"
         data={list}
         keyExtractor={(entry) => entry.entryId}

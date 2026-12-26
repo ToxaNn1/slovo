@@ -247,7 +247,9 @@ export function MascotCelebrations() {
   if (earnedBadge !== undefined && shownAs === 'stamp') {
     const { badge } = earnedBadge;
     return (
+      // A Badge of its own, so the next one in turn comes down with its own stamp.
       <BadgeStamp
+        key={badge.id}
         shape={familyOf(badge)?.shape ?? 'circle'}
         symbol={badge.symbol}
         name={badge.name}
@@ -268,6 +270,7 @@ export function MascotCelebrations() {
     const { badge } = earnedBadge;
     return (
       <BadgeStamp
+        key={badge.id}
         shape={familyOf(badge)?.shape ?? 'circle'}
         symbol={badge.symbol}
         name={badge.name}

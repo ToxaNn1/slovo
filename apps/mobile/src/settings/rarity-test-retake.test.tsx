@@ -259,6 +259,63 @@ describe('Settings › «Пройти тест ще раз»', () => {
     expect(screen.getByText(rarityTest.question)).toBeOnTheScreen();
   });
 
+  // Speed list 26.12: the screen went empty between two tests.
+  describe('while the next test is drawn', () => {
+    /** Answers all ten Words and lets the result show. */
+    const toResult = async () => {
+      await renderSettings();
+      await open(rarityTest.retake);
+      for (let asked = 0; asked < 10; asked++) {
+        await answer(true);
+      }
+      await settle();
+    };
+    const again = () => screen.getByRole('button', { name: rarityTest.again });
+    const done = () => screen.getByRole('button', { name: rarityTest.done });
+
+    it('keeps the result, its buttons off, until the new Words are ready', async () => {
+      await toResult();
+      const tests = composition.rarityTest;
+      const drawn = tests.draw();
+      let ready: () => void = () => undefined;
+      jest.spyOn(composition.rarityTest, 'draw').mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            ready = () => {
+              resolve(drawn);
+            };
+          }),
+      );
+
+      await fireEvent.press(again());
+      await settle();
+      expect(screen.getByTestId('settings-rarity-result')).toBeOnTheScreen();
+      expect(again()).toBeDisabled();
+      expect(done()).toBeDisabled();
+
+      await act(async () => {
+        ready();
+        await Promise.resolve();
+      });
+      await settle();
+      expect(screen.getByText('1 з 10')).toBeOnTheScreen();
+    });
+
+    it('brings the result back alive when the draw fails', async () => {
+      await toResult();
+      jest
+        .spyOn(composition.rarityTest, 'draw')
+        .mockRejectedValueOnce(new Error('The content could not be read'));
+
+      await fireEvent.press(again());
+      await settle();
+
+      expect(screen.getByTestId('settings-rarity-result')).toBeOnTheScreen();
+      expect(again()).toBeEnabled();
+      expect(done()).toBeEnabled();
+    });
+  });
+
   it.each([
     ['Settings', '', editionStrings.settings.title],
     ['the tab «Теми»', '?from=mix', editionStrings.tabs.mix],
