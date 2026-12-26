@@ -21,6 +21,7 @@ import { edition, editionStrings } from '@/edition/edition';
 import { todayText } from '@/feed/today-text';
 import { StatsPillAndSheet } from '@/progress/progress';
 import { useStoreReviewOnStreak } from '@/progress/store-review';
+import { StreakReturnOffer } from '@/progress/streak-return';
 
 /**
  * The home behind «Стрічка», the Dashboard, which opens the Feed:
@@ -82,6 +83,7 @@ function DashboardBlocks() {
           </View>
         ))}
       </ScrollView>
+      <StreakReturnOffer />
     </SafeAreaView>
   );
 
