@@ -318,8 +318,7 @@
       "subcategories": [
         { "id": "army-ranks", "displayName": "Військо і звання" },
         { "id": "forts-ships-battle", "displayName": "Фортеці, кораблі, бій" },
-        { "id": "weapons", "displayName": "Зброя" },
-        { "id": "cossack-host", "displayName": "Козацтво" }
+        { "id": "weapons", "displayName": "Зброя" }
       ]
     },
     {
