@@ -1,0 +1,288 @@
+## snapshotStreak
+SELECT toString(value) AS key, count() FROM (SELECT person_id, argMax(properties.streak, timestamp) AS value FROM events WHERE event = 'weeklySnapshot' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY person_id) WHERE value IS NOT NULL GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## snapshotFavorites
+SELECT toString(value) AS key, count() FROM (SELECT person_id, argMax(properties.favorites, timestamp) AS value FROM events WHERE event = 'weeklySnapshot' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY person_id) WHERE value IS NOT NULL GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## snapshotCollections
+SELECT toString(value) AS key, count() FROM (SELECT person_id, argMax(properties.collections, timestamp) AS value FROM events WHERE event = 'weeklySnapshot' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY person_id) WHERE value IS NOT NULL GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## snapshotKnown
+SELECT toString(value) AS key, count() FROM (SELECT person_id, argMax(properties.known, timestamp) AS value FROM events WHERE event = 'weeklySnapshot' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY person_id) WHERE value IS NOT NULL GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## dailyGoalsChosen
+SELECT coalesce(toString(properties.goal), 'none') AS key, count(DISTINCT person_id) FROM events WHERE event = 'dailyGoalChanged' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## dailyGoalsMetByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, count() FROM events WHERE event = 'dailyGoalMet' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## streaksBrokenByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, count() FROM events WHERE event = 'streakBroken' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## freezesUsedByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, count() FROM events WHERE event = 'freezeUsed' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## breaksStartedByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, count() FROM events WHERE event = 'breakStarted' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## levelsReached
+SELECT toString(properties.level) AS key, count(DISTINCT person_id) FROM events WHERE event = 'levelReached' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## badgesEarned
+SELECT toString(properties.badge) AS key, count(DISTINCT person_id) FROM events WHERE event = 'badgeEarned' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## dailyCrosswordsByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, count() FROM events WHERE event = 'dailyCrosswordSolved' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## reviewAnswers
+SELECT toString(properties.mark) AS key, count() FROM events WHERE event = 'reviewAnswered' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## quickQuestionAnswers
+SELECT toString(properties.right) AS key, count() FROM events WHERE event = 'quickQuestionAnswered' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## moodsChosen
+SELECT toString(properties.mood) AS key, count() FROM events WHERE event = 'moodChosen' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## moodsUnpickedByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, count() FROM events WHERE event = 'moodUnpicked' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## moodsSkippedByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, count() FROM events WHERE event = 'moodSkipped' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## activeByDay
+SELECT toString(toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv')))) AS key, count(DISTINCT distinct_id) FROM events WHERE properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## devices
+SELECT toString(properties.$os) AS key, count(DISTINCT distinct_id) FROM events WHERE properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## appVersions
+SELECT toString(properties.$app_version) AS key, count(DISTINCT distinct_id) FROM events WHERE properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## visitsByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, count() FROM events WHERE event = 'sessionStarted' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## visitSeconds
+SELECT 'median' AS key, coalesce(median(toFloat(properties.durationSeconds)), 0) FROM events WHERE event = 'sessionEnded' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## secondsByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, sum(toFloat(properties.durationSeconds)) FROM events WHERE event = 'sessionEnded' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## seenByDay
+SELECT toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS key, count() FROM events WHERE event = 'seen' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## retention
+SELECT concat(toString(toStartOfWeek(first, 1)), ' ', toString(after)) AS key, count(DISTINCT person) FROM (
+  SELECT f.person AS person, f.first AS first, dateDiff('day', f.first, a.day) AS after
+  FROM (SELECT person_id AS person, min(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) AS first FROM events WHERE event = 'sessionStarted' AND properties.edition IN {editions} AND true GROUP BY person) AS f
+  INNER JOIN (SELECT DISTINCT person_id AS person, toDate(toTimeZone(timestamp, 'Europe/Kyiv')) AS day FROM events WHERE properties.edition IN {editions} AND true) AS a ON a.person = f.person
+  WHERE f.first >= toDate({from}) AND f.first <= toDate({to}) AND after IN (0, 1, 7, 30)
+) GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## gamesStarted
+SELECT toString(properties.mode) AS key, count() FROM events WHERE event = 'gameStarted' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## gamesFinished
+SELECT toString(properties.mode) AS key, count() FROM events WHERE event = 'gameFinished' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## gamesWon
+SELECT toString(properties.mode) AS key, count() FROM events WHERE event = 'gameFinished' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND properties.status = 'won' GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## gameMedianSeconds
+SELECT toString(properties.mode) AS key, median(toFloat(properties.durationSeconds)) FROM events WHERE event = 'gameFinished' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## gameTotalSeconds
+SELECT toString(properties.mode) AS key, sum(toFloat(properties.durationSeconds)) FROM events WHERE event = 'gameFinished' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## gameAbandonedSeconds
+SELECT toString(properties.mode) AS key, sum(toFloat(properties.durationSeconds)) FROM events WHERE event = 'gameAbandoned' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## languages
+SELECT toString(properties.$locale) AS key, count(DISTINCT person_id) FROM events WHERE properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND properties.$locale IS NOT NULL GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## timeZones
+SELECT toString(properties.$timezone) AS key, count(DISTINCT person_id) FROM events WHERE properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND properties.$timezone IS NOT NULL GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## osVersions
+SELECT toString(concat(toString(properties.$os_name), ' ', toString(properties.$os_version))) AS key, count(DISTINCT person_id) FROM events WHERE properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND properties.$os_version IS NOT NULL GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## screenSizes
+SELECT toString(concat(toString(round(toFloat(properties.$screen_width))), '×', toString(round(toFloat(properties.$screen_height))))) AS key, count(DISTINCT person_id) FROM events WHERE properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND properties.$screen_width IS NOT NULL GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## signIns
+SELECT toString(properties.method) AS key, count(DISTINCT person_id) FROM events WHERE properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND event = 'signedIn' GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## notificationPermission
+SELECT answer AS key, count() FROM (SELECT person_id, argMax(toString(properties.granted), timestamp) AS answer FROM events WHERE event = 'notificationPermissionAnswered' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY person_id) GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## notificationsOpened
+SELECT toString(properties.kind) AS key, count() FROM events WHERE event = 'notificationOpened' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## appOpenings
+SELECT toString(properties.entryPoint) AS key, count() FROM events WHERE event = 'appOpened' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## onboardingSteps
+SELECT toString(properties.step) AS key, count(DISTINCT person_id) FROM events WHERE event = 'onboardingStepViewed' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## onboardingFinished
+SELECT toString(properties.skipped) AS key, count(DISTINCT person_id) FROM events WHERE event = 'onboardingFinished' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## npsScores
+SELECT toString(properties.score) AS key, count(DISTINCT person_id) FROM events WHERE event = 'npsAnswered' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## marksByRarity
+SELECT concat(event, ' ', coalesce(toString(properties.rarity), '')) AS key, count() FROM events WHERE event IN ('known', 'unknown') AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## marksByCategory
+SELECT concat(event, ' ', coalesce(toString(properties.categoryId), '')) AS key, count() FROM events WHERE event IN ('known', 'unknown') AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## marksByEntryKind
+SELECT concat(event, ' ', coalesce(toString(properties.entryKind), '')) AS key, count() FROM events WHERE event IN ('known', 'unknown') AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## pronunciationsByEntryKind
+SELECT coalesce(toString(properties.entryKind), '') AS key, count() FROM events WHERE event = 'pronunciationPlayed' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## historyOpensByEntryKind
+SELECT coalesce(toString(properties.entryKind), '') AS key, count() FROM events WHERE event = 'wordHistoryOpened' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## favoritesAddedByEntryKind
+SELECT coalesce(toString(properties.entryKind), '') AS key, count() FROM events WHERE event = 'favoriteAdded' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## favoritesRemovedByEntryKind
+SELECT coalesce(toString(properties.entryKind), '') AS key, count() FROM events WHERE event = 'favoriteRemoved' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## sharesByCard
+SELECT coalesce(toString(properties.card), '') AS key, count() FROM events WHERE event = 'shareCardShared' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## searchesWithoutResultByLength
+SELECT coalesce(toString(properties.queryLength), '') AS key, count() FROM events WHERE event = 'searchNoResult' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## pronunciationsByNarratorVoice
+SELECT coalesce(toString(properties.narratorVoice), '') AS key, count() FROM events WHERE event = 'pronunciationPlayed' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## dailyCrosswordSeconds
+SELECT 'solves' AS key, count() FROM events WHERE event = 'dailyCrosswordSolved' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND properties.durationSeconds IS NOT NULL HAVING count() > 0 UNION ALL SELECT 'median' AS key, quantile(0.5)(toFloat(properties.durationSeconds)) FROM events WHERE event = 'dailyCrosswordSolved' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND properties.durationSeconds IS NOT NULL HAVING count() > 0 UNION ALL SELECT 'lower' AS key, quantile(0.25)(toFloat(properties.durationSeconds)) FROM events WHERE event = 'dailyCrosswordSolved' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND properties.durationSeconds IS NOT NULL HAVING count() > 0 UNION ALL SELECT 'upper' AS key, quantile(0.75)(toFloat(properties.durationSeconds)) FROM events WHERE event = 'dailyCrosswordSolved' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true AND properties.durationSeconds IS NOT NULL HAVING count() > 0
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## pickRounds
+SELECT concat(toString(properties.mode), ' ', toString(properties.right)) AS key, count() FROM events WHERE event = 'pickAnswered' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## notificationHours
+SELECT concat(replaceOne(toString(properties.setting), 'notificationTime.', ''), ' ', toString(properties.value)) AS key, count() FROM events WHERE event = 'settingChanged' AND properties.setting IN ('notificationTime.word', 'notificationTime.reminder') AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY key
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07"}
+
+## taps
+SELECT toString(concat(toString(properties.screen), ' ', toString(properties.control))) AS key, count() AS times FROM events WHERE event = 'controlTapped' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY times DESC, key LIMIT {limit}
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07","limit":7}
+
+## screens
+SELECT toString(properties.screen) AS key, count() AS times FROM events WHERE event = 'screenViewed' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY times DESC, key LIMIT {limit}
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07","limit":7}
+
+## features
+SELECT toString(properties.feature) AS key, count() AS times FROM events WHERE event = 'featureUsed' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY times DESC, key LIMIT {limit}
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07","limit":7}
+
+## settingChoices
+SELECT toString(concat(toString(properties.setting), ' ', toString(properties.value))) AS key, count() AS times FROM events WHERE event = 'settingChanged' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY times DESC, key LIMIT {limit}
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07","limit":7}
+
+## pickOptionShows
+SELECT concat(toString(properties.edition), ' ', toString(properties.mode), ' ', toString(properties.entryId), ' ', option) AS key, count() AS times FROM events ARRAY JOIN JSONExtract(ifNull(toString(properties.options), '[]'), 'Array(String)') AS option WHERE event = 'pickAnswered' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY times DESC, key LIMIT {limit}
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07","limit":7}
+
+## pickChoices
+SELECT toString(concat(toString(properties.edition), ' ', toString(properties.mode), ' ', toString(properties.entryId), ' ', toString(properties.right), ' ', toString(properties.chosen))) AS key, count() AS times FROM events WHERE event = 'pickAnswered' AND properties.edition IN {editions} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) >= {from} AND toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))) <= {to} AND true GROUP BY key ORDER BY times DESC, key LIMIT {limit}
+{"editions":["uk","en"],"from":"2026-12-01","to":"2026-12-07","limit":7}
+
+## readerSeen
+SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.edition))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = 'sessionStarted'))) AS key, count() FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions} GROUP BY distinct_id LIMIT {limit}
+{"editions":["uk"],"installId":"install-1","limit":9}
+
+## readerVisits
+SELECT concat(toString(toUnixTimestamp(timestamp)), ' ', toString(toInt64(round(toFloat(properties.durationSeconds))))) AS key, count() FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions} AND event = 'sessionEnded' AND properties.durationSeconds IS NOT NULL GROUP BY key ORDER BY key DESC LIMIT {limit}
+{"editions":["uk"],"installId":"install-1","limit":9}
+
+## readerScreens
+SELECT toString(properties.screen) AS key, count() AS times FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions} AND event = 'screenViewed' GROUP BY key ORDER BY times DESC, key LIMIT {limit}
+{"editions":["uk"],"installId":"install-1","limit":9}
+
+## readerTaps
+SELECT concat(toString(properties.screen), ' ', toString(properties.control)) AS key, count() AS times FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions} AND event = 'controlTapped' GROUP BY key ORDER BY times DESC, key LIMIT {limit}
+{"editions":["uk"],"installId":"install-1","limit":9}
+
+## readerGames
+SELECT concat(toString(properties.mode), ' ', event, ' ', coalesce(toString(properties.status), '')) AS key, count() FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions} AND event IN ('gameStarted', 'gameFinished') GROUP BY key ORDER BY key LIMIT {limit}
+{"editions":["uk"],"installId":"install-1","limit":9}
+
+## readerEventsByDay
+SELECT concat(toString(toDate(toTimeZone(timestamp, 'Europe/Kyiv'))), ' ', event) AS key, count() FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions} AND true GROUP BY key ORDER BY key DESC LIMIT {limit}
+{"editions":["uk"],"installId":"install-1","limit":9}
+
+## readerDevice
+SELECT arrayJoin([concat('device ', coalesce(toString(properties.$device_model), '')), concat('os ', coalesce(concat(toString(properties.$os_name), ' ', toString(properties.$os_version)), '')), concat('app ', coalesce(toString(properties.$app_version), '')), concat('language ', coalesce(toString(properties.$locale), '')), concat('timeZone ', coalesce(toString(properties.$timezone), '')), concat('screen ', coalesce(concat(toString(round(toFloat(properties.$screen_width))), '×', toString(round(toFloat(properties.$screen_height)))), ''))]) AS key, 1 FROM (SELECT properties FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions} ORDER BY timestamp DESC LIMIT 1)
+{"editions":["uk"],"installId":"install-1","limit":9}
+
+## readerVariants
+SELECT arrayJoin([concat('newGames ', coalesce(v0, '')), concat('pickV2 ', coalesce(v1, ''))]) AS key, 1 FROM (SELECT argMaxIf(toString(properties.variant_newGames), timestamp, properties.variant_newGames IS NOT NULL) AS v0, argMaxIf(toString(properties.variant_pickV2), timestamp, properties.variant_pickV2 IS NOT NULL) AS v1 FROM events WHERE distinct_id = {installId} AND properties.edition IN {editions})
+{"editions":["uk"],"installId":"install-1"}
+
+## variants
+SELECT toString(properties.variant_newGames) AS key, count(DISTINCT distinct_id) FROM events WHERE properties.edition IN {editions} AND true AND properties.variant_newGames IS NOT NULL GROUP BY key ORDER BY key
+{"editions":["uk"]}
+
+## anonymousReaders
+SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.edition))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = 'sessionStarted'))) AS key, count() FROM events WHERE properties.edition IN {editions} GROUP BY distinct_id ORDER BY max(timestamp) DESC LIMIT {limit}
+{"editions":["uk"],"limit":10000}

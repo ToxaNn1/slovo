@@ -106,9 +106,10 @@ function usageAnswerOf(service: Service, read: UsageRead): ServiceUsageAnswer {
 }
 
 function readingAnswerOf(reading: ServiceReading): ServiceReadingAnswer {
-  if (reading.kind === 'metered') return { ...reading, usage: [...reading.usage] };
+  if (reading.kind === 'metered') return { kind: 'metered', usage: [...reading.usage] };
   if (reading.kind === 'railway') {
-    return { ...reading, usage: [...reading.usage], spendParts: [...reading.spendParts] };
+    const { state, usage, spendParts } = reading;
+    return { kind: 'railway', state, usage: [...usage], spendParts: [...spendParts] };
   }
   return {
     kind: 'cron',

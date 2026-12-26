@@ -14,6 +14,9 @@ const FlagWhatSchema = z.templateLiteral(['content.', FlagKindSchema, '.flag']);
 const FlagAfterSchema = z.object({ id: z.string() });
 const ResolvedSchema = z.object({ flagId: z.number().int() });
 
+/** The most Mistake Reports the Content queue lists at once, oldest first. */
+const REPORTS_LISTED = 200;
+
 /** Who the Action log names for an Admin user of the Content queue. */
 const adminActor = (email: string): Actor => ({ kind: 'admin-user', email });
 
@@ -111,7 +114,7 @@ export function createContentQueue({ database, clock }: { database: Database; cl
   }
 
   /**
-   * The Mistake Reports still to check, oldest first, each with the Entry it
+   * The Mistake Reports still to check, the oldest `REPORTS_LISTED`, each with the Entry it
    * names as the content database keeps it now and the email of a signed-in
    * reader's Account.
    */
@@ -122,7 +125,9 @@ export function createContentQueue({ database, clock }: { database: Database; cl
       .from(mistakeReports)
       .leftJoin(accounts, eq(accounts.id, mistakeReports.accountId))
       .where(editionId === undefined ? undefined : eq(mistakeReports.editionId, editionId))
-      .orderBy(asc(mistakeReports.receivedAt));
+      .orderBy(asc(mistakeReports.receivedAt))
+      // The oldest page: the next comes as these are resolved (bug hunt 25.12, R5).
+      .limit(REPORTS_LISTED);
     const entries = await entriesOf(rows);
     return rows.map((row) => ({
       ...row,

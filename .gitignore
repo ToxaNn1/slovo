@@ -12,8 +12,15 @@ coverage/
 .astro/
 apps/video/out/
 
-# Stryker's reports, incremental file and sandboxes (packages/core/stryker.config.js)
+# Stryker's reports, incremental file and sandboxes (each workspace's stryker.config.js)
 packages/core/reports/
+packages/contracts/reports/
+packages/language-pack/reports/
+packages/content-rules/reports/
+apps/backend/reports/
+apps/mobile/reports/
+tools/content/reports/
+tools/sourcing/reports/
 .stryker-tmp/
 
 # Sourcing tool: the HTTP cache and the drafts awaiting review

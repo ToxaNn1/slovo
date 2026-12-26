@@ -45,7 +45,46 @@ export function depthOf(value: unknown): number {
   return deepest;
 }
 
-/** Whether a change of a record is within `SYNC_RECORD_LIMITS`: its key, and its value as JSON, `null` for a tombstone. */
+/**
+ * Whether the text can be kept by Postgres in `text` and `jsonb`: no U+0000
+ * and no lone half of a UTF-16 pair, which a cut of an emoji leaves (bug hunt
+ * 25.12, finding 4). Read code unit by code unit, as every engine can.
+ */
+function keepsAsText(text: string): boolean {
+  for (let index = 0; index < text.length; index += 1) {
+    const unit = text.charCodeAt(index);
+    if (unit === 0) return false;
+    if (unit >= 0xdc00 && unit <= 0xdfff) return false;
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const low = text.charCodeAt(index + 1);
+      if (!(low >= 0xdc00 && low <= 0xdfff)) return false;
+      index += 1;
+    }
+  }
+  return true;
+}
+
+/** Whether every string of the value, object keys included, can be kept as text. */
+function keepsAllAsText(value: unknown): boolean {
+  const open: unknown[] = [value];
+  for (let node = open.pop(); node !== undefined || open.length > 0; node = open.pop()) {
+    if (typeof node === 'string') {
+      if (!keepsAsText(node)) return false;
+    } else if (typeof node === 'object' && node !== null) {
+      for (const [key, child] of Object.entries(node)) {
+        if (!keepsAsText(key)) return false;
+        open.push(child);
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * Whether a change of a record is within `SYNC_RECORD_LIMITS`: its key, and
+ * its value as JSON, `null` for a tombstone; and whether both can be kept as
+ * text at all.
+ */
 export function fitsSyncRecord({
   key,
   value,
@@ -56,6 +95,8 @@ export function fitsSyncRecord({
   return (
     Array.from(key).length <= SYNC_RECORD_LIMITS.keyLength &&
     depthOf(value) <= SYNC_RECORD_LIMITS.valueDepth &&
-    utf8Bytes(JSON.stringify(value)) <= SYNC_RECORD_LIMITS.valueBytes
+    utf8Bytes(JSON.stringify(value)) <= SYNC_RECORD_LIMITS.valueBytes &&
+    keepsAsText(key) &&
+    keepsAllAsText(value)
   );
 }

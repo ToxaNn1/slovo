@@ -10,6 +10,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { ServerConfigSchema } from './config';
 import { createDatabase } from './database/database';
+import { migrateDatabase } from './database/migrate';
 import { createLogger } from './logger';
 import { startServer } from './server';
 import {
@@ -124,6 +125,35 @@ describe('/health', () => {
 
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ status: 'migrations pending', migration: null });
+  });
+
+  it('asks the database no more once it has answered, so a steady probe lets it sleep', async () => {
+    const own = await createTestDatabase(testDatabaseUrl());
+    onTestFinished(() => own.drop());
+    const database = createDatabase(own.url, silentLogger);
+    const { request } = testApp({ database });
+    const first = await request('/health');
+    expect(first.status).toBe(200);
+    await database.close();
+
+    const second = await request('/health');
+
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual(await first.json());
+  });
+
+  it('asks the database again after a failed answer', async () => {
+    const own = await createTestDatabase(testDatabaseUrl(), { migrate: false });
+    onTestFinished(() => own.drop());
+    const database = createDatabase(own.url, silentLogger);
+    onTestFinished(() => database.close());
+    const { request } = testApp({ database });
+    expect((await request('/health')).status).toBe(503);
+    await migrateDatabase(own.url, silentLogger);
+
+    const response = await request('/health');
+
+    expect(response.status).toBe(200);
   });
 });
 

@@ -94,4 +94,24 @@ describe("a Sign-in code's email after the code is checked", () => {
     expect(await keptOf(database, email)).toEqual({ codes: 1, editions: 1 });
     await expect(client.account.verifyCode({ email, code })).resolves.toMatchObject({ email });
   });
+
+  // Bug hunt 25.12, finding 1: better-auth takes the code row out while it
+  // checks, so a check sent at the same moment finds no row at all.
+  it('stays, and the right code still signs in, after wrong checks sent at once', async () => {
+    const { client, mailer, database } = testApp();
+    const email = newEmail();
+    await client.account.requestCode({ email, editionId: 'uk' });
+    const code = mailer.codeSentTo(email);
+    const wrong = code === '000000' ? '111111' : '000000';
+
+    const answers = await Promise.allSettled(
+      [1, 2, 3, 4].map(() => client.account.verifyCode({ email, code: wrong })),
+    );
+
+    for (const answer of answers) {
+      expect(answer).toMatchObject({ status: 'rejected', reason: { code: 'WRONG_CODE' } });
+    }
+    expect(await keptOf(database, email)).toEqual({ codes: 1, editions: 1 });
+    await expect(client.account.verifyCode({ email, code })).resolves.toMatchObject({ email });
+  });
 });

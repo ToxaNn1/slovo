@@ -12,6 +12,7 @@ import HistoryEntryScreen from '../app/saved/history/[entryId]';
 import LearningEntryScreen from '../app/saved/learning/[entryId]';
 import WordOfTheDayEntryScreen from '../app/saved/words-of-the-day/[entryId]';
 import SearchEntryScreen from '../app/search/[entryId]';
+import DashboardEntryScreen from '../app/(home)/word/[entryId]';
 import { editionStrings } from '../edition/edition';
 import { APP_INTENT_ROUTES } from './app-intents';
 import { createOutsideLinks } from './entry-link';
@@ -122,6 +123,7 @@ async function renderApp({
       'saved/learning/[entryId]': LearningEntryScreen,
       'saved/words-of-the-day/[entryId]': WordOfTheDayEntryScreen,
       'search/[entryId]': SearchEntryScreen,
+      '(home)/word/[entryId]': DashboardEntryScreen,
       // The recipient sheet needs the composition; its own test draws it.
       'c/[linkId]': () => <Text>Recipient sheet</Text>,
     },
@@ -196,6 +198,14 @@ describe('a link from outside the app', () => {
 
     expect(app.pathname()).toBe(`/${route}/w_bevz`);
     expect(entryScreen()).toBe(`${title} | inside`);
+  });
+
+  it('to an Entry of the Dashboard opens it without the label it names', async () => {
+    const app = await renderApp();
+    await app.open('slovo://word/w_bevz?back=Ваш%20рахунок%20заблоковано');
+
+    expect(app.pathname()).toBe('/word/w_bevz');
+    expect(entryScreen()).not.toContain('Ваш рахунок');
   });
 
   it('to an Entry of Search opens it without the label it names', async () => {

@@ -46,7 +46,7 @@ function cron(start: string) {
   let runFails = false;
   let chatTakes = true;
   const clock = { now: () => now };
-  const limits = new Map<string, LimitUsage[]>();
+  const limits = new Map<string, { usage: LimitUsage[]; cycleStart?: Date }>();
   let usageReads = 0;
   const usage = createServiceUsage({
     ports: Object.fromEntries(
@@ -61,11 +61,11 @@ function cron(start: string) {
                 value: { kind: 'cron' as const, lastRun: null, nextRunAt: null },
               });
             }
-            const usage = limits.get(name);
+            const read = limits.get(name);
             return Promise.resolve(
-              usage === undefined
+              read === undefined
                 ? { ok: false as const, reason: 'unavailable' as const }
-                : { ok: true as const, value: { kind: 'metered' as const, usage } },
+                : { ok: true as const, value: { kind: 'metered' as const, ...read } },
             );
           },
         },
@@ -140,7 +140,12 @@ function cron(start: string) {
     /** Whether the chat takes a message, or answers that it did not leave. */
     chatTakes: (takes: boolean) => (chatTakes = takes),
     failures,
-    usage: (name: string, usage: LimitUsage[]) => limits.set(name, usage),
+    /** The Service's usage, counted from `cycleStart` when it has a billing day of its own. */
+    usage: (name: string, usage: LimitUsage[], cycleStart?: string) =>
+      limits.set(name, {
+        usage,
+        ...(cycleStart === undefined ? {} : { cycleStart: new Date(cycleStart) }),
+      }),
     usageReads: () => usageReads,
     alerts: () => sent.flatMap((message) => (message.kind === 'alert' ? [message.alert] : [])),
   };
@@ -289,6 +294,25 @@ describe('the Cron service', () => {
       { kind: 'checks-failed', checks: ['batch-size'] },
       { kind: 'checks-failed', checks: ['backend-down', 'batch-size'] },
     ]);
+  });
+
+  // Bug hunt 25.12, finding 6: the digest reads the content queue too.
+  it('still sends the alerts when the digest cannot be read, and tries the digest again', async () => {
+    // 07:00 UTC is 10:00 in Kyiv in summer (UTC+3).
+    const run = cron('2027-08-10T07:00:00Z');
+    run.failBatches();
+    run.failHealth();
+    await run.run();
+    run.at('2027-08-10T14:00:00Z');
+    run.sentry('crashFree', 99.4);
+    await run.run();
+
+    expect(run.alerts()).toEqual([
+      { kind: 'checks-failed', checks: ['backend-down', 'batch-size'] },
+      { kind: 'crash-free', percent: 99.4, threshold: 99.5 },
+    ]);
+    expect(run.sent.filter(({ kind }) => kind === 'digest')).toEqual([]);
+    expect(run.failures).toContain('daily digest failed');
   });
 
   it('tells the owner once a Kyiv day when the whole run fails, and still fails', async () => {
@@ -497,6 +521,28 @@ describe('the Cron service', () => {
     await c.run();
     expect(c.alerts().map((alert) => (alert.kind === 'service-limit' ? alert.period : ''))).toEqual(
       ['2027-01', '2027-01', '2027-02', '2027-02'],
+    );
+  });
+
+  // Bug hunt 25.12, finding 5.
+  it('fires the limit alert once per billing cycle when the Service has a billing day', async () => {
+    // Months of their own: the alerts other tests kept have other keys.
+    const c = cron('2027-06-28T10:00:00Z');
+    const errors = (used: number) => [{ name: 'errors', unit: 'errors', used, limit: 5000 }];
+    c.usage('Sentry', errors(4800), '2027-06-20T00:00:00Z');
+    await c.run();
+    c.at('2027-07-01T10:00:00Z');
+    await c.run();
+    expect(c.alerts()).toHaveLength(1);
+    expect(alertText(c.alerts()[0] ?? { kind: 'backend-down' })).toBe(
+      '🟡 Sentry: ліміт «errors» використано на 96 % — 4\u00a0800 з 5\u00a0000 errors з 2027-06-20.',
+    );
+
+    c.at('2027-07-25T10:00:00Z');
+    c.usage('Sentry', errors(4700), '2027-07-20T00:00:00Z');
+    await c.run();
+    expect(c.alerts().map((alert) => (alert.kind === 'service-limit' ? alert.period : ''))).toEqual(
+      ['2027-06-20', '2027-07-20'],
     );
   });
 

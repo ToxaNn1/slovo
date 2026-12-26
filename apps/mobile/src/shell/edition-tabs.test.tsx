@@ -2,13 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import type { Edition } from '@slovo/core';
 import { renderApp } from './test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { motion } from '@slovo/ui/tokens';
 
+import { NotificationTaps } from '../entries/notification-taps';
 import { ScreenStack } from '../entries/screen-stack';
+import { createLinkRelay } from '../entries/widget-entry-links';
 import { screenSettled } from '../use-open-screen';
 import { editionStrings } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
@@ -803,5 +805,45 @@ describe("Android's Back on a tab's first screen (owner, 25.12)", () => {
 
     expect(mockBack.left).toBe(1);
     expect(screen.getByText('Saved')).toBeOnTheScreen();
+  });
+});
+
+describe('a link to an Entry after «Назад» from the Entry before it', () => {
+  /** The Entry route's place, which draws the id it opened with. */
+  function EntryById() {
+    const { entryId } = useLocalSearchParams<{ entryId?: string }>();
+    return <Text>{`Entry ${String(entryId)}`}</Text>;
+  }
+
+  it.each([
+    ['another Entry', 'w_2'],
+    ['the same Entry', 'w_1'],
+  ])('opens %s, and «Назад» leads to the Dashboard again', async (_, entryId) => {
+    const links = createLinkRelay();
+    await renderTabs('/', edition, {
+      _layout: () => (
+        <>
+          <NotificationTaps onTap={() => () => undefined} onWidgetLink={links.listen} />
+          <EditionTabs screenOptions={{ headerShown: false }} />
+        </>
+      ),
+      'entry/[entryId]': EntryById,
+    });
+    await settle(() => {
+      links.open('/entry/w_1?from=widget');
+    });
+    // The Entry goes into hiding once the Dashboard has entered.
+    await settle(() => {
+      router.back();
+    });
+    await settle(() => {
+      links.open(`/entry/${entryId}?from=widget`);
+    });
+
+    expect(screen.getByText(`Entry ${entryId}`)).toBeVisible();
+    await settle(() => {
+      router.back();
+    });
+    expect(screen.getByText('Feed')).toBeVisible();
   });
 });

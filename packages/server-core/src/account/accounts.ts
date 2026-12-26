@@ -284,22 +284,30 @@ export function createAccounts({
       const { edition } = serving;
       // A repeat of a request whose code was just sent, as an app's try again
       // of an answer that came late, sends nothing and counts nothing: the
-      // first code stays the one that signs in (ADR 0227).
-      if ((await rateLimits.peek(codeSentKey(email), clock.now())) !== undefined) {
-        return { ok: true };
+      // first code stays the one that signs in (ADR 0227). The minute is
+      // claimed before the code is made, so a repeat that comes while the
+      // first email is on its way is one too (bug hunt 25.12, finding 7).
+      const claimed = await rateLimits.take(codeSentKey(email), REPEAT_WINDOW, clock.now(), 1);
+      if (!claimed.taken) return { ok: true };
+      try {
+        const overLimit = await limits.codeRequest(email, ip);
+        if (overLimit !== undefined) {
+          await rateLimits.clear(codeSentKey(email));
+          return overLimit;
+        }
+        const code = await authenticator.createCode(email, editionId);
+        const values = { code, name: edition.config.accountName };
+        await mailer.send({
+          to: email,
+          senderName: edition.config.displayName,
+          subject: fill(edition.strings.email.subject, values),
+          text: fill(edition.strings.email.body, values),
+        });
+      } catch (error) {
+        // No email left, so the next request sends one.
+        await rateLimits.clear(codeSentKey(email));
+        throw error;
       }
-      const overLimit = await limits.codeRequest(email, ip);
-      if (overLimit !== undefined) return overLimit;
-
-      const code = await authenticator.createCode(email, editionId);
-      const values = { code, name: edition.config.accountName };
-      await mailer.send({
-        to: email,
-        senderName: edition.config.displayName,
-        subject: fill(edition.strings.email.subject, values),
-        text: fill(edition.strings.email.body, values),
-      });
-      await rateLimits.take(codeSentKey(email), REPEAT_WINDOW, clock.now(), 1);
       await signInCounts.add({ kind: 'code-sent' }, kyivDateOf(clock.now()));
       return { ok: true };
     },

@@ -38,12 +38,12 @@ const SYNC_LIMITS = {
    */
   bytesPerAccount: 20 * 1024 * 1024,
   /**
-   * Sync requests of one Session, pushes and pulls together. A reader on a
-   * card every 5 s syncs after each one, a pull and a push (the Core's
-   * `SYNC_AFTER_WRITE`): 240 requests in 10 minutes at the most, which 120
-   * held back for up to 10 minutes (review 10.12). 600 fits that twice over
-   * with the pages of a long pull; a Session over one request a second is no
-   * reader.
+   * Sync requests of one Session, pushes and pulls together. An app from
+   * before ADR 0238 syncs after each card of a reader on one every 5 s, a pull
+   * and a push: 240 requests in 10 minutes at the most, which 120 held back
+   * for up to 10 minutes (review 10.12); a later app syncs after writes once a
+   * minute. 600 fits the 240 twice over with the pages of a long pull; a
+   * Session over one request a second is no reader.
    */
   requestsPerSession: { requests: 600, windowSeconds: 10 * 60 },
 } as const;

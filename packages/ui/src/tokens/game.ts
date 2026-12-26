@@ -107,9 +107,17 @@ export const roundLayout = {
  * covered the right answer under a four-line question): the room over its verdict, how deep its
  * slant drops at its left edge, the gap between its lines and between its text and «Далі →», and
  * its height over its foot with a one-line answer and «Далі →», the room kept under a Round
- * before the Game has measured a banner.
+ * before the Game has measured a banner; and the most characters a right answer has that the
+ * banner repeats from the options, two lines beside «Далі →» on an iPhone SE.
  */
-export const roundBanner = { top: 28, slant: 20, gap: 4, buttonGap: 12, room: 84 } as const;
+export const roundBanner = {
+  top: 28,
+  slant: 20,
+  gap: 4,
+  buttonGap: 12,
+  room: 84,
+  answerMost: 30,
+} as const;
 
 /**
  * The Round's header (board 07): the gap between its row and the timer

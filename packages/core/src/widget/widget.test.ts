@@ -194,6 +194,38 @@ describe('The Widget Snapshot', () => {
     ]);
   });
 
+  it('draws at most 1000 Entries for the mode of all Entries, others at every write, and keeps every Favorite and Collection whole', async () => {
+    const many = Array.from({ length: 1500 }, (_, n) =>
+      word(`w_many${String(n)}`, { categoryId: 'nature' }),
+    );
+    const app = await run({ content: createMemoryContentPort({ categories, words: many }) });
+    const letters = await app.collections.create('Letters');
+    if (!letters.ok) throw new Error('The Collection was not created');
+    const first = await snapshotOf(app);
+    const [favorite, collected] = many
+      .map(({ id }) => id)
+      .filter((id) => !first.allEntries.includes(id));
+    if (favorite === undefined || collected === undefined) throw new Error('Every Entry was drawn');
+    await app.favorites.add(favorite);
+    await app.collections.add(letters.collection.id, collected);
+
+    const second = await snapshotOf(app);
+
+    for (const { allEntries } of [first, second]) {
+      expect(allEntries).toHaveLength(1000);
+      expect(new Set(allEntries).size).toBe(1000);
+    }
+    expect(second.allEntries).not.toEqual(first.allEntries);
+    expect(first.entries.map(({ id }) => id)).toEqual(first.allEntries);
+    expect(second.favorites).toEqual([favorite]);
+    expect(second.collections.map(({ entryIds }) => entryIds)).toEqual([[collected]]);
+    expect(second.entries.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([favorite, collected]),
+    );
+    expect(second.entries.length).toBeLessThanOrEqual(1002);
+    expect(() => serializeWidgetSnapshot(second)).not.toThrow();
+  });
+
   it('leaves Hidden Entries, Hidden Categories and Retired Words out of every mode', async () => {
     const app = await run();
     const kept = ['w_nature0', 'w_nature1', 'w_speech0', 'w_old'];

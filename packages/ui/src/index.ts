@@ -83,6 +83,7 @@ export { TakenOut } from './primitives/TakenOut';
 export { InterfaceSoundsProvider, useInterfaceSounds } from './providers/InterfaceSoundsProvider';
 export { TapsProvider, type ControlTapped } from './providers/TapsProvider';
 export { CornerActions } from './knowledge/CornerActions';
+export { DislikeButton } from './knowledge/DislikeButton';
 export { EntryMenuSheet, type EntryMenuMarks } from './knowledge/EntryMenuSheet';
 export { type EntrySwipe } from './entries/SwipeMarks';
 export { HideChoiceSheet, type HideChoiceRow } from './mix/HideChoiceSheet';

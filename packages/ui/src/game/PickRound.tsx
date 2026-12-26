@@ -10,7 +10,7 @@ import {
   type TextRange,
   withoutStress,
 } from '@slovo/core';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, {
@@ -99,6 +99,7 @@ export function PickRound({
   highlight,
   face,
   onAnswer,
+  onRightFoot,
 }: {
   round: Extract<Round, { form: 'pick' }>;
   /** The label the card reads over the prompt. */
@@ -109,6 +110,8 @@ export function PickRound({
   /** The restyled look of the Round's card; the plain prompt if none. */
   face: RoundFace | undefined;
   onAnswer: (given: Extract<GivenAnswer, { form: 'pick' }>) => void;
+  /** Hears where the right option's foot is in the Round, once it is answered. */
+  onRightFoot: (foot: number) => void;
 }) {
   const short = useShortRound();
   return (
@@ -129,6 +132,7 @@ export function PickRound({
         onPick={(option) => {
           onAnswer({ form: 'pick', option });
         }}
+        onRightFoot={onRightFoot}
       />
     </>
   );
@@ -147,6 +151,7 @@ export function AnswerOptions({
   options,
   answer,
   onPick,
+  onRightFoot,
   inQuickQuestion = false,
 }: {
   options: readonly RoundOption[];
@@ -155,17 +160,46 @@ export function AnswerOptions({
   /** The option picked and the right one, once the Round is answered. */
   answer: Pick<PickAnswer, 'chosen' | 'correct'> | undefined;
   onPick: (option: number) => void;
+  /** Hears where the right option's foot is in the view around the options, once answered. */
+  onRightFoot?: ((foot: number) => void) | undefined;
 }) {
   const keys = Array.from(useEdition().strings.game.round.optionKeys);
   const { onGround, optionStamp, optionFace } = useRoundLook();
   const tier = setTier(options, optionStamp, inQuickQuestion ? 'text' : optionFace);
   const reduceMotion = useReduceMotion();
   const cascade = onGround && !reduceMotion;
+  const top = useRef(0);
+  const feet = useRef(new Map<number, number>());
+  const correct = answer?.correct;
+  const sayRightFoot = () => {
+    const foot = correct === undefined ? undefined : feet.current.get(correct);
+    if (foot !== undefined) onRightFoot?.(top.current + foot);
+  };
+  const sayOnAnswer = useEffectEvent(sayRightFoot);
+  useEffect(() => {
+    sayOnAnswer();
+  }, [correct]);
+  // The ✓ on the right option may wrap its text once more, so a later layout says it again.
+  const laidOut = (place: number | undefined, { y, height }: { y: number; height: number }) => {
+    if (place === undefined) top.current = y;
+    else feet.current.set(place, y + height);
+    sayRightFoot();
+  };
   return (
-    <View style={[styles.options, onGround && styles.optionsAtBottom]}>
+    <View
+      testID="game-options"
+      onLayout={({ nativeEvent }) => {
+        laidOut(undefined, nativeEvent.layout);
+      }}
+      style={[styles.options, onGround && styles.optionsAtBottom]}
+    >
       {options.map((option, place) => (
         <Animated.View
           key={String(place)}
+          testID={`game-option-${String(place)}-place`}
+          onLayout={({ nativeEvent }) => {
+            laidOut(place, nativeEvent.layout);
+          }}
           {...(cascade && {
             entering: FadeInUp.duration(motion.cascade.duration).delay(place * OPTION_STAGGER),
           })}

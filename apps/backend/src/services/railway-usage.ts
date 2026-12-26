@@ -9,7 +9,7 @@ import type { Logger } from 'pino';
 import { z } from 'zod';
 
 import { readJson, unavailableRead } from '../development/read-json';
-import { billingCycleStart, CALENDAR_MONTH, type BillingDay } from './usage-sources';
+import { CALENDAR_MONTH, monthStart, ownBillingCycleStart, type BillingDay } from './usage-sources';
 
 /** Railway's Hobby plan: $5 of usage a month is included. */
 const RAILWAY_INCLUDED_USD = 5;
@@ -129,30 +129,37 @@ export function createRailwayUsage({
     };
   }
   const { token, projectId, environmentId } = settings;
-  let pending: Promise<SourceRead<Answer>> | undefined;
-  function ask(): Promise<SourceRead<Answer>> {
+  /** Railway's answer, and the start of the billing cycle it counts from when a billing day is set. */
+  interface Asked {
+    readonly answer: Answer;
+    readonly cycleStart: Date | undefined;
+  }
+  let pending: Promise<SourceRead<Asked>> | undefined;
+  function ask(): Promise<SourceRead<Asked>> {
     if (pending !== undefined) return pending;
-    const asking = billingCycleStart(clock, billingDay)
-      .then((startDate) =>
-        readJson(
-          fetch,
-          logger,
-          url,
-          {
-            method: 'POST',
-            headers: {
-              authorization: `Bearer ${token}`,
-              'content-type': 'application/json',
-            },
-            body: JSON.stringify({
-              query: QUERY,
-              variables: { projectId, startDate: startDate.toISOString() },
-            }),
+    const asking = ownBillingCycleStart(clock, billingDay).then(async (cycleStart) => {
+      const startDate = cycleStart ?? monthStart(clock);
+      const answer = await readJson(
+        fetch,
+        logger,
+        url,
+        {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
           },
-          AnswerSchema,
-        ),
-      )
-      .then((answer) => (answer.ok ? { ok: true as const, value: answer.value.data } : answer));
+          body: JSON.stringify({
+            query: QUERY,
+            variables: { projectId, startDate: startDate.toISOString() },
+          }),
+        },
+        AnswerSchema,
+      );
+      return answer.ok
+        ? { ok: true as const, value: { answer: answer.value.data, cycleStart } }
+        : answer;
+    });
     pending = asking;
     void asking.finally(() => {
       pending = undefined;
@@ -165,15 +172,15 @@ export function createRailwayUsage({
       ({ node }) => node.environmentId === environmentId,
     )?.node;
   }
-  function port(readingOf: (answer: Answer) => ServiceReading): UsagePort {
+  function port(readingOf: (asked: Asked) => ServiceReading): UsagePort {
     return {
       async read() {
-        const answer = await ask();
-        return answer.ok ? { ok: true, value: readingOf(answer.value) } : answer;
+        const asked = await ask();
+        return asked.ok ? { ok: true, value: readingOf(asked.value) } : asked;
       },
     };
   }
-  const backend = port((answer) => {
+  const backend = port(({ answer, cycleStart }) => {
     const spendOf = (measurement: (typeof MEASUREMENTS)[number]) =>
       answer.usage
         .filter((each) => each.measurement === measurement)
@@ -195,10 +202,11 @@ export function createRailwayUsage({
         part: PART[measurement],
         usd: cents(spendOf(measurement)),
       })),
+      ...(cycleStart === undefined ? {} : { cycleStart }),
     };
   });
   const cron = (name: (typeof RAILWAY_CRONS)[number]) =>
-    port((answer) => {
+    port(({ answer }) => {
       const instance = instanceOf(answer, name);
       const run = instance?.latestDeployment;
       const succeeded = run === null || run === undefined ? undefined : ENDED[run.status];

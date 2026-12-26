@@ -19,7 +19,7 @@ export interface ContentUpdate {
   /**
    * Checks for a Patch: asks for the records changed after the pack's content
    * version, in the highest Patch format the app reads, and applies the Patch
-   * through the content store, then tells the subscribers. A 304, a Patch
+   * through the content store, then tells the subscribers. A 304, the Patch applied last, a Patch
    * format the backend does not serve, a check that fails after the retries
    * of `withRetries`, or a Patch the store rejects changes nothing. It never
    * rejects. A call while a check is under way joins it.
@@ -82,6 +82,8 @@ export function createContentUpdate({
     if (!answer.ok || answer.output.status !== 200) return;
     const { body, headers } = answer.output;
     if (body.status !== 'patch') return;
+    // The Patch applied last: iOS turns the backend's 304 into a 200 out of its own cache.
+    if (headers.etag === etag) return;
     await store.apply(body.patch, headers.etag);
     for (const listener of listeners) listener();
   }

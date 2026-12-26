@@ -23,7 +23,8 @@ import type { Progress } from '../progress/progress';
 import type { XpLog } from '../progress/xp-log';
 import type { UserState } from '../user-state/user-state';
 import { readCountersShown } from '../settings/counters-shown';
-import type { Clock } from '../ports';
+import type { Clock, Random } from '../ports';
+import { shuffled } from '../shuffled';
 import { withoutStress } from '../entries/stress';
 
 /**
@@ -33,7 +34,8 @@ import { withoutStress } from '../entries/stress';
 export interface Widget {
   /**
    * The Widget Snapshot of the user state as it is now, for the app to write
-   * into the App Group: every Widget Mode with only Eligible Entries in it,
+   * into the App Group: every Widget Mode with only Eligible Entries in it, a
+   * random `WIDGET_ALL_ENTRIES_LIMIT` of them at most in the mode of all Entries,
    * and each of those Entries once, with its text ready to show:
    * a Synonym Row's and a Tip's in the Edition's `strings`, as their
    * notification reads. Pure data; the contracts serialize it. Nothing while
@@ -60,6 +62,14 @@ export interface Widget {
    */
   opened(entryId: string): Promise<AnyEntryCard | undefined>;
 }
+
+/**
+ * How many Eligible Entries the mode of all Entries carries. iOS stops a widget
+ * that takes over about 30 MB, and reading the whole Language Pack (19 700
+ * Entries, 10 MB) takes over 40; this many take about 5. The widget shows at
+ * most 288 a day, and every write draws others.
+ */
+export const WIDGET_ALL_ENTRIES_LIMIT = 1000;
 
 /** The eligible Entries of a kind, or none when the kind as a whole is out. */
 const entriesOf = (eligible: EligibleOfKind) => ('entries' in eligible ? eligible.entries : []);
@@ -107,6 +117,14 @@ const isRowOrTip = (entry: Entry): entry is SynonymRow | Tip =>
 function wordOfTheDaySeenOn(history: History, clock: Clock): string | undefined {
   const seen = history.list.find(({ wordOfTheDay }) => wordOfTheDay);
   return seen === undefined ? undefined : dateKeyOf(localDateOf(seen.seenAt, clock));
+}
+
+/** The ids of at most `WIDGET_ALL_ENTRIES_LIMIT` of the Entries, drawn at random and kept in their order. */
+function drawn(eligible: readonly WidgetEntry[], random: Random): string[] {
+  const ids = eligible.map(({ id }) => id);
+  if (ids.length <= WIDGET_ALL_ENTRIES_LIMIT) return ids;
+  const kept = new Set(shuffled(ids, random).slice(0, WIDGET_ALL_ENTRIES_LIMIT));
+  return ids.filter((id) => kept.has(id));
 }
 
 type WidgetStreak = NonNullable<WidgetSnapshot['streak']>;
@@ -160,6 +178,7 @@ export function createWidget({
   userState,
   xpLog,
   clock,
+  random,
   opened,
 }: {
   edition: Pick<Edition, 'id' | 'isFeatureEnabled'>;
@@ -173,6 +192,7 @@ export function createWidget({
   userState: Pick<UserState, 'read'>;
   xpLog: Pick<XpLog, 'state'>;
   clock: Clock;
+  random: Random;
   opened: Widget['opened'];
 }): Widget {
   return {
@@ -182,6 +202,18 @@ export function createWidget({
       const eligibleIds = new Set(eligible.map(({ id }) => id));
       const onlyEligible = (kept: readonly { entryId: string }[]) =>
         kept.map(({ entryId }) => entryId).filter((id) => eligibleIds.has(id));
+      const allEntries = drawn(eligible, random);
+      const keptFavorites = onlyEligible(favorites.list);
+      const keptCollections = collections.list.map(({ id, name }) => ({
+        id,
+        name,
+        entryIds: onlyEligible(collections.entries(id)),
+      }));
+      const shownIds = new Set([
+        ...allEntries,
+        ...keptFavorites,
+        ...keptCollections.flatMap(({ entryIds }) => entryIds),
+      ]);
       const seenOn = edition.isFeatureEnabled('wordOfTheDay')
         ? wordOfTheDaySeenOn(history, clock)
         : undefined;
@@ -193,14 +225,10 @@ export function createWidget({
         editionId: edition.id,
         writtenAt: clock.now().toISOString(),
         onboardingFinished: onboarding.state.status === 'finished',
-        entries: eligible,
-        allEntries: eligible.map(({ id }) => id),
-        favorites: onlyEligible(favorites.list),
-        collections: collections.list.map(({ id, name }) => ({
-          id,
-          name,
-          entryIds: onlyEligible(collections.entries(id)),
-        })),
+        entries: eligible.filter(({ id }) => shownIds.has(id)),
+        allEntries,
+        favorites: keptFavorites,
+        collections: keptCollections,
         ...(seenOn === undefined ? {} : { wordOfTheDaySeenOn: seenOn }),
         ...(streak === undefined ? {} : { streak }),
         ...(dailyGoal === undefined ? {} : { dailyGoal }),

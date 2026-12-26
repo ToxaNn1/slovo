@@ -39,6 +39,8 @@ export function createSnapshotRead({
    * once per version.
    */
   const kept = new Map<string, Awaited<ReturnType<typeof read>>>();
+  /** The read under way of each Edition, which the requests of its version share. */
+  const reading = new Map<string, { contentVersion: number; read: ReturnType<typeof read> }>();
 
   /** Every record and media row of the Edition at its current content version; none while it is not imported. */
   async function snapshot(editionId: string) {
@@ -46,9 +48,17 @@ export function createSnapshotRead({
     return atCurrentVersion(database, editionId, async (tx, contentVersion) => {
       const last = kept.get(editionId);
       if (last?.contentVersion === contentVersion) return last;
-      const current = await read(tx, editionId, contentVersion);
-      kept.set(editionId, current);
-      return current;
+      const underWay = reading.get(editionId);
+      if (underWay?.contentVersion === contentVersion) return underWay.read;
+      const current = read(tx, editionId, contentVersion);
+      reading.set(editionId, { contentVersion, read: current });
+      try {
+        const records = await current;
+        kept.set(editionId, records);
+        return records;
+      } finally {
+        if (reading.get(editionId)?.read === current) reading.delete(editionId);
+      }
     });
   }
 

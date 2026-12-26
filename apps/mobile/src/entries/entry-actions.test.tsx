@@ -655,6 +655,38 @@ describe('the corner of an Entry card', () => {
     expect(menu.queryByRole('button', { name: 'Не показувати' })).toBeNull();
   });
 
+  it('hides it in one tap of «Не подобається», with no sheet, and the toast undoes it', async () => {
+    await renderSlotted('w_test');
+    await fireEvent.press(screen.getByRole('button', { name: 'Не подобається' }));
+
+    await waitFor(() => {
+      expect(composition.hiddenEntries.has('w_test')).toBe(true);
+    });
+    expect(screen.queryByTestId(/^hide-choice/)).toBeNull();
+    expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('«сло́во» приховано');
+
+    await fireEvent.press(screen.getByTestId('undo-toast-undo'));
+    await waitFor(() => {
+      expect(composition.hiddenEntries.has('w_test')).toBe(false);
+    });
+  });
+
+  it('hides a Correction in one tap too', async () => {
+    await renderSlotted('c_test');
+    await fireEvent.press(screen.getByTestId('dislike-button'));
+
+    await waitFor(() => {
+      expect(composition.hiddenEntries.has('c_test')).toBe(true);
+    });
+  });
+
+  it('has no «Не подобається» on the Word of the Day', async () => {
+    await renderSlotted('w_test', { asWordOfTheDay: true });
+
+    expect(screen.getByTestId('favorite-button')).toBeOnTheScreen();
+    expect(screen.queryByTestId('dislike-button')).toBeNull();
+  });
+
   it('reports a mistake from the sheet', async () => {
     await renderSlotted('w_test');
     await openMenu();

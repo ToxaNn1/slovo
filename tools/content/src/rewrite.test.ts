@@ -9,6 +9,7 @@ import { EDITIONS_DIR, openEditionWithoutRecords } from '@slovo/language-pack/ed
 import type { Model, ModelCall } from './backends';
 import type { GateReport } from './gate';
 import {
+  flaggedFields,
   OWN_SOURCE,
   REWRITER_SYSTEM,
   rewriteSummary,
@@ -563,5 +564,358 @@ describe('the tokens of the model step', () => {
       'dropped\tw_000002.json\tкожум’як\ttokens 900 in, 120 out\tno Category of the Edition fits it',
       '2 drafts: 1 rewritten, 0 fixed, 1 dropped, 0 refused; tokens 1800 in, 240 out',
     ]);
+  });
+});
+
+describe('the fields a gate flag lets the fix change', () => {
+  it.each([
+    ['check: REFUSED word (examples[1].text): too long', ['keptExamples', 'ownExamples']],
+    ['check: REFUSED word (etymology): too long', ['etymology']],
+    ['check: REFUSED word (synonyms.0): one is the Lemma', ['synonyms']],
+    [
+      'check: REFUSED word (stress): wrong',
+      ['primaryDefinition', 'extraDefinitions', 'ownExamples'],
+    ],
+    ['check: REFUSED word: no path', ['primaryDefinition', 'extraDefinitions', 'ownExamples']],
+    ['check: something else', ['primaryDefinition', 'extraDefinitions', 'ownExamples']],
+    ['examples: two are alike', ['keptExamples', 'ownExamples']],
+    ['sense: Example 1 is in another sense', ['keptExamples', 'ownExamples']],
+    ['forms: aspect looks perfective', ['aspect']],
+    ['forms: gender looks feminine', ['gender']],
+    ['forms: the forms disagree', ['aspect', 'gender']],
+    [LENGTH_FLAG, ['primaryDefinition']],
+    ['games: «Значення слова» cannot ask it: …', ['primaryDefinition']],
+    ['games: «Вгадай слово» has no options: …', ['partOfSpeech', 'gender', 'aspect']],
+    ['games: no option of «Вгадай слово» fits', ['partOfSpeech', 'gender', 'aspect']],
+    [
+      'games: not a Word: …',
+      ['primaryDefinition', 'extraDefinitions', 'ownExamples', 'partOfSpeech', 'gender', 'aspect'],
+    ],
+    ['games: something new', ['primaryDefinition', 'extraDefinitions', 'ownExamples']],
+    [
+      'a note: check: REFUSED word (etymology): x',
+      ['primaryDefinition', 'extraDefinitions', 'ownExamples'],
+    ],
+    ['a note with forms: aspect', ['primaryDefinition', 'extraDefinitions', 'ownExamples']],
+  ])('%s', (flag, fields) => {
+    expect(flaggedFields(flag)).toEqual(fields);
+  });
+});
+
+describe('the model step’s requests, as the model is sent them', () => {
+  const categories = CONFIG.categories
+    .filter(({ id }) => !CONFIG.categoriesRequiringHistory.includes(id))
+    .map(({ id, displayName, description }) => `- ${id} — ${displayName}: ${description}`);
+
+  it('asks pass 1 with the draft, the corpus lines and the Categories, to its schema', async () => {
+    writeDrafts(sourced('w_000001'));
+    writeUsage('w_000001', CORPUS_USAGE);
+    const model = fakeModel(rewriteAnswer());
+
+    await rewrite(model);
+
+    const [call] = model.calls;
+    expect(call?.prompt).toBe(
+      [
+        'Чернетка Слова (JSON зі словника):',
+        JSON.stringify(sourced('w_000001'), null, 2),
+        '',
+        'Рядки корпусу ГРАК (вжито 61 разів; лема в […]) — лише основа для значення й звичного контексту, не цитуй їх і не переказуй близько до тексту:',
+        '- там жили [кожум’яки] та ковалі',
+        '- старий [кожум’як] мочив шкури',
+        '',
+        'Речення з PluG авторів у суспільному надбанні: доречне можна взяти прикладом дослівно — назви його номер у plugExamples (разом з keptExamples і ownExamples усього 2 або 3 приклади):',
+        '0. «Кожум’яки на Подолі вичиняли шкури.» — Іван Нечуй-Левицький, «Кайдашева сім’я», 1879',
+        '1. «Між кожум’яками сварка.» — Панас Мирний, «Повія»',
+        '',
+        'Категорії колекції (обери одну або "none"):',
+        ...categories,
+      ].join('\n'),
+    );
+    const text = { type: 'string' };
+    expect(call?.schema).toStrictEqual({
+      type: 'object',
+      properties: {
+        categoryId: {
+          type: 'string',
+          enum: [
+            ...CONFIG.categories
+              .filter(({ id }) => !CONFIG.categoriesRequiringHistory.includes(id))
+              .map(({ id }) => id),
+            'none',
+          ],
+        },
+        primaryDefinition: text,
+        extraDefinitions: { type: 'array', items: text },
+        keptExamples: { type: 'array', items: { type: 'integer' } },
+        plugExamples: { type: 'array', items: { type: 'integer' } },
+        ownExamples: { type: 'array', items: text, minItems: 1, maxItems: 2 },
+        etymology: { anyOf: [text, { type: 'null' }] },
+      },
+      required: [
+        'categoryId',
+        'primaryDefinition',
+        'extraDefinitions',
+        'keptExamples',
+        'plugExamples',
+        'ownExamples',
+        'etymology',
+      ],
+      additionalProperties: false,
+    });
+  });
+
+  it('says the Category is given when the draft has one, and leaves out ГРАК with no lines', async () => {
+    writeDrafts(sourced('w_000001', { categoryId: 'old-crafts' }));
+    writeUsage('w_000001', { grac: { hits: 0, perMillion: 0, lines: [] } });
+    const model = fakeModel(rewriteAnswer({ categoryId: 'none' }));
+
+    const result = await rewrite(model);
+
+    expect(model.calls[0]?.prompt).toBe(
+      [
+        'Чернетка Слова (JSON зі словника):',
+        JSON.stringify(sourced('w_000001', { categoryId: 'old-crafts' }), null, 2),
+        '',
+        'Категорію вже задано: old-crafts. Категорії колекції для довідки:',
+        ...categories,
+      ].join('\n'),
+    );
+    expect(verdicts(result)).toEqual(['rewritten']);
+    expect(readDraft('w_000001')).toMatchObject({ categoryId: 'old-crafts' });
+  });
+
+  it('asks a fix with the flags and the fields they allow, to a schema of those fields alone', async () => {
+    writeDrafts(rewrittenDraft('w_000001'));
+    const flag = 'check: REFUSED word (categoryId): no such Category';
+    const model = fakeModel(JSON.stringify({ changes: { categoryId: 'old-crafts' } }));
+
+    await rewrite(model, fixGate(flag, 'forms: gender looks feminine'));
+
+    const [call] = model.calls;
+    expect(call?.system).toBe(REWRITER_SYSTEM);
+    expect(call?.prompt).toBe(
+      [
+        'Слово (JSON):',
+        JSON.stringify(rewrittenDraft('w_000001'), null, 2),
+        '',
+        'Прапорці перевірки, які треба зняти:',
+        `- ${flag}`,
+        '- forms: gender looks feminine',
+        '',
+        'Змінювати можна лише ці поля: categoryId, gender (ownExamples — усі власні приклади без автора; keptExamples — номери (з 0) авторських прикладів чернетки, які лишаються). Поверни {"changes": {…}} лише з тими полями, які змінюєш.',
+        '',
+        'Категорії колекції:',
+        ...categories,
+      ].join('\n'),
+    );
+    expect(call?.schema).toStrictEqual({
+      type: 'object',
+      properties: {
+        changes: {
+          type: 'object',
+          properties: {
+            categoryId: { type: 'string' },
+            gender: {
+              type: 'string',
+              enum: ['masculine', 'feminine', 'neuter', 'common', 'plural-only'],
+            },
+          },
+          additionalProperties: false,
+        },
+      },
+      required: ['changes'],
+      additionalProperties: false,
+    });
+  });
+});
+
+describe('the model step’s refusals', () => {
+  it('refuses a draft that is no Word draft, before any call', async () => {
+    writeDrafts({ id: 'w_000001', lemma: '', examples: 'none' } as { id: string });
+    const model = fakeModel();
+
+    const result = await rewrite(model);
+
+    expect(model.calls).toHaveLength(0);
+    expect(result.outcomes).toMatchObject([
+      {
+        file: 'w_000001.json',
+        lemma: '',
+        usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        outcome: 'refused',
+      },
+    ]);
+    expect(verdicts(result)[0]).toMatch(/^refused: not a Word draft: lemma .+; examples .+$/u);
+  });
+
+  it('refuses a usage file that is no JSON, saying why', async () => {
+    writeDrafts(sourced('w_000001'));
+    mkdirSync(join(workDir, 'usage'));
+    writeFileSync(join(workDir, 'usage', 'w_000001.json'), '{ broken');
+
+    const result = await rewrite(fakeModel(rewriteAnswer()));
+
+    expect(verdicts(result)).toEqual([
+      expect.stringMatching(/^refused: the usage file breaks its schema: .*JSON/u),
+    ]);
+  });
+
+  it('says which part of an answer breaks its schema', async () => {
+    writeDrafts(sourced('w_000001'));
+
+    const result = await rewrite(fakeModel(rewriteAnswer({ ownExamples: [] })));
+
+    expect(verdicts(result)).toEqual([
+      expect.stringMatching(/^refused: the answer breaks its schema: ownExamples .+$/u),
+    ]);
+  });
+
+  it('keeps extra Definitions the answer writes, trimmed', async () => {
+    writeDrafts(sourced('w_000001'));
+
+    await rewrite(fakeModel(rewriteAnswer({ extraDefinitions: ['  Друге значення.  '] })));
+
+    expect(readDraft('w_000001')).toMatchObject({ extraDefinitions: ['Друге значення.'] });
+  });
+
+  it('refuses keeping an Example the draft does not have, and a Category the Edition lacks', async () => {
+    writeDrafts(sourced('w_000001'), sourced('w_000002'));
+
+    const result = await rewrite(
+      fakeModel(rewriteAnswer({ keptExamples: [5] }), rewriteAnswer({ categoryId: 'nope' })),
+    );
+
+    expect(verdicts(result)).toEqual([
+      'refused: keptExamples names an Example with no author to quote',
+      "refused: the Category nope is not one of the Edition's",
+    ]);
+  });
+
+  it('refuses a fix that changes nothing, or a field no flag names, naming it', async () => {
+    writeDrafts(rewrittenDraft('w_000001'));
+
+    const nothing = await rewrite(fakeModel(JSON.stringify({ changes: {} })), fixGate(LENGTH_FLAG));
+    const other = await rewrite(
+      fakeModel(JSON.stringify({ changes: { gender: 'feminine', etymology: 'Давнє.' } })),
+      fixGate(LENGTH_FLAG),
+    );
+    const broken = await rewrite(
+      fakeModel(JSON.stringify({ changes: { primaryDefinition: '' } })),
+      fixGate(LENGTH_FLAG),
+    );
+    const failed = await rewrite(fakeModel(new Error('limit')), fixGate(LENGTH_FLAG));
+
+    expect(verdicts(nothing)).toEqual(['refused: the answer changes nothing']);
+    expect(verdicts(other)).toEqual([
+      'refused: the answer changes gender, etymology, which no flag names',
+    ]);
+    expect(verdicts(broken)).toEqual([
+      expect.stringMatching(/^refused: the answer breaks its schema: changes\.primaryDefinition /u),
+    ]);
+    expect(failed.outcomes).toEqual([
+      expect.objectContaining({
+        outcome: 'refused',
+        reason: 'the model call failed: limit',
+        usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      }),
+    ]);
+    expect(readDraft('w_000001')).toEqual(rewrittenDraft('w_000001'));
+  });
+
+  it('refuses a fix that keeps an Example the draft does not have', async () => {
+    writeDrafts(rewrittenDraft('w_000001'));
+
+    const result = await rewrite(
+      fakeModel(JSON.stringify({ changes: { keptExamples: [3] } })),
+      fixGate('examples: two are alike'),
+    );
+
+    expect(verdicts(result)).toEqual([
+      'refused: keptExamples names an Example with no author to quote',
+    ]);
+  });
+
+  it('keeps the own Examples when a fix changes only the quoted ones', async () => {
+    const examples = [
+      { text: 'Кожум’яки мили шкури в річці.', author: 'Марко Вовчок' },
+      { text: 'Дід розповідав, що його прадід був кожум’якою на Подолі.' },
+      { text: 'Кожум’як прийшов до міста.', author: 'Олесь Гончар' },
+    ];
+    writeDrafts(rewrittenDraft('w_000001', { examples }));
+
+    const result = await rewrite(
+      fakeModel(JSON.stringify({ changes: { keptExamples: [2] } })),
+      fixGate('examples: two are alike'),
+    );
+
+    expect(verdicts(result)).toEqual(['fixed']);
+    expect(readDraft('w_000001')).toMatchObject({ examples: [examples[2], examples[1]] });
+  });
+
+  it('refuses a fix whose result the Word schema refuses, leaving the draft', async () => {
+    writeDrafts(rewrittenDraft('w_000001'));
+
+    const result = await rewrite(
+      fakeModel(JSON.stringify({ changes: { partOfSpeech: 'verb' } })),
+      fixGate('games: not a Word: …'),
+    );
+
+    expect(verdicts(result)).toEqual([
+      expect.stringMatching(/^refused: the result is no Word: \S/u),
+    ]);
+    expect(readDraft('w_000001')).toEqual(rewrittenDraft('w_000001'));
+  });
+
+  it('trims and normalizes the text a fix writes, and sums the tokens of every call', async () => {
+    writeDrafts(rewrittenDraft('w_000001'), rewrittenDraft('w_000002', { id: 'w_000002' }));
+    const used = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 };
+    const model: Model = {
+      complete: () =>
+        Promise.resolve({
+          text: JSON.stringify({
+            changes: { primaryDefinition: '  Ремісник, що вичиняв сирі шкури на продаж.  ' },
+          }),
+          usage: used,
+        }),
+    };
+    const gate = fixGate(LENGTH_FLAG);
+    const both: GateReport = {
+      ...gate,
+      drafts: gate.drafts.map((entry) =>
+        entry.verdict === 'pass' ? { ...entry, verdict: 'fix', flags: [LENGTH_FLAG] } : entry,
+      ),
+    };
+
+    const result = await rewrite(model, both);
+
+    expect(result.usage).toEqual({ input: 2, output: 4, cacheRead: 6, cacheWrite: 8 });
+    expect(rewriteSummary(result).at(-1)).toBe(
+      '2 drafts: 0 rewritten, 2 fixed, 0 dropped, 0 refused; tokens 16 in, 4 out',
+    );
+    expect(readDraft('w_000001')).toMatchObject({
+      primaryDefinition: 'Ремісник, що вичиняв сирі шкури на продаж.',
+    });
+  });
+
+  it('rewrites a draft whose sources are not all the Edition’s own', async () => {
+    writeDrafts(
+      rewrittenDraft('w_000001', { sources: [{ title: OWN_SOURCE }, { title: 'СУМ-11' }] }),
+      rewrittenDraft('w_000002', { sources: [] }),
+    );
+
+    const result = await rewrite(fakeModel(rewriteAnswer(), rewriteAnswer()));
+
+    expect(result.outcomes.map(({ file }) => file)).toEqual(['w_000001.json', 'w_000002.json']);
+  });
+
+  it('fails when the drafts folder cannot be read', async () => {
+    const result = await rewriteWords({
+      folder: join(workDir, 'missing'),
+      config: CONFIG,
+      model: fakeModel(),
+      today: TODAY,
+    });
+    expect(result.ok).toBe(false);
   });
 });

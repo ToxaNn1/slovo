@@ -12,7 +12,7 @@ import { openReaderName, type ReaderName } from './settings/reader-name';
 
 /** The reader's days: the Cycle, the Word of the Day, History, the XP log, the Active Days and the day change. */
 export interface DayParts {
-  readonly cycle: Cycle;
+  readonly cycle: Cycle & ReadsAgain;
   readonly wordOfTheDay: WordOfTheDay;
   readonly history: History & ReadsAgain;
   /** What the Feed records History through. */

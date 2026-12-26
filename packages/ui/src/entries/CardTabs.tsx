@@ -9,6 +9,7 @@ import {
   useWordTextSizes,
   type TextSizeStep,
 } from '../providers/FontSizeProvider';
+import { useTaps } from '../providers/TapsProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import { PagerScrollView } from '../primitives/VerticalPager';
@@ -88,6 +89,7 @@ export function CardTabs<Tab extends { readonly key: string }>({
   const [selectedKey, setSelectedKey] = useState(tabs[0].key);
   const selected = tabs.find((tab) => tab.key === selectedKey) ?? tabs[0];
   const stampCover = useStampCover();
+  const tapped = useTaps();
   const nameOfTab = (tab: CardTab<Tab>) =>
     tab.own === undefined ? strings.wordCard.tabSource : nameOf(tab.own);
   return (
@@ -126,6 +128,8 @@ export function CardTabs<Tab extends { readonly key: string }>({
                 accessibilityLabel={nameOfTab(tab)}
                 {...voice}
                 onPress={() => {
+                  // Which tabs readers open is counted as a tap of a named control (ADR 0068).
+                  tapped(`${testID}-tab-${tab.key}`);
                   setSelectedKey(tab.key);
                 }}
                 style={styles.tab}

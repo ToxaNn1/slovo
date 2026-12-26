@@ -3,6 +3,7 @@ import {
   CollectionButton,
   CollectionSheet,
   CornerActions,
+  DislikeButton,
   EntryMenuSheet,
   FavoriteButton,
   HideChoiceSheet,
@@ -73,6 +74,8 @@ interface EntryCardActions {
   report: OpenedAction | undefined;
   /** None on the Word of the Day, which can never be hidden (owner, 18.12). */
   onHide: (() => void) | undefined;
+  /** The «Не подобається» button, which hides the Entry in one tap; none where `onHide` is none. */
+  dislike: ReactNode;
   sheets: ReactNode;
 }
 
@@ -86,6 +89,7 @@ function useEntryCardActions(card: AnyEntryCard): EntryCardActions {
   const collection = useCollectionAction(entryId, title);
   const share = useShareAction(card);
   const report = useMistakeReportAction(entryId);
+  const hideable = !(card.kind === 'word' && card.wordOfTheDay !== undefined);
   return {
     card,
     title,
@@ -94,7 +98,8 @@ function useEntryCardActions(card: AnyEntryCard): EntryCardActions {
     collection: collection.button,
     share,
     report,
-    onHide: card.kind === 'word' && card.wordOfTheDay !== undefined ? undefined : hide.open,
+    onHide: hideable ? hide.open : undefined,
+    dislike: hideable ? <DislikeButton onPress={hide.dislike} /> : undefined,
     sheets: (
       <>
         <HideChoiceSheet {...hide.choice} />
@@ -119,9 +124,10 @@ export function useEntrySlots(card: AnyEntryCard): EntryCardSlots {
 }
 
 /**
- * The corner of an Entry card (XSwipe): the heart, the «До колекції»
- * bookmark and the «⋯» button, whose sheet also shares, hides and reports
- * the Entry, each while it is on. The Word of the Day has no hide.
+ * The corner of an Entry card (XSwipe): the «Не подобається» thumbs-down,
+ * the heart, the «До колекції» bookmark and the «⋯» button, whose sheet also
+ * shares, hides and reports the Entry, each while it is on. The Word of the
+ * Day has no hide and no thumbs-down.
  */
 function EntryCorner({ actions }: { actions: EntryCardActions }) {
   return (
@@ -130,6 +136,7 @@ function EntryCorner({ actions }: { actions: EntryCardActions }) {
         title={actions.title}
         entryKind={actions.card.kind}
         knowledge={actions.marks.knowledge}
+        dislike={actions.dislike}
         favorite={actions.favorite}
         collection={actions.collection}
         onShare={actions.share?.open}
@@ -152,6 +159,7 @@ function MenuCorner({
   title,
   entryKind,
   knowledge,
+  dislike,
   favorite,
   collection,
   onShare,
@@ -161,6 +169,7 @@ function MenuCorner({
   title: string;
   entryKind: AnyEntryCard['kind'];
   knowledge: Knowledge | undefined;
+  dislike?: ReactNode;
   favorite?: ReactNode;
   collection?: ReactNode;
   onShare?: (() => void) | undefined;
@@ -184,6 +193,7 @@ function MenuCorner({
   return (
     <>
       <CornerActions
+        dislike={dislike}
         favorite={favorite}
         collection={collection}
         onMore={() => {

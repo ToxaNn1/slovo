@@ -7,6 +7,9 @@ import { editionStrings } from '../edition/edition';
 import { useUndoableChange } from '../undo';
 import { hideChoice, hideToast, type HideChoiceOption } from './hide-choice';
 
+/** An option of the hide choice that hides something when chosen. */
+type ChoosableOption = Exclude<HideChoiceOption, { readonly kind: 'last-category' }>;
+
 const { hiding: strings } = editionStrings;
 
 /**
@@ -19,10 +22,12 @@ const { hiding: strings } = editionStrings;
  * or puts the Category or the kind back in the Mix, in the composition open
  * at the tap. The Feed follows the Core at once: it drops the cards and puts
  * them back on undo. An Entry hidden already stays as it is, with nothing to
- * undo.
+ * undo. `dislike`, the card's «Не подобається» button, hides this Entry in
+ * one tap, with no sheet and the same undo toast.
  */
 export function useHide(card: AnyEntryCard): {
   open: () => void;
+  dislike: () => void;
   choice: ComponentProps<typeof HideChoiceSheet>;
 } {
   const composition = useComposition();
@@ -42,14 +47,19 @@ export function useHide(card: AnyEntryCard): {
         // The sheet is still on screen while it slides out: a second tap hides nothing more.
         if (!visible) return;
         setVisible(false);
-        change({
-          subject: 'the hide from the card',
-          made: composition.hide(option.target),
-          message: ({ changed }) => hideToast({ option, changed, strings }),
-          undoLabel: strings.undo,
-        });
+        hide(option);
       },
     };
+  }
+
+  /** Hides what the option names and shows its undo toast. */
+  function hide(option: ChoosableOption) {
+    change({
+      subject: 'the hide from the card',
+      made: composition.hide(option.target),
+      message: ({ changed }) => hideToast({ option, changed, strings }),
+      undoLabel: strings.undo,
+    });
   }
 
   return {
@@ -57,6 +67,11 @@ export function useHide(card: AnyEntryCard): {
       // Read when the sheet opens, so it follows every change of the Mix.
       setOptions(hideChoice({ card, mix: composition.mix, strings: editionStrings }));
       setVisible(true);
+    },
+    dislike() {
+      const options = hideChoice({ card, mix: composition.mix, strings: editionStrings });
+      const entry = options.find((option) => option.kind === 'entry');
+      if (entry !== undefined) hide(entry);
     },
     choice: {
       visible,

@@ -1,8 +1,8 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import type { CurrentGame } from '@slovo/core';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type CurrentGame, withoutStress } from '@slovo/core';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -76,11 +76,14 @@ const ANNOUNCEMENT_LIMIT = 5000;
  * sliding. With VoiceOver on it is announced, and `onWaitFor` gets the
  * announcement, so the Game holds the Round until VoiceOver has read it; the
  * screen then takes no tap, so VoiceOver's own taps never move the Game on.
+ * A long right answer the options show too stays out of the banner, so it
+ * covers none of them (owner 24.12); VoiceOver still reads it.
  * With `onReport`, a quiet «Погане питання?» under the text reports the
  * Round's options (ticket #2697); it takes no tap while the banner slides in.
  */
 export function AnswerBanner({
   answered,
+  answerInOptions,
   praise,
   onWaitFor,
   onNext,
@@ -89,6 +92,8 @@ export function AnswerBanner({
   onReport,
 }: {
   answered: AnsweredRound;
+  /** Whether the Round's options show the right answer over the banner. */
+  answerInOptions: boolean;
   /** Hands the screen the banner's height, so the Round can rise clear of it. */
   onHeight?: ((height: number) => void) | undefined;
   /** Which praise a right answer takes: the praises go in turn, one per right answer. */
@@ -114,6 +119,11 @@ export function AnswerBanner({
   const line =
     answered.kind === 'right' ? undefined : fill(texts.answer, { answer: answered.answer });
   const announcement = line === undefined ? title : `${title} ${line}`;
+  const lineShown =
+    answered.kind === 'wrong' &&
+    !(
+      answerInOptions && Array.from(withoutStress(answered.answer)).length > roundBanner.answerMost
+    );
 
   // The banner announces itself once, as it shows; the screen keys it by its Round.
   const [shown] = useState(() => ({ announcement, onWaitFor }));
@@ -192,7 +202,7 @@ export function AnswerBanner({
         <View style={styles.body}>
           <View style={styles.text}>
             <VerdictTitle testID="game-answer-banner-title" typeRole="roundVerdict" text={title} />
-            {line === undefined ? null : (
+            {line === undefined || !lineShown ? null : (
               // A right answer too long for the banner scrolls inside it.
               <ScrollView
                 testID="game-answer-banner-line-scroll"
@@ -244,30 +254,105 @@ export function AnswerBanner({
   );
 }
 
+/** The banner's foot: the room under its button, clear of the home indicator. */
+export const bannerFoot = (bottomInset: number, short: boolean): number =>
+  Math.max(bottomInset, short ? roundShort.bannerBottom : space[8]);
+
+/** A height the banner's room takes with the banner's slide, at once with Reduce Motion. */
+const slidTo = (height: number, reduceMotion: boolean | undefined): number =>
+  reduceMotion === false
+    ? withTiming(height, {
+        duration: motion.toast.duration,
+        easing: bezier(motion.toast.easing),
+        reduceMotion: ReduceMotion.Never,
+      })
+    : height;
+
 /**
  * The room the answer banner takes at the foot of the Round (owner 06.12: «МИМО»
  * covered the options): it grows with the banner's slide, so the options rise
  * clear of it, at once with Reduce Motion.
  */
-/** The banner's foot: the room under its button, clear of the home indicator. */
-export const bannerFoot = (bottomInset: number, short: boolean): number =>
-  Math.max(bottomInset, short ? roundShort.bannerBottom : space[8]);
-
 export function BannerRoom({ height }: { height: number }) {
   const reduceMotion = useReduceMotionKnown();
   const room = useSharedValue(0);
   useEffect(() => {
-    room.value =
-      reduceMotion === false
-        ? withTiming(height, {
-            duration: motion.toast.duration,
-            easing: bezier(motion.toast.easing),
-            reduceMotion: ReduceMotion.Never,
-          })
-        : height;
+    room.value = slidTo(height, reduceMotion);
   }, [height, reduceMotion, room]);
   const grown = useAnimatedStyle(() => ({ height: room.value }));
   return <Animated.View testID="game-banner-room" style={grown} />;
+}
+
+/** How much sooner the banner's room gives way than the question over it: all of it goes first. */
+const ROOM_SHRINK = 1_000_000;
+
+/**
+ * The banner's room in a Round that fits the screen, new with each Round: until the answer it gives
+ * a question too long for its own room as much as that needs, so a long Definition reads whole
+ * (owner 24.12, iPhone SE); once the banner shows, it takes its room back with the slide.
+ */
+export function GivingBannerRoom({ height, shown }: { height: number; shown: boolean }) {
+  const reduceMotion = useReduceMotionKnown();
+  const room = useSharedValue(height);
+  const held = useSharedValue(0);
+  // The height left to the room, where the slide starts, and whether it has started.
+  const left = useRef(0);
+  const taken = useRef(false);
+  useEffect(() => {
+    room.value = slidTo(height, reduceMotion);
+    if (!shown) return;
+    if (!taken.current) held.value = left.current;
+    taken.current = true;
+    held.value = slidTo(height, reduceMotion);
+  }, [height, shown, reduceMotion, room, held]);
+  const grown = useAnimatedStyle(() => ({ height: room.value, minHeight: held.value }));
+  return (
+    <Animated.View
+      testID="game-banner-room"
+      onLayout={({ nativeEvent }) => {
+        left.current = nativeEvent.layout.height;
+      }}
+      style={[styles.givingRoom, grown]}
+    />
+  );
+}
+
+/**
+ * The Round's label over its question, and where its foot is in the Round. It
+ * fades away while the Round rises past it over the banner, so the scroll's
+ * top never cuts it, and is back at once in the next Round.
+ */
+export function RoundLabel({
+  gone,
+  onFoot,
+  children,
+}: {
+  gone: boolean;
+  onFoot: (foot: number) => void;
+  children: ReactNode;
+}) {
+  const reduceMotion = useReduceMotionKnown();
+  const shown = useSharedValue(1);
+  useEffect(() => {
+    shown.value =
+      gone && reduceMotion === false
+        ? withTiming(0, { duration: motion.toast.duration, reduceMotion: ReduceMotion.Never })
+        : gone
+          ? 0
+          : 1;
+  }, [gone, reduceMotion, shown]);
+  const faded = useAnimatedStyle(() => ({ opacity: shown.value }));
+  return (
+    <Animated.View
+      testID="game-round-label"
+      style={faded}
+      onLayout={({ nativeEvent: { layout } }) => {
+        onFoot(layout.y + layout.height);
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 /**
@@ -383,6 +468,7 @@ const styles = StyleSheet.create({
     paddingTop: roundBanner.top,
     paddingHorizontal: space[6],
   },
+  givingRoom: { flexShrink: ROOM_SHRINK },
   body: { flexDirection: 'row', flexShrink: 1, gap: roundBanner.buttonGap },
   text: { flex: 1, justifyContent: 'center', gap: roundBanner.gap },
   next: { alignSelf: 'center' },

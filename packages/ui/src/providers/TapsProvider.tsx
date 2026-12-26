@@ -9,12 +9,20 @@ const TapsContext = createContext<ControlTapped>(noTaps);
 
 /**
  * Tells `tapped` the test ID of every named control tapped below: a Button,
- * an IconButton, a TabBarButton or another PressedTile with a `testID`. The
- * shell sends it on as a tap with the screen's route (ADR 0068). Without
- * it, a tap tells nothing.
+ * an IconButton, a TabBarButton or another PressedTile with a `testID`, and
+ * a tab of an Entry card. The shell sends it on as a tap with the screen's
+ * route (ADR 0068). Without it, a tap tells nothing.
  */
 export function TapsProvider({ tapped, children }: { tapped: ControlTapped; children: ReactNode }) {
   return <TapsContext value={tapped}>{children}</TapsContext>;
+}
+
+/**
+ * What tells the nearest `TapsProvider` a tap, for a component that names
+ * several controls of its own, such as the tabs of an Entry card.
+ */
+export function useTaps(): ControlTapped {
+  return useContext(TapsContext);
 }
 
 /**

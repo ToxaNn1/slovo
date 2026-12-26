@@ -8,8 +8,9 @@ import {
   createFakeBackend,
   createFakeGoogleSignInSheet,
 } from '../testing';
-import { SYNC_AFTER_WRITE } from './sync';
+import { SYNC_AFTER_WRITE_EVERY } from './sync';
 import { switchedOn } from '../edition/edition';
+import { gameRecords } from '../game/records';
 import { fakeClock, randomOf, testSchedule } from '../test-support';
 import { signInByCode, type FakeBackend } from '../fakes/fake-backend';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
@@ -141,6 +142,8 @@ async function device({
     changes: () => changes,
     /** How many syncs reached the backend: each starts with a pull. */
     syncs: () => server.calls.filter((call) => call === 'sync.pull').length,
+    /** How many pushes reached the backend. */
+    pushes: () => server.calls.filter((call) => call === 'sync.push').length,
     /** Pushes the changes as another device of the Account would. */
     pushFromElsewhere: async (changes: RecordChange[]) => {
       const { token } = await signInByCode(server);
@@ -184,15 +187,15 @@ describe('Sync syncs', () => {
     expect(server.sync.recordsOf('anna@mail.com').has('favorites.w_one')).toBe(true);
   });
 
-  it('5 s after the last write while in the foreground, once for a burst of writes', async () => {
+  it('5 s after the first write not yet synced when the last sync is a minute old, once for a run of writes', async () => {
     const { sync, server, addFavorite, advance, syncs } = await device();
     sync.foreground();
-    await advance(0);
+    await advance(HOUR);
 
     await addFavorite('w_one');
     await advance(4_000);
     await addFavorite('w_two');
-    await advance(4_999);
+    await advance(999);
     expect(syncs()).toBe(1);
     await advance(1);
 
@@ -205,13 +208,141 @@ describe('Sync syncs', () => {
     expect(syncs()).toBe(2);
   });
 
-  it('not after a write in the background, nor after one that left no pending change', async () => {
+  it('after writes at most once a minute, however they follow each other', async () => {
+    const { sync, server, addFavorite, advance, syncs } = await device();
+    sync.foreground();
+    await advance(0);
+
+    // A write every 3 s for 2 minutes: the last one of each minute goes with the sync at its end.
+    for (let second = 0; second < 120; second += 3) {
+      await addFavorite(`w_${String(second)}`);
+      await advance(2_999);
+      expect(syncs()).toBe(second < 60 ? 1 : 2);
+      await advance(1);
+    }
+
+    expect(syncs()).toBe(3);
+    expect(server.sync.recordsOf('anna@mail.com').size).toBe(40);
+  });
+
+  it('after a write within a minute though the device clock was set back', async () => {
+    const { sync, time, addFavorite, advance, syncs } = await device();
+    sync.foreground();
+    await advance(0);
+    time.advance(-24 * HOUR);
+
+    await addFavorite('w_one');
+    await advance(SYNC_AFTER_WRITE_EVERY);
+
+    expect(syncs()).toBe(2);
+  });
+
+  it('at once, with a push alone, when the app goes to the background with a write not yet synced, and once', async () => {
+    const { sync, server, addFavorite, advance, syncs, pushes } = await device();
+    sync.foreground();
+    await advance(0);
+    await addFavorite('w_one');
+
+    sync.background();
+    await advance(0);
+
+    expect([syncs(), pushes()]).toEqual([1, 1]);
+    expect(server.sync.recordsOf('anna@mail.com').has('favorites.w_one')).toBe(true);
+    await advance(HOUR);
+    expect([syncs(), pushes()]).toEqual([1, 1]);
+  });
+
+  it('a write made during a sync once that sync ends, when the app goes to the background meanwhile', async () => {
+    const { sync, server, addFavorite, advance, syncs } = await device();
+    const release = server.hold();
+    sync.foreground();
+    await advance(0);
+    await addFavorite('w_one');
+    sync.background();
+    release();
+    await advance(0);
+
+    expect(syncs()).toBe(1);
+    expect(server.sync.recordsOf('anna@mail.com').has('favorites.w_one')).toBe(true);
+  });
+
+  it('a `highest` record on the return, never with the push of the background, so a higher one of the Account stays', async () => {
+    const { sync, server, userState, addFavorite, pushFromElsewhere, time, advance, pushes } =
+      await device();
+    const best = gameRecords.gameBest.record('mode');
+    sync.foreground();
+    await advance(0);
+    await pushFromElsewhere([{ key: best.key, value: 12, changedAt: time.clock.now().getTime() }]);
+    await advance(1_000);
+    await userState.write(best.change(5));
+    await addFavorite('w_one');
+    const before = pushes();
+
+    sync.background();
+    await advance(0);
+
+    const kept = server.sync.recordsOf('anna@mail.com');
+    expect(pushes()).toBe(before + 1);
+    expect(kept.has('favorites.w_one')).toBe(true);
+    expect(kept.get(best.key)?.value).toBe(12);
+
+    sync.foreground();
+    await advance(0);
+    expect(await userState.read(best)).toBe(12);
+  });
+
+  it('nothing on the way to the background when only a `highest` record waits', async () => {
+    const { sync, server, userState, advance, pushes } = await device();
+    const best = gameRecords.gameBest.record('mode');
+    sync.foreground();
+    await advance(0);
+    await userState.write(best.change(5));
+
+    sync.background();
+    await advance(0);
+    expect(pushes()).toBe(0);
+
+    sync.foreground();
+    await advance(0);
+    expect(server.sync.recordsOf('anna@mail.com').get(best.key)?.value).toBe(5);
+  });
+
+  it('whole on the way to the background when no sync with the Account went through yet', async () => {
+    const { sync, server, network, addFavorite, advance, syncs } = await device();
+    network.up = false;
+    sync.foreground();
+    await advance(HOUR);
+    network.up = true;
+    await addFavorite('w_one');
+
+    sync.background();
+    await advance(0);
+
+    expect(syncs()).toBe(1);
+    expect(server.sync.recordsOf('anna@mail.com').has('favorites.w_one')).toBe(true);
+  });
+
+  it('keeps the time of the last whole sync through a push of the background', async () => {
+    const { sync, addFavorite, advance } = await device();
+    sync.foreground();
+    await advance(0);
+    const { syncedAt } = sync.state;
+    await advance(10_000);
+    await addFavorite('w_one');
+
+    sync.background();
+    await advance(0);
+
+    expect(sync.state).toEqual({ syncedAt, running: false, offline: false, refused: undefined });
+  });
+
+  it('not when the app goes to the background with nothing to send, nor after a write there', async () => {
     const { sync, userState, addFavorite, advance, syncs } = await device();
     sync.foreground();
     await advance(0);
     await userState.write(userStateRecords.vibration.change(false));
-    await addFavorite('w_one');
     sync.background();
+    await addFavorite('w_one');
     await advance(HOUR);
 
     expect(syncs()).toBe(1);
@@ -478,7 +609,7 @@ describe('Sync tries a sync again', () => {
     const syncedAt = sync.state.syncedAt;
     await addFavorite('w_one');
     server.failNext({ procedure: 'sync.push', reason: 'too-many-records' });
-    await advance(SYNC_AFTER_WRITE);
+    await advance(SYNC_AFTER_WRITE_EVERY);
     expect(sync.state).toEqual({
       syncedAt,
       running: false,
@@ -550,6 +681,22 @@ describe('Sync, when too many requests', () => {
     expect(syncs()).toBe(1);
   });
 
+  it('syncs no write on the way to the background, but at the return once the Retry-After ends', async () => {
+    const { sync, server, addFavorite, advance, syncs } = await device();
+    server.failNext({ procedure: 'sync.pull', reason: 'too-many-requests', retryAfter: 120 });
+    sync.foreground();
+    await advance(0);
+    await addFavorite('w_one');
+    sync.background();
+    await advance(60_000);
+    expect(syncs()).toBe(1);
+
+    sync.foreground();
+    await advance(60_000);
+    expect(syncs()).toBe(2);
+    expect(server.sync.recordsOf('anna@mail.com').has('favorites.w_one')).toBe(true);
+  });
+
   it('holds a moment that came during the sync the Retry-After answered', async () => {
     const { sync, server, advance, syncs } = await device();
     server.failNext({ procedure: 'sync.pull', reason: 'too-many-requests', retryAfter: 60 });
@@ -575,7 +722,7 @@ describe('Sync, when too many requests', () => {
 
     server.failNext({ procedure: 'sync.pull', reason: 'too-many-requests', retryAfter: 60 });
     await addFavorite('w_one');
-    await advance(SYNC_AFTER_WRITE);
+    await advance(SYNC_AFTER_WRITE_EVERY);
     expect(syncs()).toBe(2);
     await advance(60_000);
 
@@ -669,7 +816,7 @@ describe('Sync and the end of a Session', () => {
     await advance(0);
     await addFavorite('w_one');
     server.failNext({ procedure: 'sync.pull', reason: 'unauthorized' });
-    await advance(SYNC_AFTER_WRITE);
+    await advance(SYNC_AFTER_WRITE_EVERY);
 
     expect(account.state).toEqual({
       status: 'signed-out',
@@ -1104,7 +1251,7 @@ describe('Sync says how it went', () => {
     expect(changes()).toBe(1);
 
     await addFavorite('w_two');
-    await advance(SYNC_AFTER_WRITE);
+    await advance(SYNC_AFTER_WRITE_EVERY);
     sync.background();
     sync.foreground();
     await advance(0);

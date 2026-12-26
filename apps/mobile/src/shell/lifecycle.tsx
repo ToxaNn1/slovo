@@ -29,7 +29,8 @@ export interface LifecycleDevice {
  * another: the Account opens apart. The composition hears each
  * return to the foreground and each next local day, and decides what changed
  * (a new local day, the permission). The Widget Snapshot is written when the
- * composition opens and each time the app goes to the background. The remote
+ * composition opens, each time the app leaves the foreground for inactive and
+ * each time it goes to the background. The remote
  * Feature Switches are asked for at launch and each time the app comes back,
  * and a changed answer reopens the composition over the Edition in effect and
  * writes the Widget Snapshot again. Sync follows the foreground and
@@ -61,7 +62,10 @@ export function listen(shell: Shell, device: LifecycleDevice): () => void {
     });
   });
   reports.listen(composition, (opened, moment) => {
-    if (moment === 'launch' || moment === 'background') writeWidgetSnapshot(opened.widget);
+    // Also on inactive, so the widget in the Today View or Notification Center shows this session.
+    if (moment === 'launch' || moment === 'inactive' || moment === 'background') {
+      writeWidgetSnapshot(opened.widget);
+    }
   });
   // A Visit runs from a launch or a return to the background (spec #1709); its events never fail.
   reports.listen(composition, (opened, moment) => {

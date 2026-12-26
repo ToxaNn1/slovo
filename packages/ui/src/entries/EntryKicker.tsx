@@ -11,7 +11,7 @@ import {
   UnseenMeasure,
   useTextFit,
 } from '../primitives/TextFit';
-import { usePlateFit } from './KickerRow';
+import { usePlateFit, usePlateLine } from './KickerRow';
 
 /**
  * The kind of a tabbed Entry card (board XEntry2, owner's card design 02.12),
@@ -24,15 +24,7 @@ import { usePlateFit } from './KickerRow';
 export function EntryKicker({ label, testID }: { label: string; testID: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();
-  const reportTight = usePlateFit();
-  const fit =
-    reportTight === undefined
-      ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.8 }
-      : {
-          onTextLayout: (event: { nativeEvent: { lines: readonly unknown[] } }) => {
-            if (event.nativeEvent.lines.length > 1) reportTight();
-          },
-        };
+  const line = usePlateLine();
   return (
     <View
       testID={testID}
@@ -43,7 +35,7 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
     >
       <DigitText
         {...roleTextSize('cardKicker')}
-        {...fit}
+        {...line}
         style={[typeStyle('cardKicker', tokens), { color: tokens.colors.onAccent }]}
       >
         {label}

@@ -247,6 +247,73 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  // Bug hunt 25.12, finding 2.
+  it('publishes a Draft the Агент wrote again from the newer record version', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, second } = await heldBatch(client, agent);
+    const own = await owner.admin.content.openBatch({ editionId: 'uk' });
+    await owner.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId: own.batchId,
+      recordVersion: 1,
+      fields: { ...second, primaryDefinition: 'Правка власника.' },
+    });
+    const rewritten = await agent.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId,
+      recordVersion: 2,
+      fields: { ...second, primaryDefinition: 'Правка Агента після власника.' },
+    });
+    expect(rewritten).toMatchObject({ status: 'held' });
+
+    const answer = await owner.admin.contentQueue.publishBatch({
+      batchId,
+      records: [{ kind: 'word', id: second.id }],
+      reason: 'Після правки власника',
+    });
+
+    expect(answer).toMatchObject({ published: [second.id], skipped: [] });
+    expect(
+      (await snapshotOf(client)).words.find(({ id }) => id === second.id)?.primaryDefinition,
+    ).toBe('Правка Агента після власника.');
+  });
+
+  it('retires the record as the owner left it, not as an older Draft of the Batch had it', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, second } = await heldBatch(client, agent);
+    const own = await owner.admin.content.openBatch({ editionId: 'uk' });
+    await owner.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId: own.batchId,
+      recordVersion: 1,
+      fields: { ...second, primaryDefinition: 'Правка власника.' },
+    });
+    await agent.admin.content.retire({
+      editionId: 'uk',
+      kind: 'word',
+      id: second.id,
+      batchId,
+      recordVersion: 2,
+    });
+
+    await owner.admin.contentQueue.publishBatch({
+      batchId,
+      records: [{ kind: 'word', id: second.id }],
+      reason: 'Вилучення',
+    });
+
+    expect((await snapshotOf(client)).words.find(({ id }) => id === second.id)).toMatchObject({
+      retired: true,
+      primaryDefinition: 'Правка власника.',
+    });
+  });
+
   it('skips a Draft the checks now refuse: a retire naming a new Word left unticked', async () => {
     const { client, agent, owner } = await heldBackend();
     const { batchId, created, third } = await heldBatch(client, agent);
@@ -298,6 +365,55 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     const words = (await snapshotOf(client)).words;
     expect(words.find(({ id }) => id === created.id)?.lemma).toBe('обручик');
     expect(words.find(({ id }) => id === third.id)).toMatchObject({
+      retired: true,
+      replacedBy: created.id,
+    });
+  });
+
+  // Bug hunt 25.12, finding 3: the retire's Draft stays in the place of its
+  // earlier edit, before the Word it names.
+  it('publishes a retire that names a Word the Batch creates after it', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { first, third } = await liveWords(client);
+    const { batchId } = await agent.admin.content.openBatch({
+      editionId: 'uk',
+      description: 'Заміна слова',
+    });
+    await agent.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: third.id,
+      batchId,
+      recordVersion: 1,
+      fields: { ...third, primaryDefinition: `Змінено: ${third.primaryDefinition}` },
+    });
+    const { id: _id, ...fields } = first;
+    const created = await agent.admin.content.create({
+      editionId: 'uk',
+      kind: 'word',
+      batchId,
+      fields: { ...fields, lemma: 'обручик', stress: [3] },
+    });
+    await agent.admin.content.retire({
+      editionId: 'uk',
+      kind: 'word',
+      id: third.id,
+      batchId,
+      recordVersion: 1,
+      replacedBy: created.id,
+    });
+
+    const answer = await owner.admin.contentQueue.publishBatch({
+      batchId,
+      records: [
+        { kind: 'word', id: third.id },
+        { kind: 'word', id: created.id },
+      ],
+      reason: 'Заміна',
+    });
+
+    expect(answer).toMatchObject({ published: [created.id, third.id], skipped: [] });
+    expect((await snapshotOf(client)).words.find(({ id }) => id === third.id)).toMatchObject({
       retired: true,
       replacedBy: created.id,
     });
