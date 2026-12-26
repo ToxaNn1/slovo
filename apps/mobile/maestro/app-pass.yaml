@@ -328,6 +328,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/saved/collections/[collectionId]/[entryId]'
       TILE: 'collection-row-.+'
       SCREEN: entry-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/saved/own-words'
+      LINK_PATH: 'saved/own-words'
+      SCREEN: own-words
 # An Own Word the reader has not: the screen says so.
 - runFlow:
     file: app-pass/open.yaml
