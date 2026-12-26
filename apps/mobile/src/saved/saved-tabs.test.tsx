@@ -82,11 +82,16 @@ async function settle(action: () => unknown = () => undefined) {
   });
 }
 
-/** The app's tabs with the Saved tab's stack, on `url`, with the Feature Switches `off` off in effect. */
-async function openApp(url: string, off: readonly FeatureSwitch[] = []) {
+/** The app's tabs with the Saved tab's stack, on `url`, with the Feature Switches `off` off and `on` on in effect. */
+async function openApp(
+  url: string,
+  off: readonly FeatureSwitch[] = [],
+  on: readonly FeatureSwitch[] = [],
+) {
   const inEffect: typeof edition = {
     ...edition,
-    isFeatureEnabled: (feature) => !off.includes(feature) && edition.isFeatureEnabled(feature),
+    isFeatureEnabled: (feature) =>
+      on.includes(feature) || (!off.includes(feature) && edition.isFeatureEnabled(feature)),
   };
   const app = await renderApp(
     {
@@ -211,7 +216,7 @@ describe('the Saved tab', () => {
   });
 
   it('lets the reader choose under «Де показувати» where Own Words are shown, each place off at first', async () => {
-    await openApp('/saved?list=own-words');
+    await openApp('/saved?list=own-words', [], ['gamePairs']);
     expect(screen.queryByTestId('own-words-places')).toBeNull();
     await settle(() =>
       composition.ownWords.add({ text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' }),
@@ -231,6 +236,18 @@ describe('the Saved tab', () => {
     await settle(() => fireEvent.press(place('Сповіщення')));
     expect(place('Сповіщення')).not.toBeChecked();
     expect(composition.ownWords.shownIn('notifications')).toEqual([]);
+  });
+
+  it('offers no Games under «Де показувати» while «Пари», the one Game that asks Own Words, is off', async () => {
+    await openApp('/saved?list=own-words', ['gamePairs']);
+    await settle(() =>
+      composition.ownWords.add({ text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' }),
+    );
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Де показувати' })));
+
+    expect(screen.getByRole('switch', { name: 'Стрічка' })).toBeOnTheScreen();
+    expect(screen.queryByRole('switch', { name: 'Ігри' })).toBeNull();
   });
 
   it('puts «Мої слова» first in Collections, with no menu, and opens the tab from it each time', async () => {
