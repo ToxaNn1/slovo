@@ -8,6 +8,7 @@ import { openFeed, type Feed } from './feed/feed';
 import type { WordOfTheDay } from './feed/word-of-the-day';
 import { openMoodCheckIns, type MoodCheckIns } from './mood/mood';
 import { openNotifications } from './notifications/notifications';
+import type { OwnWords } from './own-words/own-words';
 import { openQuestionnaire } from './questionnaire/questionnaire';
 import type { History, HistoryRecorder } from './saved/history';
 import { openWordOfTheDayArchive, type WordOfTheDayArchive } from './saved/word-of-the-day-archive';
@@ -168,6 +169,7 @@ export async function openFeedParts({
   xpLog,
   activeDays,
   knowledge,
+  ownWords,
   entryEvents: { withEntryProperties },
   scheduling,
   feedNotices,
@@ -190,6 +192,7 @@ export async function openFeedParts({
   xpLog: XpLog;
   activeDays: ActiveDays;
   knowledge: Knowledge;
+  ownWords: OwnWords;
   entryEvents: EntryEvents;
   scheduling: NotificationScheduling | undefined;
   feedNotices: FeedNotices;
@@ -215,6 +218,7 @@ export async function openFeedParts({
     userState,
     cycle,
     entries,
+    ownWords,
     clock,
     random,
     wordOfTheDay,
