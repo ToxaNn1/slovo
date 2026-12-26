@@ -51,7 +51,7 @@ async function settle() {
 }
 
 /** Opens the picker from the row of `slot`, turns it to `time` and keeps it. */
-async function pickTime(slot: 'word' | 'reminder', time: string) {
+async function pickTime(slot: 'word' | 'last' | 'reminder', time: string) {
   const [hours, minutes] = time.split(':').map(Number);
   await fireEvent.press(screen.getByTestId(`notifications-${slot}`));
   await fireEvent(
@@ -61,6 +61,12 @@ async function pickTime(slot: 'word' | 'reminder', time: string) {
     new Date(2026, 9, 27, hours, minutes),
   );
   await fireEvent.press(screen.getByTestId('time-picker-done'));
+  await settle();
+}
+
+/** Taps `name` and lets the change finish. */
+async function tap(name: string) {
+  await fireEvent.press(screen.getByRole('button', { name }));
   await settle();
 }
 
@@ -90,32 +96,59 @@ beforeEach(async () => {
   );
 });
 
-// ADR 0200: one switch on top, the Word's and the Reminder's times under it.
-describe('the Notification times', () => {
-  it('show the switch on and the two rows «Слово» and «Нагадування» at 09:00 and 19:00', () => {
+// ADR 0243: the notifications on one screen, under the switch on top.
+describe('the notifications screen', () => {
+  it('shows the switch on, one a day at 09:00, every day, new Words and the Reminder at 19:00', () => {
     expect(screen.getByRole('switch', { name: strings.title })).toBeChecked();
-    expect(screen.getByTestId('notifications-word')).toHaveTextContent(`${strings.word}09:00`);
+    expect(screen.getByTestId('notifications-count-value')).toHaveTextContent('1');
+    expect(screen.getByTestId('notifications-word')).toHaveTextContent(`${strings.when.time}09:00`);
+    expect(screen.queryByTestId('notifications-last')).toBeNull();
+    expect(screen.queryByTestId('notifications-times')).toBeNull();
+    for (const name of strings.days.names) {
+      expect(screen.getByRole('button', { name })).toBeSelected();
+    }
+    expect(screen.getByRole('button', { name: strings.sources.new })).toBeSelected();
+    expect(screen.getByRole('button', { name: strings.sources.favorite })).not.toBeSelected();
+    expect(screen.getByRole('switch', { name: strings.streak.reminder })).toBeChecked();
     expect(screen.getByTestId('notifications-reminder')).toHaveTextContent(
-      `${strings.reminder}19:00`,
+      `${strings.streak.time}19:00`,
     );
-    expect(screen.queryByText('+ Додати час')).toBeNull();
   });
 
-  it('hide the rows once switched off, and bring the defaults back once on', async () => {
+  it('hides the cards once switched off, and brings them back once on', async () => {
     await fireEvent(screen.getByRole('switch', { name: strings.title }), 'valueChange', false);
     await settle();
 
     expect(mockComposition.notifications.state.times).toEqual({ kind: 'off' });
     expect(screen.queryByTestId('notifications-word')).toBeNull();
-    expect(screen.queryByTestId('notifications-reminder')).toBeNull();
+    expect(screen.queryByTestId('notifications-days')).toBeNull();
 
     await fireEvent(screen.getByRole('switch', { name: strings.title }), 'valueChange', true);
     await settle();
 
-    expect(screen.getByTestId('notifications-word')).toHaveTextContent(`${strings.word}09:00`);
+    expect(screen.getByTestId('notifications-word')).toHaveTextContent(`${strings.when.time}09:00`);
   });
 
-  it('keep a time picked for the Word', async () => {
+  it('shows the first and the last time and every time between once more than one come a day', async () => {
+    await tap(strings.count.more);
+    await tap(strings.count.more);
+
+    expect(mockComposition.notifications.state.schedule.count).toBe(3);
+    expect(screen.getByTestId('notifications-word')).toHaveTextContent(
+      `${strings.when.first}09:00`,
+    );
+    expect(screen.getByTestId('notifications-last')).toHaveTextContent(`${strings.when.last}20:30`);
+    expect(screen.getByTestId('notifications-times')).toHaveTextContent(
+      'Прийдуть: 09:00, 14:45 і 20:30.',
+    );
+
+    await pickTime('last', '21:00');
+    expect(screen.getByTestId('notifications-times')).toHaveTextContent(
+      'Прийдуть: 09:00, 15:00 і 21:00.',
+    );
+  });
+
+  it('keeps a time picked for the first Word', async () => {
     await pickTime('word', '07:30');
 
     expect(mockComposition.notifications.state.times).toEqual({
@@ -123,39 +156,64 @@ describe('the Notification times', () => {
       word: '07:30',
       reminder: '19:00',
     });
-    expect(screen.getByTestId('notifications-word')).toHaveTextContent(`${strings.word}07:30`);
+    expect(screen.getByTestId('notifications-word')).toHaveTextContent(`${strings.when.time}07:30`);
   });
 
-  it('say why a Reminder at or before the Word is refused, until a time is kept', async () => {
-    expect(screen.queryByTestId('notifications-order-hint')).toBeNull();
+  it('says why a Reminder at or before the first Word is refused, until a time is kept', async () => {
+    expect(screen.queryByTestId('notifications-streak-hint')).toBeNull();
 
     await pickTime('reminder', '08:00');
 
-    expect(screen.getByTestId('notifications-order-hint')).toHaveTextContent(strings.orderHint);
+    expect(screen.getByTestId('notifications-streak-hint')).toHaveTextContent(strings.orderHint);
     expect(screen.getByTestId('notifications-reminder')).toHaveTextContent(
-      `${strings.reminder}19:00`,
+      `${strings.streak.time}19:00`,
     );
 
     await pickTime('reminder', '21:00');
 
-    expect(screen.queryByTestId('notifications-order-hint')).toBeNull();
+    expect(screen.queryByTestId('notifications-streak-hint')).toBeNull();
     expect(screen.getByTestId('notifications-reminder')).toHaveTextContent(
-      `${strings.reminder}21:00`,
+      `${strings.streak.time}21:00`,
     );
   });
 
-  it('show «Вимкнено» on the Reminder row with no Reminder', async () => {
-    await act(async () => {
-      await mockComposition.notifications.chooseOnboardingTime('20:30');
-    });
+  it('switches days off, and keeps the last day on with a line that says so', async () => {
+    const [monday = '', ...others] = strings.days.names;
+    for (const name of others) await tap(name);
+
+    expect(mockComposition.notifications.state.schedule.days).toEqual([1]);
+    await tap(monday);
+
+    expect(screen.getByRole('button', { name: monday })).toBeSelected();
+    expect(screen.getByTestId('notifications-days-hint')).toHaveTextContent(strings.days.keepOne);
+  });
+
+  it('switches the Word sources, and keeps the last one on with a line that says so', async () => {
+    await tap(strings.sources.favorite);
+    await tap(strings.sources.new);
+
+    expect(mockComposition.notifications.state.schedule.sources).toEqual(['favorite']);
+    await tap(strings.sources.favorite);
+
+    expect(screen.getByRole('button', { name: strings.sources.favorite })).toBeSelected();
+    expect(screen.getByTestId('notifications-sources-hint')).toHaveTextContent(
+      strings.sources.keepOne,
+    );
+  });
+
+  it("hides the Reminder's time once the Reminder is off", async () => {
+    await fireEvent(
+      screen.getByRole('switch', { name: strings.streak.reminder }),
+      'valueChange',
+      false,
+    );
     await settle();
 
-    expect(screen.getByTestId('notifications-reminder')).toHaveTextContent(
-      `${strings.reminder}${strings.off}`,
-    );
+    expect(screen.queryByTestId('notifications-reminder')).toBeNull();
+    expect(mockComposition.notifications.state.times).toMatchObject({ reminder: undefined });
   });
 
-  it('close the picker on «Скасувати» and keep no time', async () => {
+  it('closes the picker on «Скасувати» and keeps no time', async () => {
     const before = mockComposition.notifications.state.times;
     await fireEvent.press(screen.getByTestId('notifications-word'));
 

@@ -88,12 +88,7 @@ export {
   type RoundAnswer,
   type RoundBlank,
 } from './game/game';
-export {
-  FLASHCARDS_CARDS,
-  FLASHCARDS_MIN,
-  type Flashcards,
-  type FlashcardsDeck,
-} from './game/flashcards';
+export { type FlashcardsDeck } from './game/flashcards';
 export {
   GAME_HUB_GROUPS,
   type AnswerSheet,
@@ -220,10 +215,7 @@ export {
   type RarityTestWord,
 } from './mix/rarity-test';
 export type {
-  VocabularySize,
-  VocabularySizeItem,
   VocabularySizeKept,
-  VocabularySizeOutcome,
   VocabularySizeResult,
   VocabularySizeRun,
 } from './vocabulary-size/vocabulary-size';
@@ -245,10 +237,18 @@ export {
 export type { StoreReviewMoment } from './store-review/store-review';
 export { openSync, type Sync, type SyncState } from './sync/sync';
 export {
+  type NotificationChoiceRefusal,
   type NotificationSlot,
   type NotificationTimeRefusal,
   type NotificationsState,
 } from './notifications/notifications';
+export {
+  WEEKDAYS,
+  WORD_SOURCES,
+  type Weekday,
+  type WordSource,
+} from './notifications/notification-plan';
+export { WORD_NOTIFICATIONS_A_DAY_AT_MOST } from './notifications/records';
 export {
   systemClock,
   systemRandom,

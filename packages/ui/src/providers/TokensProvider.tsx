@@ -8,6 +8,7 @@ export interface Tokens {
   readonly colorScheme: ColorScheme;
   readonly colors: ColorTokens;
   readonly fontFamilies: DesignTokens['fontFamilies'];
+  readonly headword: DesignTokens['headword'];
   readonly radii: DesignTokens['radii'];
 }
 
@@ -16,6 +17,7 @@ function tokensFor(tokens: DesignTokens, colorScheme: ColorScheme): Tokens {
     colorScheme,
     colors: tokens.colors[colorScheme],
     fontFamilies: tokens.fontFamilies,
+    headword: tokens.headword,
     radii: tokens.radii,
   };
 }

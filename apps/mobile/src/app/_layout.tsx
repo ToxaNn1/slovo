@@ -5,10 +5,11 @@ import '@/shell/text-scale-cap';
 import '@/shell/intl-polyfill';
 import { MascotCelebrations } from '@/mascot/mascot';
 
+import { useTokens } from '@slovo/ui';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { editionDecor, editionTokens } from '@/edition/edition';
+import { editionDecor } from '@/edition/edition';
 import { ScreenViews } from '@/analytics/screen-views';
 import { deviceClock } from '@/device/device-clock';
 import { deviceFacts } from '@/device/device-facts';
@@ -58,7 +59,8 @@ export default function RootLayout() {
 function Tabs() {
   const { composition } = useShell();
   const colorScheme = useColorSchemeInEffect();
-  const colors = editionTokens.colors[colorScheme];
+  // Under the app's tokens, so the tab bar follows the reader's Colour Set.
+  const { colors } = useTokens();
 
   return (
     <>

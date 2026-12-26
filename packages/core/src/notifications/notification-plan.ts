@@ -45,6 +45,57 @@ import type { XpLog } from '../progress/xp-log';
 const PLAN_DAYS = 14;
 
 /**
+ * How many notifications the device holds pending at once (iOS keeps the
+ * first 64 and drops the rest): the plan never hands over more, the evening
+ * Reminders and the farewell of the polite pause included, so more Word
+ * notifications a day reach fewer days ahead.
+ */
+export const PENDING_NOTIFICATIONS_AT_MOST = 64;
+
+/**
+ * Where the Word of a notification comes from, «Які слова»: a Word new to
+ * the reader (unseen in the Cycle), one of their Favorites, or one Due for
+ * Review on the notification's day.
+ */
+export type WordSource = 'new' | 'favorite' | 'due';
+
+/** Every Word source, in the order the screen lists them and a day takes turns over them. */
+export const WORD_SOURCES: readonly WordSource[] = ['new', 'favorite', 'due'];
+
+/** A day of the week, Monday 1 to Sunday 7. */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/** Every day of the week, Monday first. */
+export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
+
+/** The day of the week of a local date. */
+export function weekdayOf(date: LocalDate): Weekday {
+  // Day 0 of `dayNumber` is a Thursday.
+  return (((((dayNumber(date) + 3) % 7) + 7) % 7) + 1) as Weekday;
+}
+
+/**
+ * What the plan follows: the Word notifications' times of a day, in time
+ * order, none while notifications are off; the days of the week they come
+ * on; where their Words come from; and the time of the evening Reminder,
+ * which comes every day, or none.
+ */
+export interface PlanSchedule {
+  readonly wordTimes: readonly TimeOfDay[];
+  readonly days: readonly Weekday[];
+  readonly sources: readonly WordSource[];
+  readonly reminder: TimeOfDay | undefined;
+}
+
+/** The schedule of nothing: no notification comes. */
+export const NO_PLAN_SCHEDULE: PlanSchedule = {
+  wordTimes: [],
+  days: WEEKDAYS,
+  sources: ['new'],
+  reminder: undefined,
+};
+
+/**
  * What the plan needs from the shell: the device's notification scheduler,
  * and from the Edition's UI strings the mark that ends a cut body, the title
  * templates, each with `{word}`, and the farewell of the polite pause.
@@ -87,10 +138,9 @@ export interface MorningNotification {
   readonly time: TimeOfDay | undefined;
 }
 
-/** The Notification times, the sound and the permission the plan follows. */
+/** The schedule, the sound and the permission the plan follows. */
 interface PlanSettings {
-  /** In time order. */
-  readonly times: readonly TimeOfDay[];
+  readonly schedule: PlanSchedule;
   readonly sound: boolean;
   /** Whether the device lets the app notify, as the scheduler reported it. */
   readonly permission: NotificationPermission;
@@ -103,20 +153,45 @@ function momentOf(clock: Clock): { today: LocalDate; now: TimeOfDay } {
   return { today: todayDate(at), now: localTimeOf(instant, at) };
 }
 
+/** A slot of the plan and what comes at it: a Word notification or the evening Reminder. */
+interface TimedSlot {
+  readonly slot: Slot;
+  readonly kind: 'word' | 'evening';
+  /** The local days from today to the slot's date. */
+  readonly day: number;
+}
+
+/** The slots of one local date, in time order: its Word times while its day of the week is on, and the Reminder's. */
+function slotsOfDay(schedule: PlanSchedule, date: LocalDate, day: number): TimedSlot[] {
+  const words = schedule.days.includes(weekdayOf(date)) ? schedule.wordTimes : [];
+  const timed: TimedSlot[] = words.map((time) => ({ slot: { date, time }, kind: 'word', day }));
+  if (schedule.reminder !== undefined) {
+    timed.push({ slot: { date, time: schedule.reminder }, kind: 'evening', day });
+  }
+  return timed.sort((one, other) => compareTimesOfDay(one.slot.time, other.slot.time));
+}
+
+/** The local days the slots are looked for over at most, so a schedule of one day a week still fills `PLAN_DAYS` days of times. */
+const DAYS_LOOKED_AT = PLAN_DAYS * WEEKDAYS.length + 1;
+
 /**
  * When each notification the plan covers comes, in time order: every time
  * from the next one still ahead today (a time due this minute has passed),
- * for `PLAN_DAYS` days' worth of times.
+ * for `PLAN_DAYS` days' worth of the Word times and of the Reminder's each.
  */
-function slotsAhead(times: readonly TimeOfDay[], clock: Clock): Slot[] {
+function slotsAhead(schedule: PlanSchedule, clock: Clock): TimedSlot[] {
   const { today, now } = momentOf(clock);
-  const count = times.length * PLAN_DAYS;
-  const slots: Slot[] = [];
-  for (let day = 0; slots.length < count; day += 1) {
-    const date = localDateAfter(today, day);
-    for (const time of times) {
-      if (slots.length < count && (day > 0 || compareTimesOfDay(time, now) > 0)) {
-        slots.push({ date, time });
+  const limit = { word: schedule.wordTimes.length * PLAN_DAYS, evening: PLAN_DAYS };
+  const taken = { word: 0, evening: 0 };
+  const slots: TimedSlot[] = [];
+  for (let day = 0; day < DAYS_LOOKED_AT; day += 1) {
+    for (const timed of slotsOfDay(schedule, localDateAfter(today, day), day)) {
+      if (
+        taken[timed.kind] < limit[timed.kind] &&
+        (day > 0 || compareTimesOfDay(timed.slot.time, now) > 0)
+      ) {
+        taken[timed.kind] += 1;
+        slots.push(timed);
       }
     }
   }
@@ -130,18 +205,17 @@ function slotsAhead(times: readonly TimeOfDay[], clock: Clock): Slot[] {
  * so today is the day of the last open.
  */
 function slotsUntilPause(
-  times: readonly TimeOfDay[],
+  schedule: PlanSchedule,
   clock: Clock,
-): { slots: Slot[]; farewell: Slot | undefined } {
+): { slots: TimedSlot[]; farewell: Slot | undefined } {
   const { today, now } = momentOf(clock);
-  const slots: Slot[] = [];
+  const slots: TimedSlot[] = [];
   for (let day = 0; day <= PLAN_DAYS; day += 1) {
-    const date = localDateAfter(today, day);
-    for (const time of times) {
-      if (day > 0 || compareTimesOfDay(time, now) > 0) slots.push({ date, time });
+    for (const timed of slotsOfDay(schedule, localDateAfter(today, day), day)) {
+      if (day > 0 || compareTimesOfDay(timed.slot.time, now) > 0) slots.push(timed);
     }
   }
-  const farewell = slots.pop();
+  const farewell = slots.pop()?.slot;
   return { slots, farewell };
 }
 
@@ -169,17 +243,18 @@ export interface NotificationPlanner {
   askPermission(): Promise<NotificationPermission>;
   plan(settings: PlanSettings): Promise<void>;
   /** What the evening notifications of a plan made now would say: a change of it calls for a new plan. */
-  eveningKey(times: readonly TimeOfDay[]): Promise<string>;
+  eveningKey(schedule: PlanSchedule): Promise<string>;
   /** Whether a notification is planned with the Word. */
   isReserved(wordId: string): Promise<boolean>;
   /**
    * The next morning notification of a plan made now as if the device let
-   * the app notify: the first at the earliest of `times`, this morning's
-   * while its time is ahead, else the next day's. With no time left, today's
-   * Word of the Day while it is unseen, with no time: the morning a time
-   * added ahead today would bring. Nothing when the Cycle has no Word for it.
+   * the app notify: the first at the earliest Word time, this morning's
+   * while its time is ahead, else the next day's that is on. With no time
+   * left, today's Word of the Day while it is unseen, with no time: the
+   * morning a time added ahead today would bring. Nothing when the Cycle has
+   * no Word for it.
    */
-  nextMorning(times: readonly TimeOfDay[]): Promise<MorningNotification | undefined>;
+  nextMorning(schedule: PlanSchedule): Promise<MorningNotification | undefined>;
 }
 
 /**
@@ -196,6 +271,17 @@ export const noNotificationPlanner: NotificationPlanner = {
   nextMorning: () => Promise.resolve(undefined),
 };
 
+/** The Words the plan may take from the reader's own lists, read afresh at each plan. */
+export interface PlanWordLists {
+  /** The Entries in Favorites, newest first. */
+  favorites(): readonly string[];
+  /** The Entries the reader is learning, each with the local days to its next Review. */
+  learning(): readonly { readonly entryId: string; readonly daysUntilReview: number }[];
+}
+
+/** No Favorites and nothing to Review, as in tests of other features. */
+export const noPlanWordLists: PlanWordLists = { favorites: () => [], learning: () => [] };
+
 /**
  * Makes the plan of the Notification times, for the Notifications module,
  * and hands it to the device's scheduler. The plan is a list of
@@ -203,21 +289,33 @@ export const noNotificationPlanner: NotificationPlanner = {
  * keeps it as the Reserved Words, one Word per notification.
  *
  * While the device doesn't let the app notify, the plan is empty and nothing
- * is Reserved. Otherwise each notification gets an eligible Word unseen in
- * the Cycle, never a Correction, and no Word twice. The earliest time of each
- * local day carries that day's Word of the Day: today's is the Word of the
+ * is Reserved. Otherwise each Word notification comes at each of the Word
+ * times on each day of the week that is on, and gets an eligible Word, never
+ * a Correction, and no Word twice. Where the Word comes from takes turns over
+ * the Word sources that are on, in the order new, Favorites, Due: a new Word
+ * is unseen in the Cycle; a Favorite is a Word in Favorites; a Due Word is
+ * one due for Review on the notification's day. A source with no Word left
+ * gives a new Word instead, so a notification never goes empty for it.
+ * The earliest time of each
+ * local day carries that day's Word of the Day, whatever the sources: today's is the Word of the
  * Day module's while it is unseen, and no other notification carries it; a
  * later day's is the Word the plan Reserves for that morning, which the Word
  * of the Day module takes when the day comes, before a plan is made on it,
  * so a new day keeps its morning Word even once its notification
  * has passed. Planning again keeps every
- * notification still ahead whose Word is still eligible, unseen and not
- * needed elsewhere, so the plan doesn't churn, and gives the others the next
- * unseen Words in the Cycle order after the furthest Word planned before, so
- * a notification that has passed unopened doesn't bring its Word straight
- * back. When the Cycle runs out of unseen Words, the latest notifications
- * stay empty; the plan never starts a new Cycle. Every plan replaces what
- * the device held before.
+ * notification still ahead whose Word still comes from its source, unseen
+ * for a new Word, and is not needed elsewhere, so the plan doesn't churn, and
+ * gives the others the next unseen Words in the Cycle order after the
+ * furthest Word planned before, so a notification that has passed unopened
+ * doesn't bring its Word straight back. When the Cycle runs out of unseen
+ * Words, the latest notifications stay empty; the plan never starts a new
+ * Cycle. Every plan replaces what the device held before.
+ *
+ * The evening Reminder comes every day at its time, whatever the days of
+ * the week, when it has something to say (the Streak warning or the Daily
+ * Goal not met). The plan holds at most `PENDING_NOTIFICATIONS_AT_MOST`
+ * notifications, the Reminders and the farewell included: the latest ones
+ * past it are left out, so more Word times a day reach fewer days ahead.
  *
  * With the Feature Switch of notifications off the plan is empty and nothing
  * is Reserved, like while the device doesn't allow notifications, and there
@@ -253,6 +351,7 @@ export function createNotificationPlanner({
   wordOfTheDay,
   xpLog,
   activeDays,
+  lists = noPlanWordLists,
   scheduling: { scheduler, ellipsis, titles, farewell, ...evening },
 }: {
   cycle: Pick<Cycle, 'order' | 'unseen'>;
@@ -264,6 +363,7 @@ export function createNotificationPlanner({
   wordOfTheDay: Pick<WordOfTheDay, 'chosen'>;
   xpLog: Pick<XpLog, 'dayOf' | 'days'>;
   activeDays: Pick<ActiveDays, 'days'>;
+  lists?: PlanWordLists;
   scheduling: NotificationScheduling;
 }): NotificationPlanner {
   const reservedWords = createReservedWords({ userState });
@@ -278,33 +378,91 @@ export function createNotificationPlanner({
   }
 
   /**
+   * The source of each Word slot: the morning of each day the Word of the
+   * Day's, a new Word, while its Feature Switch is on; the others take
+   * turns over the sources that are on, in time order.
+   */
+  function sourcesOf(slots: readonly TimedSlot[], sources: readonly WordSource[]): WordSource[] {
+    const turns = WORD_SOURCES.filter((source) => sources.includes(source));
+    const morningFirst = edition.isFeatureEnabled('wordOfTheDay');
+    let turn = 0;
+    return slots.map(({ slot }, index) => {
+      const first =
+        index === 0 || dayNumber(slots[index - 1]?.slot.date ?? slot.date) !== dayNumber(slot.date);
+      if (morningFirst && first) return 'new';
+      const source = turns[turn % turns.length] ?? 'new';
+      turn += 1;
+      return source;
+    });
+  }
+
+  /**
    * The Word of each notification that gets one, given the stored plan and
    * the earliest Notification time.
    */
   function chooseWords(
-    slots: readonly Slot[],
+    timed: readonly TimedSlot[],
     stored: StoredPlan,
     earliest: TimeOfDay | undefined,
+    sources: readonly WordSource[],
   ): PlannedWord[] {
+    const slots = timed.map(({ slot }) => slot);
+    const eligible = new Set(cycle.order().words);
     const unseen = new Set(cycle.unseen().words);
+    const favorites = lists.favorites().filter((id) => eligible.has(id));
+    const learning = lists.learning().filter(({ entryId }) => eligible.has(entryId));
+    const sourceOf = sourcesOf(timed, sources);
+    /** Whether a Word comes from the source on the slot's day. */
+    const isOf = (source: WordSource, wordId: string, day: number) =>
+      source === 'new'
+        ? unseen.has(wordId)
+        : source === 'favorite'
+          ? favorites.includes(wordId)
+          : learning.some(
+              ({ entryId, daysUntilReview }) => entryId === wordId && daysUntilReview <= day,
+            );
     const kept = new Map<Slot, string>();
     // Today's Word of the Day goes to this morning's notification or to none.
     const today = todaysWordOfTheDay();
     const keptWords = new Set<string>(today === undefined ? [] : [today]);
     const morning = earliest === undefined ? undefined : slots.find(isMorningOf(earliest, clock));
     if (morning !== undefined && today !== undefined && unseen.has(today)) kept.set(morning, today);
-    for (const slot of slots) {
-      if (kept.has(slot)) continue;
+    timed.forEach(({ slot, day }, index) => {
+      if (kept.has(slot)) return;
       const wordId = stored.wordAt(slot);
-      if (wordId !== undefined && unseen.has(wordId) && !keptWords.has(wordId)) {
+      if (
+        wordId !== undefined &&
+        isOf(sourceOf[index] ?? 'new', wordId, day) &&
+        !keptWords.has(wordId)
+      ) {
         kept.set(slot, wordId);
         keptWords.add(wordId);
       }
-    }
+    });
     const fresh = freshWords(stored.words, keptWords);
-    return slots.flatMap((slot) => {
-      const wordId = kept.get(slot) ?? fresh.shift();
-      return wordId === undefined ? [] : [{ slot, wordId }];
+    const taken = new Set(keptWords);
+    /** The next Word of the source not taken yet, or the next new one when it has none. */
+    function next(source: WordSource, day: number): string | undefined {
+      const own =
+        source === 'favorite'
+          ? favorites.find((id) => !taken.has(id))
+          : source === 'due'
+            ? learning.find(
+                ({ entryId, daysUntilReview }) => daysUntilReview <= day && !taken.has(entryId),
+              )?.entryId
+            : undefined;
+      if (own !== undefined) return own;
+      while (fresh.length > 0) {
+        const wordId = fresh.shift();
+        if (wordId !== undefined && !taken.has(wordId)) return wordId;
+      }
+      return undefined;
+    }
+    return timed.flatMap(({ slot, day }, index) => {
+      const wordId = kept.get(slot) ?? next(sourceOf[index] ?? 'new', day);
+      if (wordId === undefined) return [];
+      taken.add(wordId);
+      return [{ slot, wordId }];
     });
   }
 
@@ -350,29 +508,32 @@ export function createNotificationPlanner({
   const notificationsOn = () => edition.isFeatureEnabled('notifications');
 
   /**
-   * The slots with a Word, the evening slots and the farewell's while the
-   * polite pause and the farewell are on. Only the earliest time of a day
-   * takes a Word and its latest the evening slot, so a day brings at most 2.
+   * The Word slots, the evening slots and the farewell's while the polite
+   * pause and the farewell are on, at most `PENDING_NOTIFICATIONS_AT_MOST`
+   * of them in all: the latest past it are left out.
    */
-  function slotsOf(times: readonly TimeOfDay[]): {
-    slots: Slot[];
+  function slotsOf(schedule: PlanSchedule): {
+    slots: TimedSlot[];
     evenings: Slot[];
     farewell: Slot | undefined;
   } {
-    const [earliest] = times;
-    const latest = times.at(-1);
-    if (earliest === undefined) return { slots: [], evenings: [], farewell: undefined };
-    // Narrowed before the slots are counted, so the times that take none use up no days of the plan.
-    const evening = latest !== undefined && times.length > 1 ? latest : undefined;
-    const taking = evening === undefined ? [earliest] : [earliest, evening];
-    const { slots, farewell } = edition.isFeatureEnabled('politePause')
-      ? slotsUntilPause(taking, clock)
-      : { slots: slotsAhead(taking, clock), farewell: undefined };
-    const at = (time: TimeOfDay) => (slot: Slot) => compareTimesOfDay(slot.time, time) === 0;
+    if (schedule.wordTimes.length === 0 && schedule.reminder === undefined) {
+      return { slots: [], evenings: [], farewell: undefined };
+    }
+    const paused = edition.isFeatureEnabled('politePause')
+      ? slotsUntilPause(schedule, clock)
+      : { slots: slotsAhead(schedule, clock), farewell: undefined };
+    const farewellSlot = edition.isFeatureEnabled('notificationFarewell')
+      ? paused.farewell
+      : undefined;
+    const within = paused.slots.slice(
+      0,
+      PENDING_NOTIFICATIONS_AT_MOST - (farewellSlot === undefined ? 0 : 1),
+    );
     return {
-      slots: slots.filter(at(earliest)),
-      evenings: evening === undefined ? [] : slots.filter(at(evening)),
-      farewell: edition.isFeatureEnabled('notificationFarewell') ? farewell : undefined,
+      slots: within.filter(({ kind }) => kind === 'word'),
+      evenings: within.filter(({ kind }) => kind === 'evening').map(({ slot }) => slot),
+      farewell: farewellSlot,
     };
   }
 
@@ -385,13 +546,18 @@ export function createNotificationPlanner({
     return !(await readCountersShown({ edition, userState })).eveningNotifications;
   }
 
+  /** Whether the Streak warning may be sent: not while the reader hides the Streak (ADR 0244). */
+  async function streakWarningShown(): Promise<boolean> {
+    return (await readCountersShown({ edition, userState })).streakWarning;
+  }
+
   /**
    * The evening message of a local date, projected with no XP earned from now
    * on: the Streak warning while the Streak is 7 or more, the day is below an
    * Active Day's XP and no freeze is held; else the goal-not-met notification while the
    * Daily Goal is not met; else none. None on the days of a Break.
    */
-  function eveningMessageOf(date: string): EveningMessage | undefined {
+  function eveningMessageOf(date: string, streakWarning: boolean): EveningMessage | undefined {
     const { breaks, frozen } = xpLog.days;
     const onBreak = [...breaks].some(([start, days]) => {
       const from = dayNumber(parseLocalDate(start));
@@ -408,7 +574,13 @@ export function createNotificationPlanner({
       today: date,
       freezes: edition.isFeatureEnabled('streakFreezes'),
     });
-    if (xpOn && streak >= STREAK_WARNING_AT && !xpLog.days.active.has(date) && freezesHeld === 0) {
+    if (
+      streakWarning &&
+      xpOn &&
+      streak >= STREAK_WARNING_AT &&
+      !xpLog.days.active.has(date) &&
+      freezesHeld === 0
+    ) {
       return 'streakWarning';
     }
     return dailyGoal !== null && !dailyGoal.met ? 'goalNotMet' : undefined;
@@ -419,10 +591,8 @@ export function createNotificationPlanner({
     return edition.notificationSound === undefined ? 'system' : { file: edition.notificationSound };
   }
 
-  async function nextMorning(
-    times: readonly TimeOfDay[],
-  ): Promise<MorningNotification | undefined> {
-    const [earliest] = times;
+  async function nextMorning(schedule: PlanSchedule): Promise<MorningNotification | undefined> {
+    const [earliest] = schedule.wordTimes;
     if (!notificationsOn()) return undefined;
     const today = todaysWordOfTheDay();
     const wordId =
@@ -430,9 +600,12 @@ export function createNotificationPlanner({
         ? today !== undefined && cycle.unseen().words.includes(today)
           ? today
           : undefined
-        : chooseWords(slotsOf(times).slots, await reservedWords.stored(), earliest).find(
-            ({ slot }) => compareTimesOfDay(slot.time, earliest) === 0,
-          )?.wordId;
+        : chooseWords(
+            slotsOf(schedule).slots,
+            await reservedWords.stored(),
+            earliest,
+            schedule.sources,
+          ).find(({ slot }) => compareTimesOfDay(slot.time, earliest) === 0)?.wordId;
     const word = wordId === undefined ? undefined : await entries.get(wordId);
     if (word?.kind !== 'word') return undefined;
     return {
@@ -442,16 +615,16 @@ export function createNotificationPlanner({
     };
   }
 
-  async function plan({ times, sound, permission }: PlanSettings): Promise<void> {
+  async function plan({ schedule, sound, permission }: PlanSettings): Promise<void> {
     const {
       slots,
       evenings,
       farewell: farewellSlot,
     } = permission === 'allowed' && notificationsOn()
-      ? slotsOf(times)
+      ? slotsOf(schedule)
       : { slots: [], evenings: [], farewell: undefined };
     const stored = await reservedWords.stored();
-    const chosen = chooseWords(slots, stored, times[0]);
+    const chosen = chooseWords(slots, stored, schedule.wordTimes[0], schedule.sources);
     const words = await entries.getMany(chosen.map(({ wordId }) => wordId));
     const planned = chosen.flatMap((reserved) => {
       const word = words.get(reserved.wordId);
@@ -472,8 +645,9 @@ export function createNotificationPlanner({
       }),
     );
     const silent = await eveningSilent();
+    const streakWarning = await streakWarningShown();
     for (const slot of silent ? [] : evenings) {
-      const message = eveningMessageOf(dateKeyOf(slot.date));
+      const message = eveningMessageOf(dateKeyOf(slot.date), streakWarning);
       if (message === undefined) continue;
       notifications.push({
         kind: 'evening',
@@ -506,16 +680,17 @@ export function createNotificationPlanner({
     permission: () => scheduler.permission(),
     askPermission: () => scheduler.askPermission(),
     plan,
-    eveningKey: async (times) =>
-      (await eveningSilent())
-        ? ''
-        : slotsOf(times)
-            .evenings.flatMap((slot) => {
-              const date = dateKeyOf(slot.date);
-              const message = eveningMessageOf(date);
-              return message === undefined ? [] : [`${date} ${message}`];
-            })
-            .join(),
+    eveningKey: async (schedule) => {
+      if (await eveningSilent()) return '';
+      const streakWarning = await streakWarningShown();
+      return slotsOf(schedule)
+        .evenings.flatMap((slot) => {
+          const date = dateKeyOf(slot.date);
+          const message = eveningMessageOf(date, streakWarning);
+          return message === undefined ? [] : [`${date} ${message}`];
+        })
+        .join();
+    },
     isReserved: (wordId) => reservedWords.isReserved(wordId),
     nextMorning,
   };

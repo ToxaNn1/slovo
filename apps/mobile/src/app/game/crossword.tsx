@@ -19,7 +19,7 @@ import { crosswordShare } from '@/game/crossword-share';
 import { useCrossingCrossword, type CrossingCrosswordPlay } from '@/game/crossing-crossword';
 import { useDailyCrossword } from '@/game/daily-crossword';
 import { useScreenReader } from '@/game/screen-reader';
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 import { useStoreReviewAt } from '@/progress/store-review';
 import { useEditionInEffect } from '@/edition/remote-switches';
 

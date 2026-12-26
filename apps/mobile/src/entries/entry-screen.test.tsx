@@ -3,7 +3,7 @@ import type { Correction, Word } from '@slovo/contracts';
 import { openComposition, type Composition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { renderApp } from '../shell/test-app';
-import { Slot } from 'expo-router';
+import { router, Slot } from 'expo-router';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { State } from 'react-native-gesture-handler';
 import { Text } from 'react-native';
@@ -466,6 +466,25 @@ describe('the Entry screen of each stack', () => {
       expect(backOnTop()).toHaveProp('accessibilityLabel', back);
     },
   );
+
+  it('goes nowhere while the tabs keep it in hiding without its id, and draws the Entry it gets (26.12)', async () => {
+    const app = await renderEntry('w_chemnyi');
+    await act(async () => {
+      router.push('/entry/c_vezhlyvyi');
+      await jest.runAllTimersAsync();
+    });
+    await act(async () => {
+      router.setParams({ entryId: undefined });
+      await jest.runAllTimersAsync();
+    });
+    expect(app.pathname()).not.toBe('/entry/w_chemnyi');
+
+    await act(async () => {
+      router.setParams({ entryId: 'c_vezhlyvyi' });
+      await jest.runAllTimersAsync();
+    });
+    expect(app.pathname()).toBe('/entry/c_vezhlyvyi');
+  });
 
   it('opened by a link at launch, with nothing under it, goes to the Feed on «Стрічка» (QA 10.12)', async () => {
     const app = await renderEntry('w_chemnyi');

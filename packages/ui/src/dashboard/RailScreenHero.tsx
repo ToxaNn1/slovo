@@ -97,7 +97,7 @@ export function RailScreenHero({
         )}
         {/* The column and the bar flow: the bar keeps the board's place unless the column reaches it. */}
         <View style={styles.columnRoom}>
-          <View style={styles.column}>
+          <View style={[styles.column, description === undefined && styles.columnBare]}>
             <View style={styles.kickerRow}>
               <View style={[styles.icon, { backgroundColor: keyInk }]}>
                 {glyph === 'circle' ? (
@@ -325,6 +325,9 @@ const styles = StyleSheet.create({
     marginBottom: place.column.gap,
     gap: place.column.gap,
   },
+  // A description is narrow enough to pass the Mascot; a wide title with none
+  // under it ends above the Mascot instead, which rises this far over the bar.
+  columnBare: { marginBottom: place.progress.top - place.mascot.top },
   progressRow: { paddingBottom: place.bottom },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: place.column.kickerGap },
   // A long kicker, such as a Category's name, wraps beside the icon rather than run off.

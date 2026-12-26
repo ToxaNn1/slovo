@@ -332,7 +332,7 @@ describe('the 0.8.13 strings', () => {
   });
 
   it('the UA Edition carries the agreed texts of Settings, «Збережене» and the widget', () => {
-    expect(parsed.settings.dailyGoal).toMatchObject({ title: 'Ціль дня', none: 'Без цілі' });
+    expect(parsed.settings.dailyGoal).toMatchObject({ title: 'Ціль і серія', none: 'Без цілі' });
     expect(parsed.wordOfTheDayArchive.title).toBe('Слова дня');
     expect(parsed.settings.rows.widgets).toBe('Віджети');
   });
@@ -968,10 +968,10 @@ describe('the board 11 strings', () => {
       about: 'Версія {version} ({build})',
     });
     expect(parsed.settings.narratorVoice.choose).toBe('ОБЕРИ ГОЛОС');
-    expect(parsed.settings.dailyGoal.title).toBe('Ціль дня');
+    expect(parsed.settings.dailyGoal.title).toBe('Ціль і серія');
   });
 
-  it('the UA Edition names the three text sizes and the four Daily Goal lines', () => {
+  it('the UA Edition names the three text sizes and the goal of «Ціль і серія» three ways', () => {
     expect(parsed.settings.textSize.sizes).toEqual({
       system: 'Як у системі',
       larger: 'Більший',
@@ -982,14 +982,13 @@ describe('the board 11 strings', () => {
       'largest',
       'system',
     ]);
-    expect(Object.keys(parsed.settings.dailyGoal.explanations).sort()).toEqual([
-      '10',
-      '25',
-      '50',
-      'none',
-    ]);
-    expect(parsed.settings.dailyGoal.explanations['10']).toBe(
-      'Десять слів на день — легкий початок, коли часу обмаль.',
+    expect(parsed.settings.dailyGoal.per).toEqual({
+      day: 'На день',
+      week: 'На тиждень',
+      none: 'Без цілі',
+    });
+    expect(parsed.settings.dailyGoal.weekLine.many).toBe(
+      '{count} нових слів за тиждень. Коли саме, вирішуєш ти.',
     );
   });
 
@@ -1860,11 +1859,30 @@ describe('Edition design tokens', () => {
     },
   );
 
-  it('the UA Edition supplies its own colours, type families and radii', () => {
+  it('the UA Edition supplies its own colours, colour sets, type families, radii and Word Fonts', () => {
     const tokens = EditionTokensSchema.parse(readJson('uk', 'tokens'));
 
-    expect(Object.keys(tokens).sort()).toEqual(['colors', 'fontFamilies', 'radii']);
+    expect(Object.keys(tokens).sort()).toEqual([
+      'colorSets',
+      'colors',
+      'fontFamilies',
+      'radii',
+      'wordFonts',
+    ]);
   });
+
+  it.each(editions.filter((edition) => has(edition, 'tokens')))(
+    'the %s Edition names every Colour Set and Word Font in its strings, and nothing else',
+    (edition) => {
+      const tokens = EditionTokensSchema.parse(readJson(edition, 'tokens'));
+      const { colors } = EditionStringsSchema.parse(readJson(edition, 'strings')).settings;
+      const ids = (choices: readonly { id: string }[] | undefined) =>
+        (choices ?? []).map(({ id }) => id).sort();
+
+      expect(Object.keys(colors.sets).sort()).toEqual(ids(tokens.colorSets));
+      expect(Object.keys(colors.fonts).sort()).toEqual(ids(tokens.wordFonts));
+    },
+  );
 
   it.each([
     ['a colour that is not #RRGGBB or rgba()', { colors: { light: { ink: 'red' } } }],
@@ -2071,6 +2089,66 @@ describe('WCAG AA contrast of the 0.5 Game screens', () => {
       },
     );
   });
+});
+
+/** The text roles the design sets on the grounds of every colour set, each pair held to 4.5:1. */
+const colorSetTextPairs: readonly (readonly [
+  text: keyof ColorTokens,
+  behind: keyof ColorTokens,
+])[] = [
+  ...(['ink', 'muted', 'tagline', 'accentText'] as const).flatMap((text) =>
+    (['background', 'surface', 'surfaceSunken', 'tile'] as const).map(
+      (behind) => [text, behind] as const,
+    ),
+  ),
+  // The crossword's selected letter, the text and marks on the accent, and the inverted toast.
+  ['ink', 'highlight'],
+  ['onAccent', 'accent'],
+  ['background', 'ink'],
+  ['surface', 'ink'],
+];
+
+/** Every colour set of every Edition that supplies them. */
+const colorSets = editions
+  .filter((edition) => has(edition, 'tokens'))
+  .flatMap((edition) =>
+    (EditionTokensSchema.parse(readJson(edition, 'tokens')).colorSets ?? []).map(
+      (set) => [`${edition} ${set.id}`, set] as const,
+    ),
+  );
+
+describe('WCAG AA contrast of every colour set', () => {
+  it.each(colorSets)('keeps every text of %s at 4.5:1 or more in both Themes', (_, set) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const colors = set[scheme];
+      for (const [text, behind] of colorSetTextPairs) {
+        expect(
+          contrast(parseColor(colors[text]), over(colors[behind], colors.background)),
+          `${scheme}: ${text} on ${behind}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it.each(colorSets)(
+    'keeps the accent of %s, drawn as large text, fills and marks, at 3:1 or more in both Themes',
+    (_, set) => {
+      for (const scheme of ['light', 'dark'] as const) {
+        const colors = set[scheme];
+        for (const role of ['accent', 'correct', 'heart'] as const) {
+          for (const behind of ['background', 'surface', 'surfaceSunken'] as const) {
+            // The default set's red is the brand's, the same in the native splash, the widget and
+            // the site, so its large marks on the light sunken ground stay at 2.85:1.
+            if (set.id === 'kinovar' && scheme === 'light' && behind === 'surfaceSunken') continue;
+            expect(
+              contrast(parseColor(colors[role]), over(colors[behind], colors.background)),
+              `${scheme}: ${role} on ${behind}`,
+            ).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    },
+  );
 });
 
 type Rgb = readonly [number, number, number];

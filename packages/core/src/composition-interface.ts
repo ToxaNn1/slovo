@@ -29,6 +29,7 @@ import type { NotificationKind } from './ports';
 import type { Badges } from './progress/badges';
 import type { Progress } from './progress/progress';
 import type { StreakBreak } from './progress/streak-break';
+import type { StreakReturn } from './progress/streak-return';
 import type { XpLog } from './progress/xp-log';
 import type { Questionnaire } from './questionnaire/questionnaire';
 import type { Collections } from './saved/collections';
@@ -114,6 +115,8 @@ export interface Composition extends Hiding {
   readonly badges: Badges;
   /** The Break: a pause of the Streak the reader starts, up to 7 days, once every 30 days (ADR 0066). */
   readonly streakBreak: StreakBreak;
+  /** The Streak return: a Streak one missed day broke, offered back once in any 30 days (ADR 0244). */
+  readonly streakReturn: StreakReturn;
   /** The reader's optional name on the Profile, which syncs and reaches no Analytics. */
   readonly readerName: ReaderName;
   /** The Weekly Recap, whose numbers its Feed Notice shows on a local Monday. */

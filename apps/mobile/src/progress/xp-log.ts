@@ -22,6 +22,14 @@ export function useSetDailyGoal(): (goal: DailyGoal | null) => void {
   };
 }
 
+/** Sets a Weekly Goal from today on (ADR 0244); a failure is logged. */
+export function useSetWeeklyGoal(): (goal: DailyGoal) => void {
+  const { xpLog } = useComposition();
+  return (goal) => {
+    void keep('the Weekly Goal', xpLog.setWeeklyGoal(goal));
+  };
+}
+
 /**
  * Starts the progress over and then says that the words are kept;
  * a failure is logged.

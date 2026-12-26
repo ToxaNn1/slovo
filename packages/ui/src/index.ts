@@ -13,6 +13,11 @@ export { GesturesHintSheet } from './feed/GesturesHintSheet';
 export { SwipeDemoStage, useGesturesDemo } from './entries/swipe-demo';
 export { AboutPanel } from './settings/AboutPanel';
 export { NarratorVoicePicker } from './settings/NarratorVoicePicker';
+export {
+  ColorSetPicker,
+  type ColorSetOption,
+  type WordFontOption,
+} from './settings/ColorSetPicker';
 export { OptionSampleNumber, OptionSampleWord, OptionScreen } from './settings/OptionScreen';
 export { RarityRangePicker } from './settings/RarityRangePicker';
 export type { RarityRangeValue } from './settings/RarityRangePicker';
@@ -167,12 +172,14 @@ export {
   TimeRow,
 } from './settings/SettingsRows';
 export type { RowIcon, SettingsRowEnd } from './settings/SettingsRows';
+export { DayToggles } from './settings/DayToggles';
 export { SplashOverlay } from './onboarding/SplashOverlay';
 export { SearchButton } from './search/SearchButton';
 export { RecentQueries } from './search/RecentQueries';
 export { SearchLabel } from './search/SearchLabel';
 export { SearchSuggestions } from './search/SearchSuggestions';
-export { StatsPill } from './progress/StatsPill';
+export { StatsPill, type StatsPillGoal } from './progress/StatsPill';
+export { StreakReturnSheet } from './progress/StreakReturnSheet';
 export { XpPill } from './progress/XpPill';
 export { FeedHeader } from './feed/FeedHeader';
 export { FeedHeaderBar } from './feed/FeedHeaderBar';
@@ -228,6 +235,7 @@ export {
   correctionTile,
   dashboard,
   designTokens,
+  appearanceTokens,
   feedHeader,
   feedLoading,
   disabledOpacity,
@@ -248,6 +256,7 @@ export {
   STACK_AT_FONT_SCALE,
   tightLineDrop,
   typeStyle,
+  headwordStyle,
   roleTextSize,
   type ColorScheme,
   type DesignTokens,

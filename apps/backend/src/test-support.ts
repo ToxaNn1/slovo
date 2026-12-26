@@ -30,6 +30,7 @@ import {
   EDITIONS_DIR,
   editionFiles,
   FONTS_DIR,
+  WORD_FONTS_DIR,
   openAppConfig,
   REPO_DIR,
 } from '@slovo/language-pack/edition';
@@ -576,9 +577,10 @@ export function testEditions(
     content(id: string): { readonly editionDir: string; readonly snapshot: ContentSnapshot } {
       const { dir: editionDir } = editionFiles(join(dir, id));
       // The Edition check reads the font of the Word of the Day the config names.
-      cpSync(join(ukrainianFolder.dir, FONTS_DIR), join(editionDir, FONTS_DIR), {
-        recursive: true,
-      });
+      // and the Word Fonts its tokens name.
+      for (const fonts of [FONTS_DIR, WORD_FONTS_DIR]) {
+        cpSync(join(ukrainianFolder.dir, fonts), join(editionDir, fonts), { recursive: true });
+      }
       return { editionDir, snapshot: { ...ukrainianSnapshot(), editionId: id } };
     },
   };

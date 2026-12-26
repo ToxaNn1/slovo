@@ -16,6 +16,7 @@ import { useComposition } from '../composition';
 import { editionStrings, edition as shippedEdition } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { useAnswerBannerShown, useGameInPlay } from '../game/game';
+import { MascotAs } from '../mascot-as';
 import { useShown } from '../shown-in-effect';
 
 const newLevelStrings = editionStrings.settings.profile.newLevel;
@@ -104,30 +105,6 @@ function MascotIn({
       state={stateAt[state]}
       line={edition.mascot[state]}
       {...(plate ? { plate } : { onRed })}
-      testID={`mascot-${state}`}
-      {...(width === undefined ? {} : { width })}
-    />
-  );
-}
-
-/**
- * The Mascot in `state` with no line; nothing while its Feature Switch is off
- * in effect (`DecorInEffect`). `onRed` draws it for a red ground; `width` sets
- * a smaller figure.
- */
-export function MascotAs({
-  state,
-  onRed = false,
-  width,
-}: {
-  state: MascotState;
-  onRed?: boolean;
-  width?: number;
-}) {
-  return (
-    <Mascot
-      state={state}
-      onRed={onRed}
       testID={`mascot-${state}`}
       {...(width === undefined ? {} : { width })}
     />

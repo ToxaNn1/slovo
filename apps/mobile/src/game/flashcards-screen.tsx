@@ -9,7 +9,7 @@ import { useComposition } from '@/composition';
 import { editionStrings } from '@/edition/edition';
 import { useDealtCards, useFlashcardsDeck, useFlashcardsPlay } from '@/game/flashcards';
 import { usePlayScreen } from '@/game/play-screen';
-import { MascotAs } from '@/mascot/mascot';
+import { MascotAs } from '@/mascot-as';
 import { ReadFailed } from '@/read-failed';
 
 const { game: strings } = editionStrings;
