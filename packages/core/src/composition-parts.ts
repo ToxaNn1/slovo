@@ -18,6 +18,8 @@ export interface CompositionSubjects {
   readonly opened: Subject<OpenedEntry>;
   readonly dayTurned: Subject<LocalDate>;
   readonly returned: Subject<void>;
+  /** The notification plan was made again, so the Reserved Words may have changed. */
+  readonly planned: Subject<void>;
 }
 
 export function createCompositionSubjects(): CompositionSubjects {
@@ -28,6 +30,7 @@ export function createCompositionSubjects(): CompositionSubjects {
     opened: createSubject(),
     dayTurned: createSubject(),
     returned: createSubject(),
+    planned: createSubject(),
   };
 }
 

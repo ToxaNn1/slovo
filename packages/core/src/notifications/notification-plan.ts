@@ -11,6 +11,7 @@ import {
   localDateAfter,
   localTimeOf,
   parseLocalDate,
+  parseTimeOfDay,
   todayDate,
   type LocalDate,
   type TimeOfDay,
@@ -44,6 +45,9 @@ import type { XpLog } from '../progress/xp-log';
 /** How many local days of Notification times the plan reaches, from the next time ahead. */
 const PLAN_DAYS = 14;
 
+/** The time the coming mornings' Words are Reserved at for the daily wallpaper while there is no Notification time. */
+const MORNING_WITHOUT_TIME: TimeOfDay = parseTimeOfDay('00:00');
+
 /**
  * What the plan needs from the shell: the device's notification scheduler,
  * and from the Edition's UI strings the mark that ends a cut body, the title
@@ -67,8 +71,8 @@ const { notificationTitles: titlesRecord } = userStateRecords;
 /**
  * What the plan needs to know of the Edition: its id, which every
  * notification carries, its notification sound, if it has one, and the
- * effective values of the Feature Switches it follows,
- * notifications and the Word of the Day, which it reads each time it plans.
+ * effective values of the Feature Switches it follows, notifications, the
+ * Word of the Day and the daily wallpaper, which it reads each time it plans.
  */
 export interface PlanEdition extends Pick<Edition, 'id' | 'isFeatureEnabled'> {
   /** The file name of the Edition's own sound; without one, notifications play the system sound. */
@@ -202,8 +206,11 @@ export const noNotificationPlanner: NotificationPlanner = {
  * floating local dates and times, each with one Word, and the user state
  * keeps it as the Reserved Words, one Word per notification.
  *
- * While the device doesn't let the app notify, the plan is empty and nothing
- * is Reserved. Otherwise each notification gets an eligible Word unseen in
+ * While notifications are off or the device doesn't let the app notify, the
+ * plan is empty. Nothing is Reserved then either, unless the
+ * `dailyWallpaper` Feature Switch is on: it still Reserves the Word of each
+ * coming morning, which the daily wallpaper shows and the Word of the Day
+ * takes when the day comes. Otherwise each notification gets an eligible Word unseen in
  * the Cycle, never a Correction, and no Word twice. The earliest time of each
  * local day carries that day's Word of the Day: today's is the Word of the
  * Day module's while it is unseen, and no other notification carries it; a
@@ -219,9 +226,8 @@ export const noNotificationPlanner: NotificationPlanner = {
  * stay empty; the plan never starts a new Cycle. Every plan replaces what
  * the device held before.
  *
- * With the Feature Switch of notifications off the plan is empty and nothing
- * is Reserved, like while the device doesn't allow notifications, and there
- * is no next morning. With the Word of the Day's off no notification carries
+ * With the Feature Switch of notifications off the plan is empty, like while
+ * the device doesn't allow notifications, and there is no next morning. With the Word of the Day's off no notification carries
  * it: the earliest time of a day is a notification like the others.
  *
  * With the `politePause` Feature Switch on, the plan reaches no further than
@@ -442,14 +448,21 @@ export function createNotificationPlanner({
     };
   }
 
+  /** Reserves the coming mornings' Words with no notification, for the daily wallpaper; none with it off. */
+  async function reserveMornings(morning: TimeOfDay): Promise<void> {
+    const slots = edition.isFeatureEnabled('dailyWallpaper') ? slotsAhead([morning], clock) : [];
+    const stored = await reservedWords.stored();
+    await stored.replace(chooseWords(slots, stored, morning));
+  }
+
   async function plan({ times, sound, permission }: PlanSettings): Promise<void> {
-    const {
-      slots,
-      evenings,
-      farewell: farewellSlot,
-    } = permission === 'allowed' && notificationsOn()
-      ? slotsOf(times)
-      : { slots: [], evenings: [], farewell: undefined };
+    if (permission !== 'allowed' || !notificationsOn() || times.length === 0) {
+      await reserveMornings(times[0] ?? MORNING_WITHOUT_TIME);
+      await chooseTemplates([]);
+      await scheduler.replacePlan([]);
+      return;
+    }
+    const { slots, evenings, farewell: farewellSlot } = slotsOf(times);
     const stored = await reservedWords.stored();
     const chosen = chooseWords(slots, stored, times[0]);
     const words = await entries.getMany(chosen.map(({ wordId }) => wordId));

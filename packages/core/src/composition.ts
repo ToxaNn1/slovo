@@ -351,6 +351,7 @@ export async function openComposition({
       clock,
       wordOfTheDay,
       morningWordOf: (date) => reservedWords.morningWordOf(date),
+      planned: subjects.planned,
       entryCard,
     }),
     analytics: countingShellUses(

@@ -1,4 +1,5 @@
 import type { DailyWallpaperDay } from '@slovo/core';
+import { z } from 'zod';
 
 import { logWarning } from '../diagnostics/log';
 
@@ -19,15 +20,33 @@ const PICTURE_PREFIX = 'daily-wallpaper-';
 /** A day's picture, named by its local date. */
 export const pictureName = (date: string) => `${PICTURE_PREFIX}${date}.jpg`;
 
-/** The daily wallpaper file as the App Intent reads it. */
-export interface DailyWallpaperFile {
-  readonly days: readonly { readonly date: string; readonly picture: string }[];
+/** The daily wallpaper file: the App Intent reads each day's date and picture, the app what the picture shows. */
+const DailyWallpaperFileSchema = z.object({
+  days: z.array(
+    z.object({
+      date: z.string(),
+      picture: z.string(),
+      /** What the picture shows, so the app draws it again only when that changes. */
+      drawn: z.string(),
+    }),
+  ),
+});
+type DailyWallpaperFile = z.infer<typeof DailyWallpaperFileSchema>;
+
+/** How a day's picture is made. */
+export interface DailyWallpaperDrawing {
+  /** Everything the day's picture depends on, as one text: the Word's texts, the colours, the screen. */
+  shows(day: DailyWallpaperDay): string;
+  /** Draws the picture and returns its file. */
+  draw(day: DailyWallpaperDay): Promise<string>;
 }
 
 /** The App Group's shared container, as the daily wallpaper writes into it. */
 export interface DailyWallpaperContainer {
   /** Moves a picture file into the container under `name`, replacing one there. */
   keep(file: string, name: string): Promise<void>;
+  /** The text of the named file, or undefined when it is not there. */
+  read(name: string): Promise<string | undefined>;
   /** Writes `text` into the named file, which it creates or replaces. */
   write(name: string, text: string): Promise<void>;
   /** Renames the file `from` over the file `to`, which may exist. */
@@ -38,9 +57,27 @@ export interface DailyWallpaperContainer {
   remove(name: string): Promise<void>;
 }
 
+/** The days the last write listed whose picture is still there; none when the file is unreadable. */
+async function daysWritten(
+  container: DailyWallpaperContainer,
+): Promise<ReadonlyMap<string, DailyWallpaperFile['days'][number]>> {
+  const text = await container.read(DAILY_WALLPAPER_FILE);
+  if (text === undefined) return new Map();
+  const names = new Set(await container.names());
+  let file: DailyWallpaperFile;
+  try {
+    file = DailyWallpaperFileSchema.parse(JSON.parse(text));
+  } catch {
+    return new Map();
+  }
+  return new Map(
+    file.days.filter(({ picture }) => names.has(picture)).map((day) => [day.date, day]),
+  );
+}
+
 /**
  * Writes the daily wallpaper into the App Group: draws each day's picture
- * (`draw`, which returns its file) and keeps it under its date, then writes
+ * whose content changed since the last write and keeps it under its date, then writes
  * the file that lists them, staged and renamed over the old one so the App
  * Intent never reads half of it, and last removes the pictures it no longer
  * lists. `days` undefined (the `dailyWallpaper` switch off) removes the file
@@ -49,16 +86,19 @@ export interface DailyWallpaperContainer {
  */
 export async function writeDailyWallpaper(
   days: readonly DailyWallpaperDay[] | undefined,
-  draw: (day: DailyWallpaperDay) => Promise<string>,
+  drawing: DailyWallpaperDrawing,
   container: DailyWallpaperContainer,
 ): Promise<void> {
   try {
-    const listed: DailyWallpaperFile['days'][number][] = [];
+    const written = await daysWritten(container);
+    const listed: DailyWallpaperFile['days'] = [];
     for (const day of days ?? []) {
       const picture = pictureName(day.date);
+      const drawn = drawing.shows(day);
       // One at a time: each picture is drawn on the one view.
-      await container.keep(await draw(day), picture);
-      listed.push({ date: day.date, picture });
+      if (written.get(day.date)?.drawn !== drawn)
+        await container.keep(await drawing.draw(day), picture);
+      listed.push({ date: day.date, picture, drawn });
     }
     if (days === undefined) {
       await container.remove(DAILY_WALLPAPER_FILE);

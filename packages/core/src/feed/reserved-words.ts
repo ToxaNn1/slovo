@@ -16,7 +16,7 @@ export interface Slot {
   readonly time: TimeOfDay;
 }
 
-/** A Word planned for the notification at a slot, which Reserves it. */
+/** A Word planned for the notification at a slot, or for that morning's daily wallpaper alone, which Reserves it. */
 export interface PlannedWord {
   readonly slot: Slot;
   readonly wordId: string;
@@ -38,8 +38,9 @@ export interface StoredPlan {
 
 /**
  * The Reserved Words (glossary): the Words the notification plan promised to
- * its notifications, kept as the plan records of the user state, one per
- * notification, so Reserved is never stored on its own. The plan
+ * its notifications, and without them to the daily wallpaper of the coming
+ * mornings, kept as the plan records of the user state, one per
+ * notification or morning, so Reserved is never stored on its own. The plan
  * writes them, the Word of the Day reads a day's morning Word from them (since 0.4),
  * and Notifications asks whether a Word is
  * Reserved. Only this module knows how the records are keyed. Each question

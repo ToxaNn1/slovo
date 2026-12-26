@@ -159,7 +159,8 @@ function listOf(times: NotificationTimes): string[] {
  * calls `takeMorningWord`, the composition's day change, so a plan made on a
  * new day before the composition turned to it keeps the day's morning Word.
  * On `seen` it plans again when the Entry just Seen is a Reserved Word, so
- * its notification gets a new Word. Without `scheduling`, as in tools and in
+ * its notification gets a new Word. It publishes to `planned` after every
+ * plan. Without `scheduling`, as in tools and in
  * tests of other features, nothing is planned and there is no next morning.
  */
 export async function openNotifications({
@@ -176,6 +177,7 @@ export async function openNotifications({
   seen,
   dayTurned,
   returned,
+  planned,
   xpLog,
   activeDays,
   analytics,
@@ -193,6 +195,7 @@ export async function openNotifications({
   seen: Pick<Subject<string>, 'subscribe'>;
   dayTurned: Pick<Subject<LocalDate>, 'subscribe'>;
   returned: Pick<Subject<void>, 'subscribe'>;
+  planned: Pick<Subject<void>, 'publish'>;
   xpLog: Pick<XpLog, 'dayOf' | 'days' | 'subscribe'>;
   activeDays: Pick<ActiveDays, 'days' | 'subscribe'>;
   analytics: Pick<Analytics, 'track'>;
@@ -240,6 +243,7 @@ export async function openNotifications({
     await takeMorningWord();
     eveningKey = await planner.eveningKey(planTimes());
     await planner.plan({ ...state, times: planTimes() });
+    await planned.publish();
   }
 
   /**
