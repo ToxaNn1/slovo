@@ -229,7 +229,7 @@ export async function buildDataExport({
         .sort(([a], [b]) => byId(a, b))
         .map(([takenAt, result]) => ({ takenAt, ...result })),
     },
-    unsentFeedback: (feedback ?? []).map(({ kind, text, replyEmail }) => ({
+    unsentFeedback: (feedback ?? []).map(({ item: { kind, text, replyEmail } }) => ({
       kind,
       text,
       replyEmail,

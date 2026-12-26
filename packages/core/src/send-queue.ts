@@ -1,4 +1,5 @@
 import type { ClientPromiseResult } from '@slovo/contracts/api';
+import { z } from 'zod';
 
 import type { Account } from './account/account';
 import { answerOf } from './backend';
@@ -13,7 +14,50 @@ import type { UserStateRecord } from './user-state/user-state-record';
  * fail, or because it serves none of it for the Edition (404).
  */
 export type SendQueueFailure =
-  RequestFailure | { readonly ok: false; readonly reason: 'not-found' };
+  | RequestFailure
+  | { readonly ok: false; readonly reason: 'not-found' }
+  | { readonly ok: false; readonly reason: 'session-ended' };
+
+/**
+ * An item in the queue and the Session the reader wrote it in: the tag of
+ * that Session, or `null` when the reader was signed out. It goes out with
+ * that Session alone: one written signed out goes out with none, even after a
+ * sign-in, and one written signed in is dropped unsent once that Session is
+ * no longer the device's, by a sign-out, the Account's deletion or another
+ * sign-in. A tag, never the token, which the Keychain alone keeps.
+ */
+export interface Queued<Item> {
+  readonly item: Item;
+  readonly session: string | null;
+}
+
+/**
+ * The schema of a queued item. An app before this one kept the item bare,
+ * with no Session: it parses as written signed out.
+ */
+export function queuedSchemaOf<Item>(item: z.ZodType<Item>): z.ZodType<Queued<Item>> {
+  return z.union([
+    z.object({ item, session: z.string().nullable() }),
+    item.transform((bare): Queued<Item> => ({ item: bare, session: null })),
+  ]);
+}
+
+/**
+ * The tag that names a Session in the queue: 53 bits of a hash of its token
+ * (cyrb53), which tell two Sessions apart and give nothing of the token away.
+ */
+function sessionTagOf(token: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let at = 0; at < token.length; at++) {
+    const code = token.charCodeAt(at);
+    h1 = Math.imul(h1 ^ code, 2654435761);
+    h2 = Math.imul(h2 ^ code, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
 
 /** What adding to the queue comes to: sent or kept to send later, or over the daily limit. */
 export type SendQueueAnswer = 'thanked' | 'too-many-requests';
@@ -40,7 +84,8 @@ const queuedStaysFor: ReadonlySet<SendQueueFailure['reason']> = new Set([
  * refuses it with a 4xx; a queued item that meets too many requests waits
  * for the answer's `Retry-After`, and a new item while it holds is answered
  * `too-many-requests` unsent. Nothing goes out while `available` says no,
- * read each time, and the queued items stay. Nothing it does rejects.
+ * read each time, and the queued items stay. Each item goes out with the
+ * Session it was written in (`Queued`). Nothing it does rejects.
  */
 export interface SendQueue<Item> {
   /**
@@ -74,7 +119,7 @@ export function openSendQueue<Item, E>({
 }: {
   userState: Pick<UserState, 'read' | 'write'>;
   /** The `device-only` record that keeps the unsent items, oldest first. */
-  record: UserStateRecord<readonly Item[]>;
+  record: UserStateRecord<readonly Queued<Item>[]>;
   /** How many unsent items the device keeps at most. */
   size: number;
   /** Sends one item; the backend answers 202 when it keeps it. */
@@ -86,7 +131,7 @@ export function openSendQueue<Item, E>({
   schedule: Schedule;
   /** What the waits between tries are jittered by. */
   random: Random;
-  /** The device's Account, whose Session an item goes out with while the reader is signed in. */
+  /** The device's Account, whose Session an item written signed in goes out with. */
   account?: Pick<Account, 'withSession'> | undefined;
 }): SendQueue<Item> {
   // One change of the queue at a time, a send included, so no item goes out twice.
@@ -98,21 +143,44 @@ export function openSendQueue<Item, E>({
 
   const queue = async () => (await userState.read(record)) ?? [];
 
-  /** Sends the item, with the Session of a signed-in reader and none otherwise. */
-  async function sendOnce(item: Item): Promise<{ readonly ok: true } | SendQueueFailure> {
+  /** The tag of the device's Session as it stands; `null` while signed out or with no Account. */
+  async function sessionNow(): Promise<string | null> {
+    const lent = await account
+      ?.withSession((token) => Promise.resolve({ ok: true, tag: sessionTagOf(token) } as const))
+      .catch(() => undefined);
+    return lent?.tag ?? null;
+  }
+
+  /**
+   * Sends the item with the Session it was written in, and with none when it
+   * was written signed out. One whose Session is no longer the device's fails
+   * as `session-ended`, unsent, and so leaves the queue.
+   */
+  async function sendOnce({
+    item,
+    session,
+  }: Queued<Item>): Promise<{ readonly ok: true } | SendQueueFailure> {
     const send = (token?: string) =>
       answerOf(call(item, token === undefined ? {} : { context: { token } }), (error) =>
         error.code === 'NOT_FOUND' ? ({ ok: false, reason: 'not-found' } as const) : undefined,
       );
-    const answer = (await account?.withSession(send)) ?? (await send());
-    return answer.ok ? { ok: true } : answer;
+    const ended: SendQueueFailure = { ok: false, reason: 'session-ended' };
+    const sent = async (token?: string): Promise<{ readonly ok: true } | SendQueueFailure> => {
+      const answer = await send(token);
+      return answer.ok ? { ok: true } : answer;
+    };
+    if (session === null) return sent();
+    const answer = await account?.withSession((token) =>
+      sessionTagOf(token) === session ? sent(token) : Promise.resolve(ended),
+    );
+    return answer ?? ended;
   }
 
-  /** Takes the oldest item equal to `item` off the queue, if it is still there. */
-  async function remove(item: Item): Promise<void> {
+  /** Takes the oldest item equal to `queued` off the queue, if it is still there. */
+  async function remove(queued: Queued<Item>): Promise<void> {
     const items = await queue();
-    const text = JSON.stringify(item);
-    const at = items.findIndex((queued) => JSON.stringify(queued) === text);
+    const text = JSON.stringify(queued);
+    const at = items.findIndex((other) => JSON.stringify(other) === text);
     if (at === -1) return;
     await userState.write(record.change(items.filter((_, index) => index !== at)));
   }
@@ -122,7 +190,7 @@ export function openSendQueue<Item, E>({
    * failed for one of the reasons it `staysFor`. Answers what the backend answered.
    */
   async function send(
-    item: Item,
+    item: Queued<Item>,
     staysFor: ReadonlySet<SendQueueFailure['reason']>,
   ): Promise<{ readonly ok: true } | SendQueueFailure> {
     const answer = await withRetries(() => sendOnce(item), { schedule, random });
@@ -173,13 +241,14 @@ export function openSendQueue<Item, E>({
     async add(item) {
       // Still over the limit by an earlier `Retry-After`: the backend would refuse it too.
       if (held()) return 'too-many-requests';
+      const queued: Queued<Item> = { item, session: await sessionNow() };
       const answer = await inTurn(async () => {
         try {
-          await userState.write(record.change([...(await queue()), item].slice(-size)));
+          await userState.write(record.change([...(await queue()), queued].slice(-size)));
         } catch {
           // Silent: a queue that fails to be kept still lets the item go out now.
         }
-        return send(item, newStaysFor);
+        return send(queued, newStaysFor);
       }).catch(() => undefined);
       if (answer?.ok === false && answer.reason === 'too-many-requests') {
         return 'too-many-requests';
