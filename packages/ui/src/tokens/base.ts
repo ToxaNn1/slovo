@@ -20,6 +20,8 @@ export interface DesignTokens {
   readonly colors: Readonly<Record<ColorScheme, ColorTokens>>;
   /** Font family names, or `undefined` for the platform's system font. */
   readonly fontFamilies: { readonly word: string | undefined; readonly ui: string | undefined };
+  /** How an Entry's own headword is set where it is the display title: the Word Font in effect. */
+  readonly headword: Headword;
   readonly radii: {
     readonly tile: number;
     readonly card: number;
@@ -28,6 +30,30 @@ export interface DesignTokens {
     readonly sheet: number;
   };
 }
+
+/**
+ * The face of an Entry's own headword where it is drawn as the display title
+ * (CONTEXT.md, Word Font): the Feed, the Entry's screen, the Word of the Day
+ * hero, the preview and the Share Card.
+ */
+export interface Headword {
+  /** The family it is set in; without one, the `word` family. */
+  readonly family: string | undefined;
+  /** The weight it is set in; without one, its type role's. */
+  readonly weight: '800' | '900' | undefined;
+  /** How much larger than its type role it is set. */
+  readonly sizeScale: number;
+  /** The share of its type role's tracking it keeps. */
+  readonly trackingScale: number;
+}
+
+/** The headword as its type role sets it, in the `word` family. */
+export const roleHeadword: Headword = {
+  family: undefined,
+  weight: undefined,
+  sizeScale: 1,
+  trackingScale: 1,
+};
 
 /**
  * The Core's neutral tokens, used for every group an Edition leaves out: greys
@@ -84,6 +110,7 @@ export const coreTokens: DesignTokens = {
     },
   },
   fontFamilies: { word: undefined, ui: undefined },
+  headword: roleHeadword,
   radii: { tile: 14, card: 22, chip: 11, button: 14, sheet: 22 },
 };
 
@@ -92,7 +119,34 @@ export function designTokens(edition: EditionTokens): DesignTokens {
   return {
     colors: edition.colors ?? coreTokens.colors,
     fontFamilies: edition.fontFamilies ?? coreTokens.fontFamilies,
+    headword: roleHeadword,
     radii: edition.radii ?? coreTokens.radii,
+  };
+}
+
+/**
+ * The Edition's tokens in the reader's Colour Set and Word Font. An id the
+ * Edition does not declare, or no choice, draws its default: today's look.
+ */
+export function appearanceTokens(
+  edition: EditionTokens,
+  choice: { readonly colorSet?: string | undefined; readonly wordFont?: string | undefined },
+): DesignTokens {
+  const tokens = designTokens(edition);
+  const set = edition.colorSets?.find(({ id }) => id === choice.colorSet);
+  const font = edition.wordFonts?.slice(1).find(({ id }) => id === choice.wordFont);
+  return {
+    ...tokens,
+    colors: set === undefined ? tokens.colors : { light: set.light, dark: set.dark },
+    headword:
+      font === undefined
+        ? tokens.headword
+        : {
+            family: font.family,
+            weight: font.weight,
+            sizeScale: font.sizeScale,
+            trackingScale: font.trackingScale,
+          },
   };
 }
 

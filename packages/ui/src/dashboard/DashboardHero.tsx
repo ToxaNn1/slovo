@@ -27,7 +27,7 @@ import { useMascotShown } from '../decor/MascotShown';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
-  capitalMarkRoom,
+  headwordStyle,
   dashboard,
   roleSize,
   space,
@@ -187,7 +187,6 @@ function RevealedWord({
   const rarityLabel = fill(strings.dashboard.rarityLabel, { rarity: String(hero.rarity) });
   const lemma = withoutStress(hero.lemmaWithStress);
   const lemmaStyle = [typeStyle('dashboardLemma', tokens), { color: keyInk }];
-  const room = capitalMarkRoom('dashboardLemma');
   // Once its letters have landed, the flying Lemma gives way to the Lemma under it, which
   // VoiceOver reads: iOS skips a view drawn see-through (app pass 06.12).
   const [landed, setLanded] = useState(false);
@@ -307,6 +306,7 @@ function RevealedWord({
           <WholeWordsText
             {...roleTextSize('dashboardLemma')}
             testID="dashboard-hero-lemma"
+            headword
             {...voice}
             text={lemma}
             typeRole="dashboardLemma"
@@ -322,7 +322,7 @@ function RevealedWord({
         {flies && (
           <FlyingLemma
             text={lemma.toLocaleUpperCase(voice.accessibilityLanguage)}
-            style={[...lemmaStyle, { paddingTop: room, marginTop: -room }]}
+            style={[headwordStyle('dashboardLemma', tokens), { color: keyInk }]}
           />
         )}
       </View>

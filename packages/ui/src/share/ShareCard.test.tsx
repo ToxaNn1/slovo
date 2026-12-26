@@ -50,6 +50,23 @@ const correction: ShareCardContent = {
 };
 
 describe('ShareCard', () => {
+  it("sets a Word's headline in the reader's Word Font, and a Correction's in the word family", async () => {
+    const book = { family: 'Book', weight: '800', sizeScale: 1.5, trackingScale: 0.5 } as const;
+    const tokens = { ...coreTokens, headword: book };
+    const drawn = (content: ShareCardContent) => (
+      <TokensProvider tokens={tokens} colorScheme="light">
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <ShareCard content={content} watermark="SLOVO" format="square" width={300} />
+        </EditionProvider>
+      </TokensProvider>
+    );
+    const card = await render(drawn(word));
+    expect(screen.getByText(/stle$/)).toHaveStyle({ fontFamily: 'Book', fontWeight: '800' });
+
+    await card.rerender(drawn(correction));
+    expect(screen.getByText('join in')).not.toHaveStyle({ fontFamily: 'Book' });
+  });
+
   it("draws a Word's overline, Lemma, grammar line, Definition and watermark as given, and reads its label", async () => {
     const card = await renderCard(word, 'story');
 

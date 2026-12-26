@@ -396,6 +396,19 @@ export const SettingsStringsSchema = z.strictObject({
     /** The same button while the voice reads. */
     pause: TextSchema,
   }),
+  /** The «Кольори» row and its screen: the Colour Sets and the Word Fonts (CONTEXT.md, Colour Set, Word Font). */
+  colors: z.strictObject({
+    /** The row's title, and the screen's. */
+    row: TextSchema,
+    /** The row's line under the title. */
+    rowSub: TextSchema,
+    /** The name of every Colour Set, by its id in the Edition tokens, e.g. «Кіновар». */
+    sets: z.record(z.string(), TextSchema),
+    /** The label over the Word Font choice. */
+    font: TextSchema,
+    /** The name of every Word Font, by its id in the Edition tokens, e.g. «Книжний». */
+    fonts: z.record(z.string(), TextSchema),
+  }),
   /** The About screen. */
   about: z.strictObject({
     /** The giant letter on the red panel. */

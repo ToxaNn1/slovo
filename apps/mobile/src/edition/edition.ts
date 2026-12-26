@@ -39,8 +39,11 @@ export const appDomain = app.domain;
 /** The UI text of the Edition, in its language. */
 export const editionStrings = EditionStringsSchema.parse(strings);
 
-/** The Edition's design tokens over the Core's neutral ones. */
-export const editionTokens = designTokens(EditionTokensSchema.parse(tokens ?? {}));
+/** The Edition's own tokens file, with its Colour Sets and Word Fonts. */
+export const editionTokenFile = EditionTokensSchema.parse(tokens ?? {});
+
+/** The Edition's design tokens over the Core's neutral ones: its default look. */
+export const editionTokens = designTokens(editionTokenFile);
 
 /** The Edition's Decor over the Core's neutral Decor, slot by slot. */
 export const editionDecor = loadDecor(decor);

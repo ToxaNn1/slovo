@@ -21,12 +21,15 @@ import { SchemeTokens, useTokens } from '../providers/TokensProvider';
 import {
   badgeShareMark,
   halftone,
+  headwordFace,
+  roleHeadword,
   roleAt,
   shareCardDrawing,
   shareCardLayout,
   wedges,
   withAlpha,
   typeStyle,
+  type Headword,
   type ShareCardFormat,
   type TypeRole,
   type Wedge,
@@ -163,9 +166,12 @@ function FittedCard({
   /** A size of the design's text, shrunk with the rest of the text. */
   const text = (size: number) => size * unit * textScale;
   const headlineSize = isEntry(body) ? layout.type.entryHeadline : layout.type.headline;
+  // A Correction shows two forms, not a headword, so its forms keep one font.
+  const wordFont = isEntry(body) && body.kind !== 'correction' ? tokens.headword : roleHeadword;
   const headline = (value: string) => (
     <Headline
       value={value}
+      wordFont={wordFont}
       size={headlineSize * unit}
       textScale={textScale}
       room={width - 2 * layout.padding.horizontal * unit}
@@ -327,6 +333,7 @@ function FittedCard({
  */
 function Headline({
   value,
+  wordFont,
   size,
   textScale,
   room,
@@ -334,7 +341,9 @@ function Headline({
   color,
 }: {
   value: string;
-  /** Its size in this card's points before any shrinking. */
+  /** The font it is set, sized, tracked and measured in. */
+  wordFont: Headword;
+  /** Its size in this card's points before the font's own scale and any shrinking. */
   size: number;
   textScale: number;
   room: number;
@@ -342,7 +351,7 @@ function Headline({
   color: string;
 }) {
   const tokens = useTokens();
-  const measuredFor = `${value}|${String(size)}`;
+  const measuredFor = `${value}|${String(size)}|${wordFont.family ?? ''}`;
   const line = useTextFit(measuredFor);
   const words = useTextFit(measuredFor);
   const settled = line.widest !== undefined && words.widest !== undefined;
@@ -353,7 +362,12 @@ function Headline({
   // The tracking shrinks with the type, or small letters and words would run together.
   const look = (shrink: number) => [
     typeStyle('shareHeadline', tokens),
-    { ...roleAt('shareHeadline', size * shrink), letterSpacing: letterSpacing * shrink, color },
+    headwordFace(wordFont),
+    {
+      ...roleAt('shareHeadline', size * wordFont.sizeScale * shrink),
+      letterSpacing: letterSpacing * wordFont.trackingScale * shrink,
+      color,
+    },
   ];
   return (
     <View>

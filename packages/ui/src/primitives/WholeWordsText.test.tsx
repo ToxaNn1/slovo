@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 
 import { FontSizeProvider } from '../providers/FontSizeProvider';
+import { TokensProvider } from '../providers/TokensProvider';
 import { coreTokens, titleScale, typeRoles, typeStyle } from '../tokens';
 import { layOutRoom, measureLines } from './text-fit.testing';
 import { widthScale } from './TextFit';
@@ -30,6 +31,36 @@ async function countLines(testID: string, count: number) {
 }
 
 describe('WholeWordsText', () => {
+  it('draws and measures a headword in the Word Font in effect, scaled and tracked as it asks', async () => {
+    const book = { family: 'Book', weight: '800', sizeScale: 1.5, trackingScale: 0.5 } as const;
+    await render(
+      <TokensProvider tokens={{ ...coreTokens, headword: book }} colorScheme="light">
+        <WholeWordsText
+          testID="word"
+          text="Hedgehog"
+          typeRole="heroWord"
+          headword
+          stepped
+          style={typeStyle('heroWord', coreTokens)}
+        />
+        <WholeWordsText
+          testID="label"
+          text="Label"
+          typeRole="heroWord"
+          style={typeStyle('heroWord', coreTokens)}
+        />
+      </TokensProvider>,
+    );
+    const inBook = { fontFamily: 'Book', fontWeight: '800', fontSize: 66 } as const;
+    expect(screen.getByTestId('word')).toHaveStyle(inBook);
+    expect(screen.getByTestId('word-words', { includeHiddenElements: true })).toHaveStyle(inBook);
+    expect(screen.getByTestId('label')).toHaveStyle({ fontSize: 44, fontWeight: '900' });
+    await layOut('word', 300);
+    // 320 of the line's 300: the next lower step of the scale is 40, half as large again.
+    await measureWords('word', 320);
+    expect(screen.getByTestId('word')).toHaveStyle({ fontSize: 60 });
+  });
+
   it('holds a one-letter word to the word after it, so it never ends a line (QA 10.12)', async () => {
     await render(
       <WholeWordsText testID="tile" text="Body a mind" typeRole="heroWord" style={{}} />,

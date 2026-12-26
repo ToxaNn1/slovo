@@ -25,6 +25,8 @@ const defaults = {
   textSize: 'system',
   vibration: true,
   narratorVoice: 'anna',
+  colorSet: 'kinovar',
+  wordFont: 'poster',
 } as const;
 
 async function settingsOver(records = new Map<string, string>()) {
@@ -48,6 +50,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -86,6 +90,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -104,6 +110,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
     expect(await settings.read()).toEqual({
       theme: 'dark',
@@ -117,6 +125,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -135,6 +145,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
     expect(await settings.read()).toEqual({
       theme: 'system',
@@ -148,6 +160,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -169,6 +183,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -188,6 +204,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -206,6 +224,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -233,6 +253,8 @@ describe('settings', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'boris',
+      colorSet: 'default',
+      wordFont: 'default',
     });
   });
 });
@@ -260,6 +282,8 @@ describe('settings: Vibration', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
     expect((await settings.read()).vibration).toBe(false);
   });
@@ -303,6 +327,8 @@ describe('settings: Vibration', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -335,6 +361,8 @@ describe('settings: «Без лічильників»', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
     expect((await settings.read()).noCounters).toBe(true);
   });
@@ -369,6 +397,8 @@ describe('settings: «Без лічильників»', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -405,6 +435,8 @@ describe('settings: «Без лічильників»', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 });
@@ -431,6 +463,8 @@ describe('settings: Self-check', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
     expect((await settings.read()).selfCheck).toBe(true);
   });
@@ -458,6 +492,8 @@ describe('settings: Self-check', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -492,6 +528,8 @@ describe('settings: Seasonal Decor', () => {
       shareCounters: true,
       reduceMotion: false,
       narratorVoice: 'anna',
+      colorSet: 'kinovar',
+      wordFont: 'poster',
     });
   });
 
@@ -539,6 +577,48 @@ describe('settings: «Голос диктора»', () => {
     const settings = await settingsOver(new Map([['settings.narratorVoice', '3']]));
 
     expect((await settings.read()).narratorVoice).toBe('anna');
+  });
+});
+
+describe('settings: «Кольори»', () => {
+  it("reads the Edition's default colour set and word font until the reader chooses", async () => {
+    const settings = await settingsOver();
+
+    expect(await settings.read()).toMatchObject({ colorSet: 'kinovar', wordFont: 'poster' });
+  });
+
+  it('keeps the chosen colour set and word font when the user state is opened again', async () => {
+    const records = new Map<string, string>();
+    await (await settingsOver(records)).update({ colorSet: 'malakhit', wordFont: 'book' });
+
+    expect(await (await settingsOver(records)).read()).toMatchObject({
+      colorSet: 'malakhit',
+      wordFont: 'book',
+      theme: 'system',
+    });
+  });
+
+  it('syncs the choice like the Theme, last write wins', async () => {
+    const records = new Map<string, string>();
+    const userState = trackChanges({
+      userState: await openUserState({ port: createMemoryUserStatePort(records) }),
+      clock: fakeClock('2026-12-25T10:00:00.000Z').clock,
+    });
+    await createSettings({ userState, defaults }).update({ colorSet: 'voloshka' });
+
+    expect(records.get('settings.colorSet')).toBe('"voloshka"');
+    expect(records.has('sync.pending.settings.colorSet')).toBe(true);
+  });
+
+  it("reads the Edition's default when the stored choice is not an id", async () => {
+    const settings = await settingsOver(
+      new Map([
+        ['settings.colorSet', '3'],
+        ['settings.wordFont', '""'],
+      ]),
+    );
+
+    expect(await settings.read()).toMatchObject({ colorSet: 'kinovar', wordFont: 'poster' });
   });
 });
 
