@@ -37,6 +37,11 @@ export const deviceWidget = nativeModules.load('widget', (): WidgetDevice => {
         const shared = file(name);
         return shared.exists ? await shared.text() : undefined;
       },
+      remove(name) {
+        const shared = file(name);
+        if (shared.exists) shared.delete();
+        return Promise.resolve();
+      },
     },
     reloadTimelines() {
       ExtensionStorage.reloadWidget();

@@ -16,6 +16,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { guideStep, space, typeStyle, widgetDrawing, withAlpha, roleTextSize } from '../tokens';
 import { InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
+import { Icon, type IconName } from '../primitives/Icon';
 
 /** One numbered step of the widget guide: its number in a square, what to do and a hint under it. */
 function GuideStep({
@@ -79,13 +80,18 @@ const WIDGET_LEMMA_MIN_SCALE = 0.4;
  * A widget of the drawing, in the look of the widget (XWidgets `c`, the
  * Settings board): the mode's name on a red sticker, the Word over a red bar
  * and, on the medium and the large one, the short line, on the tile outlined
- * in ink over a hard red shadow.
+ * in ink over a hard red shadow. With `buttons`, the medium one stacks ▶,
+ * the heart and share on its right and the large one sets them in a row at
+ * its foot (`${testID}-buttons`); with `pin`, the sticker carries a pin, as
+ * the Pinned Word's «МОЄ СЛОВО».
  */
 export function SampleWidget({
   size,
   mode,
   lemma,
   definition,
+  buttons = false,
+  pin = false,
   testID,
   style,
 }: {
@@ -93,6 +99,10 @@ export function SampleWidget({
   mode: string;
   lemma: string;
   definition: string;
+  /** Whether the medium and the large widget draw their sound, heart and share buttons. */
+  buttons?: boolean;
+  /** Whether the sticker carries the Pinned Word's pin. */
+  pin?: boolean;
   testID?: string;
   /** Where the drawing places the widget, over its size. */
   style?: StyleProp<ViewStyle>;
@@ -103,6 +113,12 @@ export function SampleWidget({
   // The lock screen's widget is one colour, the system's (XLockWidgets): no sticker, outline, shadow or bar.
   const lock = size === 'lockScreen';
   const lemmaRole = wide ? 'widgetLemma' : 'widgetSmallLemma';
+  const drawnButtons = buttons && wide && (
+    <SampleButtons
+      testID={testID === undefined ? undefined : `${testID}-buttons`}
+      column={size === 'medium'}
+    />
+  );
   return (
     <View
       testID={testID}
@@ -125,45 +141,85 @@ export function SampleWidget({
               ],
             },
         style,
+        size === 'medium' && buttons && styles.besideButtons,
       ]}
     >
-      <View style={lock ? undefined : [styles.sticker, { backgroundColor: colors.accent }]}>
-        {/* Two lines, shrunk to 0.7 at most, as the widget itself draws it (app pass 07.12, B-23). */}
-        <Text
-          {...roleTextSize('widgetMode')}
-          numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
+      <View style={styles.column}>
+        <View
+          style={
+            lock
+              ? undefined
+              : [styles.sticker, pin && styles.pinned, { backgroundColor: colors.accent }]
+          }
+        >
+          {pin && !lock && <Icon name="pin" color={colors.onAccent} size={widgetDrawing.pin} />}
+          {/* Two lines, shrunk to 0.7 at most, as the widget itself draws it (app pass 07.12, B-23). */}
+          <Text
+            {...roleTextSize('widgetMode')}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={[
+              typeStyle('widgetMode', tokens),
+              { color: lock ? colors.muted : colors.onAccent },
+            ]}
+          >
+            {mode}
+          </Text>
+        </View>
+        <View style={styles.widgetWord}>
+          <Text
+            {...roleTextSize(lemmaRole)}
+            // As the widget draws it: a single Word shrinks on one line, words wrap between them, none is cut.
+            numberOfLines={lemma.includes(' ') ? 3 : 1}
+            adjustsFontSizeToFit
+            minimumFontScale={WIDGET_LEMMA_MIN_SCALE}
+            style={[typeStyle(lemmaRole, tokens), { color: colors.ink }]}
+          >
+            {lemma}
+          </Text>
+          {!lock && <View style={[styles.bar, { backgroundColor: colors.accent }]} />}
+          {wide && (
+            <Text
+              {...roleTextSize('widgetLine')}
+              numberOfLines={size === 'large' ? 4 : 2}
+              style={[typeStyle('widgetLine', tokens), { color: colors.muted }]}
+            >
+              {definition}
+            </Text>
+          )}
+        </View>
+      </View>
+      {drawnButtons}
+    </View>
+  );
+}
+
+/** The sound, heart and share buttons the widget draws, in this order. */
+const SAMPLE_BUTTONS: readonly IconName[] = ['play', 'favorite', 'share'];
+
+/** The widget's buttons, outlined squares in a row, or in a column on the medium widget's right. */
+function SampleButtons({ column, testID }: { column: boolean; testID?: string | undefined }) {
+  const { colors } = useTokens();
+  return (
+    <View testID={testID} style={column ? styles.buttonColumn : styles.buttonRow}>
+      {SAMPLE_BUTTONS.map((name) => (
+        <View
+          key={name}
           style={[
-            typeStyle('widgetMode', tokens),
-            { color: lock ? colors.muted : colors.onAccent },
+            styles.button,
+            name === 'play'
+              ? { backgroundColor: colors.accent, borderColor: colors.accent }
+              : { borderColor: colors.ink },
           ]}
         >
-          {mode}
-        </Text>
-      </View>
-      <View style={styles.widgetWord}>
-        <Text
-          {...roleTextSize(lemmaRole)}
-          // As the widget draws it: a single Word shrinks on one line, words wrap between them, none is cut.
-          numberOfLines={lemma.includes(' ') ? 3 : 1}
-          adjustsFontSizeToFit
-          minimumFontScale={WIDGET_LEMMA_MIN_SCALE}
-          style={[typeStyle(lemmaRole, tokens), { color: colors.ink }]}
-        >
-          {lemma}
-        </Text>
-        {!lock && <View style={[styles.bar, { backgroundColor: colors.accent }]} />}
-        {wide && (
-          <Text
-            {...roleTextSize('widgetLine')}
-            numberOfLines={size === 'large' ? 4 : 2}
-            style={[typeStyle('widgetLine', tokens), { color: colors.muted }]}
-          >
-            {definition}
-          </Text>
-        )}
-      </View>
+          <Icon
+            name={name}
+            color={name === 'play' ? colors.onAccent : colors.ink}
+            size={widgetDrawing.button.icon}
+          />
+        </View>
+      ))}
     </View>
   );
 }
@@ -370,6 +426,19 @@ const styles = StyleSheet.create({
     transform: [{ skewX: widgetDrawing.sticker.skew }],
   },
   widgetWord: { gap: widgetDrawing.widgetGap },
+  column: { flex: 1, justifyContent: 'space-between', gap: widgetDrawing.widgetGap },
+  besideButtons: { flexDirection: 'row' },
+  pinned: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  buttonRow: { flexDirection: 'row', gap: widgetDrawing.button.gap },
+  buttonColumn: { justifyContent: 'center', gap: widgetDrawing.button.gap },
+  button: {
+    width: widgetDrawing.button.size,
+    height: widgetDrawing.button.size,
+    borderRadius: widgetDrawing.button.radius,
+    borderWidth: widgetDrawing.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bar: {
     marginLeft: widgetDrawing.bar.inset,
     width: widgetDrawing.bar.width,

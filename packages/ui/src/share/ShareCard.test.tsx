@@ -2,7 +2,8 @@ import type { ShareCardContent } from '@slovo/core';
 import { coreTokens, EditionProvider, TokensProvider, type ColorScheme } from '@slovo/ui';
 import { shareCardDrawing, withAlpha } from '../tokens';
 import { describe, expect, it } from '@jest/globals';
-import { render, screen, within } from '@testing-library/react-native';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { ShareCard, type ShareCardProps } from './ShareCard';
 import { testStrings } from '../test-strings';
@@ -167,5 +168,47 @@ describe('ShareCard', () => {
     }
     expect(within(card).queryByTestId('share-card-giant')).toBeNull();
     expect(within(card).getByTestId('mascot-happy')).toBeOnTheScreen();
+  });
+
+  describe('the headline', () => {
+    /** The Story 300 wide at the design's 270: its text line and the Entry headline's full size. */
+    const line = 300 - (2 * 20 * 300) / 270;
+    const full = (40 * 300) / 270;
+
+    /** The size it is drawn at, measured this wide on one line, its widest word this wide. */
+    async function sizeOf(lineWidth: number, widestWord: number) {
+      await renderCard(word, 'story');
+      const hidden = { includeHiddenElements: true };
+      expect(screen.getByTestId('share-card-headline', hidden)).toHaveStyle({ opacity: 0 });
+      await fireEvent(screen.getByTestId('share-card-headline-line', hidden), 'textLayout', {
+        nativeEvent: { lines: [{ width: lineWidth }] },
+      });
+      await fireEvent(screen.getByTestId('share-card-headline-words', hidden), 'textLayout', {
+        nativeEvent: { lines: [{ width: widestWord }, { width: 20 }] },
+      });
+      const drawn = StyleSheet.flatten(
+        screen.getByTestId('share-card-headline').props['style'] as StyleProp<TextStyle>,
+      );
+      expect(drawn?.opacity).toBeUndefined();
+      return Number(drawn?.fontSize);
+    }
+
+    it('keeps its size on a line it fits', async () => {
+      expect(await sizeOf(line, line)).toBeCloseTo(full);
+    });
+
+    it('shrinks to just under its line, so rounding never breaks its word', async () => {
+      const size = await sizeOf(line * 1.25, line * 1.25);
+
+      expect(size).toBeCloseTo((full * (line - 1)) / (line * 1.25));
+    });
+
+    it('too long for its line at half its size, wraps at that size', async () => {
+      expect(await sizeOf(line * 3, line)).toBeCloseTo(full / 2);
+    });
+
+    it('with a word too long for the line at half its size, shrinks until the word is whole', async () => {
+      expect(await sizeOf(line * 4, line * 2.5)).toBeCloseTo((full * (line - 1)) / (line * 2.5));
+    });
   });
 });

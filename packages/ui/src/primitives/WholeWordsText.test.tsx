@@ -239,7 +239,56 @@ describe('WholeWordsText', () => {
     expect(phrase.props).toMatchObject({ numberOfLines: 3 });
   });
 
-  it('shrinks to 0.7 of the smallest step when even that is too wide', async () => {
+  it('gives a phrase too long at the smallest step the lines it takes, never a native shrink (26.12)', async () => {
+    await render(
+      <WholeWordsText
+        testID="phrase"
+        text="Beat the bushes all day"
+        typeRole="heroWord"
+        size={{ fontSize: 20, lineHeight: 26 }}
+        lines={2}
+        stepped
+        style={typeStyle('heroWord', coreTokens)}
+      />,
+    );
+    await layOut('phrase', 300);
+    await measureWords('phrase', 200);
+    await countLines('phrase', 3);
+
+    const phrase = screen.getByTestId('phrase');
+    expect(phrase).toHaveStyle({ fontSize: 20 });
+    expect(phrase).not.toHaveStyle({ opacity: 0 });
+    // iOS ignores `minimumFontScale` and would shrink it to a few points.
+    expect(phrase).not.toHaveProp('adjustsFontSizeToFit', true);
+    expect(phrase.props['numberOfLines']).toBeUndefined();
+  });
+
+  it('draws a phrase at the smallest step just small enough for its widest word', async () => {
+    await render(
+      <WholeWordsText
+        testID="phrase"
+        text="Beat thelongestwordintheworld"
+        typeRole="heroWord"
+        size={{ fontSize: 20, lineHeight: 26 }}
+        lines={2}
+        stepped
+        style={typeStyle('heroWord', coreTokens)}
+      />,
+    );
+    await layOut('phrase', 300);
+    await measureWords('phrase', 320);
+
+    const phrase = screen.getByTestId('phrase');
+    expect(phrase).toHaveStyle({ fontSize: 20 * widthScale(300, 320) });
+    expect(phrase).not.toHaveStyle({ opacity: 0 });
+    expect(phrase).not.toHaveProp('adjustsFontSizeToFit', true);
+    // The words are still measured at the step itself, so the measure settles.
+    expect(screen.getByTestId('phrase-words', { includeHiddenElements: true })).toHaveStyle({
+      fontSize: 20,
+    });
+  });
+
+  it('shrinks a single word to 0.7 of the smallest step when even that is too wide', async () => {
     await render(
       <WholeWordsText
         testID="word"

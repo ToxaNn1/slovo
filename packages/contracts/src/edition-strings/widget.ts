@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { TextSchema } from '../shared';
-import { templateOf } from './shared';
+import { PluralSchema, templateOf } from './shared';
 
 /** One step of the widget guide: what to do and a hint under it. */
 const GuideStepSchema = z.strictObject({
@@ -73,6 +73,44 @@ export const WidgetStringsSchema = z.strictObject({
   backgroundParchment: TextSchema,
   /** The deep blue background of the Edition's widget palette. */
   backgroundBlue: TextSchema,
+  /** Category mode among the Widget Modes of the setting «Режим». */
+  modeCategory: TextSchema,
+  /** The widget's setting that chooses the Word Category, which lists them by name. */
+  categoryTitle: TextSchema,
+  /** The overline of Category mode. Takes `{name}`, the Word Category's, e.g. «{name}». */
+  category: templateOf('name'),
+  /** The widget's setting «Нове слово»: how long each Entry stays on the home screen. */
+  frequencyTitle: TextSchema,
+  /** Five minutes, the default of «Нове слово». */
+  frequencyFiveMinutes: TextSchema,
+  /** Fifteen minutes among the choices of «Нове слово». */
+  frequencyFifteenMinutes: TextSchema,
+  /** An hour among the choices of «Нове слово». */
+  frequencyHour: TextSchema,
+  /** Once a day among the choices of «Нове слово». */
+  frequencyDay: TextSchema,
+  /** The sticker of the Pinned Word on the home-screen widgets, e.g. «МОЄ СЛОВО». */
+  pinned: TextSchema,
+  /** What VoiceOver reads for the widget's ▶, which opens the Entry and reads its Word. */
+  listen: TextSchema,
+  /** What VoiceOver reads for the empty heart, which wishes the Entry among the Favorites. */
+  favoriteAdd: TextSchema,
+  /** What VoiceOver reads for the filled heart, which wishes the Entry out of the Favorites. */
+  favoriteRemove: TextSchema,
+  /** What VoiceOver reads for the share button, which opens the Entry's share sheet. */
+  share: TextSchema,
+  /** The Streak at the top of the large widget, e.g. «12 днів», in every plural form. */
+  streakDays: PluralSchema,
+  /** The name of the Widget Quiz in the iOS widget gallery. */
+  quizGalleryName: TextSchema,
+  /** What the Widget Quiz does, under its name in the gallery. */
+  quizGalleryDescription: TextSchema,
+  /** The sticker of the large Widget Quiz, e.g. «ЯКЕ ЦЕ СЛОВО?». */
+  quizSticker: TextSchema,
+  /** What VoiceOver adds to the Word once an option is tapped. */
+  quizRight: TextSchema,
+  /** What VoiceOver adds to a wrong option once tapped. */
+  quizWrong: TextSchema,
   /** The widget guide that Settings › «Віджети» opens. */
   guide: z.strictObject({
     /** The title of the screen. */

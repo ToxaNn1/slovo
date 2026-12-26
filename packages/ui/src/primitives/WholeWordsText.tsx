@@ -17,7 +17,7 @@ import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './Fall
 import { FlyingText, type FlyingTextOf } from './FlyingText';
 import { capitalMarkRoom, roleSize, titleScale, typeRoles, type TypeRole } from '../tokens';
 
-/** How far a text still too big at the smallest step of the scale may shrink to fit its lines. */
+/** How far a single word still too wide at the smallest step of the scale may shrink to fit its line. */
 const FLOOR_SHRINK = 0.7;
 
 /** How far any other text with `lines` may shrink to fit them. */
@@ -31,12 +31,14 @@ const LINES_SHRINK = 0.5;
  * A card's title (`stepped`) is tried at `size`, then at each lower
  * step of `titleScale` (grown as the Lemma is at the user's text size), and
  * drawn at the largest step at which its widest word fits the line and the
- * whole text its lines; one too big even at the smallest step shrinks there,
+ * whole text its lines. A phrase too long even at the smallest step is drawn
+ * there on as many lines as it takes: iOS ignores `minimumFontScale` and would
+ * shrink it to a few points (26.12). A single word too wide even there shrinks,
  * down to 0.7 of it, and with `ellipsis` ends in «…» if it still does not
  * fit. Any other text is drawn just small enough for its widest word to fit a
  * line, and with `lines` shrinks down to half its size rather than run past
  * them. `lines` is the rule for an Entry card's title: a phrase takes at most
- * that many lines, a single word one.
+ * that many lines above the smallest step, a single word one.
  * A `highlight` draws one stretch of the text in a style of its own, or
  * `falling` lets the text's marks fall into place over it, and `stressed`
  * sets the letters a mark sits on, with the mark, in a style of their own. `flying` lets it
@@ -68,14 +70,14 @@ export function WholeWordsText({
    * name does, rather than shrink to fit whole on one line (QA 10.12). A Lemma keeps it whole.
    */
   hyphenBreaks?: boolean | undefined;
-  /** The most lines a phrase takes; a single word takes one. */
+  /** The most lines a phrase takes, a stepped one above its smallest step; a single word takes one. */
   lines?: number | undefined;
   /**
    * Whether the text is a card's title, drawn at a step of `titleScale`;
    * any other text too wide for its line shrinks just enough for its widest word.
    */
   stepped?: boolean | undefined;
-  /** Whether a text that does not fit even shrunk at the smallest step ends in «…». */
+  /** Whether a single word that does not fit even shrunk at the smallest step ends in «…». */
   ellipsis?: boolean | undefined;
   /**
    * The least share of its size a phrase off the scale shrinks to for its `lines`: one too long
@@ -190,9 +192,12 @@ export function WholeWordsText({
     ? wordFits !== undefined &&
       (linesFit === true || (linesFit === false && (step > 0 || !floorBelow)))
     : fits === true || (fits === false && (!stepped || step >= floor));
-  // A text off the scale too wide for its line shrinks just enough for its widest word.
+  const stepRatio = (steps[step] ?? size.fontSize) / size.fontSize;
+  // A phrase too big at the smallest step takes the lines it needs there.
+  const freed = atFloor && phrase;
+  // A text off the scale too wide for its line, or such a phrase, shrinks just enough for its widest word.
   const ratio = stepped
-    ? (steps[step] ?? size.fontSize) / size.fontSize
+    ? stepRatio * (freed ? wordRatio : 1)
     : floored && step > 0 && floorBelow
       ? leastScale
       : wordRatio;
@@ -203,10 +208,9 @@ export function WholeWordsText({
       ? // No native shrink: iOS would ignore the least scale. The scale is set here, and what
         // still runs past the lines ends in «…».
         { numberOfLines: phrase ? (lines ?? words.length) : 1 }
-      : lines === undefined && !atFloor
+      : freed || (lines === undefined && !atFloor)
         ? {}
         : {
-            // Without `lines`, a phrase too big at the floor shrinks to a line per word at most.
             numberOfLines: phrase ? (lines ?? words.length) : 1,
             adjustsFontSizeToFit: true,
             minimumFontScale: stepped ? FLOOR_SHRINK : LINES_SHRINK,
@@ -289,7 +293,7 @@ export function WholeWordsText({
           allowFontScaling={props.allowFontScaling}
           maxFontSizeMultiplier={props.maxFontSizeMultiplier}
           onTextLayout={onMeasureLayout}
-          style={[style, sized(stepped ? ratio : 1)]}
+          style={[style, sized(stepped ? stepRatio : 1)]}
         >
           {measured.join('\n')}
         </Text>
@@ -307,7 +311,7 @@ export function WholeWordsText({
                 count: event.nativeEvent.lines.length,
               });
             }}
-            style={[style, sized(ratio)]}
+            style={[style, sized(stepped ? stepRatio : ratio)]}
           >
             {text}
           </Text>

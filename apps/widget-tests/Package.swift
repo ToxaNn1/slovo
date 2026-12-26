@@ -5,8 +5,11 @@ import PackageDescription
 
 let package = Package(
   name: "WidgetTests",
+  // `Date` strides from macOS 13 on, so the tests run on a Mac too.
+  platforms: [.macOS(.v13)],
   targets: [
     .target(name: "WidgetDay"),
     .testTarget(name: "WidgetDayTests", dependencies: ["WidgetDay"]),
+    .testTarget(name: "WidgetPackageTests", dependencies: ["WidgetDay"]),
   ]
 )

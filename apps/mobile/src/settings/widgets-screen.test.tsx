@@ -138,6 +138,29 @@ describe('Settings › Віджети', () => {
   });
 });
 
+describe('Settings › Віджети › the widget package', () => {
+  it('says how to choose the Category and the frequency on the widget while Category mode is on', async () => {
+    await renderWidgets({ widgetCategoryMode: true });
+    expect(screen.getByText(strings.editHint)).toBeOnTheScreen();
+  });
+
+  it('says nothing of the Category while Category mode is off', async () => {
+    await renderWidgets({ widgetCategoryMode: false });
+    expect(screen.queryByText(strings.editHint)).toBeNull();
+  });
+
+  it('draws the buttons on the medium preview while they are on, and none while off', async () => {
+    await renderWidgets({ widgetButtons: true });
+    expect(screen.getByTestId('widget-previews-widget-medium-buttons', HIDDEN)).toBeOnTheScreen();
+  });
+
+  it('draws no buttons and no Widget Quiz while they are off', async () => {
+    await renderWidgets({ widgetButtons: false, widgetQuiz: false });
+    expect(screen.queryByTestId('widget-previews-widget-medium-buttons', HIDDEN)).toBeNull();
+    expect(screen.queryByTestId('widget-previews-quiz', HIDDEN)).toBeNull();
+  });
+});
+
 describe('Widgets › its header (app pass 91)', () => {
   it('keeps the back header above the list, so it stays put under the status bar while the list scrolls', async () => {
     await renderWidgets();

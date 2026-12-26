@@ -22,6 +22,8 @@ const strings = testStrings({
         share: 'Share',
         hide: 'Hide',
         report: 'Report',
+        pin: 'Pin to the widget',
+        unpin: 'Unpin',
         close: 'Close',
       },
     },
@@ -144,6 +146,38 @@ describe('EntryMenuSheet', () => {
     expect([onShare, onHide, onReport, onClose].map((fn) => fn.mock.calls.length)).toEqual([
       1, 1, 1, 1,
     ]);
+  });
+
+  it('offers to pin the Entry to the widget after share, or to unpin it while it is pinned', async () => {
+    const onPin = jest.fn();
+    await renderIn(
+      <EntryMenuSheet
+        visible
+        entryTitle="x"
+        entryKind="word"
+        onShare={() => undefined}
+        pin={{ pinned: false, onPress: onPin }}
+        onClose={() => undefined}
+      />,
+    );
+
+    expect(labels()).toEqual(['Share', 'Pin to the widget', 'Close']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Pin to the widget' }));
+    expect(onPin).toHaveBeenCalledTimes(1);
+  });
+
+  it('says Unpin while the Entry is the Pinned Word', async () => {
+    await renderIn(
+      <EntryMenuSheet
+        visible
+        entryTitle="x"
+        entryKind="word"
+        pin={{ pinned: true, onPress: () => undefined }}
+        onClose={() => undefined}
+      />,
+    );
+
+    expect(labels()).toEqual(['Unpin', 'Close']);
   });
 });
 

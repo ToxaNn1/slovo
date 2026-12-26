@@ -2,16 +2,18 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// SLOVO's widgets: on the home screen an Entry of its Widget Mode every five
-/// minutes, in the Edition's colours, fonts and Mascot (ADR 0001), each
-/// choosing its mode, Улюблене, a Collection or Усі слова, and its «Тло»; on
-/// the lock screen the Streak, an Entry, and the Daily Goal ring.
+/// SLOVO's widgets: on the home screen an Entry of its Widget Mode at its
+/// «Нове слово», in the Edition's colours, fonts and Mascot (ADR 0001), each
+/// choosing its mode, Улюблене, a Collection, a Word Category or Усі слова,
+/// and its «Тло», and the Widget Quiz; on the lock screen the Streak, an
+/// Entry, and the Daily Goal ring.
 @main
 struct SlovoWidgets: WidgetBundle {
   var body: some Widget {
     SlovoWidget()
     SlovoLockScreenWidget()
     SlovoGoalWidget()
+    SlovoQuizWidget()
   }
 }
 
@@ -36,31 +38,17 @@ private func skew(_ degrees: CGFloat) -> CGAffineTransform {
   CGAffineTransform(a: 1, b: 0, c: -tan(degrees * .pi / 180), d: 1, tx: 0, ty: 0)
 }
 
-/// One moment of a home-screen widget, from the design's boards (`XWidgets`,
-/// variant c, and `XOut` o2): a tile with an ink border and a hard red
-/// shadow, the Widget Mode's name as a red sticker over the headline and its
-/// red bar; the medium one adds the second line and the play square, the
-/// large one the date, the example and the waiting Mascot. An empty or broken
-/// mode, and the medium widget of Усі слова once the Word of the Day is Seen,
-/// draw a plain tile with a dashed edge instead.
-struct EntryView: View {
-  @Environment(\.widgetFamily) private var family
-  @Environment(\.widgetRenderingMode) private var renderingMode
-  let moment: EntryMoment
+/// The widget's colours on its «Тло»: Авто follows the phone's appearance;
+/// each other choice has colour sets of its own. In the tinted and clear
+/// modes the system colours the widget whatever the choice, so it draws as Авто there.
+struct WidgetPalette {
+  let background: BackgroundChoice
 
-  /// The board's border width and the hard shadow's offset.
-  private static let border: CGFloat = 2
-  private static let shadow: CGFloat = 4
-
-  /// The widget's «Тло». In the tinted and clear modes the system colours the
-  /// widget whatever the choice, so it draws as Авто there.
-  private var background: BackgroundChoice {
-    renderingMode == .fullColor ? moment.background : .auto
+  init(_ background: BackgroundChoice, renderingMode: WidgetRenderingMode) {
+    self.background = renderingMode == .fullColor ? background : .auto
   }
 
-  /// A colour on the widget's «Тло»: Авто follows the phone's appearance;
-  /// each other choice has colour sets of its own.
-  private func color(_ token: String) -> Color {
+  func color(_ token: String) -> Color {
     switch background {
     case .auto: Color(token + "Auto")
     case .light: Color(token + "Light")
@@ -70,54 +58,13 @@ struct EntryView: View {
     }
   }
 
-  /// The medium widget of Усі слова sleeps once today's Word of the Day is Seen.
-  private var showsSeen: Bool {
-    family == .systemMedium && moment.allEntries && moment.wordOfTheDaySeen
-  }
+  /// The board's border width and the hard shadow's offset.
+  static let border: CGFloat = 2
+  static let shadow: CGFloat = 4
 
-  /// The plain tile: an empty or broken mode, or the sleeping medium widget.
-  private var isPlain: Bool { moment.entry == nil || showsSeen }
-
-  private var padding: CGFloat {
-    switch family {
-    case .systemSmall: 14
-    case .systemLarge: 20
-    default: 16
-    }
-  }
-
-  var body: some View {
-    content
-      .padding(padding)
-      // Clear of the hard shadow, which takes the tile's right and bottom edge.
-      .padding(.trailing, isPlain ? 0 : Self.shadow)
-      .padding(.bottom, isPlain ? 0 : Self.shadow)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .containerBackground(for: .widget) { backdrop }
-      // A tap on the large widget reads its Word as the Entry opens
-      // («Торкнись, щоб послухати»); on the medium one, only its ▶ does.
-      .widgetURL(
-        EditionInfo.url(
-          opening: showsSeen ? nil : moment.entry, key: moment.linkKey,
-          play: family == .systemLarge && !showsSeen))
-      // One element for VoiceOver: the Widget Mode's name, then the Entry's
-      // VoiceOver text, which has no Stress mark, or the mode's state.
-      .accessibilityElement(children: .combine)
-      .accessibilityLabel(accessibilityText)
-  }
-
-  private var accessibilityText: String {
-    let shown =
-      showsSeen ? Self.text("wordOfTheDaySeen") : moment.entry?.voiceOver ?? moment.emptyState
-    return [moment.overline, shown].compactMap { $0 }.joined(separator: ". ")
-  }
-
-  private static func text(_ key: String) -> String {
-    NSLocalizedString(key, comment: "")
-  }
-
-  @ViewBuilder private var backdrop: some View {
-    if isPlain {
+  /// The tile with its ink border and the hard red shadow, or the plain tile with a dashed edge.
+  @ViewBuilder func backdrop(plain: Bool) -> some View {
+    if plain {
       ZStack {
         color("emptyBackground")
         ContainerRelativeShape()
@@ -136,10 +83,138 @@ struct EntryView: View {
     }
   }
 
+  /// A text on the red sticker: the word font at 800, tracked 1, in the
+  /// on-accent ink, slanted as the board's `skewX(-8deg)`; with `pin`, the
+  /// Pinned Word's pin before it.
+  func sticker(_ text: String, size: CGFloat, pin: Bool = false) -> some View {
+    HStack(spacing: size / 2) {
+      if pin {
+        Image(systemName: "pin.fill")
+          .font(.system(size: size, weight: .heavy))
+          .accessibilityHidden(true)
+      }
+      Text(text)
+        .font(EditionInfo.wordFont(size: size, weight: .heavy))
+        .tracking(1)
+        // In capitals, as the app's overline type draws it, a Collection's name too.
+        .textCase(.uppercase)
+        .lineLimit(2)
+        .minimumScaleFactor(0.7)
+    }
+    .foregroundStyle(color("onAccent"))
+    .padding(.horizontal, size - 1)
+    .padding(.vertical, 5)
+    .background(color("accent"))
+    .transformEffect(skew(8))
+    // The skew moves the bottom left; the board's 2 points keep it in.
+    .padding(.leading, 4)
+  }
+}
+
+/// One moment of a home-screen widget, from the design's boards (`XWidgets`,
+/// variant c, and `XOut` o2): a tile with an ink border and a hard red
+/// shadow, the Widget Mode's name as a red sticker over the headline and its
+/// red bar; the medium one adds the second line and the play square, the
+/// large one the date or the Streak, the example and the waiting Mascot. With
+/// the buttons on, the medium one stacks ▶, the heart and share on its right
+/// and the large one sets them in a row at its foot, in the Mascot's place. The Pinned Word takes
+/// the sticker «МОЄ СЛОВО» with a pin. An empty or broken mode, and the
+/// medium widget of Усі слова once the Word of the Day is Seen, draw a plain
+/// tile with a dashed edge instead.
+struct EntryView: View {
+  @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetRenderingMode) private var renderingMode
+  let moment: EntryMoment
+
+  private static let shadow = WidgetPalette.shadow
+
+  private var palette: WidgetPalette {
+    WidgetPalette(moment.background, renderingMode: renderingMode)
+  }
+
+  private func color(_ token: String) -> Color { palette.color(token) }
+
+  /// The medium widget of Усі слова sleeps once today's Word of the Day is
+  /// Seen, unless it shows the Pinned Word.
+  private var showsSeen: Bool {
+    family == .systemMedium && moment.allEntries && moment.wordOfTheDaySeen
+      && moment.pinnedEntry == nil
+  }
+
+  /// The plain tile: an empty or broken mode, or the sleeping medium widget.
+  private var isPlain: Bool { moment.homeEntry == nil || showsSeen }
+
+  /// Whether the widget draws its buttons: the medium and the large one, with an Entry.
+  private var showsButtons: Bool {
+    moment.buttons && family != .systemSmall && !isPlain
+  }
+
+  /// The sticker's text: the Pinned Word's «МОЄ СЛОВО» or the Widget Mode's name.
+  private var stickerText: String {
+    moment.pinnedEntry == nil ? moment.overline : Self.text("pinned")
+  }
+
+  private var padding: CGFloat {
+    switch family {
+    case .systemSmall: 14
+    case .systemLarge: 20
+    default: 16
+    }
+  }
+
+  var body: some View {
+    content
+      .padding(padding)
+      // Clear of the hard shadow, which takes the tile's right and bottom edge.
+      .padding(.trailing, isPlain ? 0 : Self.shadow)
+      .padding(.bottom, isPlain ? 0 : Self.shadow)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .containerBackground(for: .widget) { palette.backdrop(plain: isPlain) }
+      // A tap on the large widget reads its Word as the Entry opens
+      // («Торкнись, щоб послухати»), unless it has its own ▶; on the medium
+      // one, only its ▶ does.
+      .widgetURL(
+        EditionInfo.url(
+          opening: showsSeen ? nil : moment.homeEntry, key: moment.linkKey,
+          play: family == .systemLarge && !showsSeen && !showsButtons))
+      .modifier(Spoken(label: accessibilityText, buttons: showsButtons))
+  }
+
+  /// One element for VoiceOver: the sticker, then the Entry's VoiceOver text,
+  /// which has no Stress mark, or the mode's state. With buttons, each
+  /// button stays an element of its own after it.
+  private struct Spoken: ViewModifier {
+    let label: String
+    let buttons: Bool
+
+    func body(content: Content) -> some View {
+      if buttons {
+        content.accessibilityElement(children: .contain)
+      } else {
+        content.accessibilityElement(children: .combine).accessibilityLabel(label)
+      }
+    }
+  }
+
+  private var accessibilityText: String {
+    let shown =
+      showsSeen ? Self.text("wordOfTheDaySeen") : moment.homeEntry?.voiceOver ?? moment.emptyState
+    return [stickerText, shown].compactMap { $0 }.joined(separator: ". ")
+  }
+
+  /// The text of the widget read as one element beside its buttons.
+  private func spoken(_ view: some View) -> some View {
+    view.accessibilityElement(children: .ignore).accessibilityLabel(accessibilityText)
+  }
+
+  private static func text(_ key: String) -> String {
+    NSLocalizedString(key, comment: "")
+  }
+
   @ViewBuilder private var content: some View {
     if showsSeen {
       seenState
-    } else if let entry = moment.entry {
+    } else if let entry = moment.homeEntry {
       switch family {
       case .systemSmall: small(entry)
       case .systemLarge: large(entry)
@@ -158,26 +233,38 @@ struct EntryView: View {
         SlovoMark(wedge: color("accent"), letter: color("markLetter")).frame(width: 18, height: 18)
       }
       Spacer(minLength: 8)
-      headline(entry.headline, size: 21)
+      // The longest proverb takes the height between the sticker and the bar.
+      headline(entry.headline, size: 21, lines: 5)
       bar(width: 44, height: 5).padding(.top, 7)
     }
   }
 
   private func medium(_ entry: WidgetEntry) -> some View {
     HStack(alignment: .bottom, spacing: 14) {
-      VStack(alignment: .leading, spacing: 0) {
-        sticker(size: 9)
-        Spacer(minLength: 6)
-        headline(entry.headline, size: 26)
-        Spacer(minLength: 6)
-        Text(entry.secondLine)
-          .font(EditionInfo.uiFont(size: 14, weight: .medium))
-          .foregroundStyle(color("inkSecondary"))
-          .lineLimit(2)
-          .minimumScaleFactor(0.8)
+      spoken(
+        VStack(alignment: .leading, spacing: 0) {
+          sticker(size: 9)
+          Spacer(minLength: 6)
+          headline(entry.headline, size: 26)
+          Spacer(minLength: 6)
+          Text(entry.secondLine)
+            .font(EditionInfo.uiFont(size: 14, weight: .medium))
+            .foregroundStyle(color("inkSecondary"))
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading))
+      if showsButtons {
+        // One under another, filling the tile's height on the smallest phone.
+        VStack(spacing: 6) {
+          listenButton(entry, size: 32)
+          heartButton(entry, size: 32)
+          shareButton(entry, size: 32)
+        }
+        .frame(maxHeight: .infinity)
+      } else {
+        playSquare(entry)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      playSquare
     }
   }
 
@@ -186,36 +273,73 @@ struct EntryView: View {
       HStack(alignment: .center, spacing: 8) {
         sticker(size: 10)
         Spacer(minLength: 0)
-        Text(Self.day(moment.date))
-          .font(EditionInfo.uiFont(size: 12, weight: .semibold))
-          .foregroundStyle(color("mute"))
-          .lineLimit(1)
+        if let days = moment.streak, days > 0 {
+          streak(days)
+        } else {
+          Text(Self.day(moment.date))
+            .font(EditionInfo.uiFont(size: 12, weight: .semibold))
+            .foregroundStyle(color("mute"))
+            .lineLimit(1)
+        }
       }
-      headline(entry.headline, size: 38).padding(.top, 18)
+      spoken(largeText(entry))
+      Spacer(minLength: 8)
+      HStack(alignment: .bottom, spacing: 8) {
+        if showsButtons {
+          // The buttons take the Mascot's place, so the meaning and the example keep the height.
+          listenButton(entry, size: 44)
+          heartButton(entry, size: 44)
+          shareButton(entry, size: 44)
+        } else {
+          Text(Self.text("tapToListen"))
+            .font(EditionInfo.uiFont(size: 12, weight: .semibold))
+            .foregroundStyle(color("mute"))
+            .lineLimit(1)
+          Spacer(minLength: 0)
+          mascot("mascot", width: 76)
+        }
+      }
+    }
+  }
+
+  /// The large widget's headline, bar, second line and example. On a small
+  /// phone the example gives its lines up before the second line does.
+  private func largeText(_ entry: WidgetEntry) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      headline(entry.headline, size: 38).padding(.top, 14).layoutPriority(1)
       bar(width: 96, height: 6).padding(.top, 12).padding(.leading, 1)
       Text(entry.secondLine)
         .font(EditionInfo.uiFont(size: 16, weight: .medium))
         .foregroundStyle(color("inkSecondary"))
-        .lineLimit(3)
-        .padding(.top, 14)
+        // With no example, the second line takes its lines too.
+        .lineLimit(entry.example == nil ? 5 : 4)
+        .minimumScaleFactor(0.85)
+        .padding(.top, 12)
+        .layoutPriority(1)
       if let example = entry.example {
         Text(Self.text("example").replacingOccurrences(of: "{example}", with: example))
           .font(EditionInfo.uiFont(size: 14, weight: .regular))
           .italic()
           .foregroundStyle(color("mute"))
           .lineLimit(3)
-          .padding(.top, 10)
-      }
-      Spacer(minLength: 8)
-      HStack(alignment: .bottom, spacing: 8) {
-        Text(Self.text("tapToListen"))
-          .font(EditionInfo.uiFont(size: 12, weight: .semibold))
-          .foregroundStyle(color("mute"))
-          .lineLimit(1)
-        Spacer(minLength: 0)
-        mascot("mascot", width: 76)
+          .padding(.top, 8)
       }
     }
+  }
+
+  /// The large widget's Streak, top right: the SLOVO mark and «12 днів»,
+  /// in the Edition's plural forms.
+  private func streak(_ days: Int) -> some View {
+    HStack(spacing: 5) {
+      SlovoMark(wedge: color("accent"), letter: color("markLetter")).frame(width: 16, height: 16)
+      Text(String.localizedStringWithFormat(Self.text("streakDays"), days))
+        .font(EditionInfo.uiFont(size: 12, weight: .semibold))
+        .foregroundStyle(color("ink"))
+        .lineLimit(1)
+        .fixedSize()
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(streakLabel(days))
   }
 
   private var emptyState: some View {
@@ -245,23 +369,9 @@ struct EntryView: View {
     .frame(maxHeight: .infinity)
   }
 
-  /// The Widget Mode's name on the red sticker: the word font at 800, tracked 1,
-  /// in the on-accent ink, slanted as the board's `skewX(-8deg)`.
+  /// The Widget Mode's name, or the Pinned Word's «МОЄ СЛОВО» with a pin, on the red sticker.
   private func sticker(size: CGFloat) -> some View {
-    Text(moment.overline)
-      .font(EditionInfo.wordFont(size: size, weight: .heavy))
-      .tracking(1)
-      // In capitals, as the app's overline type draws it, a Collection's name too.
-      .textCase(.uppercase)
-      .lineLimit(2)
-      .minimumScaleFactor(0.7)
-      .foregroundStyle(color("onAccent"))
-      .padding(.horizontal, size - 1)
-      .padding(.vertical, 5)
-      .background(color("accent"))
-      .transformEffect(skew(8))
-      // The skew moves the bottom left; the board's 2 points keep it in.
-      .padding(.leading, 4)
+    palette.sticker(stickerText, size: size, pin: moment.pinnedEntry != nil)
   }
 
   /// The Widget Mode's name without the sticker, muted, over an empty state.
@@ -277,12 +387,13 @@ struct EntryView: View {
 
   /// The headline scales down before it wraps, and wraps only between words,
   /// so a word is never cut mid-letter: a single word stays on one line.
-  private func headline(_ text: String, size: CGFloat) -> some View {
+  private func headline(_ text: String, size: CGFloat, lines: Int = 3) -> some View {
     Text(text)
       .font(EditionInfo.wordFont(size: size, weight: .black))
       .foregroundStyle(color("ink"))
-      .lineLimit(text.contains(" ") ? 3 : 1)
-      .minimumScaleFactor(0.4)
+      .lineLimit(text.contains(" ") ? lines : 1)
+      // The longest Words («транспортувальний») need 8.3 pt on the smallest small widget.
+      .minimumScaleFactor(0.35)
   }
 
   /// The red bar under the headline, slanted as the board's `skewX(-24deg)`.
@@ -290,17 +401,58 @@ struct EntryView: View {
     Slant(angle: 24).fill(color("accent")).frame(width: width, height: height)
   }
 
-  /// The red play square of the medium widget; the whole widget opens the Entry.
   /// The medium widget's ▶: its own link opens the Entry and reads its Word.
-  @ViewBuilder private var playSquare: some View {
-    let square = RoundedRectangle(cornerRadius: 12, style: .continuous)
-      .fill(color("accent"))
-      .frame(width: 44, height: 44)
-      .overlay(PlayTriangle().fill(color("onAccent")).frame(width: 13, height: 15).offset(x: 1))
-    if let url = EditionInfo.url(opening: moment.entry, key: moment.linkKey, play: true) {
-      Link(destination: url) { square }
+  private func playSquare(_ entry: WidgetEntry) -> some View {
+    listenButton(entry, size: 44)
+  }
+
+  /// A button's rounded square: red under the ▶, outlined in the ink under the others.
+  private func buttonSquare(size: CGFloat, filled: Bool) -> some View {
+    let shape = RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
+    return shape.fill(filled ? color("accent") : color("background"))
+      .overlay(shape.strokeBorder(filled ? .clear : color("border"), lineWidth: WidgetPalette.border))
+      .frame(width: size, height: size)
+  }
+
+  /// ▶: its own link opens the Entry and reads its Word.
+  @ViewBuilder private func listenButton(_ entry: WidgetEntry, size: CGFloat) -> some View {
+    let square = buttonSquare(size: size, filled: true)
+      .overlay(
+        PlayTriangle().fill(color("onAccent"))
+          .frame(width: size * 0.3, height: size * 0.34).offset(x: size * 0.025))
+    if let url = EditionInfo.url(opening: entry, key: moment.linkKey, play: true) {
+      Link(destination: url) { square }.accessibilityLabel(Self.text("listen"))
     } else {
-      square
+      square.accessibilityLabel(Self.text("listen"))
+    }
+  }
+
+  /// The heart: a tap wishes the Entry among the Favorites, or out of them,
+  /// without opening the app, and the heart redraws at once.
+  private func heartButton(_ entry: WidgetEntry, size: CGFloat) -> some View {
+    Button(intent: ToggleFavorite(entryId: entry.id, favorite: !moment.favorite)) {
+      buttonSquare(size: size, filled: false)
+        .overlay(
+          Image(systemName: moment.favorite ? "heart.fill" : "heart")
+            .font(.system(size: size * 0.42, weight: .bold))
+            .foregroundStyle(moment.favorite ? color("accent") : color("ink")))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Self.text(moment.favorite ? "favoriteRemove" : "favoriteAdd"))
+  }
+
+  /// Share: its link opens the Entry with its share sheet.
+  @ViewBuilder private func shareButton(_ entry: WidgetEntry, size: CGFloat) -> some View {
+    let square = buttonSquare(size: size, filled: false)
+      .overlay(
+        Image(systemName: "square.and.arrow.up")
+          .font(.system(size: size * 0.4, weight: .bold))
+          .foregroundStyle(color("ink"))
+          .offset(y: -size * 0.03))
+    if let url = EditionInfo.url(opening: entry, key: moment.linkKey, share: true) {
+      Link(destination: url) { square }.accessibilityLabel(Self.text("share"))
+    } else {
+      square.accessibilityLabel(Self.text("share"))
     }
   }
 
@@ -377,7 +529,7 @@ struct CutMark: View {
 }
 
 /// What VoiceOver reads for the Streak.
-private func streakLabel(_ streak: Int) -> String {
+func streakLabel(_ streak: Int) -> String {
   NSLocalizedString("streak", comment: "").replacingOccurrences(of: "{count}", with: "\(streak)")
 }
 

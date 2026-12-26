@@ -10,6 +10,7 @@ import { shellMedia } from '../media/shell-media';
 import { useSettings } from '../settings/settings';
 import { useShell, type Shell } from '../shell-value';
 import { recordingPlayer } from '../sounds/interface-sounds';
+import { playAsk } from './card-ask';
 import { createPronunciation, type PronunciationState } from './pronunciation';
 import { useEditionInEffect } from '../edition/remote-switches';
 
@@ -107,34 +108,6 @@ function messageOf(
   }
 }
 
-/** An ask to read an Entry's Word as its card shows, owned by the screen that made it. */
-export interface PlayAsk {
-  readonly entryId: string;
-}
-
-/** The ask a card takes once: the one the widget's link opened to play. */
-let playOnShow: PlayAsk | undefined;
-
-/**
- * Asks the card of this Entry to read its Word once as it shows, as the
- * large widget's link or the medium widget's ▶ ask; the next ask, or
- * `forgetPlayWhenShown` with the ask it gives, drops it.
- */
-export function playWhenShown(entryId: string): PlayAsk {
-  const ask = { entryId };
-  playOnShow = ask;
-  return ask;
-}
-
-/**
- * Drops this ask, if no card took it yet and no later ask replaced it, so
- * a screen of the same Entry that gives way to a new one never drops the
- * new one's ask.
- */
-export function forgetPlayWhenShown(ask: PlayAsk) {
-  if (playOnShow === ask) playOnShow = undefined;
-}
-
 const dismiss = () => {
   pronunciation.dismiss();
 };
@@ -199,9 +172,7 @@ function PlayingLemma({ lemma, entryId }: { lemma: string; entryId: string }) {
 
   // Opened to play from the widget: the Word reads once, as from a tap.
   useEffect(() => {
-    if (playOnShow?.entryId !== entryId) return;
-    playOnShow = undefined;
-    toggle();
+    if (playAsk.take(entryId)) toggle();
   }, [entryId, toggle]);
 
   return (

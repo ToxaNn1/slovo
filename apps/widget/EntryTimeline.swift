@@ -5,7 +5,10 @@ import WidgetKit
 struct EntryMoment: TimelineEntry {
   let date: Date
   let overline: String
+  /// The mode's Entry, which the lock screen shows.
   let entry: WidgetEntry?
+  /// The Pinned Word while it shows, which the home screen shows over the mode's Entry.
+  let pinnedEntry: WidgetEntry?
   /// The line of the mode's empty or broken state, when it has no Entry.
   let emptyState: String?
   /// The snapshot's key, which the link to the Entry carries.
@@ -18,14 +21,19 @@ struct EntryMoment: TimelineEntry {
   let lockScreenWidget: Bool
   /// Whether the mode is Усі слова, whose medium widget sleeps once the Word of the Day is Seen.
   let allEntries: Bool
+  /// Whether the medium and the large widget draw the sound, heart and share buttons.
+  let buttons: Bool
+  /// Whether the heart of the Entry the home screen shows is filled.
+  let favorite: Bool
   /// The widget's «Тло».
   let background: BackgroundChoice
+
+  /// The Entry the home screen shows: the Pinned Word while it shows, else the mode's.
+  var homeEntry: WidgetEntry? { pinnedEntry ?? entry }
 }
 
 /// The widget's timeline over the Entries of its Widget Mode.
 struct EntryTimeline: AppIntentTimelineProvider {
-  /// How long each Entry stays on the home screen.
-  static let step: TimeInterval = 5 * 60
   /// The phone's time zone in the Gregorian calendar, as the Core writes
   /// `wordOfTheDaySeenOn`, whatever calendar the reader chose.
   static var calendar: Calendar {
@@ -34,39 +42,46 @@ struct EntryTimeline: AppIntentTimelineProvider {
     return calendar
   }
 
-  /// The mode's Entries from `start`, one every five minutes up to the next
-  /// local midnight and one at it, in a shuffle taken in turn, so none comes
-  /// back before every one has shown; an empty or broken state shows at
-  /// `start` and at midnight. The timeline ends at midnight, so the Streak
-  /// and the sleeping Mascot go with the day they speak of. The widget
-  /// shuffles with the system random source.
-  static func moments<R: RandomNumberGenerator>(
-    of content: ModeContent, on background: BackgroundChoice, from start: Date,
-    using random: inout R
+  /// The mode's Entries from `start`, one per turn of the widget's «Нове
+  /// слово» up to the next local midnight and one at it, in the day's
+  /// shuffle taken in turn, so none comes back before every one has shown;
+  /// an empty or broken state shows at `start` and at midnight. The Pinned
+  /// Word shows over them until its instant. The timeline ends at midnight,
+  /// so the Streak and the sleeping Mascot go with the day they speak of. The
+  /// shuffle follows from the day and the mode, so a timeline built again
+  /// after a tap on the heart or a write of the app shows the same Entry.
+  static func moments(
+    of content: ModeContent, on background: BackgroundChoice, from start: Date
   ) -> (moments: [EntryMoment], reload: Date) {
-    let shuffled = content.entries.shuffled(using: &random)
+    let step = content.cadence.step
     let schedule = WidgetDay.schedule(
-      from: start, entries: shuffled.count, step: step, in: calendar)
+      from: start, entries: content.entries.count, step: step, until: content.pinned?.until,
+      in: calendar)
+    let picks = WidgetDay.picks(
+      of: content.entries.map(\.id), at: schedule.moments, step: step, key: content.shuffleKey,
+      in: calendar)
+    let entries = Dictionary(content.entries.map { ($0.id, $0) }) { first, _ in first }
     let moments = schedule.moments.enumerated().map { index, date in
       moment(
         of: content, on: background, at: date,
-        showing: shuffled.isEmpty ? nil : shuffled[index % shuffled.count])
+        showing: picks.isEmpty ? nil : entries[picks[index]])
     }
     return (moments, schedule.reload)
   }
 
   /// What the gallery and a loading widget show: the first Entry of the
-  /// mode in the Edition's example.
+  /// mode in the Edition's example, without its Pinned Word.
   static func preview(_ configuration: ChooseMode) -> EntryMoment {
-    let content = ModeContent(of: SnapshotStore.example(), configuration)
+    let content = ModeContent(of: SnapshotStore.example(), configuration, wishes: [], at: Date())
     let base = moment(
       of: content, on: configuration.background, at: Date(), showing: content.entries.first)
     // The example's Streak, whatever its date, so the gallery shows the flame.
     return EntryMoment(
-      date: base.date, overline: base.overline, entry: base.entry,
+      date: base.date, overline: base.overline, entry: base.entry, pinnedEntry: nil,
       emptyState: base.emptyState, linkKey: base.linkKey,
       wordOfTheDaySeen: base.wordOfTheDaySeen, streak: content.streak?.days,
       lockScreenWidget: base.lockScreenWidget, allEntries: base.allEntries,
+      buttons: base.buttons, favorite: base.entry.map(content.isFavorite) ?? false,
       background: base.background)
   }
 
@@ -79,11 +94,15 @@ struct EntryTimeline: AppIntentTimelineProvider {
     of content: ModeContent, on background: BackgroundChoice, at date: Date,
     showing entry: WidgetEntry?
   ) -> EntryMoment {
-    EntryMoment(
-      date: date, overline: content.overline, entry: entry, emptyState: content.emptyState,
+    let pinned = content.pinned.flatMap { date < $0.until ? $0.entry : nil }
+    let home = pinned ?? entry
+    return EntryMoment(
+      date: date, overline: content.overline, entry: entry, pinnedEntry: pinned,
+      emptyState: content.emptyState,
       linkKey: content.linkKey, wordOfTheDaySeen: content.wordOfTheDaySeenOn == localDate(date),
       streak: WidgetDay.streakDays(of: content.streak, at: date, in: calendar),
       lockScreenWidget: content.lockScreenWidget, allEntries: content.allEntries,
+      buttons: content.buttons, favorite: home.map(content.isFavorite) ?? false,
       background: background)
   }
 
@@ -92,25 +111,28 @@ struct EntryTimeline: AppIntentTimelineProvider {
     WidgetDay.localDate(date, in: calendar)
   }
 
+  private static func content(_ configuration: ChooseMode, at date: Date) -> ModeContent {
+    let wishes = SnapshotStore.container.map(WidgetWishes.read(in:)) ?? []
+    return ModeContent(of: SnapshotStore.latest(), configuration, wishes: wishes, at: date)
+  }
+
   func placeholder(in context: Context) -> EntryMoment {
     Self.preview(ChooseMode())
   }
 
   func snapshot(for configuration: ChooseMode, in context: Context) async -> EntryMoment {
     if context.isPreview { return Self.preview(configuration) }
-    var random = SystemRandomNumberGenerator()
-    let content = ModeContent(of: SnapshotStore.latest(), configuration)
-    return Self.moment(
-      of: content, on: configuration.background, at: Date(),
-      showing: content.entries.randomElement(using: &random))
+    let now = Date()
+    let content = Self.content(configuration, at: now)
+    return Self.moments(of: content, on: configuration.background, from: now).moments.first
+      ?? Self.moment(of: content, on: configuration.background, at: now, showing: nil)
   }
 
   func timeline(for configuration: ChooseMode, in context: Context) async -> Timeline<EntryMoment>
   {
-    var random = SystemRandomNumberGenerator()
-    let content = ModeContent(of: SnapshotStore.latest(), configuration)
+    let now = Date()
     let timeline = Self.moments(
-      of: content, on: configuration.background, from: Date(), using: &random)
+      of: Self.content(configuration, at: now), on: configuration.background, from: now)
     // Built again at midnight, empty or not: the new day's Streak and Mascot
     // follow from the same snapshot until the app writes the next one.
     return Timeline(entries: timeline.moments, policy: .after(timeline.reload))

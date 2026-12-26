@@ -10,7 +10,11 @@ const HIDDEN = { includeHiddenElements: true };
 
 const NAMES = { small: 'Small', medium: 'Medium', large: 'Large', lockScreen: 'Lock Screen' };
 
-async function renderPreviews(lockScreen: boolean, onPick?: (size: string) => void) {
+async function renderPreviews(
+  lockScreen: boolean,
+  onPick?: (size: string) => void,
+  more: Partial<Parameters<typeof WidgetPreviews>[0]> = {},
+) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
       <WidgetPreviews
@@ -22,6 +26,7 @@ async function renderPreviews(lockScreen: boolean, onPick?: (size: string) => vo
         lemma="word"
         definition="a short line"
         {...(onPick !== undefined && { onPick })}
+        {...more}
       />
     </EditionProvider>,
   );
@@ -71,5 +76,59 @@ describe('WidgetPreviews', () => {
     await renderPreviews(true);
     expect(screen.queryByText('✓')).toBeNull();
     expect(screen.queryByTestId('choice-mark')).toBeNull();
+  });
+
+  it('draws the sound, heart and share buttons on the medium and the large widget while they are on', async () => {
+    await renderPreviews(true, undefined, { buttons: true });
+    expect(screen.getByTestId('previews-widget-medium-buttons', HIDDEN)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('previews-large'));
+    expect(screen.getByTestId('previews-widget-large-buttons', HIDDEN)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('previews-small'));
+    expect(screen.queryByTestId('previews-widget-small-buttons', HIDDEN)).toBeNull();
+  });
+
+  it('draws no buttons while they are off', async () => {
+    await renderPreviews(true);
+    expect(screen.queryByTestId('previews-widget-medium-buttons', HIDDEN)).toBeNull();
+  });
+
+  it('draws the Pinned Word with its sticker on the home-screen widgets, never on the lock screen', async () => {
+    await renderPreviews(true, undefined, {
+      pinned: { sticker: 'MY WORD', lemma: 'pinned', definition: 'its line' },
+    });
+    expect(screen.getByTestId('previews-widget-medium', HIDDEN)).toHaveTextContent(/MY WORD/);
+    expect(screen.getByTestId('previews-widget-medium', HIDDEN)).toHaveTextContent(/pinned/);
+
+    await fireEvent.press(screen.getByTestId('previews-lockScreen'));
+    expect(screen.getByTestId('previews-widget-lockScreen', HIDDEN)).toHaveTextContent(/ALL WORDS/);
+    expect(screen.getByTestId('previews-widget-lockScreen', HIDDEN)).not.toHaveTextContent(
+      /MY WORD/,
+    );
+  });
+
+  it('draws the Widget Quiz under the switcher with its question and four options', async () => {
+    await renderPreviews(false, undefined, {
+      quiz: {
+        title: 'Quiz',
+        sticker: 'WHICH WORD?',
+        definition: 'a riddle',
+        options: ['one', 'two', 'three', 'four'],
+      },
+    });
+
+    expect(screen.getByText('Quiz')).toBeOnTheScreen();
+    const quiz = screen.getByTestId('previews-quiz', HIDDEN);
+    expect(quiz).toHaveTextContent(/WHICH WORD\?/);
+    expect(quiz).toHaveTextContent(/a riddle/);
+    for (const option of ['one', 'two', 'three', 'four']) {
+      expect(quiz).toHaveTextContent(new RegExp(option));
+    }
+  });
+
+  it('draws no Widget Quiz while it is off', async () => {
+    await renderPreviews(false);
+    expect(screen.queryByTestId('previews-quiz', HIDDEN)).toBeNull();
   });
 });

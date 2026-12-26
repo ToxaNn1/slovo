@@ -6,12 +6,14 @@ import WidgetKit
 enum ModeChoice: String, AppEnum {
   case favorites
   case collection
+  case category
   case allEntries
 
   static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "modeTitle")
   static let caseDisplayRepresentations: [ModeChoice: DisplayRepresentation] = [
     .favorites: DisplayRepresentation(title: "modeFavorites"),
     .collection: DisplayRepresentation(title: "modeCollection"),
+    .category: DisplayRepresentation(title: "modeCategory"),
     .allEntries: DisplayRepresentation(title: "modeAllEntries"),
   ]
 }
@@ -34,6 +36,66 @@ enum BackgroundChoice: String, AppEnum {
     .parchment: DisplayRepresentation(title: "backgroundParchment"),
     .blue: DisplayRepresentation(title: "backgroundBlue"),
   ]
+}
+
+/// «Нове слово»: how long each Entry stays on the home screen. A new widget,
+/// and one set up before the choice existed, starts at five minutes. While the
+/// snapshot has no Word Categories, Category mode is off and every widget
+/// keeps five minutes.
+enum FrequencyChoice: String, AppEnum {
+  case fiveMinutes
+  case fifteenMinutes
+  case hour
+  case day
+
+  static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "frequencyTitle")
+  static let caseDisplayRepresentations: [FrequencyChoice: DisplayRepresentation] = [
+    .fiveMinutes: DisplayRepresentation(title: "frequencyFiveMinutes"),
+    .fifteenMinutes: DisplayRepresentation(title: "frequencyFifteenMinutes"),
+    .hour: DisplayRepresentation(title: "frequencyHour"),
+    .day: DisplayRepresentation(title: "frequencyDay"),
+  ]
+
+  var cadence: WidgetCadence {
+    switch self {
+    case .fiveMinutes: .fiveMinutes
+    case .fifteenMinutes: .fifteenMinutes
+    case .hour: .hour
+    case .day: .day
+    }
+  }
+}
+
+/// A Word Category the widget's picker lists, keyed by its id.
+struct CategoryChoice: AppEntity {
+  let id: String
+  /// Its name in the latest snapshot, or nil once the snapshot holds it no
+  /// more: the widget shows Усі слова.
+  let name: String?
+
+  static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "categoryTitle")
+  static let defaultQuery = CategoryQuery()
+
+  var displayRepresentation: DisplayRepresentation {
+    guard let name else { return DisplayRepresentation(title: "modeAllEntries") }
+    return DisplayRepresentation(title: "\(name)")
+  }
+}
+
+/// The Word Categories of the latest snapshot, in the Edition's order; none while Category mode is off.
+struct CategoryQuery: EntityQuery {
+  func entities(for identifiers: [CategoryChoice.ID]) async throws -> [CategoryChoice] {
+    let snapshot = SnapshotStore.latest()
+    return identifiers.map { CategoryChoice(id: $0, name: snapshot?.category($0)?.name) }
+  }
+
+  func suggestedEntities() async throws -> [CategoryChoice] {
+    (SnapshotStore.latest()?.categories ?? []).map { CategoryChoice(id: $0.id, name: $0.name) }
+  }
+
+  func defaultResult() async -> CategoryChoice? {
+    try? await suggestedEntities().first
+  }
 }
 
 /// A Collection the widget's picker lists, keyed by its id, so a renamed
@@ -71,8 +133,10 @@ struct CollectionQuery: EntityQuery {
   }
 }
 
-/// The widget's configuration: its Widget Mode, for Колекція which Collection,
-/// and its «Тло».
+/// The widget's configuration: its Widget Mode, for Колекція which
+/// Collection, for Категорія which Word Category, its «Нове слово» and its
+/// «Тло». The parameters added later have defaults, so a widget set up
+/// before keeps its mode and «Тло».
 struct ChooseMode: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "modeTitle"
 
@@ -82,21 +146,48 @@ struct ChooseMode: WidgetConfigurationIntent {
   @Parameter(title: "collectionTitle")
   var collection: CollectionChoice?
 
+  @Parameter(title: "categoryTitle")
+  var category: CategoryChoice?
+
+  @Parameter(title: "frequencyTitle", default: .fiveMinutes)
+  var frequency: FrequencyChoice
+
   @Parameter(title: "backgroundTitle", default: .auto)
   var background: BackgroundChoice
 
   static var parameterSummary: some ParameterSummary {
-    When(\ChooseMode.$mode, .equalTo, ModeChoice.collection) {
-      Summary {
-        \.$mode
-        \.$collection
-        \.$background
+    Switch(\ChooseMode.$mode) {
+      Case(ModeChoice.collection) {
+        Summary {
+          \.$mode
+          \.$collection
+          \.$frequency
+          \.$background
+        }
       }
-    } otherwise: {
-      Summary {
-        \.$mode
-        \.$background
+      Case(ModeChoice.category) {
+        Summary {
+          \.$mode
+          \.$category
+          \.$frequency
+          \.$background
+        }
+      }
+      DefaultCase {
+        Summary {
+          \.$mode
+          \.$frequency
+          \.$background
+        }
       }
     }
   }
+}
+
+/// The Widget Quiz's configuration: its «Тло» alone.
+struct ChooseBackground: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "backgroundTitle"
+
+  @Parameter(title: "backgroundTitle", default: .auto)
+  var background: BackgroundChoice
 }

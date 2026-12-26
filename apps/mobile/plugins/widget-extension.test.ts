@@ -228,7 +228,7 @@ describe("the widget extension's Edition files", () => {
   it("writes the widget's strings, its Widget Modes and its states into the string table of the Edition's language", () => {
     expect(text(files, 'Generated/uk.lproj/Localizable.strings')).toBe(
       '"galleryName" = "Рідкісне слово";\n' +
-        '"galleryDescription" = "Нове рідкісне слово на головному екрані кожні пʼять хвилин.";\n' +
+        '"galleryDescription" = "Рідкісні слова просто на головному екрані.";\n' +
         '"allEntries" = "РІДКІСНЕ СЛОВО";\n' +
         '"favorites" = "УЛЮБЛЕНЕ";\n' +
         '"collection" = "КОЛЕКЦІЯ · {name}";\n' +
@@ -254,8 +254,49 @@ describe("the widget extension's Edition files", () => {
         '"backgroundLight" = "Світлий";\n' +
         '"backgroundDark" = "Темний";\n' +
         '"backgroundParchment" = "Пергамент";\n' +
-        '"backgroundBlue" = "Синій";\n',
+        '"backgroundBlue" = "Синій";\n' +
+        '"modeCategory" = "Категорія";\n' +
+        '"categoryTitle" = "Категорія";\n' +
+        '"category" = "{name}";\n' +
+        '"frequencyTitle" = "Нове слово";\n' +
+        '"frequencyFiveMinutes" = "5 хвилин";\n' +
+        '"frequencyFifteenMinutes" = "15 хвилин";\n' +
+        '"frequencyHour" = "Година";\n' +
+        '"frequencyDay" = "Раз на день";\n' +
+        '"pinned" = "МОЄ СЛОВО";\n' +
+        '"listen" = "Послухати";\n' +
+        '"favoriteAdd" = "Додати в Улюблене";\n' +
+        '"favoriteRemove" = "Прибрати з Улюбленого";\n' +
+        '"share" = "Поділитися";\n' +
+        '"quizGalleryName" = "Яке це слово?";\n' +
+        '"quizGalleryDescription" = "Вгадай слово за значенням просто на головному екрані.";\n' +
+        '"quizSticker" = "ЯКЕ ЦЕ СЛОВО?";\n' +
+        '"quizRight" = "правильно";\n' +
+        '"quizWrong" = "неправильно";\n',
     );
+  });
+
+  it("writes the widget's plural strings into the plural table, each form with its number", () => {
+    expect(plist.parse(text(files, 'Generated/uk.lproj/Localizable.stringsdict'))).toEqual({
+      streakDays: {
+        NSStringLocalizedFormatKey: '%#@count@',
+        count: {
+          NSStringFormatSpecTypeKey: 'NSStringPluralRuleType',
+          NSStringFormatValueTypeKey: 'ld',
+          one: '%ld день',
+          few: '%ld дні',
+          many: '%ld днів',
+          other: '%ld дня',
+        },
+      },
+    });
+  });
+
+  it("gives the Widget Quiz's right answer its green with white on it on every «Тло»", () => {
+    for (const name of ['Auto', 'Light', 'Dark', 'Parchment', 'Blue']) {
+      expect(fixed(`correct${name}`)).toEqual(oneColor(['0.090', '0.502', '0.247']));
+      expect(fixed(`onCorrect${name}`)).toEqual(oneColor(['1.000', '1.000', '1.000']));
+    }
   });
 
   it('escapes quotes, backslashes and line breaks in a string', () => {
@@ -294,6 +335,7 @@ describe("the widget extension's Edition files", () => {
       SLOVOURLScheme: 'slovo-uk',
       SLOVOEditionId: 'uk',
       SLOVOLockScreenWidget: true,
+      SLOVOWidgetQuiz: true,
       SLOVOWordFont: 'Unbounded',
       SLOVOUIFont: 'Onest',
     });
@@ -312,6 +354,18 @@ describe("the widget extension's Edition files", () => {
     const info = plist.parse(text(off, 'Info.plist')) as Record<string, unknown>;
 
     expect(info['SLOVOLockScreenWidget']).toBe(false);
+  });
+
+  it("offers the Widget Quiz only while the Edition's Feature Switch has it on", () => {
+    const { config } = ukrainian;
+    const off = widgetExtensionFiles({
+      ...ukrainian,
+      config: { ...config, featureSwitches: { ...config.featureSwitches, widgetQuiz: 'off' } },
+    });
+
+    const info = plist.parse(text(off, 'Info.plist')) as Record<string, unknown>;
+
+    expect(info['SLOVOWidgetQuiz']).toBe(false);
   });
 
   it('leaves the font families out for an Edition on the system font', () => {

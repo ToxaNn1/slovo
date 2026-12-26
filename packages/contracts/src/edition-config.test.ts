@@ -277,3 +277,14 @@ describe('the settings a new user starts with', () => {
     ]);
   });
 });
+
+describe('the Feature Switches of the widget package', () => {
+  it('lists each under the widgets, on the widget, and on in the Ukrainian Edition', () => {
+    const switches = ['widgetButtons', 'widgetQuiz', 'widgetCategoryMode', 'widgetPin'] as const;
+
+    for (const key of switches) {
+      expect(FEATURE_SWITCHES[key]).toMatchObject({ group: 'widgets', dependsOn: ['widget'] });
+      expect(config.featureSwitches[key]).toBe('on');
+    }
+  });
+});

@@ -173,6 +173,10 @@
     "goalReachedCard": "on",
     "widgetGoalRing": "on",
     "lockScreenWidget": "on",
+    "widgetButtons": "on",
+    "widgetQuiz": "on",
+    "widgetCategoryMode": "on",
+    "widgetPin": "on",
     "questionnaire": "on",
     "badges": "on",
     "levelLadder": "on",
@@ -250,6 +254,10 @@
     "blue": {
       "background": "#1F3A5F",
       "text": "#F3E9D2"
+    },
+    "quizCorrect": {
+      "background": "#17803F",
+      "text": "#FFFFFF"
     }
   },
   "categories": [

@@ -8,6 +8,8 @@ import {
   type EditionStrings,
   type MascotFigure,
   type MascotShape,
+  type Plural,
+  PluralSchema,
 } from '@slovo/contracts';
 import { splashMotion, type DesignTokens } from '@slovo/ui/tokens';
 
@@ -36,7 +38,8 @@ export interface WidgetEdition {
  * `XOut` o2): the tile and the empty tile, the ink, the second line, the muted
  * text (an empty overline, the date, the example), the tile's border and the
  * dashed edge of an empty widget, the red of the sticker, the bar, the hard
- * shadow and the play square with the ink on it, and the S of the SLOVO mark.
+ * shadow and the play square with the ink on it, the S of the SLOVO mark, and
+ * the Widget Quiz's right answer with the ink on it.
  */
 const WIDGET_COLORS = [
   'background',
@@ -49,6 +52,8 @@ const WIDGET_COLORS = [
   'accent',
   'onAccent',
   'markLetter',
+  'correct',
+  'onCorrect',
 ] as const;
 type WidgetColors = Record<(typeof WIDGET_COLORS)[number], string>;
 
@@ -92,9 +97,16 @@ function withOpacity(color: string, opacity: number): string {
  * cream, as the boards draw them on both themes.
  */
 function widgetBackgrounds({ config, tokens }: WidgetEdition): Record<string, Appearances> {
-  const { parchment, blue } = config.widgetPalette;
+  const { parchment, blue, quizCorrect } = config.widgetPalette;
   const { light, dark } = tokens.colors;
-  const red = { accent: light.accent, onAccent: light.onAccent, markLetter: light.background };
+  const red = {
+    accent: light.accent,
+    onAccent: light.onAccent,
+    markLetter: light.background,
+    // The Widget Quiz's right answer takes the palette's own colour.
+    correct: quizCorrect?.background ?? light.correct,
+    onCorrect: quizCorrect?.text ?? light.onAccent,
+  };
   const lightTheme: WidgetColors = {
     background: light.surface,
     emptyBackground: light.tile,
@@ -229,6 +241,26 @@ const quoted = (value: string) =>
   `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n')}"`;
 
 /**
+ * A plural string as a `.stringsdict` entry: each form with its `{count}` as
+ * the number iOS formats, and a `%` in the text kept as one.
+ */
+function stringsdictPlural(plural: Plural) {
+  const forms = Object.fromEntries(
+    Object.entries(plural).flatMap(([form, text]) =>
+      text === undefined ? [] : [[form, text.replaceAll('%', '%%').replaceAll('{count}', '%ld')]],
+    ),
+  );
+  return {
+    NSStringLocalizedFormatKey: '%#@count@',
+    count: {
+      NSStringFormatSpecTypeKey: 'NSStringPluralRuleType',
+      NSStringFormatValueTypeKey: 'ld',
+      ...forms,
+    },
+  };
+}
+
+/**
  * The files the prebuild writes into the widget extension's folder
  * (`apps/widget`), by path in that folder: the colours of each «Тло» as
  * colour sets, with a dark appearance where it differs; the SLOVO mark's
@@ -307,6 +339,18 @@ export function widgetExtensionFiles(edition: WidgetEdition): Map<string, string
       .map(([key, value]) => `${quoted(key)} = ${quoted(value)};\n`)
       .join(''),
   );
+  // A count in its plural forms, which iOS picks by the language's rules.
+  files.set(
+    `${GENERATED}/${language}.lproj/Localizable.stringsdict`,
+    plist.build(
+      Object.fromEntries(
+        Object.entries(edition.strings).flatMap(([key, value]) => {
+          const plural = PluralSchema.safeParse(value);
+          return plural.success ? [[key, stringsdictPlural(plural.data)]] : [];
+        }),
+      ),
+    ),
+  );
 
   // Xcode copies the extension's resources flat into its bundle, so a font is named by its file.
   const fonts = edition.fontFiles.map((file) => basename(file));
@@ -328,6 +372,8 @@ export function widgetExtensionFiles(edition: WidgetEdition): Map<string, string
       SLOVOEditionId: config.id,
       // The widget extension offers the lock-screen families only while the Edition's switch is 'on'.
       SLOVOLockScreenWidget: config.featureSwitches.lockScreenWidget === 'on',
+      // The Widget Quiz is in the gallery only while its switch is 'on'.
+      SLOVOWidgetQuiz: config.featureSwitches.widgetQuiz === 'on',
       ...(word === undefined ? {} : { SLOVOWordFont: word }),
       ...(ui === undefined ? {} : { SLOVOUIFont: ui }),
     }),

@@ -132,6 +132,10 @@ export const SettingsStringsSchema = z.strictObject({
       large: TextSchema,
       lockScreen: TextSchema,
     }),
+    /** The heading over the Widget Quiz's preview, the name it has in the widget gallery, e.g. «Вікторина «Яке це слово?»». */
+    quiz: TextSchema,
+    /** How to choose the widget's Word Category and how often a new Word comes, under the previews. */
+    editHint: TextSchema,
   }),
   /** The privacy screen «Конфіденційність» (ADR 0135): the one switch of ADR 0068 and the Data export. */
   privacy: z.strictObject({

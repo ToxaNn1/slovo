@@ -69,6 +69,12 @@ export const widgetDrawing = {
   /** The lock-screen widget's width over its height and its corner radius, from the board's 160 × 64 and 18. */
   lockScreenAspectRatio: 160 / 64,
   lockScreenRadius: 18,
+  /** The medium and the large widget's sound, heart and share buttons: their square, icon, corner and gap. */
+  button: { size: 22, icon: 11, radius: 6, gap: 6 },
+  /** The pin beside the Pinned Word's sticker «МОЄ СЛОВО». */
+  pin: 9,
+  /** The Widget Quiz's four options, two by two: their corner, padding and gap. */
+  quizOption: { radius: 10, padding: 6, gap: 6 },
 } as const;
 
 /**

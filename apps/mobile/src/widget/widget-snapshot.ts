@@ -25,6 +25,8 @@ export interface SharedContainer {
   replace(from: string, to: string): Promise<void>;
   /** The text of the named file, or nothing when there is no such file. */
   read(name: string): Promise<string | undefined>;
+  /** Deletes the named file; nothing happens when there is no such file. */
+  remove(name: string): Promise<void>;
 }
 
 /** The device's side of the widget: the shared container and WidgetKit. */

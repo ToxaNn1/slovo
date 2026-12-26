@@ -577,12 +577,24 @@ A branded image of an Entry, of the reader's Weekly Recap («Мій тижден
 _Avoid_: Screenshot
 
 **Widget Mode**:
-What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, drawn again at every write). Every mode shows only Eligible Entries.
+What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, Категорія (one Word Category, while `widgetCategoryMode` is on) or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, the same for a week from Monday, so an Entry shown for an hour or a day stays when the app writes again; while `widgetCategoryMode` is on every Word Category with Eligible Words first gets an equal share of the 1000, so none is left empty). Every mode shows only Eligible Entries. With `widgetCategoryMode` the reader also sets the frequency («Нове слово») with which a widget moves to the next Entry.
 _Avoid_: Game Mode, filter
 
 **Widget Snapshot**:
-Everything each Widget Mode may show, decided by the Core and ready to draw, which the app writes into the App Group for the widget to read. It also says whether today's Word of the Day was Seen (`wordOfTheDaySeenOn`), for the medium widget's sleeping Mascot. A Word may carry its first example (`example`), which the large widget shows. It may carry the Streak, which the round lock-screen widget draws under the SLOVO mark (`streak`), today's Daily Goal, which the Daily Goal lock-screen widget draws as a ring of the Words Seen against the goal (`dailyGoal`), and whether the lock-screen widget is on (`lockScreenWidget`). The widget reads nothing else.
+Everything each Widget Mode may show, decided by the Core and ready to draw, which the app writes into the App Group for the widget to read. It also says whether today's Word of the Day was Seen (`wordOfTheDaySeenOn`), for the medium widget's sleeping Mascot. A Word may carry its first example (`example`), which the large widget shows. It may carry the Streak, which the round lock-screen widget draws under the SLOVO mark (`streak`), today's Daily Goal, which the Daily Goal lock-screen widget draws as a ring of the Words Seen against the goal (`dailyGoal`), and whether the lock-screen widget is on (`lockScreenWidget`). The widget's package adds, each only while its Feature Switch is on: that the heart, sound and share buttons are on (`buttons`), the Word Categories of the mode Категорія with their drawn Words (`categories`), the stock of the Widget Quiz (`quiz`) and the Pinned Word (`pinned`). The widget reads nothing else, and writes only Widget Wishes.
 _Avoid_: Widget cache, widget database
+
+**Widget Quiz**:
+The quiz on a home-screen widget: a Word's Short Definition, or else its primary Definition, and four Lemmas, the Word's and three Distractor Lemmas, of which the reader taps one. The Core draws a stock of 40 questions into each Widget Snapshot, over Eligible Words the games may use; the widget only asks them one after another. It is not a Game: no XP, no Knowledge Mark, no Active Day.
+_Avoid_: Widget game, Due Quiz, Quick Question
+
+**Pinned Word**:
+The one Entry, of any kind, the reader pinned from its card («Закріпити на віджеті»): every home-screen widget but the Widget Quiz and the Daily Goal shows it under «МОЄ СЛОВО» for 24 hours, or until they unpin it or pin another. It is kept on the device and shown only while it is an Eligible Entry.
+_Avoid_: Pinned Entry, sticky word, Word of the Day
+
+**Widget Wish**:
+What the widget writes when the reader taps the heart on it: the Entry, whether they want it among the Favorites, and the instant. The widget never writes the reader's state; the app applies the wishes through Favorites at its next opening, the latest wish of an Entry winning (ADR 0241).
+_Avoid_: Widget action, widget favorite
 
 **Spotlight Snapshot**:
 What the iPhone search may find, decided by the Core: each Entry in Favorites, any Collection or the Word of the Day archive once, and each Collection as «Колекція · {n} слів», Hidden and Retired Entries left out. A local Swift module writes it into CoreSpotlight, replacing the whole index; with `spotlight` off it is empty.

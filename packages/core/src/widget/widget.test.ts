@@ -194,7 +194,7 @@ describe('The Widget Snapshot', () => {
     ]);
   });
 
-  it('draws at most 1000 Entries for the mode of all Entries, others at every write, and keeps every Favorite and Collection whole', async () => {
+  it('draws at most 1000 Entries for the mode of all Entries and keeps every Favorite and Collection whole', async () => {
     const many = Array.from({ length: 1500 }, (_, n) =>
       word(`w_many${String(n)}`, { categoryId: 'nature' }),
     );
@@ -215,7 +215,7 @@ describe('The Widget Snapshot', () => {
       expect(allEntries).toHaveLength(1000);
       expect(new Set(allEntries).size).toBe(1000);
     }
-    expect(second.allEntries).not.toEqual(first.allEntries);
+    expect(second.allEntries).toEqual(first.allEntries);
     expect(first.entries.map(({ id }) => id)).toEqual(first.allEntries);
     expect(second.favorites).toEqual([favorite]);
     expect(second.collections.map(({ entryIds }) => entryIds)).toEqual([[collected]]);

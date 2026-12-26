@@ -96,7 +96,7 @@ export { InterfaceSoundsProvider, useInterfaceSounds } from './providers/Interfa
 export { TapsProvider, type ControlTapped } from './providers/TapsProvider';
 export { CornerActions } from './knowledge/CornerActions';
 export { DislikeButton } from './knowledge/DislikeButton';
-export { EntryMenuSheet, type EntryMenuMarks } from './knowledge/EntryMenuSheet';
+export { EntryMenuSheet, type EntryMenuMarks, type EntryMenuPin } from './knowledge/EntryMenuSheet';
 export { type EntrySwipe } from './entries/SwipeMarks';
 export { HideChoiceSheet, type HideChoiceRow } from './mix/HideChoiceSheet';
 export { ScreenTitle, SectionLabel } from './primitives/headings';

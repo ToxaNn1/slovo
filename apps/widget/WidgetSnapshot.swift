@@ -32,6 +32,16 @@ struct WidgetSnapshot: Decodable {
   let dailyGoal: WidgetDailyGoal?
   /// Present while the lock-screen widget is on.
   let lockScreenWidget: Bool?
+  /// Present while the widget's buttons are on: the sound, the heart and the share button.
+  let buttons: Bool?
+  /// Category mode: each Word Category with a drawn Eligible Word, in the
+  /// Edition's order; none while Category mode is off, when the widget shows
+  /// Усі слова at today's cadence.
+  let categories: [WidgetCategory]?
+  /// The Widget Quiz's stock of questions, asked one after another; none while it is off.
+  let quiz: [WidgetQuizQuestion]?
+  /// The Pinned Word, which every home-screen widget but the quiz shows until `until`.
+  let pinned: WidgetPin?
 
   /// The Entries of `ids`, in that order.
   func entries(_ ids: [String]) -> [WidgetEntry] {
@@ -42,6 +52,73 @@ struct WidgetSnapshot: Decodable {
   /// The Collection with `id`, or nil once it was deleted.
   func collection(_ id: String) -> WidgetCollection? {
     collections.first { $0.id == id }
+  }
+
+  /// The Word Category with `id`, or nil while Category mode is off, before
+  /// one is chosen, or once the snapshot holds it no more: the widget then
+  /// shows Усі слова.
+  func category(_ id: String?) -> WidgetCategory? {
+    guard let id else { return nil }
+    return categories?.first { $0.id == id }
+  }
+
+  /// The Pinned Word and the instant it stops showing, while it shows at
+  /// `date`; nil without one, once `until` has passed, or when its Entry is
+  /// not among the entries.
+  func pinnedEntry(at date: Date) -> (entry: WidgetEntry, until: Date)? {
+    guard
+      let pinned, let until = WidgetClock.instant(pinned.until), date < until,
+      let entry = entries([pinned.entryId]).first
+    else { return nil }
+    return (entry, until)
+  }
+}
+
+/// A Word Category as Category mode shows it.
+struct WidgetCategory: Decodable, Hashable {
+  let id: String
+  /// Its name in the Edition, which the overline and the picker show.
+  let name: String
+  /// Its Eligible Words drawn for the widget; never empty.
+  let entryIds: [String]
+}
+
+/// One question of the Widget Quiz, which the Core decided.
+struct WidgetQuizQuestion: Decodable, Hashable {
+  /// The Word's Short Definition, or its primary Definition without one.
+  let definition: String
+  /// The Word and 3 Distractor Lemmas, shuffled, with their Stress.
+  let options: [String]
+  /// Which of the options is the Word.
+  let answer: Int
+  /// The options as VoiceOver reads them, with no Stress mark.
+  let voiceOver: [String]
+  /// The Word the question asks.
+  let entryId: String
+}
+
+/// The Pinned Word: its Entry and the instant, in ISO 8601, it stops showing.
+struct WidgetPin: Decodable, Hashable {
+  let entryId: String
+  let until: String
+}
+
+/// The ISO 8601 instants the snapshot and the wishes carry.
+enum WidgetClock {
+  /// The instant of an ISO 8601 text, with or without fractions of a second.
+  static func instant(_ text: String) -> Date? {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    if let date = formatter.date(from: text) { return date }
+    formatter.formatOptions = [.withInternetDateTime]
+    return formatter.date(from: text)
+  }
+
+  /// `date` in UTC as the contracts' `z.iso.datetime()` reads it: `2026-12-25T19:11:01.123Z`.
+  static func text(_ date: Date) -> String {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return formatter.string(from: date)
   }
 }
 
@@ -75,47 +152,4 @@ struct WidgetCollection: Decodable {
   let name: String
   /// Its Eligible Entries, newest first; may be empty.
   let entryIds: [String]
-}
-
-/// Where the widget finds the Widget Snapshot. It only reads.
-enum SnapshotStore {
-  /// The file the app renames each new snapshot over.
-  static let fileName = "widget-snapshot.json"
-  /// The file the app writes a new snapshot into first. The rename takes the
-  /// old file away before it puts the new one in, so for that moment the new
-  /// snapshot is here, whole.
-  static let stagedFileName = "widget-snapshot.staged.json"
-
-  /// The snapshot the app wrote last, or nil before the app has written one
-  /// in the widget's Edition.
-  /// The file is read again after the staged one, as the rename may finish
-  /// between the first two reads.
-  static func latest() -> WidgetSnapshot? {
-    guard
-      let group = EditionInfo.appGroup,
-      let container = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: group)
-    else { return nil }
-    for name in [fileName, stagedFileName, fileName] {
-      if let snapshot = decode(container.appendingPathComponent(name)) {
-        // Another Edition's snapshot, left from before a switch, shows as no snapshot yet.
-        return snapshot.editionId == EditionInfo.editionId ? snapshot : nil
-      }
-    }
-    return nil
-  }
-
-  /// The Edition's example snapshot, bundled with the widget for the gallery.
-  static func example() -> WidgetSnapshot? {
-    Bundle.main.url(forResource: "widget-snapshot.example", withExtension: "json").flatMap(decode)
-  }
-
-  private static func decode(_ url: URL) -> WidgetSnapshot? {
-    guard
-      let data = try? Data(contentsOf: url),
-      let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data),
-      snapshot.format == WidgetSnapshot.readableFormat
-    else { return nil }
-    return snapshot
-  }
 }
