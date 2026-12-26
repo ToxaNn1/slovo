@@ -228,12 +228,7 @@ export {
 export { createMemorySessionStore } from './account/memory-session-store';
 export { type CollectionShareRefusal } from './collection-links/share-collection';
 export { openMistakeReports, type MistakeReports } from './mistake-reports/mistake-reports';
-export {
-  openFeedback,
-  type FeedbackAnswer,
-  type FeedbackDraft,
-  type FeedbackModule,
-} from './feedback/feedback';
+export { openFeedback, type FeedbackDraft, type FeedbackModule } from './feedback/feedback';
 export type { StoreReviewMoment } from './store-review/store-review';
 export { openSync, type Sync, type SyncState } from './sync/sync';
 export {
