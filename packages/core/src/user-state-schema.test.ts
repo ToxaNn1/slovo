@@ -163,6 +163,7 @@ describe('the 0.8 sync marks', () => {
       'notifications.titles',
       'game.widgetHintOffered',
       'reports.queue',
+      'widget.pinned',
     ]) {
       expect(syncMarkOf(key), key).toBe('device-only');
     }
@@ -427,6 +428,7 @@ const storedIn1_0: readonly (readonly [
     'vocabularySize.result.2026-10-30T08:15:00.000Z',
     '{"estimate":7000,"total":12000,"top":3,"date":"2026-10-30"}',
   ],
+  ['widgetPinned', undefined, 'widget.pinned', '{"entryId":"w-1","at":"2026-10-30T08:15:00.000Z"}'],
 ];
 
 describe('a user state kept by 1.0', () => {

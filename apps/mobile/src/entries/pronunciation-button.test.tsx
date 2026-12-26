@@ -10,12 +10,8 @@ import { activeEditionFiles, edition, editionStrings } from '../edition/edition'
 import { useSettings } from '../settings/settings';
 import { opened, packWithMedia, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
-import {
-  forgetPlayWhenShown,
-  LemmaPronunciation,
-  playWhenShown,
-  useSampleReading,
-} from './pronunciation-button';
+import { playAsk } from './card-ask';
+import { LemmaPronunciation, useSampleReading } from './pronunciation-button';
 
 const { config } = activeEditionFiles;
 
@@ -155,10 +151,10 @@ describe('A Word card › opened to play from the widget', () => {
     });
     played.length = 0;
     // The Entry screen of the same Entry that a new one replaces lets go of its own ask after the new one asked.
-    const before = replaced ? playWhenShown(asked) : undefined;
-    const ask = playWhenShown(asked);
-    if (before !== undefined) forgetPlayWhenShown(before);
-    if (forgotten) forgetPlayWhenShown(ask);
+    const dropBefore = replaced ? playAsk.ask(asked) : undefined;
+    const drop = playAsk.ask(asked);
+    dropBefore?.();
+    if (forgotten) drop();
     await renderApp(<LemmaPronunciation lemma="заграва" entryId={entryId} />, { shell });
     await screen.findByTestId('word-pronunciation');
     const recordings = played.map(({ recording }) => recording);

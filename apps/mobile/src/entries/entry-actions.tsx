@@ -25,6 +25,7 @@ import { useKnowledgeMark } from '../knowledge/marks';
 import { useHide } from '../mix/hiding';
 import { useSendMistakeReport } from '../mistake-report-send';
 import { sessionShareFormat, shareCardFileName } from '../share/share-card';
+import { usePinnedWordItem } from '../widget/pinned-word-item';
 import { useShell, type ShareCard } from '../shell-value';
 import { useEditionInEffect } from '../edition/remote-switches';
 
@@ -80,14 +81,14 @@ interface EntryCardActions {
 }
 
 /** The actions of the card of an Entry, wherever the card appears. */
-function useEntryCardActions(card: AnyEntryCard): EntryCardActions {
+function useEntryCardActions(card: AnyEntryCard, askedToShare?: AskedToShare): EntryCardActions {
   const { entryId } = card;
   const title = entryCardTitle(card);
   const marks = useEntryMarks(entryId);
   const favorite = useFavorite(entryId);
   const hide = useHide(card);
   const collection = useCollectionAction(entryId, title);
-  const share = useShareAction(card);
+  const share = useShareAction(card, askedToShare);
   const report = useMistakeReportAction(entryId);
   const hideable = !(card.kind === 'word' && card.wordOfTheDay !== undefined);
   return {
@@ -112,11 +113,23 @@ function useEntryCardActions(card: AnyEntryCard): EntryCardActions {
 }
 
 /**
- * The slots of an Entry card, wherever the card appears: its corner
- * (`EntryCorner`) and its side swipes.
+ * The widget's share button asked the screen of a card to share it. The screen
+ * holds the ask until the reader closes the sheet: a return to the foreground
+ * can open the composition again and mount the card anew, sheet and all.
  */
-export function useEntrySlots(card: AnyEntryCard): EntryCardSlots {
-  const actions = useEntryCardActions(card);
+export interface AskedToShare {
+  readonly asked: boolean;
+  /** The reader closed the share sheet. */
+  readonly done: () => void;
+}
+
+/**
+ * The slots of an Entry card, wherever the card appears: its corner
+ * (`EntryCorner`) and its side swipes. With `askedToShare` its share sheet
+ * opens as the card shows.
+ */
+export function useEntrySlots(card: AnyEntryCard, askedToShare?: AskedToShare): EntryCardSlots {
+  const actions = useEntryCardActions(card, askedToShare);
   return {
     corner: <EntryCorner actions={actions} />,
     swipe: entrySwipe(actions.marks),
@@ -134,6 +147,7 @@ function EntryCorner({ actions }: { actions: EntryCardActions }) {
     <>
       <MenuCorner
         title={actions.title}
+        entryId={actions.card.entryId}
         entryKind={actions.card.kind}
         knowledge={actions.marks.knowledge}
         dislike={actions.dislike}
@@ -157,6 +171,7 @@ function EntryCorner({ actions }: { actions: EntryCardActions }) {
  */
 function MenuCorner({
   title,
+  entryId,
   entryKind,
   knowledge,
   dislike,
@@ -167,6 +182,7 @@ function MenuCorner({
   onReport,
 }: {
   title: string;
+  entryId: string;
   entryKind: AnyEntryCard['kind'];
   knowledge: Knowledge | undefined;
   dislike?: ReactNode;
@@ -178,6 +194,7 @@ function MenuCorner({
 }) {
   const [open, setOpen] = useState(false);
   const [followUp, setFollowUp] = useState<{ open: () => void }>();
+  const pin = usePinnedWordItem(entryId, open);
   const showToast = useUndoToast();
   const toasts = editionStrings.knowledge.swipe.menu.toasts;
   const close = () => {
@@ -220,6 +237,15 @@ function MenuCorner({
           }
         }
         onShare={after(onShare)}
+        pin={
+          pin && {
+            pinned: pin.pinned,
+            onPress: () => {
+              close();
+              pin.onPress();
+            },
+          }
+        }
         onHide={after(onHide)}
         onReport={after(onReport)}
         onClose={close}
@@ -243,8 +269,11 @@ interface OpenedAction {
  * there only when the binary can capture the Share Card and the Share Cards
  * switch is on in effect.
  */
-function useShareAction(card: AnyEntryCard): OpenedAction | undefined {
-  const [open, setOpen] = useState(false);
+function useShareAction(
+  card: AnyEntryCard,
+  askedToShare: AskedToShare | undefined,
+): OpenedAction | undefined {
+  const [open, setOpen] = useState(askedToShare?.asked === true);
   const { shareCard } = useShell();
   const share = useEditionInEffect().isFeatureEnabled('shareCards') ? shareCard : undefined;
   if (share === undefined) return undefined;
@@ -259,6 +288,7 @@ function useShareAction(card: AnyEntryCard): OpenedAction | undefined {
         visible={open}
         onClose={() => {
           setOpen(false);
+          askedToShare?.done();
         }}
       />
     ),

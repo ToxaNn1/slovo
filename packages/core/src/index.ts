@@ -38,6 +38,7 @@ export { type AskableEntry } from './entries/entries';
 export {
   linkFromOutside,
   linkPlays,
+  linkShares,
   linkSourceOf,
   linkTo,
   parseLink,

@@ -68,6 +68,31 @@ const WidgetCollectionSchema = z.strictObject({
   entryIds: EntryIdsSchema,
 });
 
+/** A Word Category as Category mode shows it. */
+const WidgetCategorySchema = z.strictObject({
+  id: z.string().min(1),
+  /** Its name in the Edition, so the widget labels it and its picker lists it. */
+  name: TextSchema,
+  /** Its Eligible Words drawn for the widget; never empty. */
+  entryIds: EntryIdsSchema.min(1),
+});
+
+/** One question of the Widget Quiz, decided by the Core so the widget only asks it. */
+const WidgetQuizQuestionSchema = z.strictObject({
+  /** The Word's Short Definition, or its primary Definition without one. */
+  definition: TextSchema,
+  /** The Word and 3 Distractor Lemmas, shuffled, as headlines with their Stress. */
+  options: z
+    .tuple([TextSchema, TextSchema, TextSchema, TextSchema])
+    .refine(hasNoRepeats, 'Expected 4 distinct options'),
+  /** Which of the options is the Word. */
+  answer: z.int().min(0).max(3),
+  /** The options as VoiceOver reads them: whole words, with no Stress mark. */
+  voiceOver: z.tuple([TextSchema, TextSchema, TextSchema, TextSchema]),
+  /** The Word the question asks, which the widget's link opens. */
+  entryId: z.string().min(1),
+});
+
 /**
  * The Widget Snapshot: everything each Widget Mode may show,
  * already decided by the Core, which the app writes into the App Group and
@@ -137,6 +162,26 @@ export const WidgetSnapshotSchema = z
       .optional(),
     /** Present while the lock-screen widget is on; without it the lock-screen widget invites the reader to open the app. */
     lockScreenWidget: z.literal(true).optional(),
+    /** Present while the widget's buttons are on: the heart, the sound and the share button on an Entry. */
+    buttons: z.literal(true).optional(),
+    /**
+     * Category mode: each Word Category with a drawn Eligible Word, in the
+     * Edition's order. None while Category mode is off; the widget then
+     * offers Усі слова and today's cadence. Optional, so the format stays.
+     */
+    categories: z.array(WidgetCategorySchema).optional(),
+    /**
+     * The Widget Quiz: a stock of questions drawn at each write, which the
+     * widget asks one after another. None while the Widget Quiz is off.
+     * Optional, so the format stays.
+     */
+    quiz: z.array(WidgetQuizQuestionSchema).optional(),
+    /**
+     * The Pinned Word: the Entry every home-screen widget shows until the
+     * instant `until`, in ISO 8601. None while the Pinned Word is off, after
+     * `until` or when the Entry is no longer Eligible. Optional, so the format stays.
+     */
+    pinned: z.strictObject({ entryId: z.string().min(1), until: z.iso.datetime() }).optional(),
   })
   .superRefine((snapshot, context) => {
     const ids = snapshot.entries.map(({ id }) => id);
@@ -153,6 +198,12 @@ export const WidgetSnapshotSchema = z
           entryIds,
         ],
       ),
+      ...(snapshot.categories ?? []).map(
+        ({ entryIds }, index): [(string | number)[], readonly string[]] => [
+          ['categories', index, 'entryIds'],
+          entryIds,
+        ],
+      ),
     ];
     for (const [path, modeIds] of modes) {
       modeIds.forEach((id, index) => {
@@ -164,6 +215,15 @@ export const WidgetSnapshotSchema = z
           });
         }
       });
+    }
+    const single: [path: (string | number)[], id: string][] = (snapshot.quiz ?? []).map(
+      ({ entryId }, index) => [['quiz', index, 'entryId'], entryId],
+    );
+    if (snapshot.pinned) single.push([['pinned', 'entryId'], snapshot.pinned.entryId]);
+    for (const [path, id] of single) {
+      if (!known.has(id)) {
+        context.addIssue({ code: 'custom', path, message: `Expected ${id} among the entries` });
+      }
     }
   });
 
@@ -177,4 +237,40 @@ export type WidgetEntry = WidgetSnapshot['entries'][number];
  */
 export function serializeWidgetSnapshot(snapshot: WidgetSnapshot): string {
   return JSON.stringify(WidgetSnapshotSchema.parse(snapshot));
+}
+
+/**
+ * A wish the widget wrote when the reader tapped its heart: the Entry, whether
+ * they want it among the Favorites, and the instant, in ISO 8601. The widget
+ * writes wishes, never the reader's state; the app applies them.
+ */
+export const WidgetWishSchema = z.strictObject({
+  entryId: z.string().min(1),
+  favorite: z.boolean(),
+  at: z.iso.datetime(),
+});
+
+/** The wishes file the widget appends to, in the order it wrote them. */
+export const WidgetWishesSchema = z.array(WidgetWishSchema);
+
+export type WidgetWish = z.output<typeof WidgetWishSchema>;
+
+/**
+ * The wishes of the widget's file, read where they enter the app: a file
+ * that is missing, no JSON or no list reads as none, and a broken wish is
+ * dropped, so a bad file never stops the app.
+ */
+export function parseWidgetWishes(text: string | undefined): WidgetWish[] {
+  if (text === undefined) return [];
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(json)) return [];
+  return json.flatMap((item: unknown) => {
+    const wish = WidgetWishSchema.safeParse(item);
+    return wish.success ? [wish.data] : [];
+  });
 }

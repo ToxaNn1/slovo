@@ -8,10 +8,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useComposition, useCompositionRead } from '../composition';
 import { ReadFailed } from '../read-failed';
 import { useShell } from '../shell-value';
+import { playAsk } from './card-ask';
 import { ShownCardFeatures } from './card-features';
 import { entryReadAhead, forgetEntryAhead, useOpenEntry } from '../entry-ahead';
-import { forgetPlayWhenShown, playWhenShown } from './pronunciation-button';
-import { useEntrySlots } from './entry-actions';
+import { useEntrySlots, type AskedToShare } from './entry-actions';
 
 /**
  * The Entry screen a list opens: Entry details, the red panel with the back
@@ -24,7 +24,8 @@ import { useEntrySlots } from './entry-actions';
  * named as this screen's. Opening it never makes the
  * Entry Seen, unless it
  * opens from a notification or the widget; the large widget's link and the
- * medium widget's ▶ also read its Word once as the card shows. Hiding its
+ * medium widget's ▶ also read its Word once as the card shows, and the
+ * widget's share button opens its share sheet. Hiding its
  * Entry hides it and keeps the screen open, with the undo toast.
  */
 export function EntryScreen({
@@ -34,6 +35,7 @@ export function EntryScreen({
   inSaved = false,
   route,
   playOnOpen = false,
+  shareOnOpen = false,
 }: {
   entryId: string;
   back: string;
@@ -55,6 +57,8 @@ export function EntryScreen({
   openedFrom?: EntryLinkSource | 'search' | undefined;
   /** Whether the card reads its Word once as it shows: the widget's link asked to play it. */
   playOnOpen?: boolean;
+  /** Whether the card opens its share sheet as it shows: the widget's share button asked to share it. */
+  shareOnOpen?: boolean;
 }) {
   const { colors } = useTokens();
   const { top, bottom } = useSafeAreaInsets();
@@ -75,15 +79,21 @@ export function EntryScreen({
     forgetEntryAhead(entryId);
   }, [entryId]);
   // Asked before the card mounts, so its first draw reads the Word; dropped if it never did.
-  const [ask] = useState(() => (playOnOpen ? playWhenShown(entryId) : undefined));
-  useEffect(
-    () => () => {
-      if (ask !== undefined) forgetPlayWhenShown(ask);
+  const [dropPlay] = useState(() => (playOnOpen ? playAsk.ask(entryId) : undefined));
+  useEffect(() => dropPlay, [dropPlay]);
+  const [shareAsked, setShareAsked] = useState(shareOnOpen);
+  const askedToShare = {
+    asked: shareAsked,
+    done: () => {
+      setShareAsked(false);
     },
-    [ask],
-  );
+  };
   const reading = useCompositionRead(read, 'Could not open the Entry', undefined, ahead);
-  const card = reading.status === 'ready' ? reading.value : undefined;
+  const [shown, setShown] = useState<AnyEntryCard | null>();
+  if (reading.status === 'ready' && reading.value !== shown) setShown(reading.value);
+  // While a composition opened again reads the card, as over a Patch found on the return to
+  // the foreground, the card shown stays: gone for a moment, it would cut the Word it reads.
+  const card = reading.status === 'failed' ? undefined : shown;
   // An Entry the pack has not, as a link from outside may name, leaves the reader where
   // they were, a Game round too (app pass 07.12, B-36); the app's start only with nothing under it.
   useEffect(() => {
@@ -119,6 +129,7 @@ export function EntryScreen({
           <SlottedEntryDetails
             card={card}
             swipes={!inSaved}
+            askedToShare={askedToShare}
             back={back}
             onBack={() => {
               // An Entry a link opened at launch has nothing under it: «Стрічка» opens the Feed (QA 10.12).
@@ -163,9 +174,13 @@ export function EntryScreen({
  */
 function SlottedEntryDetails({
   swipes,
+  askedToShare,
   ...props
-}: Omit<ComponentProps<typeof EntryDetails>, 'slots'> & { swipes: boolean }) {
-  const slots = useEntrySlots(props.card);
+}: Omit<ComponentProps<typeof EntryDetails>, 'slots'> & {
+  swipes: boolean;
+  askedToShare: AskedToShare;
+}) {
+  const slots = useEntrySlots(props.card, askedToShare);
   return (
     <ShownCardFeatures place="entry">
       <EntryDetails {...props} slots={!swipes ? { ...slots, swipe: undefined } : slots} />

@@ -745,6 +745,13 @@ const WidgetBackgroundSchema = z
 const WidgetPaletteSchema = z.strictObject({
   parchment: WidgetBackgroundSchema,
   blue: WidgetBackgroundSchema,
+  /**
+   * The Widget Quiz's right answer, its background and the text on it: a
+   * colour of its own, since the Edition's `correct` may be its accent, which
+   * the quiz keeps for a wrong tap. Without it the right answer takes the
+   * Edition's `correct` with `onAccent` on it.
+   */
+  quizCorrect: WidgetBackgroundSchema.optional(),
 });
 
 /** The id of an Edition, e.g. `uk`. */

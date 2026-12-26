@@ -127,6 +127,7 @@ async function app() {
       events.push('write the Widget Snapshot');
       widgetWrites.push(widget);
     },
+    takeWidgetWishes: () => Promise.resolve([]),
     spotlight: { replace: () => Promise.resolve() },
   });
   return { shell, events, widgetWrites, openSyncModule, stop };
@@ -192,6 +193,7 @@ describe('the lifecycle', () => {
       writeWidgetSnapshot() {
         if (reopened) throw new Error('No App Group');
       },
+      takeWidgetWishes: () => Promise.resolve([]),
       spotlight: { replace: () => Promise.resolve() },
     });
 
@@ -230,6 +232,7 @@ describe('the lifecycle', () => {
       writeWidgetSnapshot() {
         events.push('write the Widget Snapshot');
       },
+      takeWidgetWishes: () => Promise.resolve([]),
       spotlight: { replace: () => Promise.resolve() },
     });
     await waitFor(() => {
@@ -295,6 +298,7 @@ describe('the lifecycle', () => {
         },
       },
       writeWidgetSnapshot: () => undefined,
+      takeWidgetWishes: () => Promise.resolve([]),
       spotlight: { replace: () => Promise.resolve() },
     });
     // The Language Pack is heard at launch, while the switches are still read.
@@ -309,6 +313,59 @@ describe('the lifecycle', () => {
     await waitFor(() => {
       expect(following).toEqual(['follow']);
     });
+    stop();
+  });
+
+  it('takes the Widget Wishes over at launch and on each return, then writes the Widget Snapshot and counts each', async () => {
+    const base = testShell({ userState: opened(await pastOnboarding()) });
+    const composition = await base.composition.opened();
+    const taps: string[] = [];
+    jest.spyOn(composition.analytics, 'controlTapped').mockImplementation((screen, control) => {
+      taps.push(`${screen} ${control}`);
+      return Promise.resolve();
+    });
+    const events: string[] = [];
+    let takes = 0;
+    let moveTo: (next: AppStateStatus) => void = () => undefined;
+    const stop = listen(base, {
+      clock,
+      appState: {
+        currentState: 'active',
+        addEventListener: (_, listener: (next: AppStateStatus) => void) => {
+          moveTo = listener;
+          return { remove: () => undefined };
+        },
+      },
+      writeWidgetSnapshot() {
+        events.push('write the Widget Snapshot');
+      },
+      takeWidgetWishes() {
+        events.push('take the Widget Wishes');
+        takes += 1;
+        return Promise.resolve(
+          takes === 1
+            ? []
+            : [
+                { entryId: 'w_1', favorite: true, at: '2026-10-18T09:00:00.000Z' },
+                { entryId: 'w_2', favorite: false, at: '2026-10-18T09:00:01.000Z' },
+              ],
+        );
+      },
+      spotlight: { replace: () => Promise.resolve() },
+    });
+    // At launch the widget wished nothing: the launch's own write alone.
+    await waitFor(() => {
+      expect(events).toEqual(['write the Widget Snapshot', 'take the Widget Wishes']);
+    });
+
+    moveTo('background');
+    events.length = 0;
+    moveTo('active');
+
+    await waitFor(() => {
+      expect(events).toEqual(['take the Widget Wishes', 'write the Widget Snapshot']);
+    });
+    expect(taps).toEqual(['widget wish-favorite', 'widget wish-unfavorite']);
     stop();
   });
 });

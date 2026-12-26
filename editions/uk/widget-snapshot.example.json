@@ -67,5 +67,43 @@
     "seen": 2,
     "goal": 3
   },
-  "lockScreenWidget": true
+  "lockScreenWidget": true,
+  "buttons": true,
+  "categories": [
+    {
+      "id": "emotions-character",
+      "name": "Емоції та характер",
+      "entryIds": ["w_1chxjr", "w_1xfni6", "w_1zahnw"]
+    },
+    {
+      "id": "nature-weather",
+      "name": "Природа і погода",
+      "entryIds": ["w_0l24ku"]
+    },
+    {
+      "id": "history-antiquity",
+      "name": "Історія та старовина",
+      "entryIds": ["w_0pdu2p"]
+    }
+  ],
+  "quiz": [
+    {
+      "definition": "Журба, смуток.",
+      "options": ["химе́рник", "зажу́ра", "скрижа́ль", "зловті́ха"],
+      "answer": 1,
+      "voiceOver": ["химерник", "зажура", "скрижаль", "зловтіха"],
+      "entryId": "w_1zahnw"
+    },
+    {
+      "definition": "Людина, схильна до витівок; витівник, штукар.",
+      "options": ["за́гра́ва", "зажу́ра", "химе́рник", "скрижа́ль"],
+      "answer": 2,
+      "voiceOver": ["заграва", "зажура", "химерник", "скрижаль"],
+      "entryId": "w_1xfni6"
+    }
+  ],
+  "pinned": {
+    "entryId": "w_0pdu2p",
+    "until": "2026-10-17T06:04:00.000Z"
+  }
 }

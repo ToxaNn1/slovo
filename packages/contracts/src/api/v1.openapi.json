@@ -10767,6 +10767,38 @@
                           ],
                           "type": "string"
                         },
+                        "widgetButtons": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "widgetQuiz": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "widgetCategoryMode": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "widgetPin": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "shareCards": {
                           "enum": [
                             "on",
@@ -11832,6 +11864,10 @@
                         "widget",
                         "widgetGoalRing",
                         "lockScreenWidget",
+                        "widgetButtons",
+                        "widgetQuiz",
+                        "widgetCategoryMode",
+                        "widgetPin",
                         "shareCards",
                         "pronunciation",
                         "narratorVoice",
@@ -12674,6 +12710,38 @@
                           ],
                           "type": "string"
                         },
+                        "widgetButtons": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "widgetQuiz": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "widgetCategoryMode": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "widgetPin": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "shareCards": {
                           "enum": [
                             "on",
@@ -13739,6 +13807,10 @@
                         "widget",
                         "widgetGoalRing",
                         "lockScreenWidget",
+                        "widgetButtons",
+                        "widgetQuiz",
+                        "widgetCategoryMode",
+                        "widgetPin",
                         "shareCards",
                         "pronunciation",
                         "narratorVoice",
@@ -14505,6 +14577,38 @@
                           ],
                           "type": "string"
                         },
+                        "widgetButtons": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "widgetQuiz": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "widgetCategoryMode": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "widgetPin": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "shareCards": {
                           "enum": [
                             "on",
@@ -15570,6 +15674,10 @@
                         "widget",
                         "widgetGoalRing",
                         "lockScreenWidget",
+                        "widgetButtons",
+                        "widgetQuiz",
+                        "widgetCategoryMode",
+                        "widgetPin",
                         "shareCards",
                         "pronunciation",
                         "narratorVoice",

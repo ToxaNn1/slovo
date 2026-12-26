@@ -21,6 +21,7 @@ import { questionnaireRecords } from './questionnaire/records';
 import { savedRecords } from './saved/records';
 import { searchRecords } from './search/records';
 import { settingsRecords } from './settings/records';
+import { widgetRecords } from './widget/records';
 import { syncRecords } from './sync/records';
 import { vocabularySizeRecords } from './vocabulary-size/records';
 import {
@@ -118,6 +119,7 @@ const domains = [
   dashboardRecords,
   analyticsRecords,
   vocabularySizeRecords,
+  widgetRecords,
 ] as const;
 
 checkUserStateRecords(domains);
@@ -147,6 +149,7 @@ export const userStateRecords = {
   ...dashboardRecords,
   ...analyticsRecords,
   ...vocabularySizeRecords,
+  ...widgetRecords,
 };
 
 /** Every declared record and kind of record, for finding the one a key belongs to. */

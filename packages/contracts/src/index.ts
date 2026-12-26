@@ -281,11 +281,15 @@ export {
 } from './word';
 export { SpotlightSnapshotSchema, type SpotlightSnapshot } from './spotlight-snapshot';
 export {
+  parseWidgetWishes,
   serializeWidgetSnapshot,
   WIDGET_SNAPSHOT_FORMAT,
   WidgetSnapshotSchema,
+  WidgetWishesSchema,
+  WidgetWishSchema,
   type WidgetEntry,
   type WidgetSnapshot,
+  type WidgetWish,
 } from './widget-snapshot';
 export {
   CROSSWORD_SIZE,

@@ -7,7 +7,14 @@ import Svg, { Circle, Defs, Pattern, Polygon, Rect } from 'react-native-svg';
 import { useMascotShown } from '../decor/MascotShown';
 import { Mascot } from '../primitives/Mascot';
 import { WeekDots } from '../primitives/WeekDots';
-import { fitsHeight, shrinkStep, useShrinkSteps } from '../primitives/TextFit';
+import {
+  fitsHeight,
+  shrinkStep,
+  UnseenMeasure,
+  useShrinkSteps,
+  useTextFit,
+  widthScale,
+} from '../primitives/TextFit';
 import { BadgeMark } from '../progress/BadgeMark';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
@@ -36,7 +43,7 @@ export const SHARE_CARD = {
   square: { width: 300, height: 300 },
 } as const satisfies Record<ShareCardFormat, { width: number; height: number }>;
 
-/** The headline shrinks to fit its line down to half its size, like on the Entry card, and then wraps. */
+/** A headline too long for its line even at half its size wraps between its words instead. */
 const HEADLINE_FLOOR = 0.5;
 
 /** What the Share Card draws: the content the Core built, and the watermark. */
@@ -124,8 +131,8 @@ function usePaint(body: ShareCardBody): Paint {
  * milestone's its title, headline and the Level's name. The card is laid out at its own
  * size, so it is sharp at any size, and its type keeps the design's
  * proportions whatever the reader's text size. A headline too wide for its
- * line shrinks to a floor and then wraps; text too tall for the card shrinks
- * until it fits; nothing is cut.
+ * line shrinks to a floor and then wraps between its words, never inside one;
+ * text too tall for the card shrinks until it fits; nothing is cut.
  */
 export function ShareCard(props: ShareCardProps & { format: ShareCardFormat; width: number }) {
   // A new Entry, week or format measures from the design's sizes again.
@@ -146,7 +153,6 @@ function FittedCard({
   const layout = shareCardLayout[format];
   /** The design's points in this card's points. */
   const unit = width / SHARE_CARD[format].width;
-  const [headlineScale, reportHeadline] = useShrinkSteps(HEADLINE_FLOOR);
   // No floor: shrinking is all that keeps a long text whole on the card.
   const [textScale, reportText] = useShrinkSteps(shrinkStep);
   const [room, setRoom] = useState<number>();
@@ -162,22 +168,14 @@ function FittedCard({
   const text = (size: number) => size * unit * textScale;
   const headlineSize = isEntry(body) ? layout.type.entryHeadline : layout.type.headline;
   const headline = (value: string) => (
-    <Text
-      {...roleTextSize('shareHeadline')}
-      onTextLayout={({ nativeEvent }) => {
-        reportHeadline(headlineScale, nativeEvent.lines.length <= 1);
-      }}
-      style={[
-        typeStyle('shareHeadline', tokens),
-        {
-          ...roleAt('shareHeadline', text(headlineSize) * headlineScale),
-          letterSpacing: shareCardDrawing.tracking.headline * unit,
-          color: paint.ink,
-        },
-      ]}
-    >
-      {value}
-    </Text>
+    <Headline
+      value={value}
+      size={headlineSize * unit}
+      textScale={textScale}
+      room={width - 2 * layout.padding.horizontal * unit}
+      letterSpacing={shareCardDrawing.tracking.headline * unit}
+      color={paint.ink}
+    />
   );
   const glyph = giantGlyph(body);
   const mascotSize = layout.mascot * unit;
@@ -317,6 +315,73 @@ function FittedCard({
           {watermark}
         </Text>
       </View>
+    </View>
+  );
+}
+
+/**
+ * The headline at the card's text scale, on one line of `room` when half its
+ * size or more fits there, else wrapped between its words, its widest word
+ * whole. Both are measured first in an unseen copy, and the headline is hidden
+ * until then: iOS breaks a word a hair wider than its line inside it.
+ */
+function Headline({
+  value,
+  size,
+  textScale,
+  room,
+  letterSpacing,
+  color,
+}: {
+  value: string;
+  /** Its size in this card's points before any shrinking. */
+  size: number;
+  textScale: number;
+  room: number;
+  letterSpacing: number;
+  color: string;
+}) {
+  const tokens = useTokens();
+  const measuredFor = `${value}|${String(size)}`;
+  const line = useTextFit(measuredFor);
+  const words = useTextFit(measuredFor);
+  const settled = line.widest !== undefined && words.widest !== undefined;
+  // Measured before the card's text scale, which narrows a line by its own share.
+  const lineScale = widthScale(room, (line.widest ?? 0) * textScale);
+  const wordScale = widthScale(room, (words.widest ?? 0) * textScale);
+  const scale = lineScale >= HEADLINE_FLOOR ? lineScale : Math.min(HEADLINE_FLOOR, wordScale);
+  // The tracking shrinks with the type, or small letters and words would run together.
+  const look = (shrink: number) => [
+    typeStyle('shareHeadline', tokens),
+    { ...roleAt('shareHeadline', size * shrink), letterSpacing: letterSpacing * shrink, color },
+  ];
+  return (
+    <View>
+      <Text
+        {...roleTextSize('shareHeadline')}
+        testID="share-card-headline"
+        style={[look(textScale * scale), !settled && styles.unsettled]}
+      >
+        {value}
+      </Text>
+      <UnseenMeasure>
+        <Text
+          {...roleTextSize('shareHeadline')}
+          testID="share-card-headline-line"
+          onTextLayout={line.onMeasureLayout}
+          style={look(1)}
+        >
+          {value}
+        </Text>
+        <Text
+          {...roleTextSize('shareHeadline')}
+          testID="share-card-headline-words"
+          onTextLayout={words.onMeasureLayout}
+          style={look(1)}
+        >
+          {value.split(' ').join('\n')}
+        </Text>
+      </UnseenMeasure>
     </View>
   );
 }
@@ -623,5 +688,6 @@ const styles = StyleSheet.create({
   },
   // Alone, the watermark keeps its place at the right.
   footerWithoutMascot: { justifyContent: 'flex-end' },
+  unsettled: { opacity: 0 },
   mascot: { position: 'absolute', left: 0, bottom: 0, transformOrigin: 'left bottom' },
 });

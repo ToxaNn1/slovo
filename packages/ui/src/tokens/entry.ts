@@ -239,7 +239,8 @@ export const badgePadding = { horizontal: 10, vertical: 6 } as const;
 /**
  * The size an Entry of another kind starts at in Entry details' red panel at
  * M, a step of `titleScale` well under the main card's: it grows
- * with the in-app text size, shrinks to fit two lines, then ends in «…».
+ * with the in-app text size, steps down to fit two lines, and at the
+ * smallest step takes the lines it needs, so a long Idiom is read whole.
  */
 export const panelHeadline = { size: 24, lines: 2 } as const;
 
