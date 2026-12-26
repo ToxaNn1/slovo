@@ -430,6 +430,24 @@
       "tone": "loud"
     },
     {
+      "id": "actions",
+      "displayName": "Дії та рухи",
+      "description": "Як назвати те, що робиш щодня, але без «ну, оте саме».",
+      "tone": "loud"
+    },
+    {
+      "id": "qualities",
+      "displayName": "Якості й ознаки",
+      "description": "Яке воно на вигляд, на дотик і на вдачу — одним влучним словом.",
+      "tone": "loud"
+    },
+    {
+      "id": "law-money",
+      "displayName": "Право, гроші, громада",
+      "description": "Слова для суду, банку й зборів — щоб розуміти, що підписуєш.",
+      "tone": "loud"
+    },
+    {
       "id": "misc",
       "displayName": "Різне",
       "description": "Рідкісні слова, яким не знайшлося окремої полиці.",
@@ -485,7 +503,16 @@
     { "name": "Про людину", "categories": ["human-body", "emotions-character"] },
     {
       "name": "Світ навколо",
-      "categories": ["nature-weather", "household-crafts", "technology", "science", "misc"]
+      "categories": [
+        "nature-weather",
+        "household-crafts",
+        "technology",
+        "science",
+        "actions",
+        "qualities",
+        "law-money",
+        "misc"
+      ]
     },
     {
       "name": "Мова",

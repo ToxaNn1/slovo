@@ -13,10 +13,10 @@ import { applyPatch, openLanguagePack, type NodeLanguagePack } from './index';
 import { buildUkrainianPack, ukrainian, ukrainianFolder, ukrainianSnapshot } from './test-support';
 
 // A Category new to the Edition reaching an installed app by a Patch (#2685):
-// the device's pack was built before «Різне», and the Mix, the Category
+// the device's pack was built before «Якості й ознаки», and the Mix, the Category
 // screen and the Feed of the Core read it once the Patch is applied.
 
-const NEW_CATEGORY = 'misc';
+const NEW_CATEGORY = 'qualities';
 
 const snapshot = ukrainianSnapshot();
 // A Patch carries each Category without its Subcategories (ADR 0239).
@@ -89,8 +89,10 @@ describe('a Category new to the Edition, brought by a Patch', () => {
     const after = await open(userState);
     const { allCategories, categoryIds } = after.mix.state;
     expect(allCategories).toEqual(categories);
-    expect(allCategories.find(({ id }) => id === NEW_CATEGORY)?.displayName).toBe('Різне');
-    // Every Category in the Mix: «Вибрано 17 з 17».
+    expect(allCategories.find(({ id }) => id === NEW_CATEGORY)?.displayName).toBe(
+      'Якості й ознаки',
+    );
+    // Every Category in the Mix: «Вибрано 20 з 20».
     expect(categoryIds).toEqual(categories.map(({ id }) => id));
     expect((await after.categoryEntries('word', NEW_CATEGORY)).map(({ id }) => id)).toEqual([
       moved.id,

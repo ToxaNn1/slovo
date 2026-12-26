@@ -259,9 +259,10 @@ Writes the approved rows of a word-depth review file (`.review-*/word-depth-wave
 pnpm content subcategories <file.json> --edition uk [--apply] [--description <text>]
 ```
 
-Sets the Subcategory (ADR 0239) of each Word of a JSON file, `{ "<word id>": "<subcategory id>" }`, through `edit`, one edit per Word and one batch per run. An Агент's edit is a held draft the owner publishes in the Content queue (ADR 0220).
+Sets the Subcategory (ADR 0239) of each Word of a JSON file through `edit`, one edit per Word and one batch per run. An Агент's edit is a held draft the owner publishes in the Content queue (ADR 0220).
 
-- Without `--apply`, a dry run: it reads each Word and prints `would edit <id> <lemma>: <category id>, <subcategory id>`, opening no batch.
-- A Subcategory that is not of the Word's own Category is refused and not sent. A Retired Word is skipped and printed; a Word already in its Subcategory is skipped quietly.
+- A Word id of the file has `"<subcategory id>"` of the Category it stays in, or a move to another Category, `{ "from": "<category id>", "category": "<category id>", "subcategory": "<subcategory id>" }`, with `null` for no Subcategory.
+- Without `--apply`, a dry run: it reads each Word and prints `would edit <id> <lemma>: <category id>, <subcategory id>`, or `would move` with both places, opening no batch.
+- A Subcategory that is not of the Word's Category is refused and not sent, and so is a move of a Word no longer in its `from`. A Retired Word is skipped and printed; a Word already in its place is skipped quietly.
 - The last line counts the Words written, skipped and refused; any refusal exits 1.
-- The backend must know the field first: one deployed before Subcategories refuses the edit.
+- The backend must know the field and the Categories first: one deployed before them refuses the edit.

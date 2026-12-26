@@ -879,6 +879,50 @@
       },
       "cover": "accent"
     },
+    "actions": {
+      "pictogram": {
+        "large": {
+          "kind": "polygon",
+          "points": [
+            [0, 0],
+            [100, 50],
+            [0, 100]
+          ]
+        },
+        "small": { "kind": "circle", "radius": 50 }
+      },
+      "cover": "accent"
+    },
+    "qualities": {
+      "pictogram": {
+        "large": {
+          "kind": "polygon",
+          "points": [
+            [50, 0],
+            [100, 50],
+            [50, 100],
+            [0, 50]
+          ]
+        },
+        "small": { "kind": "circle", "radius": 50 }
+      },
+      "cover": "tile"
+    },
+    "law-money": {
+      "pictogram": {
+        "large": {
+          "kind": "polygon",
+          "points": [
+            [0, 20],
+            [100, 20],
+            [70, 80],
+            [30, 80]
+          ]
+        },
+        "small": { "kind": "circle", "radius": 50 }
+      },
+      "cover": "ink"
+    },
     "misc": {
       "pictogram": {
         "large": { "kind": "circle", "radius": 50 },
