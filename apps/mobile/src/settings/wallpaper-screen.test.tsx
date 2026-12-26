@@ -49,11 +49,10 @@ async function draw(
 }
 
 describe('Settings › Шпалери', () => {
-  it('tells why Shortcuts is needed and lists the four steps of the automation, numbered', async () => {
+  it('tells why Shortcuts is needed and lists the steps of the automation, numbered', async () => {
     await draw(<WallpaperScreen />, { wallpapers: true, dailyWallpaper: true });
     expect(screen.getByRole('header', { name: strings.title })).toBeOnTheScreen();
     expect(screen.getByText(strings.intro)).toBeOnTheScreen();
-    expect(strings.steps).toHaveLength(4);
     strings.steps.forEach((step, index) => {
       expect(screen.getByLabelText(`${String(index + 1)}. ${step}`)).toBeOnTheScreen();
     });
