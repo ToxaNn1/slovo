@@ -4,11 +4,15 @@ import { useEffect, useState } from 'react';
 
 import { useComposition } from '../composition';
 import { logError } from '../diagnostics/log';
+import { edition, editionStrings } from '../edition/edition';
 import { useSubscribed } from '../opening';
 import { useShown } from '../shown-in-effect';
+import { goalPillOf } from './goal-pill';
+import { useXpLogState } from './xp-log';
 
 /**
- * The Stats pill (the flame alone while the Streak is hidden), and the stats
+ * The Stats pill (the flame alone while the Streak is hidden) with the goal
+ * in force beside the Streak, «3/10», while it is shown (ADR 0244), and the stats
  * sheet it opens, both kept up to date while
  * they show, as the reader is shown the statistics, with the days by Mood
  * counted each time the sheet opens. Its «Грати зараз» closes it and opens
@@ -22,6 +26,10 @@ export function StatsPillAndSheet() {
   const router = useRouter();
   const source = useComposition().progress;
   const progress = useSubscribed(source, ({ state }) => state);
+  const xp = useXpLogState();
+  const goal = everyShown.goalPill
+    ? goalPillOf(xp, editionStrings.stats.goal, edition.locale)
+    : undefined;
   const [open, setOpen] = useState(false);
   const mood = useComposition().mood;
   const [moodDays, setMoodDays] = useState<readonly MoodDays[]>([]);
@@ -47,6 +55,7 @@ export function StatsPillAndSheet() {
       <StatsPill
         streak={progress.streak}
         hideStreak={!shown.streak}
+        goal={goal}
         onPress={() => {
           setOpen(true);
         }}

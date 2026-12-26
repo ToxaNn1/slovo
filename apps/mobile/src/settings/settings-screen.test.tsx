@@ -400,41 +400,30 @@ describe('Settings › ЗВУК І СПОВІЩЕННЯ', () => {
   });
 });
 
-describe('Settings › «Ціль дня»', () => {
-  it('opens the screen of the Daily Goal from its row: the number, the explaining line and four options', async () => {
+describe('Settings › «Ціль і серія»', () => {
+  it('opens «Ціль і серія» from its row: the goal three ways, then the Streak group', async () => {
     await renderSettings({ dailyGoal: true });
     await fireEvent.press(screen.getByTestId('settings-row-daily-goal'));
 
     const goalScreen = await screen.findByTestId('daily-goal-screen');
-    expect(within(goalScreen).getByRole('header', { name: 'Ціль дня' })).toBeOnTheScreen();
-    expect(within(goalScreen).getByText('Скільки нових слів відкривати щодня.')).toBeOnTheScreen();
-    const options = ['10 слів', '25 слів', '50 слів', 'Без цілі'].map((name) =>
-      within(goalScreen).getByRole('radio', { name }),
-    );
-    expect(within(goalScreen).getAllByRole('radio')).toEqual(options);
+    expect(within(goalScreen).getByRole('header', { name: 'Ціль і серія' })).toBeOnTheScreen();
+    for (const name of ['Ціль: На день', 'Ціль: На тиждень', 'Ціль: Без цілі']) {
+      expect(within(goalScreen).getByRole('button', { name })).toBeOnTheScreen();
+    }
+    expect(within(goalScreen).getByRole('header', { name: 'Серія' })).toBeOnTheScreen();
   });
 
   it('keeps the goal chosen on the screen and names it on the row', async () => {
     const composition = await testShell().composition.opened();
     await renderSettings({ dailyGoal: true }, undefined, composition);
-    expect(screen.getByRole('button', { name: 'Ціль дня, Без цілі' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Ціль і серія, Без цілі' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('settings-row-daily-goal'));
 
-    await fireEvent.press(await screen.findByTestId('daily-goal-none'));
-    expect(screen.getByTestId('daily-goal-sample')).toHaveTextContent(
-      '—Без цілі — гортай у власному темпі.',
-    );
-    expect(composition.xpLog.state.dailyGoal).toBeNull();
-
-    await fireEvent.press(screen.getByTestId('daily-goal-25'));
-    expect(screen.getByTestId('daily-goal-25')).toBeSelected();
-    expect(screen.getByTestId('daily-goal-sample')).toHaveTextContent(
-      '25Двадцять пʼять слів — золота середина.',
-    );
-    expect(composition.xpLog.state.dailyGoal?.goal).toBe(25);
+    await fireEvent.press(await screen.findByTestId('daily-goal-per-day'));
+    expect(screen.getByTestId('daily-goal-line')).toHaveTextContent('10 нових слів щодня.');
+    expect(composition.xpLog.state.dailyGoal?.goal).toBe(10);
     await fireEvent.press(screen.getByTestId('daily-goal-back'));
-
-    expect(await screen.findByRole('button', { name: 'Ціль дня, 25 слів' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Ціль і серія, 10 слів' })).toBeOnTheScreen();
   });
 
   it('leaves the row out while its Feature Switch is off', async () => {

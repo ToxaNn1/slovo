@@ -1,11 +1,11 @@
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { openComposition, systemRandom, type Composition, type Edition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-import DailyGoalScreen from '../app/settings/daily-goal';
+import GoalAndStreakScreen from '../app/settings/daily-goal';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
-import { opened, switchedTo, testShell } from '../shell/test-support';
+import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
 
 const { config } = activeEditionFiles;
@@ -30,14 +30,19 @@ let composition: Composition;
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual<object>('expo-router'),
-  useRouter: () => ({ back: () => undefined }),
+  useRouter: () => ({ back: () => undefined, navigate: () => undefined, push: () => undefined }),
   // With the Daily Goal off the screen leads back to Settings and draws nothing of its own.
   Redirect: () => null,
 }));
 
 const strings = editionStrings.settings.dailyGoal;
 
-const clock = { now: () => new Date('2026-10-27T09:00:00Z'), timeZone: () => 'Europe/Kyiv' };
+/** A clock a second on at each reading, so each goal set comes after the one before it. */
+let tick = 0;
+const clock = {
+  now: () => new Date(Date.parse('2026-10-27T09:00:00Z') + 1000 * (tick += 1)),
+  timeZone: () => 'Europe/Kyiv',
+};
 
 function openOver(edition: Edition) {
   return openComposition({
@@ -49,19 +54,20 @@ function openOver(edition: Edition) {
   });
 }
 
-// The settings open once per app run, so the user state under them stays the same for the file.
-beforeAll(async () => {
-  userState = await seedUserState({}, { clock });
-});
-
 beforeEach(async () => {
+  userState = await seedUserState({}, { clock });
   editionInEffect = editionWith({ dailyGoal: true });
   composition = await openOver(editionInEffect);
 });
 
+/** The settings the screen changes, opened afresh for each render. */
+let settings: Awaited<ReturnType<typeof settingsAt>>;
+
 async function renderDailyGoal() {
-  await renderApp(<DailyGoalScreen />, {
+  settings = await settingsAt();
+  await renderApp(<GoalAndStreakScreen />, {
     shell: testShell({
+      settings,
       userState: opened(userState),
       remoteSwitches: switchedTo(editionInEffect),
       composition: opened(composition),
@@ -76,52 +82,72 @@ async function settle() {
   });
 }
 
-async function choose(name: string) {
-  await fireEvent.press(screen.getByRole('radio', { name }));
+async function choose(segment: string) {
+  await fireEvent.press(screen.getByRole('button', { name: `${strings.goalGroup}: ${segment}` }));
   await settle();
 }
 
-/** The Daily Goal as the XP log keeps it, read by a composition opened afresh over the user state. */
-async function keptDailyGoal() {
-  return (await openOver(editionInEffect)).xpLog.state.dailyGoal?.goal;
+async function press(label: string) {
+  await fireEvent.press(screen.getByLabelText(label));
+  await settle();
 }
 
-// Tickets #1369, #1557 and #1874: «Ціль дня», screen 85 of board 11.
-describe('the Daily Goal screen', () => {
-  it('offers the Edition’s 10, 25 and 50 Words and «Без цілі», «Без цілі» chosen to start with', async () => {
+const segment = (name: string) =>
+  screen.getByRole('button', { name: `${strings.goalGroup}: ${name}` });
+
+/** The XP log's goals as kept, read by a composition opened afresh over the user state. */
+async function kept() {
+  const { dailyGoal, weeklyGoal } = (await openOver(editionInEffect)).xpLog.state;
+  return { day: dailyGoal?.goal, week: weeklyGoal?.goal };
+}
+
+// ADR 0244: «Ціль і серія» in the place of «Ціль дня».
+describe('the screen «Ціль і серія»', () => {
+  it('starts on «Без цілі», with no stepper', async () => {
     await renderDailyGoal();
 
-    for (const name of ['10 слів', '25 слів', '50 слів']) {
-      expect(screen.getByRole('radio', { name })).not.toBeSelected();
-    }
-    expect(screen.getByRole('radio', { name: strings.none })).toBeSelected();
-    expect(screen.getByText(strings.explanations.none)).toBeOnTheScreen();
+    expect(segment(strings.per.none)).toBeSelected();
+    expect(screen.queryByTestId('daily-goal-words')).not.toBeOnTheScreen();
+    expect(screen.getByText(strings.noneLine)).toBeOnTheScreen();
   });
 
-  it('keeps the goal the reader chooses in the XP log, and explains it', async () => {
+  it('sets a Daily Goal of the Edition’s 10 Words, then 5 more a step', async () => {
     await renderDailyGoal();
 
-    await choose('25 слів');
+    await choose(strings.per.day);
+    expect(screen.getByTestId('daily-goal-words-value')).toHaveTextContent('10');
+    expect(await kept()).toEqual({ day: 10, week: undefined });
 
-    expect(screen.getByRole('radio', { name: '25 слів' })).toBeSelected();
-    expect(screen.getByText(strings.explanations['25'])).toBeOnTheScreen();
-    expect(await keptDailyGoal()).toBe(25);
+    await press(strings.more);
+    expect(screen.getByText('15 нових слів щодня.')).toBeOnTheScreen();
+    expect(await kept()).toEqual({ day: 15, week: undefined });
   });
 
-  it('turns the goal off from today with «Без цілі», and on again with a number', async () => {
+  it('sets a Weekly Goal of five days of it, 10 more a step, and none again', async () => {
     await renderDailyGoal();
 
-    await choose('10 слів');
-    await choose(strings.none);
+    await choose(strings.per.day);
+    await choose(strings.per.week);
+    expect(screen.getByText('50 нових слів за тиждень. Коли саме, вирішуєш ти.')).toBeOnTheScreen();
+    expect(await kept()).toEqual({ day: undefined, week: 50 });
 
-    expect(screen.getByRole('radio', { name: strings.none })).toBeSelected();
-    expect(await keptDailyGoal()).toBeUndefined();
+    await press(strings.fewer);
+    expect(await kept()).toEqual({ day: undefined, week: 40 });
 
-    await choose('50 слів');
+    await choose(strings.per.none);
+    expect(segment(strings.per.none)).toBeSelected();
+    expect(await kept()).toEqual({ day: undefined, week: undefined });
+  });
 
-    expect(screen.getByRole('radio', { name: strings.none })).not.toBeSelected();
-    expect(screen.getByText(strings.explanations['50'])).toBeOnTheScreen();
-    expect(await keptDailyGoal()).toBe(50);
+  it('hides the Streak with «Показувати серію» off', async () => {
+    await renderDailyGoal();
+
+    await fireEvent(screen.getByTestId('daily-goal-show-streak'), 'valueChange', false);
+    await settle();
+
+    const { state } = settings;
+    if (state.status !== 'ready') throw new Error('The settings are open in a test.');
+    expect((await state.value.settings.read()).streakShown).toBe(false);
   });
 
   it('leads back to Settings while the Daily Goal is off in effect', async () => {
