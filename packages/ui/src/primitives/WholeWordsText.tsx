@@ -15,7 +15,15 @@ import { UnseenMeasure, useTextFit } from './TextFit';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
 import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './FallingMarks';
 import { FlyingText, type FlyingTextOf } from './FlyingText';
-import { capitalMarkRoom, roleSize, titleScale, typeRoles, type TypeRole } from '../tokens';
+import { useTokens } from '../providers/TokensProvider';
+import {
+  capitalMarkRoom,
+  headwordFace,
+  roleSize,
+  titleScale,
+  typeRoles,
+  type TypeRole,
+} from '../tokens';
 
 /** How far a single word still too wide at the smallest step of the scale may shrink to fit its line. */
 const FLOOR_SHRINK = 0.7;
@@ -49,9 +57,9 @@ const LINES_SHRINK = 0.5;
 export function WholeWordsText({
   text: raw,
   typeRole,
-  size = roleSize(typeRole),
-  tracking = typeRoles[typeRole].letterSpacing / typeRoles[typeRole].size,
-  style,
+  size: roleDrawn = roleSize(typeRole),
+  tracking: roleTracking = typeRoles[typeRole].letterSpacing / typeRoles[typeRole].size,
+  style: roleStyle,
   highlight,
   falling,
   stressed,
@@ -62,6 +70,7 @@ export function WholeWordsText({
   leastScale,
   sharedWords,
   hyphenBreaks = false,
+  headword = false,
   ...given
 }: Omit<TextProps, 'children' | 'style' | 'ellipsizeMode'> & {
   text: string;
@@ -70,6 +79,11 @@ export function WholeWordsText({
    * name does, rather than shrink to fit whole on one line (QA 10.12). A Lemma keeps it whole.
    */
   hyphenBreaks?: boolean | undefined;
+  /**
+   * Whether the text is an Entry's own headword drawn as the display title: it is set, sized,
+   * tracked and measured in the Word Font in effect.
+   */
+  headword?: boolean | undefined;
   /** The most lines a phrase takes, a stepped one above its smallest step; a single word takes one. */
   lines?: number | undefined;
   /**
@@ -117,7 +131,16 @@ export function WholeWordsText({
   )) {
   // A one-letter word is held to the next one, so «Людина і / тіло» never leaves it at a line's end (QA 10.12).
   const text = shortWordsHeld(raw);
-  const factor = useTitleFactor();
+  const { headword: wordFont } = useTokens();
+  const titleFactor = useTitleFactor();
+  const scaleUp = headword ? wordFont.sizeScale : 1;
+  const factor = titleFactor * scaleUp;
+  const size = {
+    fontSize: roleDrawn.fontSize * scaleUp,
+    lineHeight: roleDrawn.lineHeight * scaleUp,
+  };
+  const tracking = roleTracking * (headword ? wordFont.trackingScale : 1);
+  const style = headword ? [roleStyle, headwordFace(wordFont)] : roleStyle;
   // A compound may break after its hyphen, as iOS breaks it: each part counts as a word.
   const words = hyphenBreaks
     ? text.split(' ').flatMap((word) => word.replace(/-(?=\p{L})/gu, '-\n').split('\n'))
@@ -134,7 +157,13 @@ export function WholeWordsText({
   // The step tried counts only for the text, start size and lines it was tried for.
   // The words measured for the size: the text's own, or those of the texts sharing its size.
   const measured = sharedWords ?? words;
-  const fitKey = [text, size.fontSize, lines ?? '', measured.join(' ')].join('|');
+  const fitKey = [
+    text,
+    size.fontSize,
+    headword ? (wordFont.family ?? '') : '',
+    lines ?? '',
+    measured.join(' '),
+  ].join('|');
   const [fit, setFit] = useState({ key: fitKey, step: 0 });
   const step = fit.key === fitKey ? fit.step : 0;
   const triedAt = [fitKey, step].join('|');

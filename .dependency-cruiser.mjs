@@ -320,7 +320,7 @@ export default {
         pathNot: [
           '\\.d\\.c?ts$',
           '(^|/)[^/]+\\.config\\.(js|cjs|mjs|ts)$',
-          '(^|/)jest\\.(setup|resolver|glass-effect|language-pack|fonts)\\.(js|cjs)$',
+          '(^|/)jest\\.(setup|resolver|glass-effect|language-pack|(word-)?fonts)\\.(js|cjs)$',
           '(^|/)src/test-setup\\.ts$',
           '^tools/jest-resolver/index\\.cjs$',
           '^apps/mobile/src/app/',

@@ -78,6 +78,39 @@ export const widgetDrawing = {
 } as const;
 
 /**
+ * The «Кольори» screen (CONTEXT.md, Colour Set, Word Font): the preview card
+ * with its accent shadow, then the Colour Sets two to a row, each tile its
+ * set's sunken fill with a slanted accent stripe on its right, then the Word
+ * Font choice. On a narrow window (`compactWidth`, the iPhone SE) the tiles
+ * are lower.
+ */
+export const colorSetDrawing = {
+  previewBorder: 2.5,
+  previewRadius: 20,
+  previewShadow: 5,
+  previewPadding: 18,
+  previewGap: 10,
+  /** The sample headword's line in every Word Font, so a font tapped never moves the tiles below. */
+  previewHeadwordLine: 38,
+  barWidth: 90,
+  barHeight: 5,
+  definitionLines: 2,
+  tilesGap: 12,
+  tileHeight: 92,
+  tileHeightCompact: 78,
+  tileRadius: 16,
+  tilePadding: 12,
+  tileBorder: 2.5,
+  /** The share of the tile's width the stripe takes, on its right. */
+  stripeShare: 0.37,
+  /** How far in from the stripe's top-left corner its bottom-left starts, a share of the stripe's width. */
+  stripeSlant: 0.3,
+  tick: 24,
+  tickInset: 8,
+  sectionGap: 24,
+} as const;
+
+/**
  * The Narrator Voice screen (design `XVoice`): the red scene of the sample
  * Word, its play button and the 16 bars beside it, and the 2×2 voice tiles.
  * The bars take their heights, as shares of `barsHeight`, in turn from the
@@ -227,6 +260,10 @@ export const settingsTypeRoles = {
   widgetSub: withTextSize('still', role('ui', '500', 15, 21)),
   /** `sub` whose text grows up to the number cap with the phone's text size. */
   widgetGuideSub: withTextSize('number', role('ui', '500', 15, 21)),
+  /** The sample Word on the «Кольори» screen's preview card, in the Word Font in effect. */
+  colorSample: role('word', '900', 30, 34, -0.8),
+  /** A Colour Set's name on its tile. */
+  colorSetName: role('word', '800', 15, 17),
   /** The Narrator Voice screen's sample Word, syllable by syllable. */
   voiceSample: withTextSize('still', role('word', '900', 44, 44, -1.5)),
   /** The caption under the sample Word: its syllables and part of speech. */

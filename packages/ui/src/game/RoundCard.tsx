@@ -255,7 +255,7 @@ export function RoundCard({
                     range: highlight,
                     style:
                       face?.look === 'redMark'
-                        ? { color: colors.accent }
+                        ? { color: colors.accentText }
                         : {
                             backgroundColor: colors.surfaceSunken,
                             textDecorationLine: 'underline',

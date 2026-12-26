@@ -11583,6 +11583,22 @@
                           ],
                           "type": "string"
                         },
+                        "colorSets": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "wordFonts": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "reduceMotion": {
                           "enum": [
                             "on",
@@ -11966,6 +11982,8 @@
                         "profile",
                         "mascot",
                         "sounds",
+                        "colorSets",
+                        "wordFonts",
                         "reduceMotion",
                         "fastReveal",
                         "mood",
@@ -13526,6 +13544,22 @@
                           ],
                           "type": "string"
                         },
+                        "colorSets": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "wordFonts": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "reduceMotion": {
                           "enum": [
                             "on",
@@ -13909,6 +13943,8 @@
                         "profile",
                         "mascot",
                         "sounds",
+                        "colorSets",
+                        "wordFonts",
                         "reduceMotion",
                         "fastReveal",
                         "mood",
@@ -15393,6 +15429,22 @@
                           ],
                           "type": "string"
                         },
+                        "colorSets": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "wordFonts": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "reduceMotion": {
                           "enum": [
                             "on",
@@ -15776,6 +15828,8 @@
                         "profile",
                         "mascot",
                         "sounds",
+                        "colorSets",
+                        "wordFonts",
                         "reduceMotion",
                         "fastReveal",
                         "mood",

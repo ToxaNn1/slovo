@@ -136,6 +136,7 @@ export function OptionSampleWord({ lemma, definition }: { lemma: string; definit
         text={lemma}
         size={lemmaSize}
         stepped
+        headword
         typeRole="heroWord"
         style={[typeStyle('heroWord', tokens), { color: tokens.colors.ink }]}
       />
