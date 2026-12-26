@@ -114,6 +114,34 @@ describe('FeedbackSheet', () => {
     expect(screen.getByRole('button', { name: 'About: Idea' })).toBeSelected();
   });
 
+  it('hands a double tap on «Send» to onSend once', async () => {
+    const { onSend } = await renderSheet();
+    await fireEvent.changeText(text(), 'A dark widget, please');
+
+    // Both taps land before the form re-renders, as two quick taps on a phone may.
+    const tap = () => fireEvent(send(), 'click', { nativeEvent: {} });
+    await act(async () => {
+      await Promise.all([tap(), tap()]);
+    });
+
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the form as written, to send again, when onSend fails', async () => {
+    const onSend = jest.fn(() => {
+      throw new Error('No Feedback module');
+    });
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    await renderSheet(onSend);
+    await fireEvent.changeText(text(), 'A dark widget, please');
+
+    await fireEvent.press(send());
+    await fireEvent.press(send());
+
+    expect(onSend).toHaveBeenCalledTimes(2);
+    expect(text()).toHaveDisplayValue('A dark widget, please');
+  });
+
   it('says a reply email that is no address is wrong, and keeps «Send» off until it is right or empty', async () => {
     await renderSheet();
     await fireEvent.changeText(text(), 'An idea');
