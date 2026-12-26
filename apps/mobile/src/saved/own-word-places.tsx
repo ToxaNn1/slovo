@@ -2,8 +2,8 @@ import type { OwnWordPlace } from '@slovo/core';
 import { NavigationRow, SettingsGroup, SwitchRow, TitledSheet } from '@slovo/ui';
 import { useState } from 'react';
 
-import { useEditionInEffect } from '@/edition/remote-switches';
 import { editionStrings } from '@/edition/edition';
+import { useEditionInEffect } from '@/edition/remote-switches';
 import { useOwnWordPlaces } from '@/saved/own-words';
 
 const { places: strings } = editionStrings.ownWords;
@@ -19,8 +19,8 @@ const PLACES = [
 /**
  * The row «Де показувати» and its sheet: a switch for each place that may show
  * Own Words besides Review, Collections and Search, with one line of what it
- * does. A switch takes effect at once; «Готово» only closes the sheet. The
- * Games' switch shows only while «Пари», the one Game that asks them, is on.
+ * does. A switch takes effect at once; «Готово» only closes the sheet. «Ігри»
+ * stands there only while «Пари», the one Game Mode that asks Own Words, is on.
  */
 export function OwnWordPlacesRow() {
   const { places, setPlace } = useOwnWordPlaces();
