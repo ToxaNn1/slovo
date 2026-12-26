@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { basename, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 
 import type * as EditionFolders from '@slovo/language-pack/edition';
 import type * as UiTokens from '@slovo/ui/tokens';
@@ -257,7 +257,7 @@ function androidFontFamilies(edition: EditionFolder, projectRoot: string): Andro
         `${taken} and ${file} are both the family ${family} at weight ${String(weight)}, which Android cannot tell apart; remove one of them`,
       );
     }
-    families.set(family, faces.set(weight, file));
+    families.set(family, faces.set(weight, androidCopy(file)));
   }
   return [...families].map(([family, faces]) => ({
     // eslint-disable-next-line no-restricted-syntax -- the expo-font plugin's option, not a text style
@@ -266,6 +266,18 @@ function androidFontFamilies(edition: EditionFolder, projectRoot: string): Andro
       .toSorted(([a], [b]) => a - b)
       .map(([weight, file]) => ({ path: relative(projectRoot, file), weight })),
   }));
+}
+
+/**
+ * The font Android draws for an Edition font: its copy in the fonts' `android`
+ * folder where the Edition brings one, or the font itself. Android shapes a
+ * Stress mark by the font's anchors alone, so a font without one for a vowel
+ * draws the mark after it (#2861) where iOS sets it over; the copy adds the
+ * anchors, and iOS keeps the font as it is.
+ */
+function androidCopy(font: string): string {
+  const copy = join(dirname(font), 'android', basename(font));
+  return existsSync(copy) ? copy : font;
 }
 
 /**
