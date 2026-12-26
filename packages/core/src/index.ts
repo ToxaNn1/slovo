@@ -74,6 +74,7 @@ export {
   type EntryFeedCard,
   type FeedCard,
   type FeedNoticeCard,
+  type OwnWordFeedCard,
   type SynonymRowFeedCard,
   type TipFeedCard,
 } from './feed/feed-card';

@@ -13,13 +13,14 @@ import { asReviewIfDue, type FeedCard } from './feed-card';
 import type { FeedDay } from './word-of-the-day-card';
 import type { FeedNoticeCards } from './feed-notice-cards';
 import type { FeedCards } from './feed-parts';
+import type { FeedOwnWords } from './feed-own-words';
 import type { FeedQuickQuestions } from './feed-quick-question';
 import type { FeedReviews } from './feed-review';
 
 /**
  * The Feed's next card: today's Word of the Day on a day the Feed hasn't
  * opened, else the next Feed Notice, else the Entry the card order gives,
- * the Quick Question in its turn, or the end-of-Cycle card.
+ * the Quick Question or an Own Word in its turn, or the end-of-Cycle card.
  */
 export interface NextCard {
   /** Adds the next card to the session and returns it, out of turn; see `Feed.next`. */
@@ -37,6 +38,7 @@ export function createNextCard({
   reviews,
   noticeCards,
   quickQuestions,
+  ownWordCards,
   cards: { session, tell },
 }: {
   entries: Entries;
@@ -49,6 +51,7 @@ export function createNextCard({
   reviews: FeedReviews;
   noticeCards: Pick<FeedNoticeCards, 'add'>;
   quickQuestions: Pick<FeedQuickQuestions, 'add'>;
+  ownWordCards: Pick<FeedOwnWords, 'add'>;
   cards: FeedCards;
 }): NextCard {
   /** The Entries the Language Pack listed as eligible but cannot read, passed over for the session. */
@@ -143,11 +146,11 @@ export function createNextCard({
         weights: today.kindWeights(mix.kindWeightsInEffect()),
         wordInBand: await inBandOf(unseenNow.words, today.inBand),
       });
-      // A due Review goes before the Quick Question (ADR 0066), and the card
+      // A due Review goes before the Quick Question (ADR 0066) and an Own Word, and the card
       // after the end-of-Cycle card, which starts the new Cycle, is an Entry's.
       const due = id !== undefined && knowledge.state.shown.get(id) === 'review';
       if (!due && !atEnd) {
-        const asked = await quickQuestions.add();
+        const asked = (await quickQuestions.add()) ?? ownWordCards.add();
         if (asked !== undefined) return asked;
       }
       let card: FeedCard = { kind: 'end-of-cycle' };

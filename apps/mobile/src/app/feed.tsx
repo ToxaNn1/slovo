@@ -14,6 +14,7 @@ import {
   RevealPace,
   SwipeDemoStage,
   Placeholder,
+  OwnWordFeedCard,
   QuickQuestionRound,
   ClearOfToasts,
   UndoToastProvider,
@@ -180,12 +181,13 @@ function FeedScreen() {
   );
 }
 
-/** The key of a card's page, by the Entry, Feed Notice or Quick Question it shows. */
+/** The key of a card's page, by the Entry, Feed Notice, Quick Question or Own Word it shows. */
 function pageKey(card: FeedCard): string {
   if (card.kind === 'notice') return `notice-${card.notice}`;
   // By what it asks, which a Quick Question holds before the pick, its Entry kept out with the right option.
   if (card.kind === 'quick-question')
     return `quick-question-${[card.round.prompt, ...card.round.options.map(({ text }) => text)].join('|')}`;
+  if (card.kind === 'own-word') return `own-word-${card.word.ownWordId}`;
   return card.entryId ?? card.kind;
 }
 
@@ -214,6 +216,7 @@ const FeedPage = memo(function FeedPage({
   onRestoreWeeklyRecap: () => void;
 }) {
   const openEntryScreen = useOpenEntry();
+  const openScreen = useOpenScreen();
   if (card.kind === 'quick-question')
     return (
       // In the Word card's frame, so both cards are the same height (owner 16.11).
@@ -248,6 +251,17 @@ const FeedPage = memo(function FeedPage({
         }}
         onRestoreWeeklyRecap={onRestoreWeeklyRecap}
       />
+    );
+  if (card.kind === 'own-word')
+    return (
+      <FeedPageFrame position={position} header={header} layout={{ style: 'hero', under: 'card' }}>
+        <OwnWordFeedCard
+          word={card.word}
+          onOpen={() => {
+            openScreen(`/saved/own-words/${card.word.ownWordId}`, { withAnchor: true });
+          }}
+        />
+      </FeedPageFrame>
     );
   if (card.kind === 'end-of-cycle')
     return (

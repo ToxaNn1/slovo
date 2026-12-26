@@ -259,6 +259,7 @@ export async function openFeedParts({
     clock,
     cycle,
     knowledge,
+    ownWords,
     wordOfTheDay,
     history: recorder,
     seenBefore: (entryId) =>

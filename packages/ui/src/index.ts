@@ -32,6 +32,7 @@ export {
   SaveProgressCard,
 } from './feed/FeedNoticeCard';
 export { WeeklyRecapCard } from './feed/WeeklyRecapCard';
+export { OwnWordFeedCard } from './feed/OwnWordFeedCard';
 export { CommunityWordCard } from './feed/CommunityWordCard';
 export { YesterdayCard } from './feed/YesterdayCard';
 export { EntryCard, type EntryCardSlots } from './entries/EntryCard';
