@@ -1,7 +1,7 @@
 import { MistakeReportSchema } from '@slovo/contracts';
 import { z } from 'zod';
 
-import { queuedSchemaOf } from '../send-queue';
+import { queuedSchemaOf } from '../send-queue-record';
 import { declareRecord } from '../user-state/user-state-record';
 
 /** How many unsent Mistake Reports the device keeps at most. */
