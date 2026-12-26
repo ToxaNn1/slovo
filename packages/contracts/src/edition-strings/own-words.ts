@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { TextSchema } from '../shared';
 import { PluralSchema, templateOf } from './shared';
 
+/** One switch of «Де показувати»: the place's name and what turning it on does. */
+const PlaceTextSchema = z.strictObject({ label: TextSchema, line: TextSchema });
+
 /** The texts of the reader's Own Words: their tab of Saved, the form, a word's screen, and where Search, the Due Quiz and a Collection name them. */
 export const OwnWordsStringsSchema = z.strictObject({
   /** The name of the list: the Saved tab, its card in Collections and its group in Search. */
@@ -52,6 +55,14 @@ export const OwnWordsStringsSchema = z.strictObject({
     deleted: z.strictObject({ title: TextSchema, message: TextSchema, undo: TextSchema }),
     /** A word the reader has not, such as one deleted on another device. */
     gone: z.strictObject({ title: TextSchema, message: TextSchema }),
+  }),
+  /** «Де показувати»: the row over the list, its sheet, and each place's switch with a line of what it does. */
+  places: z.strictObject({
+    title: TextSchema,
+    done: TextSchema,
+    feed: PlaceTextSchema,
+    games: PlaceTextSchema,
+    notifications: PlaceTextSchema,
   }),
   /** Search that found nothing: the hint and the button that opens the form with the query. */
   search: z.strictObject({ hint: TextSchema, add: TextSchema }),

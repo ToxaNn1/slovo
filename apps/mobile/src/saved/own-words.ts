@@ -1,4 +1,11 @@
-import type { KnowledgeMark, OwnWord, OwnWordDraft, OwnWordRefusal } from '@slovo/core';
+import type {
+  KnowledgeMark,
+  OwnWord,
+  OwnWordDraft,
+  OwnWordPlace,
+  OwnWordPlaces,
+  OwnWordRefusal,
+} from '@slovo/core';
 import type { EditionWord } from '@slovo/ui';
 import { createContext, useCallback, useMemo, useState } from 'react';
 
@@ -21,6 +28,20 @@ export const ShowOwnWordsTab = createContext<(() => void) | undefined>(undefined
 /** How many Own Words the reader has, kept up to date: redraws only when the count changes. */
 export function useOwnWordCount(): number {
   return useSubscribed(useComposition().ownWords, ({ list }) => list.length);
+}
+
+/** Where the reader has Own Words shown, kept up to date, and the switch of each place. */
+export function useOwnWordPlaces(): {
+  places: OwnWordPlaces;
+  setPlace: (place: OwnWordPlace, shown: boolean) => void;
+} {
+  const { ownWords } = useComposition();
+  return {
+    places: useSubscribed(ownWords, ({ places }) => places),
+    setPlace: (place, shown) => {
+      void keep('Own Words', ownWords.setPlace(place, shown));
+    },
+  };
 }
 
 /** What the form of an Own Word asks of the Core. */

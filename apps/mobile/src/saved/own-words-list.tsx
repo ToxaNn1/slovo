@@ -14,6 +14,7 @@ import { editionStrings } from '@/edition/edition';
 import { MascotAs } from '@/mascot/mascot';
 import type { ListHeader } from '@/saved/list-header';
 import { useOwnWordForm } from '@/saved/own-word-form';
+import { OwnWordPlacesRow } from '@/saved/own-word-places';
 import { useOwnWordList } from '@/saved/own-words';
 import { ListTopButton } from '@/shell/list-top';
 import { useOpenScreen } from '@/use-open-screen';
@@ -24,9 +25,10 @@ const back = encodeURIComponent(editionStrings.tabs.saved);
 const entryHref = (entryId: string) => `/saved/learning/${entryId}?back=${back}`;
 
 /**
- * «Мої слова» (mock-up 10.1 А): «Додати слово» over the reader's Own Words,
- * newest first, each with the day of its next Review. A tap opens the word's
- * screen. With none yet, Rupor says what they are for over the same button.
+ * «Мої слова» (mock-up 10.1 А): «Додати слово» and «Де показувати» over the
+ * reader's Own Words, newest first, each with the day of its next Review. A
+ * tap opens the word's screen. With none yet, Rupor says what they are for
+ * over «Додати слово» alone.
  */
 export function OwnWordsList({ header }: { header: ListHeader }) {
   const list = useOwnWordList();
@@ -66,6 +68,7 @@ export function OwnWordsList({ header }: { header: ListHeader }) {
             {list.length > 0 && (
               <View style={styles.add}>
                 <Button testID="own-words-add" label={strings.add} icon="plus" onPress={add} />
+                <OwnWordPlacesRow />
               </View>
             )}
           </>
@@ -92,6 +95,7 @@ const styles = StyleSheet.create({
   // The last row scrolls clear of «Нагору».
   content: { flexGrow: 1, paddingBottom: scrollToTopRoom },
   add: {
+    gap: ownWordDrawing.addBottom,
     paddingHorizontal: space[5],
     paddingTop: space[2],
     paddingBottom: ownWordDrawing.addBottom,
