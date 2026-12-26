@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import type { UserStateFacts } from '@slovo/core';
 
 import { renderOverComposition, settled } from '../hook-test/test-support';
@@ -99,6 +99,36 @@ describe('the Due Quiz hook', () => {
     await settled(() => undefined);
 
     expect(composition.knowledge.state.due).toEqual([]);
+    expect(composition.knowledge.isKnown('w_one')).toBe(true);
+  });
+
+  it('keeps the picks held when marking them fails, and marks them at the next settle', async () => {
+    const kept = new Map<string, string>();
+    const store = {
+      get: (key: string) => kept.get(key),
+      set: (key: string, value: string) => void kept.set(key, value),
+    };
+    const { composition, hook } = await renderOverComposition(() => useDueQuiz(store), {
+      knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
+    });
+    await settled(() => undefined);
+    const [question] = hook.result.current.questions;
+    await settled(() => {
+      if (question !== undefined) hook.result.current.answer(question, question.right);
+    });
+    jest
+      .spyOn(composition.dueQuiz, 'answerAll')
+      .mockRejectedValueOnce(new Error('database is locked'));
+
+    await settled(() => {
+      hook.result.current.settle();
+    });
+    expect(JSON.parse(kept.get('dueQuiz.held') ?? '[]')).toHaveLength(1);
+    await settled(() => {
+      hook.result.current.settle();
+    });
+
+    expect(JSON.parse(kept.get('dueQuiz.held') ?? '[]')).toEqual([]);
     expect(composition.knowledge.isKnown('w_one')).toBe(true);
   });
 });
