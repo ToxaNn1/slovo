@@ -143,6 +143,7 @@ describe('openUserState', () => {
       vibration: true,
       sounds: true,
       noCounters: false,
+      streakShown: true,
       selfCheck: false,
       seasonalDecor: true,
       shareCounters: true,

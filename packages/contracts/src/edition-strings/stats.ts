@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { TextSchema } from '../shared';
-import { PluralLabelSchema, PluralSchema, templateOf } from './shared';
+import { PluralLabelSchema, PluralSchema, pluralOf, templateOf } from './shared';
 
 /** The texts of the Stats pill and the stats sheet it opens. */
 export const StatsStringsSchema = z.strictObject({
@@ -13,6 +13,30 @@ export const StatsStringsSchema = z.strictObject({
   pillLabel: PluralSchema,
   /** What VoiceOver reads for the Stats pill while the reader hides the Streak, e.g. «Статистика». */
   pillLabelWithoutStreak: TextSchema,
+  /**
+   * What VoiceOver reads for the goal beside the Streak on the Stats pill (ADR 0244):
+   * today's Daily Goal, e.g. «Ціль дня: 3 з 10 нових слів», and this week's Weekly
+   * Goal, e.g. «Ціль тижня: 12 з 50 нових слів». Each takes `{seen}`, the Words
+   * Seen, and `{count}`, the goal; the `met` forms are read once it is reached.
+   */
+  goal: z.strictObject({
+    day: pluralOf('seen'),
+    week: pluralOf('seen'),
+    dayMet: TextSchema,
+    weekMet: TextSchema,
+  }),
+  /**
+   * The sheet «Повернути серію?» (ADR 0244): its title, the line under the
+   * broken Streak («було до вчора»), the text, the button that returns the
+   * Streak, e.g. «Повернути 23 дні» (takes `{count}`), and «Почати нову».
+   */
+  streakReturn: z.strictObject({
+    title: TextSchema,
+    until: TextSchema,
+    text: TextSchema,
+    accept: PluralSchema,
+    startNew: TextSchema,
+  }),
   /** The word beside the big current Streak, e.g. «днів поспіль». */
   streak: PluralLabelSchema,
   /** The line under it: the Best Streak, e.g. «найкраща серія — 31». Takes `{count}`. */

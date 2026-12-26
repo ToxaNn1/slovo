@@ -65,7 +65,11 @@ export function xpLogRecords({
     },
     scoped: (id) => (folded.marker === undefined ? id : `${id}~${folded.marker.id}`),
     keep(id, record) {
-      const anew = records.has(id) || record.kind === 'word-goal' || record.kind === 'reset';
+      const anew =
+        records.has(id) ||
+        record.kind === 'word-goal' ||
+        record.kind === 'week-goal' ||
+        record.kind === 'reset';
       records.set(id, record);
       if (anew) folded = foldAll();
       else folded.add(id, record);

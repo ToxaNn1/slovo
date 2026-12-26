@@ -1,5 +1,5 @@
 import type { ProgressState } from '@slovo/core';
-import { EditionProvider, StatsPill, StatsSheet } from '@slovo/ui';
+import { EditionProvider, StatsPill, StatsSheet, StreakReturnSheet } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -50,6 +50,13 @@ const strings = testStrings({
     dueToday: 'due today: {count}',
     moods: 'moods: {counts}',
     moodDays: forms('day'),
+    streakReturn: {
+      title: 'Return the streak?',
+      until: 'until yesterday',
+      text: 'No word yesterday.',
+      accept: forms('days back'),
+      startNew: 'Start anew',
+    },
   },
 });
 
@@ -98,6 +105,57 @@ describe('StatsPill', () => {
     expect(screen.queryByRole('button', { name: 'Stats: streak 12' })).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Stats' }));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('StatsPill with a goal', () => {
+  const goal = { seen: 3, goal: 10, met: false, label: 'Goal: 3 of 10' };
+
+  it('shows the goal beside the Streak and reads it after the Streak', async () => {
+    await renderInEdition(<StatsPill streak={12} goal={goal} onPress={() => undefined} />);
+
+    expect(screen.getByText('3/10')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Stats: streak 12. Goal: 3 of 10' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps the goal while the Streak is hidden, and a tap opens the sheet', async () => {
+    const onPress = jest.fn();
+    await renderInEdition(<StatsPill streak={12} hideStreak goal={goal} onPress={onPress} />);
+
+    expect(screen.queryByText('12')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Stats. Goal: 3 of 10' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('StreakReturnSheet', () => {
+  it('draws the broken Streak and returns it', async () => {
+    const onReturn = jest.fn();
+    const onStartNew = jest.fn();
+    await renderInEdition(
+      <StreakReturnSheet visible streak={23} onReturn={onReturn} onStartNew={onStartNew} />,
+    );
+
+    expect(screen.getByTestId('streak-return-streak')).toHaveProp(
+      'accessibilityLabel',
+      '23, days in a row, until yesterday',
+    );
+    expect(screen.getByText('No word yesterday.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('23 days back (other)'));
+    expect(onReturn).toHaveBeenCalledTimes(1);
+    expect(onStartNew).not.toHaveBeenCalled();
+  });
+
+  it('starts anew from its second button', async () => {
+    const onStartNew = jest.fn();
+    await renderInEdition(
+      <StreakReturnSheet visible streak={23} onReturn={() => undefined} onStartNew={onStartNew} />,
+    );
+
+    await fireEvent.press(screen.getByText('Start anew'));
+    expect(onStartNew).toHaveBeenCalledTimes(1);
   });
 });
 

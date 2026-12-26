@@ -98,6 +98,7 @@ const {
   firstWeekFrom,
   wordOfTheDayArchive,
   noCounters,
+  streakShown: streakShownRecord,
   saveProgressOffered,
 } = userStateRecords;
 
@@ -199,7 +200,7 @@ export function openFeedNotices({
     return counters;
   };
   userState.watch((written) => {
-    if (!written.has(noCounters.key)) return;
+    if (!written.has(noCounters.key) && !written.has(streakShownRecord.key)) return;
     readCounters().then(
       () => {
         countersChanged.tell();

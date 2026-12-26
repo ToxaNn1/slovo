@@ -332,7 +332,7 @@ describe('the 0.8.13 strings', () => {
   });
 
   it('the UA Edition carries the agreed texts of Settings, «Збережене» and the widget', () => {
-    expect(parsed.settings.dailyGoal).toMatchObject({ title: 'Ціль дня', none: 'Без цілі' });
+    expect(parsed.settings.dailyGoal).toMatchObject({ title: 'Ціль і серія', none: 'Без цілі' });
     expect(parsed.wordOfTheDayArchive.title).toBe('Слова дня');
     expect(parsed.settings.rows.widgets).toBe('Віджети');
   });
@@ -968,10 +968,10 @@ describe('the board 11 strings', () => {
       about: 'Версія {version} ({build})',
     });
     expect(parsed.settings.narratorVoice.choose).toBe('ОБЕРИ ГОЛОС');
-    expect(parsed.settings.dailyGoal.title).toBe('Ціль дня');
+    expect(parsed.settings.dailyGoal.title).toBe('Ціль і серія');
   });
 
-  it('the UA Edition names the three text sizes and the four Daily Goal lines', () => {
+  it('the UA Edition names the three text sizes and the goal of «Ціль і серія» three ways', () => {
     expect(parsed.settings.textSize.sizes).toEqual({
       system: 'Як у системі',
       larger: 'Більший',
@@ -982,14 +982,13 @@ describe('the board 11 strings', () => {
       'largest',
       'system',
     ]);
-    expect(Object.keys(parsed.settings.dailyGoal.explanations).sort()).toEqual([
-      '10',
-      '25',
-      '50',
-      'none',
-    ]);
-    expect(parsed.settings.dailyGoal.explanations['10']).toBe(
-      'Десять слів на день — легкий початок, коли часу обмаль.',
+    expect(parsed.settings.dailyGoal.per).toEqual({
+      day: 'На день',
+      week: 'На тиждень',
+      none: 'Без цілі',
+    });
+    expect(parsed.settings.dailyGoal.weekLine.many).toBe(
+      '{count} нових слів за тиждень. Коли саме, вирішуєш ти.',
     );
   });
 

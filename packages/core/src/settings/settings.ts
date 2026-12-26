@@ -23,6 +23,11 @@ export interface UserSettings {
    * (ADR 0066).
    */
   readonly noCounters: boolean;
+  /**
+   * Whether «Показувати серію» is on: off, the Streak is hidden wherever the
+   * reader sees it while it keeps counting (ADR 0244).
+   */
+  readonly streakShown: boolean;
   /** Whether Self-check hides the answer on an Entry card until the reader taps. */
   readonly selfCheck: boolean;
   /** Whether «Сезонний декор» is on: slots 1 and 2 of the Decor follow the local date. */
@@ -56,7 +61,13 @@ export interface UserSettings {
  */
 export type SettingsDefaults = Omit<
   UserSettings,
-  'noCounters' | 'selfCheck' | 'seasonalDecor' | 'shareCounters' | 'sounds' | 'reduceMotion'
+  | 'noCounters'
+  | 'streakShown'
+  | 'selfCheck'
+  | 'seasonalDecor'
+  | 'shareCounters'
+  | 'sounds'
+  | 'reduceMotion'
 >;
 
 /** The user's settings: their own choices over the Edition's defaults. */
@@ -122,6 +133,7 @@ export function createSettings({
   const all: UserSettings = {
     ...defaults,
     noCounters: false,
+    streakShown: true,
     selfCheck: false,
     seasonalDecor: true,
     shareCounters: consent?.asks() !== true,
@@ -136,6 +148,7 @@ export function createSettings({
       userStateRecords.vibration,
       userStateRecords.sounds,
       userStateRecords.noCounters,
+      userStateRecords.streakShown,
       userStateRecords.selfCheck,
       userStateRecords.seasonalDecor,
       userStateRecords.shareCounters,
@@ -151,6 +164,7 @@ export function createSettings({
       vibration: (await userState.read(userStateRecords.vibration)) ?? all.vibration,
       sounds: (await userState.read(userStateRecords.sounds)) ?? all.sounds,
       noCounters: (await userState.read(userStateRecords.noCounters)) ?? all.noCounters,
+      streakShown: (await userState.read(userStateRecords.streakShown)) ?? all.streakShown,
       selfCheck: (await userState.read(userStateRecords.selfCheck)) ?? all.selfCheck,
       seasonalDecor: (await userState.read(userStateRecords.seasonalDecor)) ?? all.seasonalDecor,
       shareCounters: await sharesStatistics(userState, consent),
@@ -183,6 +197,9 @@ export function createSettings({
             ...('sounds' in changes ? userStateRecords.sounds.change(changes.sounds) : []),
             ...('noCounters' in changes
               ? userStateRecords.noCounters.change(changes.noCounters)
+              : []),
+            ...('streakShown' in changes
+              ? userStateRecords.streakShown.change(changes.streakShown)
               : []),
             ...('selfCheck' in changes ? userStateRecords.selfCheck.change(changes.selfCheck) : []),
             ...('seasonalDecor' in changes
