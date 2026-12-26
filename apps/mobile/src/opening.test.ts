@@ -462,3 +462,125 @@ describe('a binding', () => {
     expect(after.snapshot()).toBe(1);
   });
 });
+
+/** An opening whose every value can write, and which reads a value again on `readAgain`. */
+function writingOpens(readAgain = vi.fn((_value: Opened) => Promise.resolve())) {
+  const opens: { open: ReturnType<typeof deferred<undefined>>; value: Opened }[] = [];
+  const onError = vi.fn();
+  const opening = openOnce(
+    (written) => {
+      const open = deferred<undefined>();
+      const value: Opened = { name: `value ${String(opens.length)}`, write: written };
+      opens.push({ open, value });
+      return open.promise.then(() => value);
+    },
+    { onError, readAgain },
+  );
+  return { opening, opens, readAgain, onError };
+}
+
+interface Opened {
+  readonly name: string;
+  /** Tells the opening that this value wrote. */
+  readonly write: () => void;
+}
+
+describe('a write while the opening reopens, or through a value it replaced', () => {
+  it('is read again in the new value before its subscribers have it', async () => {
+    const { opening, opens, readAgain } = writingOpens();
+    opening.subscribe(vi.fn());
+    opens[0]?.open.resolve(undefined);
+    await settle();
+    const seen: string[] = [];
+    opening.subscribe(() => {
+      const { state } = opening;
+      if (state.status === 'ready') seen.push(state.value.name);
+    });
+
+    const reopened = opening.reopen();
+    await settle();
+    opens[0]?.value.write();
+    opens[1]?.open.resolve(undefined);
+    await reopened;
+
+    expect(readAgain.mock.calls).toEqual([[opens[1]?.value]]);
+    expect(seen).toEqual(['value 1']);
+  });
+
+  it('through a replaced value is read again in the value open now, which `latest` waits for', async () => {
+    const reading = deferred<undefined>();
+    const readAgain = vi.fn((_value: Opened) => reading.promise);
+    const { opening, opens } = writingOpens(readAgain);
+    opening.subscribe(vi.fn());
+    opens[0]?.open.resolve(undefined);
+    await settle();
+    const reopened = opening.reopen();
+    await settle();
+    opens[1]?.open.resolve(undefined);
+    await reopened;
+
+    opens[0]?.value.write();
+    let latest: Opened | undefined;
+    void opening.latest().then((value) => (latest = value));
+    await settle();
+    expect(readAgain.mock.calls).toEqual([[opens[1]?.value]]);
+    expect(latest).toBeUndefined();
+    reading.resolve(undefined);
+    await settle();
+
+    expect(latest).toBe(opens[1]?.value);
+  });
+
+  it('through a replaced value while a reopen fails is read again in the value still open', async () => {
+    const { opening, opens, readAgain } = writingOpens();
+    opening.subscribe(vi.fn());
+    opens[0]?.open.resolve(undefined);
+    await settle();
+    const first = opening.reopen();
+    await settle();
+    opens[1]?.open.resolve(undefined);
+    await first;
+    const second = opening.reopen();
+    await settle();
+
+    opens[0]?.value.write();
+    opens[2]?.open.reject(new Error('The disk is busy'));
+    await second;
+    await opening.latest();
+
+    expect(readAgain.mock.calls).toEqual([[opens[1]?.value]]);
+  });
+
+  it('is not read again when the value open now or the one opening writes', async () => {
+    const { opening, opens, readAgain } = writingOpens();
+    opening.subscribe(vi.fn());
+    opens[0]?.open.resolve(undefined);
+    await settle();
+    opens[0]?.value.write();
+    const reopened = opening.reopen();
+    await settle();
+    opens[1]?.value.write();
+    opens[1]?.open.resolve(undefined);
+    await reopened;
+    opens[1]?.value.write();
+    await settle();
+
+    expect(readAgain).not.toHaveBeenCalled();
+  });
+
+  it('still hands over the new value when the read again fails, and reports why', async () => {
+    const failure = new Error('the user state is busy');
+    const { opening, opens, onError } = writingOpens(vi.fn(() => Promise.reject(failure)));
+    opening.subscribe(vi.fn());
+    opens[0]?.open.resolve(undefined);
+    await settle();
+    const reopened = opening.reopen();
+    await settle();
+    opens[0]?.value.write();
+    opens[1]?.open.resolve(undefined);
+    await reopened;
+
+    expect(onError).toHaveBeenCalledWith(failure);
+    expect(await opening.opened()).toBe(opens[1]?.value);
+  });
+});

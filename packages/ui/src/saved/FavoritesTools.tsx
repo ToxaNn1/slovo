@@ -243,5 +243,6 @@ const styles = StyleSheet.create({
     paddingVertical: space[3],
     borderTopWidth: 1,
   },
-  barButton: { flex: 1 },
+  // As wide as its label asks, so a narrow phone shrinks neither label more than the other.
+  barButton: { flexGrow: 1, flexShrink: 1 },
 });

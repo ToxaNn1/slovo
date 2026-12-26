@@ -83,6 +83,8 @@ export function CategoryGrid({
         showsHorizontalScrollIndicator={false}
         ref={scroll?.list}
         onScroll={scroll?.onScroll}
+        onTouchStart={scroll?.onTouchStart}
+        onScrollBeginDrag={scroll?.onScrollBeginDrag}
         testID={testID}
         data={tiles}
         keyExtractor={({ id }) => id}

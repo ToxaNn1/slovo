@@ -1,8 +1,8 @@
 import type { ShareCardContent } from '@slovo/core';
 import { coreTokens, EditionProvider, TokensProvider, type ColorScheme } from '@slovo/ui';
 import { shareCardDrawing, withAlpha } from '../tokens';
-import { describe, expect, it } from '@jest/globals';
-import { render, screen, within } from '@testing-library/react-native';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { ShareCard, type ShareCardProps } from './ShareCard';
 import { testStrings } from '../test-strings';
@@ -167,5 +167,74 @@ describe('ShareCard', () => {
     }
     expect(within(card).queryByTestId('share-card-giant')).toBeNull();
     expect(within(card).getByTestId('mascot-happy')).toBeOnTheScreen();
+  });
+});
+
+describe('a Share Card settling at its size', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  async function renderSettling() {
+    const onSettled = jest.fn();
+    await render(
+      <TokensProvider tokens={coreTokens} colorScheme="light">
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <ShareCard
+            content={word}
+            watermark="SLOVO"
+            format="story"
+            width={300}
+            onSettled={onSettled}
+          />
+        </EditionProvider>
+      </TokensProvider>,
+    );
+    return { onSettled };
+  }
+
+  async function pass(ms: number) {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  const lemma = word.body.kind === 'word' ? word.body.lemma : '';
+  const headlineLines = (count: number) =>
+    fireEvent(within(screen.getByTestId('share-card')).getByText(lemma), 'textLayout', {
+      nativeEvent: { lines: Array.from({ length: count }, () => ({ width: 100 })) },
+    });
+  const layOut = (testID: string, height: number) =>
+    fireEvent(screen.getByTestId(testID), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 260, height } },
+    });
+
+  it('says it has settled only once its headline is on one line and its text fits the card', async () => {
+    const { onSettled } = await renderSettling();
+
+    await headlineLines(2);
+    await layOut('share-card-room', 300);
+    await layOut('share-card-text', 400);
+    await pass(50);
+    expect(onSettled).not.toHaveBeenCalled();
+
+    await headlineLines(1);
+    await layOut('share-card-text', 280);
+    await pass(50);
+    expect(onSettled).toHaveBeenCalledTimes(1);
+  });
+
+  it('says it has settled after a while when nothing measures it', async () => {
+    const { onSettled } = await renderSettling();
+
+    await pass(200);
+    expect(onSettled).not.toHaveBeenCalled();
+
+    await pass(2000);
+    expect(onSettled).toHaveBeenCalledTimes(1);
   });
 });

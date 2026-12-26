@@ -14,7 +14,7 @@ import type { AnyEntryCard } from './feed/feed-card';
 import type { WeeklyRecap } from './feed/weekly-recap';
 import type { DailyCrossword } from './game/daily-crossword';
 import type { Game } from './game/game';
-import type { DueQuiz } from './knowledge/due-quiz';
+import type { DueQuiz } from './due-quiz/due-quiz';
 import type { Knowledge } from './knowledge/knowledge';
 import type { ChosenMix } from './mix/chosen-mix';
 import type { HiddenEntries } from './mix/hidden-entries';
@@ -246,8 +246,10 @@ export interface Composition extends Hiding {
   changedOutside(): Promise<void>;
   /**
    * Closes the composition, once the shell opened another over the same user
-   * state: from then on it writes nothing to the user state, hands
-   * the device no plan, and the Game tries no planning of its offers again.
+   * state: from then on it hands the device no plan, and the Game tries no
+   * planning of its offers again. A write through it still reaches the user
+   * state, such as the reader's tap on a screen drawn with it, and
+   * `written` hears of it, so the composition open now reads it again.
    * What it reads stays as it was. Resolves once the writes and the plans it
    * had under way end; never rejects.
    */

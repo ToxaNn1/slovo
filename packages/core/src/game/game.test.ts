@@ -34,7 +34,7 @@ import {
 } from '../index';
 import { renderStress } from '../entries/stress';
 import { SEEN_DWELL_MS } from '../feed/feed';
-import { askedId } from './pairs-form';
+import { askedId } from './answer-form';
 import { type GameMode } from './game-mode';
 import { type UserStateChanges } from '../ports';
 import { GAME_LIVES } from './game';

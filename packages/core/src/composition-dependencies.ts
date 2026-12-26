@@ -65,4 +65,10 @@ export interface CompositionDependencies {
    * as in tools and tests of other features, nothing is written.
    */
   writeWidgetSnapshot?: (widget: Widget) => void;
+  /**
+   * Hears of each write to the user state this composition made, once it is
+   * applied, also after it closed, so the shell can read the write again in
+   * the composition open by then (`changedOutside`).
+   */
+  written?: () => void;
 }

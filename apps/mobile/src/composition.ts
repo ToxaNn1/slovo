@@ -28,6 +28,7 @@ interface CompositionSources {
 async function openOver(
   { languagePack, ports, account }: CompositionSources,
   visit: Visit,
+  written: () => void,
 ): Promise<Composition> {
   const content = (await languagePack.opened()).reader;
   const composition = await openComposition({
@@ -40,6 +41,8 @@ async function openOver(
     reservedCollectionNames: [editionStrings.favorites.title],
     // The app run's Visit, so a reopen in the foreground still ends the Visit begun before it.
     visit,
+    // A write through it, also once a reopen replaced it, is read again in the composition open by then.
+    written,
     scheduling: {
       scheduler: deviceNotificationScheduler,
       ellipsis: editionStrings.notificationBody.ellipsis,
@@ -68,16 +71,19 @@ async function openOver(
  * sees the same state, so a retry from its gate opens it again for all. A
  * sync that changed the user state is read again in place (ADR 0237); it
  * reopens when an effective value of a Feature Switch changes or a Patch
- * came, and the composition it replaced closes, so
- * what still holds that one, such as a Feed effect's cleanup, changes
- * nothing; an undo toast undoes in the composition open at the tap.
+ * came, and the composition it replaced closes. A write made through the
+ * old one while the new one opens, or through it once closed, such as a tap
+ * on a screen drawn with it, still reaches the user state and is read again
+ * in the new one (`changedOutside`), so no reader's change is lost to the
+ * reopen; an undo toast undoes in the composition open at the tap.
  */
 export function compositionOpening(sources: CompositionSources): Opening<Composition> {
   const visit = createVisit();
-  return openOnce(() => openOver(sources, visit), {
+  return openOnce((written) => openOver(sources, visit, written), {
     onError(error) {
       logError('Could not open the Core composition', error);
     },
+    readAgain: (composition) => composition.changedOutside(),
     close(old) {
       // It never rejects.
       void old.close();

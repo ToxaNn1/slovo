@@ -7,7 +7,7 @@ import type { Random } from '../ports';
 import { buildEntryRow } from '../entries/entry-row';
 import { createSubject } from '../subject';
 import { fakeClock, testComparison, testEdition, testSchedule, word } from '../test-support';
-import { askedId } from './pairs-form';
+import { askedId } from './answer-form';
 import { buildGameReview } from './game-review';
 import { LIFE_LOST_DELAY } from './game-haptics';
 import {

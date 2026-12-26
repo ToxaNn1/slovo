@@ -6,8 +6,8 @@ import { QUIZ_MEANINGS, type MeaningQuiz } from '../knowledge/meaning-quiz';
 import type { Random } from '../ports';
 import { shuffled } from '../shuffled';
 import type { TextComparison } from '../text/text-comparison';
-import { nearOwnWord } from './near-own-word';
-import type { OwnWord } from './own-words';
+import { nearOwnWord } from '../own-words/near-own-word';
+import type { OwnWord } from '../own-words/own-words';
 
 /**
  * The quiz of an Own Word: its meaning and two of the `words` of its part of

@@ -213,6 +213,8 @@ describe('a Collection in the board style', () => {
       fireEvent.press(screen.getByRole('button', { name: strings.shareSheet.cancel })),
     );
 
+    // The sheet keeps what it showed until it has slid away.
+    await settle();
     expect(screen.queryByText(strings.shareSheet.snapshot)).not.toBeOnTheScreen();
     expect(api.calls).not.toContain('collectionLinks.create');
   });
@@ -251,6 +253,8 @@ describe('a Collection in the board style', () => {
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/.+\/uk\/c\/[A-Za-z0-9]+$/),
     );
+    // The sheet keeps what it showed until it has slid away.
+    await settle();
     expect(screen.queryByText(strings.shareSheet.snapshot)).not.toBeOnTheScreen();
     expect(screen.getByText(strings.toasts.copied)).toBeOnTheScreen();
   });
@@ -282,6 +286,8 @@ describe('a Collection in the board style', () => {
     const message = await screen.findByTestId('undo-toast-message', {}, { timeout: 10_000 });
 
     expect(message).toHaveTextContent(strings.link.failed);
+    // The sheet keeps what it showed until it has slid away.
+    await settle();
     expect(screen.queryByText(strings.shareSheet.snapshot)).not.toBeOnTheScreen();
   });
 

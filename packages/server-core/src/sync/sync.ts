@@ -20,8 +20,15 @@ import { latestOfEachKey } from './merge';
  * contracts' `SYNC_RECORD_LIMITS`, which the device reads too (ADR 0208).
  */
 const SYNC_LIMITS = {
-  /** The most records an Account keeps in an Edition, a tombstone not one (ADR 0205). */
-  recordsPerEdition: 20_000,
+  /**
+   * The most records an Account keeps in an Edition, a tombstone not one
+   * (ADR 0205). A Word finished leaves up to four (Seen, its mark, confirmed,
+   * its Review day), so a pack of 23 000 Entries needs about 90 000; 120 000
+   * leave room for History, the XP days and what the reader saves. Measured
+   * on Postgres 18 (26.12): about 370 bytes a record with both indexes, 45 MB
+   * a full Account, and a push of 500 at 120 000 records in about 60 ms.
+   */
+  recordsPerEdition: 120_000,
   /**
    * The most tombstones an Account keeps in an Edition: the latest, so a
    * deletion reaches a device that syncs before this many more follow it, and
@@ -31,10 +38,10 @@ const SYNC_LIMITS = {
   /**
    * The most bytes of values an Account keeps in every Edition together, each
    * value as Postgres writes its JSON, so many Accounts can't fill the
-   * database (#2733): 20 MB. A reader's records are a few dozen bytes each (a
-   * Word known, a favourite, a setting), so even 20 000 of them in each of a
-   * few Editions take a few MB; 20 MB is an average of 1 KB for each of the
-   * 20 000 records an Edition keeps.
+   * database (#2733): 20 MB. A reader's values are a few dozen bytes each (a
+   * Word known, a favourite, a setting): 45 to 90 bytes on average, so the
+   * 120 000 records an Edition keeps take 5 to 11 MB (measured 26.12); 20 MB is
+   * an average of 175 bytes for each of them.
    */
   bytesPerAccount: 20 * 1024 * 1024,
   /**
@@ -42,8 +49,10 @@ const SYNC_LIMITS = {
    * before ADR 0238 syncs after each card of a reader on one every 5 s, a pull
    * and a push: 240 requests in 10 minutes at the most, which 120 held back
    * for up to 10 minutes (review 10.12); a later app syncs after writes once a
-   * minute. 600 fits the 240 twice over with the pages of a long pull; a
-   * Session over one request a second is no reader.
+   * minute. 600 fits the 240 twice over; a new device that brings 120 000
+   * records to an Account that keeps 120 000 pulls 240 pages of
+   * `SYNC_BATCH_SIZE` and pushes 240, 481 requests, which fit too. A Session over one
+   * request a second is no reader.
    */
   requestsPerSession: { requests: 600, windowSeconds: 10 * 60 },
 } as const;

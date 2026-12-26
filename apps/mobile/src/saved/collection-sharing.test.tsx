@@ -260,6 +260,10 @@ describe('«Поділитися посиланням» in the menu a long press
     const plate = await screen.findByTestId('offline-plate', {}, { timeout: 10_000 });
 
     expect(plate).toHaveTextContent('Немає зʼєднання. Спробуй пізніше.');
+    // The sheet keeps what it showed until it has slid away.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1_000);
+    });
     expect(screen.queryByText(sheetStrings.snapshot)).not.toBeOnTheScreen();
     expect(screen.queryByTestId('undo-toast')).not.toBeOnTheScreen();
     expect(api.collectionLinks.made).toEqual([]);

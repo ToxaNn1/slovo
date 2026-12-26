@@ -13,8 +13,8 @@ import {
 import { createMemoryContentPort } from '../testing';
 import { seededRandom, testComparison, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import { askedId } from './answer-form';
 import { entriesIn } from './answer-forms';
-import { askedId } from './pairs-form';
 import { pairsMode } from './pairs-mode';
 
 const test: Category = { id: 'test', displayName: 'Test', description: 'Test.', tone: 'loud' };
