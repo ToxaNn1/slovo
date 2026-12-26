@@ -164,10 +164,11 @@ export function OnboardingStepArt({
         }}
         style={[styles.shout, { top: at.shoutTop }, clearOfMascot && styles.shoutBeside, flyIn]}
       >
-        {/* Scaled down until the whole word fits across the top, never cut. */}
+        {/* Scaled down until the whole shout fits across the top on one line, never cut: a
+            second line of «НА ВИДУ!» ran under the wedge on the smallest phone. */}
         <WholeWordsText
           {...roleTextSize('stepShout')}
-          text={shout}
+          text={shout.replaceAll(' ', '\u00A0')}
           typeRole="stepShout"
           testID="onboarding-shout-word"
           accessible={false}

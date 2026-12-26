@@ -270,6 +270,20 @@ describe('An onboarding step', () => {
     expect(word).not.toHaveStyle({ opacity: 0 });
   });
 
+  it('keeps a shout of two words on one line, held by a no-break space', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <OnboardingStep step={1} total={4} shout="ON SHOW!" onSkip={jest.fn()} footer={null}>
+            <Text>Content</Text>
+          </OnboardingStep>
+        </EditionProvider>
+      </SafeAreaProvider>,
+    );
+
+    expect(screen.getByTestId('onboarding-shout-word').props['children']).toBe('ON\u00A0SHOW!');
+  });
+
   // Shot pass on #1512: under a notch the turned word rose into the skip button and covered it.
   it.each([
     ['under a notch', notched],
