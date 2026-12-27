@@ -264,18 +264,18 @@ describe('the report', () => {
       distractorAlone: (candidate) =>
         JSON.stringify({ fits: candidate === 'вилучень', reason: 'теж норма' }),
     });
-    const report = markdownReport(run, { solverModel: 'claude-sonnet-5-5', seed: 7 });
+    const report = markdownReport(run, { solverModel: 'claude-sonnet-5-6', seed: 7 });
     expect(report).toContain('c_vykl01');
     expect(report).toContain('FAIL');
     expect(report).toContain('b (gap)');
     expect(report).toContain('вилучень: теж норма');
-    expect(summaryLine(run, 'claude-sonnet-5-5')).toBe(
+    expect(summaryLine(run, 'claude-sonnet-5-6')).toBe(
       '1 checked: 0 pass, 1 fail, 0 error; tokens 800 in, 160 out; about $0.0032',
     );
   });
 
   it('prices the solver model, and none it does not know', () => {
-    expect(costUsd(USAGE, 'claude-sonnet-5-5')).toBeCloseTo(0.0004);
+    expect(costUsd(USAGE, 'claude-sonnet-5-6')).toBeCloseTo(0.0004);
     expect(costUsd(USAGE, 'some-model')).toBeUndefined();
   });
 });
@@ -298,9 +298,9 @@ describe('pnpm content blind-check', () => {
   }
 
   it('refuses a solver that is the writer model', () => {
-    const run = blindCheckCli(['--solver', 'claude-opus-5-5'], { ANTHROPIC_API_KEY: 'test' });
+    const run = blindCheckCli(['--solver', 'claude-opus-5-6'], { ANTHROPIC_API_KEY: 'test' });
     expect(run.status).toBe(2);
-    expect(run.stderr).toMatch(/solver must not be the writer model claude-opus-5-5/);
+    expect(run.stderr).toMatch(/solver must not be the writer model claude-opus-5-6/);
   });
 
   it('stops with a clear message on --via api without ANTHROPIC_API_KEY, before it reads anything', () => {
