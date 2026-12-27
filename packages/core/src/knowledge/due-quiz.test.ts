@@ -76,6 +76,24 @@ describe('the Due Quiz', () => {
     expect(question?.stressedVowels).toEqual(['а']);
   });
 
+  it('counts the Words due today at once, as many as it asks while each may be asked', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1', 'w_v2']);
+    const app = await run({ records, on: '2026-05-02' });
+    await app.knowledge.set('w_n3', 'unknown');
+
+    expect(app.dueQuiz.dueCount()).toBe(2);
+    expect(await app.dueQuiz.questions()).toHaveLength(2);
+  });
+
+  it('counts none due with the dueQuiz Feature Switch off', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1']);
+    const app = await run({ records, on: '2026-05-02', switches: ['knowledge'] });
+
+    expect(app.dueQuiz.dueCount()).toBe(0);
+  });
+
   it('asks nothing while nothing is due', async () => {
     const records = new Map<string, string>();
     await learning(records, ['w_n1']);
@@ -225,6 +243,59 @@ describe('the Due Quiz', () => {
     await app.hiddenEntries.hide('w_c');
 
     expect(await app.dueQuiz.questions()).toEqual([]);
+  });
+
+  it('takes no Word hidden after it was asked once as a Distractor', async () => {
+    const content = [word('w_a'), word('w_b'), word('w_c')];
+    const records = new Map<string, string>();
+    await learning(records, ['w_a'], content);
+    const app = await run({ records, on: '2026-05-02', content });
+    expect(await app.dueQuiz.questions()).toHaveLength(1);
+
+    await app.hiddenEntries.hide('w_c');
+
+    expect(await app.dueQuiz.questions()).toEqual([]);
+  });
+
+  it('asks its Words in turns of the device schedule, the same questions as in one piece', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1', 'w_v2', 'w_n3']);
+    const inOnePiece = await (await run({ records, on: '2026-05-02' })).dueQuiz.questions();
+    const { clock: still, advance } = fakeClock(morningOf('2026-05-02'));
+    // Each Word takes a while to ask: the clock moves 5 ms on every read.
+    const clock = {
+      ...still,
+      now: () => {
+        advance(5);
+        return still.now();
+      },
+    };
+    const turns: (() => void)[] = [];
+    const app = await openComposition({
+      content: createMemoryContentPort({ words }),
+      edition: testEdition({
+        isFeatureEnabled: (feature) => feature === 'knowledge' || feature === 'dueQuiz',
+      }),
+      userState: await openUserState({ port: createMemoryUserStatePort(records) }),
+      clock,
+      random: randomOf(0.25),
+      schedule: (turn, delay) => {
+        if (delay === 0) turns.push(turn);
+        return () => undefined;
+      },
+    });
+
+    let asked: readonly unknown[] | undefined;
+    void app.dueQuiz.questions().then((questions) => (asked = questions));
+    await settle();
+    expect(asked).toBeUndefined();
+    expect(turns.length).toBeGreaterThan(0);
+    while (turns.length > 0) {
+      for (const turn of turns.splice(0)) turn();
+      await settle();
+    }
+
+    expect(asked).toEqual(inOnePiece);
   });
 
   it('asks no Word kept out of the games and offers none as a Distractor (ADR 0232)', async () => {

@@ -127,6 +127,9 @@ export async function renderOverComposition<T>(
   return {
     composition,
     hook: rendered,
+    /** Renders `again` over the same composition, as a screen opened once more. */
+    renderAgain: <U,>(again: () => U) =>
+      renderHookInApp(again, { shell, Screen: UndoToastProvider }),
     startReopen,
     reopen: async (): Promise<Composition> => (await startReopen()).finish(),
   };
