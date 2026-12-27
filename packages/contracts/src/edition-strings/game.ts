@@ -180,8 +180,10 @@ export const GameStringsSchema = z.strictObject({
     answerCard: z.strictObject({
       /** Over a right answer, e.g. «Влучно!». */
       right: TextSchema,
-      /** Over a wrong answer, e.g. «Майже. Наступне вийде.». */
+      /** Over a wrong answer, e.g. «Мимо!». */
       wrong: TextSchema,
+      /** Under the verdict of a wrong answer, e.g. «Тепер знатимеш.». */
+      wrongNote: TextSchema,
       /** Its button to the next Round, e.g. «Далі →». */
       next: TextSchema,
     }),

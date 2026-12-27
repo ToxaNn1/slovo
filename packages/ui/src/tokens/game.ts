@@ -1,3 +1,6 @@
+import type { ColorTokens } from '@slovo/contracts';
+
+import type { ColorScheme } from './base';
 import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
 /** The tokens of the Game and its modes. */
@@ -175,25 +178,66 @@ export const roundHeader = {
 } as const;
 
 /**
- * A Quick Question's one card in the Feed (board f3): its corners, padding
+ * A Quick Question's one card in the Feed (board 03): its corners, border, padding
  * and the gap between its parts; the ink tag of its label (padding and
  * slant); and its options' least height.
  */
 export const quickQuestionCard = {
   radius: 24,
-  paddingVertical: 22,
-  paddingHorizontal: 20,
-  gap: 16,
-  tag: { paddingVertical: 7, paddingHorizontal: 10, skew: '-10deg' },
-  optionMinHeight: 64,
+  border: 1.5,
+  tag: { paddingVertical: 6, paddingHorizontal: 10, skew: '-8deg', marginLeft: 3 },
+  /** Its paddings and gaps on a phone, and on a short window (iPhone SE). */
+  regular: { padding: 20, gap: 20, optionGap: 10, optionMinHeight: 56 },
+  short: { padding: 14, gap: 12, optionGap: 8, optionMinHeight: 44 },
 } as const;
+
+/**
+ * An option of a Quick Question (board 03): its corners and side padding, the
+ * gap between its parts, its key, and its frame at rest, on a wrong choice
+ * and on the right option; the ✕ of a wrong choice and the ✓ on its red
+ * square, drawn on a 24-unit square.
+ */
+export const quickQuestionOption = {
+  radius: 14,
+  paddingHorizontal: 12,
+  gap: 12,
+  key: { side: 26, border: 2, radius: 8 },
+  frame: { rest: 1.5, wrong: 2.5, right: 3 },
+  mark: { side: 20, wrongStroke: 3.2, rightStroke: 3.6, box: 28, boxRadius: 8 },
+} as const;
+
+/**
+ * The answer panel at the foot of the screen (board 03): how deep its slant
+ * drops at its left edge, the room over its content, the gaps between its
+ * parts and in its head, the most lines of an explanation it shows before
+ * that scrolls, its sides, its foot over the home indicator and the Mascot's
+ * width, on a phone and on a short window (iPhone SE).
+ */
+export const answerPanel = {
+  slant: 24,
+  top: 36,
+  gap: 14,
+  headGap: 12,
+  titleGap: 4,
+  lines: 4,
+  regular: { side: 20, foot: 24, overIndicator: 8, mascot: 64 },
+  short: { side: 16, foot: 24, overIndicator: 8, mascot: 52 },
+} as const;
+
+/** The fill of the answer panel (board 03): the sunken cream in the light Theme, the tile's brown in the dark one. */
+export const answerPanelFill = (colors: ColorTokens, colorScheme: ColorScheme): string =>
+  colorScheme === 'light' ? colors.surfaceSunken : colors.tile;
+
+/** The fill of the right option of a Quick Question (board 03). */
+export const rightOptionFill = (colors: ColorTokens, colorScheme: ColorScheme): string =>
+  colorScheme === 'light' ? colors.background : colors.tile;
 
 /**
  * A pick Round's option, board 07's answer tile (owner decision G6): its
  * least height, corners and side padding; how much an answered Round's other options fade, how far
  * a wrong choice drops and how a right one pops (`slPop`: its scale at the
- * start, 60 % and the end); the key at its left (side, corners, border, the
- * gap to the text and the side of the ✕ drawn on a wrong pick's key); and the most characters a sentence option has before
+ * start, 60 % and the end); the gap between
+ * its text and its stamp; and the most characters a sentence option has before
  * it is a long text.
  */
 export const answerOption = {
@@ -204,7 +248,7 @@ export const answerOption = {
   dimmedOpacity: 0.5,
   drop: 8,
   pop: [0.6, 1.12, 1],
-  key: { side: 30, radius: 9, border: 2, gap: 14, wrongMark: 12 },
+  gap: 14,
   sentenceMost: 60,
 } as const;
 
@@ -462,28 +506,37 @@ export const gameTypeRoles = {
   /** The hint under the vowel buttons of «Наголос» (board 06): «Торкнись голосної, на яку падає наголос». */
   roundHint: role('ui', '500', 15, 21),
   /** A Quick Question's label on its ink tag (board f3), such as «ПОРАДА». */
-  quickQuestionTag: role('word', '800', 12, 12, 1, 'uppercase'),
-  /** A Quick Question's prompt on its card (board f3), such as «Як правильно?». */
-  quickQuestionPrompt: role('word', '900', 26, 28.6),
+  quickQuestionTag: role('word', '800', 10, 12, 0.8, 'uppercase'),
+  /** A Quick Question's prompt on its card (board 03). */
+  quickQuestionPrompt: role('ui', '500', 23, 30.4),
+  /** The same prompt on a short window (iPhone SE). */
+  quickQuestionPromptShort: role('ui', '500', 19, 25.1),
+  /** A Quick Question's option (board 03), and the right one once answered; each on a short window too. */
+  quickQuestionOption: role('ui', '600', 18, 21.6),
+  quickQuestionOptionShort: role('ui', '600', 17, 20.4),
+  quickQuestionRight: role('ui', '700', 20, 24),
+  quickQuestionRightShort: role('ui', '700', 18, 21.6),
+  /** The key of a Quick Question's option, such as «А»; it keeps its size in its fixed box. */
+  quickQuestionKey: withTextSize('fixed', role('word', '800', 12, 15)),
   /** The non-standard form a Quick Question's Tip replaces, under its prompt (board f3): «замість «скіко»». */
   quickQuestionInstead: role('ui', '500', 15, 21),
   /** A Round's option on its tile when it is a Word. */
   roundOptionWord: role('word', '800', 19, 23.2),
   /** A Round's option on its tile when it is a long text. */
   roundOptionLong: role('ui', '500', 17, 22.9),
-  /** The key of a Round's option, such as «А»: a line of 20 centres the letter in its box. */
-  roundOptionKey: role('word', '900', 15, 18.8),
   /**
    * The verdict over the Round's answer sheet, right or wrong: the board's big uppercase banner title.
    * It grows only to the number cap, so the largest text sizes keep the banner off the options (app pass 07.12, A-17).
    */
   roundVerdict: withTextSize('number', role('word', '900', 22, 22, -0.5, 'uppercase')),
-  /**
-   * The answer card's verdict, such as «Майже. Наступне вийде.»: the banner title's
-   * type, with lines far enough apart that a wrapped line's capital marks,
-   * Й's breve and Ї's dots, clear the line over it.
-   */
-  answerVerdict: role('word', '900', 26, 32.9, -0.5, 'uppercase'),
+  /** The answer panel's verdict (board 03), «Влучно!» or «Мимо!», on a phone and on a short window. */
+  answerVerdict: withTextSize('number', role('word', '900', 24, 30.2)),
+  answerVerdictShort: withTextSize('number', role('word', '900', 21, 26.4)),
+  /** The line under a wrong answer's verdict (board 03), «Тепер знатимеш.». */
+  answerNote: withTextSize('number', role('ui', '600', 13.5, 16.9)),
+  /** The answer panel's explanation (board 03), on a phone and on a short window. */
+  answerExplanation: role('ui', '500', 16, 22.1),
+  answerExplanationShort: role('ui', '500', 15, 20.7),
   /** A Round's explanation, and the Definition under its prompt. */
   roundExplanation: role('ui', '400', 19, 29.6),
   /** The same Definition on a short window (iPhone SE), so the options under it stay clear of the banner. */

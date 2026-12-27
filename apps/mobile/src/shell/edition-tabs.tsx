@@ -1,4 +1,4 @@
-import { fill, ScreenEnter, TabBarButton, type IconName } from '@slovo/ui';
+import { fill, OverScreenProvider, ScreenEnter, TabBarButton, type IconName } from '@slovo/ui';
 import { tabBar } from '@slovo/ui/tokens';
 import { router, Tabs, useIsFocused, usePathname } from 'expo-router';
 import { BottomTabBar } from 'expo-router/js-tabs';
@@ -379,7 +379,7 @@ function FocusedEnter({ route, children }: Pick<ScreenLayoutProps, 'route' | 'ch
  * first screen and hides over everything a tab or a link pushes: an Entry,
  * Search, the Daily Crossword, a Game's Round and its result.
  */
-export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
+function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
   const shown = useShown();
   const inEffect = useEditionInEffect();
   const options = tabsOptions(
@@ -494,5 +494,17 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
         </Tabs>
       </BarUnder>
     </EntrancesAtRest>
+  );
+}
+
+/**
+ * The Edition's tabs under the layer a screen draws on over the tab bar, as
+ * the answer panel does; the app's sounds, taps and decor are over both.
+ */
+export function EditionTabs(props: { screenOptions: TabOptions }) {
+  return (
+    <OverScreenProvider>
+      <ShownTabs {...props} />
+    </OverScreenProvider>
   );
 }

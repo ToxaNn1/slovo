@@ -162,6 +162,8 @@ export const baseTypeRoles = {
   heading: role('word', '800', 19, 21.1, 0.5),
   eyebrow: role('word', '700', 12, 14.2, 2, 'uppercase'),
   buttonLabel: withTextSize('number', role('word', '900', 15, 15, 0, 'uppercase')),
+  /** The label of «Далі →» on the answer panel (board 03), a little smaller. */
+  buttonLabelPanel: withTextSize('number', role('word', '900', 14, 14, 0, 'uppercase')),
   /** Reading text: a Definition. */
   definition: role('ui', '500', 19, 27),
   /** Reading text: the line under a heading. */
@@ -509,6 +511,10 @@ export const motion = {
   shrinkTile: { duration: 220, easing: [0.4, 0, 0.2, 1], resize: 0.8 },
   /** The answer banner slides down under the screen's foot over the next Round, which has started (owner, 27.12). */
   sinkBanner: { duration: 200, easing: [0.4, 0, 0.2, 1] },
+  /** The answer panel rises from the screen's foot in 280 ms (board 03, `slUp`). */
+  answerPanel: { duration: 280, easing: [0.2, 0.9, 0.3, 1] },
+  /** Under Reduce Motion the answer panel fades in at its place (board 03). */
+  answerPanelFade: { duration: 150, easing: ease },
   /** Under Reduce Motion every motion is this one fade. */
   reduceMotion: { duration: 300, easing: ease },
 } as const satisfies Record<
@@ -766,8 +772,14 @@ export const disabledOpacity = 0.5;
 /** The opacity a pressed tile fades to where its face does not sink: under Reduce Motion, or with no edge. */
 export const pressedFade = 0.7;
 
-/** The heights of a button's face: the boards' 62 pt main button, a 48 pt one on a card (the Due Quiz's «ПОЧАТИ»), and a small one as tall as a tap area. */
-export const buttonHeight = { large: 62, medium: 48, small: 44 } as const;
+/** The heights of a button's face: the boards' 62 pt main button, the answer panel's 50 pt one (board 03), a 48 pt one on a card (the Due Quiz's «ПОЧАТИ»), and a small one as tall as a tap area. */
+export const buttonHeight = { large: 62, panel: 50, medium: 48, small: 44 } as const;
+
+/** The room at each side of a button's label: a narrower one on the answer panel (board 03). */
+export const buttonSide = { large: 20, panel: 18, medium: 20, small: 20 } as const satisfies Record<
+  keyof typeof buttonHeight,
+  number
+>;
 
 /** The main button's height inside a sheet, a little lower than on a screen. */
 export const buttonHeightInSheet = 60;
