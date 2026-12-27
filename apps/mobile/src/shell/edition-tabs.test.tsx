@@ -3,9 +3,10 @@ import type { Edition } from '@slovo/core';
 import { renderApp } from './test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
+import { OverScreen } from '@slovo/ui';
 import { motion } from '@slovo/ui/tokens';
 
 import { NotificationTaps } from '../entries/notification-taps';
@@ -106,6 +107,30 @@ describe('the tab bar', () => {
     for (const name of [tabs.home, tabs.game, tabs.mix, tabs.saved, tabs.profile]) {
       expect(screen.getByText(name)).toBeVisible();
     }
+  });
+
+  it('lies under what a screen draws over every screen, as the answer panel, which keeps the app around the tabs', async () => {
+    const App = createContext('no app');
+    const Panel = () => <Text>{`Panel in ${useContext(App)}`}</Text>;
+    await renderTabs('/', edition, {
+      _layout: () => (
+        <App value="the app">
+          <EditionTabs screenOptions={{ headerShown: false }} />
+        </App>
+      ),
+      '(home)/index': () => (
+        <OverScreen covers>
+          <Panel />
+        </OverScreen>
+      ),
+    });
+
+    expect(screen.getByTestId('tab-home', { includeHiddenElements: true })).toBeTruthy();
+    const drawn = JSON.stringify(screen.toJSON());
+    expect(drawn.indexOf('tab-home')).toBeGreaterThan(-1);
+    expect(drawn.indexOf('Panel in the app')).toBeGreaterThan(drawn.lastIndexOf('tab-settings'));
+    // VoiceOver skips the tabs it covers.
+    expect(screen.queryByTestId('tab-home')).toBeNull();
   });
 
   it('shows five tabs in order, «Мікс» in the centre, while the Game is on (CONTEXT.md, Mix)', async () => {

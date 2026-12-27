@@ -87,7 +87,8 @@ export { FlashcardsEnd, FlashcardsPlay } from './game/Flashcards';
 export { ListPlaySheet, type ListPlayChoice } from './game/ListPlaySheet';
 export { AnswerCard } from './game/AnswerCard';
 export { GameReview } from './game/GameReview';
-export { GameRound, QuickQuestionRound } from './game/GameRound';
+export { GameRound } from './game/GameRound';
+export { QuickQuestionRound } from './game/QuickQuestionRound';
 export { TypedAnswer, type TypedAnswerBlank } from './game/TypedAnswer';
 export { OrderedChips } from './game/OrderedChips';
 export { PairsGrid } from './game/PairsGrid';
@@ -291,6 +292,7 @@ export {
 export { textScale, useTextScale } from './text-scale';
 export { TokensProvider, useTokens } from './providers/TokensProvider';
 export { ReduceMotionProvider } from './providers/ReduceMotionProvider';
+export { OverScreen, OverScreenProvider } from './providers/OverScreenProvider';
 export { RouteProvider, useRouteOnScreen } from './providers/RouteProvider';
 export { useReduceMotion } from './providers/useReduceMotion';
 export { WedgeLoader } from './primitives/WedgeLoader';

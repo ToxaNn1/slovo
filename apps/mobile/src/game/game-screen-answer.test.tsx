@@ -129,7 +129,7 @@ describe('the Game screen', () => {
   });
 
   describe('the answer card', () => {
-    it('answers in the sheet over the Round with «Влучно!» or «Майже. Наступного разу вийде.» and the Definition, «Далі →» moving on', async () => {
+    it('answers in the sheet over the Round with «Влучно!» or «Мимо!» and the Definition, «Далі →» moving on', async () => {
       await open({ switchedOn: [] });
       await renderScreen();
 
@@ -159,7 +159,7 @@ describe('the Game screen', () => {
       await fireEvent.press(wrong);
 
       expect(within(screen.getByTestId('game-answer-card')).getByRole('header')).toHaveTextContent(
-        'Майже. Наступного разу вийде.',
+        'Мимо!',
       );
     });
   });
