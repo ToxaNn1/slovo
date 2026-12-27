@@ -78,6 +78,8 @@ export const OnboardingStringsSchema = z.strictObject({
     /** The word the step shouts large on its red top. */
     shout: TextSchema,
     title: TextSchema,
+    /** The label of the questionnaire's `app-store` option on Android, whose store is Google Play. */
+    googlePlay: TextSchema,
   }),
   /** The Daily Goal, picked from the goals in XP. */
   dailyGoal: z.strictObject({

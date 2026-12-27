@@ -37,6 +37,7 @@ import { rarityTestQuestionOf, useApplyRarityTest } from '../mix/rarity-test';
 import { deviceClock } from '../device/device-clock';
 import { dateOfTime, timeOfDay } from '../notifications/notification-scheduler';
 import { deviceBack } from '../device/device-back';
+import { devicePlatform } from '../device/device-platform';
 import { TimePickerSheet, timePickerAvailable } from '../notifications/time-picker';
 
 const { onboarding: strings } = editionStrings;
@@ -177,7 +178,7 @@ export function Onboarding() {
         step={step}
         title={strings[step.kind].title}
         shout={strings[step.kind].shout}
-        options={step.options}
+        options={step.kind === 'source' ? step.options.map(ownStore) : step.options}
         mascot={mascot}
         onAnswer={(answerId) => {
           void keep('the onboarding', onboarding.answer(answerId));
@@ -476,6 +477,13 @@ function RarityTestStep({
       frame={frame}
     />
   );
+}
+
+/** The store option under the name of this phone's own store; its id, which the analytics count, stays. */
+function ownStore(option: QuestionnaireOption): QuestionnaireOption {
+  return devicePlatform === 'android' && option.id === 'app-store'
+    ? { ...option, label: strings.source.googlePlay }
+    : option;
 }
 
 /**

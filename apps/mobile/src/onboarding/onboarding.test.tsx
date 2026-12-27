@@ -37,6 +37,14 @@ jest.mock('../device/device-clock', () => ({
   deviceClock: { now: () => new Date(2026, 10, 27, 20, 35), timeZone: () => 'Europe/Kyiv' },
 }));
 
+/** The platform the app runs on, an iPhone unless a test turns it. */
+let mockPlatform: 'ios' | 'android' = 'ios';
+jest.mock('../device/device-platform', () => ({
+  get devicePlatform() {
+    return mockPlatform;
+  },
+}));
+
 const clock = { now: () => new Date('2026-10-28T09:00:00Z'), timeZone: () => 'Europe/Kyiv' };
 
 function word(id: string, lemma: string): Word {
@@ -113,10 +121,25 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.useRealTimers();
+  mockPlatform = 'ios';
 });
 
 // Spec #1358, ticket #1379: the onboarding of 1.0.
 describe('the onboarding', () => {
+  it('names Google Play, not the App Store, among the sources on Android, under the same answer id', async () => {
+    mockPlatform = 'android';
+    await renderOnboarding();
+    await press('onboarding-start');
+    for (const step of ['next', 'next', 'next', 'later', 'later'])
+      await press(`onboarding-${step}`);
+
+    expect(screen.getByText(strings.source.title)).toBeTruthy();
+    expect(screen.getByTestId('onboarding-answer-app-store').props['accessibilityLabel']).toBe(
+      'З Google Play',
+    );
+    expect(screen.queryByText('З App Store')).toBeNull();
+  });
+
   it('goes from the welcome to the first Word, «ГОЛОС», «ГРАЙ!», «Рівень», «Навіщо», «Звідки?», the Daily Goal and «Коли нагадати?», then the Feed', async () => {
     await renderOnboarding();
     expect(screen.getByText(strings.welcome.title)).toBeTruthy();
