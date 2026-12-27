@@ -224,11 +224,16 @@ function ListFeedCard({ card, testID, kicker }: ListFeedCardProps) {
     <EntryCard
       card={card}
       slots={slots}
-      // A Synonym opens its Word over the list, whose Feed keeps its place under it.
-      onOpenWord={(wordId) => {
-        const from = card.kind === 'word' ? card.model.lemma : editionStrings.tabs.home;
-        openEntryScreen(wordId, `/search/${wordId}?back=${encodeURIComponent(from)}`);
-      }}
+      // A Word's Synonym opens its Word over the list, whose Feed keeps its place under it;
+      // a Synonym Row's members open nothing here.
+      onOpenWord={
+        card.kind === 'word'
+          ? (wordId) => {
+              const back = encodeURIComponent(card.model.lemma);
+              openEntryScreen(wordId, `/search/${wordId}?back=${back}`);
+            }
+          : undefined
+      }
       kicker={kicker}
       // Right under the back tile's row, on the same page as in the Feed.
       page={{ testID }}
