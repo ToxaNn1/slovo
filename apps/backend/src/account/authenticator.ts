@@ -47,8 +47,12 @@ const SIGN_IN_CODE = {
   digits: SIGN_IN_CODE_DIGITS,
   /** How long a code signs in after it is sent. */
   validSeconds: 10 * 60,
-  /** How many codes may be tried, wrong ones included, before the code is spent. */
-  tries: 5,
+  /**
+   * How many codes may be tried from every IP address together, wrong ones
+   * included, before the code is spent. One address has 5, which the server
+   * Core counts (`CODE_TRIES_PER_IP`).
+   */
+  tries: 20,
 } as const;
 
 /** How long a Session lasts after its last use: one used now and then never ends. */
@@ -272,10 +276,13 @@ export function createAuthenticator(
    * in for the server Core's verifiers, so the adapter does what it would:
    * finds or creates the Account, records the identity of the provider
    * (Google, Apple) as its Sign-in method and starts a Session (ADR 0047).
+   * An identity that may open only its own Account (`opensAny` false) opens
+   * one that exists only when recorded with it: none otherwise.
    */
   async function signInWith(
     providerId: typeof GOOGLE | typeof APPLE,
     { subject, email }: { readonly subject: string; readonly email: string },
+    opensAny: boolean,
   ) {
     const { internalAdapter, secret } = await auth.$context;
     // By the tables, in one transaction with `on conflict`, so two first
@@ -286,15 +293,29 @@ export function createAuthenticator(
     const user = await database.db.transaction(async (tx) => {
       const now = new Date();
       const kept = email.toLowerCase();
-      await tx
+      const made = await tx
         .insert(accounts)
         .values({ email: kept, name: '', emailVerified: true, createdAt: now, updatedAt: now })
-        .onConflictDoNothing({ target: accounts.email });
+        .onConflictDoNothing({ target: accounts.email })
+        .returning({ id: accounts.id });
       const [account] = await tx
         .select({ id: accounts.id, email: accounts.email, createdAt: accounts.createdAt })
         .from(accounts)
         .where(eq(accounts.email, kept));
       if (account === undefined) throw new Error('the Account of the sign-in was not written');
+      if (!opensAny && made.length === 0) {
+        const [recorded] = await tx
+          .select({ id: signInMethods.id })
+          .from(signInMethods)
+          .where(
+            and(
+              eq(signInMethods.accountId, account.id),
+              eq(signInMethods.providerId, providerId),
+              eq(signInMethods.providerAccountId, subject),
+            ),
+          );
+        if (recorded === undefined) return undefined;
+      }
       await tx
         .insert(signInMethods)
         .values({
@@ -312,6 +333,7 @@ export function createAuthenticator(
         });
       return account;
     });
+    if (user === undefined) return undefined;
     const session = await internalAdapter.createSession(user.id);
     return { token: signedToken(session.token, secret), account: accountRecord(user) };
   }
@@ -396,9 +418,13 @@ export function createAuthenticator(
       return check;
     },
 
-    signInWithGoogle: (identity) => signInWith(GOOGLE, identity),
+    signInWithGoogle: (identity) => signInWith(GOOGLE, identity, identity.emailHosted),
 
-    signInWithApple: (identity) => signInWith(APPLE, identity),
+    async signInWithApple(identity) {
+      const signedIn = await signInWith(APPLE, identity, true);
+      if (signedIn === undefined) throw new Error('an Apple identity opened no Account');
+      return signedIn;
+    },
 
     async sessionOf(token) {
       const session = await auth.api.getSession({ headers: bearerHeaders(token) });

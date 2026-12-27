@@ -5,6 +5,9 @@ import { publishedKeys, verifiedClaims } from './identity-token-keys';
 /** Where Google publishes the keys it signs identity tokens with. */
 const GOOGLE_KEYS_URL = new URL('https://www.googleapis.com/oauth2/v3/certs');
 
+/** An address of Gmail, which Google hosts under either name. */
+const GMAIL = /@(?:gmail|googlemail)\.com$/i;
+
 /**
  * The Google verifier: it checks the token's signature against Google's
  * published keys, which it keeps for as long as Google says, its issuer, its
@@ -39,13 +42,19 @@ export function createGoogleVerifier({
         clock,
       );
       if (typeof claims === 'string') return { ok: false, reason: claims };
-      const { sub, email, email_verified } = claims;
+      const { sub, email, email_verified, hd } = claims;
       if (typeof sub !== 'string' || typeof email !== 'string') {
         return { ok: false, reason: 'invalid-token' };
       }
       return {
         ok: true,
-        identity: { subject: sub, email, emailVerified: email_verified === true },
+        identity: {
+          subject: sub,
+          email,
+          emailVerified: email_verified === true,
+          // Google names a Workspace's own domain in `hd`.
+          emailHosted: GMAIL.test(email) || (typeof hd === 'string' && hd !== ''),
+        },
       };
     },
   };

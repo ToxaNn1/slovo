@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
-import { describe, expect, it } from 'vitest';
+import { CODE_EMAIL_LIMITS } from '@slovo/server-core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { rateLimits } from '../database/schema';
 
-import { newIp, passTime, testApp } from '../test-support';
+import { createRateLimits } from '../rate-limits';
+import { alertText } from '../alerts/owner-chat';
+import { newIp, passTime, TEST_AUTH_SECRET, testApp } from '../test-support';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -51,103 +54,226 @@ async function refusal(response: Response) {
   };
 }
 
-describe('the codes sent to one email', () => {
-  it('are at most 5 an hour: the 6th is TOO_MANY_REQUESTS with Retry-After, and sends nothing', async () => {
-    const { client, clientFrom, requestCode, mailer } = limitedApp();
-    const email = newEmail();
-    // From several IP addresses, so only the limit of the email holds.
-    for (let sent = 0; sent < 5; sent++) {
-      await clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' });
-      passTime(10 * MINUTE);
-    }
+/** Codes sent to the email a minute apart, so none is a repeat of the one before, from the IP addresses. */
+async function sendCodes(
+  { clientFrom }: Pick<ReturnType<typeof limitedApp>, 'clientFrom'>,
+  email: string,
+  count: number,
+  ipOf: () => string,
+) {
+  for (let sent = 0; sent < count; sent++) {
+    await clientFrom(ipOf()).account.requestCode({ email, editionId: 'uk' });
+    passTime(MINUTE);
+  }
+}
 
-    const sixth = await requestCode(email, newIp());
+describe('the codes one IP address asks for one email', () => {
+  it('are at most 5 an hour: the 6th is TOO_MANY_REQUESTS with Retry-After, sends nothing, and opens again after the hour', async () => {
+    const backend = limitedApp();
+    const { requestCode, mailer } = backend;
+    const email = newEmail();
+    const ip = newIp();
+    await sendCodes(backend, email, 5, () => ip);
+
+    const sixth = await requestCode(email, ip);
 
     expect(await refusal(sixth)).toEqual({
       status: 429,
       code: 'TOO_MANY_REQUESTS',
       message: 'Too many requests',
-      // The hour began with the first code, 50 minutes ago.
-      retryAfter: '600',
+      // The hour began with the first code, 5 minutes ago.
+      retryAfter: String(55 * 60),
     });
     expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(5);
-    await expect(
-      client.account.requestCode({ email: newEmail(), editionId: 'uk' }),
-    ).resolves.toEqual({});
+    // Another email is not held back.
+    expect((await requestCode(newEmail(), ip)).status).toBe(200);
+
+    passTime(55 * MINUTE);
+    expect((await requestCode(email, ip)).status).toBe(200);
   });
 
-  it('open again when the hour has passed', async () => {
-    const { clientFrom, requestCode, mailer } = limitedApp();
+  it('are at most 10 a day: the 11th is TOO_MANY_REQUESTS with Retry-After until the day ends', async () => {
+    const backend = limitedApp();
+    const { requestCode, mailer } = backend;
     const email = newEmail();
-    // A minute apart, so none is a repeat of the one before.
-    for (let sent = 0; sent < 5; sent++) {
-      await clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' });
-      passTime(MINUTE);
-    }
-    passTime(55 * MINUTE - 1000);
-    expect((await requestCode(email, newIp())).status).toBe(429);
-
-    passTime(1000);
-
-    await expect(
-      clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' }),
-    ).resolves.toEqual({});
-    expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(6);
-  });
-});
-
-describe('the codes sent to one email in a day', () => {
-  /** 5 codes to the email, each from an IP address of its own. */
-  const sendFiveCodes = async (
-    clientFrom: ReturnType<typeof limitedApp>['clientFrom'],
-    email: string,
-  ) => {
-    for (let sent = 0; sent < 5; sent++) {
-      await clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' });
-      // A minute apart, so none is a repeat of the one before.
-      passTime(MINUTE);
-    }
-  };
-
-  it('are at most 10: the 11th is TOO_MANY_REQUESTS with Retry-After until the day ends, and sends nothing', async () => {
-    const { clientFrom, requestCode, mailer } = limitedApp();
-    const email = newEmail();
-    await sendFiveCodes(clientFrom, email);
+    const ip = newIp();
+    await sendCodes(backend, email, 5, () => ip);
     passTime(HOUR);
-    await sendFiveCodes(clientFrom, email);
+    await sendCodes(backend, email, 5, () => ip);
     // A fresh hour, so only the day's limit refuses.
     passTime(HOUR);
 
-    const eleventh = await requestCode(email, newIp());
+    const eleventh = await requestCode(email, ip);
 
-    expect(await refusal(eleventh)).toEqual({
+    expect(await refusal(eleventh)).toMatchObject({
       status: 429,
-      code: 'TOO_MANY_REQUESTS',
-      message: 'Too many requests',
       // The day began with the first code, 2 hours and 10 minutes ago.
       retryAfter: String(22 * 60 * 60 - 10 * 60),
     });
     expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(10);
-    await expect(
-      clientFrom(newIp()).account.requestCode({ email: newEmail(), editionId: 'uk' }),
-    ).resolves.toEqual({});
-  });
-
-  it('open again the next day', async () => {
-    const { clientFrom, requestCode, mailer } = limitedApp();
-    const email = newEmail();
-    await sendFiveCodes(clientFrom, email);
-    passTime(HOUR);
-    await sendFiveCodes(clientFrom, email);
-    passTime(HOUR);
-    expect((await requestCode(email, newIp())).status).toBe(429);
 
     passTime(22 * HOUR);
+    expect((await requestCode(email, ip)).status).toBe(200);
+  });
 
+  it('leave the reader at another address to ask for a code and sign in', async () => {
+    const backend = limitedApp();
+    const { clientFrom, requestCode, mailer } = backend;
+    const email = newEmail();
+    const other = newIp();
+    await sendCodes(backend, email, 5, () => other);
+    passTime(HOUR);
+    await sendCodes(backend, email, 5, () => other);
+    expect((await requestCode(email, other)).status).toBe(429);
+
+    const reader = clientFrom(newIp());
+    await expect(reader.account.requestCode({ email, editionId: 'uk' })).resolves.toEqual({});
     await expect(
-      clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' }),
-    ).resolves.toEqual({});
-    expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(11);
+      reader.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ email });
+  });
+});
+
+describe('the codes one IPv6 /48 asks for one email', () => {
+  it('are at most 10 an hour, and leave the reader elsewhere to ask', async () => {
+    const backend = limitedApp();
+    const { requestCode } = backend;
+    const email = newEmail();
+    let network = 0;
+    await sendCodes(backend, email, 10, () => `2001:db8:b:${String((network += 1))}::1`);
+
+    expect((await requestCode(email, '2001:db8:b:ff::1')).status).toBe(429);
+    expect((await requestCode(email, newIp())).status).toBe(200);
+  });
+});
+
+describe('the codes sent to one email, asked from every IP address together', () => {
+  it('are at most 20 an hour, and open again when the hour has passed', async () => {
+    const backend = limitedApp();
+    const { requestCode, mailer } = backend;
+    const email = newEmail();
+    await sendCodes(backend, email, 20, newIp);
+
+    expect(await refusal(await requestCode(email, newIp()))).toMatchObject({
+      status: 429,
+      retryAfter: String(40 * 60),
+    });
+    expect(mailer.sent.filter((mail) => mail.to === email)).toHaveLength(20);
+
+    passTime(40 * MINUTE);
+    expect((await requestCode(email, newIp())).status).toBe(200);
+  });
+
+  it('are at most 40 a day, and open again the next day', async () => {
+    const backend = limitedApp();
+    const { requestCode } = backend;
+    const email = newEmail();
+    await sendCodes(backend, email, 20, newIp);
+    passTime(HOUR);
+    await sendCodes(backend, email, 20, newIp);
+    passTime(HOUR);
+
+    expect(await refusal(await requestCode(email, newIp()))).toMatchObject({
+      status: 429,
+      retryAfter: String(22 * 60 * 60 - 40 * 60),
+    });
+
+    passTime(22 * HOUR);
+    expect((await requestCode(email, newIp())).status).toBe(200);
+  });
+});
+
+describe('the codes sent to every reader together', () => {
+  // The totals are the database's, which the tests of this file share, so each test starts and leaves them empty.
+  const forgetTotals = async () => {
+    const limits = createRateLimits(testApp().database, { secret: TEST_AUTH_SECRET });
+    for (const window of ['hour', 'day']) {
+      await limits.clear(`codeEmails:${window}`);
+      await limits.clear(`codeEmailsAlerted:${window}`);
+    }
+  };
+  beforeEach(forgetTotals);
+  afterEach(forgetTotals);
+
+  /** Counts `sent` more emails in the window without sending them one by one. */
+  const alreadySent = (
+    { database }: ReturnType<typeof limitedApp>,
+    window: 'hour' | 'day',
+    sent: number,
+  ) =>
+    createRateLimits(database, { secret: TEST_AUTH_SECRET }).take(
+      `codeEmails:${window}`,
+      CODE_EMAIL_LIMITS[window],
+      new Date(),
+      sent,
+    );
+  const emailAlerts = ({ alerts }: ReturnType<typeof limitedApp>) =>
+    alerts.sent.filter((alert) => alert.kind === 'code-emails');
+
+  it.each([
+    ['hour', 200, 1000],
+    ['day', 1000, 5000],
+  ] as const)(
+    'tell the owner once in the %s at %i, and stop at %i until it ends',
+    async (window, alertAt, most) => {
+      const backend = limitedApp();
+      const { requestCode, mailer } = backend;
+      await alreadySent(backend, window, alertAt - 2);
+      expect((await requestCode(newEmail(), newIp())).status).toBe(200);
+      expect(emailAlerts(backend)).toEqual([]);
+
+      expect((await requestCode(newEmail(), newIp())).status).toBe(200);
+      expect((await requestCode(newEmail(), newIp())).status).toBe(200);
+
+      const alert = { kind: 'code-emails', window, threshold: alertAt, limit: most } as const;
+      expect(emailAlerts(backend)).toEqual([alert]);
+      expect(alertText(alert)).toContain(window === 'hour' ? 'за годину: уже' : 'за добу: уже');
+
+      await alreadySent(backend, window, most - alertAt - 2);
+      const last = newEmail();
+      expect((await requestCode(last, newIp())).status).toBe(200);
+      const refused = newEmail();
+      expect(await refusal(await requestCode(refused, newIp()))).toMatchObject({
+        status: 429,
+        code: 'TOO_MANY_REQUESTS',
+        retryAfter: String(CODE_EMAIL_LIMITS[window].windowSeconds),
+      });
+      expect(mailer.sent.map((mail) => mail.to)).toContain(last);
+      expect(mailer.sent.map((mail) => mail.to)).not.toContain(refused);
+
+      passTime(CODE_EMAIL_LIMITS[window].windowSeconds * 1000);
+      expect((await requestCode(refused, newIp())).status).toBe(200);
+    },
+  );
+
+  it('leave the own counts of an email they refuse as they were', async () => {
+    const backend = limitedApp();
+    const { requestCode } = backend;
+    const [email, ip] = [newEmail(), newIp()];
+    await alreadySent(backend, 'hour', 1000);
+    passTime(30 * MINUTE);
+    for (let asked = 0; asked < 6; asked++) {
+      expect((await requestCode(email, ip)).status).toBe(429);
+    }
+
+    // The total's hour ends, while one the email opened would still run.
+    passTime(30 * MINUTE);
+    expect((await requestCode(email, ip)).status).toBe(200);
+  });
+
+  it('tell the owner again in the next hour, however late the hour before told', async () => {
+    const backend = limitedApp();
+    const { requestCode } = backend;
+    await alreadySent(backend, 'hour', 199);
+    passTime(58 * MINUTE);
+    await requestCode(newEmail(), newIp());
+    expect(emailAlerts(backend)).toHaveLength(1);
+
+    passTime(3 * MINUTE);
+    await alreadySent(backend, 'hour', 199);
+    await requestCode(newEmail(), newIp());
+
+    expect(emailAlerts(backend)).toHaveLength(2);
   });
 });
 
@@ -273,6 +399,22 @@ describe('the code requests from one IP address', () => {
     ).resolves.toEqual({});
   });
 
+  it('are at most 300 a day', async () => {
+    const { requestCode } = limitedApp();
+    // An IPv4 address, which no limit of an IPv6 /48 holds first.
+    const ip = '203.0.113.77';
+    for (let sent = 0; sent < 300; sent++) {
+      if (sent > 0 && sent % 20 === 0) passTime(10 * MINUTE);
+      expect((await requestCode(newEmail(), ip)).status).toBe(200);
+    }
+    passTime(10 * MINUTE);
+
+    expect(await refusal(await requestCode(newEmail(), ip))).toMatchObject({
+      status: 429,
+      retryAfter: String(21.5 * 60 * 60),
+    });
+  });
+
   it('count an IPv6 client by its /64: the addresses of one share the count', async () => {
     const { clientFrom, requestCode, mailer } = limitedApp();
     for (let sent = 0; sent < 20; sent++) {
@@ -292,6 +434,21 @@ describe('the code requests from one IP address', () => {
     await expect(
       clientFrom('2001:db8:7:2::1').account.requestCode({ email, editionId: 'uk' }),
     ).resolves.toEqual({});
+  });
+
+  it('from one IPv6 /48 are at most 240 an hour, whatever /64 of it asks', async () => {
+    const { requestCode } = limitedApp();
+    for (let sent = 0; sent < 240; sent++) {
+      const ip = `2001:db8:8:${sent.toString(16)}::1`;
+      expect((await requestCode(newEmail(), ip)).status).toBe(200);
+    }
+
+    expect(await refusal(await requestCode(newEmail(), '2001:db8:8:ffff::1'))).toMatchObject({
+      status: 429,
+      retryAfter: '3600',
+    });
+    // The next /48 is not held back.
+    expect((await requestCode(newEmail(), '2001:db8:9::1')).status).toBe(200);
   });
 
   it('count an IPv4-mapped IPv6 address as its IPv4', async () => {
@@ -404,6 +561,91 @@ describe('a spent Sign-in code', () => {
       message: 'The code is spent',
       retryAfter: null,
     });
+  });
+});
+
+describe('the tries of a waiting Sign-in code', () => {
+  /** Tries of a code that is not the one waiting, from the IP address. */
+  const wrongTries = async (
+    { clientFrom, mailer }: ReturnType<typeof limitedApp>,
+    email: string,
+    ip: string,
+    tries: number,
+  ) => {
+    const wrong = mailer.codeSentTo(email) === '000000' ? '111111' : '000000';
+    const answers: unknown[] = [];
+    for (let tried = 0; tried < tries; tried++) {
+      await clientFrom(ip)
+        .account.verifyCode({ email, code: wrong })
+        .catch((error: unknown) => answers.push(error));
+    }
+    return answers;
+  };
+
+  it('spent at one IP address leave the right code signing in at another', async () => {
+    const backend = limitedApp();
+    const { clientFrom, mailer } = backend;
+    const email = newEmail();
+    const reader = clientFrom(newIp());
+    await reader.account.requestCode({ email, editionId: 'uk' });
+
+    const answers = await wrongTries(backend, email, newIp(), 6);
+
+    expect(answers).toMatchObject([
+      { code: 'WRONG_CODE', data: { triesLeft: 4 } },
+      { code: 'WRONG_CODE', data: { triesLeft: 3 } },
+      { code: 'WRONG_CODE', data: { triesLeft: 2 } },
+      { code: 'WRONG_CODE', data: { triesLeft: 1 } },
+      { code: 'CODE_SPENT' },
+      { code: 'CODE_SPENT' },
+    ]);
+    await expect(
+      reader.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ email });
+  });
+
+  it('are 10 from one IPv6 /48: its networks leave the right code signing in elsewhere', async () => {
+    const backend = limitedApp();
+    const { clientFrom, mailer } = backend;
+    const email = newEmail();
+    const reader = clientFrom(newIp());
+    await reader.account.requestCode({ email, editionId: 'uk' });
+    for (let network = 1; network <= 5; network++) {
+      await wrongTries(backend, email, `2001:db8:a:${String(network)}::1`, 5);
+    }
+
+    await expect(
+      reader.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ email });
+  });
+
+  it('are 20 from every IP address together: then the code is spent for all', async () => {
+    const backend = limitedApp();
+    const { clientFrom, mailer } = backend;
+    const email = newEmail();
+    const reader = clientFrom(newIp());
+    await reader.account.requestCode({ email, editionId: 'uk' });
+    for (let address = 0; address < 4; address++) await wrongTries(backend, email, newIp(), 5);
+
+    await expect(
+      reader.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).rejects.toMatchObject({ code: 'CODE_SPENT' });
+  });
+
+  it('are whole again at every IP address with a new code, whichever address asked for it', async () => {
+    const backend = limitedApp();
+    const { clientFrom, mailer } = backend;
+    const email = newEmail();
+    const [phone, tablet] = [newIp(), newIp()];
+    await clientFrom(phone).account.requestCode({ email, editionId: 'uk' });
+    await wrongTries(backend, email, phone, 5);
+    passTime(MINUTE);
+
+    await clientFrom(tablet).account.requestCode({ email, editionId: 'uk' });
+
+    await expect(
+      clientFrom(phone).account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ email });
   });
 });
 

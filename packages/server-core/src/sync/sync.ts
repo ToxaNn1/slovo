@@ -1,4 +1,4 @@
-import { fitsSyncRecord, SYNC_BATCH_SIZE } from '@slovo/contracts';
+import { fitsSyncRecord, SYNC_BATCH_SIZE, SYNC_RECORD_LIMITS, utf8Bytes } from '@slovo/contracts';
 
 import type { Session } from '../account/accounts';
 import type { EditionRegistry, NotServing } from '../edition/edition-registry';
@@ -11,7 +11,8 @@ import type {
   TooManyRecords,
   UserRecords,
 } from '../ports';
-import { countRequest, type TooManyRequests } from '../rate-limit';
+import { countRequest, wouldNotFit, type TooManyRequests } from '../rate-limit';
+import { createTurns } from '../turns';
 import { latestOfEachKey } from './merge';
 
 /**
@@ -45,6 +46,13 @@ const SYNC_LIMITS = {
    */
   bytesPerAccount: 20 * 1024 * 1024,
   /**
+   * The most bytes of keys an Account keeps in every Edition together, those
+   * of tombstones too: 10 MB. A key is kept twice, in its row and in the
+   * index, and takes 10 to 45 bytes, so the 120 000 records and the 20 000
+   * tombstones of an Edition take 6 MB at the most.
+   */
+  keyBytesPerAccount: 10 * 1024 * 1024,
+  /**
    * Sync requests of one Session, pushes and pulls together. An app from
    * before ADR 0238 syncs after each card of a reader on one every 5 s, a pull
    * and a push: 240 requests in 10 minutes at the most, which 120 held back
@@ -55,7 +63,41 @@ const SYNC_LIMITS = {
    * request a second is no reader.
    */
   requestsPerSession: { requests: 600, windowSeconds: 10 * 60 },
+  /** Sync requests of all the Sessions of one Account: four devices, each at its own limit. */
+  requestsPerAccount: { requests: 2400, windowSeconds: 10 * 60 },
+  /**
+   * The bytes one Account's pushes bring in an hour (`bytesOf`): 128 MB. The
+   * largest first sync there is, 120 000 records with 20 MB of values, takes
+   * about 55 MB, so it fits twice over.
+   */
+  bytesPushedPerAccount: { requests: 128 * 1024 * 1024, windowSeconds: 60 * 60 },
+  /**
+   * The bytes one Account's pulls answer in an hour (`bytesOf`): 512 MB. A new
+   * device pulls the whole Account, 60 MB at the most, so eight of them fit,
+   * and a device that has it pulls only what changed.
+   */
+  bytesPulledPerAccount: { requests: 512 * 1024 * 1024, windowSeconds: 60 * 60 },
+  /**
+   * The pushes of one Account that wait for the one being kept; one more is
+   * refused. A device sends one at a time, so this is a push of each of nine devices.
+   */
+  pushesWaiting: 8,
 } as const;
+
+/** What a row of a record takes in the database beside its key and its value, its place in the indexes included. */
+const ROW_BYTES = 256;
+
+/** The bytes the changes bring to the database, near enough to count them by. */
+const bytesOf = (changes: readonly Pick<SyncChange, 'key' | 'value'>[]) =>
+  changes.reduce(
+    (bytes, { key, value }) =>
+      bytes + ROW_BYTES + utf8Bytes(key) + utf8Bytes(JSON.stringify(value)),
+    0,
+  );
+
+/** The most bytes a page of a pull takes, a character of a key counted as four. */
+const PAGE_BYTES =
+  SYNC_BATCH_SIZE * (ROW_BYTES + 4 * SYNC_RECORD_LIMITS.keyLength + SYNC_RECORD_LIMITS.valueBytes);
 
 /** What a push with a key or a value over its limit gets. */
 interface TooLarge {
@@ -84,11 +126,18 @@ export interface SyncPage {
 /**
  * Sync on the backend: it keeps each record of an Account's user state in an
  * Edition as a device sends it, and the later change time wins (ADR 0041).
- * Both actions take the Session the gate opened, so they act on its own
- * Account only, and are refused in an Edition that doesn't serve the Account
- * and Sync, and over the limit of requests of the Session.
+ * Every action takes the Session the gate opened, so it acts on its own
+ * Account only. A push and a pull are refused in an Edition that doesn't
+ * serve the Account and Sync.
  */
 export interface Sync {
+  /**
+   * Counts a request of the Session, a push or a pull, and answers when it
+   * may come again if it is over the limit of the Session or of its Account.
+   * Every request is counted here once, before its input is checked, so one
+   * over the limit costs no check.
+   */
+  countRequest(session: Session): Promise<TooManyRequests | undefined>;
   /**
    * Keeps each change that is later than the record kept under its key. A
    * change time later than the server's own time counts as the server's
@@ -103,8 +152,13 @@ export interface Sync {
    * replaces a record kept adds none, so it is kept even at the limit. The
    * tombstones stay for the other devices, the latest
    * `tombstonesPerEdition` of them (ADR 0205). A push that would take the
-   * bytes of the Account's values in every Edition over theirs is refused
-   * too, unless it takes none more.
+   * bytes of the Account's values or keys in every Edition over theirs is
+   * refused too, unless it takes none more.
+   *
+   * The pushes of one Account are kept one at a time, and the others wait
+   * here, before they take a connection to the database. One past those that
+   * may wait is `too-many-requests`, as is one over the bytes the Account may
+   * push in an hour.
    */
   push(
     session: Session,
@@ -116,7 +170,8 @@ export interface Sync {
   /**
    * The records kept after the cursor, from the first without one, in the
    * order they were kept: at most `limit`, and at most a page of
-   * `SYNC_BATCH_SIZE`.
+   * `SYNC_BATCH_SIZE`. Over the bytes the Account may pull in an hour it is
+   * refused before anything is read.
    */
   pull(
     session: Session,
@@ -131,6 +186,14 @@ function servingSync(editions: EditionRegistry, editionId: string) {
 }
 
 const tooLarge: TooLarge = { ok: false, reason: 'too-large' };
+
+/** A push takes a fraction of a second, so the next may come in one. */
+const tooManyWaiting: TooManyRequests = {
+  ok: false,
+  reason: 'too-many-requests',
+  retryAfterSeconds: 1,
+};
+
 export function createSync({
   editions,
   records,
@@ -142,21 +205,30 @@ export function createSync({
   rateLimits: RateLimits;
   clock: Clock;
 }): Sync {
-  /** Counts a request of the Session, and whether it may act in the Edition. */
-  async function admit(session: Session, editionId: string) {
-    const overLimit = await countRequest(
-      rateLimits,
-      `syncRequestsPerSession:${session.id}`,
-      SYNC_LIMITS.requestsPerSession,
-      clock.now(),
-    );
-    return overLimit ?? servingSync(editions, editionId);
-  }
+  const pushes = createTurns(SYNC_LIMITS.pushesWaiting);
 
   return {
+    async countRequest(session) {
+      const now = clock.now();
+      return (
+        (await countRequest(
+          rateLimits,
+          `syncRequestsPerSession:${session.id}`,
+          SYNC_LIMITS.requestsPerSession,
+          now,
+        )) ??
+        countRequest(
+          rateLimits,
+          `syncRequestsPerAccount:${session.account.id}`,
+          SYNC_LIMITS.requestsPerAccount,
+          now,
+        )
+      );
+    },
+
     async push(session, editionId, changes) {
-      const admitted = await admit(session, editionId);
-      if (!admitted.ok) return admitted;
+      const serving = await servingSync(editions, editionId);
+      if (!serving.ok) return serving;
       if (!changes.every(fitsSyncRecord)) return tooLarge;
       const now = clock.now().getTime();
       // The device's own times pick the change of each key, before the cut.
@@ -165,17 +237,40 @@ export function createSync({
         value,
         changedAt: new Date(Math.min(changedAt, now)),
       }));
-      const refused = await records.push(session.account.id, editionId, kept, SYNC_LIMITS);
-      return refused ?? { ok: true };
+      const accountId = session.account.id;
+      const pushed = pushes.take(accountId, async () => {
+        const overLimit = await countRequest(
+          rateLimits,
+          `syncBytesPushedPerAccount:${accountId}`,
+          SYNC_LIMITS.bytesPushedPerAccount,
+          clock.now(),
+          bytesOf(changes),
+        );
+        return overLimit ?? records.push(accountId, editionId, kept, SYNC_LIMITS);
+      });
+      if (pushed === undefined) return tooManyWaiting;
+      return (await pushed) ?? { ok: true };
     },
 
     async pull(session, editionId, { after = 0, limit = SYNC_BATCH_SIZE }) {
-      const admitted = await admit(session, editionId);
-      if (!admitted.ok) return admitted;
+      const serving = await servingSync(editions, editionId);
+      if (!serving.ok) return serving;
+      const accountId = session.account.id;
+      const pulled = `syncBytesPulledPerAccount:${accountId}`;
+      const { bytesPulledPerAccount } = SYNC_LIMITS;
+      const now = clock.now();
+      const full = await wouldNotFit(rateLimits, pulled, bytesPulledPerAccount, now, PAGE_BYTES);
+      if (full !== undefined) return full;
       const pageSize = Math.min(limit, SYNC_BATCH_SIZE);
       // One record past the page tells whether more follow.
-      const kept = await records.after(session.account.id, editionId, after, pageSize + 1);
+      const kept = await records.after(accountId, editionId, after, pageSize + 1);
       const page = kept.slice(0, pageSize);
+      if (page.length > 0) {
+        const bytes = bytesOf(page);
+        // Pulls that came together may each have seen room for one.
+        const over = await countRequest(rateLimits, pulled, bytesPulledPerAccount, now, bytes);
+        if (over !== undefined) return over;
+      }
       return {
         ok: true,
         records: page.map(({ key, value, changedAt }) => ({

@@ -63,6 +63,12 @@ export interface GoogleIdentity {
   readonly email: string;
   /** Whether Google has verified that the person owns the email. */
   readonly emailVerified: boolean;
+  /**
+   * Whether Google hosts the email itself: a Gmail address, or one of a
+   * Google Workspace. For any other, `emailVerified` tells of a check in the
+   * past, and the address may be someone else's since.
+   */
+  readonly emailHosted: boolean;
 }
 
 /** What verifying a Google identity token gives. */
@@ -169,9 +175,11 @@ export interface Authenticator {
   /**
    * Signs in the Account of the identity's email, creating it when the email
    * has none, and records the Google identity as a Sign-in method of the
-   * Account once. The email is verified and normalised already.
+   * Account once. The email is verified and normalised already. None, and
+   * nothing changes, when Google doesn't host the email and its Account
+   * exists without this identity recorded.
    */
-  signInWithGoogle(identity: GoogleIdentity): Promise<SignedIn>;
+  signInWithGoogle(identity: GoogleIdentity): Promise<SignedIn | undefined>;
   /**
    * Signs in the Account of the identity's email, creating it when the email
    * has none, and records the Apple identity as a Sign-in method of the
@@ -711,6 +719,8 @@ export interface SyncLimits {
   readonly recordsPerEdition: number;
   /** The most bytes of values an Account keeps in every Edition together. */
   readonly bytesPerAccount: number;
+  /** The most bytes of keys an Account keeps in every Edition together, those of tombstones too. */
+  readonly keyBytesPerAccount: number;
   /** The most tombstones an Account keeps in an Edition: the latest. */
   readonly tombstonesPerEdition: number;
 }
@@ -722,8 +732,8 @@ export interface TooManyRecords {
 }
 
 /**
- * What a push that would take the bytes of the Account's values over their
- * limit gets. A push that takes none more is kept even over it, so a device
+ * What a push that would take the bytes of the Account's values or keys over
+ * their limit gets. A push that takes none more is kept even over it, so a device
  * can always shrink or delete what it keeps.
  */
 export interface TooManyBytes {
@@ -752,7 +762,7 @@ export interface UserRecords {
    * The rule is Sync's merge (`mergePush`), given the records kept under
    * the pushed keys, the changes with the bytes of their values as Postgres
    * writes their JSON in UTF-8, the Account's records in the Edition, a
-   * tombstone not one, and the bytes of its values in every Edition. It
+   * tombstone not one, and the bytes of its values and keys in every Edition. It
    * keeps nothing and answers the merge's refusal when it names one, and
    * otherwise writes the winners it answers and keeps the latest tombstones
    * by sequence it names, deleting the rest for good (ADR 0205). The counts
@@ -772,8 +782,15 @@ export interface UserRecords {
     sequence: number,
     limit: number,
   ): Promise<readonly KeptRecord[]>;
-  /** Every record of the Account, in every Edition, in sequence order, tombstones included. */
-  ofAccount(accountId: string): Promise<readonly (KeptRecord & { readonly editionId: string })[]>;
+  /**
+   * The records of the Account in every Edition, in sequence order, tombstones
+   * left out: the first of them whose JSON holds at most `maxNodes` together,
+   * a record and each `[`, `{` and `,` of its value counted one.
+   */
+  ofAccount(
+    accountId: string,
+    maxNodes: number,
+  ): Promise<readonly (KeptRecord & { readonly editionId: string })[]>;
   /** How many Accounts keep a record other than a tombstone in any of the Editions. */
   accountsWithRecords(editionIds: readonly string[]): Promise<number>;
 }
