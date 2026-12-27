@@ -27,6 +27,8 @@ while read -r _ file; do
     resources.json) url="$stanza_index" ;;
     *) url="$stanza_models/${file#uk/}" ;;
   esac
-  [ -f "$file" ] || curl -fsSL --retry 3 --create-dirs -o "$file" "$url"
+  # Not `curl --create-dirs`: its folders are closed to the user the Cron runs as.
+  mkdir -p "$(dirname "$file")"
+  [ -f "$file" ] || curl -fsSL --retry 3 -o "$file" "$url"
 done < "$here/stanza-model.sha256"
 sha256sum --check --strict "$here/stanza-model.sha256"
