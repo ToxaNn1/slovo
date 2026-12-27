@@ -609,6 +609,8 @@ describe("the Category's Feed", () => {
     const page = within(screen.getByTestId('category-feed-card-0'));
     await settle(() => fireEvent.press(page.getByTestId('word-tab-links')));
 
+    screenSettled();
+
     await settle(() => fireEvent.press(page.getByTestId('word-synonyms-бір')));
 
     expect(screen).toHavePathname('/search/w_bir');
