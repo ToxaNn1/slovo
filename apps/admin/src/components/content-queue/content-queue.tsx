@@ -11,7 +11,7 @@ import { readableField } from '../content-review/readable';
 import { useAdminWrite } from '../admin-write';
 import { Button } from '../ui/button';
 import { formatMoment } from '../../format';
-import { type Batch, type Confirm, noticeClass, PartlyDone } from './batch-parts';
+import { type Batch, type Confirm, noticeClass, OwnerError } from './batch-parts';
 import { HeldBatches } from './held-batches';
 import { useQueueBatches, useQueueFlags, useQueueReports } from './queries';
 import { SkeletonCards } from '../ui/skeleton';
@@ -126,7 +126,7 @@ export function ContentQueue() {
           onClose={() => {
             setPending(null);
           }}
-          refusalText={(error) => (error instanceof PartlyDone ? error.message : String(error))}
+          refusalText={(error) => (error instanceof OwnerError ? error.message : String(error))}
         >
           {pending.text === undefined ? null : (
             <p className="text-sm text-muted-foreground">{pending.text}</p>

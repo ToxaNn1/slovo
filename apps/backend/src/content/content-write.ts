@@ -17,6 +17,8 @@ export interface Written {
 export type WriteRefusal =
   | { readonly ok: false; readonly reason: 'not-found' | 'not-imported' }
   | { readonly ok: false; readonly reason: 'refused'; readonly refusals: readonly Refusal[] }
+  /** The write would pass a limit on what one caller may keep waiting. */
+  | { readonly ok: false; readonly reason: 'limit'; readonly message: string }
   | { readonly ok: false; readonly reason: 'stale'; readonly currentVersion: number };
 
 export type WriteResult = { readonly ok: true; readonly written: Written } | WriteRefusal;

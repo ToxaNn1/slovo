@@ -22,6 +22,10 @@ describe('the keys of the Action log', () => {
       op: 'retire',
     });
     expect(contentActionOf('content.word.allVoices')).toEqual({ kind: 'word', op: 'allVoices' });
+    expect(contentActionOf('content.word.illustration')).toEqual({
+      kind: 'word',
+      op: 'illustration',
+    });
   });
 
   it('reads no kind and op of any other key', () => {

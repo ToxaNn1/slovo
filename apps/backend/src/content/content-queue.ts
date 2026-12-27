@@ -1,21 +1,25 @@
 import { ENTRY_KINDS, ID_PREFIX, type EntryKind } from '@slovo/contracts';
 import type { Actor, Clock } from '@slovo/server-core';
-import { and, asc, eq, getTableColumns, inArray, like, or, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, like, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { Database } from '../database/database';
 import { accounts, actionLog, mistakeReports } from '../database/schema';
 import { batchList } from './batch';
-import { RecordKindSchema, TABLES } from './content-records';
+import { TABLES } from './content-records';
+import { FlagKindSchema, isOpenFlag } from './open-flags';
 
-// A Crossword day takes no flag.
-const FlagKindSchema = RecordKindSchema.exclude(['crosswordDay']);
 const FlagWhatSchema = z.templateLiteral(['content.', FlagKindSchema, '.flag']);
 const FlagAfterSchema = z.object({ id: z.string() });
-const ResolvedSchema = z.object({ flagId: z.number().int() });
 
 /** The most Mistake Reports the Content queue lists at once, oldest first. */
 const REPORTS_LISTED = 200;
+
+/** The most open flags the Content queue lists at once, oldest first. */
+const FLAGS_LISTED = 500;
+
+/** The most Entry ids one query names: a query takes 65,535 parameters. */
+const IDS_PER_QUERY = 10_000;
 
 /** Who the Action log names for an Admin user of the Content queue. */
 const adminActor = (email: string): Actor => ({ kind: 'admin-user', email });
@@ -28,31 +32,20 @@ const adminActor = (email: string): Actor => ({ kind: 'admin-user', email });
 export function createContentQueue({ database, clock }: { database: Database; clock: Clock }) {
   const { db } = database;
 
-  /** The flags not accepted or rejected yet, oldest first. */
+  /** The oldest `FLAGS_LISTED` flags not accepted or rejected yet, oldest first. */
   async function flags(editionId?: string) {
-    const byEdition = editionId === undefined ? undefined : eq(actionLog.editionId, editionId);
     const rows = await db
       .select()
       .from(actionLog)
       .where(
-        and(
-          or(like(actionLog.what, 'content.%.flag'), like(actionLog.what, 'content.flag.%')),
-          byEdition,
-        ),
+        and(isOpenFlag, editionId === undefined ? undefined : eq(actionLog.editionId, editionId)),
       )
-      .orderBy(asc(actionLog.id));
-    const resolved = new Set(
-      rows.flatMap((row) => {
-        const before = ResolvedSchema.safeParse(row.before);
-        return row.what.startsWith('content.flag.') && before.success ? [before.data.flagId] : [];
-      }),
-    );
+      .orderBy(asc(actionLog.id))
+      .limit(FLAGS_LISTED);
     return rows.flatMap((row) => {
       const what = FlagWhatSchema.safeParse(row.what);
       const after = FlagAfterSchema.safeParse(row.after);
-      if (!what.success || !after.success || resolved.has(row.id) || row.editionId === null) {
-        return [];
-      }
+      if (!what.success || !after.success || row.editionId === null) return [];
       return [
         {
           id: row.id,
@@ -138,8 +131,7 @@ export function createContentQueue({ database, clock }: { database: Database; cl
 
   /**
    * The Entries the rows name, as the content database keeps them now, by
-   * `<Edition> <Entry id>`: one read per kind of Entry named. An id the
-   * Edition has no record of is left out.
+   * `<Edition> <Entry id>`. An id the Edition has no record of is left out.
    */
   async function entriesOf(rows: readonly { editionId: string; entryId: string }[]) {
     const found = new Map<
@@ -147,34 +139,29 @@ export function createContentQueue({ database, clock }: { database: Database; cl
       { kind: EntryKind; fields: Readonly<Record<string, unknown>>; retired: boolean }
     >();
     for (const kind of ENTRY_KINDS) {
-      const named = new Map<string, string[]>();
+      const named = new Map<string, Set<string>>();
       for (const { editionId, entryId } of rows) {
         if (!entryId.startsWith(ID_PREFIX[kind])) continue;
-        named.set(editionId, [...(named.get(editionId) ?? []), entryId]);
+        const ids = named.get(editionId) ?? new Set();
+        named.set(editionId, ids.add(entryId));
       }
-      if (named.size === 0) continue;
       const table = TABLES[kind];
-      const kept = await db
-        .select({
-          editionId: table.editionId,
-          id: table.id,
-          fields: table.fields,
-          retired: table.retired,
-        })
-        .from(table)
-        .where(
-          or(
-            ...[...named].map(([editionId, ids]) =>
-              and(eq(table.editionId, editionId), inArray(table.id, ids)),
-            ),
-          ),
-        );
-      for (const record of kept) {
-        found.set(`${record.editionId} ${record.id}`, {
-          kind,
-          fields: record.fields,
-          retired: record.retired,
-        });
+      for (const [editionId, entryIds] of named) {
+        const ids = [...entryIds];
+        for (let from = 0; from < ids.length; from += IDS_PER_QUERY) {
+          const kept = await db
+            .select({ id: table.id, fields: table.fields, retired: table.retired })
+            .from(table)
+            .where(
+              and(
+                eq(table.editionId, editionId),
+                inArray(table.id, ids.slice(from, from + IDS_PER_QUERY)),
+              ),
+            );
+          for (const { id, fields, retired } of kept) {
+            found.set(`${editionId} ${id}`, { kind, fields, retired });
+          }
+        }
       }
     }
     return found;

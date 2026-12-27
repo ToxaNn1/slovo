@@ -18,8 +18,8 @@ export const records = (count: number) =>
 export const batchesOf = (count: number) =>
   countText(count, { one: 'пачку', few: 'пачки', many: 'пачок' });
 
-/** A bulk write that failed after some batches went through: its message says how many. */
-export class PartlyDone extends Error {}
+/** A write that did not go through as asked: its message is what the owner reads. */
+export class OwnerError extends Error {}
 
 /** «Вибрати всі»: ticked when every batch is, half-ticked when some are. */
 export function SelectAll({
@@ -57,6 +57,9 @@ export const CHANGES: Readonly<
 };
 
 export type Filter = 'all' | BatchRecord['change'];
+
+/** A Draft by its record, as the ticks and the publish name it. */
+export const keyOf = (record: Pick<BatchRecord, 'kind' | 'id'>) => `${record.kind} ${record.id}`;
 
 export const kindName = (kind: BatchRecord['kind']) => kindNameOf(kind);
 

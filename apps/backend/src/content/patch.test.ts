@@ -92,6 +92,8 @@ const WORD_ID = 'w_009orq';
 /** A SHA-256 in hex made of one repeated digit, as a media file's hash. */
 const hashOf = (digit: string) => digit.repeat(64);
 
+const EDITOR = { kind: 'admin-user', email: 'editor@example.com' } as const;
+
 describe('the Patch read API', () => {
   it('answers the one record edited since the device version, and a Retired one with its flag', async () => {
     const { client, agent, batchId } = await contentBackend();
@@ -217,6 +219,7 @@ describe('the Patch read API', () => {
       'uk',
       { wordId: WORD_ID, hash: hashOf('b'), size: 40_000 },
       new Date(),
+      EDITOR,
     );
     const { editionId, contentVersion, mediaBase, needsNewRecording, ...kinds } =
       await snapshotOf(client);
@@ -266,6 +269,7 @@ describe('the Patch read API', () => {
       'uk',
       { wordId: WORD_ID, hash: hashOf('b'), size: 40_000 },
       new Date(),
+      EDITOR,
     );
     const added = patchIn(await patchOf(client, before.contentVersion));
     expect(added).toEqual({
@@ -306,10 +310,10 @@ describe('the Patch read API', () => {
   it('writes nothing for a media file the Word already has live', async () => {
     const { client, media } = await contentBackend();
     const illustration = { wordId: WORD_ID, hash: hashOf('b'), size: 40_000 };
-    await media.saveIllustration('uk', illustration, new Date());
+    await media.saveIllustration('uk', illustration, new Date(), EDITOR);
     const { contentVersion } = await snapshotOf(client);
 
-    await media.saveIllustration('uk', illustration, new Date());
+    await media.saveIllustration('uk', illustration, new Date(), EDITOR);
     expect(patchIn(await patchOf(client, contentVersion))).toMatchObject({
       contentVersion,
       illustrations: [],

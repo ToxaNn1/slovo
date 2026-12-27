@@ -388,8 +388,8 @@ test('«Не публікувати цей запис» unticks a Draft; «Оп�
       path: `/v1/admin/content-queue/batches/${BATCH.id}/publish`,
       body: {
         records: [
-          { kind: 'word', id: 'w_a1' },
-          { kind: 'word', id: 'w_c3' },
+          { kind: 'word', id: 'w_a1', revision: 'draft-1' },
+          { kind: 'word', id: 'w_c3', revision: 'draft-3' },
         ],
         reason: 'checked the wave',
       },
@@ -430,7 +430,10 @@ test('«Редагувати» opens the Draft in the record form; a save change
   expect(received[0]).toMatchObject({
     method: 'PUT',
     path: `/v1/admin/content-queue/batches/${BATCH.id}/drafts/word/w_a1`,
-    body: { fields: { lemma: 'обручик', primaryDefinition: 'Невеликий обруч. Іграшка.' } },
+    body: {
+      fields: { lemma: 'обручик', primaryDefinition: 'Невеликий обруч. Іграшка.' },
+      revision: 'draft-1',
+    },
   });
 });
 
@@ -466,9 +469,9 @@ test('ticked held Batches are published whole at one confirmation', async () => 
       path: `/v1/admin/content-queue/batches/${batch.id}/publish`,
       body: {
         records: [
-          { kind: 'word', id: 'w_a1' },
-          { kind: 'idiom', id: 'i_b2' },
-          { kind: 'word', id: 'w_c3' },
+          { kind: 'word', id: 'w_a1', revision: 'draft-1' },
+          { kind: 'idiom', id: 'i_b2', revision: 'draft-2' },
+          { kind: 'word', id: 'w_c3', revision: 'draft-3' },
         ],
         reason: 'checked the wave',
       },
@@ -490,4 +493,239 @@ test('a ticked held Batch is rejected whole; the unticked one stays', async () =
   expect(received.map((write) => write.path)).toEqual([
     `/v1/admin/content-queue/batches/${TWO_HELD[1]?.id ?? ''}/reject`,
   ]);
+});
+
+type Records = typeof QUEUE.batchRecords;
+type Draft = Records['records'][number];
+
+/** The fixture's Drafts with the first one written again by the Агент. */
+const REWRITTEN = {
+  revision: 'batch-2',
+  records: QUEUE.batchRecords.records.map((record) =>
+    record.id === 'w_a1'
+      ? {
+          ...record,
+          revision: 'draft-1b',
+          fields: { ...record.fields, primaryDefinition: 'Нове тлумачення.' },
+        }
+      : record,
+  ),
+} satisfies Records;
+
+/** The refusal of a write over a Draft that changed since it was read. */
+const changedRefusal = () =>
+  refusal(409, {
+    defined: true,
+    code: 'CHANGED',
+    status: 409,
+    message: 'A Draft changed since it was read: read the Batch again',
+    data: { records: [{ kind: 'word', id: 'w_a1' }] },
+  });
+
+test('a ticked Batch that changed since is left out by name, the others are published', async () => {
+  server.use(
+    override('contentQueue.batches', () => ({ batches: TWO_HELD })),
+    override('contentQueue.batchRecords', ({ request }) =>
+      request.url.includes(TWO_HELD[0]?.id ?? '') ? REWRITTEN : QUEUE.batchRecords,
+    ),
+  );
+  const received = heldWrites();
+  const user = userEvent.setup();
+  render(<Admin />);
+  const bar = within(await screen.findByRole('group', { name: 'Дії з вибраними пачками' }));
+  await user.click(bar.getByRole('checkbox', { name: 'Вибрати всі' }));
+  await user.click(bar.getByRole('button', { name: 'Опублікувати вибрані · 2' }));
+  await confirmWith('checked the wave', 'Опублікувати');
+
+  const alert = await (await topDialog()).findByRole('alert');
+  expect(alert.textContent).toContain('Опубліковано 1 пачку з 2.');
+  expect(alert.textContent).toContain('«wave a»');
+  expect(alert.textContent).not.toContain('«wave b»');
+  expect(received.map((write) => write.path)).toEqual([
+    `/v1/admin/content-queue/batches/${TWO_HELD[1]?.id ?? ''}/publish`,
+  ]);
+  expect(bar.getByText('Вибрано 0 з 2')).toBeDefined();
+});
+
+test('a Batch read in its window and then ticked is published as the window showed it', async () => {
+  // The card is older than the window: the Агент wrote between them.
+  server.use(
+    override('contentQueue.batches', () => ({ batches: TWO_HELD })),
+    override('contentQueue.batchRecords', () => REWRITTEN),
+  );
+  const received = heldWrites();
+  const user = userEvent.setup();
+  render(<Admin />);
+  const [read] = await screen.findAllByRole('button', { name: 'Переглянути слова' });
+  if (read === undefined) throw new Error('No card');
+  await user.click(read);
+  await (await topDialog()).findByText('Нове тлумачення.', { selector: 'dd' });
+  await user.click((await topDialog()).getByRole('button', { name: 'Закрити' }));
+
+  await user.click(screen.getByRole('checkbox', { name: 'Вибрати пачку wave a' }));
+  await user.click(screen.getByRole('button', { name: 'Опублікувати вибрані · 1' }));
+  await confirmWith('checked the wave', 'Опублікувати');
+
+  expect(await screen.findByText(/^Опубліковано 1 пачку/)).toBeDefined();
+  expect(received).toHaveLength(1);
+  expect(received[0]?.body).toMatchObject({
+    records: [{ id: 'w_a1', revision: 'draft-1b' }, { id: 'i_b2' }, { id: 'w_c3' }],
+  });
+});
+
+test('a publish over a changed Draft writes nothing, names it and shows it anew', async () => {
+  let drafts: Records = QUEUE.batchRecords;
+  server.use(
+    override('contentQueue.batchRecords', () => drafts),
+    override('contentQueue.publishBatch', () => {
+      drafts = REWRITTEN;
+      return changedRefusal();
+    }),
+  );
+  const { user, window } = await openHeld();
+  await user.click(window.getByRole('button', { name: 'Опублікувати вибрані · 3' }));
+  await confirmWith('checked the wave', 'Опублікувати');
+
+  const alert = await (await topDialog()).findByRole('alert');
+  expect(alert.textContent).toContain('Нічого не опубліковано');
+  expect(alert.textContent).toContain('обручик');
+  await user.click((await topDialog()).getByRole('button', { name: 'Скасувати' }));
+
+  expect(window.getByRole('status').textContent).toContain('обручик');
+  expect(window.getByRole('status').textContent).not.toContain('кшталт');
+  expect(window.getByText('Нове тлумачення.', { selector: 'dd' })).toBeDefined();
+});
+
+test("the owner's own edit is not named as a change; another Draft written meanwhile is", async () => {
+  let drafts: Records = QUEUE.batchRecords;
+  const received = heldWrites();
+  server.use(
+    override('contentQueue.batchRecords', () => drafts),
+    override('contentQueue.editDraft', () => {
+      drafts = {
+        revision: 'batch-3',
+        records: QUEUE.batchRecords.records.map((record) => ({
+          ...record,
+          revision:
+            record.id === 'w_a1'
+              ? QUEUE.editDraft.revision
+              : record.id === 'w_c3'
+                ? 'draft-3b'
+                : record.revision,
+        })),
+      };
+      return QUEUE.editDraft;
+    }),
+  );
+  const { user, window } = await openHeld();
+  await user.click(window.getByRole('button', { name: 'Редагувати' }));
+  await window.findByLabelText('Лема');
+  await user.click(window.getByRole('button', { name: 'Зберегти' }));
+
+  const notice = await window.findByText(/^Змінилися, відколи ви відкрили пачку/);
+  expect(notice.textContent).toContain('кшталт');
+  expect(notice.textContent).not.toContain('обручик');
+  await user.click(window.getByRole('button', { name: 'Опублікувати вибрані · 3' }));
+  await confirmWith('checked the wave', 'Опублікувати');
+  await screen.findByText(/^Опубліковано 1 запис/);
+  expect(received[0]?.body).toMatchObject({
+    records: [
+      { id: 'w_a1', revision: QUEUE.editDraft.revision },
+      { id: 'i_b2', revision: 'draft-2' },
+      { id: 'w_c3', revision: 'draft-3b' },
+    ],
+  });
+});
+
+test('an edit over a changed Draft says so and keeps the typed text', async () => {
+  let drafts: Records = QUEUE.batchRecords;
+  server.use(
+    override('contentQueue.batchRecords', () => drafts),
+    override('contentQueue.editDraft', () => {
+      drafts = REWRITTEN;
+      return changedRefusal();
+    }),
+  );
+  const { user, window } = await openHeld();
+  await user.click(window.getByRole('button', { name: 'Редагувати' }));
+  await user.type(await window.findByLabelText('Основне тлумачення'), ' Іграшка.');
+  await user.click(window.getByRole('button', { name: 'Зберегти' }));
+
+  expect((await window.findByRole('alert')).textContent).toContain('Чернетка змінилася');
+  await window.findByText(/^Змінилися, відколи ви відкрили пачку/);
+  expect(window.getByLabelText('Основне тлумачення')).toHaveProperty(
+    'value',
+    'Невеликий обруч. Іграшка.',
+  );
+  await user.click(window.getByRole('button', { name: 'Скасувати' }));
+  expect(window.getByText('Нове тлумачення.', { selector: 'dd' })).toBeDefined();
+});
+
+/** The rows of the open Draft: each label with the live value struck out and the Draft's. */
+async function rowsOf(changes: Pick<Draft, 'fields' | 'before'>) {
+  const [draft] = QUEUE.batchRecords.records;
+  if (draft === undefined) throw new Error('No Draft in the fixture');
+  server.use(
+    override('contentQueue.batchRecords', () => ({
+      revision: BATCH.revision,
+      records: [{ ...draft, change: 'changed' as const, ...changes }],
+    })),
+  );
+  const { window } = await openHeld();
+  return new Map(
+    window.getAllByRole('term').map((term) => {
+      const value = term.nextElementSibling;
+      const marked = [value?.querySelector('del'), value?.querySelector('ins')];
+      return [
+        term.textContent,
+        marked.some((mark) => mark !== null)
+          ? marked.map((mark) => mark?.textContent)
+          : value?.textContent,
+      ] as const;
+    }),
+  );
+}
+
+const WORD = { lemma: 'замок', stress: [1], partOfSpeech: 'noun', primaryDefinition: 'Споруда.' };
+
+test('a changed lemma, stress or grammar is listed beside the live one', async () => {
+  const rows = await rowsOf({
+    fields: { ...WORD, stress: [3], partOfSpeech: 'verb' },
+    before: WORD,
+  });
+
+  expect(rows.get('Наголос')).toEqual(['за́мок', 'замо́к']);
+  expect(rows.get('Частина мови')).toEqual(['іменник', 'дієслово']);
+  expect(rows.has('Лема')).toBe(false);
+});
+
+test('a field the editor does not write is listed, at the top or inside another', async () => {
+  const rows = await rowsOf({
+    fields: {
+      ...WORD,
+      id: 'w_a1',
+      retired: false,
+      exceptions: 'Крім назв.',
+      cefr: { level: 'B2' },
+      examples: [{ text: 'Старий замок.', note: 'з листа' }],
+    },
+    before: { ...WORD, replacedBy: 'w_9' },
+  });
+
+  expect(rows.get('Винятки')).toEqual([undefined, 'Крім назв.']);
+  expect(rows.get('Замінено на')).toEqual(['w_9', undefined]);
+  expect(rows.get('cefr')).toEqual([undefined, '{"level":"B2"}']);
+  expect(rows.get('Приклади')).toEqual([undefined, expect.stringContaining('note: з листа')]);
+  expect(rows.has('id')).toBe(false);
+  expect(rows.has('Знято з ужитку')).toBe(false);
+});
+
+test('two different values that read the same are shown as they are kept', async () => {
+  const rows = await rowsOf({
+    fields: { ...WORD, sources: [], synonyms: ['твердиня\nфортеця'] },
+    before: { ...WORD, synonyms: ['твердиня', 'фортеця'] },
+  });
+
+  expect(rows.get('Синоніми')).toEqual(['["твердиня","фортеця"]', '["твердиня\\nфортеця"]']);
+  expect(rows.has('Джерела')).toBe(false);
 });

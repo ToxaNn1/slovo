@@ -1,6 +1,6 @@
 import type { RecordKind } from '@slovo/content-rules';
 import type { Actor, Clock, Edition, EditionRegistry } from '@slovo/server-core';
-import { and, asc, eq, inArray, isNull, like } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, isNull, like, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
 import {
@@ -83,6 +83,28 @@ export interface Held {
   readonly contentVersion: number;
   readonly batchId: string;
 }
+
+/** The most Drafts one Batch keeps, the returned ones too: each write reads the Batch whole. */
+export const MOST_DRAFTS = 5000;
+/** The most bytes the fields of one Batch's Drafts hold together. */
+export const MOST_DRAFT_BYTES = 32 * 1024 * 1024;
+/** The most Batches one Агент keeps open in an Edition. */
+export const MOST_OPEN_BATCHES = 2000;
+/** The most flags of one Агент that wait for a decision. */
+export const MOST_OPEN_FLAGS = 1000;
+
+/**
+ * A Draft's revision: what its write is, as a hash, the same while the write
+ * is the same. A publish and an edit name the one they were made from.
+ */
+export const draftRevision = sql<string>`encode(sha256(convert_to(concat_ws(' ', ${contentDrafts.op}, ${contentDrafts.baseVersion}, ${contentDrafts.fields}::text), 'UTF8')), 'hex')`;
+
+/**
+ * A Batch's revision over the rows of its held Drafts: it changes with every
+ * write, edit or withdrawal of one, two in the same instant too (`xmin`, the
+ * row's last write), and needs none of their fields.
+ */
+export const batchRevision = sql<string>`md5(coalesce(string_agg(${contentDrafts.kind} || ' ' || ${contentDrafts.id} || ' ' || extract(epoch from ${contentDrafts.changedAt})::text || ' ' || ${contentDrafts}.xmin::text, ',' order by ${contentDrafts.position}), ''))`;
 
 export const DRAFT_OUTCOMES = [
   'published',
@@ -241,10 +263,10 @@ export async function endBatch(tx: Tx, batchId: string, now: Date, outcome?: Out
   await tx.update(contentBatches).set({ reviewedAt: now }).where(eq(contentBatches.id, batchId));
 }
 
-/** The Batch's Drafts still held, in its order. */
+/** The Batch's Drafts still held, in its order, each with its revision. */
 export async function heldDrafts(tx: Tx, batchId: string) {
   return tx
-    .select()
+    .select({ ...getTableColumns(contentDrafts), revision: draftRevision })
     .from(contentDrafts)
     .where(and(eq(contentDrafts.batchId, batchId), isNull(contentDrafts.outcome)))
     .orderBy(asc(contentDrafts.position));

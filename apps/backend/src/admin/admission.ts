@@ -130,7 +130,8 @@ const ADMISSION = {
     retire: write(WRITERS),
     flag: write(WRITERS),
     report: read(WRITERS),
-    uploadIllustration: write(WRITERS),
+    // Only a person changes the picture readers see: an Агент's upload would be live at once.
+    uploadIllustration: write(PEOPLE),
     record: read(WRITERS),
     records: read(WRITERS),
     unchecked: read(WRITERS),
