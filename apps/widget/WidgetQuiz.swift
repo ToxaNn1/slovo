@@ -1,8 +1,8 @@
 import Foundation
 
 /// Where the Widget Quiz is: the question it asks and, once the reader
-/// tapped an option, that option and when. The widget keeps it in the App
-/// Group; the app never reads it.
+/// tapped an option, that option and when. The widget keeps one per size in the
+/// App Group; the app never reads it.
 struct WidgetQuizProgress: Codable, Hashable {
   /// The index of the question in the snapshot's stock.
   let question: Int
@@ -48,10 +48,18 @@ enum WidgetQuizAnswer: Equatable {
 /// next one comes with «Далі →» or by itself a few seconds later. Only
 /// Foundation, so its tests run without WidgetKit.
 enum WidgetQuiz {
-  static let fileName = "widget-quiz.json"
+  /// Where the quiz of a size keeps its progress. The medium one has the file
+  /// both sizes shared up to 27.12.2026.
+  private static func fileName(large: Bool) -> String {
+    large ? "widget-quiz-large.json" : "widget-quiz.json"
+  }
 
   /// How long an answer shows before the quiz asks the next question by itself.
   static let answerShows: TimeInterval = 3
+
+  /// How long an answer takes no tap, so the second of a double tap, which
+  /// may land on the answer just drawn, does not take it away unread.
+  static let answerHolds: TimeInterval = 0.5
 
   /// The question to show from `stock` at `now` and the option tapped on it, or nil with no question.
   static func current(of stock: [WidgetQuizQuestion], at progress: WidgetQuizProgress, now: Date)
@@ -62,13 +70,19 @@ enum WidgetQuiz {
     guard progress.entryId == stock[index].entryId, let chosen = progress.chosen else {
       return WidgetQuizStep(index: index, chosen: nil)
     }
-    // A clock set back past the answer ends it too, so no answer stays for hours.
-    if let answeredAt = progress.answeredAt, now >= answeredAt,
-      now < answeredAt.addingTimeInterval(answerShows)
-    {
+    if answered(progress, within: answerShows, of: now) {
       return WidgetQuizStep(index: index, chosen: chosen)
     }
     return WidgetQuizStep(index: wrapped(index + 1, in: stock), chosen: nil)
+  }
+
+  /// Whether the answer of `progress` was given less than `time` before `now`.
+  /// A clock set back past the answer ends it too, so no answer stays for hours.
+  private static func answered(
+    _ progress: WidgetQuizProgress, within time: TimeInterval, of now: Date
+  ) -> Bool {
+    guard let answeredAt = progress.answeredAt else { return false }
+    return now >= answeredAt && now < answeredAt.addingTimeInterval(time)
   }
 
   /// What the widget shows from `now` on: the current question and, while an
@@ -101,13 +115,15 @@ enum WidgetQuiz {
   }
 
   /// Where a tap on «Далі →», or beside the options, leads from the question
-  /// drawn at `place`: to the next one, round the stock, once it is answered
-  /// and the quiz has not left it yet; else nowhere.
+  /// drawn at `place`: to the next one, round the stock, once it is answered,
+  /// the answer has stood for a moment and the quiz has not left it yet; else nowhere.
   static func moving(
-    from place: WidgetQuizPlace, of stock: [WidgetQuizQuestion], at progress: WidgetQuizProgress
+    from place: WidgetQuizPlace, of stock: [WidgetQuizQuestion], at progress: WidgetQuizProgress,
+    now: Date
   ) -> WidgetQuizProgress {
     guard has(place, in: stock), wrapped(progress.question, in: stock) == place.question,
-      progress.entryId == place.entryId, progress.chosen != nil
+      progress.entryId == place.entryId, progress.chosen != nil,
+      !answered(progress, within: answerHolds, of: now)
     else { return progress }
     let next = wrapped(place.question + 1, in: stock)
     return WidgetQuizProgress(
@@ -138,14 +154,24 @@ enum WidgetQuiz {
     return option == chosen ? .wrong : .open
   }
 
-  /// The progress kept in `container`, or the start without one.
-  static func read(in container: URL) -> WidgetQuizProgress {
-    (try? Data(contentsOf: container.appendingPathComponent(fileName)))
-      .flatMap { try? JSONDecoder().decode(WidgetQuizProgress.self, from: $0) } ?? .start
+  /// The progress the quiz of a size keeps in `container`, or the start without
+  /// one. The large quiz, before its first tap, goes on from the medium one's
+  /// place, which an update from the shared file keeps, but never takes over its answer.
+  static func read(in container: URL, large: Bool) -> WidgetQuizProgress {
+    if let kept = kept(in: container, large: large) { return kept }
+    guard large, let medium = kept(in: container, large: false) else { return .start }
+    return WidgetQuizProgress(
+      question: medium.chosen == nil ? medium.question : medium.question + 1, entryId: nil,
+      chosen: nil, answeredAt: nil)
   }
 
-  static func write(_ progress: WidgetQuizProgress, in container: URL) throws {
+  private static func kept(in container: URL, large: Bool) -> WidgetQuizProgress? {
+    (try? Data(contentsOf: container.appendingPathComponent(fileName(large: large))))
+      .flatMap { try? JSONDecoder().decode(WidgetQuizProgress.self, from: $0) }
+  }
+
+  static func write(_ progress: WidgetQuizProgress, in container: URL, large: Bool) throws {
     try JSONEncoder().encode(progress)
-      .write(to: container.appendingPathComponent(fileName), options: .atomic)
+      .write(to: container.appendingPathComponent(fileName(large: large)), options: .atomic)
   }
 }

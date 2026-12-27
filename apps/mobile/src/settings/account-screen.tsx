@@ -214,16 +214,28 @@ function SignIn({
   const [code, setCode] = useState('');
   const tokens = useTokens();
   const { voice } = useEdition();
-  // Whether the code field has had the focus since the code was asked for.
-  const [codeFocused, setCodeFocused] = useState(false);
+  // Whether the email field has let the keyboard go since the code was asked for.
+  const [handedOver, setHandedOver] = useState(false);
   const codeSent = state.status === 'code-sent';
+  // The code field may never take the focus by itself, as with VoiceOver: the unseen email field
+  // leaves all the same, so the reader sees no keyboard and taps the cells (review 27.12).
+  useEffect(() => {
+    if (!codeSent || handedOver) return undefined;
+    const timer = setTimeout(() => {
+      setHandedOver(true);
+    }, HAND_OVER_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [codeSent, handedOver]);
   const send = () => {
     setTriedApple(false);
-    setCodeFocused(false);
+    setHandedOver(false);
     void keep('the Account', account.requestCode(email));
   };
-  // The email field stays, unseen, until the code field has taken the focus from it: iOS drops the
-  // keyboard with a field that leaves in focus, and raises it again for the next one (27.12).
+  // The email field stays, unseen, until the code field has taken the focus from it, or had the
+  // time to: iOS drops the keyboard with a field that leaves in focus, and raises it again for the
+  // next one (27.12).
   const emailField = (
     // Never flattened: the field would move to another native view as it hides, and lose its focus.
     <View key="email" collapsable={false} {...(codeSent && leavingField)}>
@@ -232,6 +244,8 @@ function SignIn({
         label={strings.emailLabel}
         value={email}
         onChangeText={(typed) => {
+          // Out of sight the field only holds the keyboard: the address the code went to stays.
+          if (codeSent) return;
           setEmail(typed);
           setEditedSince(state);
         }}
@@ -324,10 +338,10 @@ function SignIn({
         // Straight after the email the keyboard is up: the code field takes it over, so it stays.
         autoFocus={email !== ''}
         onFocus={() => {
-          setCodeFocused(true);
+          setHandedOver(true);
         }}
       />
-      {email !== '' && !codeFocused && emailField}
+      {email !== '' && !handedOver && emailField}
       {maybeSent ? (
         <Text
           {...voice}
@@ -362,6 +376,9 @@ function SignIn({
     </View>
   );
 }
+
+/** How long the unseen email field waits for the code field to take the focus, in milliseconds. */
+const HAND_OVER_MS = 1000;
 
 /**
  * What hides the email field from the reader and from VoiceOver while it hands its focus over.
