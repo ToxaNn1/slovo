@@ -272,6 +272,8 @@ function SignIn({
           textContentType="emailAddress"
           autoComplete="email"
           returnKeyType="send"
+          // The keyboard stays up for the code, as after a tap on the button.
+          submitBehavior="submit"
           onSubmitEditing={send}
         />
         <Button

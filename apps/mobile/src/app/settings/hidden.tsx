@@ -15,7 +15,7 @@ import {
   useTextScale,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -52,6 +52,15 @@ function HiddenList() {
   const { bottom } = useSafeAreaInsets();
   // The rows «Показати» brings back, folding away before they leave the list.
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
+  // What each row still folding will do: a screen left meanwhile does it at once, so no tap is lost.
+  const folding = useRef(new Map<string, () => void>());
+  useEffect(() => {
+    const left = folding.current;
+    return () => {
+      for (const bringBack of left.values()) bringBack();
+      left.clear();
+    };
+  }, []);
 
   return (
     <SafeAreaView
@@ -75,8 +84,11 @@ function HiddenList() {
             as="row"
             leaving={leaving.has(item.testID)}
             onGone={() => {
-              setLeaving((now) => new Set([...now].filter((one) => one !== item.testID)));
-              show(item);
+              folding.current.delete(item.testID);
+              // Folded until the change is kept, or the row would stand whole again before it goes.
+              void show(item).then(() => {
+                setLeaving((now) => new Set([...now].filter((one) => one !== item.testID)));
+              });
             }}
           >
             <HiddenRow
@@ -84,6 +96,7 @@ function HiddenList() {
               first={index === 0}
               last={index === rows.length - 1}
               onShow={() => {
+                folding.current.set(item.testID, () => void show(item));
                 setLeaving((now) => new Set(now).add(item.testID));
               }}
             />

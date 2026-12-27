@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { type Correction, type Category } from '@slovo/contracts';
 import { openComposition, systemRandom, type Composition, type EntryFeedCard } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
@@ -161,6 +161,52 @@ describe('a Category of Corrections hidden from its card', () => {
       expect(screen.getByTestId(`hidden-correction-category-${work.id}`)).toBeOnTheScreen();
     });
     expect(composition.mix.state.correctionCategories.categoryIds).toEqual([shop.id]);
+  });
+
+  /** The Hidden screen with the Category of `work` hidden, a tap on its «Показати» done. */
+  async function showWorkAgain() {
+    await openHideChoice('c_work');
+    await fireEvent.press(screen.getByTestId('hide-choice-category'));
+    await settle();
+    await fireEvent.press(screen.getByText('Приховані записи'));
+    await settle();
+    await fireEvent.press(screen.getByTestId(`hidden-correction-category-${work.id}-show`));
+  }
+
+  it('keeps its row folded and out of touch until «Показати» is kept', async () => {
+    const unhide = composition.unhide.bind(composition);
+    let keepNow!: () => void;
+    const held = jest.spyOn(composition, 'unhide').mockImplementation(async (target) => {
+      await new Promise<void>((resolve) => (keepNow = resolve));
+      return unhide(target);
+    });
+    await showWorkAgain();
+    await waitFor(() => {
+      expect(held).toHaveBeenCalledTimes(1);
+    });
+    await settle();
+
+    // The row is still listed while the change is being kept; it stays gone from the eye and takes no tap.
+    const row = screen.getByTestId(`hidden-correction-category-${work.id}`);
+    let around = row.parent;
+    while (around !== null && around.props['pointerEvents'] === undefined) around = around.parent;
+    expect(around).toHaveProp('pointerEvents', 'none');
+
+    await act(async () => {
+      keepNow();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId(`hidden-correction-category-${work.id}`)).toBeNull();
+    });
+  });
+
+  it('comes back also when the screen goes before its row has folded away', async () => {
+    await showWorkAgain();
+    await screen.unmount();
+    await settle();
+
+    expect(composition.mix.state.correctionCategories.categoryIds).toEqual([work.id, shop.id]);
   });
 
   it('is offered disabled, saying why, while it is the last Category of Corrections in the Mix', async () => {
