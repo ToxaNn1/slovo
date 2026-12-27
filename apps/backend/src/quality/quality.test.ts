@@ -5,6 +5,7 @@ import { runAdminCommand } from '../admin/admin-command';
 import { createAdminStore, hashToken } from '../admin/admin-store';
 import { createDatabase } from '../database/database';
 import { systemRandom } from '../random';
+import { createCiRunStore } from './ci-run-store';
 import {
   adminCommandDeps,
   TEST_CI_TOKEN,
@@ -90,6 +91,23 @@ describe('the CI history', () => {
     });
     expect(runs[1]).toMatchObject({ flakyTests: [] });
     expect(runs[2]).toMatchObject({ flakyTests: [], jobs: [{ name: 'checks', seconds: 302 }] });
+  });
+
+  it('answers the newest runs that fit when a period holds too much to read', async () => {
+    const { database } = await backendWithOwner();
+    const run = (runId: number, daysAgo: number) => ({
+      ...runOf(runId, daysAgo, ['a failed test'.repeat(30)]),
+      at: new Date(Date.now() - daysAgo * DAY_MS),
+    });
+    // Two runs fit in 1500 characters: each has over 390 in its failed test alone.
+    const store = createCiRunStore(database, { readLength: 1500 });
+    await store.add(run(1, 3));
+    await store.add(run(3, 1));
+    await store.add(run(2, 2));
+
+    const runs = await store.between(new Date(Date.now() - 7 * DAY_MS), new Date());
+
+    expect(runs).toEqual([run(2, 2), run(3, 1)]);
   });
 
   it("answers each package's coverage from its newest run that measured it, whatever the period", async () => {

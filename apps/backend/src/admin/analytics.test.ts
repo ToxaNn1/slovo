@@ -378,6 +378,85 @@ describe('the Аналітика reads', () => {
     expect(app.posthog.asked).toHaveLength(7);
   });
 
+  it('refuse a caller with 60 PostHog reads running, and answer another caller meanwhile', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    const other = await signedInAdmin(app, 'admin');
+    app.posthog.hold();
+    // One read for each A/B feature, as the Екрани tab sends them.
+    const read = (by: typeof client, feature: number) =>
+      by.admin.variantResults({ editionId: ids[0], feature: `feature${String(feature)}` });
+    const refused: unknown[] = [];
+    const reads = Array.from({ length: 62 }, (_, index) =>
+      read(client, index).catch((error: unknown) => refused.push(error)),
+    );
+    await vi.waitFor(() => {
+      expect(refused).toHaveLength(2);
+    });
+    for (const error of refused) expect(error).toMatchObject({ code: 'ANALYTICS_UNAVAILABLE' });
+
+    const others = read(other.client, 62);
+    app.posthog.releaseAll();
+
+    await expect(others).resolves.toMatchObject({ variants: [] });
+    await Promise.all(reads);
+    expect(refused).toHaveLength(2);
+    await expect(read(client, 63)).resolves.toMatchObject({ variants: [] });
+  });
+
+  it('take a period of 1 to 400 days, its first day no later than its last', async () => {
+    const { client, ids } = await analyticsBackend();
+    const read = (from: string, to: string) => {
+      const input = { editionId: ids[0], from, to };
+      return [
+        client.admin.analyticsHabits(input),
+        client.admin.analyticsContent(input),
+        client.admin.landingVisits({ from, to }),
+      ];
+    };
+
+    await Promise.all([...read('2026-11-07', '2026-11-07'), ...read('2025-10-04', '2026-11-07')]);
+    const answers = await Promise.allSettled([
+      ...read('2025-10-03', '2026-11-07'),
+      ...read('2026-11-08', '2026-11-07'),
+      ...read('2026-12-01', '9999-12-31'),
+    ]);
+    for (const answer of answers) {
+      expect(answer).toMatchObject({ status: 'rejected', reason: { code: 'BAD_REQUEST' } });
+    }
+  });
+
+  it('end a chart by day on the last day of the calendar', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('dailyGoalsMetByDay', [{ key: '9999-12-31', count: 2 }]);
+
+    const { dailyGoalsMetByDay } = await client.admin.analyticsHabits({
+      editionId: ids[0],
+      from: '9999-12-30',
+      to: '9999-12-31',
+    });
+
+    expect(dailyGoalsMetByDay).toEqual([
+      { key: '9999-12-30', count: 0 },
+      { key: '9999-12-31', count: 2 },
+    ]);
+  });
+
+  it('count a time zone named as what every object inherits under its own name and «Інші»', async () => {
+    const { app, client, ids } = await analyticsBackend();
+    app.posthog.answer('timeZones', [
+      { key: 'constructor', count: 2 },
+      { key: '__proto__', count: 1 },
+    ]);
+
+    const audience = await client.admin.analyticsAudience({ editionId: ids[0], ...PERIOD });
+
+    expect(audience.timeZones).toEqual([
+      { key: 'constructor', count: 2 },
+      { key: '__proto__', count: 1 },
+    ]);
+    expect(audience.countries).toEqual([{ key: 'Інші', count: 3 }]);
+  });
+
   it('answer the cache within the freshness, and read PostHog again after it', async () => {
     const { app, client, ids } = await analyticsBackend();
     const read = () => client.admin.analyticsGames({ editionId: ids[0], ...PERIOD });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EntryTextSchema, RarityRangeSchema, recordIdSchema } from './shared';
+import { EntryTextSchema, ownValue, RarityRangeSchema, recordIdSchema } from './shared';
 
 describe('an Entry text', () => {
   it('accepts text with no space at either end', () => {
@@ -47,5 +47,16 @@ describe('the id of a record', () => {
     expect(schema.safeParse(`w_${'a'.repeat(63)}`).error?.issues[0]?.message).toBe(
       'Expected a Word id of at most 64 characters',
     );
+  });
+});
+
+describe("a table's own value", () => {
+  it('is the one listed under the key, and none for a key every object inherits', () => {
+    const table = { icon: 'Іконка' };
+
+    expect(ownValue(table, 'icon')).toBe('Іконка');
+    for (const key of ['widget', '__proto__', 'constructor']) {
+      expect(ownValue(table, key)).toBeUndefined();
+    }
   });
 });
