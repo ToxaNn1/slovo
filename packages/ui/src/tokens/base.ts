@@ -492,6 +492,8 @@ export const motion = {
   cascade: { duration: 400, easing: ease, rise: 16 },
   /** The tab indicator stretching in under the tab it moves to. */
   tab: { duration: 300, easing: [0.3, 1.6, 0.5, 1] },
+  /** The indicator shrinking away over the tab left: a curve past its end would draw it mirrored, a red sliver (owner, 27.12). */
+  leaveTab: { duration: 200, easing: [0.4, 0, 0.2, 1] },
   /** The red band sweeping over a screen as it enters. */
   sweep: { duration: 500, easing: [0.6, 0, 0.3, 1] },
   /** The Mood check-in folds to today's line, or opens its chips again, and the new part rises in. */

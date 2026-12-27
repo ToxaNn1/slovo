@@ -25,8 +25,16 @@ import { useTokens } from '../providers/TokensProvider';
 import { motion, tabBar, typeStyle, roleTextSize } from '../tokens';
 import { Icon, type IconName } from './Icon';
 
-const tabEasing = Easing.bezier(...motion.tab.easing);
-const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
+/** How the indicator comes over the tab selected, and goes from the one left. */
+const COME = { duration: motion.tab.duration, easing: Easing.bezier(...motion.tab.easing) };
+const LEAVE = {
+  duration: motion.leaveTab.duration,
+  easing: Easing.bezier(...motion.leaveTab.easing),
+};
+const FADE = {
+  duration: motion.reduceMotion.duration,
+  easing: Easing.bezier(...motion.reduceMotion.easing),
+};
 /** The icon and the label dim under the finger and light up again as it lifts; a fade, so Reduce Motion keeps it. */
 const PRESS = {
   duration: motion.press.duration,
@@ -37,7 +45,7 @@ const PRESS = {
 /**
  * One tab of the design's tab bar: its wedge icon over its label, ink when
  * selected and muted otherwise, with the red slanted indicator stretching in
- * over the selected tab. Under Reduce Motion the indicator fades in instead.
+ * over the selected tab and shrinking away over the one left. Under Reduce Motion the indicator fades in instead.
  * While a finger is down on it, its icon and label dim.
  */
 export function TabBarButton({
@@ -68,10 +76,8 @@ export function TabBarButton({
   const shown = useSharedValue(selected ? 1 : 0);
 
   useEffect(() => {
-    const { duration } = reduceMotion ? motion.reduceMotion : motion.tab;
     shown.value = withTiming(selected ? 1 : 0, {
-      duration,
-      easing: reduceMotion ? fadeEasing : tabEasing,
+      ...(reduceMotion ? FADE : selected ? COME : LEAVE),
       // The hook already reads the system's Reduce Motion and «Менше руху».
       reduceMotion: ReduceMotion.Never,
     });

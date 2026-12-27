@@ -11,7 +11,7 @@ import {
 
 import { WholeLinesText } from './WholeLines';
 import { shortWordsHeld } from './unwidowed';
-import { UnseenMeasure, useTextFit } from './TextFit';
+import { UnseenMeasure, useTextFit, useWaitingText } from './TextFit';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
 import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './FallingMarks';
 import { FlyingText, type FlyingTextOf } from './FlyingText';
@@ -221,6 +221,7 @@ export function WholeWordsText({
     ? wordFits !== undefined &&
       (linesFit === true || (linesFit === false && (step > 0 || !floorBelow)))
     : fits === true || (fits === false && (!stepped || step >= floor));
+  useWaitingText(!settled);
   const stepRatio = (steps[step] ?? size.fontSize) / size.fontSize;
   // A phrase too big at the smallest step takes the lines it needs there.
   const freed = atFloor && phrase;

@@ -388,6 +388,9 @@ describe('the tabs of a Word card in the Feed', () => {
     expect(scrollsAround(panel)).toEqual([]);
 
     await settle(() => fireEvent.press(wordCard().getByTestId('word-tab-example')));
+    // The tab left goes once the device has laid the new one out.
+    await layout('word-tab-panel', 200);
+    await layout('word-tab-content', 150);
     await settle(() => fireEvent.press(wordCard().getByTestId('word-tab-essence')));
     expect(wordCard().queryByTestId('word-tab-scroll', hidden)).toBeNull();
     expect(wordCard().queryByTestId('word-tab-less', hidden)).toBeNull();
