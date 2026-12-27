@@ -4,6 +4,7 @@ import {
   clearFailures,
   countRequest,
   giveBackAttempt,
+  ipNetwork,
   ipSubject,
   takeAttempt,
   type TooManyRequests,
@@ -22,9 +23,11 @@ const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
  * before it is blocked there…
  */
 const ATTEMPTS = 3;
+/** …from one network of IPv6 addresses (`ipNetwork`), before it is blocked for all of it… */
+const NETWORK_ATTEMPTS = 6;
 /**
  * …and from every IP address together before it is blocked everywhere: one
- * address alone never keeps the owner out (#2731).
+ * address or network alone never keeps the owner out (#2731).
  */
 const EMAIL_ATTEMPTS = 10;
 const BLOCK_SECONDS = 15 * 60;
@@ -209,7 +212,7 @@ export function createAdminSignIn({
 
   /**
    * The failures of a sign-in counted for the known device alone; or from the
-   * IP address, then from every one, so strangers never keep a known device out.
+   * IP address, its network, then every one, so strangers never keep a known device out.
    */
   const failureKeysOf = (email: string, from: SignInFrom): readonly AttemptKey[] => {
     const device = knownDevice(email, from);
@@ -218,6 +221,7 @@ export function createAdminSignIn({
     }
     return [
       { key: `adminSignIn:${email} ${ipSubject(from.ip)}`, attempts: ATTEMPTS },
+      { key: `adminSignIn:${email} network ${ipNetwork(from.ip)}`, attempts: NETWORK_ATTEMPTS },
       { key: `adminSignIn:${email}`, attempts: EMAIL_ATTEMPTS },
     ];
   };

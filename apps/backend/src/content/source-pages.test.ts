@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { QUOTE_CHECK_PAGE_MAX_CHARS } from './quote-check';
 import { connectTo, NETWORK_PORTS, networkSourcePages, type PageRequest } from './source-pages';
@@ -452,6 +452,56 @@ describe('a request to a checked address', () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
 
     expect(closed).toBe(true);
+  });
+
+  it('stops the download when the reader cancels it among many small chunks', async () => {
+    const chunk = `64\r\n${'x'.repeat(100)}\r\n`;
+    const port = await localServer((incoming) => {
+      incoming.socket.write(
+        `HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n${chunk.repeat(400)}`,
+      );
+    });
+    const thrown: unknown[] = [];
+    const caught = (error: unknown) => thrown.push(error);
+    process.on('uncaughtException', caught);
+    onTestFinished(() => {
+      process.off('uncaughtException', caught);
+    });
+
+    for (let taken = 1; taken <= 6; taken += 1) {
+      const response = await connectTo(
+        `http://page.invalid:${String(port)}/`,
+        '127.0.0.1',
+        request(),
+      );
+      const reader = response.body?.getReader();
+      for (let index = 0; index < taken; index += 1) {
+        expect((await reader?.read())?.value?.byteLength).toBe(100);
+      }
+      await reader?.cancel();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+
+    expect(thrown).toEqual([]);
+  });
+
+  it('fails a page that answers by switching protocols, and closes its connection', async () => {
+    let closed = false;
+    const port = await localServer((incoming) => {
+      incoming.socket.on('close', () => {
+        closed = true;
+      });
+      incoming.socket.write(
+        'HTTP/1.1 101 Switching Protocols\r\nconnection: Upgrade\r\nupgrade: x\r\n\r\n',
+      );
+    });
+
+    await expect(
+      connectTo(`http://page.invalid:${String(port)}/`, '127.0.0.1', request()),
+    ).rejects.toThrow('switched protocols');
+    await vi.waitFor(() => {
+      expect(closed).toBe(true);
+    });
   });
 
   it('fails a page whose connection breaks', async () => {

@@ -274,5 +274,5 @@ export {
   type UsdRates,
   type UsdRateStore,
 } from './services/usd-rate';
-export { countRequest, type TooManyRequests } from './rate-limit';
+export { countRequest, ipSubject, type TooManyRequests } from './rate-limit';
 export type { RequestLimit } from './ports';

@@ -192,6 +192,28 @@ describe('the code checks for one email in a day', () => {
     ).resolves.toMatchObject({ email });
   });
 
+  it('are at most 50 from one /48 of IPv6 addresses, which leaves a right code from another signing in', async () => {
+    const { clientFrom, verifyCode, mailer } = limitedApp();
+    const email = newEmail();
+    for (let checked = 0; checked < 50; checked++) {
+      const answer = await verifyCode(email, `2001:db8:48:${checked.toString(16)}::1`);
+      expect(answer.status).toBe(400);
+    }
+
+    expect((await verifyCode(email, '2001:db8:48:ffff::1')).status).toBe(429);
+    // Another email from the network is not held back.
+    expect((await verifyCode(newEmail(), '2001:db8:48:ffff::1')).status).toBe(400);
+
+    for (let checked = 0; checked < 20; checked++) {
+      expect((await verifyCode(email, `2001:db8:48:${checked.toString(16)}::2`)).status).toBe(429);
+    }
+    const reader = '2001:db8:49::1';
+    await clientFrom(reader).account.requestCode({ email, editionId: 'uk' });
+    await expect(
+      clientFrom(reader).account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ email });
+  });
+
   it('are at most 100 from every IP address together: the 101st is TOO_MANY_REQUESTS until the day ends', async () => {
     const { verifyCode } = limitedApp();
     const email = newEmail();
