@@ -115,8 +115,9 @@ export const resultLayout = {
  * corner, the lean of the cut between them, the gap of the cut, the lip under
  * a face, the share of the row the button a card heads for takes, how much the
  * other one fades, and how far a face runs past its half, so it covers its
- * corner as the cut moves. `short` is a short window's (iPhone SE), its Lemma
- * drawn at `lemma` of the reader's Lemma size.
+ * corner as the cut moves. `side` is the room at the screen's sides. `short` is
+ * a short window's (iPhone SE), its Lemma drawn at `lemma` of the reader's
+ * Lemma size.
  */
 export const flashcard = {
   radius: 30,
@@ -147,8 +148,18 @@ export const flashcard = {
     foot: 12,
     overIndicator: 8,
   },
-  regular: { lemma: { front: 50 / 44, back: 40 / 44 }, tagTop: '50%', answersHeight: 68 },
-  short: { lemma: { front: 42 / 44, back: 34 / 44 }, tagTop: '54%', answersHeight: 60 },
+  regular: {
+    side: 20,
+    lemma: { front: 50 / 44, back: 40 / 44 },
+    tagTop: '50%',
+    answersHeight: 68,
+  },
+  short: {
+    side: 16,
+    lemma: { front: 42 / 44, back: 34 / 44 },
+    tagTop: '54%',
+    answersHeight: 60,
+  },
 } as const;
 
 /**
@@ -521,7 +532,9 @@ export const typedAnswerLayout = {
 
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const gameTypeRoles = {
-  /** A Flashcards button's label (board 07 А). */
+  /** The tap to flip, at the foot of a Flashcard's front (board 07 А). */
+  flashcardsFlip: role('ui', '600', 15, 19.5),
+  /** A Flashcards button's label. */
   flashcardsAnswer: withTextSize('number', role('word', '900', 14, 18)),
   /** The mark's tag on a Flashcard that goes aside. */
   flashcardsTag: withTextSize('still', role('word', '900', 22, 27.5, 0, 'uppercase')),

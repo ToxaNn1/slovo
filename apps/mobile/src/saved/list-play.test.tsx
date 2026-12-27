@@ -5,7 +5,7 @@ import { createMemoryContentPort, loadEdition, seedUserState } from '@slovo/core
 import { Slot } from 'expo-router';
 // First, so the screens animate on the real Reanimated (see test-app.tsx).
 import { renderApp } from '../shell/test-app';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
 import FavoritesScreen from '../app/saved/favorites';
 import ListFlashcardsScreen from '../app/saved/flashcards';
@@ -140,6 +140,12 @@ describe('«Грати» on a list', () => {
     await openFavorites(6);
     await play('flashcards');
     expect(screen.queryByTestId('flashcards-front')).toBeNull();
+    // The guide pads the status bar's room itself, so it stands outside the screen's safe area.
+    expect(
+      within(
+        screen.getByTestId('flashcards-screen', { includeHiddenElements: true }),
+      ).queryByTestId('flashcards-guide', { includeHiddenElements: true }),
+    ).toBeNull();
 
     await settle(() => fireEvent.press(screen.getByTestId('flashcards-guide-skip')));
     expect(screen.queryByTestId('flashcards-guide')).toBeNull();

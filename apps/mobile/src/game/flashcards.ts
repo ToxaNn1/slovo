@@ -70,8 +70,9 @@ export function useDealtCards(
 
 /**
  * Plays the deal: an answer is written at once, so leaving right after it
- * keeps it, while the answered card stays drawn until it has
- * flown off. `turn` is another number for every card shown.
+ * keeps it, while the answered card stays drawn until it has flown off, or
+ * under Reduce Motion until its tag has shown.
+ * `turn` is another number for every card shown.
  */
 export function useFlashcardsPlay(deck: FlashcardsDeck): {
   readonly deck: FlashcardsDeck;
@@ -93,7 +94,7 @@ export function useFlashcardsPlay(deck: FlashcardsDeck): {
       if (answered !== undefined) return;
       setAnswered(deck);
       const flown = new Promise((resolve) =>
-        setTimeout(resolve, reduceMotion ? 0 : flashcard.flyMs),
+        setTimeout(resolve, reduceMotion ? flashcard.fadeMs : flashcard.flyMs),
       );
       void Promise.all([keep('the Knowledge Mark', flashcards.answer(mark)), flown]).then(() => {
         setAnswered(undefined);
