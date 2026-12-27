@@ -292,7 +292,7 @@ export {
 export { textScale, useTextScale } from './text-scale';
 export { TokensProvider, useTokens } from './providers/TokensProvider';
 export { ReduceMotionProvider } from './providers/ReduceMotionProvider';
-export { OverScreenProvider } from './providers/OverScreenProvider';
+export { OverScreen, OverScreenProvider } from './providers/OverScreenProvider';
 export { RouteProvider, useRouteOnScreen } from './providers/RouteProvider';
 export { useReduceMotion } from './providers/useReduceMotion';
 export { WedgeLoader } from './primitives/WedgeLoader';

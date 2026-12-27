@@ -8,7 +8,6 @@ import {
   HapticsProvider,
   OfflinePlateProvider,
   ReduceMotionProvider,
-  OverScreenProvider,
   RouteProvider,
   TokensProvider,
 } from '@slovo/ui';
@@ -193,13 +192,9 @@ function TextSizeInEffect({ children }: { children: ReactNode }) {
   return <FontSizeProvider size={textSize}>{children}</FontSizeProvider>;
 }
 
-/** The route on screen for every sheet below, so a sheet closes when another route comes on screen, and the layer the answer panel draws on. */
+/** The route on screen for every sheet below, so a sheet closes when another route comes on screen. */
 function RouteInEffect({ children }: { children: ReactNode }) {
-  return (
-    <RouteProvider route={usePathname()}>
-      <OverScreenProvider>{children}</OverScreenProvider>
-    </RouteProvider>
-  );
+  return <RouteProvider route={usePathname()}>{children}</RouteProvider>;
 }
 
 /** A Word's Illustration in the Narrator Voice the reader chose. */

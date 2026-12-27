@@ -16,6 +16,7 @@ import {
   buttonHeight,
   buttonIcon,
   buttonHeightInSheet,
+  buttonSide,
   fontScaleCap,
   space,
   tightLineDrop,
@@ -73,7 +74,7 @@ export function Button({
   testID,
 }: {
   variant?: ButtonVariant;
-  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card. */
+  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card; `panel` the answer panel's. */
   size?: keyof typeof buttonHeight;
   label: string;
   /** What VoiceOver reads, where it differs from the label. */
@@ -101,11 +102,10 @@ export function Button({
   const { voice } = useEdition();
   const inSheet = useContext(InSheetContext);
   const { fontScale } = useWindowDimensions();
+  const labelRole = size === 'panel' ? 'buttonLabelPanel' : 'buttonLabel';
   // iOS draws the label's tight line high, so its capitals sat over the tile's middle (owner, 07.12).
   const drop =
-    Platform.OS === 'ios'
-      ? tightLineDrop('buttonLabel') * Math.min(fontScale, fontScaleCap.number)
-      : 0;
+    Platform.OS === 'ios' ? tightLineDrop(labelRole) * Math.min(fontScale, fontScaleCap.number) : 0;
   const height = size === 'large' && inSheet ? buttonHeightInSheet : buttonHeight[size];
   // A disabled primary button takes the neutral tile: dimmed, the red one left its
   // label too faint on the cream (app pass 29.11).
@@ -131,7 +131,7 @@ export function Button({
       accessibilityState={{ busy, selected }}
       faceStyle={[
         styles.face,
-        { minHeight: height },
+        { minHeight: height, paddingHorizontal: buttonSide[size] },
         look === 'neutral' && {
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: tokens.colors.line,
@@ -144,12 +144,12 @@ export function Button({
         {mark}
         {icon !== undefined && <Icon name={icon} size={buttonIcon} color={labelColor} />}
         <Text
-          {...roleTextSize('buttonLabel')}
+          {...roleTextSize(labelRole)}
           {...voice}
           {...(oneLine && { numberOfLines: 1, adjustsFontSizeToFit: true })}
           style={[
             styles.label,
-            typeStyle('buttonLabel', tokens),
+            typeStyle(labelRole, tokens),
             { color: labelColor, transform: [{ translateY: drop }] },
           ]}
         >
@@ -161,7 +161,7 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  face: { paddingHorizontal: space[5], alignItems: 'center', justifyContent: 'center' },
+  face: { alignItems: 'center', justifyContent: 'center' },
   content: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   label: { flexShrink: 1, textAlign: 'center' },
 });

@@ -214,11 +214,16 @@ export function GameRound({
   // A place it already rises to is not asked again, so a slide under way never starts over.
   const reduceMotion = useReduceMotion();
   const risenTo = useRef<{ round: number; y: number }>(undefined);
+  /** How much of the scroll's foot what answered the Round covers: the banner, or the answer panel. */
+  const cover = bannerMeasured
+    ? banner.own
+    : bannerNow === undefined && answer !== undefined
+      ? sheet
+      : 0;
   const rise = () => {
-    if (!bannerMeasured) return;
+    if (cover === 0) return;
     const end = Math.max(0, contentHeight.current - viewport);
-    const overBanner =
-      rightFoot?.round === round.number ? rightFoot.foot - (viewport - banner.own) : 0;
+    const overBanner = rightFoot?.round === round.number ? rightFoot.foot - (viewport - cover) : 0;
     const y = Math.min(end, Math.max(riseTop ?? end, overBanner));
     if (labelShown && questionTop !== undefined && y > questionTop) setLabelGoneIn(round.number);
     if (risenTo.current?.round === round.number && risenTo.current.y === y) return;
@@ -228,7 +233,7 @@ export function GameRound({
   const riseNow = useEffectEvent(rise);
   useEffect(() => {
     riseNow();
-  }, [bannerMeasured, viewport, riseTop, rightFoot, banner?.own]);
+  }, [cover, viewport, riseTop, rightFoot]);
 
   // A new Round starts at its top, whatever the Round before scrolled to (app pass 07.12, A-13).
   useEffect(() => {

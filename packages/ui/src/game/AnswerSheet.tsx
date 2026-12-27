@@ -3,7 +3,7 @@
 
 import type { AnswerSheet as RoundSheet, PlayedRound, RoundAnswer } from '@slovo/core';
 import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -148,51 +148,60 @@ function Panel({
     };
   }, [visible, reduceMotion]);
   const { height } = size;
+  // The panel's place takes every touch until it has gone, so a second tap on «Далі →» never lands
+  // on the tab bar under it; only what the reader sees moves.
   const moved = useAnimatedStyle(() =>
     reduceMotion
       ? { opacity: place.value, transform: [{ translateY: 0 }] }
       : { opacity: height > 0 ? 1 : 0, transform: [{ translateY: (1 - place.value) * height }] },
   );
   return (
-    <Animated.View
+    <View
       testID="game-sheet"
-      pointerEvents={visible ? 'auto' : 'none'}
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
       onLayout={({ nativeEvent }) => {
         setSize({ width: nativeEvent.layout.width, height: nativeEvent.layout.height });
         if (visible) onHeight?.(nativeEvent.layout.height);
       }}
-      style={[
-        styles.panel,
-        {
-          paddingHorizontal: layout.side,
-          paddingBottom: Math.max(layout.foot, insets.bottom + layout.overIndicator),
-        },
-        moved,
-      ]}
+      style={styles.panel}
     >
-      {measured && (
-        <Wedge
-          testID="game-sheet-fill"
-          points={[
-            [0, answerPanel.slant / height],
-            [1, 0],
-            [1, 1],
-            [0, 1],
-          ]}
-          color={answerPanelFill(colors, colorScheme)}
-          width={size.width}
-          height={height}
-          style={styles.slab}
-        />
-      )}
-      {children(hold)}
-    </Animated.View>
+      <Animated.View
+        testID="game-sheet-slab"
+        style={[
+          styles.content,
+          {
+            paddingHorizontal: layout.side,
+            paddingBottom: Math.max(layout.foot, insets.bottom + layout.overIndicator),
+          },
+          moved,
+        ]}
+      >
+        {measured && (
+          <Wedge
+            testID="game-sheet-fill"
+            points={[
+              [0, answerPanel.slant / height],
+              [1, 0],
+              [1, 1],
+              [0, 1],
+            ]}
+            color={answerPanelFill(colors, colorScheme)}
+            width={size.width}
+            height={height}
+            style={styles.slab}
+          />
+        )}
+        {children((action) => {
+          if (visible) hold(action);
+        })}
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: answerPanel.top },
+  panel: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  content: { paddingTop: answerPanel.top },
   slab: { position: 'absolute', top: 0, left: 0 },
 });

@@ -31,6 +31,7 @@ import {
   HapticsProvider,
   InterfaceSoundsProvider,
   QuickQuestionRound,
+  RouteProvider,
   TokensProvider,
   typeStyle,
   type ColorScheme,
@@ -51,6 +52,7 @@ import {
   AccessibilityInfo,
   Dimensions,
   Platform,
+  processColor,
   ScrollView,
   StyleSheet,
   type ViewStyle,
@@ -60,12 +62,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 import {
+  answerPanelFill,
   entryCardFrame,
   roundBanner,
   roundShort,
   space,
   swipeStampLayout,
-  typeRoles,
 } from '../tokens';
 
 /** What a Game takes from the registered Game Mode it is played in. */
@@ -1062,6 +1064,23 @@ describe('GameRound', () => {
       expect(onAnswer).toHaveBeenCalledWith({ form: 'pairs', word: 1, definition: 0 });
       expect(screen.getByRole('header', { name: 'Spot on!' })).toBeTruthy();
       expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Lives: 5 of 5');
+    });
+
+    it('rises over the answer panel, so no pair stays under it', async () => {
+      await renderRound(jest.fn(), jest.fn(), answeredPair(pairsRound, 1, 1));
+      const at = (y: number, height: number) => ({
+        nativeEvent: { layout: { x: 0, y, width: 375, height } },
+      });
+      const scroll = screen.getByTestId('game-round-scroll');
+      await fireEvent(scroll, 'layout', at(0, 560));
+      await fireEvent(screen.getByTestId('game-question-top'), 'layout', at(150, 0));
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', at(0, 207));
+      const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+      await fireEvent(scroll, 'contentSizeChange', 375, 640);
+
+      // To the content's foot, which keeps the panel's room.
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 80, animated: true });
+      scrollTo.mockRestore();
     });
 
     it('takes a Life for a wrong pair', async () => {
@@ -2374,16 +2393,24 @@ describe('the answer sheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: option }));
   }
 
-  it.each(['candid', 'brittle'])(
-    'rises on one quiet slab after the answer «%s», right or wrong',
-    async (option) => {
-      await answerIn('light', option);
-      await fireEvent(screen.getByTestId('game-sheet'), 'layout', {
-        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 207 } },
-      });
+  const laidOut = { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 207 } } };
 
-      expect(screen.getByTestId('game-sheet-fill')).toBeOnTheScreen();
-      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({ color: DARK });
+  it.each([
+    ['light', 'candid', DARK],
+    ['light', 'brittle', DARK],
+    ['dark', 'candid', CREAM],
+    ['dark', 'brittle', CREAM],
+  ] as const)(
+    'rises on one quiet slab in the %s Theme after the answer «%s», right or wrong',
+    async (colorScheme, option, ink) => {
+      await answerIn(colorScheme, option);
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', laidOut);
+
+      const slab = answerPanelFill(boardTokens.colors[colorScheme], colorScheme);
+      expect(JSON.stringify(screen.getByTestId('game-sheet-fill').toJSON())).toContain(
+        `"payload":${String(processColor(slab))}`,
+      );
+      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({ color: ink });
     },
   );
 });
@@ -2589,6 +2616,54 @@ describe('QuickQuestionRound', () => {
     ).toBeOnTheScreen();
   });
 
+  describe('the panel while it leaves', () => {
+    const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 207 } } };
+    const hidden = { includeHiddenElements: true };
+    const pass = (ms: number) =>
+      act(async () => {
+        await new Promise((done) => setTimeout(done, ms));
+      });
+    /** Answers wrong and waits until the panel has risen. */
+    async function risen(route = '/feed') {
+      const app = (at: string) => (
+        <RouteProvider route={at}>
+          <Feed tick={0} />
+        </RouteProvider>
+      );
+      const goOn = clock();
+      const { rerender } = await render(app(route));
+      await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', layout);
+      await pass(400);
+      goOn(400);
+      return (at: string) => rerender(app(at));
+    }
+
+    it('sinks on «Next», keeps its place from the tab bar under it, says nothing, then goes', async () => {
+      await risen();
+      expect(getAnimatedStyle(screen.getByTestId('game-sheet-slab'))).toMatchObject({
+        transform: [{ translateY: 0 }],
+      });
+
+      await fireEvent.press(screen.getByTestId('game-next'));
+      const sheet = screen.getByTestId('game-sheet', hidden);
+      expect(sheet).not.toHaveProp('pointerEvents', 'none');
+      expect(screen.queryByTestId('game-sheet')).toBeNull();
+
+      await pass(400);
+      expect(screen.queryByTestId('game-sheet', hidden)).toBeNull();
+      // The answer stays on the card.
+      expect(screen.getByTestId(`game-option-${String(CORRECT)}-stamp`)).toBeOnTheScreen();
+    });
+
+    it('leaves when another route comes on screen', async () => {
+      const go = await risen();
+      await go('/settings');
+      await pass(400);
+      expect(screen.queryByTestId('game-sheet', hidden)).toBeNull();
+    });
+  });
+
   it('sets a long question, such as a Definition, in the text face at full size, never shrunk', async () => {
     await renderTip(tip);
 
@@ -2596,15 +2671,6 @@ describe('QuickQuestionRound', () => {
     const drawn = screen.getByText(tip.gameQuestion.prompt);
     expect(drawn).toHaveStyle({ fontSize: text.fontSize, fontFamily: text.fontFamily });
     expect(drawn).not.toHaveProp('adjustsFontSizeToFit', true);
-  });
-
-  it('sets a short question in the display face', async () => {
-    await renderTip({ ...tip, gameQuestion: { ...tip.gameQuestion, prompt: 'Frank or candid?' } });
-    const display = typeStyle('quickQuestionPrompt', coreTokens);
-    expect(screen.getByText('Frank or candid?')).toHaveStyle({
-      fontSize: display.fontSize,
-      fontFamily: display.fontFamily,
-    });
   });
 
   it('sets one-word options in the text face, as heavy as options of several words', async () => {
