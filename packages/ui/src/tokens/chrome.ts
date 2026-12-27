@@ -337,6 +337,8 @@ export const markSwitch = {
   divider: { width: 2, height: 26, skew: '-12deg' },
   slide: { duration: 220, easing: [0.4, 0, 0.2, 1] },
   appear: 120,
+  /** How long the sheet stays after a new mark, in milliseconds, so the plate is seen to arrive. */
+  hold: 300,
 } as const;
 
 /**

@@ -49,19 +49,23 @@ const TICK_ROOM = markSwitch.tick.size + markSwitch.tick.gap;
  * The «Не знаю» / «Знаю» switch of an Entry's «⋯» sheet (board 01A): the half
  * of the Entry's mark is raised with a red tick, and neither is with no mark.
  * A tap on the other half asks `onSet` and moves the raised plate there at
- * once, as the sheet closes on it and is drawn no more with the new mark; a
- * tap on the chosen half changes nothing. Under Reduce Motion the plate and
+ * once, for under Reduce Motion the sheet closes on it and is drawn no more
+ * with the new mark; a tap on the chosen half changes nothing, and neither does
+ * any once `answered`. Under Reduce Motion the plate and
  * the tick change with no motion. VoiceOver reads the chosen half as selected.
  * Both labels are drawn at one size, at which no word of either breaks.
  */
 export function MarkSwitch({
   mark,
   labels,
+  answered,
   onSet,
   testID,
 }: {
   mark: KnowledgeMark | undefined;
   labels: Readonly<Record<KnowledgeMark, string>>;
+  /** Whether the reader has set a mark and the sheet is about to close. */
+  answered: boolean;
   onSet: (mark: KnowledgeMark) => void;
   testID: string;
 }) {
@@ -70,6 +74,7 @@ export function MarkSwitch({
   /** The half tapped, until the Entry's mark itself changes. */
   const [tapped, setTapped] = useState<{ over: KnowledgeMark | undefined; mark: KnowledgeMark }>();
   const chosen = tapped !== undefined && tapped.over === mark ? tapped.mark : mark;
+  const [width, setWidth] = useState(0);
   const words = HALVES.flatMap((half) => labels[half].split(' ')).join('\n');
   const { scale, onRoomLayout, onMeasureLayout } = useTextFit(words);
   useWaitingText(scale === undefined);
@@ -80,8 +85,14 @@ export function MarkSwitch({
         { backgroundColor: colorScheme === 'light' ? colors.surfaceSunken : colors.tile },
       ]}
     >
-      <View style={styles.halves}>
-        <RaisedHalf chosen={chosen} testID={`${testID}-raised`} />
+      <View
+        testID={`${testID}-halves`}
+        onLayout={({ nativeEvent }) => {
+          setWidth(nativeEvent.layout.width);
+        }}
+        style={styles.halves}
+      >
+        <RaisedHalf chosen={chosen} travel={width / 2} testID={`${testID}-raised`} />
         {chosen === undefined && (
           <View pointerEvents="none" style={styles.dividerRoom}>
             <View style={[styles.divider, { backgroundColor: colors.line }]} />
@@ -95,7 +106,7 @@ export function MarkSwitch({
             scale={scale}
             onRoomLayout={onRoomLayout}
             onPress={() => {
-              if (chosen === half) return;
+              if (answered || chosen === half) return;
               setTapped({ over: mark, mark: half });
               onSet(half);
             }}
@@ -118,11 +129,25 @@ export function MarkSwitch({
   );
 }
 
-/** The plate under the chosen half: it slides from half to half, and fades in in its place with none before. */
-function RaisedHalf({ chosen, testID }: { chosen: KnowledgeMark | undefined; testID: string }) {
+/**
+ * The plate under the chosen half: it slides from half to half, and fades in in
+ * its place with none before. It is laid out at the half it opened on, so it
+ * stands there before the switch is measured, and moves from there.
+ */
+function RaisedHalf({
+  chosen,
+  travel,
+  testID,
+}: {
+  chosen: KnowledgeMark | undefined;
+  /** How far apart the halves stand; 0 until the switch is measured. */
+  travel: number;
+  testID: string;
+}) {
   const { colors } = useTokens();
   const reduceMotion = useReduceMotion();
-  const side = useSharedValue(chosen === 'known' ? 1 : 0);
+  const [home] = useState(chosen === 'known' ? 1 : 0);
+  const side = useSharedValue(home);
   const shown = useSharedValue(chosen === undefined ? 0 : 1);
   const drawn = useRef(chosen);
   useEffect(() => {
@@ -136,15 +161,23 @@ function RaisedHalf({ chosen, testID }: { chosen: KnowledgeMark | undefined; tes
     const opacity = chosen === undefined ? 0 : 1;
     shown.value = reduceMotion ? opacity : withTiming(opacity, APPEAR);
   }, [chosen, reduceMotion, side, shown]);
-  const place = useAnimatedStyle(() => ({
-    left: `${String(side.value * 50)}%` as const,
-    opacity: shown.value,
-  }));
+  const place = useAnimatedStyle(
+    () => ({
+      opacity: shown.value,
+      transform: [{ translateX: (side.value - home) * travel }],
+    }),
+    [home, travel],
+  );
   return (
     <Animated.View
       testID={testID}
       pointerEvents="none"
-      style={[styles.raised, { backgroundColor: colors.surface, borderColor: colors.ink }, place]}
+      style={[
+        styles.raised,
+        home === 1 && styles.raisedRight,
+        { backgroundColor: colors.surface, borderColor: colors.ink },
+        place,
+      ]}
     />
   );
 }
@@ -241,10 +274,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     bottom: 0,
+    left: '0%',
     width: '50%',
     borderRadius: half.radius,
     borderWidth: half.border,
   },
+  raisedRight: { left: '50%' },
   dividerRoom: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   divider: {
     width: divider.width,

@@ -1,4 +1,5 @@
 import { STRESS_MARK, type AnyEntryCard, type KnowledgeMark } from '@slovo/core';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useConcealed } from '../entries/self-check';
@@ -7,11 +8,15 @@ import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useCompactLayout } from '../providers/FontSizeProvider';
+import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
-import { capitalMarkRoom, entryMenu, roleTextSize, typeStyle } from '../tokens';
+import { capitalMarkRoom, entryMenu, markSwitch, roleTextSize, typeStyle } from '../tokens';
 import { MarkSwitch } from './MarkSwitch';
 
-/** The Knowledge Mark items of the sheet: the Entry's mark now, and what its items do. */
+/**
+ * The Knowledge Mark items of the sheet: the Entry's mark now, and what its items
+ * do. `onSet` leaves the sheet open: it asks `onClose` itself once the switch is over.
+ */
 export interface EntryMenuMarks {
   readonly mark: KnowledgeMark | undefined;
   readonly onSet: (mark: KnowledgeMark) => void;
@@ -35,7 +40,10 @@ export interface EntryMenuPin {
  * «Закріпити на віджеті» («Відкріпити» while it is the Pinned Word), «Не
  * показувати» and «Повідомити про помилку», each when given. What does not fit
  * the screen scrolls inside the sheet over «Скасувати», plain grey text.
- * An item asks for its action; the caller closes the sheet. «Скасувати», a tap on
+ * An item asks for its action; the caller closes the sheet. A new mark alone is
+ * set at once and the sheet asks `onClose` after `markSwitch.hold`, once the
+ * raised half is seen in its new place (at once under Reduce Motion); no other
+ * mark is taken meanwhile. «Скасувати», a tap on
  * the scrim and a drag on its top ask `onClose`; `onDismissed` runs once the
  * sheet has slid away, for a sheet an item opens next.
  */
@@ -70,11 +78,35 @@ export function EntryMenuSheet({
   const { colors, colorScheme } = tokens;
   const compact = useCompactLayout();
   const menu = strings.knowledge.swipe.menu;
+  const reduceMotion = useReduceMotion();
+  /** The mark the reader changed, while the sheet shows the new one and waits to close. */
+  const [answered, setAnswered] = useState<{ over: KnowledgeMark | undefined }>();
+  if (!visible && answered !== undefined) setAnswered(undefined);
+  const close = useEffectEvent(onClose);
+  useEffect(() => {
+    if (answered === undefined) return;
+    const timer = setTimeout(() => {
+      close();
+    }, markSwitch.hold);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [answered]);
   const marking = concealed ? undefined : marks;
   const rows: ActionMenuRow[] = [
-    ...(marking?.mark === undefined
+    // The row neither comes nor goes while the sheet waits to close.
+    ...((answered === undefined ? marking?.mark : answered.over) === undefined
       ? []
-      : [{ key: 'clear', label: menu.clear, icon: 'clear' as const, onPress: marking.onClear }]),
+      : [
+          {
+            key: 'clear',
+            label: menu.clear,
+            icon: 'clear' as const,
+            onPress: () => {
+              if (answered === undefined) marking?.onClear();
+            },
+          },
+        ]),
     ...(onShare === undefined
       ? []
       : [{ key: 'share', label: menu.share, icon: 'share' as const, onPress: onShare }]),
@@ -127,7 +159,12 @@ export function EntryMenuSheet({
                 unknown: menu.marks.unknown,
                 known: entryKind === 'correction' ? menu.marks.correctionKnown : menu.marks.known,
               }}
-              onSet={marking.onSet}
+              answered={answered !== undefined}
+              onSet={(mark) => {
+                marking.onSet(mark);
+                if (reduceMotion) onClose();
+                else setAnswered({ over: marking.mark });
+              }}
               testID={testID}
             />
           )}

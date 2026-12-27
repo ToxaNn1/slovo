@@ -4,6 +4,7 @@ import {
   EditionProvider,
   EntryMenuSheet,
   ReduceMotionProvider,
+  TokensProvider,
   type EntryMenuMarks,
 } from '@slovo/ui';
 import { STRESS_MARK, type KnowledgeMark } from '@slovo/core';
@@ -244,10 +245,13 @@ describe('the mark switch of the Entry menu', () => {
 
   /** How far across the switch the raised half stands, in percent, and how clearly it shows. */
   function raised() {
-    const { left, opacity } = getAnimatedStyle(
-      screen.getByTestId('entry-menu-raised', { includeHiddenElements: true }),
-    ) as { left: string; opacity: number };
-    return { left: parseFloat(left), opacity };
+    const plate = screen.getByTestId('entry-menu-raised', { includeHiddenElements: true });
+    const { opacity, transform } = getAnimatedStyle(plate) as {
+      opacity: number;
+      transform: [{ translateX: number }];
+    };
+    const { left } = StyleSheet.flatten(plate.props['style']) as { left: string };
+    return { left: parseFloat(left) + (100 * transform[0].translateX) / switchWidth, opacity };
   }
 
   function tick(mark: KnowledgeMark) {
@@ -257,15 +261,109 @@ describe('the mark switch of the Entry menu', () => {
     return opacity;
   }
 
+  const switchWidth = 200;
+
   async function renderMarked(mark: KnowledgeMark | undefined, reduceMotion = false) {
-    const { marks } = marksOf(mark);
-    await renderIn(
-      <ReduceMotionProvider reduceMotion={reduceMotion}>
-        <EntryMenuSheet visible entryTitle="x" entryKind="word" marks={marks} onClose={jest.fn()} />
-      </ReduceMotionProvider>,
+    const given = marksOf(mark);
+    const onClose = jest.fn();
+    const sheet = (visible: boolean, marks: EntryMenuMarks) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <ReduceMotionProvider reduceMotion={reduceMotion}>
+            <EntryMenuSheet
+              visible={visible}
+              entryTitle="x"
+              entryKind="word"
+              marks={marks}
+              onClose={onClose}
+            />
+          </ReduceMotionProvider>
+        </EditionProvider>
+      </SafeAreaProvider>
     );
+    const { rerender, unmount } = await render(sheet(true, given.marks));
     await pass(1000);
+    // The plate stands at its half before the switch is measured, and does not move for it.
+    const before = raised();
+    await fireEvent(screen.getByTestId('entry-menu-halves'), 'layout', {
+      nativeEvent: { layout: { width: switchWidth } },
+    });
+    await pass(20);
+    expect(raised()).toEqual(before);
+    return {
+      ...given,
+      onClose,
+      unmount,
+      /** The caller draws the sheet again, open or not, with the Entry's mark now. */
+      redraw: (visible: boolean, now: KnowledgeMark | undefined) =>
+        rerender(sheet(visible, { ...given.marks, mark: now })),
+    };
   }
+
+  it('sets the mark at once and asks to close once the half is over and its tick shows', async () => {
+    const { onSet, onClose, redraw } = await renderMarked('known');
+    await fireEvent.press(screen.getByRole('button', { name: 'Don’t know' }));
+    expect(onSet).toHaveBeenCalledWith('unknown');
+    await redraw(true, 'unknown');
+
+    await pass(230);
+    expect(raised().left).toBe(0);
+    expect(onClose).not.toHaveBeenCalled();
+    await pass(80);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps its rows while it waits to close after the first mark', async () => {
+    const { redraw } = await renderMarked(undefined);
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    await redraw(true, 'known');
+
+    expect(labels()).toEqual(['Don’t know', 'Know', 'Close']);
+  });
+
+  it('takes no second mark while it waits to close', async () => {
+    const { onSet, onClear, redraw } = await renderMarked('known');
+    await fireEvent.press(screen.getByRole('button', { name: 'Don’t know' }));
+    await redraw(true, 'unknown');
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear mark' }));
+
+    expect(onSet).toHaveBeenCalledTimes(1);
+    expect(onClear).not.toHaveBeenCalled();
+    expect(chosen()).toEqual(['Don’t know']);
+  });
+
+  it('closes at once by hand while it waits, and asks no second time, not even once open again', async () => {
+    const { onSet, onClose, redraw } = await renderMarked('known');
+    await fireEvent.press(screen.getByRole('button', { name: 'Don’t know' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await redraw(false, 'unknown');
+    await pass(100);
+    await redraw(true, 'unknown');
+    await pass(1000);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    expect(onSet).toHaveBeenLastCalledWith('known');
+  });
+
+  it('asks nothing once it is taken off the screen', async () => {
+    const { onClose, unmount } = await renderMarked('known');
+    await fireEvent.press(screen.getByRole('button', { name: 'Don’t know' }));
+    await unmount();
+    await pass(1000);
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('asks to close at once under Reduce Motion', async () => {
+    const { onSet, onClose } = await renderMarked('known', true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Don’t know' }));
+
+    expect(onSet).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 
   it('raises no half and shows no tick with no mark', async () => {
     await renderMarked(undefined);
@@ -345,6 +443,21 @@ describe('the mark switch of the Entry menu', () => {
 
     expect(raised()).toEqual({ left: 0, opacity: 1 });
     expect([tick('unknown'), tick('known')]).toEqual([1, 0]);
+  });
+});
+
+describe('the grabber of the Entry menu', () => {
+  it.each([
+    ['light', coreTokens.colors.light.tileEdge],
+    ['dark', coreTokens.colors.dark.muted],
+  ] as const)('stands out on the sheet in the %s Theme', async (colorScheme, color) => {
+    await renderIn(
+      <TokensProvider tokens={coreTokens} colorScheme={colorScheme}>
+        <EntryMenuSheet visible entryTitle="x" entryKind="word" onClose={jest.fn()} />
+      </TokensProvider>,
+    );
+
+    expect(screen.getByTestId('entry-menu-grabber')).toHaveStyle({ backgroundColor: color });
   });
 });
 
