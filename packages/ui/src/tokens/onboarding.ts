@@ -217,6 +217,8 @@ export const onboardingLayout = {
   minContentRoom: 160,
   /** How far from the side a step starts when it slides in. */
   slideDistance: 40,
+  /** How opaque it is there: from clear, an empty screen stood for a frame between two steps (27.12). */
+  slideOpacity: 0.4,
   /**
    * How the red top goes from the step before's height to its own, and the
    * Mascot with it (`transition: height .4s` and `top .4s` of the board).
