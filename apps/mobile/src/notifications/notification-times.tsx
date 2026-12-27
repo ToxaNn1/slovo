@@ -23,6 +23,7 @@ import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
 import { deviceClock } from '../device/device-clock';
 import { editionStrings } from '../edition/edition';
+import { useXpLogState } from '../progress/xp-log';
 import {
   useNotificationsChanges,
   useNotificationsShownOn,
@@ -47,7 +48,8 @@ interface Refused {
  * день» (a stepper), «Коли» (the first and the last time, or one time with
  * one a day, and the line naming every time of a day), «У які дні» (seven day
  * toggles), «Які слова» (a chip per Word source) and «Серія» (the evening
- * Reminder's switch and its time). The Core makes the plan; the screen only
+ * Reminder's switch, whose line says when it comes by whether a Daily Goal is
+ * set, and its time). The Core makes the plan; the screen only
  * draws the schedule. A change applies at once. Tapping a time opens the
  * system time picker, which a dev client built before the native batch
  * lacks: then the rows do nothing. A change the Core refuses is not kept and
@@ -57,6 +59,7 @@ export function NotificationTimes() {
   const state = useNotificationsState();
   const { times, schedule } = state;
   const shownOn = useNotificationsShownOn();
+  const { dailyGoal } = useXpLogState();
   const { keepTime, setOn, setCount, toggleDay, toggleSource, setReminder } =
     useNotificationsChanges();
   const tokens = useTokens();
@@ -206,7 +209,9 @@ export function NotificationTimes() {
               <SwitchRow
                 testID="notifications-reminder-on"
                 label={strings.streak.reminder}
-                subtitle={strings.streak.line}
+                subtitle={
+                  dailyGoal === null ? strings.streak.lineWithoutDailyGoal : strings.streak.line
+                }
                 value={schedule.reminder.on}
                 onChange={(on) => {
                   const before = state;

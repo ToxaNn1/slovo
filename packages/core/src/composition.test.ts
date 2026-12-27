@@ -60,6 +60,7 @@ async function run({
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
     ...(schedule === undefined ? {} : { schedule }),
     ...(written === undefined ? {} : { written }),

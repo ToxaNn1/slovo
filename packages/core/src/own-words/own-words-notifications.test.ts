@@ -27,6 +27,7 @@ async function run({ records = new Map<string, string>(), off = ['politePause'] 
       farewell: 'Пауза',
       streakWarning: 'Серія',
       goalNotMet: 'Ціль',
+      noWordToday: 'Ще без слова',
     },
   });
   const plan = () => scheduler.plan ?? [];

@@ -11,6 +11,7 @@ import {
   localDateOf,
   localTimeOf,
   parseTimeOfDay,
+  todayKey,
   type LocalDate,
 } from '../local-date';
 import {
@@ -413,6 +414,8 @@ export async function openNotifications({
   const planSchedule = () => planScheduleOf(state);
   /** What the evening notifications of the last plan say. */
   let eveningKey = '';
+  /** The local date the last plan was made on. */
+  let plannedOn: string | undefined;
   const ownWordsNow = () =>
     JSON.stringify(
       ownWords
@@ -433,6 +436,7 @@ export async function openNotifications({
       subscribers.tell();
     }
     await takeMorningWord();
+    plannedOn = todayKey(clock);
     eveningKey = await planner.eveningKey(planSchedule());
     ownWordsKey = ownWordsNow();
     await planner.plan({
@@ -633,8 +637,10 @@ export async function openNotifications({
   dayTurned.subscribe(replan);
   returned.subscribe(replan);
   // The evening notifications follow the XP and the Streak: a change of what they say plans again.
+  // On a new day the day change plans itself, so a change told before it makes no second plan.
   const replanEvening = () =>
     following(async () => {
+      if (plannedOn !== todayKey(clock)) return;
       if ((await planner.eveningKey(planSchedule())) !== eveningKey) await plan();
     });
   xpLog.subscribe(() => void replanEvening());

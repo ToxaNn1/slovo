@@ -363,6 +363,7 @@ describe('the 0.8.13 strings', () => {
       farewell: string;
       streakWarning: string;
       goalNotMet: string;
+      noWordToday: string;
     };
     const withTemplates = (changed: Partial<typeof templates>) =>
       issuesOf({ ...strings, notificationTemplates: { ...templates, ...changed } });
@@ -376,6 +377,9 @@ describe('the 0.8.13 strings', () => {
       expect(parsed.notificationTemplates.goalNotMet).toBe(
         'Ціль дня ще відкрита: кілька слів — і готово.',
       );
+      expect(parsed.notificationTemplates.noWordToday).toBe(
+        'Сьогодні ще не було слова: зазирни на хвилинку.',
+      );
       expect(parsed.notificationTemplates.streakWarning).not.toBe('');
     });
 
@@ -388,6 +392,7 @@ describe('the 0.8.13 strings', () => {
       expect(withTemplates({ farewell: '' })).toEqual(['notificationTemplates.farewell']);
       expect(withTemplates({ streakWarning: '' })).toEqual(['notificationTemplates.streakWarning']);
       expect(withTemplates({ goalNotMet: '' })).toEqual(['notificationTemplates.goalNotMet']);
+      expect(withTemplates({ noWordToday: '' })).toEqual(['notificationTemplates.noWordToday']);
     });
 
     it.each([9, 11])('refuses %i title templates', (count) => {
