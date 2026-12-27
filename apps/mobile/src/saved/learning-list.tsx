@@ -95,14 +95,23 @@ function Learning({ header }: { header: ListHeader }) {
           )
         }
         ListHeaderComponent={
-          dueQuiz.questions.length === 0 ? (
+          dueQuiz.card.kind === 'none' ? (
             top
           ) : (
             <>
               {top}
-              <View style={styles.dueQuiz}>
+              {/* Until its questions are asked the card keeps its place unseen and takes no touch,
+                  so the rows never move under it as it comes (Saved tab, 27.12). */}
+              <View
+                style={[styles.dueQuiz, dueQuiz.card.kind === 'kept' && styles.kept]}
+                pointerEvents={dueQuiz.card.kind === 'kept' ? 'none' : 'auto'}
+                accessibilityElementsHidden={dueQuiz.card.kind === 'kept'}
+                importantForAccessibility={
+                  dueQuiz.card.kind === 'kept' ? 'no-hide-descendants' : 'auto'
+                }
+              >
                 <DueQuizCard
-                  count={dueQuiz.questions.length}
+                  count={dueQuiz.card.count}
                   onStart={() => {
                     setAsking({
                       questions: dueQuiz.questions,
@@ -159,4 +168,5 @@ const styles = StyleSheet.create({
   // The last row scrolls clear of «Нагору».
   content: { flexGrow: 1, paddingBottom: scrollToTopRoom },
   dueQuiz: { paddingHorizontal: space[4], paddingBottom: space[3] },
+  kept: { opacity: 0 },
 });

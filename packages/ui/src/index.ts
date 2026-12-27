@@ -57,6 +57,7 @@ export {
 } from './primitives/FeedPageFrame';
 export { DigitText, digitRuns, type TextRun } from './primitives/DigitText';
 export { shortWordsHeld } from './primitives/unwidowed';
+export { WholeWordsText } from './primitives/WholeWordsText';
 export { EntryRow, type EntryRowAction } from './entries/EntryRow';
 export { FavoriteButton } from './saved/FavoriteButton';
 export { ClearHistoryButton } from './saved/ClearHistoryButton';

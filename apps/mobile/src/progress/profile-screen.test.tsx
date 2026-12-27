@@ -18,6 +18,7 @@ import {
 } from '@slovo/core/testing';
 import { fill } from '@slovo/ui';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { editionStrings } from '../edition/edition';
 import { editionAtLaunch as shipped } from '../edition/edition-at-launch';
@@ -242,6 +243,36 @@ const counterLines = [
 ];
 
 describe('the Profile', () => {
+  it('keeps the words beside the Streak at their size while «поспіль» fits, and shrinks them whole beside a long one', async () => {
+    await renderScreen();
+    const hidden = { includeHiddenElements: true };
+    const words = screen.getByTestId('profile-streak-words', hidden);
+    const room = words.parent;
+    if (room === null) throw new Error('The words have no room around them');
+    // Jest measures nothing: the words' room and their lines, «днів» and «поспіль», are laid out by hand.
+    const measure = screen.getByTestId('profile-streak-words-words', hidden);
+    const layOut = async (width: number) => {
+      await fireEvent(room, 'layout', { nativeEvent: { layout: { width } } });
+      await fireEvent(measure, 'textLayout', {
+        nativeEvent: { lines: [{ width: 34 }, { width: 60 }] },
+      });
+    };
+
+    await layOut(120);
+    expect(words).toHaveStyle({ fontSize: 15 });
+    expect(words).toHaveTextContent('днів\nпоспіль', { normalizer: (text) => text });
+
+    // Beside a three-digit Streak on the smallest phone the room is narrower than «поспіль».
+    await layOut(45);
+    const style: unknown = StyleSheet.flatten(words.props['style']);
+    const fontSize = Number(
+      typeof style === 'object' && style !== null ? Reflect.get(style, 'fontSize') : undefined,
+    );
+    expect(fontSize).toBeLessThan(15);
+    expect(fontSize * (60 / 15)).toBeLessThanOrEqual(45);
+    expect(words).toHaveTextContent('днів\nпоспіль', { normalizer: (text) => text });
+  });
+
   it('shows the Level, XP, Streaks and the Badges', async () => {
     await renderScreen();
 
