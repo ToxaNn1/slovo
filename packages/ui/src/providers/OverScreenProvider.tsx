@@ -34,8 +34,12 @@ export function OverScreenProvider({ children }: { children: ReactNode }) {
   const [over, setOver] = useState<readonly Over[]>([]);
   const draw = useCallback((owner: string, drawn: Omit<Over, 'owner'> | undefined) => {
     setOver((all) => {
-      const others = all.filter((one) => one.owner !== owner);
-      return drawn === undefined ? others : [...others, { owner, ...drawn }];
+      if (drawn === undefined) return all.filter((one) => one.owner !== owner);
+      const over = { owner, ...drawn };
+      // One drawn again keeps its place, so a panel that sinks never comes over a newer one.
+      return all.some((one) => one.owner === owner)
+        ? all.map((one) => (one.owner === owner ? over : one))
+        : [...all, over];
     });
   }, []);
   return (
