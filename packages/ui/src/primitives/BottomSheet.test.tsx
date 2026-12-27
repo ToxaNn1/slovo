@@ -481,6 +481,20 @@ describe('BottomSheet over a keyboard', () => {
     expect(filled()).toBe(KEYBOARD);
   });
 
+  it('comes back at the bottom when opened again as it fades, its keyboard gone, with Reduce Motion', async () => {
+    reduceMotion(true);
+    const { close, open } = await renderOverKeyboard();
+    await close();
+    await keyboardMoves('keyboardWillHide');
+    await pass(60);
+
+    await open();
+    await pass(450);
+
+    expect(sheetNow().opacity).toBe(1);
+    expect(topNow()).toBe(SCREEN - PANEL);
+  });
+
   it('keeps its top still when the keyboard squeezes a tall sheet', async () => {
     await renderSheet();
     await pass(450);
