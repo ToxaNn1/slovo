@@ -95,6 +95,32 @@ struct QuizTests {
       WidgetQuiz.moving(from: place(0), of: stock, at: progress, now: after(-60)).question == 1)
   }
 
+  @Test("a second tap on «Далі →» that lands on the next question does not answer it")
+  func doubleTapOnNext() throws {
+    let moved = WidgetQuiz.moving(from: place(0), of: stock, at: answered(2), now: after(1))
+    #expect(WidgetQuiz.answering(3, on: place(1), of: stock, at: moved, now: after(1.4)) == moved)
+    #expect(
+      WidgetQuiz.answering(3, on: place(1), of: stock, at: moved, now: after(1.5)).chosen == 3)
+    // A clock set back past the move holds nothing.
+    #expect(
+      WidgetQuiz.answering(3, on: place(1), of: stock, at: moved, now: after(-60)).chosen == 3)
+    // Each tap reads the file the one before it wrote.
+    try inContainer { container in
+      try WidgetQuiz.write(moved, in: container, large: false)
+      let kept = WidgetQuiz.read(in: container, large: false)
+      #expect(WidgetQuiz.answering(3, on: place(1), of: stock, at: kept, now: after(1.4)) == kept)
+    }
+  }
+
+  @Test("a tap meant for «Далі →» as the quiz moves on by itself does not answer the next question")
+  func tapAsItMovesAlone() {
+    let progress = answered(2)
+    #expect(
+      WidgetQuiz.answering(3, on: place(1), of: stock, at: progress, now: after(3.4)) == progress)
+    #expect(
+      WidgetQuiz.answering(3, on: place(1), of: stock, at: progress, now: after(3.5)).question == 1)
+  }
+
   @Test("the question the widget moved to by itself takes its own answer")
   func answerAfterMovingAlone() {
     let progress = WidgetQuiz.answering(
@@ -198,6 +224,15 @@ struct QuizTests {
       #expect(
         WidgetQuiz.current(of: stock, at: WidgetQuiz.read(in: container, large: false), now: tapped)
           == WidgetQuizStep(index: 1, chosen: nil))
+    }
+  }
+
+  @Test("a question kept by a version that did not say when it was asked takes an answer at once")
+  func oldFileOfQuestion() throws {
+    try inContainer { container in
+      try write(#"{"question":1,"entryId":"w_2"}"#, in: container)
+      let kept = WidgetQuiz.read(in: container, large: false)
+      #expect(WidgetQuiz.answering(3, on: place(1), of: stock, at: kept, now: tapped).chosen == 3)
     }
   }
 
