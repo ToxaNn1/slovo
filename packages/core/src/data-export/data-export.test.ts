@@ -32,6 +32,7 @@ async function exportOf(records: Map<string, string>) {
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
   });
   const exported = await app.dataExport();

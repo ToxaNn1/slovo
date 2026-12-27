@@ -113,6 +113,7 @@ export interface NotificationScheduling {
   /** The evening texts of the 1.0 plan. */
   readonly streakWarning: string;
   readonly goalNotMet: string;
+  readonly noWordToday: string;
 }
 
 /** An Own Word may take the morning of every third local day, so Words keep the others. */
@@ -667,8 +668,10 @@ export function createNotificationPlanner({
   /**
    * The evening message of a local date, projected with no XP earned from now
    * on: the Streak warning while the Streak is 7 or more, the day is below an
-   * Active Day's XP and no freeze is held; else the goal-not-met notification while the
-   * Daily Goal is not met; else none. None on the days of a Break.
+   * Active Day's XP and no freeze is held; else, on a day with a Daily Goal, the
+   * goal-not-met notification while it is not met, and on a day without one (a
+   * Weekly Goal or no goal) the no-word notification while the date is no
+   * Active Day; else none. None on the days of a Break.
    */
   function eveningMessageOf(date: string, streakWarning: boolean): EveningMessage | undefined {
     const { breaks, frozen } = xpLog.days;
@@ -696,7 +699,9 @@ export function createNotificationPlanner({
     ) {
       return 'streakWarning';
     }
-    return dailyGoal !== null && !dailyGoal.met ? 'goalNotMet' : undefined;
+    if (dailyGoal !== null) return dailyGoal.met ? undefined : 'goalNotMet';
+    // The Active Days, not the XP log's: with the XP log off, opening the app makes one.
+    return activeDays.days.has(date) ? undefined : 'noWordToday';
   }
 
   function soundOf(on: boolean): PlannedSound {

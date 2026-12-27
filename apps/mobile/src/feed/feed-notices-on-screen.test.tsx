@@ -141,6 +141,7 @@ async function open(
             farewell: 'Пауза',
             streakWarning: 'Серія',
             goalNotMet: 'Ціль',
+            noWordToday: 'Ще без слова',
           },
         }),
   });

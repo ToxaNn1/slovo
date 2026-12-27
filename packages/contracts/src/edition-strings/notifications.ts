@@ -53,11 +53,12 @@ export const NotificationsStringsSchema = z.strictObject({
     morning: TextSchema,
     keepOne: TextSchema,
   }),
-  /** «Серія»: the card's title, the Reminder's switch with its line, and its time row. */
+  /** «Серія»: the card's title, the Reminder's switch with its line, by whether a Daily Goal is set, and its time row. */
   streak: z.strictObject({
     title: TextSchema,
     reminder: TextSchema,
     line: TextSchema,
+    lineWithoutDailyGoal: TextSchema,
     time: TextSchema,
   }),
   /** The one-line hint when a picked time would put the first Word at or after the last or the Reminder. */

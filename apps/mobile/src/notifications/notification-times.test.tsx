@@ -85,6 +85,7 @@ beforeEach(async () => {
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
   });
   await renderInGestureRoot(
@@ -211,6 +212,30 @@ describe('the notifications screen', () => {
 
     expect(screen.getByTestId('notifications-streak-hint')).toHaveTextContent(strings.orderHint);
     expect(mockComposition.notifications.state.times).toMatchObject({ reminder: undefined });
+  });
+
+  it('says when the Reminder comes: by the Daily Goal, or by a day with no word without one', async () => {
+    const shows = (line: string, not: string) => {
+      // The row hides its texts from VoiceOver, whose switch reads the line as its hint.
+      expect(screen.getByText(line, { includeHiddenElements: true })).toBeOnTheScreen();
+      expect(screen.queryByText(not, { includeHiddenElements: true })).toBeNull();
+      expect(screen.getByTestId('notifications-reminder-on')).toHaveProp('accessibilityHint', line);
+    };
+    const withGoal = 'Увечері, якщо ціль дня ще не виконана';
+    const withoutGoal = 'Увечері, якщо сьогодні ще не було слова';
+    shows(withoutGoal, withGoal);
+
+    await act(() => mockComposition.xpLog.setDailyGoal(10));
+    shows(withGoal, withoutGoal);
+
+    await act(() => mockComposition.xpLog.setWeeklyGoal(50));
+    shows(withoutGoal, withGoal);
+
+    await act(() => mockComposition.xpLog.setDailyGoal(10));
+    shows(withGoal, withoutGoal);
+
+    await act(() => mockComposition.xpLog.setDailyGoal(null));
+    shows(withoutGoal, withGoal);
   });
 
   it("hides the Reminder's time once the Reminder is off", async () => {

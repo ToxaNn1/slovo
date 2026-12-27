@@ -56,6 +56,7 @@ async function run({
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
   });
   return { app, records, writes, scheduler };
@@ -97,7 +98,13 @@ describe('the day change', () => {
 
     expect(activeDaysIn(records)).toEqual(['2026-10-14']);
     expect(app.progress.state.streak).toBe(1);
-    expect(planOf(scheduler)).toHaveLength(16); // A morning Word up to the 14th day, the farewell last.
+    const plan = planOf(scheduler);
+    // A morning Word up to the 14th day, the farewell last.
+    expect(plan.filter(({ kind }) => kind !== 'evening')).toHaveLength(16);
+    // No goal is set: an evening for each day between, not for today, an Active Day already.
+    expect(plan.flatMap(({ kind, date }) => (kind === 'evening' ? [date] : []))).toEqual(
+      Array.from({ length: 13 }, (_, index) => `2026-10-${String(15 + index)}`),
+    );
     // The Feed opens on today's Word of the Day, which the morning notification carries.
     expect(cardsOf(app)).toEqual([`${wordAt(planOf(scheduler), '2026-10-14T09:00')}@14`]);
   });
