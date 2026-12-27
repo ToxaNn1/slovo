@@ -39,7 +39,7 @@ describe('the Collections hooks', () => {
     expect(created).toMatchObject({ ok: true, collection: { name: 'Мої' } });
     expect(await hook.result.current.changes.create('мої')).toEqual({
       ok: false,
-      refusal: 'Колекція з такою назвою вже є.',
+      refusal: 'Така назва вже є',
     });
     expect(await hook.result.current.changes.create('  ')).toEqual({
       ok: false,

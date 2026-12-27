@@ -16,7 +16,7 @@ export function useNameSubmit(
   failure: string,
 ) {
   const { nameFailed } = useEdition().strings.collections.sheet;
-  const [refusal, setRefusal] = useState<string>();
+  const [problem, setProblem] = useState<{ text: string; refused: boolean }>();
   const submitting = useRef(false);
 
   /** Resolves to whether the name was kept. */
@@ -25,13 +25,13 @@ export function useNameSubmit(
     submitting.current = true;
     try {
       const reason = await keep(name);
-      setRefusal(reason);
+      setProblem(reason === undefined ? undefined : { text: reason, refused: true });
       if (reason !== undefined) AccessibilityInfo.announceForAccessibility(reason);
       return reason === undefined;
     } catch (error) {
       // Nothing was kept: the field stays as the reader typed it, to try again.
       console.error(failure, error);
-      setRefusal(nameFailed);
+      setProblem({ text: nameFailed, refused: false });
       AccessibilityInfo.announceForAccessibility(nameFailed);
       return false;
     } finally {
@@ -40,9 +40,11 @@ export function useNameSubmit(
   }
 
   return {
-    refusal,
+    refusal: problem?.text,
+    /** Whether the name itself is refused, so the same one is no use trying again. */
+    refused: problem?.refused ?? false,
     clearRefusal: () => {
-      setRefusal(undefined);
+      setProblem(undefined);
     },
     submit,
     /** Whether a name is being kept now. */

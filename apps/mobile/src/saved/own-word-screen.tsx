@@ -143,7 +143,7 @@ export function OwnWordScreen({
 
 /** The «До колекції» sheet, as an Entry's own. */
 function FilingSheet({
-  word: { ownWordId, text },
+  word: { ownWordId },
   visible,
   onClose,
 }: {
@@ -155,7 +155,6 @@ function FilingSheet({
   return (
     <CollectionSheet
       visible={visible}
-      entryTitle={text}
       collections={filing.collections}
       isFiled={filing.isFiled}
       onToggle={filing.setFiled}
