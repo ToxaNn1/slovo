@@ -98,11 +98,13 @@ export function createAdminSignIn({
         .where(eq(adminUsers.id, adminUserId));
     },
 
-    async confirmTotp(adminUserId, at) {
-      await db
+    async confirmTotp(adminUserId, sealedSecret, at) {
+      const confirmed = await db
         .update(adminUsers)
         .set({ totpConfirmedAt: at })
-        .where(eq(adminUsers.id, adminUserId));
+        .where(and(eq(adminUsers.id, adminUserId), eq(adminUsers.totpSecret, sealedSecret)))
+        .returning({ id: adminUsers.id });
+      return confirmed.length > 0;
     },
 
     async clearTotp(adminUserId) {

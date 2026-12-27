@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
-import { createAdminAccess, systemClock, totpOf } from '@slovo/server-core';
+import {
+  createAdminAccess,
+  createAdminSignIn,
+  systemClock,
+  totpOf,
+  type AdminStore,
+  type RateLimits,
+} from '@slovo/server-core';
 import { pino } from 'pino';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +15,7 @@ import { eq } from 'drizzle-orm';
 
 import { adminSignInCodes, adminUsers, recoveryCodes } from '../database/schema';
 import { systemRandom } from '../random';
+import { createRateLimits } from '../rate-limits';
 import {
   adminCommandDeps,
   adminCookieOf,
@@ -18,6 +26,7 @@ import {
   signInAdmin,
   testApp,
 } from '../test-support';
+import { adminCodeEmail } from './admin-mail';
 import { runAdminCommand } from './admin-command';
 import { createAdminStore, createSecretVault, hashToken, hmacSha1 } from './admin-store';
 
@@ -48,6 +57,29 @@ async function notSignedInYet(backend: Awaited<ReturnType<typeof adminOn>>) {
 /** How many emails went to the address. */
 const sentTo = (backend: Awaited<ReturnType<typeof adminOn>>, email: string) =>
   backend.mailer.sent.filter((mail) => mail.to === email).length;
+
+/** The backend's admin sign-in on its database and mailer, with parts of the store or the limits replaced. */
+function wiredSignIn(
+  backend: Awaited<ReturnType<typeof adminOn>>,
+  {
+    store = {},
+    rateLimits = {},
+  }: { store?: Partial<AdminStore>; rateLimits?: Partial<RateLimits> },
+) {
+  return createAdminSignIn({
+    store: { ...createAdminStore(backend.database), ...store },
+    clock: systemClock,
+    random: systemRandom,
+    hash: hashToken,
+    mailer: backend.mailer,
+    rateLimits: { ...createRateLimits(backend.database, { secret: 'limits' }), ...rateLimits },
+    signInBlocks: { refused: () => Promise.resolve() },
+    hmacSha1,
+    vault: createSecretVault('sign-in'),
+    codeEmail: adminCodeEmail,
+    onCodeNotSent: () => undefined,
+  });
+}
 
 /** Signs in again, past the set-up: the emailed code and a TOTP or a recovery code. */
 async function signInAgain(
@@ -627,6 +659,110 @@ describe('the admin sign-in', () => {
     });
   });
 
+  it('takes a device cookie it cannot read as an unknown device, and sends the code', async () => {
+    const backend = await adminOn();
+    const { email } = backend.owner;
+    for (const value of ['.a.b', '..', '', 'x']) {
+      const before = sentTo(backend, email);
+      await expect(
+        backend
+          .clientWith(adminHeaders(`slovo_admin_device=${value}`), newIp())
+          .admin.requestCode({ email }),
+      ).resolves.toEqual({ sent: true });
+      expect(sentTo(backend, email)).toBe(before + 1);
+      passTime(MINUTE + 1000);
+    }
+  });
+
+  it('sends a code at once after a request whose code could not be kept', async () => {
+    const backend = await adminOn();
+    const { email } = backend.owner;
+    const before = sentTo(backend, email);
+    const from = { ip: newIp(), device: undefined };
+    const failing = wiredSignIn(backend, {
+      store: { setSignInCode: () => Promise.reject(new Error('the database is away')) },
+    });
+
+    await expect(failing.requestCode(email, from)).rejects.toThrow('the database is away');
+    await wiredSignIn(backend, {}).requestCode(email, from);
+
+    expect(sentTo(backend, email)).toBe(before + 1);
+  });
+
+  it('sends a known device its code while a request over its own limits is refused', async () => {
+    const backend = await adminOn();
+    const { email } = backend.owner;
+    const before = sentTo(backend, email);
+    const limits = createRateLimits(backend.database, { secret: 'limits' });
+    const known = {
+      ip: newIp(),
+      device: createSecretVault('sign-in').seal(
+        ['device', 'known', String(Date.now() + DAY), email].join(' '),
+      ),
+    };
+    // The known device asks while the other request is being counted.
+    const refused = wiredSignIn(backend, {
+      rateLimits: {
+        take: async (key, limit, now, weight) => {
+          if (!key.startsWith('adminCodeRequests:')) return limits.take(key, limit, now, weight);
+          await wiredSignIn(backend, {}).requestCode(email, known);
+          return { taken: false, windowEnds: new Date(now.getTime() + MINUTE) };
+        },
+      },
+    });
+
+    await refused.requestCode(email, { ip: newIp(), device: undefined });
+    expect(sentTo(backend, email)).toBe(before + 1);
+
+    // The refused request leaves the minute of the code sent as it was.
+    await wiredSignIn(backend, {}).requestCode(email, known);
+    expect(sentTo(backend, email)).toBe(before + 1);
+  });
+
+  it('refuses the first sign-in when a new code replaces its TOTP set-up meanwhile', async () => {
+    const backend = await adminOn();
+    const email = `fresh-${randomUUID()}@example.com`;
+    const store = createAdminStore(backend.database);
+    await store.addAdminUser({ email, role: 'admin', createdAt: new Date() });
+    const from = { ip: newIp(), device: undefined };
+    const signIn = wiredSignIn(backend, {});
+    await signIn.requestCode(email, from);
+    const code = backend.mailer.codeSentTo(email);
+    const shown = await signIn.verifyCode(email, code, from);
+    if (!shown.ok || shown.next !== 'enrol') throw new Error('no TOTP set-up shown');
+    passTime(MINUTE + 1000);
+    // The new code is asked once the sign-in has checked its TOTP.
+    const overtaken = wiredSignIn(backend, {
+      store: {
+        spendTotpStep: async (adminUserId, step) => {
+          const spent = await store.spendTotpStep(adminUserId, step);
+          await signIn.requestCode(email, from);
+          return spent;
+        },
+      },
+    });
+
+    const totp = (secret: string) =>
+      ({ kind: 'totp', totp: totpOf(hmacSha1, secret, new Date()) }) as const;
+    await expect(overtaken.signIn(email, code, totp(shown.secret), from)).resolves.toMatchObject({
+      ok: false,
+      reason: 'wrong-code',
+    });
+
+    // The new code sets the TOTP up, and the next sign-in asks for it.
+    const later = backend.mailer.codeSentTo(email);
+    expect(later).not.toBe(code);
+    const again = await signIn.verifyCode(email, later, from);
+    if (!again.ok || again.next !== 'enrol') throw new Error('no TOTP set-up shown');
+    await expect(signIn.signIn(email, later, totp(again.secret), from)).resolves.toMatchObject({
+      ok: true,
+    });
+    await signIn.requestCode(email, from);
+    await expect(signIn.verifyCode(email, backend.mailer.codeSentTo(email), from)).resolves.toEqual(
+      { ok: true, next: 'totp' },
+    );
+  });
+
   it('counts the codes sent to an email per IP address: one that used its own up stops no other', async () => {
     const backend = await adminOn();
     const { email } = await notSignedInYet(backend);
@@ -844,5 +980,8 @@ describe("the vault of the admin's TOTP secrets", () => {
 
     expect(vault.open(sealed)).toBe('JBSWY3DPEHPK3PXP');
     expect(vault.open([iv, short, body].join('.'))).toBeUndefined();
+    for (const malformed of ['', '..', ['', tag, body].join('.'), 'x']) {
+      expect(vault.open(malformed)).toBeUndefined();
+    }
   });
 });

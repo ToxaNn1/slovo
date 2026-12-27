@@ -403,7 +403,7 @@ export function createAdminSignIn({
     keys: readonly AttemptKey[],
     from: SignInFrom,
   ): Promise<AdminUser | AttemptRefused> {
-    // Before any key that holds the email: a new email each time is no way past.
+    // Counted per IP address, whatever the email.
     if (knownDevice(email, from) === undefined) {
       const over = await countRequest(
         rateLimits,
@@ -445,21 +445,29 @@ export function createAdminSignIn({
   return {
     async requestCode(given, from) {
       const email = normalized(given);
-      const claimed = await rateLimits.take(codeSentKey(email), REPEAT_WINDOW, clock.now(), 1);
-      if (!claimed.taken) return;
       if ((await overCodeRequests(email, from)) !== undefined) {
-        await rateLimits.clear(codeSentKey(email));
         await signInBlocks.refused('admin');
         return;
       }
-      const user = await store.adminUserByEmail(email);
-      const code = newCode(user);
-      // Written for an unknown email too, so the answer takes as long.
-      await store.setSignInCode({
-        email: user === undefined ? NOBODY : email,
-        codeHash: codeHashOf(email, code),
-        expiresAt: new Date(clock.now().getTime() + CODE_LIFETIME_MS),
-      });
+      // Claimed only by a request within its limits: a refused one holds no other back.
+      const claimed = await rateLimits.take(codeSentKey(email), REPEAT_WINDOW, clock.now(), 1);
+      if (!claimed.taken) return;
+      let user: AdminUser | undefined;
+      let code: string;
+      try {
+        user = await store.adminUserByEmail(email);
+        code = newCode(user);
+        // Every request writes a code, whatever the email.
+        await store.setSignInCode({
+          email: user === undefined ? NOBODY : email,
+          codeHash: codeHashOf(email, code),
+          expiresAt: new Date(clock.now().getTime() + CODE_LIFETIME_MS),
+        });
+      } catch (error) {
+        // No code kept, so the next request sends one.
+        await rateLimits.clear(codeSentKey(email)).catch(onCodeNotSent);
+        throw error;
+      }
       if (user === undefined) return;
       // Not awaited: an email that exists would otherwise answer later, or
       // fail where an unknown one never does, and tell that it exists.
@@ -507,10 +515,16 @@ export function createAdminSignIn({
             user.totp.recoveryCodes.kind !== 'derived' &&
             (await store.spendRecoveryCode(user.id, hash(factor.recoveryCode.trim()), now));
       if (!passed) return failed(keys);
+      // A code sent meanwhile dropped the set-up this one showed: it signs in no more.
+      if (
+        user.totp.state === 'pending' &&
+        !(await store.confirmTotp(user.id, user.totp.sealedSecret, now))
+      ) {
+        return failed(keys);
+      }
       await clear(keys);
       await store.deleteSignInCode(email);
       await rateLimits.clear(codeSentKey(email));
-      if (user.totp.state === 'pending') await store.confirmTotp(user.id, now);
       const recoveryCodes = await codesToShow(user);
       const token = letters(40);
       await store.addAdminSession({

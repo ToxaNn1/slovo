@@ -101,8 +101,12 @@ export interface AdminStore {
   ): Promise<boolean>;
   /** Forgets the sealed copy of the user's unsaved recovery codes: they are saved. */
   recoveryCodesSaved(adminUserId: string): Promise<void>;
-  /** Turns the pending TOTP on: it has signed in once. */
-  confirmTotp(adminUserId: string, at: Date): Promise<void>;
+  /**
+   * Turns the pending TOTP on, as it has signed in once, while the user's
+   * sealed secret is still `sealedSecret`; `false`, turning nothing on, when
+   * it is not.
+   */
+  confirmTotp(adminUserId: string, sealedSecret: string, at: Date): Promise<boolean>;
   /**
    * Clears the user's TOTP and recovery codes and ends their sessions, so the
    * next sign-in sets the TOTP up afresh.
