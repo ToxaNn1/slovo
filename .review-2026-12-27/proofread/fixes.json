@@ -1,0 +1,774 @@
+[
+ {
+  "id": "c_69f36r",
+  "kind": "corrections",
+  "field": "standardEquivalents.0",
+  "was": "агрус",
+  "fix": "аґрус"
+ },
+ {
+  "id": "c_69f36r",
+  "kind": "corrections",
+  "field": "explanation",
+  "was": "«агрус»",
+  "fix": "«аґрус»"
+ },
+ {
+  "id": "c_69f36r",
+  "kind": "corrections",
+  "field": "examplePair.standard",
+  "was": "агрусу",
+  "fix": "аґрусу"
+ },
+ {
+  "id": "i_370e2h",
+  "kind": "idioms",
+  "field": "primaryDefinition",
+  "was": "звинувачує в своїх",
+  "fix": "звинувачує у своїх"
+ },
+ {
+  "id": "i_ccgw5m",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "кондитерської й їли",
+  "fix": "кондитерської і їли"
+ },
+ {
+  "id": "i_gnmcgu",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "Петро хазяїн",
+  "fix": "Петро — хазяїн"
+ },
+ {
+  "id": "i_mmqpdi",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "виросла, мов на дріжджах, і тепер",
+  "fix": "виросла мов на дріжджах і тепер"
+ },
+ {
+  "id": "i_po4f9d",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "за провал обвинуватили відпускника",
+  "fix": "відпускника обвинуватили в провалі"
+ },
+ {
+  "id": "w_0gr56i",
+  "kind": "words",
+  "field": "etymology",
+  "was": "Ієгову",
+  "fix": "Єгову"
+ },
+ {
+  "id": "w_1hfwmt",
+  "kind": "words",
+  "field": "stress",
+  "was": [
+   8
+  ],
+  "fix": [
+   10
+  ]
+ },
+ {
+  "id": "w_3trvt7",
+  "kind": "words",
+  "field": "synonyms.0",
+  "was": "асиґнація",
+  "fix": "асигнація"
+ },
+ {
+  "id": "w_46qnrj",
+  "kind": "words",
+  "field": "history",
+  "was": "коліївщини",
+  "fix": "Коліївщини"
+ },
+ {
+  "id": "w_acik69",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "найгладенькіші",
+  "fix": "гладенькі"
+ },
+ {
+  "id": "w_c48seg",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "сонько",
+  "fix": "соньку"
+ },
+ {
+  "id": "w_coeqf0",
+  "kind": "words",
+  "field": "synonyms.1",
+  "was": "циліндер",
+  "fix": "циліндр"
+ },
+ {
+  "id": "w_dz5jmn",
+  "kind": "words",
+  "field": "etymology",
+  "was": "Зі давньоруської",
+  "fix": "З давньоруської"
+ },
+ {
+  "id": "w_g55z0w",
+  "kind": "words",
+  "field": "gender",
+  "was": "feminine",
+  "fix": "common"
+ },
+ {
+  "id": "w_h3ifhm",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "ганку",
+  "fix": "ґанку"
+ },
+ {
+  "id": "w_ir724b",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "чомусь і вирізняє",
+  "fix": "чомусь, такий, що вирізняє"
+ },
+ {
+  "id": "w_md1rlo",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "Стосовний розрізання",
+  "fix": "Стосовний до розрізання"
+ },
+ {
+  "id": "w_p8lbgr",
+  "kind": "words",
+  "field": "extraDefinitions.0",
+  "was": "Священик",
+  "fix": "Священник"
+ },
+ {
+  "id": "w_p8lbgr",
+  "kind": "words",
+  "field": "synonyms.13",
+  "was": "священик",
+  "fix": "священник"
+ },
+ {
+  "id": "w_qr32ac",
+  "kind": "words",
+  "field": "etymology",
+  "was": "праслівʼянського",
+  "fix": "прасловʼянського"
+ },
+ {
+  "id": "w_yfjhqs",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "лицевого",
+  "fix": "лицьового"
+ },
+ {
+  "id": "w_zt4r7v",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "заснуло",
+  "fix": "засинало"
+ },
+ {
+  "id": "w_zt4r7v",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "Комар так насисався, що ледве відлетів",
+  "fix": "Комар щоразу так насисався, що ледве відлітав"
+ },
+ {
+  "id": "i_4jz9f4",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "зрозумів, що город",
+  "fix": "зрозумів: що город"
+ },
+ {
+  "id": "i_cjitug",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "Обіцяної премії",
+  "fix": "Обіцяну премію"
+ },
+ {
+  "id": "i_iv0cuu",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "Поки в фірмі",
+  "fix": "Поки у фірмі"
+ },
+ {
+  "id": "i_o3z2h1",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "смакує, як ніколи",
+  "fix": "смакує як ніколи"
+ },
+ {
+  "id": "i_pupfgr",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "дві сценки, з великої",
+  "fix": "дві сценки — з великої"
+ },
+ {
+  "id": "w_11s1jq",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "допаяю цей дріт, і можна",
+  "fix": "допаюю цей дріт, і скоро можна"
+ },
+ {
+  "id": "w_28mgwe",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "ливарних виливниць",
+  "fix": "ливарних форм"
+ },
+ {
+  "id": "w_4pzroz",
+  "kind": "words",
+  "field": "registers",
+  "was": "archaic",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_5r5b9w",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "суковата",
+  "fix": "сукувата"
+ },
+ {
+  "id": "w_74ap5p",
+  "kind": "words",
+  "field": "etymology",
+  "was": "зніти́тися",
+  "fix": "зні́титися"
+ },
+ {
+  "id": "w_8v9ld3",
+  "kind": "words",
+  "field": "etymology",
+  "was": "реплях",
+  "fix": "репʼях"
+ },
+ {
+  "id": "w_aed4tm",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "панцирем",
+  "fix": "панциром"
+ },
+ {
+  "id": "w_cblpad",
+  "kind": "words",
+  "field": "history",
+  "was": "мешкала близько третина",
+  "fix": "мешкало близько третини"
+ },
+ {
+  "id": "w_cowzn2",
+  "kind": "words",
+  "field": "history",
+  "was": "Кадисі",
+  "fix": "Кадісі"
+ },
+ {
+  "id": "w_e31eoq",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "леггорнів, і тепер",
+  "fix": "леггорнів і тепер"
+ },
+ {
+  "id": "w_gifjq5",
+  "kind": "words",
+  "field": "synonyms.2",
+  "was": "розлад шлунку",
+  "fix": "розлад шлунка"
+ },
+ {
+  "id": "w_is34xx",
+  "kind": "words",
+  "field": "aspect",
+  "was": "both",
+  "fix": "imperfective"
+ },
+ {
+  "id": "w_mgp6zi",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "Одне дерево осокора.",
+  "fix": "Окреме дерево тополі."
+ },
+ {
+  "id": "w_q0akab",
+  "kind": "words",
+  "field": "etymology",
+  "was": "споріднене з дієсловом «думати» та",
+  "fix": "споріднене з давнім дієсловом, що означало «думати», та"
+ },
+ {
+  "id": "w_v12je6",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "коли за повірʼям у лісах",
+  "fix": "коли, за повірʼям, у лісах"
+ },
+ {
+  "id": "w_zgu7xm",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "пообіцяв доковувати ґрати до вечора",
+  "fix": "до пізнього вечора доковував ґрати"
+ },
+ {
+  "id": "w_zvzswm",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "кисла сіль, утворена натрієм і сірчаною кислотою",
+  "fix": "кисла сіль сірчаної кислоти"
+ },
+ {
+  "id": "i_0dthzz",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "старих меблях",
+  "fix": "старі меблі"
+ },
+ {
+  "id": "i_84aiam",
+  "kind": "idioms",
+  "field": "primaryDefinition",
+  "was": "ні до чого не переймається",
+  "fix": "нічим не переймається"
+ },
+ {
+  "id": "i_dvyt4k",
+  "kind": "idioms",
+  "field": "primaryDefinition",
+  "was": "від того не дуже раді",
+  "fix": "тому не дуже раді"
+ },
+ {
+  "id": "i_dvyt4k",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "не вчасно",
+  "fix": "невчасно"
+ },
+ {
+  "id": "i_k682xt",
+  "kind": "idioms",
+  "field": "expression",
+  "was": "Ні знобить, ні гріє",
+  "fix": "Ні знобить ні гріє"
+ },
+ {
+  "id": "i_k682xt",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "ні знобить, ні гріє",
+  "fix": "ні знобить ні гріє"
+ },
+ {
+  "id": "i_k682xt",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "ні знобить, ні гріє",
+  "fix": "ні знобить ні гріє"
+ },
+ {
+  "id": "i_rphz1k",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "в крамниці, чого",
+  "fix": "в крамниці: чого"
+ },
+ {
+  "id": "w_3we7b7",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "почетом",
+  "fix": "почтом"
+ },
+ {
+  "id": "w_4s521l",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "Мій брат справжній",
+  "fix": "Мій брат — справжній"
+ },
+ {
+  "id": "w_8dge3q",
+  "kind": "words",
+  "field": "history",
+  "was": "Сибаріс",
+  "fix": "Сибарис"
+ },
+ {
+  "id": "w_9x15v6",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "З великим, повним, круглим обличчям.",
+  "fix": "З великими, пухкими щоками."
+ },
+ {
+  "id": "w_b5v9j3",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "Цікаво, скільки",
+  "fix": "— Цікаво, скільки"
+ },
+ {
+  "id": "w_cckbqq",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "В екскурсії по музею",
+  "fix": "На екскурсії музеєм"
+ },
+ {
+  "id": "w_cyhts7",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "ристю, і за",
+  "fix": "ристю і за"
+ },
+ {
+  "id": "w_dv23l0",
+  "kind": "words",
+  "field": "synonyms",
+  "was": "гамселити",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_dv23l0",
+  "kind": "words",
+  "field": "synonyms",
+  "was": "гріти",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_dv23l0",
+  "kind": "words",
+  "field": "synonyms",
+  "was": "дубасити",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_dv23l0",
+  "kind": "words",
+  "field": "synonyms",
+  "was": "духопелити",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_dv23l0",
+  "kind": "words",
+  "field": "synonyms",
+  "was": "кулачити",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_ej0uel",
+  "kind": "words",
+  "field": "gender",
+  "was": "feminine",
+  "fix": "common"
+ },
+ {
+  "id": "w_gj02x6",
+  "kind": "words",
+  "field": "etymology",
+  "was": "утвореного від дієслова «брати» з префіксом",
+  "fix": "утвореного від дієслова «яти», тобто «брати», з префіксом"
+ },
+ {
+  "id": "w_idosb0",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "міцніша",
+  "fix": "твердіша"
+ },
+ {
+  "id": "w_k5foow",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "з ільму",
+  "fix": "з ільма"
+ },
+ {
+  "id": "w_q3yzh7",
+  "kind": "words",
+  "field": "stress",
+  "was": [
+   1
+  ],
+  "fix": [
+   4
+  ]
+ },
+ {
+  "id": "w_v1f2jm",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "галоген",
+  "fix": "фтор"
+ },
+ {
+  "id": "i_10uw3i",
+  "kind": "idioms",
+  "field": "expression",
+  "was": "живий, ні",
+  "fix": "живий ні"
+ },
+ {
+  "id": "i_10uw3i",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "живий, ні",
+  "fix": "живий ні"
+ },
+ {
+  "id": "i_10uw3i",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "жива, ні",
+  "fix": "жива ні"
+ },
+ {
+  "id": "i_9ztmyu",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "вернувся, лінивий",
+  "fix": "вернувся: лінивий"
+ },
+ {
+  "id": "i_lvizk9",
+  "kind": "idioms",
+  "field": "expression",
+  "was": "слуху, ні",
+  "fix": "слуху ні"
+ },
+ {
+  "id": "i_lvizk9",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "слуху, ні",
+  "fix": "слуху ні"
+ },
+ {
+  "id": "i_lvizk9",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "слуху, ні",
+  "fix": "слуху ні"
+ },
+ {
+  "id": "i_ogz6f6",
+  "kind": "idioms",
+  "field": "expression",
+  "was": "пришити, ні",
+  "fix": "пришити ні"
+ },
+ {
+  "id": "i_ogz6f6",
+  "kind": "idioms",
+  "field": "examples.0.text",
+  "was": "пришити, ні",
+  "fix": "пришити ні"
+ },
+ {
+  "id": "i_ogz6f6",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "пришити, ні",
+  "fix": "пришити ні"
+ },
+ {
+  "id": "i_uhngyu",
+  "kind": "idioms",
+  "field": "examples.1.text",
+  "was": "нероба",
+  "fix": "неробу"
+ },
+ {
+  "id": "w_19d7o4",
+  "kind": "words",
+  "field": "stress",
+  "was": [
+   1
+  ],
+  "fix": [
+   5
+  ]
+ },
+ {
+  "id": "w_33lf2t",
+  "kind": "words",
+  "field": "gender",
+  "was": "masculine",
+  "fix": "common"
+ },
+ {
+  "id": "w_43xd06",
+  "kind": "words",
+  "field": "extraDefinitions",
+  "was": "Гойдати чи хитати когось або щось протягом певного часу.",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_4xqz7u",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "закатують",
+  "fix": "закручують"
+ },
+ {
+  "id": "w_6rkjmh",
+  "kind": "words",
+  "field": "etymology",
+  "was": "мови через польську",
+  "fix": "мови, імовірно, через російську"
+ },
+ {
+  "id": "w_8hqok0",
+  "kind": "words",
+  "field": "etymology",
+  "was": "башточка",
+  "fix": "«башточка»"
+ },
+ {
+  "id": "w_a8x7u4",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "фрикціону",
+  "fix": "фрикціона"
+ },
+ {
+  "id": "w_b6jmlh",
+  "kind": "words",
+  "field": "registers",
+  "was": "archaic",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_cdrz33",
+  "kind": "words",
+  "field": "synonyms",
+  "was": "пити",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_cdrz33",
+  "kind": "words",
+  "field": "synonyms",
+  "was": "тягнути",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_cdrz33",
+  "kind": "words",
+  "field": "synonyms",
+  "was": "хиляти",
+  "fix": "прибрати"
+ },
+ {
+  "id": "w_cyt5pr",
+  "kind": "words",
+  "field": "etymology",
+  "was": "«думати»",
+  "fix": "«мнити»"
+ },
+ {
+  "id": "w_dvp2d4",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "приколня",
+  "fix": "прикольня"
+ },
+ {
+  "id": "w_dvp2d4",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "не скубла",
+  "fix": "не вискубла"
+ },
+ {
+  "id": "w_gzf8h6",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "клякнула",
+  "fix": "клякала"
+ },
+ {
+  "id": "w_khwgbs",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "штани, корсетки й покривали",
+  "fix": "штани й корсетки та якою покривали"
+ },
+ {
+  "id": "w_o6apfk",
+  "kind": "words",
+  "field": "stress",
+  "was": [
+   5
+  ],
+  "fix": [
+   7
+  ]
+ },
+ {
+  "id": "w_qoke7v",
+  "kind": "words",
+  "field": "etymology",
+  "was": "в литовській та інших словʼянських мовах",
+  "fix": "в інших словʼянських мовах, а також у литовській"
+ },
+ {
+  "id": "w_sphg7o",
+  "kind": "words",
+  "field": "primaryDefinition",
+  "was": "Священик",
+  "fix": "Священник"
+ },
+ {
+  "id": "w_sphg7o",
+  "kind": "words",
+  "field": "synonyms.4",
+  "was": "священик",
+  "fix": "священник"
+ },
+ {
+  "id": "w_sphg7o",
+  "kind": "words",
+  "field": "examples.1.text",
+  "was": "священик",
+  "fix": "священник"
+ },
+ {
+  "id": "w_v6du9c",
+  "kind": "words",
+  "field": "examples.0.text",
+  "was": "луків",
+  "fix": "лук"
+ },
+ {
+  "id": "w_zowkqp",
+  "kind": "words",
+  "field": "synonyms.0",
+  "was": "тіпун",
+  "fix": "типун"
+ }
+]
