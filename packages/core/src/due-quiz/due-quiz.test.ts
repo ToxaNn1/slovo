@@ -238,6 +238,45 @@ describe('the Due Quiz', () => {
     expect(await app.dueQuiz.questions()).toEqual([]);
   });
 
+  it('gives the questions asked last at once, without a Word answered since', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1', 'w_v2']);
+    const app = await run({ records, on: '2026-05-02' });
+    expect(app.dueQuiz.lastQuestions()).toBeUndefined();
+    const questions = await app.dueQuiz.questions();
+    expect(app.dueQuiz.lastQuestions()).toEqual(questions);
+
+    await app.knowledge.set('w_n1', 'known');
+
+    expect(ofWords(app.dueQuiz.lastQuestions() ?? []).map(({ wordId }) => wordId)).toEqual([
+      'w_v2',
+    ]);
+  });
+
+  it('lets a Word go as its answer is given, not once it is kept, and marks it once', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1', 'w_v2']);
+    const app = await run({ records, on: '2026-05-02' });
+    const [first] = await app.dueQuiz.questions();
+    if (first === undefined) throw new Error('no question');
+    let told = 0;
+    app.knowledge.subscribe(() => {
+      told += 1;
+    });
+    const picks = [{ question: first, option: first.right }];
+
+    // A list opened again while the picks of the one before are being kept gives them once more.
+    const kept = Promise.all([app.dueQuiz.answerAll(picks), app.dueQuiz.answerAll(picks)]);
+
+    expect(ofWords(app.dueQuiz.lastQuestions() ?? []).map(({ wordId }) => wordId)).toEqual([
+      'w_v2',
+    ]);
+    expect(app.dueQuiz.dueCount()).toBe(1);
+    expect(ofWords(await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_v2']);
+    await kept;
+    expect(told).toBe(1);
+  });
+
   it('takes no Hidden Word as a Distractor', async () => {
     const content = [word('w_a'), word('w_b'), word('w_c')];
     const records = new Map<string, string>();
@@ -300,6 +339,29 @@ describe('the Due Quiz', () => {
     }
 
     expect(asked).toEqual(inOnePiece);
+
+    // Asked twice at once, the later call done first: the earlier one never takes its place.
+    const paused = async () => {
+      const call = app.dueQuiz.questions();
+      while (turns.length === 0) await settle();
+      return { call, turn: turns.splice(0) };
+    };
+    const earlier = await paused();
+    await app.knowledge.set('w_n1', 'unknown');
+    const later = await paused();
+    const finish = async ({ call, turn }: Awaited<ReturnType<typeof paused>>) => {
+      for (const go of turn) go();
+      await settle();
+      while (turns.length > 0) {
+        for (const go of turns.splice(0)) go();
+        await settle();
+      }
+      return call;
+    };
+    const last = await finish(later);
+    await finish(earlier);
+
+    expect(app.dueQuiz.lastQuestions()?.[0]).toBe(last[0]);
   });
 
   it('asks no Word kept out of the games and offers none as a Distractor (ADR 0232)', async () => {

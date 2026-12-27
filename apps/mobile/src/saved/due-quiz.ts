@@ -1,4 +1,4 @@
-import type { Composition, DueQuestion } from '@slovo/core';
+import type { DueQuestion } from '@slovo/core';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { z } from 'zod';
@@ -52,9 +52,6 @@ export type DueCard =
   | { readonly kind: 'kept'; readonly count: number }
   | { readonly kind: 'shown'; readonly count: number };
 
-/** The questions each Due Quiz asked last, which a list opened again draws on its first frame. */
-const lastAsked = new WeakMap<Composition['dueQuiz'], readonly DueQuestion[]>();
-
 /** The picks a run before held and never marked; none when they can't be read. */
 function readHeld(store: AppStore): HeldPick[] {
   const kept = store.get(HELD);
@@ -79,9 +76,10 @@ function readHeld(store: AppStore): HeldPick[] {
  * 10.12: a pick and «Далі» answered ~70 ms late). Each pick held is kept in
  * the app-level store as well, so a pick the app was killed before marking is
  * marked once the list opens again. No questions with the `dueQuiz` Feature
- * Switch off. A list opened again draws the questions asked last at once and
- * asks again behind them; until the first are asked, `card` keeps the card's
- * place by the Words due.
+ * Switch off. A list opened again draws the questions asked last at once,
+ * without the Words answered since, and asks again behind them; until the
+ * first are asked, `card` keeps the card's place by the Words due, and gives
+ * it back if they can't be asked.
  */
 export function useDueQuiz(store: AppStore = deviceAppStore): {
   questions: readonly DueQuestion[];
@@ -93,22 +91,7 @@ export function useDueQuiz(store: AppStore = deviceAppStore): {
   const marks = useSubscribed(knowledge, ({ state }) => state);
   const words = useSubscribed(ownWords, ({ list }) => list);
   // Undefined until this Due Quiz has asked once.
-  const [asked, setAsked] = useState(() => ({ dueQuiz, questions: lastAsked.get(dueQuiz) }));
-  useEffect(() => {
-    let current = true;
-    dueQuiz.questions().then(
-      (questions) => {
-        lastAsked.set(dueQuiz, questions);
-        if (current) setAsked({ dueQuiz, questions });
-      },
-      (error: unknown) => {
-        logError('Could not ask the Due Quiz', error);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [dueQuiz, marks, words]);
+  const [asked, setAsked] = useState(() => ({ dueQuiz, questions: dueQuiz.lastQuestions() }));
 
   // The picks a run killed before marking them come first.
   const [killed] = useState(() => readHeld(store));
@@ -122,10 +105,17 @@ export function useDueQuiz(store: AppStore = deviceAppStore): {
     const picks = held.current;
     if (picks.length === 0) return;
     held.current = [];
-    void quiz.current
-      .answerAll(picks)
+    const of = quiz.current;
+    const marked = of.answerAll(picks);
+    /** The questions left as the picks are being marked, and all again if that fails. */
+    const redraw = () => {
+      setAsked({ dueQuiz: of, questions: of.lastQuestions() });
+    };
+    redraw();
+    void marked
       .catch((error: unknown) => {
         logError('Could not mark the Words from the Due Quiz', error);
+        redraw();
         // Held again, ahead of the picks made meanwhile, for the next settle; a Word no longer due is skipped then.
         held.current = [...picks, ...held.current];
       })
@@ -144,12 +134,29 @@ export function useDueQuiz(store: AppStore = deviceAppStore): {
       settle();
     };
   }, [settle]);
+  // After the settle above, so a pick held from before is not asked again.
+  useEffect(() => {
+    let current = true;
+    dueQuiz.questions().then(
+      (questions) => {
+        if (current) setAsked({ dueQuiz, questions });
+      },
+      (error: unknown) => {
+        logError('Could not ask the Due Quiz', error);
+        // The questions asked before stay; with none, the card's place goes until the next mark asks again.
+        if (current) setAsked({ dueQuiz, questions: dueQuiz.lastQuestions() ?? [] });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [dueQuiz, marks, words]);
   const answer = (question: DueQuestion, option: number) => {
     held.current = [...held.current, { question, option }];
     store.set(HELD, JSON.stringify(held.current));
   };
   // The questions of an opening reopened meanwhile are not this one's.
-  const questions = asked.dueQuiz === dueQuiz ? asked.questions : lastAsked.get(dueQuiz);
+  const questions = asked.dueQuiz === dueQuiz ? asked.questions : dueQuiz.lastQuestions();
   const due = questions === undefined ? dueQuiz.dueCount() : 0;
   const card: DueCard =
     questions !== undefined && questions.length > 0

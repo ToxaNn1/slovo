@@ -60,6 +60,12 @@ export interface DueQuiz {
    */
   questions(): Promise<readonly DueQuestion[]>;
   /**
+   * The questions the latest call of `questions` gave, read at once, without
+   * the Words answered since: what a list opened again draws on its first
+   * frame. Undefined until a call has given its questions.
+   */
+  lastQuestions(): readonly DueQuestion[] | undefined;
+  /**
    * The reader picks the meaning `option` of `question`: the right one marks
    * the Word Known, any other Unknown, as its card's «Знаю» and «Не знаю» do,
    * so it is no longer due today. Resolves the mark, or nothing when the
@@ -72,7 +78,9 @@ export interface DueQuiz {
    * Knowledge Marks (`Knowledge.setAll`), so a screen that reads them redraws
    * once. Each marks its Word as `answer` does; a pick of a Word no longer
    * due, answered already or picked twice, or of an option outside its
-   * meanings changes nothing.
+   * meanings changes nothing. The Words of the picks leave the questions and
+   * the count at the call, while the marks are still being kept, and are back
+   * if that fails; calls run one after another, so picks given twice mark once.
    */
   answerAll(picks: readonly { question: DueQuestion; option: number }[]): Promise<void>;
   /**
@@ -130,7 +138,13 @@ export function openDueQuiz({
     return lastPool;
   };
 
-  /** The Words and the Own Words due today, in the order of the «Вчу» list. */
+  /** The picks of each `answerAll` still being kept. */
+  const keeping = new Set<readonly { readonly question: DueQuestion }[]>();
+  /** Whether the Word or the Own Word has a pick being kept, so it is as good as answered. */
+  const isKept = (id: string) =>
+    [...keeping].some((picks) => picks.some(({ question }) => dueQuestionId(question) === id));
+
+  /** The Words and the Own Words due today and not answered, in the order of the «Вчу» list. */
   const dueItems = () => {
     if (!edition.isFeatureEnabled('dueQuiz')) return [];
     return learningWithOwnWords(
@@ -138,11 +152,36 @@ export function openDueQuiz({
       edition.isFeatureEnabled('knowledge') ? ownWords.list : [],
     ).filter(
       (item) =>
-        item.daysUntilReview <= 0 && (item.kind === 'ownWord' || item.entry.row.kind === 'word'),
+        item.daysUntilReview <= 0 &&
+        (item.kind === 'ownWord'
+          ? !isKept(item.word.ownWordId)
+          : item.entry.row.kind === 'word' && !isKept(item.entry.entryId)),
     );
   };
 
+  /** The calls of `questions` so far, and what the latest of those done gave. */
+  let calls = 0;
+  let last: { readonly call: number; readonly questions: readonly DueQuestion[] } | undefined;
+
   async function questions(): Promise<readonly DueQuestion[]> {
+    calls += 1;
+    const call = calls;
+    const asked = await ask();
+    // An earlier call done after a later one is out of date.
+    if (last === undefined || last.call < call) last = { call, questions: asked };
+    return asked;
+  }
+
+  function lastQuestions(): readonly DueQuestion[] | undefined {
+    if (last === undefined) return undefined;
+    const due = dueIds();
+    return last.questions.filter((question) => {
+      const id = dueQuestionId(question);
+      return due.has(id) && !isKept(id);
+    });
+  }
+
+  async function ask(): Promise<readonly DueQuestion[]> {
     const due = dueItems();
     if (due.length === 0) return [];
     const [eligible, underCeiling, rows] = await Promise.all([
@@ -241,7 +280,21 @@ export function openDueQuiz({
     return mark;
   }
 
-  async function answerAll(
+  /** The `answerAll` before, done or failed. */
+  let before: Promise<unknown> = Promise.resolve();
+
+  function answerAll(picks: readonly { question: DueQuestion; option: number }[]): Promise<void> {
+    keeping.add(picks);
+    const marked = before
+      .then(() => markAll(picks))
+      .finally(() => {
+        keeping.delete(picks);
+      });
+    before = marked.catch(() => undefined);
+    return marked;
+  }
+
+  async function markAll(
     picks: readonly { question: DueQuestion; option: number }[],
   ): Promise<void> {
     const due = dueIds();
@@ -263,5 +316,5 @@ export function openDueQuiz({
 
   const dueCount = () => dueItems().length;
 
-  return { questions, answer, answerAll, dueCount };
+  return { questions, lastQuestions, answer, answerAll, dueCount };
 }
