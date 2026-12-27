@@ -494,6 +494,33 @@ describe('the keyboard between the email and the code on the Account screen', ()
     await reopen();
     expect(screen.getByLabelText(strings.codeLabel)).toHaveProp('autoFocus', false);
   });
+
+  // Review 27.12: with VoiceOver or an outside keyboard the code could go into the unseen field.
+  it('goes away if the code field never takes the focus, and no digit reaches the address', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderScreen();
+      await fireEvent.changeText(screen.getByTestId('account-email'), 'olena@ukr.net');
+      await settle(() => fireEvent.press(screen.getByTestId('account-send-code')));
+      const email = () => screen.queryByTestId('account-email', { includeHiddenElements: true });
+
+      await fireEvent.changeText(
+        screen.getByTestId('account-email', { includeHiddenElements: true }),
+        'olena@ukr.net1',
+      );
+      expect(email()).toHaveProp('value', 'olena@ukr.net');
+      await settle(() => { jest.advanceTimersByTime(1000); });
+      expect(email()).toBeNull();
+
+      // Back on the address, it is the one the code went to, and it can be edited again.
+      await settle(() => fireEvent.press(screen.getByTestId('account-change-email')));
+      expect(screen.getByTestId('account-email')).toHaveProp('value', 'olena@ukr.net');
+      await fireEvent.changeText(screen.getByTestId('account-email'), 'ivan@ukr.net');
+      expect(screen.getByTestId('account-email')).toHaveProp('value', 'ivan@ukr.net');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 describe('the scroll to «НАДІСЛАТИ КОД» as the keyboard shows on the Account screen', () => {
