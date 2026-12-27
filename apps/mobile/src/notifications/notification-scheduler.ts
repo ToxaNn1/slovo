@@ -89,8 +89,9 @@ const channelIds = { edition: 'edition-sound', system: 'system-sound', silent: '
  * Android has no calendar trigger that fires once: each notification comes on
  * a date trigger at its local time, on the channel of its sound, as Android
  * plays the channel's sound. The channels are created before permission is
- * asked, as Android 13 asks only once the app has a channel. With no
- * exact-alarm permission, Android may deliver a notification some minutes late.
+ * asked, as Android 13 asks only once the app has a channel. expo-notifications
+ * sets an exact alarm once the reader allows it (`modules/exact-alarm`, #2888);
+ * without it, Android may deliver a notification up to an hour late.
  */
 export function createNotificationScheduler(
   notifications: NotificationsModule | undefined,

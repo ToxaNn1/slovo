@@ -4,8 +4,8 @@ import { TextSchema } from '../shared';
 
 /**
  * The texts of Settings › Сповіщення: the switch, the two Notification times
- * (ADR 0200), the sound switch, the ask for permission and the
- * denied-permission state.
+ * (ADR 0200), the sound switch, the ask for permission, the
+ * denied-permission state and Android's exact time.
  */
 export const NotificationsStringsSchema = z.strictObject({
   /** The screen's title; the name of the Settings row and of the switch on top of the screen. */
@@ -41,5 +41,15 @@ export const NotificationsStringsSchema = z.strictObject({
     message: TextSchema,
     /** The row that opens the app's iOS settings. */
     openSettings: TextSchema,
+  }),
+  /**
+   * The row on Android 12+ while notifications are on and the exact time is
+   * not allowed: it opens the system page «Alarms & reminders» (#2888).
+   */
+  exactTime: z.strictObject({
+    /** The row's label. */
+    title: TextSchema,
+    /** The muted line under the label. */
+    message: TextSchema,
   }),
 });

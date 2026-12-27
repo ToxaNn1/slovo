@@ -23,7 +23,8 @@ export type NativeModuleName =
   | 'updates'
   | 'spotlight'
   | 'audio'
-  | 'shareChooser';
+  | 'shareChooser'
+  | 'exactAlarm';
 
 /** How to tell whether the installed binary has each native module. A probe may throw. */
 export type NativeModuleProbes = Record<NativeModuleName, () => boolean>;
