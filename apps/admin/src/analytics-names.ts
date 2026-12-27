@@ -281,7 +281,7 @@ const CONTROL_KINDS: readonly (readonly [
   ['game-mode-', 'Гра'],
   ['text-size-', 'Розмір тексту'],
   ['mix-tile-', 'Плитка Тем', MIX_TILES],
-  ['mix-chip-', 'Тема'],
+  ['mix-chip-', 'Відкрити тему'],
 ];
 
 /** The Correction types by their id, as the app's tiles name them. */
@@ -361,7 +361,7 @@ export function featureName(feature: string): string | undefined {
 /**
  * The Ukrainian name of the named control with this test ID, if it has one.
  * Given the names of the items a kind of control is tapped on (a Category by its
- * id), a control of a kind keeps its item: «Тема «Природа і погода»», a
+ * id), a control of a kind keeps its item: «Відкрити тему «Природа і погода»», a
  * Correction type by its tile's name, an item the kind names itself by that
  * name, any other item by its id.
  */
@@ -376,6 +376,13 @@ export function controlName(
     return quoted('Рядок', SETTINGS_ROWS[control.slice('settings-row-'.length)]);
   }
   if (control.endsWith('-back')) return 'Назад';
+  // A Category's cover opens it, the box on the cover takes it out of the Mix or puts it in.
+  if (control.startsWith('mix-chip-') && control.endsWith('-toggle')) {
+    const categoryId = control.slice('mix-chip-'.length, -'-toggle'.length);
+    return items === undefined
+      ? 'Перемкнути тему'
+      : `Перемкнути тему «${items.get(categoryId) ?? categoryId}»`;
+  }
   const kind = CONTROL_KINDS.find(([prefix]) => control.startsWith(prefix));
   if (kind === undefined) return undefined;
   const [prefix, name, itemNames] = kind;
