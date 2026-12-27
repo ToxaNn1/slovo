@@ -1825,6 +1825,31 @@ describe('the evening notification without a Daily Goal', () => {
     });
   });
 
+  it('is taken off by an Active Day when the app opened with no answer on the permission', async () => {
+    const fake = createFakeNotificationScheduler();
+    let failing = false;
+    const scheduler: FakeNotificationScheduler = {
+      ...fake,
+      get plan() {
+        return fake.plan;
+      },
+      permission: () =>
+        failing ? Promise.reject(new Error('No answer')) : Promise.resolve('allowed'),
+    };
+    const records = new Map<string, string>();
+    await run({ records, scheduler });
+    failing = true;
+    const { app, userState } = await run({ records, scheduler });
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+
+    failing = false;
+    await earnActiveDay(app, userState);
+
+    await vi.waitFor(() => {
+      expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+    });
+  });
+
   it('is taken off the plan by an Active Day of the date a time-zone change moved to, with the app open', async () => {
     const time = fakeClock('2026-10-14T18:30:00-04:00');
     time.moveTo('America/New_York');

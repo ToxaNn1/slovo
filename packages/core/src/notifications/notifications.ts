@@ -420,6 +420,8 @@ export async function openNotifications({
   const planSchedule = () => planScheduleOf(state);
   /** What the evening notifications of the last plan say. */
   let eveningKey = '';
+  /** Whether the device has answered for its permission; `not-asked` in the state may only mean it hasn't yet. */
+  let permissionRead = false;
   /** Whether the composition is turning to a new local day, whose own plan is about to be made. */
   let dayTurning = false;
   const ownWordsNow = () =>
@@ -437,6 +439,7 @@ export async function openNotifications({
    */
   async function plan(due: readonly DueTime[] = []): Promise<void> {
     const permission = await planner.permission();
+    permissionRead = true;
     if (permission !== state.permission) {
       state = { ...state, permission };
       subscribers.tell();
@@ -653,7 +656,7 @@ export async function openNotifications({
     if (dayTurning) return;
     void following(async () => {
       // Without the permission the plan is empty, whatever the evenings would say.
-      if (state.permission !== 'allowed') return;
+      if (permissionRead && state.permission !== 'allowed') return;
       if ((await planner.eveningKey(planSchedule())) !== eveningKey) await plan();
     });
   };
