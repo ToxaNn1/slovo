@@ -34,7 +34,11 @@ beforeAll(async () => {
   stressTraps = corrections.filter((correction) => correction.correctionType === 'wrongStress');
   const entries = createEntries({
     content: pack,
-    edition: { isFeatureEnabled: () => true },
+    edition: {
+      isFeatureEnabled: () => true,
+      languageTraits: { sortLocale: 'uk' },
+      searchLetters: {},
+    },
     choices: EVERYTHING_IN,
   });
   cardOf = (correction) => buildCorrectionCard({ correction, entries });

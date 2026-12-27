@@ -255,7 +255,7 @@ export async function openOnboarding({
   clock: Clock;
   entries: Pick<
     Entries,
-    'get' | 'getMany' | 'linkedCorrections' | 'categories' | 'linkingSynonymRow'
+    'get' | 'getMany' | 'linkedCorrections' | 'categories' | 'linkingSynonymRow' | 'wordIdOfLemma'
   >;
   wordOfTheDay: Pick<WordOfTheDay, 'chosen'>;
   /** Makes the first Word Seen as «Розкрий слово» does, when the reader goes on from its step. */

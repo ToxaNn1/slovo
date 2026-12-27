@@ -39,7 +39,11 @@ const build = (from: SynonymRow, words: readonly Word[] = []) =>
     synonymRow: from,
     entries: createEntries({
       content: createMemoryContentPort({ words }),
-      edition: { isFeatureEnabled: () => true },
+      edition: {
+        isFeatureEnabled: () => true,
+        languageTraits: { sortLocale: 'uk' },
+        searchLetters: {},
+      },
       choices: EVERYTHING_IN,
     }),
   });

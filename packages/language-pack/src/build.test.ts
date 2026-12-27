@@ -204,7 +204,11 @@ async function withEntries<T>(outFile: string, use: (entries: Entries) => Promis
     return await use(
       createEntries({
         content: pack,
-        edition: { isFeatureEnabled: () => true },
+        edition: {
+          isFeatureEnabled: () => true,
+          languageTraits: { sortLocale: 'uk' },
+          searchLetters: {},
+        },
         choices: EVERYTHING_IN,
       }),
     );

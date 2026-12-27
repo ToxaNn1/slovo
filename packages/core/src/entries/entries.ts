@@ -30,6 +30,7 @@ import {
   withinRarityRange,
 } from './rarity-range';
 import type { ContentReadPort } from '../ports';
+import { createTextComparison, type TextComparisonEdition } from '../text/text-comparison';
 
 export type { ShownKind } from './entry-kinds';
 
@@ -199,6 +200,14 @@ export interface Entries {
    */
   linkingSynonymRow(word: Word): Promise<SynonymRow | undefined>;
   /**
+   * The id of the one live Word whose whole Lemma the text is, whatever its
+   * case, Stress marks and apostrophe, even a Hidden one or one out of the
+   * Mix; none when no live Word has it, or when several do, as the text
+   * can't tell homonyms apart. The Lemmas are read from the Language Pack
+   * once per Patch.
+   */
+  wordIdOfLemma(text: string): Promise<string | undefined>;
+  /**
    * The ids of the live Words that link any of the Entries of the ids: a
    * Correction a Word is the standard form for, a Synonym Row a Word is a
    * member of. So a change in which of them are eligible names the Words
@@ -255,7 +264,7 @@ function readOnce<T>(read: () => Promise<T>): () => Promise<T> {
 }
 
 /** What the Entries ask of the Edition. */
-type EntriesEdition = Pick<Edition, 'isFeatureEnabled'>;
+export type EntriesEdition = Pick<Edition, 'isFeatureEnabled'> & TextComparisonEdition;
 
 /**
  * The Entries over the Language Pack and the reader's choices, read live from
@@ -271,6 +280,7 @@ export function createEntries({
   edition: EntriesEdition;
   choices: EligibilityChoices;
 }): Entries {
+  const comparison = createTextComparison(edition);
   const categories = readOnce(() => content.listCategories());
   const correctionCategories = readOnce(() => content.listCorrectionCategories());
 
@@ -310,6 +320,16 @@ export function createEntries({
 
   /** The same live Entries as a list, the same list until a Patch. */
   const liveList = tableOfKinds((kind) => readOnce(async () => [...(await live[kind]()).values()]));
+
+  /** The live Word of each Lemma by its Comparison Key, nothing for one several Words share. */
+  const wordIdsByLemma = readOnce(async () => {
+    const ids = new Map<string, string | undefined>();
+    for (const { id, lemma } of await content.listLemmas()) {
+      const key = comparison.key(lemma, 'typedAnswer');
+      ids.set(key, ids.has(key) ? undefined : id);
+    }
+    return ids;
+  });
 
   /** The ids of the live Entries of each Category of a kind with Categories, each read once. */
   const idsByCategory = new Map<string, () => Promise<readonly string[]>>();
@@ -555,6 +575,9 @@ export function createEntries({
       if (first === undefined) return undefined;
       const [row] = await content.getEntries([first]);
       return row?.kind === 'synonymRow' ? row : undefined;
+    },
+    async wordIdOfLemma(text) {
+      return (await wordIdsByLemma()).get(comparison.key(text, 'typedAnswer'));
     },
     async wordsLinking(ids) {
       const linking = new Set<string>();

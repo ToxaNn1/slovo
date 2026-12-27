@@ -22,6 +22,17 @@ interface WordCardSynonymRow {
   readonly dominant: SynonymRowWordModel;
 }
 
+/** A Synonym of a Word as its card shows it. */
+export interface WordCardSynonym {
+  readonly text: string;
+  /**
+   * The Word a tap opens, even a Hidden one: the one live Word whose Lemma
+   * the Synonym is. Nothing for a Synonym SLOVO has no Word for, one that
+   * several Words share as their Lemma, or the Word itself.
+   */
+  readonly wordId: string | undefined;
+}
+
 /**
  * A Word's details beyond its primary Definition and first Example, which
  * its card's tabs show, present when at least one part is: an etymology, an
@@ -56,7 +67,7 @@ export interface WordCardModel {
   readonly primaryDefinition: string;
   /** The first Example, with its author only when the source names one. */
   readonly example: Example | undefined;
-  readonly synonyms: readonly string[];
+  readonly synonyms: readonly WordCardSynonym[];
   readonly antonyms: readonly string[];
   readonly registers: readonly Register[];
   /** Where a dialect Word is said, shown after its dialectal register label. */
@@ -87,12 +98,16 @@ export async function buildWordCard({
   entries,
 }: {
   word: Word;
-  entries: Pick<Entries, 'linkedCorrections' | 'categories' | 'linkingSynonymRow' | 'getMany'>;
+  entries: Pick<
+    Entries,
+    'linkedCorrections' | 'categories' | 'linkingSynonymRow' | 'getMany' | 'wordIdOfLemma'
+  >;
 }): Promise<WordCardModel> {
-  const [linked, categories, synonymRow] = await Promise.all([
+  const [linked, categories, synonymRow, synonyms] = await Promise.all([
     entries.linkedCorrections(word),
     entries.categories(),
     linkedSynonymRow(word, entries),
+    linkedSynonyms(word, entries),
   ]);
   return {
     kind: 'word',
@@ -103,7 +118,7 @@ export async function buildWordCard({
     gender: word.gender,
     primaryDefinition: word.primaryDefinition,
     example: word.examples[0],
-    synonyms: word.synonyms.slice(0, MAX_SYNONYMS),
+    synonyms,
     antonyms: word.antonyms,
     registers: word.registers,
     region: word.region,
@@ -118,6 +133,19 @@ export async function buildWordCard({
     synonymRow,
     sourceNames: sourceNamesOf(word.sources),
   };
+}
+
+/** The Synonyms the card shows, each linked to its Word when SLOVO has it. */
+function linkedSynonyms(
+  word: Word,
+  entries: Pick<Entries, 'wordIdOfLemma'>,
+): Promise<readonly WordCardSynonym[]> {
+  return Promise.all(
+    word.synonyms.slice(0, MAX_SYNONYMS).map(async (text) => {
+      const wordId = await entries.wordIdOfLemma(text);
+      return { text, wordId: wordId === word.id ? undefined : wordId };
+    }),
+  );
 }
 
 /** The back-link to the Synonym Row that links the Word, its dominant linked by the row card's rule. */

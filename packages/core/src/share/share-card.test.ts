@@ -140,7 +140,11 @@ const STRINGS = {
 const entries = (content: Parameters<typeof createMemoryContentPort>[0] = {}) =>
   createEntries({
     content: createMemoryContentPort(content),
-    edition: { isFeatureEnabled: () => true },
+    edition: {
+      isFeatureEnabled: () => true,
+      languageTraits: { sortLocale: 'uk' },
+      searchLetters: {},
+    },
     choices: EVERYTHING_IN,
   });
 

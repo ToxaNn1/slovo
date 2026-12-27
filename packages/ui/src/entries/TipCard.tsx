@@ -82,7 +82,7 @@ function TipRule({ tab, sourceLine }: { tab: TipTab; sourceLine: boolean }) {
       </WholeLinesText>
       <LinkChips
         testID={tab.key === 'rule' ? 'tip-word' : 'tip-exception-word'}
-        words={tab.chips}
+        words={tab.chips.map((text) => ({ text }))}
         byIndex
       />
       {tab.key === 'rule' && sourceLine ? (

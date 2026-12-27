@@ -238,6 +238,13 @@ describe.each(adapters)('the content read port %s', (_, open) => {
     expect(await content.listLinkedWordIds('c_fx0004')).toEqual([]);
   });
 
+  it('lists the Lemma of every live Word under its id, a Retired Word left out', async () => {
+    const lemmas = await content.listLemmas();
+    const words = await content.listWords();
+    expect(words.length).toBeGreaterThan(0);
+    expect(lemmas).toEqual(words.map(({ id, lemma }) => ({ id, lemma })));
+  });
+
   it('lists the live Synonym Rows linking a live Word as a member, leaving out a Retired row and a Retired Word', async () => {
     expect(await content.listLinkingSynonymRowIds('w_fx0002')).toEqual(['r_fx0002', 'r_fx0003']);
     // Linked only from a Retired Word, and named nowhere.

@@ -1,7 +1,7 @@
 import type { ReadsAgain } from '../read-again';
 import { LocalDateKeySchema } from '../user-state/user-state-record';
 import type { Edition } from '../edition/edition';
-import { createEntries, EVERYTHING_IN } from '../entries/entries';
+import { createEntries, EVERYTHING_IN, type EntriesEdition } from '../entries/entries';
 import { createEntryRows, type EntryRowModel } from '../entries/entry-row';
 import { createInTurn, createSubscribers } from '../in-turn';
 import { dateKeyOf, parseLocalDate, todayDate, type LocalDate } from '../local-date';
@@ -87,7 +87,7 @@ export async function openWordOfTheDayArchive({
 }: {
   content: ContentReadPort;
   /** Its `locale` writes the dates. */
-  edition: Pick<Edition, 'isFeatureEnabled' | 'locale'>;
+  edition: EntriesEdition & Pick<Edition, 'locale'>;
   userState: Pick<UserState, 'list'>;
   /** Tells the current year, whose dates go without it. */
   clock: Clock;
