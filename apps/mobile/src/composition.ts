@@ -53,6 +53,7 @@ async function openOver(
       farewell: editionStrings.notificationTemplates.farewell,
       streakWarning: editionStrings.notificationTemplates.streakWarning,
       goalNotMet: editionStrings.notificationTemplates.goalNotMet,
+      noWordToday: editionStrings.notificationTemplates.noWordToday,
     },
     // Until the Account is open the reader counts as signed in, so no offer to save comes too early.
     signedIn: () =>

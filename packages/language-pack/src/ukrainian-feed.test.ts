@@ -441,6 +441,7 @@ describe('the notification plan over the Ukrainian Language Pack', () => {
         farewell: 'Farewell',
         streakWarning: 'Streak warning',
         goalNotMet: 'Goal not met',
+        noWordToday: 'No word today',
       },
     });
     // The polite pause and the 1.0 plan are on: up to the 14th day, a morning Word and one

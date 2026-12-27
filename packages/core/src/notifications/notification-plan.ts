@@ -15,6 +15,7 @@ import {
   todayDate,
   type LocalDate,
   type TimeOfDay,
+  todayKey,
 } from '../local-date';
 import type {
   Clock,
@@ -41,6 +42,7 @@ import { readCountersShown } from '../settings/counters-shown';
 import type { WordOfTheDay } from '../feed/word-of-the-day';
 import type { ActiveDays } from '../progress/active-days';
 import { deriveStreak } from '../progress/streak';
+import type { WordsSeenToday } from '../progress/words-seen-today';
 import type { XpLog } from '../progress/xp-log';
 
 /** How many local days of Notification times the plan reaches, from the next time ahead. */
@@ -113,6 +115,7 @@ export interface NotificationScheduling {
   /** The evening texts of the 1.0 plan. */
   readonly streakWarning: string;
   readonly goalNotMet: string;
+  readonly noWordToday: string;
 }
 
 /** An Own Word may take the morning of every third local day, so Words keep the others. */
@@ -418,6 +421,7 @@ export function createNotificationPlanner({
   wordOfTheDay,
   xpLog,
   activeDays,
+  wordsToday,
   lists = noPlanWordLists,
   scheduling: { scheduler, ellipsis, titles, farewell, ...evening },
 }: {
@@ -431,6 +435,7 @@ export function createNotificationPlanner({
   wordOfTheDay: Pick<WordOfTheDay, 'chosen'>;
   xpLog: Pick<XpLog, 'dayOf' | 'days'>;
   activeDays: Pick<ActiveDays, 'days'>;
+  wordsToday: Pick<WordsSeenToday, 'count'>;
   lists?: PlanWordLists;
   scheduling: NotificationScheduling;
 }): NotificationPlanner {
@@ -653,7 +658,7 @@ export function createNotificationPlanner({
   /**
    * Whether the evening slots stay silent: while the reader hides the
    * counters («Без лічильників»), since every evening message is a nudge by
-   * a counter.
+   * a counter or by a day not Active yet.
    */
   async function eveningSilent(): Promise<boolean> {
     return !(await readCountersShown({ edition, userState })).eveningNotifications;
@@ -667,8 +672,11 @@ export function createNotificationPlanner({
   /**
    * The evening message of a local date, projected with no XP earned from now
    * on: the Streak warning while the Streak is 7 or more, the day is below an
-   * Active Day's XP and no freeze is held; else the goal-not-met notification while the
-   * Daily Goal is not met; else none. None on the days of a Break.
+   * Active Day's XP and no freeze is held; else, on a day with a Daily Goal, the
+   * goal-not-met notification while it is not met, and on a day without one (a
+   * Weekly Goal or no goal) the no-word notification while the date is no
+   * Active Day and has no Word Seen, even one too few for an Active Day; else
+   * none. None on the days of a Break.
    */
   function eveningMessageOf(date: string, streakWarning: boolean): EveningMessage | undefined {
     const { breaks, frozen } = xpLog.days;
@@ -696,7 +704,10 @@ export function createNotificationPlanner({
     ) {
       return 'streakWarning';
     }
-    return dailyGoal !== null && !dailyGoal.met ? 'goalNotMet' : undefined;
+    if (dailyGoal !== null) return dailyGoal.met ? undefined : 'goalNotMet';
+    // The Active Days, not the XP log's: with the XP log off, opening the app makes one.
+    if (activeDays.days.has(date)) return undefined;
+    return date === todayKey(clock) && wordsToday.count() > 0 ? undefined : 'noWordToday';
   }
 
   function soundOf(on: boolean): PlannedSound {
@@ -832,7 +843,7 @@ export function createNotificationPlanner({
     askPermission: () => scheduler.askPermission(),
     plan,
     eveningKey: async (schedule) => {
-      if (await eveningSilent()) return '';
+      if (!notificationsOn() || (await eveningSilent())) return '';
       const streakWarning = await streakWarningShown();
       return slotsOf(schedule)
         .evenings.flatMap((slot) => {
