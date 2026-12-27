@@ -34,7 +34,7 @@ struct QuizTests {
     #expect(WidgetQuiz.current(of: [], at: .start, now: tapped) == nil)
     #expect(WidgetQuiz.steps(of: [], at: .start, now: tapped).isEmpty)
     #expect(WidgetQuiz.answering(0, on: place(0), of: [], at: .start, now: tapped) == .start)
-    #expect(WidgetQuiz.moving(from: place(0), of: [], at: .start) == .start)
+    #expect(WidgetQuiz.moving(from: place(0), of: [], at: .start, now: tapped) == .start)
   }
 
   @Test("a tap answers the question, which asks the next one by itself 3 seconds later")
@@ -65,16 +65,16 @@ struct QuizTests {
 
   @Test("«Далі →» asks the next question at once, and a second tap on it skips none")
   func next() {
-    let moved = WidgetQuiz.moving(from: place(0), of: stock, at: answered(2))
+    let moved = WidgetQuiz.moving(from: place(0), of: stock, at: answered(2), now: after(1))
     #expect(
       WidgetQuiz.current(of: stock, at: moved, now: after(1))
         == WidgetQuizStep(index: 1, chosen: nil))
-    #expect(WidgetQuiz.moving(from: place(0), of: stock, at: moved) == moved)
+    #expect(WidgetQuiz.moving(from: place(0), of: stock, at: moved, now: after(1.2)) == moved)
   }
 
   @Test("a tap in a gap before an answer changes nothing")
   func gapBeforeAnswer() {
-    #expect(WidgetQuiz.moving(from: place(0), of: stock, at: .start) == .start)
+    #expect(WidgetQuiz.moving(from: place(0), of: stock, at: .start, now: tapped) == .start)
   }
 
   @Test("a second tap on an option never changes the answer")
@@ -82,6 +82,17 @@ struct QuizTests {
     let progress = answered(2)
     #expect(
       WidgetQuiz.answering(1, on: place(0), of: stock, at: progress, now: after(0.3)) == progress)
+  }
+
+  @Test("a second tap that lands on the answer just drawn leaves it to be read")
+  func doubleTapAfterRedraw() {
+    let progress = answered(2)
+    #expect(WidgetQuiz.moving(from: place(0), of: stock, at: progress, now: after(0.3)) == progress)
+    #expect(
+      WidgetQuiz.moving(from: place(0), of: stock, at: progress, now: after(0.5)).question == 1)
+    // A clock set back past the answer holds nothing.
+    #expect(
+      WidgetQuiz.moving(from: place(0), of: stock, at: progress, now: after(-60)).question == 1)
   }
 
   @Test("the question the widget moved to by itself takes its own answer")
@@ -97,7 +108,7 @@ struct QuizTests {
   func tapOnOldStock() {
     let gone = WidgetQuizPlace(question: 0, entryId: "w_9")
     #expect(WidgetQuiz.answering(0, on: gone, of: stock, at: .start, now: tapped) == .start)
-    #expect(WidgetQuiz.moving(from: gone, of: stock, at: answered(2)) == answered(2))
+    #expect(WidgetQuiz.moving(from: gone, of: stock, at: answered(2), now: after(1)) == answered(2))
     #expect(WidgetQuiz.answering(7, on: place(0), of: stock, at: .start, now: tapped) == .start)
   }
 
@@ -144,25 +155,63 @@ struct QuizTests {
 
   @Test("the progress is kept in the App Group and read back, the start without a file")
   func files() throws {
-    let container = FileManager.default.temporaryDirectory
-      .appendingPathComponent("widget-quiz-\(UUID().uuidString)")
-    try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(at: container) }
-    #expect(WidgetQuiz.read(in: container) == .start)
-    try WidgetQuiz.write(answered(3, on: 1), in: container)
-    #expect(WidgetQuiz.read(in: container) == answered(3, on: 1))
+    try inContainer { container in
+      #expect(WidgetQuiz.read(in: container, large: false) == .start)
+      #expect(WidgetQuiz.read(in: container, large: true) == .start)
+      try WidgetQuiz.write(answered(3, on: 1), in: container, large: false)
+      #expect(WidgetQuiz.read(in: container, large: false) == answered(3, on: 1))
+    }
+  }
+
+  @Test("an answer in the medium quiz leaves the large one free to answer, and the other way round")
+  func twoSizes() throws {
+    try inContainer { container in
+      try WidgetQuiz.write(answered(2), in: container, large: false)
+      let large = WidgetQuiz.answering(
+        1, on: place(0), of: stock, at: WidgetQuiz.read(in: container, large: true), now: after(1))
+      #expect(
+        WidgetQuiz.current(of: stock, at: large, now: after(1)) == WidgetQuizStep(index: 0, chosen: 1))
+      try WidgetQuiz.write(large, in: container, large: true)
+      #expect(WidgetQuiz.read(in: container, large: true) == large)
+      #expect(WidgetQuiz.read(in: container, large: false) == answered(2))
+    }
+  }
+
+  @Test("the large quiz goes on from the file both sizes shared before, past an answered question")
+  func largeAfterUpdate() throws {
+    try inContainer { container in
+      let shown = {
+        WidgetQuiz.current(
+          of: stock, at: WidgetQuiz.read(in: container, large: true), now: after(60))
+      }
+      try write(#"{"question":1,"entryId":"w_2","chosen":2,"answeredAt":0}"#, in: container)
+      #expect(shown() == WidgetQuizStep(index: 2, chosen: nil))
+      try write(#"{"question":1,"entryId":"w_2"}"#, in: container)
+      #expect(shown() == WidgetQuizStep(index: 1, chosen: nil))
+    }
   }
 
   @Test("an answer kept by a version before the 3 seconds has already moved on")
   func oldFile() throws {
+    try inContainer { container in
+      try write(#"{"question":0,"entryId":"w_1","chosen":2}"#, in: container)
+      #expect(
+        WidgetQuiz.current(of: stock, at: WidgetQuiz.read(in: container, large: false), now: tapped)
+          == WidgetQuizStep(index: 1, chosen: nil))
+    }
+  }
+
+  /// Runs `body` over an empty App Group container of its own.
+  private func inContainer(_ body: (URL) throws -> Void) throws {
     let container = FileManager.default.temporaryDirectory
       .appendingPathComponent("widget-quiz-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: container) }
-    try Data(#"{"question":0,"entryId":"w_1","chosen":2}"#.utf8)
-      .write(to: container.appendingPathComponent(WidgetQuiz.fileName))
-    #expect(
-      WidgetQuiz.current(of: stock, at: WidgetQuiz.read(in: container), now: tapped)
-        == WidgetQuizStep(index: 1, chosen: nil))
+    try body(container)
+  }
+
+  /// The file as the versions before a file per size wrote it.
+  private func write(_ json: String, in container: URL) throws {
+    try Data(json.utf8).write(to: container.appendingPathComponent("widget-quiz.json"))
   }
 }

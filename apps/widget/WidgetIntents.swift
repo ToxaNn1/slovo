@@ -48,12 +48,17 @@ struct AnswerQuiz: AppIntent {
   @Parameter(title: "quizGalleryName")
   var entryId: String
 
+  /// Whether the large quiz was tapped; a button drawn before the sizes parted has no size.
+  @Parameter(title: "quizGalleryName", default: false)
+  var large: Bool
+
   init() {}
 
-  init(option: Int, on place: WidgetQuizPlace) {
+  init(option: Int, on place: WidgetQuizPlace, large: Bool) {
     self.option = option
     self.question = place.question
     self.entryId = place.entryId
+    self.large = large
   }
 
   func perform() async throws -> some IntentResult {
@@ -61,8 +66,9 @@ struct AnswerQuiz: AppIntent {
       try WidgetQuiz.write(
         WidgetQuiz.answering(
           option, on: WidgetQuizPlace(question: question, entryId: entryId),
-          of: SnapshotStore.latest()?.quiz ?? [], at: WidgetQuiz.read(in: container), now: Date()),
-        in: container)
+          of: SnapshotStore.latest()?.quiz ?? [],
+          at: WidgetQuiz.read(in: container, large: large), now: Date()),
+        in: container, large: large)
     }
     return .result()
   }
@@ -70,7 +76,7 @@ struct AnswerQuiz: AppIntent {
 
 /// A tap on «Далі →» of the Widget Quiz, or anywhere beside its options,
 /// without opening the app: once the question is answered it asks the next
-/// one, before that it changes nothing.
+/// one, before that and for a moment after it changes nothing.
 struct NextQuestion: AppIntent {
   static let title: LocalizedStringResource = "quizNext"
   static let isDiscoverable = false
@@ -81,11 +87,16 @@ struct NextQuestion: AppIntent {
   @Parameter(title: "quizGalleryName")
   var entryId: String
 
+  /// Whether the large quiz was tapped; a button drawn before the sizes parted has no size.
+  @Parameter(title: "quizGalleryName", default: false)
+  var large: Bool
+
   init() {}
 
-  init(after place: WidgetQuizPlace) {
+  init(after place: WidgetQuizPlace, large: Bool) {
     self.question = place.question
     self.entryId = place.entryId
+    self.large = large
   }
 
   func perform() async throws -> some IntentResult {
@@ -93,8 +104,9 @@ struct NextQuestion: AppIntent {
       try WidgetQuiz.write(
         WidgetQuiz.moving(
           from: WidgetQuizPlace(question: question, entryId: entryId),
-          of: SnapshotStore.latest()?.quiz ?? [], at: WidgetQuiz.read(in: container)),
-        in: container)
+          of: SnapshotStore.latest()?.quiz ?? [],
+          at: WidgetQuiz.read(in: container, large: large), now: Date()),
+        in: container, large: large)
     }
     return .result()
   }
