@@ -52,7 +52,9 @@ function mockNotifications({
 /** Before every notification the tests plan. */
 const now = () => new Date(2026, 9, 1, 8, 0);
 
-const native = { inExpoGo: false, now };
+const wait = () => Promise.resolve();
+
+const native = { inExpoGo: false, now, wait };
 
 const planned = (
   overrides: Partial<Pick<PlannedNotification, 'date' | 'time' | 'sound'>> = {},
@@ -105,7 +107,7 @@ describe('the notification scheduler on expo-notifications', () => {
     const triggerAt = async (hour: number, minute: number, second: number) => {
       const { module, notifications } = mockNotifications();
       await createNotificationScheduler(notifications, {
-        inExpoGo: false,
+        ...native,
         now: () => new Date(2026, 9, 15, hour, minute, second, 500),
       }).replacePlan([planned({ time: '15:43' })]);
       return module.scheduleNotificationAsync.mock.calls[0]?.[0].trigger;
@@ -118,6 +120,8 @@ describe('the notification scheduler on expo-notifications', () => {
     expect(await triggerAt(15, 42, 59)).toEqual(atOnce);
     expect(await triggerAt(15, 43, 5)).toEqual(atOnce);
     expect(await triggerAt(15, 44, 1)).toEqual(atOnce);
+    // The reader took their time to answer iOS in the onboarding.
+    expect(await triggerAt(16, 13, 0)).toEqual(atOnce);
     // A plan the app slept through brings nothing hours late.
     expect(await triggerAt(17, 0, 0)).toEqual(calendar);
   });
@@ -231,6 +235,32 @@ describe('the notification scheduler on expo-notifications', () => {
     ]);
   });
 
+  it('cancels a notification that comes at once only after it came, though a plan is asked before', async () => {
+    const { module, notifications } = mockNotifications();
+    const waits: { ms: number; end: () => void }[] = [];
+    const scheduler = createNotificationScheduler(notifications, {
+      ...native,
+      now: () => new Date(2026, 9, 15, 15, 43, 5),
+      wait: (ms) =>
+        new Promise((resolve) => {
+          waits.push({ ms, end: resolve });
+        }),
+    });
+
+    await scheduler.replacePlan([planned({ time: '15:43' })]);
+    const next = scheduler.replacePlan([planned({ date: '2026-10-16', time: '15:43' })]);
+    for (let turn = 0; turn < 50; turn += 1) await Promise.resolve();
+
+    expect(module.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(waits.map(({ ms }) => ms > 1000)).toEqual([true]);
+
+    waits[0]?.end();
+    await next;
+    expect(module.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(2);
+    // A plan with nothing at once holds back no other.
+    expect(waits).toHaveLength(1);
+  });
+
   it('replaces the next plan after one that failed', async () => {
     const { module, notifications } = mockNotifications();
     module.cancelAllScheduledNotificationsAsync.mockRejectedValueOnce(new Error('denied'));
@@ -259,7 +289,7 @@ describe('the notification scheduler on expo-notifications', () => {
 
   it("asks for the system sound where the Edition's file is not in the app, Expo Go", async () => {
     const { module, notifications } = mockNotifications();
-    const scheduler = createNotificationScheduler(notifications, { inExpoGo: true, now });
+    const scheduler = createNotificationScheduler(notifications, { inExpoGo: true, now, wait });
 
     await scheduler.replacePlan([
       planned({ time: '09:00', sound: { file: 'notification.wav' } }),

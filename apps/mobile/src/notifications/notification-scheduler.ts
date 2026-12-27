@@ -48,13 +48,21 @@ export interface NotificationEnvironment {
   readonly inExpoGo: boolean;
   /** The device's own time, which iOS fires the notifications by. */
   readonly now: () => Date;
+  /** Resolves after so many milliseconds. */
+  readonly wait: (ms: number) => Promise<void>;
 }
 
 /** How far ahead a calendar trigger still reaches iOS before its minute starts; the least an interval may be. */
 const SOON_SECONDS = 1;
 
-/** How long after its minute started a notification still comes, for a plan that reached iOS late. */
-const LATE_AT_MOST_MS = 2 * 60_000;
+/**
+ * How long after its minute started a notification still comes, for a plan
+ * that reached iOS late: the onboarding's waits for the reader to answer iOS.
+ */
+const LATE_AT_MOST_MS = 60 * 60_000;
+
+/** How long the next plan waits for a notification that comes at once, so it is not cancelled before it does. */
+const COMES_WITHIN_MS = SOON_SECONDS * 1000 + 500;
 
 /**
  * The notification scheduler port on `expo-notifications`, or, when the
@@ -85,7 +93,7 @@ export function createNotificationScheduler(
 
 function schedulerOn(
   notifications: NotificationsModule,
-  { inExpoGo, now }: NotificationEnvironment,
+  { inExpoGo, now, wait }: NotificationEnvironment,
 ): NotificationSchedulerPort {
   const { PermissionStatus, SchedulableTriggerInputTypes } = notifications;
 
@@ -107,20 +115,27 @@ function schedulerOn(
     return planned.kind === 'ownWord' ? { ownWordId: planned.ownWordId } : {};
   }
 
-  function triggerOf({
-    date,
-    time,
-  }: PlannedNotification): ExpoNotifications.SchedulableNotificationTriggerInput {
+  /** Whether the notification's minute has just started, or is too close for a calendar trigger. */
+  function comesAtOnce({ date, time }: PlannedNotification): boolean {
     const { year, month, day } = parseLocalDate(date);
     const { hour, minute } = parseTimeOfDay(time);
     const ahead = new Date(year, month - 1, day, hour, minute).getTime() - now().getTime();
-    if (ahead < SOON_SECONDS * 1000 && ahead > -LATE_AT_MOST_MS) {
+    return ahead < SOON_SECONDS * 1000 && ahead > -LATE_AT_MOST_MS;
+  }
+
+  function triggerOf(
+    { date, time }: PlannedNotification,
+    atOnce: boolean,
+  ): ExpoNotifications.SchedulableNotificationTriggerInput {
+    const { year, month, day } = parseLocalDate(date);
+    const { hour, minute } = parseTimeOfDay(time);
+    if (atOnce) {
       return { type: SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: SOON_SECONDS };
     }
     return { type: SchedulableTriggerInputTypes.CALENDAR, year, month, day, hour, minute };
   }
 
-  function schedule(planned: PlannedNotification) {
+  function schedule(planned: PlannedNotification, atOnce: boolean) {
     const { date, time, body, sound } = planned;
     return notifications.scheduleNotificationAsync({
       // A Word and the evening Reminder may share a time (ADR 0243): each kind but the Word's names itself.
@@ -133,7 +148,7 @@ function schedulerOn(
         sound: soundOf(sound),
         data: { editionId: planned.editionId, kind: planned.kind, ...targetOf(planned) },
       },
-      trigger: triggerOf(planned),
+      trigger: triggerOf(planned, atOnce),
     });
   }
 
@@ -144,9 +159,12 @@ function schedulerOn(
   /** The last replacement asked, which the next one waits for, so two never interleave. */
   let replacing = Promise.resolve();
 
-  async function replace(plan: readonly PlannedNotification[]) {
+  /** Replaces the plan, and answers whether one of it comes at once. */
+  async function replace(plan: readonly PlannedNotification[]): Promise<boolean> {
     await notifications.cancelAllScheduledNotificationsAsync();
-    await Promise.all(plan.map(schedule));
+    const timed = plan.map((planned) => ({ planned, atOnce: comesAtOnce(planned) }));
+    await Promise.all(timed.map(({ planned, atOnce }) => schedule(planned, atOnce)));
+    return timed.some(({ atOnce }) => atOnce);
   }
 
   return {
@@ -162,9 +180,13 @@ function schedulerOn(
     },
     replacePlan(plan) {
       const replaced = replacing.then(() => replace(plan));
-      // The next replacement waits for this one, whether it fails or not.
-      replacing = replaced.catch(() => undefined);
-      return replaced;
+      // The next replacement waits for this one, whether it fails or not, and for what it brings
+      // at once: a change made within that second would cancel it, and plan it for tomorrow.
+      replacing = replaced.then(
+        (atOnce) => (atOnce ? wait(COMES_WITHIN_MS) : undefined),
+        () => undefined,
+      );
+      return replaced.then(() => undefined);
     },
   };
 }

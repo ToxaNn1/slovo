@@ -15,6 +15,7 @@ jest.mock('./notifications/device-notifications', () => {
     deviceNotificationScheduler: createNotificationScheduler(undefined, {
       inExpoGo: false,
       now: () => new Date(),
+      wait: () => Promise.resolve(),
     }),
   };
 });
