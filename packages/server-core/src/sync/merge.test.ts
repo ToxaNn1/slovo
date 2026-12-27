@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { SyncLimits } from '../ports';
 import { latestOfEachKey, mergePush, type MeasuredChange } from './merge';
 
-const limits: SyncLimits = { recordsPerEdition: 3, bytesPerAccount: 100, tombstonesPerEdition: 5 };
+const limits: SyncLimits = {
+  recordsPerEdition: 3,
+  bytesPerAccount: 100,
+  keyBytesPerAccount: 20,
+  tombstonesPerEdition: 5,
+};
 const at = (ms: number) => new Date(ms);
 
 /** A change of a record with a value of `bytes` bytes, or a tombstone. */
@@ -14,14 +19,14 @@ const change = (key: string, changedAt: number, bytes: number | null): MeasuredC
   bytes: bytes ?? 0,
 });
 
-const none = { records: 0, bytes: 0 };
+const none = { records: 0, bytes: 0, keyBytes: 0 };
 
 describe('a push merged with the records kept', () => {
   it('keeps a change of a key with no record, and counts its record and bytes', () => {
     expect(mergePush({ kept: [], changes: [change('a', 1, 10)], before: none, limits })).toEqual({
       ok: true,
       winners: [{ key: 'a', value: 'x', changedAt: at(1) }],
-      after: { records: 1, bytes: 10 },
+      after: { records: 1, bytes: 10, keyBytes: 1 },
       tombstonesKept: undefined,
     });
   });
@@ -35,7 +40,7 @@ describe('a push merged with the records kept', () => {
     const merged = mergePush({
       kept,
       changes: [change('a', 5, 40), change('b', 4, 40), change('c', 6, 4)],
-      before: { records: 3, bytes: 30 },
+      before: { records: 3, bytes: 30, keyBytes: 3 },
       limits,
     });
     expect(merged).toMatchObject({
@@ -49,7 +54,7 @@ describe('a push merged with the records kept', () => {
     const merged = mergePush({
       kept: [{ key: 'a', changedAt: at(1), bytes: 50 }],
       changes: [change('a', 2, null), change('d', 2, 90)],
-      before: { records: 3, bytes: 60 },
+      before: { records: 3, bytes: 60, keyBytes: 3 },
       limits,
     });
     expect(merged).toMatchObject({
@@ -83,14 +88,14 @@ describe('a push merged with the records kept', () => {
       mergePush({
         kept: [{ key: 'a', changedAt: at(3), bytes: 1 }],
         changes: [change('a', 2, null)],
-        before: { records: 1, bytes: 1 },
+        before: { records: 1, bytes: 1, keyBytes: 1 },
         limits,
       }),
     ).toMatchObject({ ok: true, winners: [], tombstonesKept: undefined });
   });
 
   it('refuses a push over the records of the Edition, and keeps one that only replaces records at the limit', () => {
-    const full = { records: 3, bytes: 30 };
+    const full = { records: 3, bytes: 30, keyBytes: 3 };
     expect(mergePush({ kept: [], changes: [change('d', 1, 1)], before: full, limits })).toEqual({
       ok: false,
       reason: 'too-many-records',
@@ -106,12 +111,12 @@ describe('a push merged with the records kept', () => {
   });
 
   it('refuses a push over the bytes of the Account, unless it takes none more', () => {
-    const over = { records: 1, bytes: 120 };
+    const over = { records: 1, bytes: 120, keyBytes: 1 };
     expect(
       mergePush({
         kept: [],
         changes: [change('d', 1, 1)],
-        before: { records: 0, bytes: 100 },
+        before: { records: 0, bytes: 100, keyBytes: 0 },
         limits,
       }),
     ).toEqual({ ok: false, reason: 'too-many-bytes' });
@@ -123,6 +128,38 @@ describe('a push merged with the records kept', () => {
         limits,
       }),
     ).toMatchObject({ ok: true, after: { records: 1, bytes: 110 } });
+  });
+
+  it('counts the key of a new record or tombstone in UTF-8, and a key already kept once', () => {
+    const merged = mergePush({
+      kept: [
+        { key: 'a', changedAt: at(1), bytes: 1 },
+        { key: 'b', changedAt: at(1), bytes: null },
+      ],
+      changes: [change('a', 2, null), change('b', 2, 1), change('ключ', 2, null)],
+      before: { records: 1, bytes: 1, keyBytes: 2 },
+      limits,
+    });
+    expect(merged).toMatchObject({ ok: true, after: { records: 1, keyBytes: 10 } });
+  });
+
+  it('refuses a push over the bytes of the keys of the Account, unless it adds no key', () => {
+    const before = { records: 1, bytes: 1, keyBytes: 20 };
+    const tooManyBytes = { ok: false, reason: 'too-many-bytes' };
+    expect(mergePush({ kept: [], changes: [change('d', 1, 1)], before, limits })).toEqual(
+      tooManyBytes,
+    );
+    expect(mergePush({ kept: [], changes: [change('d', 1, null)], before, limits })).toEqual(
+      tooManyBytes,
+    );
+    expect(
+      mergePush({
+        kept: [{ key: 'a', changedAt: at(1), bytes: 1 }],
+        changes: [change('a', 2, 2)],
+        before: { ...before, keyBytes: 25 },
+        limits,
+      }),
+    ).toMatchObject({ ok: true, after: { keyBytes: 25 } });
   });
 
   it('counts a tombstone as no bytes, whatever its measure says', () => {

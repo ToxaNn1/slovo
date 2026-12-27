@@ -2,12 +2,18 @@ import { createHash } from 'node:crypto';
 
 import { implement } from '@orpc/server';
 import { apiContract, PATCH_FORMAT, type Patch } from '@slovo/contracts/api';
-import type { Clock, EditionRegistry, RateLimits } from '@slovo/server-core';
+import type { Clock, EditionRegistry, RateLimits, TooManyRequests } from '@slovo/server-core';
 
 import { namesEtag } from '../etag';
 import { retryAfter } from '../retry-after';
 import type { ContentStore } from './content-store';
-import { PATCH_CACHE_CONTROL, SNAPSHOT_CACHE_CONTROL, takeSnapshotRead } from './snapshot-limit';
+import {
+  PATCH_CACHE_CONTROL,
+  SNAPSHOT_CACHE_CONTROL,
+  takeLargePatchRead,
+  takePatchRead,
+  takeSnapshotRead,
+} from './snapshot-limit';
 
 /** A short digest of the lists of Categories a Patch carries, for its ETag. */
 function categoriesDigest({
@@ -22,10 +28,16 @@ function categoriesDigest({
 
 /** What a request brings to the content procedures. */
 interface ContentContext {
-  /** The IP address of the request's connection, which the snapshot's limit counts. */
+  /** The IP address of the request's connection, which the limits of the snapshot and the Patches count. */
   readonly ip: string;
   /** The headers the answer gets (oRPC's `ResponseHeadersPlugin`). */
   readonly resHeaders?: Headers;
+}
+
+/** Heads a refusal of a Patch: when to try again, and that the CDN keeps it for nobody else. */
+function refusedPatch(context: ContentContext, refused: TooManyRequests): void {
+  retryAfter(context, refused);
+  context.resHeaders?.set('cache-control', 'no-store');
 }
 
 /** The content procedures of the contract, over the Editions and the content tables. */
@@ -50,7 +62,7 @@ export function contentProcedures(
       return { ...snapshot, mediaBase };
     }),
 
-    patch: content.patch.handler(async ({ input, errors }) => {
+    patch: content.patch.handler(async ({ input, context, errors }) => {
       const { editionId } = input.params;
       const { since, patchFormat } = input.query;
       // `patchFormat` is the highest format the app reads. The backend writes
@@ -66,21 +78,40 @@ export function contentProcedures(
           body: { status: 'unsupported-format' as const, patchFormat: PATCH_FORMAT },
         };
       }
-      const read = await contentStore.patch(editionId, since);
-      if (!read.ok) throw errors.NOT_FOUND();
-      const { patch } = read;
+      const refused = await takePatchRead({ rateLimits, clock }, context.ip);
+      if (refused !== undefined) {
+        refusedPatch(context, refused);
+        throw errors.TOO_MANY_REQUESTS();
+      }
+      const found = await contentStore.patch(editionId, since);
+      if (!found.ok) throw errors.NOT_FOUND();
       // The answer to any version the device holds brings it to this one, so
       // the ETag names the content version reached, the format and the lists
       // of Categories: a change to them reaches a device at the current
       // content version too (#2685).
-      const etag = `"${editionId}.${String(patch.contentVersion)}.p${String(PATCH_FORMAT)}.c${categoriesDigest(patch)}"`;
-      const headers = { etag, 'cache-control': PATCH_CACHE_CONTROL };
-      if (namesEtag(input.headers?.['if-none-match'], etag)) {
+      const headersOf = (
+        reached: Pick<Patch, 'contentVersion' | 'categories' | 'correctionCategories'>,
+      ) => ({
+        etag: `"${editionId}.${String(reached.contentVersion)}.p${String(PATCH_FORMAT)}.c${categoriesDigest(reached)}"`,
+        'cache-control': PATCH_CACHE_CONTROL,
+      });
+      const headers = headersOf(found);
+      if (namesEtag(input.headers?.['if-none-match'], headers.etag)) {
         return { status: 304 as const, headers };
       }
+      if (await found.isLarge()) {
+        const refusedLarge = await takeLargePatchRead({ rateLimits, clock }, context.ip);
+        if (refusedLarge !== undefined) {
+          refusedPatch(context, refusedLarge);
+          throw errors.TOO_MANY_REQUESTS();
+        }
+      }
+      const patch = await found.read();
+      if (patch === undefined) throw errors.NOT_FOUND();
       return {
         status: 200 as const,
-        headers,
+        // A write since the version was read is in the Patch, so its ETag is the Patch's own.
+        headers: headersOf(patch),
         body: {
           status: 'patch' as const,
           patch: { ...patch, mediaBase, patchFormat: PATCH_FORMAT },

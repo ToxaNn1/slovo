@@ -24,7 +24,7 @@ and ONNX Runtime has no wheels for it; a request for a voice of the other
 engine fails the run.
 
 The model files come from `fetch-model.sh` and `fetch-holos-model.sh`, checked
-by SHA256; the engine is given that folder, so it downloads nothing else.
+by SHA256; the engine is given that folder, and downloads nothing else.
 
 torch runs on `OMP_NUM_THREADS` threads (2 unless set; the Recordings service
 sets it): by default it takes one per core of the whole host, more
@@ -132,6 +132,25 @@ def engine_threads() -> int:
     return int(threads)
 
 
+def turn_off_downloads(model_dir: Path) -> None:
+    """Has the libraries under ukrainian-tts load the model folder's files alone.
+
+    Called before the engine is imported: its import downloads Stanza's
+    Ukrainian models, which its stress step parses with, and an English
+    dictionary through NLTK, which no Word needs.
+    """
+    stanza_dir = model_dir.resolve() / "stanza"
+    if not (stanza_dir / "resources.json").is_file():
+        raise FileNotFoundError(f"No Stanza model in {stanza_dir}: run fetch-model.sh")
+    os.environ["STANZA_RESOURCES_DIR"] = str(stanza_dir)
+    # Stanza's own load fetches a file it misses through the Hugging Face client.
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    import nltk
+    import stanza
+
+    stanza.download = nltk.download = lambda *args, **options: None
+
+
 class Engine:
     """ukrainian-tts v6: reads the text with its own stress dictionary under the marks."""
 
@@ -140,6 +159,7 @@ class Engine:
 
     def __init__(self, model_dir: Path) -> None:
         threads = engine_threads()
+        turn_off_downloads(model_dir)
         import torch
         from ukrainian_tts.tts import TTS
 

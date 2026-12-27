@@ -32,6 +32,26 @@ describe('the content snapshot', () => {
     expect((await backend.request(SNAPSHOT, undefined, newIp())).status).not.toBe(429);
   });
 
+  it('counts an IPv6 reader by its /64: the addresses of one share the reads', async () => {
+    const backend = testApp();
+    for (let read = 0; read < 60; read += 1) {
+      const ip = `2001:db8:61:1::${(read + 1).toString(16)}`;
+      expect((await backend.request(SNAPSHOT, undefined, ip)).status).not.toBe(429);
+    }
+
+    const over = await backend.request(SNAPSHOT, undefined, '2001:db8:61:1:ffff::1');
+    expect(over.status).toBe(429);
+    // The contract's handler, which answers a request with a query, counts the same reads.
+    const withQuery = await backend.request(
+      `${SNAPSHOT}?editionId=uk`,
+      undefined,
+      '2001:db8:61:1:ffff::2',
+    );
+    expect(withQuery.status).toBe(429);
+
+    expect((await backend.request(SNAPSHOT, undefined, '2001:db8:61:2::1')).status).not.toBe(429);
+  });
+
   it('counts a 304 as a read, and has the reader revalidate it', async () => {
     const backend = testApp();
     await backend.importSnapshot('uk', ukrainianFolder.dir, ukrainianSnapshot());

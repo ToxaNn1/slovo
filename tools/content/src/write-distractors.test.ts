@@ -137,8 +137,8 @@ function command(
     {
       writer,
       solver,
-      writerModel: 'claude-opus-5-5',
-      solverModel: 'claude-sonnet-5-5',
+      writerModel: 'claude-opus-5-6',
+      solverModel: 'claude-sonnet-5-6',
       random: seededRandom(3),
       rounds: options.rounds ?? 2,
       batch: options.batch ?? 20,
@@ -515,10 +515,10 @@ describe('pnpm content write-distractors guards', () => {
       '--edition',
       'uk',
       '--solver',
-      'claude-opus-5-5',
+      'claude-opus-5-6',
     ]);
     expect(run.status).toBe(2);
-    expect(run.stderr).toMatch(/solver must not be the writer model claude-opus-5-5/);
+    expect(run.stderr).toMatch(/solver must not be the writer model claude-opus-5-6/);
   });
 
   it('needs ANTHROPIC_API_KEY on --via api only, before it reads anything', () => {

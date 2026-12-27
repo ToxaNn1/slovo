@@ -98,16 +98,23 @@ const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
 
 /** The body of a Node response as a web stream, read as fast as it is taken. */
 function streamOf(message: IncomingMessage): ReadableStream<Uint8Array> {
+  // A message still gives the chunks it holds after it is destroyed, and a
+  // stream that ended or was cancelled takes none.
+  let open = true;
   return new ReadableStream<Uint8Array>({
     start(controller) {
       message.on('data', (chunk: Buffer) => {
+        if (!open) return;
         controller.enqueue(new Uint8Array(chunk));
         if ((controller.desiredSize ?? 0) <= 0) message.pause();
       });
       message.on('end', () => {
+        if (!open) return;
+        open = false;
         controller.close();
       });
       message.on('error', (error) => {
+        open = false;
         controller.error(error);
       });
     },
@@ -115,6 +122,7 @@ function streamOf(message: IncomingMessage): ReadableStream<Uint8Array> {
       message.resume();
     },
     cancel() {
+      open = false;
       message.destroy();
     },
   });
@@ -144,8 +152,12 @@ export function connectTo(
   const family = isIP(address);
   if (family === 0) return Promise.reject(new Error(`not an address: ${address}`));
   const pinned: LookupFunction = (_hostname, options, callback) => {
-    if (options.all === true) callback(null, [{ address, family }]);
-    else callback(null, address, family);
+    // Answered later, as a real lookup is: a connection the system refuses at
+    // once would fail before the request listens for it, and end the process.
+    setImmediate(() => {
+      if (options.all === true) callback(null, [{ address, family }]);
+      else callback(null, address, family);
+    });
   };
   const request = target.protocol === 'https:' ? httpsRequest : httpRequest;
   return new Promise((resolve, reject) => {
@@ -165,6 +177,14 @@ export function connectTo(
       },
     );
     outgoing.on('error', reject);
+    // Without a listener an upgrade ends the request with no answer and no error.
+    outgoing.on('upgrade', (_message, socket) => {
+      socket.destroy();
+      reject(new Error('the server switched protocols'));
+    });
+    outgoing.on('close', () => {
+      reject(new Error('the connection closed with no answer'));
+    });
     outgoing.end();
   });
 }
