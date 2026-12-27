@@ -2,7 +2,6 @@ import { mergePush, type UserRecords } from '@slovo/server-core';
 import {
   and,
   asc,
-  count,
   countDistinct,
   desc,
   eq,
@@ -56,10 +55,18 @@ export function createUserRecords({ db }: Database): UserRecords {
             .where(eq(userRecords.accountId, accountId));
           bytes = counted?.bytes ?? 0;
         }
-        const [records] = await tx
-          .select({ records: count() })
+        const [held] = await tx
+          .select({
+            records:
+              sql<number>`count(*) filter (where ${userRecords.editionId} = ${editionId} and ${userRecords.value} is not null)`.mapWith(
+                Number,
+              ),
+            keyBytes: sql<number>`coalesce(sum(octet_length(${userRecords.key})), 0)`.mapWith(
+              Number,
+            ),
+          })
           .from(userRecords)
-          .where(and(ofAccount, isNotNull(userRecords.value)));
+          .where(eq(userRecords.accountId, accountId));
         const kept = await tx
           .select({
             key: userRecords.key,
@@ -88,7 +95,7 @@ export function createUserRecords({ db }: Database): UserRecords {
             ...change,
             bytes: measured.rows[place]?.bytes ?? 0,
           })),
-          before: { records: records?.records ?? 0, bytes },
+          before: { records: held?.records ?? 0, bytes, keyBytes: held?.keyBytes ?? 0 },
           limits,
         });
         if (!merged.ok) return merged;

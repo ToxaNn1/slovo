@@ -719,6 +719,8 @@ export interface SyncLimits {
   readonly recordsPerEdition: number;
   /** The most bytes of values an Account keeps in every Edition together. */
   readonly bytesPerAccount: number;
+  /** The most bytes of keys an Account keeps in every Edition together, those of tombstones too. */
+  readonly keyBytesPerAccount: number;
   /** The most tombstones an Account keeps in an Edition: the latest. */
   readonly tombstonesPerEdition: number;
 }
@@ -730,8 +732,8 @@ export interface TooManyRecords {
 }
 
 /**
- * What a push that would take the bytes of the Account's values over their
- * limit gets. A push that takes none more is kept even over it, so a device
+ * What a push that would take the bytes of the Account's values or keys over
+ * their limit gets. A push that takes none more is kept even over it, so a device
  * can always shrink or delete what it keeps.
  */
 export interface TooManyBytes {
@@ -760,7 +762,7 @@ export interface UserRecords {
    * The rule is Sync's merge (`mergePush`), given the records kept under
    * the pushed keys, the changes with the bytes of their values as Postgres
    * writes their JSON in UTF-8, the Account's records in the Edition, a
-   * tombstone not one, and the bytes of its values in every Edition. It
+   * tombstone not one, and the bytes of its values and keys in every Edition. It
    * keeps nothing and answers the merge's refusal when it names one, and
    * otherwise writes the winners it answers and keeps the latest tombstones
    * by sequence it names, deleting the rest for good (ADR 0205). The counts

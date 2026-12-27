@@ -26,6 +26,23 @@ export async function countRequest(
   return { ok: false, reason: 'too-many-requests', retryAfterSeconds: Math.max(1, left) };
 }
 
+/**
+ * Answers when a request under the key may come again if `weight` more would
+ * not fit its window at `now`; none when it would. It counts nothing: it is
+ * for a request whose weight is known only once it is answered.
+ */
+export async function wouldNotFit(
+  rateLimits: RateLimits,
+  key: string,
+  { requests }: RequestLimit,
+  now: Date,
+  weight: number,
+): Promise<TooManyRequests | undefined> {
+  const running = await rateLimits.peek(key, now);
+  if (running === undefined || running.count + weight <= requests) return undefined;
+  return tooManyUntil(running.windowEnds, now);
+}
+
 /** The limits of attempts under a key: `attempts` in a row block it for `blockSeconds`. */
 export interface AttemptLimit {
   readonly attempts: number;

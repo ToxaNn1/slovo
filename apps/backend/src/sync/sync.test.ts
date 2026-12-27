@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { accounts, userRecords } from '../database/schema';
 import { passTime, testApp, testEditions } from '../test-support';
+import { createUserRecords } from './user-records';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -719,5 +720,27 @@ describe('a pull', () => {
         status: 400,
       });
     }
+  });
+});
+
+describe('a value that is a text which reads as JSON', () => {
+  it('stays that text in a pull and in the Account the owner opens', async () => {
+    const { signIn, database } = syncing();
+    const email = newEmail();
+    const phone = await signIn(email);
+    const now = Date.now();
+    const changes = ['123', 'null', '"слово"', '{"a":1}', '['.repeat(33) + ']'.repeat(33)].map(
+      (value, index) => ({ key: `notes.${String(index)}`, value, changedAt: now }),
+    );
+
+    await phone.sync.push({ editionId: 'uk', changes });
+
+    await expect(phone.sync.pull({ editionId: 'uk' })).resolves.toMatchObject({ records: changes });
+    const [account] = await database.db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(eq(accounts.email, email));
+    const kept = await createUserRecords(database).ofAccount(account?.id ?? '');
+    expect(kept.map(({ value }) => value)).toEqual(changes.map(({ value }) => value));
   });
 });

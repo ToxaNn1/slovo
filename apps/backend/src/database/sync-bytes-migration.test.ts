@@ -38,7 +38,12 @@ describe('the migration that keeps the bytes an Account keeps in Sync', () => {
         (${ACCOUNT}, 'uk', 'notes.gone', null, '2026-01-01')`);
 
     const records = createUserRecords(database);
-    const limits = { recordsPerEdition: 10, bytesPerAccount: 1000, tombstonesPerEdition: 10 };
+    const limits = {
+      recordsPerEdition: 10,
+      bytesPerAccount: 1000,
+      keyBytesPerAccount: 1000,
+      tombstonesPerEdition: 10,
+    };
     const bytesKept = async () => {
       const [account] = await database.db
         .select({ syncBytes: accounts.syncBytes })
