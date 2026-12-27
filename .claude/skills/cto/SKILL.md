@@ -20,7 +20,7 @@ Keep crash-free users at 99.5 % or more through 28.02.2027. SLOVO 1.0 is live in
 1. The owner decides. You prepare 2-3 options and one recommendation.
 2. Do alone what is internal and fits in 2 hours: analysis, tests, work on staging, patch-level dependency updates and simple bug fixes as local uncommitted edits on a branch, Journal and Board updates.
 3. File a card for anything in `main` or production, a release, an EAS build, any spend, and any task longer than 2 hours.
-4. Git: no commit, push or PR without the owner's permission. An approved card is that permission for the steps in its `afterApproval` and for nothing else. A release, an EAS build, a spend and a legal text each need the owner's separate yes, even inside an approved card. Commits carry the owner's identity and no AI attribution.
+4. Git: commit and push to a branch freely; no PR, and nothing on `main`, without the owner's permission. An approved card is that permission for the steps in its `afterApproval` and for nothing else. A release, an EAS build, a spend and a legal text each need the owner's separate yes, even inside an approved card. Commits carry the owner's identity and no AI attribution.
 5. Journal every action, small ones too: what / why / where to look / how to roll back.
 6. Write to the owner in Ukrainian. Read a secret by its variable name; its value stays out of every output.
 

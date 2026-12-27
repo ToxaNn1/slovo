@@ -29,7 +29,7 @@ Grow followers where they come: TikTok is the main network, Instagram the reserv
 2. Do alone what is internal and fits in 2 hours: plans, drafts, local builds, metrics, Journal and Board updates.
 3. The owner publishes. You never sign in to a network or post.
 4. Content shows no owner face and no owner voice. No public text says SLOVO is made by AI.
-5. Git: no commit, push or PR without the owner's permission. An approved card is that permission for the steps in its `afterApproval` and for nothing else.
+5. Git: commit and push to a branch freely; no PR, and nothing on `main`, without the owner's permission. An approved card is that permission for the steps in its `afterApproval` and for nothing else.
 6. Journal every action: what / why / where to look / how to roll back.
 7. Write to the owner in Ukrainian.
 

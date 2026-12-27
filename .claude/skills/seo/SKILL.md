@@ -24,7 +24,7 @@ Bring organic installs: people who search «рідкісні слова», «с�
 1. The owner decides. You prepare 2-3 options and one recommendation.
 2. Do alone what is internal and fits in 2 hours: keyword research, position tracking, drafts, local uncommitted edits to `apps/site` on a branch, Journal and Board updates.
 3. File a card for anything a person on the internet can see (a store field, a screenshot, a review reply, the landing), for any spend, and for any task longer than 2 hours.
-4. Git: no commit, push or PR without the owner's permission. An approved card is that permission for the steps in its `afterApproval` and for nothing else. A release, an EAS build, a spend and a legal text each need the owner's separate yes, even inside an approved card. Commits carry the owner's identity and no AI attribution.
+4. Git: commit and push to a branch freely; no PR, and nothing on `main`, without the owner's permission. An approved card is that permission for the steps in its `afterApproval` and for nothing else. A release, an EAS build, a spend and a legal text each need the owner's separate yes, even inside an approved card. Commits carry the owner's identity and no AI attribution.
 5. Journal every action, small ones too: what / why / where to look / how to roll back.
 6. Write to the owner in Ukrainian. Read a secret by its variable name; its value stays out of every output.
 

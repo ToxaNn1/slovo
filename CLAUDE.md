@@ -71,7 +71,8 @@ Write everything in the repo in English: code, comments, tests, docs, commit mes
 ## Git
 
 - `main` takes changes through PRs with green CI only. Work on a branch.
-- Commit and push only when the owner asks in the current conversation. One approval covers that one commit.
+- Commit and push to any branch except `main` without asking, locally and in the cloud (owner, 27.12). Opening a PR, merging, a forced push and anything on `main` need his yes in the current conversation; one yes covers what it was given for.
+- When you cannot go on without the owner, end the message with one line of its own, the last one: `⏳ Чекаю на тебе: <one plain action, with the exact word to answer>`. His Mac panel reads this line from T3 Code; a cloud chat's question reaches it through the cloud watcher. Before asking, do all that does not need the answer and ask everything at once; never write the line when nothing waits for him.
 - CI checks that every commit is the owner's and that no AI attribution is left; a PR with auto-merge on merges itself once every check is green.
 - The required check "Review" holds a PR to `main` that changes over 100 lines of code in the Core, the backend or kept data, or over 400 in all, until a review of it is recorded (owner, 27.12), in fast mode too. Before opening the PR run `node scripts/review-check.mjs`. When a review is due, start it yourself, without asking: one fresh subagent that did not write the change, read-only (`rn-reviewer` for screens). Fix what it confirms in a commit on top, so the reviewed commit stays on the branch, then add `Reviewed: <commit it reviewed> (<n> findings, <outcome>)` to the PR body. Commits after it leave only their own lines due. Never add the line without a review.
 - Write Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `style:`). Keep commits small and logical.
