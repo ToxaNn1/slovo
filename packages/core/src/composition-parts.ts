@@ -17,6 +17,8 @@ export interface CompositionSubjects {
   readonly dayStarted: Subject<LocalDate>;
   readonly opened: Subject<OpenedEntry>;
   readonly dayTurned: Subject<LocalDate>;
+  /** A turn to a new local day failed after `dayStarted`: `dayTurned` does not follow it. */
+  readonly dayTurnFailed: Subject<void>;
   readonly returned: Subject<void>;
   /** The notification plan was made again, so the Reserved Words may have changed. */
   readonly planned: Subject<void>;
@@ -29,6 +31,7 @@ export function createCompositionSubjects(): CompositionSubjects {
     dayStarted: createSubject(),
     opened: createSubject(),
     dayTurned: createSubject(),
+    dayTurnFailed: createSubject(),
     returned: createSubject(),
     planned: createSubject(),
   };
