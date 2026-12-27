@@ -35,13 +35,15 @@ export { SheetScrollView } from './BottomSheetScrollView';
  * `onDismissed` runs once the sheet has slid away and its Modal is off the
  * screen (on iOS once the Modal says so), for what must wait until no modal is
  * on screen: another modal asked for earlier is not presented, or is dismissed
- * with it. The
+ * with it. A sheet whose content draws itself in steps comes in only once it is
+ * `ready`, so the first frames of its slide show it whole and are not dropped. The
  * content is mounted only while the sheet is open, so its state starts fresh
  * each time. It rises above the keyboard and grows no taller than the screen
  * allows, so a long content should scroll.
  */
 export function BottomSheet({
   visible,
+  ready = true,
   onClose,
   onDismissed,
   children,
@@ -50,6 +52,7 @@ export function BottomSheet({
   top = 'slant',
 }: {
   visible: boolean;
+  ready?: boolean;
   onClose?: () => void;
   onDismissed?: (() => void) | undefined;
   children: ReactNode;
@@ -61,7 +64,7 @@ export function BottomSheet({
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const { colors } = useTokens();
-  const slide = useBottomSheetSlide({ shown, reduceMotion, onDismissed });
+  const slide = useBottomSheetSlide({ shown, ready, reduceMotion, onDismissed });
   /** The content the sheet showed while open, drawn as it is to the end of its slide away. */
   const lastShown = useRef(children);
   if (shown) lastShown.current = children;
@@ -94,7 +97,12 @@ export function BottomSheet({
       supportedOrientations={['portrait']}
     >
       <View style={[styles.root, !shown && styles.leaving]} testID={testID}>
-        <BottomSheetScrim onClose={onClose} testID={testID} scrimStyle={slide.scrimStyle} />
+        <BottomSheetScrim
+          onClose={onClose}
+          ready={ready}
+          testID={testID}
+          scrimStyle={slide.scrimStyle}
+        />
         <Animated.View
           testID={testID === undefined ? undefined : `${testID}-room`}
           style={[styles.avoiding, { paddingTop: insets.top + space[2] }, slide.roomStyle]}
