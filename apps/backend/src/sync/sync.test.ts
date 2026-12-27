@@ -740,7 +740,7 @@ describe('a value that is a text which reads as JSON', () => {
       .select({ id: accounts.id })
       .from(accounts)
       .where(eq(accounts.email, email));
-    const kept = await createUserRecords(database).ofAccount(account?.id ?? '');
+    const kept = await createUserRecords(database).ofAccount(account?.id ?? '', 1000);
     expect(kept.map(({ value }) => value)).toEqual(changes.map(({ value }) => value));
   });
 });

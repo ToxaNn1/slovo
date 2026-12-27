@@ -152,8 +152,12 @@ export function connectTo(
   const family = isIP(address);
   if (family === 0) return Promise.reject(new Error(`not an address: ${address}`));
   const pinned: LookupFunction = (_hostname, options, callback) => {
-    if (options.all === true) callback(null, [{ address, family }]);
-    else callback(null, address, family);
+    // Answered later, as a real lookup is: a connection the system refuses at
+    // once would fail before the request listens for it, and end the process.
+    setImmediate(() => {
+      if (options.all === true) callback(null, [{ address, family }]);
+      else callback(null, address, family);
+    });
   };
   const request = target.protocol === 'https:' ? httpsRequest : httpRequest;
   return new Promise((resolve, reject) => {
