@@ -1086,9 +1086,10 @@ const contentWriteContract = {
       path: '/admin/content/{editionId}/batches',
       summary: 'Open a batch of content writes',
       description:
-        "An Агент's Batch is held: its writes are Drafts until the owner publishes or rejects it in the Content queue (ADR 0220).",
+        "An Агент's Batch is held: its writes are Drafts until the owner publishes or rejects it in the Content queue (ADR 0220). An Агент with too many open Batches is REFUSED by the rule `limit`.",
       tags: ['admin'],
     })
+    .errors({ REFUSED: writeErrors.REFUSED })
     .input(
       z.strictObject({
         editionId: EditionIdSchema,
@@ -1205,9 +1206,11 @@ const contentWriteContract = {
       method: 'POST',
       path: `${recordPath}/{id}/flag`,
       summary: 'Flag a record for the Content queue',
-      description: 'A flag changes no content: it is an Action log row the Content queue lists.',
+      description:
+        'A flag changes no content: it is an Action log row the Content queue lists. The same flag of the caller still open is kept as it is; an Агент with too many open flags is REFUSED by the rule `limit`.',
       tags: ['admin'],
     })
+    .errors({ REFUSED: writeErrors.REFUSED })
     .input(
       z.strictObject({
         editionId: EditionIdSchema,
@@ -1401,7 +1404,26 @@ const QueueBatchSchema = z.object({
   changed: z.number().int().nonnegative(),
   /** Whether its records exceed the alert limit (ADR 0090): «понад поріг», else «готова». */
   overLimit: z.boolean(),
+  /** What its held Drafts are now: it changes with every write, edit or withdrawal of one. */
+  revision: z.string(),
 });
+
+/** What a Draft writes, as one short text: the same while its write is the same. */
+const DraftRevisionSchema = z.string().min(1).max(100);
+
+/** The Drafts a call names that are not as the caller saw them. */
+const ChangedDraftsSchema = z.object({
+  records: z.array(z.object({ kind: ContentRecordKindSchema, id: z.string() })),
+});
+
+/** A Draft changed since the caller read it; nothing is written. */
+const draftsChanged = {
+  CHANGED: {
+    status: 409,
+    message: 'A Draft changed since it was read: read the Batch again',
+    data: ChangedDraftsSchema,
+  },
+} as const;
 
 /** A record's fields, as a Draft or the live content keeps them. */
 const RecordFieldsSchema = z.record(z.string(), z.unknown());
@@ -1434,6 +1456,8 @@ const QueueBatchRecordSchema = z.object({
    * batch published before ADR 0220, its fields before the batch); none for an added one.
    */
   before: RecordFieldsSchema.nullable(),
+  /** A held Draft's revision, which its publish and its edit name; none once it is not held. */
+  revision: DraftRevisionSchema.optional(),
 });
 
 /** An open flag: an Агент's or the quote check's note on a record. */
@@ -1498,23 +1522,35 @@ const contentQueueContract = {
     })
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ batchId: BatchIdSchema }))
-    .output(z.object({ records: z.array(QueueBatchRecordSchema) })),
+    .output(
+      z.object({
+        records: z.array(QueueBatchRecordSchema),
+        /** The held Batch's revision these records are of, as `batches` lists it; none for a batch not held. */
+        revision: z.string().optional(),
+      }),
+    ),
   publishBatch: procedure
     .route({
       method: 'POST',
       path: `${queuePath}/batches/{batchId}/publish`,
       summary: "Publishes a held Batch's ticked Drafts as one content version and returns the rest",
       description:
-        'Each ticked Draft, in the Batch order, goes through the ordinary save; one whose record changed since or which the checks now refuse is skipped. The unticked Drafts return to the Агент and the Batch closes (ADR 0220). A Batch not held or closed is NOT_FOUND.',
+        'Each ticked Draft, in the Batch order, goes through the ordinary save; one whose record changed since or which the checks now refuse is skipped. Each ticked Draft names the revision it was read at: when one still held changed since, or names none, the publish is CHANGED and writes nothing. The unticked Drafts return to the Агент and the Batch closes (ADR 0220). A Batch not held or closed is NOT_FOUND.',
       tags: ['admin'],
     })
-    .errors(ADMIN_ERRORS)
+    .errors({ ...ADMIN_ERRORS, ...draftsChanged })
     .input(
       z.strictObject({
         batchId: BatchIdSchema,
-        /** The ticked Drafts, by record. */
+        /** The ticked Drafts, by record, each at the revision `batchRecords` answered. */
         records: z
-          .array(z.strictObject({ kind: ContentRecordKindSchema, id: z.string().min(1).max(200) }))
+          .array(
+            z.strictObject({
+              kind: ContentRecordKindSchema,
+              id: z.string().min(1).max(200),
+              revision: DraftRevisionSchema.optional(),
+            }),
+          )
           .max(10_000),
         reason: ReasonSchema,
       }),
@@ -1563,23 +1599,33 @@ const contentQueueContract = {
       method: 'PUT',
       path: `${queuePath}/batches/{batchId}/drafts/{kind}/{id}`,
       summary: "Replaces a held Draft's fields, checked as a write; it stays unpublished",
+      description:
+        'The edit names the revision the Draft was read at: when it changed since, or none is named, the edit is CHANGED and writes nothing.',
       tags: ['admin'],
     })
-    .errors({ ...ADMIN_ERRORS, REFUSED: writeErrors.REFUSED })
+    .errors({ ...ADMIN_ERRORS, REFUSED: writeErrors.REFUSED, ...draftsChanged })
     .input(
       z.strictObject({
         batchId: BatchIdSchema,
         kind: ContentRecordKindSchema,
         id: z.string().min(1).max(200),
         fields: RecordFieldsSchema,
+        /** The revision of the Draft the edit was made from. */
+        revision: DraftRevisionSchema.optional(),
       }),
     )
-    .output(z.object({ id: z.string() })),
+    .output(
+      z.object({
+        id: z.string(),
+        /** The Draft's revision after the edit. */
+        revision: DraftRevisionSchema,
+      }),
+    ),
   flags: procedure
     .route({
       method: 'GET',
       path: `${queuePath}/flags`,
-      summary: 'The flags not accepted or rejected yet',
+      summary: 'The flags not accepted or rejected yet, the oldest 500',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)

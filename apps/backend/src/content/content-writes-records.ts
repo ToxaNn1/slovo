@@ -150,45 +150,85 @@ export function createKeptRecords() {
 /** The Edition's records at each content version last seen. */
 export type KeptRecords = ReturnType<typeof createKeptRecords>;
 
-/** The records with the saved one in place of the row of its id, or added. */
-export function withSaved(records: Kept, record: AuthoredRecord, recordVersion: number): Kept {
-  const id = recordIdOf(record);
-  const put = <F>(rows: readonly { id: string; fields: F; recordVersion: number }[], fields: F) => [
-    ...rows.filter((row) => row.id !== id),
-    { id, fields, recordVersion },
-  ];
+/** The rows of saved records, by kind, in the order they were saved. */
+type SavedRows = { readonly [K in RecordKind]: Kept[K][number][] };
+
+/** Adds the saved record's row to the rows of its kind. */
+function addSaved(saved: SavedRows, record: AuthoredRecord, recordVersion: number): void {
+  const row = { id: recordIdOf(record), recordVersion };
   switch (record.kind) {
     case 'word':
-      return { ...records, word: put(records.word, record.entry) };
+      saved.word.push({ ...row, fields: record.entry });
+      return;
     case 'correction':
-      return { ...records, correction: put(records.correction, record.entry) };
+      saved.correction.push({ ...row, fields: record.entry });
+      return;
     case 'idiom':
-      return { ...records, idiom: put(records.idiom, record.entry) };
+      saved.idiom.push({ ...row, fields: record.entry });
+      return;
     case 'synonymRow':
-      return { ...records, synonymRow: put(records.synonymRow, record.entry) };
+      saved.synonymRow.push({ ...row, fields: record.entry });
+      return;
     case 'tip':
-      return { ...records, tip: put(records.tip, record.entry) };
+      saved.tip.push({ ...row, fields: record.entry });
+      return;
     case 'curatedCollection':
-      return { ...records, curatedCollection: put(records.curatedCollection, record.entry) };
+      saved.curatedCollection.push({ ...row, fields: record.entry });
+      return;
     case 'crosswordDay':
-      return { ...records, crosswordDay: put(records.crosswordDay, record.entry) };
+      saved.crosswordDay.push({ ...row, fields: record.entry });
   }
 }
 
-/** The records with the Drafts applied, each parsed as it was when checked. */
+/** The records with each saved one, of an id of its own, in place of the row of its id, or added. */
+function withAllSaved(
+  records: Kept,
+  all: Iterable<{ readonly record: AuthoredRecord; readonly recordVersion: number }>,
+): Kept {
+  const saved: SavedRows = {
+    word: [],
+    correction: [],
+    idiom: [],
+    synonymRow: [],
+    tip: [],
+    curatedCollection: [],
+    crosswordDay: [],
+  };
+  for (const { record, recordVersion } of all) addSaved(saved, record, recordVersion);
+  const put = <Row extends { readonly id: string }>(rows: Row[], added: Row[]) => {
+    if (added.length === 0) return rows;
+    const ids = new Set(added.map(({ id }) => id));
+    return [...rows.filter(({ id }) => !ids.has(id)), ...added];
+  };
+  return {
+    word: put(records.word, saved.word),
+    correction: put(records.correction, saved.correction),
+    idiom: put(records.idiom, saved.idiom),
+    synonymRow: put(records.synonymRow, saved.synonymRow),
+    tip: put(records.tip, saved.tip),
+    curatedCollection: put(records.curatedCollection, saved.curatedCollection),
+    crosswordDay: put(records.crosswordDay, saved.crosswordDay),
+  };
+}
+
+/** The records with the saved one in place of the row of its id, or added. */
+export function withSaved(records: Kept, record: AuthoredRecord, recordVersion: number): Kept {
+  return withAllSaved(records, [{ record, recordVersion }]);
+}
+
+/** The records with a Batch's Drafts applied, each parsed as it was when checked. */
 export function withDrafts(
   records: Kept,
   drafts: readonly (typeof contentDrafts.$inferSelect)[],
-  except?: { readonly kind: RecordKind; readonly id: string },
 ): Kept {
-  let applied = records;
-  for (const draft of drafts) {
-    if (draft.kind === except?.kind && draft.id === except.id) continue;
-    const parsed = parseRecord(draft.kind, recordFileOf(draft.kind, draft.id), draft.fields);
-    if (!parsed.ok) throw new Error(`the Draft ${draft.id} does not parse`);
-    applied = withSaved(applied, parsed.record, (draft.baseVersion ?? 0) + 1);
-  }
-  return applied;
+  return withAllSaved(
+    records,
+    drafts.map(({ kind, id, fields, baseVersion }) => {
+      const parsed = parseRecord(kind, recordFileOf(kind, id), fields);
+      if (!parsed.ok) throw new Error(`the Draft ${id} does not parse`);
+      return { record: parsed.record, recordVersion: (baseVersion ?? 0) + 1 };
+    }),
+  );
 }
 
 /** The Edition's content version as a read sees it, without a lock; none while it is not imported. */

@@ -572,6 +572,7 @@ describe('the Cron service', () => {
             added: 150,
             changed: 51,
             overLimit: true,
+            revision: 'r1',
           },
         ]),
     });

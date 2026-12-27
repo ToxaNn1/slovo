@@ -62,6 +62,7 @@ const CONTENT_OPS: Readonly<Record<ContentActionOp, (feminine: boolean) => strin
   check: (feminine) => `позначено перевірен${feminine ? 'ою' : 'им'}`,
   flag: () => 'позначено для Черги контенту',
   allVoices: () => 'передано на запис у всіх голосах',
+  illustration: () => 'отримало нову ілюстрацію',
 };
 
 /** What the Власник reads of a named key: its sentence, and each side of its rows. */
@@ -193,7 +194,13 @@ function refText(kind: string, ref: Exclude<ContentSide, Snapshot>): string {
     kind === 'crosswordDay' && date !== null
       ? `Кросворд на ${date[3] ?? ''}.${date[2] ?? ''}.${date[1] ?? ''}`
       : `Запис ${ref.id}`;
-  return ref.recordVersion === undefined ? named : `${named} · версія ${String(ref.recordVersion)}`;
+  return [
+    named,
+    ref.recordVersion === undefined ? undefined : `версія ${String(ref.recordVersion)}`,
+    ref.hash === undefined ? undefined : `файл ${ref.hash.slice(0, 8)}`,
+  ]
+    .filter((part) => part !== undefined)
+    .join(' · ');
 }
 
 /** A side of a content write; an edit's Стало lists the fields it changed from its Було. */
