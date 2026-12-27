@@ -776,7 +776,8 @@ export const quoteChecks = pgTable(
 
 /**
  * The sourcing cache: the source pages the quote check fetched, each with
- * when, and the NBU's page of the dollar's rate, one a Kyiv day.
+ * when, and the NBU's rates of the dollar, one a Kyiv day under a key that is
+ * no web address.
  */
 export const sourcingCache = pgTable('sourcing_cache', {
   pageUrl: text('page_url').primaryKey(),

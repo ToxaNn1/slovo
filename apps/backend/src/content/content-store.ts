@@ -20,7 +20,7 @@ export function createContentStore({
 }) {
   const { importSnapshot } = createSnapshotImport({ database, clock, editions });
   const { snapshot } = createSnapshotRead({ database, editions });
-  const { patch } = createPatchRead({ database, editions });
+  const { patch } = createPatchRead({ database, editions, snapshot });
   const { entries } = createEntryRead({ database });
   return { importSnapshot, snapshot, patch, entries };
 }

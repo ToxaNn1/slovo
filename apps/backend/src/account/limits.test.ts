@@ -134,6 +134,19 @@ describe('the codes one IP address asks for one email', () => {
   });
 });
 
+describe('the codes one IPv6 /48 asks for one email', () => {
+  it('are at most 10 an hour, and leave the reader elsewhere to ask', async () => {
+    const backend = limitedApp();
+    const { requestCode } = backend;
+    const email = newEmail();
+    let network = 0;
+    await sendCodes(backend, email, 10, () => `2001:db8:b:${String((network += 1))}::1`);
+
+    expect((await requestCode(email, '2001:db8:b:ff::1')).status).toBe(429);
+    expect((await requestCode(email, newIp())).status).toBe(200);
+  });
+});
+
 describe('the codes sent to one email, asked from every IP address together', () => {
   it('are at most 20 an hour, and open again when the hour has passed', async () => {
     const backend = limitedApp();
@@ -287,6 +300,28 @@ describe('the code checks for one email in a day', () => {
     expect((await verifyCode(email, attacker)).status).toBe(429);
 
     const reader = newIp();
+    await clientFrom(reader).account.requestCode({ email, editionId: 'uk' });
+    await expect(
+      clientFrom(reader).account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ email });
+  });
+
+  it('are at most 50 from one /48 of IPv6 addresses, which leaves a right code from another signing in', async () => {
+    const { clientFrom, verifyCode, mailer } = limitedApp();
+    const email = newEmail();
+    for (let checked = 0; checked < 50; checked++) {
+      const answer = await verifyCode(email, `2001:db8:48:${checked.toString(16)}::1`);
+      expect(answer.status).toBe(400);
+    }
+
+    expect((await verifyCode(email, '2001:db8:48:ffff::1')).status).toBe(429);
+    // Another email from the network is not held back.
+    expect((await verifyCode(newEmail(), '2001:db8:48:ffff::1')).status).toBe(400);
+
+    for (let checked = 0; checked < 20; checked++) {
+      expect((await verifyCode(email, `2001:db8:48:${checked.toString(16)}::2`)).status).toBe(429);
+    }
+    const reader = '2001:db8:49::1';
     await clientFrom(reader).account.requestCode({ email, editionId: 'uk' });
     await expect(
       clientFrom(reader).account.verifyCode({ email, code: mailer.codeSentTo(email) }),
@@ -552,6 +587,21 @@ describe('the tries of a waiting Sign-in code', () => {
       { code: 'CODE_SPENT' },
       { code: 'CODE_SPENT' },
     ]);
+    await expect(
+      reader.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
+    ).resolves.toMatchObject({ email });
+  });
+
+  it('are 10 from one IPv6 /48: its networks leave the right code signing in elsewhere', async () => {
+    const backend = limitedApp();
+    const { clientFrom, mailer } = backend;
+    const email = newEmail();
+    const reader = clientFrom(newIp());
+    await reader.account.requestCode({ email, editionId: 'uk' });
+    for (let network = 1; network <= 5; network++) {
+      await wrongTries(backend, email, `2001:db8:a:${String(network)}::1`, 5);
+    }
+
     await expect(
       reader.account.verifyCode({ email, code: mailer.codeSentTo(email) }),
     ).resolves.toMatchObject({ email });

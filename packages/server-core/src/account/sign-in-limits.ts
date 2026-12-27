@@ -2,7 +2,7 @@ import type { SignInLimit } from '@slovo/contracts/admin-api';
 
 import type { Clock, RateLimits, RequestLimit, SignInCounts } from '../ports';
 import { kyivDateOf } from '../kyiv-days';
-import { countRequest, ipSite, ipSubject, type TooManyRequests } from '../rate-limit';
+import { countRequest, ipNetwork, ipSubject, type TooManyRequests } from '../rate-limit';
 import type { SignInBlocks } from '../sign-in-blocks';
 import type { CodeEmails } from './code-emails';
 
@@ -37,13 +37,28 @@ const SIGN_IN_LIMITS = {
 
 /**
  * The limits of one IP address for one email, a tighter part of the email's
- * own limits; Безпека counts their refusals with those.
+ * own limits; Безпека counts their refusals with those. One network of IPv6
+ * addresses (`ipNetwork`) has `NETWORK_SHARE` times as much, half of the
+ * email's own at the most, so it never keeps the reader at another out.
  */
 const PER_EMAIL_PER_IP = {
   codesPerEmail: { requests: 5, windowSeconds: HOUR },
   codesPerEmailPerDay: { requests: 10, windowSeconds: DAY },
   codeChecksPerEmailPerDay: { requests: 25, windowSeconds: DAY },
 } as const satisfies Partial<Record<SignInLimit, RequestLimit>>;
+const NETWORK_SHARE = 2;
+
+/** The limit of one IP address for one email, as an IPv6 network has it. */
+const forNetwork = ({ requests, windowSeconds }: RequestLimit): RequestLimit => ({
+  requests: requests * NETWORK_SHARE,
+  windowSeconds,
+});
+
+/** The network of an IPv6 address; none for an IPv4 address, which has no wider one to count. */
+function networkOf(ip: string): string | undefined {
+  const network = ipNetwork(ip);
+  return network === ipSubject(ip) ? undefined : network;
+}
 
 /**
  * Sign-in code requests from one IPv6 /48, far above what the readers of one
@@ -121,11 +136,15 @@ export function createSignInLimits({
     return refused;
   };
 
-  const countForIp = (limit: keyof typeof PER_EMAIL_PER_IP, email: string, ip: string) =>
-    count(limit, `${ipSubject(ip)} ${email}`, PER_EMAIL_PER_IP[limit]);
+  const countForIp = async (limit: keyof typeof PER_EMAIL_PER_IP, email: string, ip: string) => {
+    const refused = await count(limit, `${ipSubject(ip)} ${email}`, PER_EMAIL_PER_IP[limit]);
+    const network = networkOf(ip);
+    if (refused !== undefined || network === undefined) return refused;
+    return count(limit, `network ${network} ${email}`, forNetwork(PER_EMAIL_PER_IP[limit]));
+  };
 
   const countSite = async (ip: string) => {
-    const site = ipSite(ip);
+    const site = networkOf(ip);
     if (site === undefined) return undefined;
     return (
       (await count('codeRequestsPerIp', site, CODE_REQUESTS_PER_SITE)) ??
@@ -140,6 +159,7 @@ export function createSignInLimits({
     if (refused === undefined) return undefined;
     for (const limit of ['codesPerEmail', 'codesPerEmailPerDay'] as const) {
       await rateLimits.giveBack(`${limit}:${ipSubject(ip)} ${email}`, 1);
+      await rateLimits.giveBack(`${limit}:network ${ipNetwork(ip)} ${email}`, 1);
       await rateLimits.giveBack(`${limit}:${email}`, 1);
     }
     await signInBlocks.refused('reader');
@@ -170,11 +190,22 @@ export function createSignInLimits({
     async codeTry(email, ip) {
       const now = clock.now();
       const number = (await rateLimits.peek(codeNumberKey(email), now))?.count ?? 0;
-      const key = `codeTries:${ipSubject(ip)} ${email} ${String(number)}`;
-      const { taken } = await rateLimits.take(key, CODE_TRIES_PER_IP, now, 1);
-      if (!taken) return undefined;
-      const tries = (await rateLimits.peek(key, now))?.count ?? 1;
-      return { triesLeft: CODE_TRIES_PER_IP.requests - tries };
+      const network = networkOf(ip);
+      const counted: readonly (readonly [string, RequestLimit])[] = [
+        [ipSubject(ip), CODE_TRIES_PER_IP],
+        ...(network === undefined
+          ? []
+          : [[`network ${network}`, forNetwork(CODE_TRIES_PER_IP)] as const]),
+      ];
+      let triesLeft = Infinity;
+      for (const [subject, limit] of counted) {
+        const key = `codeTries:${subject} ${email} ${String(number)}`;
+        const { taken } = await rateLimits.take(key, limit, now, 1);
+        if (!taken) return undefined;
+        const tries = (await rateLimits.peek(key, now))?.count ?? 1;
+        triesLeft = Math.min(triesLeft, limit.requests - tries);
+      }
+      return { triesLeft };
     },
     googleSignIn: (ip) => count('googleSignInsPerIp', ipSubject(ip)),
     appleSignIn: (ip) => count('appleSignInsPerIp', ipSubject(ip)),

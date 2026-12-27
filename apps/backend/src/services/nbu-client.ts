@@ -5,7 +5,7 @@ import { z } from 'zod';
 export const nbuRateUrl = (day: string) => `${NBU_RATE_PAGES}${day.replaceAll('-', '')}&json`;
 
 /** The start every day's NBU page of the dollar shares. */
-export const NBU_RATE_PAGES =
+const NBU_RATE_PAGES =
   'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=USD&date=';
 
 /** The NBU's answer: one row for the dollar, its day as `DD.MM.YYYY`. */
