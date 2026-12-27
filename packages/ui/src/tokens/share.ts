@@ -115,7 +115,7 @@ export const shareSheet = {
     thumb: { height: 66, square: 46 },
   },
   previewGap: 16,
-  frame: { radius: 18, line: 1, lineAlpha: 0.14 },
+  frame: { radius: 18, line: 1, lineAlpha: { light: 0.14, dark: 0.16 } },
   tile: { gap: 8, radius: 16, border: 2.5, thumbRadius: 5 },
   /** How long the preview takes from one format's shape to another's. */
   morph: 260,
