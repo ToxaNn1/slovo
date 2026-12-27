@@ -249,6 +249,8 @@ describe('the Profile', () => {
     const words = screen.getByTestId('profile-streak-words', hidden);
     const room = words.parent;
     if (room === null) throw new Error('The words have no room around them');
+    // The room takes its width from the row, not from its words, or they would shrink each other without end.
+    expect(room.parent).toHaveStyle({ flexGrow: 1, flexBasis: 0 });
     // Jest measures nothing: the words' room and their lines, «днів» and «поспіль», are laid out by hand.
     const measure = screen.getByTestId('profile-streak-words-words', hidden);
     const layOut = async (width: number) => {

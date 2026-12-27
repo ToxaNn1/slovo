@@ -2,14 +2,12 @@ name: Mutation testing
 
 # Stryker over every workspace that has a stryker.config.js: it changes the
 # code one mutant at a time and checks that a test fails. Too slow
-# for a pull request, so it runs weekly on `main` and on demand. A full run is
+# for a pull request, so it runs only when the owner starts it. A full run is
 # about ten hours of one runner, more than a job may last, so it is cut into
 # shards (scripts/mutation-shards.mjs), each a job on its own runner. The job
 # "Mutation score" merges their reports and fails under the break floor of the
 # workspace's stryker.config.js.
 on:
-  schedule:
-    - cron: '40 2 * * 0'
   workflow_dispatch:
 
 permissions:
