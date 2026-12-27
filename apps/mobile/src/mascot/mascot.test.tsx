@@ -14,7 +14,7 @@ import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support
 import { renderApp } from '../shell/test-app';
 import { useSettings } from '../settings/settings';
 import { MascotAs } from '../mascot-as';
-import { CELEBRATION_MS, MascotCelebrations } from './mascot';
+import { CELEBRATION_MS, CLEAR_SCREEN_MS, MascotCelebrations } from './mascot';
 
 /** The UA Edition as it ships, with the Daily Crossword on, so its Badges show. */
 const edition: Edition = {
@@ -157,10 +157,19 @@ async function solveCrossword(composition: Composition) {
     // Settles the writes without running the celebration's timer out.
     await jest.advanceTimersByTimeAsync(0);
   });
+  await clearScreen();
   // The 7th solve's XP also reaches a new Level, whose screen comes first.
   await fireEvent.press(
     screen.getByRole('button', { name: editionStrings.settings.profile.newLevel.done }),
   );
+  await clearScreen();
+}
+
+/** Lets the screen be clear for as long as a new Level screen or a stamp waits for. */
+async function clearScreen() {
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(CLEAR_SCREEN_MS);
+  });
 }
 
 /** Wins a Game for the first time, which earns a Badge. */
@@ -172,6 +181,7 @@ async function winGame(composition: Composition) {
     // Settles the writes without running the celebration's timer out.
     await jest.advanceTimersByTimeAsync(0);
   });
+  await clearScreen();
 }
 
 /** Wins a Correction Game with every Round right, which earns two Badges at once. */
@@ -183,6 +193,7 @@ async function winCorrectionsFlawlessly(composition: Composition) {
     // Settles the writes without running the celebration's timer out.
     await jest.advanceTimersByTimeAsync(0);
   });
+  await clearScreen();
 }
 
 /** Awards XP for `rounds` right Game Rounds, as the Game does. */
@@ -196,6 +207,7 @@ async function playRounds(composition: Composition, rounds: number) {
     // Settles the writes without running the celebration's timer out.
     await jest.advanceTimersByTimeAsync(0);
   });
+  await clearScreen();
 }
 
 /** The Mascot on screen; VoiceOver skips the celebration, so the query looks past what it hides. */
@@ -352,6 +364,8 @@ describe('two Badges earned at once', () => {
     const first = names.find((name) => screen.queryByText(name) !== null);
     expect(first).toBeDefined();
     await fireEvent.press(screen.getByRole('button', { name: stamp.done }));
+    expect(screen.queryByText(stamp.kicker)).toBeNull();
+    await clearScreen();
     const second = names.find((name) => name !== first);
     expect(screen.getByText(second ?? '')).toBeOnTheScreen();
     expect(screen.queryByText(first ?? '')).toBeNull();
@@ -378,6 +392,7 @@ describe('two Badges earned at once', () => {
     });
     expect(markOpacity()).toBe(1);
     await fireEvent.press(screen.getByRole('button', { name: stamp.done }));
+    await clearScreen();
 
     expect(markOpacity()).toBe(0);
     await act(async () => {
@@ -395,6 +410,8 @@ describe('two Badges earned at once', () => {
     expect(first).toBeDefined();
     expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: stamp.done }));
+    expect(screen.queryByText(stamp.kicker)).toBeNull();
+    await clearScreen();
     const second = names.find((name) => name !== first);
     expect(screen.getByText(second ?? '')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: stamp.done }));
@@ -507,6 +524,29 @@ describe('the new Level screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: strings.done }));
     expect(screen.queryByText(title)).toBeNull();
     expect(shownMascot()).toBeNull();
+  });
+
+  it('gives way whole to a new Level reached while a stamp is open, and the stamp comes back after it', async () => {
+    const stamp = editionStrings.settings.profile.badgeStamp;
+    const composition = await renderCelebrations();
+    await winGame(composition);
+    expect(screen.getByText(stamp.kicker)).toBeOnTheScreen();
+
+    await act(async () => {
+      for (let round = 0; round < 50; round += 1)
+        composition.xpLog
+          .award({ source: 'game-round', mode: 'guess-word', rarity: undefined })
+          .commit();
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    // Neither is up while the stamp leaves the screen.
+    expect(screen.queryByText(stamp.kicker)).toBeNull();
+    expect(screen.queryByText(title)).toBeNull();
+    await clearScreen();
+    expect(screen.getByText(title)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: strings.done }));
+    await clearScreen();
+    expect(screen.getByText(stamp.kicker)).toBeOnTheScreen();
   });
 
   it('shows nothing while the reader hides the counters («Без лічильників», ADR 0066)', async () => {

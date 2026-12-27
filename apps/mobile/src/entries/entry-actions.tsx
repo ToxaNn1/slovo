@@ -1,4 +1,9 @@
-import { buildShareCardContent, entryCardTitle, type AnyEntryCard } from '@slovo/core';
+import {
+  buildShareCardContent,
+  entryCardTitle,
+  type AnyEntryCard,
+  type KnowledgeMark,
+} from '@slovo/core';
 import {
   CollectionButton,
   CollectionSheet,
@@ -198,6 +203,8 @@ function MenuCorner({
   const pin = usePinnedWordItem(entryId, open);
   const showToast = useUndoToast();
   const toasts = editionStrings.knowledge.swipe.menu.toasts;
+  /** The mark just set, which the toast names once the sheet is gone and no longer covers it. */
+  const [marked, setMarked] = useState<KnowledgeMark>();
   const close = () => {
     setOpen(false);
   };
@@ -215,6 +222,8 @@ function MenuCorner({
         favorite={favorite}
         collection={collection}
         onMore={() => {
+          // A sheet whose tab was hidden as it closed never said it was gone.
+          setMarked(undefined);
           setOpen(true);
         }}
       />
@@ -225,10 +234,10 @@ function MenuCorner({
         marks={
           knowledge && {
             mark: knowledge.mark,
+            // The sheet asks to close itself once the switch is seen over.
             onSet: (mark) => {
-              close();
               knowledge.set(mark);
-              showToast({ message: toasts[mark], brief: true });
+              setMarked(mark);
             },
             onClear: () => {
               close();
@@ -251,6 +260,8 @@ function MenuCorner({
         onReport={after(onReport)}
         onClose={close}
         onDismissed={() => {
+          if (marked !== undefined) showToast({ message: toasts[marked], brief: true });
+          setMarked(undefined);
           followUp?.open();
           setFollowUp(undefined);
         }}

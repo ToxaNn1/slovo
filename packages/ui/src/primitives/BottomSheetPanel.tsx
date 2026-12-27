@@ -52,7 +52,7 @@ export function BottomSheetPanel({
   top: SheetTop;
   children: ReactNode;
 }) {
-  const { colors } = useTokens();
+  const { colors, colorScheme } = useTokens();
   const fill = colors[tone];
   const insets = useSafeAreaInsets();
   return (
@@ -82,7 +82,13 @@ export function BottomSheetPanel({
         testID={testID === undefined ? undefined : `${testID}-fill`}
       />
       {top === 'grabber' ? (
-        <View style={[styles.grabber, { backgroundColor: colors.tileEdge }]} />
+        <View
+          testID={testID === undefined ? undefined : `${testID}-grabber`}
+          style={[
+            styles.grabber,
+            { backgroundColor: colorScheme === 'light' ? colors.tileEdge : colors.muted },
+          ]}
+        />
       ) : null}
       {tone === 'ink' ? (
         <InvertedTokens>{children}</InvertedTokens>

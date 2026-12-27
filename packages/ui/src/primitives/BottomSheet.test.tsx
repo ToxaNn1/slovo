@@ -1,7 +1,13 @@
-import { BottomSheet, EditionProvider, RouteProvider, SheetScrollView } from '@slovo/ui';
+import {
+  BottomSheet,
+  EditionProvider,
+  RouteProvider,
+  SheetScrollView,
+  useSheetOnScreen,
+} from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import {
   AccessibilityInfo,
   Dimensions,
@@ -787,5 +793,75 @@ describe('BottomSheet as it closes', () => {
     await fireEvent.press(screen.getByText('Delete'));
 
     expect(onAction.mock.calls).toEqual([['Birds'], ['Trees']]);
+  });
+});
+
+describe('useSheetOnScreen', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  /** Says whether a sheet is on the screen, from outside it, as the celebrations ask. */
+  function Asker() {
+    return <Text testID="asked">{useSheetOnScreen() ? 'sheet' : 'none'}</Text>;
+  }
+
+  /** The sheet on a tab, `hidden` once another tab is on screen, and what asks beside it. */
+  const screenWith = (visible: boolean, { hidden = false } = {}) => (
+    <>
+      <Activity mode={hidden ? 'hidden' : 'visible'}>
+        {sheet(visible, jest.fn(), jest.fn())}
+      </Activity>
+      <Asker />
+    </>
+  );
+
+  const asked = () => screen.getByTestId('asked', { includeHiddenElements: true });
+
+  async function pass(ms: number) {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  it('counts the sheet until iOS says its Modal is gone', async () => {
+    const modals = watchModals();
+    const { rerender } = await render(screenWith(false));
+    expect(asked()).toHaveTextContent('none');
+
+    await rerender(screenWith(true));
+    expect(asked()).toHaveTextContent('sheet');
+    // An open sheet counts for as long as it is open.
+    await pass(10_000);
+    expect(asked()).toHaveTextContent('sheet');
+
+    await rerender(screenWith(false));
+    await pass(400);
+    expect(asked()).toHaveTextContent('sheet');
+    await modals.gone();
+    expect(asked()).toHaveTextContent('none');
+  });
+
+  it('stops counting a closed sheet iOS never says is gone', async () => {
+    const { rerender } = await render(screenWith(true));
+    await rerender(screenWith(false));
+    await pass(1000);
+    expect(asked()).toHaveTextContent('sheet');
+    await pass(1000);
+    expect(asked()).toHaveTextContent('none');
+  });
+
+  it('counts no sheet of a hidden tab, nor for long once the tab is back', async () => {
+    const { rerender } = await render(screenWith(true));
+    expect(asked()).toHaveTextContent('sheet');
+    await rerender(screenWith(false, { hidden: true }));
+    expect(asked()).toHaveTextContent('none');
+    await pass(1000);
+    await rerender(screenWith(false));
+    await pass(2000);
+    expect(asked()).toHaveTextContent('none');
   });
 });

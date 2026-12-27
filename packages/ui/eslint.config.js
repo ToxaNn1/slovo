@@ -86,6 +86,7 @@ export default [
       'src/game/useTraceDrag.ts',
       'src/game/VowelButtons.tsx',
       'src/game/VowelRound.tsx',
+      'src/knowledge/MarkSwitch.tsx',
       'src/onboarding/OnboardingHero.tsx',
       'src/onboarding/OnboardingStep.tsx',
       'src/onboarding/OnboardingVoiceList.tsx',
