@@ -38,14 +38,14 @@ dependency-cruiser holds the boundaries in CI (`pnpm deps`): the server Core imp
 
 **Sign-in limits** are rules of the server Core's `account` domain, counted through a `RateLimits` port with its `Clock` and kept in Postgres, since there is one instance:
 
-| Limit                                         | Count               |
-| --------------------------------------------- | ------------------- |
-| Sign-in codes per email                       | 5 an hour, 10 a day |
-| Code checks per email                         | 25 a day            |
-| Code requests per IP                          | 20 in 10 minutes    |
-| Code checks per IP                            | 30 in 10 minutes    |
-| Google sign-ins per IP (`googleSignInsPerIp`) | 30 in 10 minutes    |
-| Apple sign-ins per IP (`appleSignInsPerIp`)   | 30 in 10 minutes    |
+| Limit                                         | Count                                                          |
+| --------------------------------------------- | -------------------------------------------------------------- |
+| Sign-in codes per email                       | 5 an hour, 10 a day                                            |
+| Code checks per email                         | 25 a day from one IP address, 50 from one IPv6 /48, 100 in all |
+| Code requests per IP                          | 20 in 10 minutes                                               |
+| Code checks per IP                            | 30 in 10 minutes                                               |
+| Google sign-ins per IP (`googleSignInsPerIp`) | 30 in 10 minutes                                               |
+| Apple sign-ins per IP (`appleSignInsPerIp`)   | 30 in 10 minutes                                               |
 
 Each key has a fixed window that opens with its first request and lasts the limit's time; one statement counts a request. A code request counts against the IP, then the hour, then the day, and a code check against the IP, then the day, so a refused request leaves the later limits uncounted. A request over a limit answers `TOO_MANY_REQUESTS` (429) with `Retry-After` in whole seconds and sends nothing. A request touches only its own window, and an ended window of its key opens anew; the ended windows of every key are deleted by a request at most once an hour, not on every request. Google and Apple sign-ins count apart from the codes' limits (owner, 0.8.9 review): they guard the backend's token checks against Google and Apple, not guesses at a code. The `rate_limits` table names no email or IP: the adapter keys each window by the HMAC-SHA256 of the server Core's key, with a key derived from `AUTH_SECRET` for this use alone.
 

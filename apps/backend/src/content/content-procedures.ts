@@ -99,7 +99,7 @@ export function contentProcedures(
       if (namesEtag(input.headers?.['if-none-match'], headers.etag)) {
         return { status: 304 as const, headers };
       }
-      if (found.large) {
+      if (await found.isLarge()) {
         const refusedLarge = await takeLargePatchRead({ rateLimits, clock }, context.ip);
         if (refusedLarge !== undefined) {
           refusedPatch(context, refusedLarge);

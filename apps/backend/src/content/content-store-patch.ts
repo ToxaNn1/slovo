@@ -22,7 +22,11 @@ const LARGE_PATCH_RECORDS = 2000;
 const PATCH_TABLES = [...Object.values(TABLES), mediaRecordings, mediaIllustrations];
 
 /** How many records and media rows changed after the content version, counted in one statement. */
-async function countChanged(tx: Reader, editionId: string, since: number): Promise<number> {
+async function countChanged(
+  tx: Pick<Reader, 'select'>,
+  editionId: string,
+  since: number,
+): Promise<number> {
   const counts = PATCH_TABLES.map(
     (table) =>
       sql`(${tx
@@ -35,6 +39,21 @@ async function countChanged(tx: Reader, editionId: string, since: number): Promi
     .from(sql`(select 1) as one`);
   if (row === undefined) throw new Error('a count answered no row');
   return row.records;
+}
+
+/** How many records and media rows the Patch holds. */
+function recordsIn(patch: PatchRecords): number {
+  return [
+    patch.words,
+    patch.idioms,
+    patch.corrections,
+    patch.tips,
+    patch.synonymRows,
+    patch.curatedCollections,
+    patch.crosswordDays,
+    patch.recordings,
+    patch.illustrations,
+  ].reduce((records, { length }) => records + length, 0);
 }
 
 /** The Patch a device fetches, read from the Edition's tables. */
@@ -81,8 +100,8 @@ export function createPatchRead({
   }
 
   /**
-   * The content version a Patch brings the device at `since` to, how large the
-   * Patch is, and `read`, which reads its records: every record of the Edition
+   * The content version a Patch brings the device at `since` to; `isLarge`,
+   * which counts its records; and `read`, which reads them: every record of the Edition
    * changed after the content version the device holds. A device ahead of the
    * backend gets no record and keeps its version: content versions only grow
    * (ADR 0090). Beside them, the Edition's whole lists of Categories as its
@@ -98,27 +117,36 @@ export function createPatchRead({
     if (!served.ok) return { ok: false, reason: 'not-serving' } as const;
     const { categories, correctionCategories } = served.edition.config;
     const lists = { categories, correctionCategories };
-    const head = await atCurrentVersion(database, editionId, async (tx, contentVersion) => ({
-      contentVersion,
-      records: since >= contentVersion ? 0 : await countChanged(tx, editionId, since),
-    }));
-    if (head === undefined) return { ok: false, reason: 'not-imported' } as const;
-    const { contentVersion, records } = head;
-    const large = records >= LARGE_PATCH_RECORDS;
+    const contentVersion = await atCurrentVersion(database, editionId, (_, current) =>
+      Promise.resolve(current),
+    );
+    if (contentVersion === undefined) return { ok: false, reason: 'not-imported' } as const;
+
+    /** The large Patch kept for this content version and `since`, if it is the last one read. */
+    const keptPatch = () => {
+      const last = kept.get(editionId);
+      return last?.contentVersion === contentVersion && last.since === since ? last : undefined;
+    };
+
+    /** Whether the Patch holds `LARGE_PATCH_RECORDS` or more. */
+    const isLarge = async (): Promise<boolean> => {
+      if (since >= contentVersion) return false;
+      if (keptPatch() !== undefined) return true;
+      return (await countChanged(database.db, editionId, since)) >= LARGE_PATCH_RECORDS;
+    };
 
     /** The Patch's records, at this content version or one written since; none once the Edition's content is gone. */
     async function read(): Promise<PatchRecords | undefined> {
       if (since === 0) return readWhole(editionId, lists);
-      const last = kept.get(editionId);
-      if (last?.contentVersion === contentVersion && last.since === since) {
-        return { ...last, ...lists };
-      }
+      const last = keptPatch();
+      if (last !== undefined) return { ...last, ...lists };
       const key = JSON.stringify([editionId, contentVersion, since]);
       let underWay = reading.get(key);
       if (underWay === undefined) {
         underWay = readChanged(editionId, since, lists)
           .then((changed) => {
-            if (large && changed !== undefined) kept.set(editionId, changed);
+            if (changed !== undefined && recordsIn(changed) >= LARGE_PATCH_RECORDS)
+              kept.set(editionId, changed);
             return changed;
           })
           .finally(() => reading.delete(key));
@@ -131,7 +159,7 @@ export function createPatchRead({
       ok: true,
       contentVersion: Math.max(since, contentVersion),
       ...lists,
-      large,
+      isLarge,
       read,
     } as const;
   }
