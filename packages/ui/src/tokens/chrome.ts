@@ -302,22 +302,41 @@ export const sheetLayout = { slant: 30, rowHeight: 56, gap: space[4] } as const;
 /** The round top of an action menu's sheet and its grabber (boards 03 and 04). */
 export const sheetGrabber = { top: 10, radius: 28, width: 40, height: 5 } as const;
 
-/**
- * An action menu's sheet (boards 03 and 04): its two mark buttons side by
- * side, and its rows grouped on one plate with hairlines between them.
- */
+/** An action menu's sheet (boards 03 and 04): its rows grouped on one plate with hairlines between them. */
 export const actionMenu = {
-  markButton: {
-    minHeight: 56,
-    radius: 16,
-    border: 2,
-    gap: 10,
-    check: 20,
-    padding: { vertical: 6, horizontal: 10 },
-  },
   group: { radius: 18 },
   row: { minHeight: 54, paddingHorizontal: 16, paddingVertical: 8, gap: 14, icon: 22, hintGap: 2 },
   cancel: { minHeight: 44 },
+} as const;
+
+/**
+ * An Entry's «⋯» sheet (redesign of 27.12, board 01A): the gap between its
+ * blocks and the room over its heading past the sheet's own, its rows, lower
+ * on a compact phone, the line between them, and «Скасувати». The sheet's
+ * sides are `compactOut` nearer the edges on a compact phone.
+ */
+export const entryMenu = {
+  gap: 14,
+  headingTop: 2,
+  compactOut: 4,
+  row: { minHeight: 58, compactMinHeight: 52, line: 1 },
+  cancel: { minHeight: 46 },
+} as const;
+
+/**
+ * The «Не знаю» / «Знаю» switch of an Entry's «⋯» sheet (board 01A): a track
+ * with two halves, the chosen one on a raised plate with a red tick, and with
+ * none chosen a slanted divider between them. The plate moves over in
+ * `slide`; the tick, and the first plate, come in `appear` milliseconds.
+ */
+export const markSwitch = {
+  padding: 4,
+  radius: 18,
+  half: { minHeight: 52, radius: 14, border: 2.5, padding: 6 },
+  tick: { size: 20, stroke: 3.4, gap: 8 },
+  divider: { width: 2, height: 26, skew: '-12deg' },
+  slide: { duration: 220, easing: [0.4, 0, 0.2, 1] },
+  appear: 120,
 } as const;
 
 /**
@@ -363,15 +382,17 @@ export const chromeTypeRoles = {
   tabLabel: withTextSize('fixed', role('ui', '600', 12, 12)),
   /** The rotated black title of a bottom sheet. */
   sheetTitle: withTextSize('number', role('word', '900', 19, 23, 0.5, 'uppercase')),
-  /** A mark button of an Entry's «⋯» menu, such as «Знаю» (board 04). */
+  /** The heading of an Entry's «⋯» menu: the Entry (board 01A). */
+  entryMenuHeading: role('word', '900', 21, 23.1),
+  /** A half of the mark switch of an Entry's «⋯» menu, such as «Знаю» (board 01A). */
   menuMark: role('word', '800', 14, 16.8),
-  /** A row of an action menu, such as «Поділитися» (board 04). */
+  /** A row of an Entry's «⋯» menu, such as «Поділитися» (board 01A). */
   menuRow: role('ui', '600', 16, 19.2),
   /** A row of the «Не показувати» menu (board 03). */
   hideRow: role('ui', '600', 15, 18),
   /** «Скасувати» under an action menu, plain grey text (boards 03 and 04). */
   menuCancel: role('ui', '600', 16, 19.2),
-  /** The heading of an action menu: the Entry, or «НЕ ПОКАЗУВАТИ» (boards 03 and 04). */
+  /** The heading of an action menu, «НЕ ПОКАЗУВАТИ» (board 03). */
   menuHeading: role('word', '800', 19, 22.8),
   /** The label of a toast's button. */
   toastAction: withTextSize('number', role('word', '800', 12, 12, 0, 'uppercase')),
