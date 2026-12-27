@@ -35,6 +35,7 @@ const SLANT: WedgePoints = [
 /** The sheet itself, in the tokens in effect where it is drawn, with the strip that drags it away when it can be. */
 export function BottomSheetPanel({
   onClose,
+  onBack,
   testID,
   onPlace,
   sheetStyle,
@@ -44,6 +45,8 @@ export function BottomSheetPanel({
   children,
 }: {
   onClose: (() => void) | undefined;
+  /** What VoiceOver's escape gesture asks. */
+  onBack: (() => void) | undefined;
   testID: string | undefined;
   onPlace: (place: SheetPlace) => void;
   sheetStyle: AnimatedStyle<ViewStyle>;
@@ -58,7 +61,7 @@ export function BottomSheetPanel({
   return (
     <Animated.View
       accessibilityViewIsModal
-      onAccessibilityEscape={onClose}
+      onAccessibilityEscape={onBack}
       testID={testID === undefined ? undefined : `${testID}-panel`}
       onLayout={({ nativeEvent }) => {
         onPlace(nativeEvent.layout);

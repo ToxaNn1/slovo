@@ -230,8 +230,6 @@ export const baseTypeRoles = {
   badgeProgress: role('ui', '500', 12, 14.2),
   /** The Level and the XP to the next name under the Profile's Levels row. */
   ladderLine: role('word', '700', 12, 14.2, 1.5, 'uppercase'),
-  /** The Entry's Lemma over a sheet, such as the Collection sheet. */
-  sheetLemma: role('word', '600', 19, 22.8),
   /** What the reader types in a field. */
   fieldText: role('ui', '500', 15, 18.8),
   /** The label over a field, and a small label of a form. */
@@ -772,14 +770,17 @@ export const disabledOpacity = 0.5;
 /** The opacity a pressed tile fades to where its face does not sink: under Reduce Motion, or with no edge. */
 export const pressedFade = 0.7;
 
-/** The heights of a button's face: the boards' 62 pt main button, the answer panel's 50 pt one (board 03), a 48 pt one on a card (the Due Quiz's «ПОЧАТИ»), and a small one as tall as a tap area. */
-export const buttonHeight = { large: 62, panel: 50, medium: 48, small: 44 } as const;
+/** The heights of a button's face: the boards' 62 pt main button, the answer panel's 50 pt one (board 03), a 54 pt one under the covers of «До колекції» (board 14B), a 48 pt one on a card (the Due Quiz's «ПОЧАТИ»), and a small one as tall as a tap area. */
+export const buttonHeight = { large: 62, covers: 54, panel: 50, medium: 48, small: 44 } as const;
 
 /** The room at each side of a button's label: a narrower one on the answer panel (board 03). */
-export const buttonSide = { large: 20, panel: 18, medium: 20, small: 20 } as const satisfies Record<
-  keyof typeof buttonHeight,
-  number
->;
+export const buttonSide = {
+  large: 20,
+  covers: 14,
+  panel: 18,
+  medium: 20,
+  small: 20,
+} as const satisfies Record<keyof typeof buttonHeight, number>;
 
 /** The main button's height inside a sheet, a little lower than on a screen. */
 export const buttonHeightInSheet = 60;
