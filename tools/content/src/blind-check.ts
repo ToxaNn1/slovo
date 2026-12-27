@@ -1,16 +1,20 @@
 /**
  * The blind solver (spec #2615, stage 2): a language model that did not write
  * a Correction's own Distractors (ADR 0228) answers four tests on them, so a
- * weak set, one the reader solves by elimination, or a Distractor that is
- * also a right replacement shows before a reader meets it.
+ * question that is easy to guess, or a Distractor that is also a right
+ * replacement, shows before a reader meets it.
  *
  * a. options only, on three shuffles: picking the standard form 2 times of 3
- *    or more fails, as the options alone give it away;
+ *    or more is a hint, as the options alone give it away;
  * b. the standard sentence with a gap and the four options: a pick of the
- *    standard form with confidence 0.8 or more fails;
+ *    standard form with confidence 0.8 or more is a hint;
  * c. each Distractor alone with the full question: "could this be the right
  *    replacement?" A yes rejects that Distractor;
  * d. the full question: a miss of the standard form flags the question.
+ *
+ * Only c and d fail a Correction. A solver that knows the norm finds the
+ * standard form in a and b whatever the Distractors are, so a hit there is
+ * reported and rejects nothing.
  *
  * The solver is a port; answers are JSON, parsed once here where they enter.
  * Nothing is written anywhere but the report.
@@ -376,10 +380,10 @@ function parseAnswer<T>(schema: z.ZodType<T>, text: string): T | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-/** How often test a may pick the standard form before it fails: 2 of 3 is clearly above chance. */
+/** How often test a may pick the standard form before it is a hint: 2 of 3 is clearly above chance. */
 const OPTIONS_ONLY_SHUFFLES = 3;
-const OPTIONS_ONLY_FAIL_AT = 2;
-const GAP_CONFIDENCE_FAIL_AT = 0.8;
+const OPTIONS_ONLY_HINT_AT = 2;
+const GAP_CONFIDENCE_HINT_AT = 0.8;
 
 export interface Rejected {
   readonly distractor: string;
@@ -388,7 +392,8 @@ export interface Rejected {
 
 export interface TestOutcome {
   readonly test: TestName;
-  readonly passed: boolean;
+  /** A hint says the standard form is easy to guess; it never fails the Correction. */
+  readonly outcome: 'pass' | 'hint' | 'fail';
   /** What the solver did, for the report. */
   readonly detail: string;
 }
@@ -495,7 +500,7 @@ async function checkOne(
     }
     const a: TestOutcome = {
       test: 'optionsOnly',
-      passed: hits < OPTIONS_ONLY_FAIL_AT,
+      outcome: hits < OPTIONS_ONLY_HINT_AT ? 'pass' : 'hint',
       detail: `picked the standard form ${String(hits)} of ${String(optionsOnly.length)}`,
     };
 
@@ -507,7 +512,7 @@ async function checkOne(
     const gapHit = isStandard(gap, gapAnswer.choice);
     const b: TestOutcome = {
       test: 'gap',
-      passed: !(gapHit && gapAnswer.confidence >= GAP_CONFIDENCE_FAIL_AT),
+      outcome: gapHit && gapAnswer.confidence >= GAP_CONFIDENCE_HINT_AT ? 'hint' : 'pass',
       detail: `picked «${gap[gapAnswer.choice - 1] ?? ''}» with confidence ${String(gapAnswer.confidence)}: ${gapAnswer.reason}`,
     };
 
@@ -523,7 +528,7 @@ async function checkOne(
     }
     const c: TestOutcome = {
       test: 'distractorAlone',
-      passed: rejected.length === 0,
+      outcome: rejected.length === 0 ? 'pass' : 'fail',
       detail: `${String(rejected.length)} of ${String(item.distractors.length)} could be right`,
     };
 
@@ -535,18 +540,25 @@ async function checkOne(
     });
     const d: TestOutcome = {
       test: 'full',
-      passed: isStandard(full, fullAnswer.choice),
+      outcome: isStandard(full, fullAnswer.choice) ? 'pass' : 'fail',
       detail: `picked «${full[fullAnswer.choice - 1] ?? ''}»: ${fullAnswer.reason}`,
     };
 
     const outcomes = [a, b, c, d];
-    const failed = outcomes.filter((outcome) => !outcome.passed).map((outcome) => outcome.test);
+    const failed = outcomes.flatMap(({ test, outcome }) => (outcome === 'fail' ? [test] : []));
     return { item, verdict: failed.length === 0 ? 'pass' : 'fail', failed, outcomes, rejected };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { item, verdict: 'error', problem: message };
   }
 }
+
+/** How a report shows an outcome. */
+export const OUTCOME_LABELS: Readonly<Record<TestOutcome['outcome'], string>> = {
+  pass: 'pass',
+  hint: 'hint',
+  fail: 'FAIL',
+};
 
 export const TEST_LABELS: Readonly<Record<TestName, string>> = {
   optionsOnly: 'a (options only)',
@@ -593,10 +605,8 @@ export function markdownReport(
     if (result.failed.length > 0) {
       lines.push(`- failed: ${result.failed.map((test) => TEST_LABELS[test]).join(', ')}`);
     }
-    for (const outcome of result.outcomes) {
-      lines.push(
-        `- ${TEST_LABELS[outcome.test]}: ${outcome.passed ? 'pass' : 'FAIL'}, ${outcome.detail}`,
-      );
+    for (const { test, outcome, detail } of result.outcomes) {
+      lines.push(`- ${TEST_LABELS[test]}: ${OUTCOME_LABELS[outcome]}, ${detail}`);
     }
     for (const { distractor, reason } of result.rejected) {
       lines.push(`- rejected ${distractor}: ${reason}`);
