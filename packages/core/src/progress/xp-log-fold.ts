@@ -285,8 +285,12 @@ export function foldXpLog(
   }
 
   /** The instants of a local date at which its Daily Goal may change: those of its goal records. */
-  const goalChangesOf = (date: string) =>
-    [...wordGoals, ...weekGoals].flatMap((record) => (record.date === date ? [record.at] : []));
+  const goalChanges = new Map<string, string[]>();
+  for (const { date, at } of [...wordGoals, ...weekGoals]) {
+    const ofDay = goalChanges.get(date);
+    if (ofDay === undefined) goalChanges.set(date, [at]);
+    else ofDay.push(at);
+  }
 
   function counter(): XpCounter {
     const reviewXp = new Map<string, number>();
@@ -300,14 +304,27 @@ export function foldXpLog(
      * instant of the day. So a goal lowered, or a move from a Weekly to a
      * Daily Goal, takes back nothing earned before it, a goal raised counts
      * the records it makes room for, and none counts past the highest goal.
-     * It reads only the instants, so it is the same in any order kept.
+     * It reads only the instants, so it is the same in any order kept. A day
+     * with one goal throughout, as nearly every day is, needs no look at them.
      */
     function seenWordsCounted(date: string, instants: readonly string[]): number {
+      const changes = goalChanges.get(date);
+      if (changes === undefined) return Math.min(instants.length, dayGoalOf(date));
       let most = 0;
-      for (const instant of [...instants, ...goalChangesOf(date)]) {
+      for (const instant of [...instants, ...changes]) {
         most = Math.max(most, Math.min(countUpTo(instants, instant), goalAt(date, instant)));
       }
       return most;
+    }
+    const dayGoals = new Map<string, number>();
+    /** The Daily Goal of a date on which none was set, none counting as no cap. */
+    function dayGoalOf(date: string): number {
+      let goal = dayGoals.get(date);
+      if (goal === undefined) {
+        goal = goalOf(date) ?? Infinity;
+        dayGoals.set(date, goal);
+      }
+      return goal;
     }
     const goalsAt = new Map<string, number>();
     /** The Daily Goal in force at the instant of the date, none counting as no cap. */
