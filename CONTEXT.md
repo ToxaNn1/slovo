@@ -693,7 +693,7 @@ A Game started by «Грати» on a Collection, Favorites or History: it asks 
 _Avoid_: Custom game, list quiz
 
 **Flashcards**:
-«Картки»: a deal of up to 15 Eligible Words, shuffled, each shown with its Lemma, flipped by a tap to its meaning and answered only by the Feed's swipe, right «Знаю», left «Не знаю», which writes the same Knowledge Mark as a Feed swipe at once; leaving midway keeps the answers. From the Games hub it deals from History when History holds 15 Eligible Words, else from all; from a list's «Грати», that list's Words. Needs 5. Its end shows the Words known and unknown and deals the unknown again. Not a Game: no Lives, no Best result, no Game XP. Behind the `flashcards` Feature Switch.
+«Картки»: a deal of up to 15 Eligible Words, shuffled, each shown with its Lemma, flipped by a tap to its meaning and answered by the Feed's swipe, right «Знаю», left «Не знаю», or by the button of the same name under it, which writes the same Knowledge Mark as a Feed swipe at once; leaving midway keeps the answers. From the Games hub it deals from History when History holds 15 Eligible Words, else from all; from a list's «Грати», that list's Words. Needs 5. Its end shows the Words known and unknown and deals the unknown again. A guide of three steps shows over the first deal on the device, once. Not a Game: no Lives, no Best result, no Game XP. Behind the `flashcards` Feature Switch.
 _Avoid_: Cards game, flip cards, deck
 
 **Daily Crossword**:

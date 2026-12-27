@@ -1,13 +1,25 @@
 import type { FlashcardsDeck } from '@slovo/core';
-import { FlashcardsEnd, FlashcardsPlay, UndoToastProvider, useTokens } from '@slovo/ui';
+import {
+  FlashcardsEnd,
+  FlashcardsGuide,
+  FlashcardsPlay,
+  UndoToastProvider,
+  useTokens,
+} from '@slovo/ui';
 import { Stack, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useComposition } from '@/composition';
 import { editionStrings } from '@/edition/edition';
-import { useDealtCards, useFlashcardsDeck, useFlashcardsPlay } from '@/game/flashcards';
+import {
+  FLASHCARDS_ROW,
+  useDealtCards,
+  useFlashcardsDeck,
+  useFlashcardsPlay,
+} from '@/game/flashcards';
+import { gameRulesSeen, seeGameRules } from '@/game/game-rules-seen';
 import { usePlayScreen } from '@/game/play-screen';
 import { MascotAs } from '@/mascot-as';
 import { ReadFailed } from '@/read-failed';
@@ -16,13 +28,15 @@ const { game: strings } = editionStrings;
 
 /**
  * Flashcards on their own screen, over the Games hub or the list they were
- * dealt from: the cards, then their end, whose way out names where it goes
- * back to. The edge swipe back is off, as «Знаю» is a swipe right.
+ * dealt from: the guide before the first deal on the device, the cards, then
+ * their end, whose way out names where it goes back to. The edge swipe back is
+ * off, as «Знаю» is a swipe right.
  */
 export function FlashcardsScreen({ from }: { from: 'hub' | 'list' }) {
   const { colors } = useTokens();
   const { flashcards } = useComposition();
   const deck = useFlashcardsDeck();
+  const [guided, setGuided] = useState(() => gameRulesSeen(FLASHCARDS_ROW));
   const leave = useCallback(() => {
     flashcards.leave();
   }, [flashcards]);
@@ -32,27 +46,48 @@ export function FlashcardsScreen({ from }: { from: 'hub' | 'list' }) {
     home: from === 'hub' ? '/game' : '/saved',
   });
   return (
-    <SafeAreaView
-      testID="flashcards-screen"
-      edges={['top']}
-      style={[styles.screen, { backgroundColor: colors.background }]}
-    >
-      <Stack.Screen options={{ gestureEnabled: false }} />
-      <UndoToastProvider>
-        {deck !== undefined && <Deal dealt={deck} from={from} />}
-      </UndoToastProvider>
-    </SafeAreaView>
+    <>
+      <SafeAreaView
+        testID="flashcards-screen"
+        edges={['top']}
+        style={[styles.screen, { backgroundColor: colors.background }]}
+      >
+        <Stack.Screen options={{ gestureEnabled: false }} />
+        <UndoToastProvider>
+          {deck !== undefined && <Deal dealt={deck} from={from} guided={guided} />}
+        </UndoToastProvider>
+      </SafeAreaView>
+      {/* Outside the safe area, as its scrim covers the status bar too. */}
+      {deck !== undefined && !guided && (
+        <FlashcardsGuide
+          onDone={() => {
+            seeGameRules(FLASHCARDS_ROW);
+            setGuided(true);
+          }}
+        />
+      )}
+    </>
   );
 }
 
-function Deal({ dealt, from }: { dealt: FlashcardsDeck; from: 'hub' | 'list' }) {
+function Deal({
+  dealt,
+  from,
+  guided,
+}: {
+  dealt: FlashcardsDeck;
+  from: 'hub' | 'list';
+  /** Whether the guide is over: under it the cards are read, and nothing is drawn. */
+  guided: boolean;
+}) {
   const router = useRouter();
   const { flashcards } = useComposition();
   const cards = useDealtCards(dealt.cards);
-  const { deck, turn, mark, flip, answer } = useFlashcardsPlay(dealt);
+  const { deck, turn, flip, answer } = useFlashcardsPlay(dealt);
   const leave = () => {
     router.back();
   };
+  if (!guided) return null;
   if (deck.status === 'over') {
     return (
       <FlashcardsEnd
@@ -89,7 +124,6 @@ function Deal({ dealt, from }: { dealt: FlashcardsDeck; from: 'hub' | 'list' }) 
       at={deck.at}
       total={deck.cards.length}
       flipped={deck.flipped}
-      mark={mark}
       onFlip={flip}
       onAnswer={answer}
       onExit={leave}
