@@ -491,6 +491,18 @@ describe('BottomSheet over a keyboard', () => {
     expect(sheetNow().down).toBe(0);
   });
 
+  it('goes on without a jump when the keyboard lifts it to the top and squeezes it in one layout', async () => {
+    await renderSheet();
+    await pass(450);
+    await layOut({ y: 60 });
+    await pass(20);
+
+    await layOut({ y: 40, height: PANEL - 50 });
+    await pass(20);
+
+    expect(sheetNow().down).toBe(0);
+  });
+
   it('eases to a new height when its content changes', async () => {
     await renderSheet();
     await pass(450);
