@@ -480,6 +480,12 @@ describe('the keyboard between the email and the code on the Account screen', ()
     expect(screen.getByTestId('account-email')).toHaveProp('submitBehavior', 'submit');
     await settle(() => fireEvent.press(screen.getByTestId('account-send-code')));
     expect(screen.getByLabelText(strings.codeLabel)).toHaveProp('autoFocus', true);
+    // The email field, out of sight, holds the keyboard until the code field has the focus.
+    const email = () => screen.queryByTestId('account-email', { includeHiddenElements: true });
+    expect(email()).not.toBeNull();
+    expect(screen.queryByTestId('account-email')).toBeNull();
+    await fireEvent(screen.getByLabelText(strings.codeLabel), 'focus');
+    expect(email()).toBeNull();
 
     // Opened again on the code, the screen raises no keyboard by itself.
     await reopen();

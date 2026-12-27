@@ -214,6 +214,41 @@ function SignIn({
   const [code, setCode] = useState('');
   const tokens = useTokens();
   const { voice } = useEdition();
+  // Whether the code field has had the focus since the code was asked for.
+  const [codeFocused, setCodeFocused] = useState(false);
+  const codeSent = state.status === 'code-sent';
+  const send = () => {
+    setTriedApple(false);
+    setCodeFocused(false);
+    void keep('the Account', account.requestCode(email));
+  };
+  // The email field stays, unseen, until the code field has taken the focus from it: iOS drops the
+  // keyboard with a field that leaves in focus, and raises it again for the next one (27.12).
+  const emailField = (
+    // Never flattened: the field would move to another native view as it hides, and lose its focus.
+    <View key="email" collapsable={false} {...(codeSent && leavingField)}>
+      <TextField
+        testID="account-email"
+        label={strings.emailLabel}
+        value={email}
+        onChangeText={(typed) => {
+          setEmail(typed);
+          setEditedSince(state);
+        }}
+        problem={codeSent || editedSince === state || triedApple ? undefined : problem}
+        problemCause={state}
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        autoComplete="email"
+        returnKeyType="send"
+        // The keyboard stays up for the code, as after a tap on the button.
+        submitBehavior="submit"
+        onSubmitEditing={() => {
+          if (!codeSent) send();
+        }}
+      />
+    </View>
+  );
 
   if (state.status === 'signed-out') {
     // A failed Apple sign-in is said under Apple's button, never on the email field it is not about (owner, 08.12).
@@ -223,10 +258,6 @@ function SignIn({
         : state.problem === 'unexpected'
           ? strings.appleFailed
           : problem;
-    const send = () => {
-      setTriedApple(false);
-      void keep('the Account', account.requestCode(email));
-    };
     return (
       <View style={styles.form}>
         <Text {...voice} style={[typeStyle('sub', tokens), { color: tokens.colors.muted }]}>
@@ -258,24 +289,7 @@ function SignIn({
           />
         )}
         {(withApple || withGoogle) && <OrByEmail />}
-        <TextField
-          testID="account-email"
-          label={strings.emailLabel}
-          value={email}
-          onChangeText={(typed) => {
-            setEmail(typed);
-            setEditedSince(state);
-          }}
-          problem={editedSince === state || triedApple ? undefined : problem}
-          problemCause={state}
-          keyboardType="email-address"
-          textContentType="emailAddress"
-          autoComplete="email"
-          returnKeyType="send"
-          // The keyboard stays up for the code, as after a tap on the button.
-          submitBehavior="submit"
-          onSubmitEditing={send}
-        />
+        {emailField}
         <Button
           testID="account-send-code"
           label={strings.sendCode}
@@ -309,7 +323,11 @@ function SignIn({
         busy={state.inFlight === 'verifyCode'}
         // Straight after the email the keyboard is up: the code field takes it over, so it stays.
         autoFocus={email !== ''}
+        onFocus={() => {
+          setCodeFocused(true);
+        }}
       />
+      {email !== '' && !codeFocused && emailField}
       {maybeSent ? (
         <Text
           {...voice}
@@ -344,6 +362,14 @@ function SignIn({
     </View>
   );
 }
+
+/** What hides the email field from the reader and from VoiceOver while it hands its focus over. */
+const leavingField = {
+  style: { position: 'absolute', left: 0, right: 0, opacity: 0 },
+  pointerEvents: 'none',
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants',
+} as const;
 
 /** The divider «або поштою» between the sign-in buttons and the email field. */
 function OrByEmail() {
