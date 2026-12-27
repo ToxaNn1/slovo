@@ -343,6 +343,7 @@ export async function openNotifications({
   seen,
   dayStarted,
   dayTurned,
+  dayTurnFailed,
   returned,
   planned,
   xpLog,
@@ -365,6 +366,7 @@ export async function openNotifications({
   seen: Pick<Subject<string>, 'subscribe'>;
   dayStarted: Pick<Subject<LocalDate>, 'subscribe'>;
   dayTurned: Pick<Subject<LocalDate>, 'subscribe'>;
+  dayTurnFailed: Pick<Subject<void>, 'subscribe'>;
   returned: Pick<Subject<void>, 'subscribe'>;
   planned: Pick<Subject<void>, 'publish'>;
   xpLog: Pick<XpLog, 'dayOf' | 'days' | 'subscribe'>;
@@ -660,6 +662,11 @@ export async function openNotifications({
       if ((await planner.eveningKey(planSchedule())) !== eveningKey) await plan();
     });
   };
+  // A turn that failed brings no plan of its own: the evenings follow again, from what the turn changed too.
+  dayTurnFailed.subscribe(() => {
+    dayTurning = false;
+    replanEvening();
+  });
   xpLog.subscribe(replanEvening);
   activeDays.subscribe(replanEvening);
   history.subscribe(replanEvening);
