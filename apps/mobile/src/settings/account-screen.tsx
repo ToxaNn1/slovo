@@ -363,10 +363,13 @@ function SignIn({
   );
 }
 
-/** What hides the email field from the reader and from VoiceOver while it hands its focus over. */
+/**
+ * What hides the email field from the reader and from VoiceOver while it hands its focus over.
+ * Never `pointerEvents: 'none'`: iOS takes the focus from a field under a view that takes no
+ * touches, and the keyboard dips (27.12). At opacity 0 the view takes no touches there anyway.
+ */
 const leavingField = {
   style: { position: 'absolute', left: 0, right: 0, opacity: 0 },
-  pointerEvents: 'none',
   accessibilityElementsHidden: true,
   importantForAccessibility: 'no-hide-descendants',
 } as const;
