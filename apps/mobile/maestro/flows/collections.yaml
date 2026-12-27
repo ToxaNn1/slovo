@@ -101,7 +101,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: collections-name-submit
 - assertVisible:
     id: collections-name-refusal
-    text: Колекція з такою назвою вже є.
+    text: Така назва вже є
 - takeScreenshot: collections-refused
 # «Скасувати» drops the sheet and the name in it.
 - tapOn:
@@ -156,7 +156,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: collections-name-submit
 - assertVisible:
     id: collections-name-refusal
-    text: Колекція з такою назвою вже є.
+    text: Така назва вже є
 - tapOn:
     id: collections-name-cancel
 - waitForAnimationToEnd

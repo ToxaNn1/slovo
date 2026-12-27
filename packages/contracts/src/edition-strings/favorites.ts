@@ -46,8 +46,6 @@ export const FavoritesStringsSchema = z.strictObject({
     remove: TextSchema,
     /** A bar button with how many rows are ticked. Takes `{action}` and `{count}`. */
     withCount: templateOf('action', 'count'),
-    /** How many rows are ticked, as the Collection sheet's header and VoiceOver read it. */
-    chosen: PluralSchema,
     /** The toast after «Прибрати», with «Скасувати». */
     removed: PluralSchema,
   }),

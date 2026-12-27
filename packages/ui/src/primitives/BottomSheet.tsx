@@ -26,7 +26,8 @@ export { SheetScrollView } from './BottomSheetScrollView';
  * right, and a slide up that rises a little past its place (with Reduce Motion
  * a fade). A tap on the scrim or its top strip, a downward drag or flick on that strip or
  * on a `SheetScrollView` body at its top, and VoiceOver's escape gesture ask `onClose`; the sheet leaves when `visible`
- * turns false. Without `onClose` only its content closes it: its top takes no
+ * turns false. A content of several steps takes `onBack`: Android's back and the escape gesture
+ * ask it in place of `onClose`, to go a step back. Without `onClose` only its content closes it: its top takes no
  * drag, and no scrim dims the screen, which takes no taps meanwhile. The sheet
  * is drawn in its `tone`: the Theme's `surface`, its `ink` with the content in
  * the other colour scheme, or its `accent` with the content in the light one,
@@ -46,6 +47,7 @@ export function BottomSheet({
   visible,
   ready = true,
   onClose,
+  onBack = onClose,
   onDismissed,
   children,
   testID,
@@ -55,6 +57,7 @@ export function BottomSheet({
   visible: boolean;
   ready?: boolean;
   onClose?: () => void;
+  onBack?: (() => void) | undefined;
   onDismissed?: (() => void) | undefined;
   children: ReactNode;
   testID?: string | undefined;
@@ -95,7 +98,7 @@ export function BottomSheet({
     <Modal
       transparent
       animationType="none"
-      onRequestClose={(shown ? onClose : undefined) ?? (() => undefined)}
+      onRequestClose={(shown ? onBack : undefined) ?? (() => undefined)}
       supportedOrientations={['portrait']}
     >
       <View style={[styles.root, !shown && styles.leaving]} testID={testID}>
@@ -111,6 +114,7 @@ export function BottomSheet({
         >
           <BottomSheetPanel
             onClose={onClose}
+            onBack={onBack}
             testID={testID}
             onPlace={slide.onPlace}
             sheetStyle={slide.sheetStyle}

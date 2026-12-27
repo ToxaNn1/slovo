@@ -278,6 +278,8 @@ describe('the Saved tab', () => {
   it('keeps the ticked Favorites ticked until «До колекції» has slid away', async () => {
     await openApp('/saved?list=favorites');
     await settle(() => composition.favorites.add('w_one'));
+    // «Готово» stands under the covers, so the reader has a Collection.
+    await settle(() => composition.collections.create('Мої'));
     await settle(() => fireEvent.press(screen.getByTestId('favorites-tools-select')));
     await settle(() => fireEvent.press(screen.getByTestId('entry-row-w_one-open')));
     await settle(() => fireEvent.press(screen.getByTestId('favorites-to-collection')));

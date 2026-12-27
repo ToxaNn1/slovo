@@ -374,6 +374,156 @@ export const collectionCard = {
 } as const;
 
 /**
+ * The shapes in the corner of a Collection's cover, in turn (board 14B): a big one at the
+ * edge and a small one at its left foot, a wedge or a circle.
+ */
+export const coverShapes = [
+  {
+    big: [
+      [0.5, 0],
+      [1, 0.4],
+      [1, 1],
+      [0, 1],
+      [0, 0.4],
+    ],
+    small: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ],
+  },
+  {
+    big: [
+      [0, 0.2],
+      [1, 0],
+      [1, 0.8],
+      [0.4, 0.8],
+      [0.2, 1],
+      [0.2, 0.8],
+      [0, 0.8],
+    ],
+    small: [
+      [0, 0],
+      [1, 0.5],
+      [0, 1],
+    ],
+  },
+  {
+    big: [
+      [0.5, 0],
+      [0.6, 0.3],
+      [1, 0.4],
+      [0.65, 0.6],
+      [0.75, 1],
+      [0.5, 0.75],
+      [0.25, 1],
+      [0.35, 0.6],
+      [0, 0.4],
+      [0.4, 0.3],
+    ],
+    small: [
+      [0, 0],
+      [1, 0],
+      [0.5, 1],
+    ],
+  },
+  {
+    big: [
+      [0.5, 0],
+      [1, 0.25],
+      [1, 0.75],
+      [0.5, 1],
+      [0, 0.75],
+      [0, 0.25],
+    ],
+    small: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ],
+  },
+  {
+    big: [
+      [0.5, 1],
+      [0, 0.35],
+      [0.2, 0],
+      [0.5, 0.2],
+      [0.8, 0],
+      [1, 0.35],
+    ],
+    small: [
+      [0, 0],
+      [1, 0],
+      [0.5, 1],
+    ],
+  },
+  {
+    big: [
+      [0, 0.6],
+      [0.3, 0.2],
+      [0.6, 0.45],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ],
+    small: 'circle',
+  },
+] as const satisfies readonly { readonly big: Wedge; readonly small: Wedge | 'circle' }[];
+
+/**
+ * The covers of the «До колекції» sheet (board 14B). A cover's `art` is its big shape's side,
+ * its small one's and how far that stands out to the left. The name starts `rest` under the
+ * cover's padding, or under the art when its first line would run into it. A filed cover wears
+ * a `ring` this far out and a `check`, which come in over `appear` milliseconds. The
+ * `preview` short of room shrinks its name to `nameFloor` at most, by `nameMargin` more than its area asks. `compact` is the iPhone SE's.
+ */
+export const collectionCover = {
+  compact: { height: 92, rest: 18, art: { side: 40, small: 17, out: 7 } },
+  regular: { height: 112, rest: 34, art: { side: 50, small: 21, out: 8 } },
+  preview: {
+    compact: { width: 130, height: 84, rest: 0, art: { side: 38, small: 16, out: 6 } },
+    regular: { width: 176, height: 120, rest: 0, art: { side: 54, small: 23, out: 9 } },
+    nameFloor: 0.6,
+    nameMargin: 0.95,
+    refusedOpacity: 0.6,
+  },
+  radius: 18,
+  padding: 12,
+  textGap: 5,
+  gap: { across: 12, down: 14 },
+  ring: { out: 6, width: 3 },
+  check: { side: 30, inset: 9, radius: 9, icon: 20, stroke: 3.8 },
+  add: { border: 2.5, gap: 8, icon: 26, stroke: 3 },
+  appear: 180,
+} as const;
+
+/**
+ * The «До колекції» sheet (board 14B): its blocks' gaps, the room its scroll leaves around the
+ * covers for their rings, the most of the window its content takes, the dashed frame of a reader
+ * with no Collections yet, and the step that names a new one. The sheet's sides are `compactOut`
+ * nearer the edges on a compact phone.
+ */
+export const collectionSheet = {
+  gap: 12,
+  looseGap: 18,
+  compactOut: 4,
+  ringRoom: 8,
+  tallest: { compact: 0.765, regular: 0.725 },
+  empty: {
+    height: { compact: 200, regular: 250 },
+    radius: 22,
+    gap: 14,
+    mascot: { compact: 100, regular: 130 },
+  },
+  labelGap: 8,
+  refusalTop: 10,
+  field: { height: 54, radius: 15, border: 2.5, padding: 16 },
+  refusal: { gap: 8, side: 22, skew: '-8deg' },
+} as const;
+
+/**
  * A day of the Active Days calendar: a tile of this height and corner on a
  * grid with this gap, over a hard edge this deep, a day to come outlined by a
  * dashed line this wide.
@@ -571,6 +721,27 @@ export const profileTypeRoles = {
   historyClear: role('ui', '600', 15, 18.2),
   /** A Collection's name on its card of the Collections screen. */
   collectionCardName: role('word', '800', 15, 18.2),
+  /** «До колекції» over the covers, on the iPhone SE and wider (board 14B). */
+  collectionSheetTitleCompact: withTextSize('number', role('word', '900', 20, 22)),
+  collectionSheetTitle: withTextSize('number', role('word', '900', 24, 26.4)),
+  /** «Нова колекція» beside the back tile of the naming step (board 14B). */
+  collectionStepTitleCompact: withTextSize('number', role('word', '900', 18, 19.8)),
+  collectionStepTitle: withTextSize('number', role('word', '900', 21, 23.1)),
+  /** A Collection's name and count on its cover, and the label of the tile that makes one (board 14B). */
+  collectionCoverNameCompact: role('word', '800', 14, 15.7),
+  collectionCoverName: role('word', '800', 16, 17.9),
+  collectionCoverCount: role('ui', '600', 13, 13),
+  collectionCoverAdd: role('ui', '700', 15, 18),
+  /** The name on the cover of the Collection being named, a picture that keeps its size (board 14B). */
+  collectionPreviewNameCompact: withTextSize('still', role('word', '800', 13, 14.6)),
+  collectionPreviewName: withTextSize('still', role('word', '800', 17, 19)),
+  /** «Колекцій ще немає» (board 14B). */
+  collectionSheetEmpty: role('ui', '600', 16, 19.2),
+  /** The label over the name field, the name typed and why it is refused (board 14B). */
+  collectionFieldLabel: role('ui', '700', 14, 16.8),
+  collectionFieldText: role('ui', '600', 18, 22),
+  collectionRefusal: role('ui', '700', 15, 18),
+  collectionRefusalMark: withTextSize('fixed', role('word', '900', 14, 14)),
   /** A Collection's name over its rows, and its count of Words under it (board 09). */
   collectionTitle: withTextSize('number', role('word', '900', 26, 26, -1)),
   collectionWordCount: role('ui', '500', 15, 18.2),
@@ -688,8 +859,6 @@ export const profileTypeRoles = {
   freezeNumber: withTextSize('tile', role('word', '900', 26, 26)),
   /** The caption under a tile's big number, declined by it. */
   freezeCaption: role('ui', '500', 15, 18.5),
-  /** A text button of a sheet: «+ Нова колекція», a field's «Створити». */
-  textButton: role('ui', '700', 19, 22.4),
   /** A weekday's letters over a column of the Active Days calendar. */
   calendarWeekday: withTextSize('number', role('ui', '700', 12, 14.2)),
   /** A day's number on its tile of the Active Days calendar. */

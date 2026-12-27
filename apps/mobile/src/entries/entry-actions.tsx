@@ -93,7 +93,7 @@ function useEntryCardActions(card: AnyEntryCard, askedToShare?: AskedToShare): E
   const marks = useEntryMarks(entryId);
   const favorite = useFavorite(entryId);
   const hide = useHide(card);
-  const collection = useCollectionAction(entryId, title);
+  const collection = useCollectionAction(entryId);
   const share = useShareAction(card, askedToShare);
   const report = useMistakeReportAction(entryId);
   const hideable = !(card.kind === 'word' && card.wordOfTheDay !== undefined);
@@ -378,12 +378,9 @@ function useMistakeReportAction(entryId: string): OpenedAction | undefined {
 
 /**
  * The «До колекції» button of an Entry's corner, filled once the Entry is
- * in a Collection, and the sheet it opens, titled with the Entry.
+ * in a Collection, and the sheet it opens.
  */
-function useCollectionAction(
-  entryId: string,
-  title: string,
-): {
+function useCollectionAction(entryId: string): {
   button: ReactNode;
   sheet: ReactNode;
 } {
@@ -404,7 +401,6 @@ function useCollectionAction(
     sheet: (
       <CollectionSheet
         visible={open}
-        entryTitle={title}
         collections={filing.collections}
         isFiled={filing.isFiled}
         onToggle={filing.setFiled}
