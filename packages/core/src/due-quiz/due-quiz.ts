@@ -56,7 +56,8 @@ export interface DueQuiz {
    * that has three distinct meanings; a Word without them is left out. The
    * meanings of a Word keep their order all the local day. None with the
    * `dueQuiz` Feature Switch off. An Own Word is asked among Words of its part
-   * of speech (`ownWordQuiz`). Read afresh on every call.
+   * of speech (`ownWordQuiz`). Read afresh on every call, and given without
+   * the Words answered while they were read.
    */
   questions(): Promise<readonly DueQuestion[]>;
   /**
@@ -144,7 +145,7 @@ export function openDueQuiz({
   const isKept = (id: string) =>
     [...keeping].some((picks) => picks.some(({ question }) => dueQuestionId(question) === id));
 
-  /** The Words and the Own Words due today and not answered, in the order of the «Вчу» list. */
+  /** The Words and the Own Words due today, in the order of the «Вчу» list, those with a pick being kept too. */
   const dueItems = () => {
     if (!edition.isFeatureEnabled('dueQuiz')) return [];
     return learningWithOwnWords(
@@ -152,14 +153,14 @@ export function openDueQuiz({
       edition.isFeatureEnabled('knowledge') ? ownWords.list : [],
     ).filter(
       (item) =>
-        item.daysUntilReview <= 0 &&
-        (item.kind === 'ownWord'
-          ? !isKept(item.word.ownWordId)
-          : item.entry.row.kind === 'word' && !isKept(item.entry.entryId)),
+        item.daysUntilReview <= 0 && (item.kind === 'ownWord' || item.entry.row.kind === 'word'),
     );
   };
 
-  /** The calls of `questions` so far, and what the latest of those done gave. */
+  /**
+   * The calls of `questions` so far, and what the latest of those done asked:
+   * the Words with a pick being kept too, so one whose mark fails is back.
+   */
   let calls = 0;
   let last: { readonly call: number; readonly questions: readonly DueQuestion[] } | undefined;
 
@@ -169,13 +170,15 @@ export function openDueQuiz({
     const asked = await ask();
     // An earlier call done after a later one is out of date.
     if (last === undefined || last.call < call) last = { call, questions: asked };
-    return asked;
+    return unanswered(last.questions);
   }
 
-  function lastQuestions(): readonly DueQuestion[] | undefined {
-    if (last === undefined) return undefined;
+  const lastQuestions = () => (last === undefined ? undefined : unanswered(last.questions));
+
+  /** The questions whose Words are still due and have no pick being kept. */
+  function unanswered(asked: readonly DueQuestion[]): readonly DueQuestion[] {
     const due = dueIds();
-    return last.questions.filter((question) => {
+    return asked.filter((question) => {
       const id = dueQuestionId(question);
       return due.has(id) && !isKept(id);
     });
@@ -314,7 +317,10 @@ export function openDueQuiz({
     for (const { question, option, mark } of marked) track(question, option, mark);
   }
 
-  const dueCount = () => dueItems().length;
+  const dueCount = () =>
+    dueItems().filter(
+      (item) => !isKept(item.kind === 'ownWord' ? item.word.ownWordId : item.entry.entryId),
+    ).length;
 
   return { questions, lastQuestions, answer, answerAll, dueCount };
 }

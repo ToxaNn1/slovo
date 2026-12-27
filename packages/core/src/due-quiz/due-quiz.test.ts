@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { STRESS_MARK, type FeatureSwitch, type Word } from '@slovo/contracts';
 
@@ -275,6 +275,48 @@ describe('the Due Quiz', () => {
     expect(ofWords(await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_v2']);
     await kept;
     expect(told).toBe(1);
+  });
+
+  it('gives a Word back when its mark could not be kept, also when asked again meanwhile', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1', 'w_v2']);
+    const app = await run({ records, on: '2026-05-02' });
+    const [first] = await app.dueQuiz.questions();
+    if (first === undefined) throw new Error('no question');
+    let fail!: (error: Error) => void;
+    vi.spyOn(app.knowledge, 'setAll').mockImplementationOnce(
+      () => new Promise((_, reject) => (fail = reject)),
+    );
+
+    const kept = app.dueQuiz.answerAll([{ question: first, option: first.right }]);
+    expect(ofWords(await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_v2']);
+    fail(new Error('database is locked'));
+    await expect(kept).rejects.toThrow('database is locked');
+
+    expect(ofWords(app.dueQuiz.lastQuestions() ?? []).map(({ wordId }) => wordId)).toEqual([
+      'w_n1',
+      'w_v2',
+    ]);
+    expect(app.dueQuiz.dueCount()).toBe(2);
+  });
+
+  it('gives no Word answered while the questions were being asked', async () => {
+    const records = new Map<string, string>();
+    await learning(records, ['w_n1', 'w_v2']);
+    const app = await run({ records, on: '2026-05-02' });
+    const [first] = await app.dueQuiz.questions();
+    if (first === undefined) throw new Error('no question');
+    let keepNow!: () => void;
+    vi.spyOn(app.knowledge, 'setAll').mockImplementationOnce(
+      () => new Promise((resolve) => (keepNow = resolve)),
+    );
+
+    const asking = app.dueQuiz.questions();
+    const kept = app.dueQuiz.answerAll([{ question: first, option: first.right }]);
+
+    expect(ofWords(await asking).map(({ wordId }) => wordId)).toEqual(['w_v2']);
+    keepNow();
+    await kept;
   });
 
   it('takes no Hidden Word as a Distractor', async () => {
