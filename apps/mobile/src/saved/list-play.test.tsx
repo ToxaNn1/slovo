@@ -12,6 +12,7 @@ import ListFlashcardsScreen from '../app/saved/flashcards';
 import SavedLayout from '../app/saved/_layout';
 import ListGameScreen from '../app/saved/play';
 import { activeEditionFiles } from '../edition/edition';
+import { gameRulesSeen, seeGameRules } from '../game/game-rules-seen';
 import { opened, testShell } from '../shell/test-support';
 import { layOutSheets } from '../shell/test-render';
 import { screenSettled } from '../use-open-screen';
@@ -135,8 +136,20 @@ describe('«Грати» on a list', () => {
     expect(composition.game.state.current).toBeUndefined();
   });
 
+  it('shows the guide before the first Flashcards on the device alone', async () => {
+    await openFavorites(6);
+    await play('flashcards');
+    expect(screen.queryByTestId('flashcards-front')).toBeNull();
+
+    await settle(() => fireEvent.press(screen.getByTestId('flashcards-guide-skip')));
+    expect(screen.queryByTestId('flashcards-guide')).toBeNull();
+    expect(screen.getByTestId('flashcards-front')).toBeTruthy();
+    expect(gameRulesSeen('flashcards')).toBe(true);
+  });
+
   it('deals Flashcards of the list, keeps the answer of a card left at once, and leaves the deal', async () => {
     const app = await openFavorites(6);
+    seeGameRules('flashcards');
     await play('flashcards');
     expect(app.getPathname()).toBe('/saved/flashcards');
     const first = composition.flashcards.state?.cards[0]?.id ?? '';

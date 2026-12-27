@@ -186,7 +186,7 @@ export function GameHeader({
  * The ✕ at the start of the Round's header (board 07), a 40-pt square, which
  * VoiceOver reads as the Edition's «Вийти з гри».
  */
-function ExitButton({ onPress }: { onPress: () => void }) {
+export function ExitButton({ onPress }: { onPress: () => void }) {
   const { colors } = useTokens();
   const { strings, voice } = useEdition();
   return (

@@ -20,6 +20,8 @@ export interface SwipeMarksPanInput {
   readonly turnToNextOnUI: FeedPageState['turnToNextOnUI'];
   readonly card: SwipeMarksCard;
   readonly marking: Pick<SwipeMarksMarking, 'release' | 'showToastAfterTurn'>;
+  /** The longest a marked card flies off for, in milliseconds; the Feed's when left out. */
+  readonly longestFly?: number;
 }
 
 /**
@@ -33,6 +35,7 @@ export function useSwipeMarksPan({
   turnToNextOnUI,
   card,
   marking,
+  longestFly,
 }: SwipeMarksPanInput) {
   const { offset, drag, markDistance, flying } = card;
   const { release, showToastAfterTurn } = marking;
@@ -78,6 +81,7 @@ export function useSwipeMarksPan({
               flyFrom(
                 swipeMarkLayout.offScreen - side * translationX,
                 Math.max(0, side * velocityX),
+                longestFly,
               ),
               () => {
                 scheduleOnRN(showToastAfterTurn);
@@ -96,6 +100,7 @@ export function useSwipeMarksPan({
       concealed,
       drag,
       flying,
+      longestFly,
       markDistance,
       offset,
       reduceMotion,

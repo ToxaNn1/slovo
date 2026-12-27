@@ -1,5 +1,5 @@
 import type { Composition, FlashcardsDeck, KnowledgeMark, WordCardModel } from '@slovo/core';
-import { useReduceMotion } from '@slovo/ui';
+import { flashcard, useReduceMotion } from '@slovo/ui';
 import { useCallback, useState } from 'react';
 
 import { useComposition, useCompositionRead } from '../composition';
@@ -9,9 +9,6 @@ import { useSubscribed, type OpeningState, type Source } from '../opening';
 
 /** What the hub keeps when the reader picks Flashcards, beside the ids of the Game Modes. */
 export const FLASHCARDS_ROW = 'flashcards';
-
-/** How long an answered card flies off before the next one shows. */
-const FLY_MS = 300;
 
 const canStart = ({ flashcards }: Composition) => flashcards.canStart();
 
@@ -73,31 +70,31 @@ export function useDealtCards(
 
 /**
  * Plays the deal: an answer is written at once, so leaving right after it
- * keeps it, while the answered card stays drawn with its stamp until it has
+ * keeps it, while the answered card stays drawn until it has
  * flown off. `turn` is another number for every card shown.
  */
 export function useFlashcardsPlay(deck: FlashcardsDeck): {
   readonly deck: FlashcardsDeck;
   readonly turn: number;
-  readonly mark: KnowledgeMark | undefined;
   readonly flip: () => void;
   readonly answer: (mark: KnowledgeMark) => void;
 } {
   const { flashcards } = useComposition();
   const reduceMotion = useReduceMotion();
-  const [answered, setAnswered] = useState<{ deck: FlashcardsDeck; mark: KnowledgeMark }>();
+  const [answered, setAnswered] = useState<FlashcardsDeck>();
   const [turn, setTurn] = useState(0);
   return {
-    deck: answered?.deck ?? deck,
+    deck: answered ?? deck,
     turn,
-    mark: answered?.mark,
     flip: () => {
       flashcards.flip();
     },
     answer: (mark) => {
       if (answered !== undefined) return;
-      setAnswered({ deck, mark });
-      const flown = new Promise((resolve) => setTimeout(resolve, reduceMotion ? 0 : FLY_MS));
+      setAnswered(deck);
+      const flown = new Promise((resolve) =>
+        setTimeout(resolve, reduceMotion ? 0 : flashcard.flyMs),
+      );
       void Promise.all([keep('the Knowledge Mark', flashcards.answer(mark)), flown]).then(() => {
         setAnswered(undefined);
         setTurn((count) => count + 1);

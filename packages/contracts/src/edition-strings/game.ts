@@ -336,14 +336,28 @@ export const GameStringsSchema = z.strictObject({
     progress: templateOf('at', 'total'),
     /** The same for VoiceOver, e.g. «Картка 4 з 15». */
     progressLabel: templateOf('at', 'total'),
-    /** Under the Lemma on the front, e.g. «Торкнись, щоб побачити значення». */
+    /** Under the Lemma on the front, e.g. «Торкнись, щоб перевернути». */
     flip: TextSchema,
     /** What a tap on the front does, for VoiceOver, with no gesture named, e.g. «Показує значення». */
     flipHint: TextSchema,
     /** The flip as a VoiceOver action, e.g. «Перевернути картку». */
     flipAction: TextSchema,
-    /** The hint line under a flipped card, left and right. */
-    hint: z.strictObject({ unknown: TextSchema, known: TextSchema }),
+    /** The two buttons under the card, e.g. «Не знаю» and «Знаю». */
+    answers: z.strictObject({ unknown: TextSchema, known: TextSchema }),
+    /** The guide over the first deal on the device: three steps, each its title over a moving picture. */
+    guide: z.strictObject({
+      /** Closes the guide from any step, e.g. «Пропустити». */
+      skip: TextSchema,
+      /** The button to the next step, e.g. «Далі», and the last step's, e.g. «Почати». */
+      next: TextSchema,
+      start: TextSchema,
+      /** The step for VoiceOver, e.g. «Крок 1 з 3». Takes `{step}` and `{total}`. */
+      stepLabel: templateOf('step', 'total'),
+      /** The titles: the tap that flips, the swipe right and the swipe left. */
+      steps: z.strictObject({ flip: TextSchema, known: TextSchema, unknown: TextSchema }),
+      /** The Word on the picture's card, its Lemma with its Stress mark and its short meaning. */
+      example: z.strictObject({ lemma: TextSchema, meaning: TextSchema }),
+    }),
     /** The end screen. */
     end: z.strictObject({
       /** The tiles, e.g. «Знаю» and «Не знаю». */
