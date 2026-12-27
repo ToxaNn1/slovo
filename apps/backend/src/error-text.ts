@@ -1,10 +1,15 @@
 import type pg from 'pg';
 
-/** What a message may quote that is personal data or a secret, and what takes its place. */
+/**
+ * What a message may quote that is personal data or a secret, and what takes
+ * its place. Each pattern reads a text in time that grows with its length
+ * alone: an unbounded run of characters is matched from its start only (the
+ * lookbehinds), never again from each character inside it.
+ */
 const PERSONAL_DATA: readonly (readonly [RegExp, string])[] = [
-  [/[^\s@"'<>()[\]]+@[^\s@"'<>()[\]]+/g, '[email]'],
-  // An email as a URL or a form body quotes it.
-  [/[\w.+-]+%40[\w.-]+/gi, '[email]'],
+  [/(?<![^\s@"'<>()[\]])[^\s@"'<>()[\]]+@[^\s@"'<>()[\]]+/g, '[email]'],
+  // An email as a URL or a form body quotes it, with any further one a `+` joins to it.
+  [/(?<![\w.+-])[\w.+-]+%40[\w.-]+(?:\+[\w.+-]*%40[\w.-]+)*/g, '[email]'],
   // A Session's token, a Google identity token: a long run of token characters.
   [/[\w.-]{20,}/g, '[token]'],
   [/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, '[ip]'],
@@ -13,9 +18,20 @@ const PERSONAL_DATA: readonly (readonly [RegExp, string])[] = [
   [/\b\d{6}\b/g, '[code]'],
 ];
 
-/** The message with every email, token, IP address and Sign-in code it quotes taken out. */
+/** The most characters of one text a log line or a report shows. */
+export const SHOWN_TEXT_LENGTH = 4000;
+
+/**
+ * The message with every email, token, IP address and Sign-in code it quotes
+ * taken out, a long one cut. It is cut last, so no part of an email the cut
+ * would split is left.
+ */
 export function scrubbed(message: string): string {
-  return PERSONAL_DATA.reduce((text, [pattern, mark]) => text.replace(pattern, mark), message);
+  const text = PERSONAL_DATA.reduce(
+    (rest, [pattern, mark]) => rest.replace(pattern, mark),
+    message,
+  );
+  return text.length <= SHOWN_TEXT_LENGTH ? text : `${text.slice(0, SHOWN_TEXT_LENGTH)}…`;
 }
 
 /** The `at ...` lines of an error's stack, without the message above them: the code's places, never a value. */

@@ -14,7 +14,7 @@ export { CONTENT_RECORD_KINDS, type ContentRecordKind } from './record-kinds';
  * whose side no longer fits still reads, as plain text (ADR 0088).
  */
 
-/** What a content row did to its record: a write, a check, a flag, or a Word sent to every voice. */
+/** What a content row did to its record: a write, a check, a flag, a Word sent to every voice, or its new Illustration. */
 export const CONTENT_ACTION_OPS = [
   'create',
   'edit',
@@ -22,6 +22,7 @@ export const CONTENT_ACTION_OPS = [
   'check',
   'flag',
   'allVoices',
+  'illustration',
 ] as const;
 export type ContentActionOp = (typeof CONTENT_ACTION_OPS)[number];
 
@@ -29,12 +30,18 @@ export type ContentActionOp = (typeof CONTENT_ACTION_OPS)[number];
 export type ContentActionKey =
   | `content.${ContentRecordKind}.${'create' | 'edit' | 'retire' | 'check'}`
   | `content.${Exclude<ContentRecordKind, 'crosswordDay'>}.flag`
-  | 'content.word.allVoices';
+  | 'content.word.allVoices'
+  | 'content.word.illustration';
 
-/** A record as a content write keeps it, or the record a check, a flag or a voicing names. */
+/** A record as a content write keeps it, or the record a check, a flag, a voicing or an Illustration names. */
 export const ContentActionSideSchema = z.union([
   z.object({ recordVersion: z.number(), fields: z.record(z.string(), z.unknown()) }),
-  z.object({ id: z.string(), recordVersion: z.number().optional() }),
+  z.object({
+    id: z.string(),
+    recordVersion: z.number().optional(),
+    /** The Illustration's content hash. */
+    hash: z.string().optional(),
+  }),
 ]);
 
 const Person = z.object({ email: z.string(), role: z.enum(['owner', 'admin']).optional() });

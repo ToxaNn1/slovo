@@ -42,9 +42,9 @@ describe('the Sign-in counts of Безпека', () => {
   it('count each Sign-in code sent on its day and each refusal on its limit and day', async () => {
     const backend = await ownBackend();
     const email = newEmail();
-    const requestCode = () =>
-      backend.clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' });
-    // The hour's limit of codes per email takes 5, a minute apart so none is a repeat.
+    const { account } = backend.clientFrom(newIp());
+    const requestCode = () => account.requestCode({ email, editionId: 'uk' });
+    // The hour takes 5 codes for an email from one IP address, a minute apart so none is a repeat.
     for (let sent = 0; sent < 5; sent += 1) {
       await requestCode();
       passTime(MINUTE);

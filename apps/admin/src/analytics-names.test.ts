@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { ANALYTICS_EVENT, FEATURE_SWITCHES } from '@slovo/contracts';
 import { expect, test } from 'vitest';
 
-import { controlName, eventName, featureName, screenName } from './analytics-names';
+import { controlName, eventName, featureName, pickModeName, screenName } from './analytics-names';
+import { settingName, settingValueName, stepName } from './onboarding-names';
 
 /** The app's own routes folder (apps/admin/turbo.json names it in the test's inputs). */
 const appRoutes = join(import.meta.dirname, '../../mobile/src/app');
@@ -94,3 +95,19 @@ test('every event of the Analytics catalogue has its own Ukrainian name', () => 
 test('an unknown screen has no name', () => {
   expect(screenName('/somewhere/new')).toBeUndefined();
 });
+
+test.each(['__proto__', 'constructor', 'toString'])(
+  'a key named as what every object inherits, %s, has no name',
+  (key) => {
+    expect(screenName(key)).toBeUndefined();
+    expect(controlName(key)).toBeUndefined();
+    expect(controlName(`tab-${key}`)).toBeUndefined();
+    expect(controlName(`settings-row-${key}`)).toBeUndefined();
+    expect(controlName(`correction-types-${key}`, new Map())).toBe(`Тип виправлень «${key}»`);
+    expect(pickModeName(key)).toBeUndefined();
+    expect(stepName(key)).toBeUndefined();
+    expect(settingName(key)).toBeUndefined();
+    expect(settingValueName('theme', key, [])).toBeUndefined();
+    expect(settingValueName(key, key, [])).toBeUndefined();
+  },
+);

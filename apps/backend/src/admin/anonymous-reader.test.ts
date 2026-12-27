@@ -107,6 +107,25 @@ describe("one anonymous reader's page in Безпека", () => {
     );
   });
 
+  it('leaves out a Visit of a length no Visit has', async () => {
+    const backend = await ownerOn();
+    const { installId } = seenReader(backend);
+    const ended = unix('2026-12-04T21:15:30.000Z');
+    backend.posthog.answer('readerVisits', [
+      { key: `${ended} 86401`, count: 1 },
+      { key: `${ended} 1000000000000000`, count: 1 },
+      { key: `${'9'.repeat(30)} 30`, count: 1 },
+      { key: `${ended} 30`, count: 1 },
+    ]);
+
+    const { reader } = await backend.owner.client.admin.anonymousReader({ installId });
+
+    expect(reader?.visitPage).toEqual({
+      visits: [{ beganAt: '2026-12-04T21:15:00.000Z', seconds: 30 }],
+      total: 1,
+    });
+  });
+
   it('counts the screens and the taps, the most first', async () => {
     const backend = await ownerOn();
     const { installId } = seenReader(backend);

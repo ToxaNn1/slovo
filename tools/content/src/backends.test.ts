@@ -36,7 +36,7 @@ const result = (text: string, extra: Record<string, unknown> = {}) =>
 describe('the subscription backend: claude -p', () => {
   it('asks the named model for JSON, the system prompt apart and the schema in the prompt', async () => {
     const claude = fakeClaude(result('{"fits": false}'));
-    const answer = await subscriptionModel('claude-sonnet-5-5', claude).complete({
+    const answer = await subscriptionModel('claude-sonnet-5-6', claude).complete({
       system: 'Ти суддя.',
       prompt: 'Чи підходить?',
       schema: SCHEMA,
@@ -50,7 +50,7 @@ describe('the subscription backend: claude -p', () => {
       'claude',
       '-p',
       '--model',
-      'claude-sonnet-5-5',
+      'claude-sonnet-5-6',
       '--output-format',
       'json',
     ]);
@@ -80,6 +80,27 @@ describe('the subscription backend: claude -p', () => {
       '',
     ]);
     expect(call?.cwd).toBe(tmpdir());
+  });
+
+  it('passes the effort the call asks for', async () => {
+    const claude = fakeClaude(result('{"fits": true}'));
+    await subscriptionModel('m', claude).complete({
+      system: 'S',
+      prompt: 'P',
+      schema: SCHEMA,
+      effort: 'low',
+    });
+    const args = claude.calls[0]?.args ?? [];
+    expect(args.slice(args.indexOf('--effort'))).toEqual([
+      '--effort',
+      'low',
+      '--strict-mcp-config',
+      '--tools',
+      '',
+      '--disable-slash-commands',
+      '--setting-sources',
+      '',
+    ]);
   });
 
   it('takes the JSON out of a fenced block', async () => {

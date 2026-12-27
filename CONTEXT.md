@@ -99,11 +99,11 @@ The list under Контент in the Owner admin of the agent Batches held for t
 _Avoid_: Inbox, moderation queue
 
 **Batch** («пачка»):
-The records one `pnpm content add|edit|retire` run adds, edits or retires, with an optional short description. An Агент's Batch is held: its writes are Drafts, and nothing reaches the app until the owner publishes the ticked Drafts in the Content queue, each through the ordinary save (a stale or now-refused one skipped), and the rest return to the Агент; «Відхилити» returns them all (ADR 0220). A Batch published before ADR 0220 keeps «Переглянуто» and «Відкотити пачку», which reverts it whole, skipping a record anyone changed after it (ADR 0090). An admin save is a Batch of its own, published at once.
+The records one `pnpm content add|edit|retire` run adds, edits or retires, with an optional short description. An Агент's Batch is held: its writes are Drafts, and nothing reaches the app until the owner publishes the ticked Drafts in the Content queue, each through the ordinary save (a stale or now-refused one skipped), and the rest return to the Агент; «Відхилити» returns them all (ADR 0220). A publish takes each Draft as the owner read it: when one changed since, nothing is published and the owner is told which. A Batch keeps at most 5,000 Drafts and 32 MiB of fields. A Batch published before ADR 0220 keeps «Переглянуто» and «Відкотити пачку», which reverts it whole, skipping a record anyone changed after it (ADR 0090). An admin save is a Batch of its own, published at once.
 _Avoid_: Wave (a content wave is many Batches, one per implementer: `docs/agents/content-wave.md`), PR, commit
 
 **Draft** («чернетка»):
-One record as an Агент's held Batch would write it: checked like a write against the live content with the Batch's earlier Drafts, one per record (a later write of it in the Batch replaces it), a new record's id issued at once. It is `held` until the owner publishes it, skips it as stale or refused, or returns it to the Агент; the owner may edit it in the Batch window (ADR 0220). The sourcing tool's draft files are what the CLI writes from, not Drafts.
+One record as an Агент's held Batch would write it: checked like a write against the live content with the Batch's earlier Drafts, one per record (a later write of it in the Batch replaces it), a new record's id issued at once. It is `held` until the owner publishes it, skips it as stale or refused, or returns it to the Агент; the owner may edit it in the Batch window (ADR 0220). Its revision, a hash of what it writes, changes with every write or edit of it. The sourcing tool's draft files are what the CLI writes from, not Drafts.
 _Avoid_: Pending change, suggestion, Edition draft
 
 **Owner check**:

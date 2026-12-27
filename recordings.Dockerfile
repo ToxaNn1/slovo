@@ -21,16 +21,16 @@ RUN pnpm install --frozen-lockfile --prod \
       --filter @slovo/backend... --filter '!@slovo/config'
 RUN find editions -path '*/content/*' -type f -delete
 
-# The generator's build: uv, the environment of requirements.lock and the
-# model files of the upstream v6.0.0 release, then the HolosTTS engine's
-# environment of requirements-holos.lock and its ONNX model files, each file
-# checked by SHA256. Locked packages come from git and some compile C, so
+# The generator's build: uv, the environment of setup.sh and the model files
+# of the upstream v6.0.0 release and of Stanza, then the HolosTTS engine's
+# environment of setup-holos.sh and its ONNX model files, each package and
+# file checked by SHA256. Some packages come from git and some compile C, so
 # this stage has git and a compiler; the image keeps only /opt/recordings.
 FROM base AS generator
 RUN apt-get update -q \
     && apt-get install -yq --no-install-recommends build-essential git curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.5.11@sha256:0ac957607303916420297a4c9c213bb33fbd3c888f9cd7f4f7273596ebf42b85 /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/recordings/python
 COPY apps/backend/recordings /opt/recordings/scripts
 RUN /opt/recordings/scripts/setup.sh /opt/recordings/venv \

@@ -99,6 +99,8 @@ describe('the API backend', () => {
     await expect(call()).rejects.toThrow('m stopped with refusal');
     api.answer = message({ stop_reason: 'max_tokens' });
     await expect(call()).rejects.toThrow('m stopped with max_tokens');
+    api.answer = message({ stop_reason: 'schema_enforcement_failed' });
+    await expect(call()).rejects.toThrow('m stopped with schema_enforcement_failed');
   });
 });
 

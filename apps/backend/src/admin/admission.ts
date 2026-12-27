@@ -130,7 +130,8 @@ const ADMISSION = {
     retire: write(WRITERS),
     flag: write(WRITERS),
     report: read(WRITERS),
-    uploadIllustration: write(WRITERS),
+    // Only a person changes the picture readers see: an Агент's upload would be live at once.
+    uploadIllustration: write(PEOPLE),
     record: read(WRITERS),
     records: read(WRITERS),
     unchecked: read(WRITERS),
@@ -231,11 +232,11 @@ function bearerOf(headers: Headers): string | undefined {
   return match?.[1];
 }
 
-/** The admin session token of the request's cookie, if it carries one. */
-function sessionTokenOf(headers: Headers): string | undefined {
+/** The value of the request's cookie of the name, if it carries one. */
+export function cookieOf(headers: Headers, cookie: string): string | undefined {
   for (const pair of (headers.get('cookie') ?? '').split(';')) {
     const [name, ...value] = pair.trim().split('=');
-    if (name === ADMIN_SESSION_COOKIE) return value.join('=');
+    if (name === cookie) return value.join('=');
   }
   return undefined;
 }
@@ -306,7 +307,7 @@ export function admission({
       if (!admits(callers, 'agent') && !batchReader) throw refuse('FORBIDDEN');
       return { kind: 'agent', name };
     }
-    const session = sessionTokenOf(headers);
+    const session = cookieOf(headers, ADMIN_SESSION_COOKIE);
     const user = session === undefined ? undefined : await signIn.sessionOf(session);
     if (session === undefined || user === undefined) throw refuse('UNAUTHORIZED');
     if (!admits(callers, user.role)) throw refuse('FORBIDDEN');

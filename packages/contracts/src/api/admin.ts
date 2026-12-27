@@ -25,6 +25,7 @@ import { MistakeTypeSchema, ReportedRoundSchema } from '../mistake-report';
 import { ADMIN_ERRORS } from './admin-errors';
 import { procedure } from './procedure';
 import { ReasonSchema } from './reason';
+import { keepsAsText } from '../sync';
 import { servicesContract } from './services';
 import { AdminStudioActionSchema, AdminStudioLimitSchema, AdminStudioStateSchema } from '../studio';
 import { RecordChangeSchema } from './sync';
@@ -146,12 +147,31 @@ const readersFilter = {
   platform: AnalyticsPlatformSchema.default('all'),
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** A day as `YYYY-MM-DD`. */
 const DaySchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
   // A day of the calendar, checked past the description: a `date` format there would break /v1 (ADR 0031).
   .refine((day) => z.iso.date().safeParse(day).success, 'Expected a day of the calendar');
+
+/** The most days an Аналітика read covers, both ends included. */
+export const ANALYTICS_MAX_DAYS = 400;
+
+/** The input of a read over a period of whole days: its first and last day, between the other fields. */
+const overDays = <Before extends z.core.$ZodLooseShape, After extends z.core.$ZodLooseShape>(
+  before: Before,
+  after: After,
+) =>
+  z.strictObject({ ...before, from: DaySchema, to: DaySchema, ...after }).refine(
+    // Over the fields' own types: a generic shape hides them.
+    (input: { from?: unknown; to?: unknown }) => {
+      const days = (Date.parse(String(input.to)) - Date.parse(String(input.from))) / DAY_MS;
+      return days >= 0 && days < ANALYTICS_MAX_DAYS;
+    },
+    `Expected a period of 1 to ${String(ANALYTICS_MAX_DAYS)} days`,
+  );
 
 /** A count of one key (a day, a device, a version, a Variant): never a person or an id. */
 export const AnalyticsCountSchema = z.object({ key: z.string(), count: z.number().int().min(0) });
@@ -507,14 +527,7 @@ const postHogTab = ({
       tags: ['admin'],
     })
     .errors(ANALYTICS_ERRORS)
-    .input(
-      z.strictObject({
-        editionId: AnalyticsEditionSchema,
-        from: DaySchema,
-        to: DaySchema,
-        ...readersFilter,
-      }),
-    );
+    .input(overDays({ editionId: AnalyticsEditionSchema }, readersFilter));
 
 /** People active in each Variant of an A/B Feature Switch. */
 const VariantResultsSchema = z.object({
@@ -711,6 +724,15 @@ const SIGN_IN_ERRORS = {
 const EmailSchema = z.string().trim().max(320).pipe(z.email());
 const CodeSchema = z.string().trim().min(1).max(20);
 
+/** A role given to a person. */
+const PersonRoleSchema = z.strictObject({
+  email: EmailSchema,
+  role: AdminRoleSchema,
+  /** A fresh TOTP of the caller, which the role Власник takes. */
+  totp: CodeSchema.optional(),
+  reason: ReasonSchema,
+});
+
 /** Why the backend refuses a write of the switches, with the name it refuses. */
 export const SwitchRefusalSchema = z.object({
   refusal: z.enum(['unknown-edition', 'unknown-feature', 'unavailable-feature', 'dependency-off']),
@@ -742,6 +764,20 @@ const ACCESS_WRITE_ERRORS = {
 const OWNER_WRITE_ERRORS = {
   ...ACCESS_WRITE_ERRORS,
   PRECONDITION_FAILED: { message: 'The last active Власник keeps their role and access' },
+} as const;
+
+/** What giving the role Власник may refuse with: it takes a fresh TOTP of the caller. */
+const OWNER_GRANT_ERRORS = {
+  TOTP_REQUIRED: { status: 400, message: 'The role Власник is given with a fresh TOTP' },
+  WRONG_CODE: {
+    status: 400,
+    message: 'The TOTP code is wrong or already used',
+    data: WrongCodeSchema,
+  },
+  TOO_MANY_REQUESTS: {
+    message: 'Too many wrong codes: the TOTP is blocked for a while',
+    data: SignInBlockedSchema,
+  },
 } as const;
 
 /** An Агент's name: lower-case letters, digits and hyphens. */
@@ -1099,9 +1135,10 @@ const contentWriteContract = {
       path: '/admin/content/{editionId}/batches',
       summary: 'Open a batch of content writes',
       description:
-        "An Агент's Batch is held: its writes are Drafts until the owner publishes or rejects it in the Content queue (ADR 0220).",
+        "An Агент's Batch is held: its writes are Drafts until the owner publishes or rejects it in the Content queue (ADR 0220). An Агент with too many open Batches is REFUSED by the rule `limit`.",
       tags: ['admin'],
     })
+    .errors({ REFUSED: writeErrors.REFUSED })
     .input(
       z.strictObject({
         editionId: EditionIdSchema,
@@ -1218,9 +1255,11 @@ const contentWriteContract = {
       method: 'POST',
       path: `${recordPath}/{id}/flag`,
       summary: 'Flag a record for the Content queue',
-      description: 'A flag changes no content: it is an Action log row the Content queue lists.',
+      description:
+        'A flag changes no content: it is an Action log row the Content queue lists. The same flag of the caller still open is kept as it is; an Агент with too many open flags is REFUSED by the rule `limit`.',
       tags: ['admin'],
     })
+    .errors({ REFUSED: writeErrors.REFUSED })
     .input(
       z.strictObject({
         editionId: EditionIdSchema,
@@ -1414,7 +1453,26 @@ const QueueBatchSchema = z.object({
   changed: z.number().int().nonnegative(),
   /** Whether its records exceed the alert limit (ADR 0090): «понад поріг», else «готова». */
   overLimit: z.boolean(),
+  /** What its held Drafts are now: it changes with every write, edit or withdrawal of one. */
+  revision: z.string(),
 });
+
+/** What a Draft writes, as one short text: the same while its write is the same. */
+const DraftRevisionSchema = z.string().min(1).max(100);
+
+/** The Drafts a call names that are not as the caller saw them. */
+const ChangedDraftsSchema = z.object({
+  records: z.array(z.object({ kind: ContentRecordKindSchema, id: z.string() })),
+});
+
+/** A Draft changed since the caller read it; nothing is written. */
+const draftsChanged = {
+  CHANGED: {
+    status: 409,
+    message: 'A Draft changed since it was read: read the Batch again',
+    data: ChangedDraftsSchema,
+  },
+} as const;
 
 /** A record's fields, as a Draft or the live content keeps them. */
 const RecordFieldsSchema = z.record(z.string(), z.unknown());
@@ -1447,6 +1505,8 @@ const QueueBatchRecordSchema = z.object({
    * batch published before ADR 0220, its fields before the batch); none for an added one.
    */
   before: RecordFieldsSchema.nullable(),
+  /** A held Draft's revision, which its publish and its edit name; none once it is not held. */
+  revision: DraftRevisionSchema.optional(),
 });
 
 /** An open flag: an Агент's or the quote check's note on a record. */
@@ -1511,23 +1571,35 @@ const contentQueueContract = {
     })
     .errors(ADMIN_ERRORS)
     .input(z.strictObject({ batchId: BatchIdSchema }))
-    .output(z.object({ records: z.array(QueueBatchRecordSchema) })),
+    .output(
+      z.object({
+        records: z.array(QueueBatchRecordSchema),
+        /** The held Batch's revision these records are of, as `batches` lists it; none for a batch not held. */
+        revision: z.string().optional(),
+      }),
+    ),
   publishBatch: procedure
     .route({
       method: 'POST',
       path: `${queuePath}/batches/{batchId}/publish`,
       summary: "Publishes a held Batch's ticked Drafts as one content version and returns the rest",
       description:
-        'Each ticked Draft, in the Batch order, goes through the ordinary save; one whose record changed since or which the checks now refuse is skipped. The unticked Drafts return to the Агент and the Batch closes (ADR 0220). A Batch not held or closed is NOT_FOUND.',
+        'Each ticked Draft, in the Batch order, goes through the ordinary save; one whose record changed since or which the checks now refuse is skipped. Each ticked Draft names the revision it was read at: when one still held changed since, or names none, the publish is CHANGED and writes nothing. The unticked Drafts return to the Агент and the Batch closes (ADR 0220). A Batch not held or closed is NOT_FOUND.',
       tags: ['admin'],
     })
-    .errors(ADMIN_ERRORS)
+    .errors({ ...ADMIN_ERRORS, ...draftsChanged })
     .input(
       z.strictObject({
         batchId: BatchIdSchema,
-        /** The ticked Drafts, by record. */
+        /** The ticked Drafts, by record, each at the revision `batchRecords` answered. */
         records: z
-          .array(z.strictObject({ kind: ContentRecordKindSchema, id: z.string().min(1).max(200) }))
+          .array(
+            z.strictObject({
+              kind: ContentRecordKindSchema,
+              id: z.string().min(1).max(200),
+              revision: DraftRevisionSchema.optional(),
+            }),
+          )
           .max(10_000),
         reason: ReasonSchema,
       }),
@@ -1576,23 +1648,33 @@ const contentQueueContract = {
       method: 'PUT',
       path: `${queuePath}/batches/{batchId}/drafts/{kind}/{id}`,
       summary: "Replaces a held Draft's fields, checked as a write; it stays unpublished",
+      description:
+        'The edit names the revision the Draft was read at: when it changed since, or none is named, the edit is CHANGED and writes nothing.',
       tags: ['admin'],
     })
-    .errors({ ...ADMIN_ERRORS, REFUSED: writeErrors.REFUSED })
+    .errors({ ...ADMIN_ERRORS, REFUSED: writeErrors.REFUSED, ...draftsChanged })
     .input(
       z.strictObject({
         batchId: BatchIdSchema,
         kind: ContentRecordKindSchema,
         id: z.string().min(1).max(200),
         fields: RecordFieldsSchema,
+        /** The revision of the Draft the edit was made from. */
+        revision: DraftRevisionSchema.optional(),
       }),
     )
-    .output(z.object({ id: z.string() })),
+    .output(
+      z.object({
+        id: z.string(),
+        /** The Draft's revision after the edit. */
+        revision: DraftRevisionSchema,
+      }),
+    ),
   flags: procedure
     .route({
       method: 'GET',
       path: `${queuePath}/flags`,
-      summary: 'The flags not accepted or rejected yet',
+      summary: 'The flags not accepted or rejected yet, the oldest 500',
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
@@ -1970,11 +2052,11 @@ export const adminContract = {
       path: '/admin/people',
       summary: 'Invites a person by email as a Власник or an Адмін',
       description:
-        'Emails them a notice; they sign in with an emailed code and set up a TOTP. A removed person comes back afresh. Refused with `taken` for an active email.',
+        'Emails them a notice; they sign in with an emailed code and set up a TOTP. A removed person comes back afresh. Refused with `taken` for an active email. A Власник is invited with a fresh TOTP of the caller.',
       tags: ['admin'],
     })
-    .errors(ACCESS_WRITE_ERRORS)
-    .input(z.strictObject({ email: EmailSchema, role: AdminRoleSchema, reason: ReasonSchema }))
+    .errors({ ...ACCESS_WRITE_ERRORS, ...OWNER_GRANT_ERRORS })
+    .input(PersonRoleSchema)
     .output(z.object({ invited: z.literal(true) })),
 
   setRole: procedure
@@ -1982,11 +2064,12 @@ export const adminContract = {
       method: 'PUT',
       path: '/admin/people/{email}/role',
       summary: "Changes a person's role",
-      description: 'Refused with `self` for the caller, `unknown` for an email with no access.',
+      description:
+        'Refused with `self` for the caller, `unknown` for an email with no access. The role Власник takes a fresh TOTP of the caller.',
       tags: ['admin'],
     })
-    .errors(OWNER_WRITE_ERRORS)
-    .input(z.strictObject({ email: EmailSchema, role: AdminRoleSchema, reason: ReasonSchema }))
+    .errors({ ...OWNER_WRITE_ERRORS, ...OWNER_GRANT_ERRORS })
+    .input(PersonRoleSchema)
     .output(z.object({ changed: z.literal(true) })),
 
   removePerson: procedure
@@ -2226,7 +2309,7 @@ export const adminContract = {
         rules: z.array(
           z.strictObject({
             /** The Rule's id, which salts the Rollout: kept, it keeps each reader's share. */
-            id: z.string().min(1).max(80),
+            id: z.string().min(1).max(80).refine(keepsAsText),
             verdict: RuleVerdictSchema,
             targets: RuleTargetsSchema,
           }),
@@ -2383,7 +2466,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(AnalyticsContentSchema),
   analyticsFavoritesAdds: procedure
     .route({
@@ -2394,7 +2477,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(AnalyticsFavoritesAddsSchema),
   analyticsSearchNotFound: procedure
     .route({
@@ -2407,7 +2490,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(AnalyticsSearchNotFoundSchema),
   collectionLinks: procedure
     .route({
@@ -2439,7 +2522,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(AnalyticsOnboardingSchema),
   readerCounts: procedure
     .route({
@@ -2452,7 +2535,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(ReaderCountsSchema),
   landingVisits: procedure
     .route({
@@ -2464,7 +2547,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ from: DaySchema, to: DaySchema }))
+    .input(overDays({}, {}))
     .output(LandingVisitsSchema),
   content: contentWriteContract,
   contentQueue: contentQueueContract,
@@ -2587,10 +2670,16 @@ export const adminContract = {
       path: '/admin/ci-runs',
       summary: 'CI pushes a run on main to the history',
       description:
-        'Called by CI after each run on main, with the CI history token as Bearer. A run already kept stays as it is.',
+        'Called by CI after each run on main, with the CI history token as Bearer. A run already kept stays as it is. At most 60 runs an hour and 200 a day; a run is kept for 91 days, and up to a year while it holds the newest coverage of a package.',
       tags: ['admin'],
     })
-    .errors(ADMIN_ERRORS)
+    .errors({
+      ...ADMIN_ERRORS,
+      TOO_MANY_REQUESTS: {
+        message: 'Too many runs were pushed: try again later',
+        data: z.object({ retryAfterSeconds: z.number().int().positive() }),
+      },
+    })
     .input(z.strictObject(CiRunSchema.shape))
     .output(z.object({ kept: z.literal(true) })),
 

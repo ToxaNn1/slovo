@@ -14,7 +14,7 @@ import { createTelegramBot } from './alerts/telegram-bot';
 import { createWebAnalyticsClient } from './analytics/web-analytics';
 import { createApp } from './app';
 import { readConfig, ServerConfigSchema } from './config';
-import { createDatabase } from './database/database';
+import { createDatabase, SERVER_TRANSACTION_LIMITS } from './database/database';
 import { deploymentPorts } from './deployment-ports';
 import { createEasSource } from './development/eas-source';
 import { createGitHubSource } from './development/github-source';
@@ -38,7 +38,9 @@ import { createStudioMessenger } from './studio/telegram/telegram-messenger';
 
 const config = readConfig(ServerConfigSchema, process.env);
 const logger = createLogger();
-const database = createDatabase(config.DATABASE_URL, logger);
+const database = createDatabase(config.DATABASE_URL, logger, {
+  limits: SERVER_TRANSACTION_LIMITS,
+});
 const editions = readEditions(config.EDITIONS_DIR);
 const appConfig = openAppConfig(REPO_DIR).config;
 const ports = deploymentPorts(config, { clock: systemClock });

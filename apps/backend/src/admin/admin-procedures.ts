@@ -124,7 +124,7 @@ export function adminProcedures({
 
   return os.router({
     ...signInProcedures({ signIn }),
-    ...securityProcedures({ admin, mailer }),
+    ...securityProcedures({ admin, signIn, mailer }),
     ...accountsProcedures({ accounts, contentQueue }),
     ...alertsProcedures({ alertSettings, alertStore }),
     ...studioProcedures({ studio }),

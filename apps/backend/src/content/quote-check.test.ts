@@ -1,10 +1,11 @@
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
 import { quoteOf } from '@slovo/content-rules';
 import type { ApiClient } from '@slovo/contracts/api';
 import { ukrainianFolder, ukrainianSnapshot } from '@slovo/language-pack/test-support';
 import { createAdminAccess, systemClock } from '@slovo/server-core';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { runAdminCommand } from '../admin/admin-command';
 import { createAdminStore, hashToken } from '../admin/admin-store';
@@ -218,6 +219,39 @@ describe('the quote check job', () => {
     expect(cached.map(({ pageUrl }) => pageUrl)).toEqual([url]);
     expect(cached[0]?.body.length).toBe(QUOTE_CHECK_PAGE_MAX_CHARS);
     expect(await quoteCheckOf(agent)).toEqual({ unverified: 0, failed: 0 });
+  });
+
+  it('checks a page that holds a NUL character, and caches it without one', async () => {
+    const { client, agent, batchId, job, database } = await quoteCheckBackend();
+    const { url } = await createQuoted(client, agent, batchId);
+
+    expect(await job(fakePages({ [url]: `\u0000${pageWith(QUOTE)}\u0000` }))).toEqual({
+      verified: 1,
+      failed: 0,
+      unfetched: 0,
+    });
+
+    const cached = await database.db.select().from(sourcingCache);
+    expect(cached.map(({ body }) => body)).toEqual([pageWith(QUOTE)]);
+  });
+
+  it('checks a record whose page the cache cannot keep', async () => {
+    const { client, agent, batchId, job, database } = await quoteCheckBackend();
+    // Random, so Postgres cannot compress it under the size its key index takes.
+    const url = `https://public.example/${randomBytes(6000).toString('hex')}`;
+    await createSourcedAt(client, agent, batchId, url);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onTestFinished(() => {
+      logged.mockRestore();
+    });
+
+    expect(await job(fakePages({ [url]: pageWith(QUOTE) }))).toEqual({
+      verified: 1,
+      failed: 0,
+      unfetched: 0,
+    });
+    expect(await database.db.select().from(sourcingCache)).toEqual([]);
+    expect(logged).toHaveBeenCalledOnce();
   });
 });
 

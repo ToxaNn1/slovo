@@ -68,7 +68,10 @@ export interface AdminSessionRow {
 export interface AdminStore {
   /** The active Admin user of the email, trimmed and lower case. */
   adminUserByEmail(email: string): Promise<AdminUser | undefined>;
-  /** Keeps the email's one emailed code, by hash, in place of any before it. */
+  /**
+   * Keeps the email's one emailed code, by hash, in place of any before it,
+   * and drops the pending TOTP secret an earlier code showed.
+   */
   setSignInCode(code: { email: string; codeHash: string; expiresAt: Date }): Promise<void>;
   /** The email's emailed code, by hash. */
   signInCode(email: string): Promise<{ codeHash: string; expiresAt: Date } | undefined>;
@@ -98,8 +101,12 @@ export interface AdminStore {
   ): Promise<boolean>;
   /** Forgets the sealed copy of the user's unsaved recovery codes: they are saved. */
   recoveryCodesSaved(adminUserId: string): Promise<void>;
-  /** Turns the pending TOTP on: it has signed in once. */
-  confirmTotp(adminUserId: string, at: Date): Promise<void>;
+  /**
+   * Turns the pending TOTP on, as it has signed in once, while the user's
+   * sealed secret is still `sealedSecret`; `false`, turning nothing on, when
+   * it is not.
+   */
+  confirmTotp(adminUserId: string, sealedSecret: string, at: Date): Promise<boolean>;
   /**
    * Clears the user's TOTP and recovery codes and ends their sessions, so the
    * next sign-in sets the TOTP up afresh.
