@@ -20,7 +20,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-tile-quickQuestion
 - assertVisible:
     id: mix-group-1
-    text: 5 з 5 · зняти
+    text: 8 з 8 · зняти
 - takeScreenshot: mix-all
 # Its box takes a Category out, at once (a tap on the cover opens the Category): its group and the count.
 # The counts tell it, as iOS gives Maestro no `checked` of a box.
@@ -28,10 +28,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-chip-technology-toggle
 - assertVisible:
     id: mix-group-1
-    text: 4 з 5 · усі
+    text: 7 з 8 · усі
 - assertVisible:
     id: mix-selected
-    text: Вибрано 16 з 17 тем
+    text: Вибрано 19 з 20 тем
 - takeScreenshot: mix-category-out
 # The Mix is kept: after another tab, the screen opens as it was left.
 - tapOn:
@@ -40,27 +40,27 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: tab-mix
 - assertVisible:
     id: mix-group-1
-    text: 4 з 5 · усі
+    text: 7 з 8 · усі
 - assertVisible:
     id: mix-selected
-    text: Вибрано 16 з 17 тем
+    text: Вибрано 19 з 20 тем
 # «· усі» puts the group back whole; «· зняти» takes it out.
 - tapOn:
     id: mix-group-1
 - assertVisible:
     id: mix-group-1
-    text: 5 з 5 · зняти
+    text: 8 з 8 · зняти
 - assertVisible:
     id: mix-selected
-    text: Вибрано 17 з 17 тем
+    text: Вибрано 20 з 20 тем
 - tapOn:
     id: mix-group-1
 - assertVisible:
     id: mix-group-1
-    text: 0 з 5 · усі
+    text: 0 з 8 · усі
 - assertVisible:
     id: mix-selected
-    text: Вибрано 12 з 17 тем
+    text: Вибрано 12 з 20 тем
 # Take the rest out until one is left: it stays in, and a tap on it changes nothing.
 - tapOn:
     id: mix-group-0
@@ -84,12 +84,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-chip-old-crafts-toggle
 - assertVisible:
     id: mix-selected
-    text: Вибрано 1 з 17 тем
+    text: Вибрано 1 з 20 тем
 - tapOn:
     id: mix-chip-repressed-words-toggle
 - assertVisible:
     id: mix-selected
-    text: Вибрано 1 з 17 тем
+    text: Вибрано 1 з 20 тем
 - takeScreenshot: mix-last-category
 # The Feed still has a card, from the one Category left.
 - tapOn:
