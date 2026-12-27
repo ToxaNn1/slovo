@@ -334,6 +334,13 @@ jobs:
           # #2888: the same once 2841 allowed the exact alarm: each with `window=0`.
           adb shell dumpsys alarm | grep -A4 'app.slovo.uk' > "$ARTIFACTS/alarms-$run-exact.txt" || true
           echo "alarm windows on $run: before $(grep -o 'window=[^ ]*' "$ARTIFACTS/alarms-$run-inexact.txt" | sort | uniq -c | tr '\n' ' '), after $(grep -o 'window=[^ ]*' "$ARTIFACTS/alarms-$run-exact.txt" | sort | uniq -c | tr '\n' ' ')"
+          # Only the app's own alarms count: `grep -A4` also catches lines of its neighbours'.
+          if ! awk '/Alarm\{/ { own = / app\.slovo\.uk\}/ }
+            own && /window=/ { alarms++; if (!/ window=0 /) late++ }
+            END { exit !(alarms && !late) }' "$ARTIFACTS/alarms-$run-exact.txt"; then
+            echo "::error::with the exact alarm allowed, $run has no notification alarm or one with a window"
+            failed=1
+          fi
           # The whole app pass (input `pass: full`): first with nothing saved,
           # then with a full Saved in the largest text size, the longest text.
           # A failed pass keeps the screen it stopped on as `failed.png`.
