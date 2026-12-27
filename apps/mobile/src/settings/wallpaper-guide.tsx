@@ -37,6 +37,7 @@ export function useGuideWallpaper() {
     if (days.status === 'loading') return null;
     return (
       <WallpaperCard
+        overline={editionStrings.share.wordOfTheDay}
         lemma={word.lemma}
         grammar={word.grammar}
         definition={word.definition}

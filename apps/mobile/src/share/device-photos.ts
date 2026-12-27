@@ -3,8 +3,10 @@ import { Dimensions, Linking, PixelRatio } from 'react-native';
 import type { ShareSheetFormat, ShareSheetPhotos } from '@slovo/ui';
 import { shareImage } from '@slovo/ui/tokens';
 
+import { deviceClock } from '../device/device-clock';
 import { nativeModules } from '../device/device-native-modules';
 import { useEditionInEffect } from '../edition/remote-switches';
+import { lockScreenTexts } from './lock-screen';
 import { saveToPhotos } from './photos';
 
 /** The app's own Photos module (`modules/photos`). */
@@ -37,12 +39,18 @@ function pictureSize(format: ShareSheetFormat) {
 export function useDevicePhotos(
   onSaved: (format: ShareSheetFormat) => void,
 ): ShareSheetPhotos | undefined {
-  const wallpapers = useEditionInEffect().isFeatureEnabled('wallpapers');
+  const edition = useEditionInEffect();
   if (modules === undefined) return undefined;
   const { photos, viewShot } = modules;
   const screen = Dimensions.get('screen');
   return {
-    wallpaper: wallpapers ? { width: screen.width, height: screen.height } : undefined,
+    wallpaper: edition.isFeatureEnabled('wallpapers')
+      ? {
+          width: screen.width,
+          height: screen.height,
+          lockScreen: () => lockScreenTexts(deviceClock, edition.locale),
+        }
+      : undefined,
     onSave: (view, format) => {
       const { width, height } = pictureSize(format);
       return saveToPhotos(

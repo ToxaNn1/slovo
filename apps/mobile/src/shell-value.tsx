@@ -20,7 +20,7 @@ import type {
   StatisticsConsent,
 } from '@slovo/core';
 import type { PackReader } from '@slovo/language-pack/reader';
-import type { ShareCardFormat, ShareSheetOutcome } from '@slovo/ui';
+import type { ShareSheetFormat, ShareSheetOutcome } from '@slovo/ui';
 import { createContext, useContext, type ReactNode } from 'react';
 import type { HostInstance } from 'react-native';
 
@@ -77,7 +77,7 @@ export interface OpenedSettings {
 export type ShareCard = (
   view: HostInstance,
   fileName: string,
-  format: ShareCardFormat,
+  format: ShareSheetFormat,
   onShared: () => void,
 ) => Promise<ShareSheetOutcome>;
 

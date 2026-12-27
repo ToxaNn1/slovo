@@ -309,7 +309,7 @@ export const wallpaperGuide = {
    * The first page: the lock screen, `aspect` times as tall as it is wide, under the panel
    * whose top edge climbs `rise` points to the right. A panel taller than `coversFrom` of the
    * screen would cut the meaning, so a strip of the ground, `strip`, hides its last lines.
-   * The headword ends `wordEnd` of the width down: at a larger text size, where the panel
+   * The headword's band on the poster (`posterFormats.wallpaper`) ends `wordEnd` of the width down: at a larger text size, where the panel
    * climbs past that, the drawing moves up.
    */
   intro: {
@@ -320,7 +320,7 @@ export const wallpaperGuide = {
     gap: 12,
     buttonTop: 4,
     coversFrom: 0.35,
-    wordEnd: 450 / 440,
+    wordEnd: 1.15,
     strip: { over: 10, height: 60 },
   },
   /** The day and the time over the wallpaper, as shares of its width. */
