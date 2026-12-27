@@ -12,8 +12,12 @@ struct WidgetQuizProgress: Codable, Hashable {
   let chosen: Int?
   /// When it was tapped, or nil before a tap and in a file from before the quiz moved on by itself.
   let answeredAt: Date?
+  /// When «Далі →» brought the question, or nil for the first one, after an answer
+  /// and in a file from before the quiz kept it.
+  let askedAt: Date?
 
-  static let start = WidgetQuizProgress(question: 0, entryId: nil, chosen: nil, answeredAt: nil)
+  static let start = WidgetQuizProgress(
+    question: 0, entryId: nil, chosen: nil, answeredAt: nil, askedAt: nil)
 }
 
 /// The question a tap was made on, as the widget drew it: the file may have moved on since.
@@ -57,9 +61,10 @@ enum WidgetQuiz {
   /// How long an answer shows before the quiz asks the next question by itself.
   static let answerShows: TimeInterval = 3
 
-  /// How long an answer takes no tap, so the second of a double tap, which
-  /// may land on the answer just drawn, does not take it away unread.
-  static let answerHolds: TimeInterval = 0.5
+  /// How long an answer, and a question that came after one, takes no tap, so the
+  /// second of a double tap, which may land on what was just drawn, neither takes
+  /// the answer away unread nor answers the next question.
+  static let tapHolds: TimeInterval = 0.5
 
   /// The question to show from `stock` at `now` and the option tapped on it, or nil with no question.
   static func current(of stock: [WidgetQuizQuestion], at progress: WidgetQuizProgress, now: Date)
@@ -70,19 +75,17 @@ enum WidgetQuiz {
     guard progress.entryId == stock[index].entryId, let chosen = progress.chosen else {
       return WidgetQuizStep(index: index, chosen: nil)
     }
-    if answered(progress, within: answerShows, of: now) {
+    if began(progress.answeredAt, within: answerShows, of: now) {
       return WidgetQuizStep(index: index, chosen: chosen)
     }
     return WidgetQuizStep(index: wrapped(index + 1, in: stock), chosen: nil)
   }
 
-  /// Whether the answer of `progress` was given less than `time` before `now`.
-  /// A clock set back past the answer ends it too, so no answer stays for hours.
-  private static func answered(
-    _ progress: WidgetQuizProgress, within time: TimeInterval, of now: Date
-  ) -> Bool {
-    guard let answeredAt = progress.answeredAt else { return false }
-    return now >= answeredAt && now < answeredAt.addingTimeInterval(time)
+  /// Whether `moment` was less than `time` before `now`. A clock set back past
+  /// it ends it too, so no answer stays for hours.
+  private static func began(_ moment: Date?, within time: TimeInterval, of now: Date) -> Bool {
+    guard let moment else { return false }
+    return now >= moment && now < moment.addingTimeInterval(time)
   }
 
   /// What the widget shows from `now` on: the current question and, while an
@@ -101,17 +104,22 @@ enum WidgetQuiz {
 
   /// Where a tap on `option` of the question drawn at `place` leads: it
   /// answers the question, unless it is answered already, as on a double tap,
-  /// or the stock no longer has it there.
+  /// came only a moment ago, by «Далі →» or by itself, or the stock no longer
+  /// has it there.
   static func answering(
     _ option: Int, on place: WidgetQuizPlace, of stock: [WidgetQuizQuestion],
     at progress: WidgetQuizProgress, now: Date
   ) -> WidgetQuizProgress {
     guard has(place, in: stock), stock[place.question].options.indices.contains(option),
       let current = current(of: stock, at: progress, now: now),
-      current.index != place.question || current.chosen == nil
+      current.index != place.question || current.chosen == nil,
+      !began(
+        progress.answeredAt?.addingTimeInterval(answerShows) ?? progress.askedAt,
+        within: tapHolds, of: now)
     else { return progress }
     return WidgetQuizProgress(
-      question: place.question, entryId: place.entryId, chosen: option, answeredAt: now)
+      question: place.question, entryId: place.entryId, chosen: option, answeredAt: now,
+      askedAt: nil)
   }
 
   /// Where a tap on «Далі →», or beside the options, leads from the question
@@ -123,11 +131,11 @@ enum WidgetQuiz {
   ) -> WidgetQuizProgress {
     guard has(place, in: stock), wrapped(progress.question, in: stock) == place.question,
       progress.entryId == place.entryId, progress.chosen != nil,
-      !answered(progress, within: answerHolds, of: now)
+      !began(progress.answeredAt, within: tapHolds, of: now)
     else { return progress }
     let next = wrapped(place.question + 1, in: stock)
     return WidgetQuizProgress(
-      question: next, entryId: stock[next].entryId, chosen: nil, answeredAt: nil)
+      question: next, entryId: stock[next].entryId, chosen: nil, answeredAt: nil, askedAt: now)
   }
 
   /// The option whose place «Далі →» takes once `chosen` is tapped: the last
@@ -162,7 +170,7 @@ enum WidgetQuiz {
     guard large, let medium = kept(in: container, large: false) else { return .start }
     return WidgetQuizProgress(
       question: medium.chosen == nil ? medium.question : medium.question + 1, entryId: nil,
-      chosen: nil, answeredAt: nil)
+      chosen: nil, answeredAt: nil, askedAt: nil)
   }
 
   private static func kept(in container: URL, large: Bool) -> WidgetQuizProgress? {
