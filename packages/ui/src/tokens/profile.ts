@@ -476,8 +476,8 @@ export const coverShapes = [
  * The covers of the «До колекції» sheet (board 14B). A cover's `art` is its big shape's side,
  * its small one's and how far that stands out to the left. The name starts `rest` under the
  * cover's padding, or under the art when its first line would run into it. A filed cover wears
- * a `ring` this far out and a `check`, which come in over `appear` milliseconds. `compact` is
- * the iPhone SE's.
+ * a `ring` this far out and a `check`, which come in over `appear` milliseconds. The
+ * `preview` short of room shrinks its name to `nameFloor` at most, by `nameMargin` more than its area asks. `compact` is the iPhone SE's.
  */
 export const collectionCover = {
   compact: { height: 92, rest: 18, art: { side: 40, small: 17, out: 7 } },
@@ -485,14 +485,13 @@ export const collectionCover = {
   preview: {
     compact: { width: 130, height: 84, rest: 0, art: { side: 38, small: 16, out: 6 } },
     regular: { width: 176, height: 120, rest: 0, art: { side: 54, small: 23, out: 9 } },
-    nameLines: 4,
+    nameFloor: 0.6,
+    nameMargin: 0.95,
     refusedOpacity: 0.6,
   },
   radius: 18,
   padding: 12,
   textGap: 5,
-  nameLines: 3,
-  nameFloor: 0.8,
   gap: { across: 12, down: 14 },
   ring: { out: 6, width: 3 },
   check: { side: 30, inset: 9, radius: 9, icon: 20, stroke: 3.8 },
@@ -860,8 +859,6 @@ export const profileTypeRoles = {
   freezeNumber: withTextSize('tile', role('word', '900', 26, 26)),
   /** The caption under a tile's big number, declined by it. */
   freezeCaption: role('ui', '500', 15, 18.5),
-  /** A text button of a sheet: «+ Нова колекція», a field's «Створити». */
-  textButton: role('ui', '700', 19, 22.4),
   /** A weekday's letters over a column of the Active Days calendar. */
   calendarWeekday: withTextSize('number', role('ui', '700', 12, 14.2)),
   /** A day's number on its tile of the Active Days calendar. */
