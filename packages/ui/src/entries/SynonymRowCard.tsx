@@ -149,7 +149,8 @@ function SynonymRowContent({
 /**
  * One member's row: its text with Stress and, at the row's right end, its
  * shade note, under a hairline unless it is the first. A member linked to a
- * Word is a button in the accent colour; any other is plain text. A clamped
+ * Word is a button, in the accent colour only where a tap can open the Word (a
+ * Curated Collection's Feed opens none); any other is plain text. A clamped
  * card shows the row whole or not at all, so its headword is never cut or
  * faded (owner check 29.11).
  */
@@ -171,6 +172,7 @@ function Member({
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const { wordId, shadeNote } = member;
+  const opens = wordId !== undefined && onOpenWord !== undefined;
   const spoken = stressLabel(strings.wordCard, member.text, member.stressedVowels);
   const label = shadeNote === undefined ? spoken : `${spoken}, ${shadeNote}`;
   const whole = useWholeBlock();
@@ -189,7 +191,7 @@ function Member({
           size={size}
           style={[
             typeStyle('synonymMember', tokens),
-            { color: wordId === undefined ? colors.ink : colors.accentText },
+            { color: opens ? colors.accentText : colors.ink },
           ]}
         />
       </View>
