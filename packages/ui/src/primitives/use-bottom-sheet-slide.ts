@@ -72,8 +72,8 @@ export function useBottomSheetSlide({
   const height = useSharedValue(windowHeight);
   /** How far the panel still sits from where its new height puts it, easing to 0. */
   const resize = useSharedValue(0);
-  /** Where the panel's top edge was laid out last. */
-  const panelTop = useRef(0);
+  /** Where the panel's bottom edge was laid out last. */
+  const panelBottom = useRef(0);
   const wasVisible = useRef(false);
   const flick = useRef<number | undefined>(undefined);
   // Read through a ref, so a new callback each render does not restart the slide.
@@ -161,16 +161,18 @@ export function useBottomSheetSlide({
   }, [shown, reduceMotion, drag, progress, height, slideIn]);
 
   const onPlace = ({ y, height: measured }: SheetPlace) => {
-    // A tall sheet the keyboard squeezes keeps its top: that is not a change of its content.
-    const moved = y !== panelTop.current;
-    panelTop.current = y;
+    // The keyboard moves the bottom edge, also as it squeezes a tall sheet: that is not a change
+    // of its content, which leaves the bottom where it is, to a rounding of the layout.
+    const bottom = y + measured;
+    const stood = Math.abs(bottom - panelBottom.current) < 1;
+    panelBottom.current = bottom;
     // An open sheet whose content changed keeps its top where it was for a
     // frame and eases it to the new height. A Reanimated `layout` did not
     // run inside the Modal.
     const grew = measured - height.value;
     if (
       grew !== 0 &&
-      moved &&
+      stood &&
       laidOut.current &&
       !slidePending.current &&
       !reduceMotion &&
