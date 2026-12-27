@@ -27,6 +27,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
     text: До першого слова
 - assertVisible:
     id: onboarding-skip
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: onboarding-welcome
 # The onboarding covers the Dashboard: nothing behind it is reachable.
 - assertNotVisible:
@@ -48,6 +50,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: onboarding-next
     text: Беру!
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: onboarding-first-word
 # The voice: a voice per row, to hear and to pick.
 - tapOn:
@@ -63,6 +67,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: onboarding-next
     text: ОБИРАЮ
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: onboarding-voice
 # «Грай»: the games.
 - tapOn:
@@ -76,6 +82,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: onboarding-next
     text: Зіграю!
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: onboarding-play
 # The level: one button per option, «Перевір мене» among them, and «Пізніше».
 - tapOn:
@@ -94,6 +102,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: onboarding-later
     text: Пізніше
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: onboarding-level
 # «Перевір мене» opens the Rarity Test on the same step: «Знаю» on each of its
 # 10 Words, then its result, whose «Далі» goes on. A Mix with no Words to draw
@@ -114,6 +124,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
           text: Крок 5 з 9
       - assertVisible:
           id: onboarding-rarity-unknown
+      - waitForAnimationToEnd:
+          timeout: 3000
       - takeScreenshot: onboarding-rarity-test
       - repeat:
           while:
@@ -128,6 +140,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
             visible:
               id: onboarding-rarity-result
           commands:
+            - waitForAnimationToEnd:
+                timeout: 3000
             - takeScreenshot: onboarding-rarity-result
             - tapOn:
                 id: onboarding-rarity-next
@@ -141,6 +155,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible: Чого ти хочеш від SLOVO?
 - assertVisible:
     id: onboarding-answer-rare-words
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: onboarding-why
 # «Пізніше» keeps the defaults and goes on to «Звідки?».
 - tapOn:
@@ -156,6 +172,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: onboarding-later
     text: Пізніше
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: onboarding-source
 # «Пізніше» answers nothing and goes on to the Daily Goal, 10 picked.
 - tapOn:
@@ -169,6 +187,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: onboarding-daily-goal-10
     selected: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: onboarding-daily-goal
 # «Обираю» with 25 picked goes on to the reminder.
 - tapOn:
@@ -193,6 +213,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: onboarding-time-none
     text: Без нагадувань
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: onboarding-reminder
 # «Без нагадувань» asks for nothing and finishes the onboarding on the Dashboard.
 - tapOn:

@@ -290,7 +290,7 @@ jobs:
           done
           [ -n "$booted" ] || { echo "::error::The emulator did not boot in 360 s"; exit 1; }
           for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
-            adb shell settings put global "$scale" 0
+            adb shell settings put global "$scale" 1
           done
           adb reverse tcp:"$METRO_PORT" tcp:"$METRO_PORT"
           adb reverse tcp:"$PORT" tcp:"$PORT"
