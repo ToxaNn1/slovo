@@ -66,6 +66,7 @@ export function useOnboardingStepRoom({ framed, intro }: { framed: boolean; intr
     measured,
     skipBottom: top + minTouchTarget,
     shoutRoom,
+    shoutHeight,
     setContent,
     setFooterHeight,
     setShoutHeight,

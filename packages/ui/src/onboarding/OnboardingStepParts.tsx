@@ -127,32 +127,12 @@ function CurrentDot() {
 }
 
 /**
- * The red top's art at `at`: the shout word flying in with `flyIn` and the
- * on-red Mascot, sliding in with its step by `mascotSlide`. With `place`,
- * its scale and the shout word's top follow the red top on its way to its height.
+ * Whether the shout word on art at `at` ends before the Mascot: a short red
+ * top lowers the word under «Пропустити» down to the Mascot's horn (app pass
+ * 07.12, B-04).
  */
-export function OnboardingStepArt({
-  at,
-  shout,
-  mascot,
-  flyIn,
-  mascotSlide,
-  place,
-  onShoutHeight,
-}: {
-  at: OnboardingStepArtPlace;
-  shout: string;
-  mascot: ReactNode;
-  flyIn: AnimatedViewStyle;
-  mascotSlide?: AnimatedViewStyle;
-  place?: { art: AnimatedViewStyle; shout: AnimatedViewStyle } | undefined;
-  onShoutHeight: (height: number) => void;
-}) {
-  const { fontFamilies } = useTokens();
-  const inkOnRed = useInkOnRed();
+export function useShoutBesideMascot(at: OnboardingStepArtPlace, mascot: ReactNode): boolean {
   const mascotShown = useMascotShown();
-  // A short red top lowers the word under «Пропустити» down to the Mascot's
-  // horn: the word then ends before the Mascot (app pass 07.12, B-04).
   const reachesMascot =
     mascotShown &&
     mascot !== undefined &&
@@ -162,7 +142,39 @@ export function OnboardingStepArt({
   // phone it went back and forth for good, a frame at a time broken («СЛО / ВО», #2869).
   const [beside, setBeside] = useState(false);
   if (reachesMascot && !beside) setBeside(true);
-  const clearOfMascot = mascotShown && mascot !== undefined && (reachesMascot || beside);
+  return mascotShown && mascot !== undefined && (reachesMascot || beside);
+}
+
+/**
+ * The red top's art laid out at `at`: the shout word flying in with `flyIn`
+ * and the on-red Mascot, sliding in with its step by `mascotSlide`. With
+ * `place`, the art's scale and the Mascot's shift follow the red top on its
+ * way to its height; the shout word follows it inside `flyIn`. Only transforms
+ * move: the art keeps the width it is laid out at.
+ */
+export function OnboardingStepArt({
+  at,
+  besideMascot,
+  shout,
+  mascot,
+  flyIn,
+  mascotSlide,
+  place,
+  onShoutHeight,
+}: {
+  at: OnboardingStepArtPlace;
+  /** Whether the shout word ends before the Mascot (`useShoutBesideMascot`). */
+  besideMascot: boolean;
+  shout: string;
+  mascot: ReactNode;
+  flyIn: AnimatedViewStyle;
+  mascotSlide?: AnimatedViewStyle;
+  place?: { art: AnimatedViewStyle; mascot: AnimatedViewStyle } | undefined;
+  onShoutHeight: (height: number) => void;
+}) {
+  const { fontFamilies } = useTokens();
+  const inkOnRed = useInkOnRed();
+  const mascotShown = useMascotShown();
   return (
     <Animated.View
       testID="onboarding-art"
@@ -177,13 +189,7 @@ export function OnboardingStepArt({
         onLayout={({ nativeEvent }) => {
           if (nativeEvent.layout.height > 0) onShoutHeight(nativeEvent.layout.height);
         }}
-        style={[
-          styles.shout,
-          { top: at.shoutTop },
-          place?.shout,
-          clearOfMascot && styles.shoutBeside,
-          flyIn,
-        ]}
+        style={[styles.shout, { top: at.shoutTop }, besideMascot && styles.shoutBeside, flyIn]}
       >
         {/* Scaled down until the whole word fits across the top, never cut. */}
         <WholeWordsText
@@ -196,7 +202,9 @@ export function OnboardingStepArt({
         />
       </Animated.View>
       {mascotShown && mascot !== undefined && (
-        <Animated.View style={[styles.mascot, mascotSlide]}>{mascot}</Animated.View>
+        <Animated.View style={[styles.mascot, place?.mascot]}>
+          <Animated.View style={mascotSlide}>{mascot}</Animated.View>
+        </Animated.View>
       )}
     </Animated.View>
   );
