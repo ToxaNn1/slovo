@@ -7,12 +7,14 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Animated, {
   ReduceMotion,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
-import { useFeedPage } from '../primitives/FeedPage';
+import { type PageMotion, useFeedPage } from '../primitives/FeedPage';
 import { bezier } from '../primitives/timing';
 import { useOverCardFrameRef } from '../primitives/UndoToast';
 import { PagerScrollView } from '../primitives/VerticalPager';
@@ -74,13 +76,13 @@ export function QuickQuestionRound({
   // The panel explains the answer picked on this card, not one kept from an earlier visit; a card
   // drawn again while the panel is open shows the same answer, which VoiceOver does not hear again.
   const [picked, setPicked] = useState(false);
-  const { phase } = useFeedPage();
+  const { phase, motion: pageMotion } = useFeedPage();
   if (picked && phase !== 'current') setPicked(false);
   const explained = picked ? answer : undefined;
   // A toast raised over the card spans it, just above the tab bar (owner, 09.12).
   const frameRef = useOverCardFrameRef();
   const layout = quickQuestionCard[useShortRound() ? 'short' : 'regular'];
-  const fit = useQuickQuestionFit(explained !== undefined);
+  const fit = useQuickQuestionFit(explained !== undefined, pageMotion);
   return (
     <Animated.View
       ref={fit.ref}
@@ -187,7 +189,7 @@ const QUICK_QUESTION_ROOM = swipeStampLayout.room + entryCardFrame.shadow;
  * foot, with the panel's rise. By what the content needs, the room over the
  * options left out, so the card never swings between two heights.
  */
-function useQuickQuestionFit(explained: boolean) {
+function useQuickQuestionFit(explained: boolean, pageMotion: PageMotion | undefined) {
   const ref = useRef<ViewInstance>(null);
   const [outer, setOuter] = useState(0);
   const [laidOut, setLaidOut] = useState(false);
@@ -195,15 +197,27 @@ function useQuickQuestionFit(explained: boolean) {
   const [room, setRoom] = useState(0);
   const [panel, setPanel] = useState(0);
   const [rightFoot, setRightFoot] = useState<number>();
-  /** How far the page's foot is over the window's, under the tab bar. */
+  /**
+   * How far the page's foot is over the window's, over the tab bar. An option takes a tap while the
+   * page still slides in, so it is measured once the page rests; until then the card leaves the
+   * panel's whole height.
+   */
   const [under, setUnder] = useState(0);
+  const [settled, setSettled] = useState(false);
+  useAnimatedReaction(
+    () => pageMotion === undefined || pageMotion.towards.value === 'settled',
+    (rests, before) => {
+      if (rests !== before) scheduleOnRN(setSettled, rests);
+    },
+    [pageMotion],
+  );
   const window = useWindowDimensions();
   useEffect(() => {
-    if (!explained) return;
+    if (!explained || !settled) return;
     ref.current?.measureInWindow((_x, y, _width, height) => {
       setUnder(Math.max(0, window.height - y - height));
     });
-  }, [explained, window.height, outer]);
+  }, [explained, settled, window.height, outer]);
   const needed = content - room + 2 * quickQuestionCard.border;
   const known = outer > 0 && content > 0 && laidOut;
   const rest = known && needed > outer - QUICK_QUESTION_ROOM + 0.5 ? 0 : QUICK_QUESTION_ROOM;
@@ -212,15 +226,20 @@ function useQuickQuestionFit(explained: boolean) {
 
   const reduceMotion = useReduceMotion();
   const height = useSharedValue(target);
+  // Only the panel moves the card: one just laid out takes its height at once.
+  const wasLifted = useRef(false);
   useEffect(() => {
-    height.value = reduceMotion
-      ? target
-      : withTiming(target, {
-          duration: motion.answerPanel.duration,
-          easing: bezier(motion.answerPanel.easing),
-          reduceMotion: ReduceMotion.Never,
-        });
-  }, [target, reduceMotion, height]);
+    const moves = lifted || wasLifted.current;
+    wasLifted.current = lifted;
+    height.value =
+      reduceMotion || !moves
+        ? target
+        : withTiming(target, {
+            duration: motion.answerPanel.duration,
+            easing: bezier(motion.answerPanel.easing),
+            reduceMotion: ReduceMotion.Never,
+          });
+  }, [target, lifted, reduceMotion, height]);
   const style = useAnimatedStyle(() => ({ paddingBottom: height.value }));
   return {
     ref,

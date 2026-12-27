@@ -21,6 +21,7 @@ import Animated, {
 import { useEdition } from '../providers/EditionProvider';
 import { useTapped } from '../providers/TapsProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
+import { useUnderOverScreen } from '../providers/OverScreenProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { motion, tabBar, typeStyle, roleTextSize } from '../tokens';
 import { Icon, type IconName } from './Icon';
@@ -70,6 +71,8 @@ export function TabBarButton({
   style?: StyleProp<ViewStyle> | undefined;
 }) {
   const tokens = useTokens();
+  // VoiceOver skips the tabs the answer panel stands over.
+  const covered = useUnderOverScreen();
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
   const tap = useTapped(testID, onPress);
@@ -107,6 +110,9 @@ export function TabBarButton({
         pressed.value = withTiming(0, PRESS);
       }}
       role="tab"
+      accessible={!covered}
+      accessibilityElementsHidden={covered}
+      importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
       aria-selected={selected}
       accessibilityLabel={accessibilityLabel ?? label}
       testID={testID}

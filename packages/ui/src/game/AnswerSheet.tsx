@@ -2,8 +2,8 @@
 // Reanimated code: the React Compiler skips this module.
 
 import type { AnswerSheet as RoundSheet, PlayedRound, RoundAnswer } from '@slovo/core';
-import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -57,8 +57,9 @@ const FADE = timed(motion.answerPanelFade);
  * The low slanted panel after an answer (board 03): it rises from the
  * screen's foot, over the tab bar too, and fades in with Reduce Motion. It is
  * no modal, so the question and its options stay in sight, scroll and are
- * read by VoiceOver over it. «Далі →» closes it, and so does another
- * route on screen. It keeps what it showed while it leaves.
+ * read by VoiceOver over it. «Далі →» closes it. While another route is on
+ * screen it is out of sight, and stands there again, with no rise and nothing
+ * said anew, once the reader is back. It keeps what it showed while it leaves.
  */
 export function AnswerSheet({
   answer,
@@ -79,14 +80,15 @@ export function AnswerSheet({
   if (answer !== undefined && answer !== shown?.answer)
     setShown({ answer, line, count: (shown?.count ?? -1) + 1 });
   const visible = useBottomSheetRoute(answer !== undefined, undefined);
-  const [gone, setGone] = useState(!visible);
-  if (visible && gone) setGone(false);
+  const [gone, setGone] = useState(answer === undefined);
+  if (answer !== undefined && gone) setGone(false);
   if (shown === undefined || gone) return null;
   return (
-    <OverScreen>
+    <OverScreen covers={visible}>
       <Panel
         key={shown.count}
         visible={visible}
+        away={answer !== undefined && !visible}
         onHeight={onHeight}
         onGone={() => {
           setGone(true);
@@ -110,11 +112,14 @@ export function AnswerSheet({
 /** The slab at the window's foot that rises, and sinks once not `visible`. */
 function Panel({
   visible,
+  away,
   onHeight,
   onGone,
   children,
 }: {
   visible: boolean;
+  /** Another route is on screen, so it waits out of sight. */
+  away: boolean;
   onHeight: ((height: number) => void) | undefined;
   onGone: () => void;
   /** Its content, handed the guard its button presses through while the panel rises. */
@@ -130,13 +135,20 @@ function Panel({
   /** 0 out of sight, 1 in its place. */
   const place = useSharedValue(0);
   const measured = size.height > 0;
+  const back = useRef(false);
   useEffect(() => {
     if (!measured && visible) return;
+    if (visible && back.current) {
+      back.current = false;
+      place.value = 1;
+      return;
+    }
+    if (away) back.current = true;
     place.value = withTiming(visible ? 1 : 0, reduceMotion ? FADE : visible ? RISE : SINK);
-  }, [visible, measured, reduceMotion, place]);
+  }, [visible, away, measured, reduceMotion, place]);
   const gone = useEffectEvent(onGone);
   useEffect(() => {
-    if (visible) return;
+    if (visible || away) return;
     const left = setTimeout(
       () => {
         gone();
@@ -146,7 +158,15 @@ function Panel({
     return () => {
       clearTimeout(left);
     };
-  }, [visible, reduceMotion]);
+  }, [visible, away, reduceMotion]);
+  // The system's back gesture leaves the screen under it no more than under a sheet.
+  useEffect(() => {
+    if (!visible) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => {
+      back.remove();
+    };
+  }, [visible]);
   const { height } = size;
   // The panel's place takes every touch until it has gone, so a second tap on «Далі →» never lands
   // on the tab bar under it; only what the reader sees moves.
@@ -158,6 +178,7 @@ function Panel({
   return (
     <View
       testID="game-sheet"
+      pointerEvents={away ? 'none' : 'auto'}
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
       onLayout={({ nativeEvent }) => {

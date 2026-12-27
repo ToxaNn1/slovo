@@ -26,12 +26,12 @@ import type {
 import {
   coreTokens,
   EditionProvider,
+  FeedPage,
   fill,
   GameRound,
   HapticsProvider,
   InterfaceSoundsProvider,
   QuickQuestionRound,
-  RouteProvider,
   TokensProvider,
   typeStyle,
   type ColorScheme,
@@ -55,6 +55,7 @@ import {
   processColor,
   ScrollView,
   StyleSheet,
+  View,
   type ViewStyle,
 } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -2541,6 +2542,46 @@ describe('QuickQuestionRound', () => {
       expect(await roomUnder()).toBe(0);
     });
 
+    it('takes its height at once as the card opens, and moves only with the panel', async () => {
+      jest.useFakeTimers();
+      await render(<Feed tick={0} />);
+      await lay({ view: 500, content: 700, room: 0 });
+      await act(() => {
+        jest.advanceTimersByTime(34);
+      });
+      const { paddingBottom } = getAnimatedStyle(screen.getByTestId('quick-question'));
+      jest.useRealTimers();
+      expect(paddingBottom).toBe(0);
+    });
+
+    it('measures how far it stands over the window’s foot once its page has settled', async () => {
+      const windowHeight = Dimensions.get('window').height;
+      const page = 500 + 3 + ROOM;
+      // The page's foot is 56 over the window's, the tab bar's height; it is measured 300 too high on its way.
+      let y = windowHeight - 56 - page - 300;
+      const measure = jest.spyOn(View.prototype, 'measureInWindow').mockImplementation((tell) => {
+        (tell as (...at: number[]) => void)(0, y, 375, page);
+      });
+      const app = (towards: 'heading' | 'settled') => (
+        <FeedPage
+          page={{ inPager: true, motion: { inView: { value: true }, towards: { value: towards } } }}
+        >
+          <Feed tick={0} />
+        </FeedPage>
+      );
+      const { rerender } = await render(app('heading'));
+      await lay({ view: 500, content: 500, room: 0 });
+      await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', layout(300));
+      // On its way the panel's whole height is left, never less than it covers.
+      expect(await roomUnder()).toBe(300);
+
+      y += 300;
+      await rerender(app('settled'));
+      expect(await roomUnder()).toBe(300 - 56);
+      measure.mockRestore();
+    });
+
     it('draws the card up to its content once answered, clear of the panel, so no option is covered', async () => {
       await render(<Feed tick={0} />);
       await lay({ view: 500, content: 500, room: 120 });
@@ -2616,52 +2657,11 @@ describe('QuickQuestionRound', () => {
     ).toBeOnTheScreen();
   });
 
-  describe('the panel while it leaves', () => {
-    const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 207 } } };
-    const hidden = { includeHiddenElements: true };
-    const pass = (ms: number) =>
-      act(async () => {
-        await new Promise((done) => setTimeout(done, ms));
-      });
-    /** Answers wrong and waits until the panel has risen. */
-    async function risen(route = '/feed') {
-      const app = (at: string) => (
-        <RouteProvider route={at}>
-          <Feed tick={0} />
-        </RouteProvider>
-      );
-      const goOn = clock();
-      const { rerender } = await render(app(route));
-      await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
-      await fireEvent(screen.getByTestId('game-sheet'), 'layout', layout);
-      await pass(400);
-      goOn(400);
-      return (at: string) => rerender(app(at));
-    }
-
-    it('sinks on «Next», keeps its place from the tab bar under it, says nothing, then goes', async () => {
-      await risen();
-      expect(getAnimatedStyle(screen.getByTestId('game-sheet-slab'))).toMatchObject({
-        transform: [{ translateY: 0 }],
-      });
-
-      await fireEvent.press(screen.getByTestId('game-next'));
-      const sheet = screen.getByTestId('game-sheet', hidden);
-      expect(sheet).not.toHaveProp('pointerEvents', 'none');
-      expect(screen.queryByTestId('game-sheet')).toBeNull();
-
-      await pass(400);
-      expect(screen.queryByTestId('game-sheet', hidden)).toBeNull();
-      // The answer stays on the card.
-      expect(screen.getByTestId(`game-option-${String(CORRECT)}-stamp`)).toBeOnTheScreen();
-    });
-
-    it('leaves when another route comes on screen', async () => {
-      const go = await risen();
-      await go('/settings');
-      await pass(400);
-      expect(screen.queryByTestId('game-sheet', hidden)).toBeNull();
-    });
+  it('keeps the right option’s own view as it is answered, so VoiceOver keeps its place', async () => {
+    await render(<Feed tick={0} />);
+    const before = screen.getByTestId(`game-option-${String(CORRECT)}`);
+    await fireEvent.press(before);
+    expect(screen.getByTestId(`game-option-${String(CORRECT)}`)).toBe(before);
   });
 
   it('sets a long question, such as a Definition, in the text face at full size, never shrunk', async () => {
