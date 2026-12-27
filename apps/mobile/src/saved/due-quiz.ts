@@ -1,4 +1,4 @@
-import type { DueQuestion } from '@slovo/core';
+import { dueQuestionId, type DueQuestion } from '@slovo/core';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { z } from 'zod';
@@ -15,7 +15,7 @@ interface HeldPick {
   readonly option: number;
 }
 
-/** The key of the picks held in the app-level store, so a pick survives an app kill. */
+/** The key of the picks not yet marked in the app-level store, those being marked too, so a pick survives an app kill. */
 const HELD = 'dueQuiz.held';
 
 const quiz = { meanings: z.array(z.string()), right: z.number().int() };
@@ -52,7 +52,7 @@ export type DueCard =
   | { readonly kind: 'kept'; readonly count: number }
   | { readonly kind: 'shown'; readonly count: number };
 
-/** The picks a run before held and never marked; none when they can't be read. */
+/** The picks in the store not yet marked; none when they can't be read. */
 function readHeld(store: AppStore): HeldPick[] {
   const kept = store.get(HELD);
   if (kept === undefined) return [];
@@ -62,6 +62,10 @@ function readHeld(store: AppStore): HeldPick[] {
   } catch {
     return [];
   }
+}
+
+function writeHeld(store: AppStore, picks: readonly HeldPick[]): void {
+  store.set(HELD, JSON.stringify(picks));
 }
 
 /**
@@ -112,17 +116,22 @@ export function useDueQuiz(store: AppStore = deviceAppStore): {
       setAsked({ dueQuiz: of, questions: of.lastQuestions() });
     };
     redraw();
-    void marked
-      .catch((error: unknown) => {
+    marked.then(
+      () => {
+        // Only these leave the store: the picks made meanwhile, here or in a list opened again, stay for their own marks.
+        const done = new Set(picks.map(({ question }) => dueQuestionId(question)));
+        writeHeld(
+          store,
+          readHeld(store).filter(({ question }) => !done.has(dueQuestionId(question))),
+        );
+      },
+      (error: unknown) => {
         logError('Could not mark the Words from the Due Quiz', error);
         redraw();
         // Held again, ahead of the picks made meanwhile, for the next settle; a Word no longer due is skipped then.
         held.current = [...picks, ...held.current];
-      })
-      .finally(() => {
-        // Kept until marked, so an app killed meanwhile marks them on its next run.
-        store.set(HELD, JSON.stringify(held.current));
-      });
+      },
+    );
   }, [store]);
   useEffect(() => {
     settle();
@@ -153,7 +162,7 @@ export function useDueQuiz(store: AppStore = deviceAppStore): {
   }, [dueQuiz, marks, words]);
   const answer = (question: DueQuestion, option: number) => {
     held.current = [...held.current, { question, option }];
-    store.set(HELD, JSON.stringify(held.current));
+    writeHeld(store, [...readHeld(store), { question, option }]);
   };
   // The questions of an opening reopened meanwhile are not this one's.
   const questions = asked.dueQuiz === dueQuiz ? asked.questions : dueQuiz.lastQuestions();
