@@ -308,6 +308,7 @@ describe('the mark switch of the Entry menu', () => {
 
     await pass(230);
     expect(raised().left).toBe(0);
+    expect([tick('unknown'), tick('known')]).toEqual([1, 0]);
     expect(onClose).not.toHaveBeenCalled();
     await pass(80);
     expect(onClose).toHaveBeenCalledTimes(1);
