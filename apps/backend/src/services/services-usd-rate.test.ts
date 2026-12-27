@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { createDatabase } from '../database/database';
+import { sourcingCache } from '../database/schema';
 import {
   adminHeaders,
   createTestDatabase,
@@ -11,6 +12,7 @@ import {
   testApp,
   testDatabaseUrl,
 } from '../test-support';
+import { nbuRateUrl } from './nbu-client';
 
 type Backend = ReturnType<typeof testApp>;
 
@@ -80,6 +82,24 @@ describe('«Сервіси»: the NBU rate of the dollar', () => {
       uahPerUsd: 42.25,
       on: '2026-12-08',
       state: 'today',
+    });
+  });
+
+  it('keeps its rates apart from the source pages the quote check caches', async () => {
+    const backend = await ownBackend();
+    const pageUrl = nbuRateUrl('2026-11-17');
+    const body = '[{"cc":"USD","rate":41.4321,"exchangedate":"17.11.2026"}]';
+    await backend.database.db
+      .insert(sourcingCache)
+      .values({ pageUrl, httpStatus: 200, body, fetchedAt: new Date('2026-11-17T07:00:00Z') });
+    backend.nbu.answer('2026-11-17', 41.4321);
+
+    const today = { uahPerUsd: 41.4321, on: '2026-11-17', state: 'today' };
+    expect(await rateAt(backend, '2026-11-17T08:00:00Z')).toEqual(today);
+    backend.nbu.down(true);
+    expect(await rateAt(backend, '2026-11-18T08:00:00Z')).toEqual({
+      ...today,
+      state: 'last-known',
     });
   });
 

@@ -224,7 +224,8 @@ export function createQuoteCheck({
   /**
    * The page from the sourcing cache while fresh, else from the source, cut
    * to the most the check reads. Every answer with a status is cached: a page
-   * or a 404 for 30 days, a refusal for a day.
+   * or a 404 for 30 days, a refusal for a day. A page the cache cannot keep
+   * is checked all the same, so it never ends the run.
    */
   async function pageOf(url: string): Promise<SourcePage | undefined> {
     const now = clock.now();
@@ -244,13 +245,21 @@ export function createQuoteCheck({
     }
     const page = {
       status: fetched.status,
-      body: fetched.body.slice(0, QUOTE_CHECK_PAGE_MAX_CHARS),
+      // Postgres keeps no NUL character in a text.
+      body: fetched.body.replaceAll('\u0000', '').slice(0, QUOTE_CHECK_PAGE_MAX_CHARS),
     };
     const row = { pageUrl: url, httpStatus: page.status, body: page.body, fetchedAt: now };
-    await db
-      .insert(sourcingCache)
-      .values(row)
-      .onConflictDoUpdate({ target: sourcingCache.pageUrl, set: row });
+    try {
+      await db
+        .insert(sourcingCache)
+        .values(row)
+        .onConflictDoUpdate({ target: sourcingCache.pageUrl, set: row });
+    } catch (error) {
+      const { cause } = error instanceof Error ? error : {};
+      console.error(
+        `quote-check: a page of ${new URL(url).host} was not cached: ${cause instanceof Error ? cause.message : 'the write failed'}`,
+      );
+    }
     return page;
   }
 
