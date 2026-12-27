@@ -138,14 +138,24 @@ const LEAN = [
  */
 export function subscriptionModel(model: string, run: Run = spawnRun): Model {
   return {
-    async complete({ system, prompt, schema }) {
+    async complete({ system, prompt, schema, effort }) {
       const input = [
         prompt,
         `Answer only with one JSON object that follows this JSON schema, no other text:\n${JSON.stringify(schema)}`,
       ].join('\n\n');
       const { status, stdout, stderr } = await run(
         'claude',
-        ['-p', '--model', model, '--output-format', 'json', '--system-prompt', system, ...LEAN],
+        [
+          '-p',
+          '--model',
+          model,
+          '--output-format',
+          'json',
+          '--system-prompt',
+          system,
+          ...(effort === undefined ? [] : ['--effort', effort]),
+          ...LEAN,
+        ],
         input,
         { cwd: tmpdir() },
       );
