@@ -57,7 +57,8 @@ const FADE = timed(motion.answerPanelFade);
  * The low slanted panel after an answer (board 03): it rises from the
  * screen's foot, over the tab bar too, and fades in with Reduce Motion. It is
  * no modal, so the question and its options stay in sight, scroll and are
- * read by VoiceOver over it. «Далі →» closes it. While another route is on
+ * read by VoiceOver over it. «Далі →» closes it, and so does the system's back
+ * gesture where the screen hands `onBack`. While another route is on
  * screen it is out of sight, and stands there again, with no rise and nothing
  * said anew, once the reader is back. It keeps what it showed while it leaves.
  */
@@ -65,12 +66,15 @@ export function AnswerSheet({
   answer,
   line,
   onNext,
+  onBack,
   onHeight,
 }: {
   answer: Pick<RoundAnswer, 'right' | 'sheet'> | undefined;
   /** The answer card's line for this answer. */
   line: string | undefined;
   onNext: () => void;
+  /** What the system's back gesture does while the panel stands; without it the gesture does nothing. */
+  onBack?: (() => void) | undefined;
   /** Hears how tall the panel is, so the Round can stay clear of it. */
   onHeight?: ((height: number) => void) | undefined;
 }) {
@@ -89,6 +93,7 @@ export function AnswerSheet({
         key={shown.count}
         visible={visible}
         away={answer !== undefined && !visible}
+        onBack={onBack}
         onHeight={onHeight}
         onGone={() => {
           setGone(true);
@@ -113,6 +118,7 @@ export function AnswerSheet({
 function Panel({
   visible,
   away,
+  onBack,
   onHeight,
   onGone,
   children,
@@ -120,6 +126,7 @@ function Panel({
   visible: boolean;
   /** Another route is on screen, so it waits out of sight. */
   away: boolean;
+  onBack: (() => void) | undefined;
   onHeight: ((height: number) => void) | undefined;
   onGone: () => void;
   /** Its content, handed the guard its button presses through while the panel rises. */
@@ -159,10 +166,16 @@ function Panel({
       clearTimeout(left);
     };
   }, [visible, away, reduceMotion]);
+  const goBack = useEffectEvent(() => {
+    onBack?.();
+  });
   // The system's back gesture leaves the screen under it no more than under a sheet.
   useEffect(() => {
     if (!visible) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => true);
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      goBack();
+      return true;
+    });
     return () => {
       back.remove();
     };

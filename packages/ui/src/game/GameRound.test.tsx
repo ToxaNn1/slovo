@@ -50,6 +50,7 @@ import {
 import { useState } from 'react';
 import {
   AccessibilityInfo,
+  BackHandler,
   Dimensions,
   Platform,
   processColor,
@@ -2617,6 +2618,21 @@ describe('QuickQuestionRound', () => {
     expect(screen.getByTestId(`game-option-${String(CORRECT)}-stamp`)).toBeOnTheScreen();
     expect(announce.mock.calls[0]?.[0]).toContain('candid');
     announce.mockRestore();
+  });
+
+  it('closes the answer panel on the system’s back gesture, as «Next» does', async () => {
+    const listen = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockReturnValue({ remove: jest.fn() });
+    await render(<Feed tick={0} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
+    expect(screen.getByTestId('game-sheet')).toBeOnTheScreen();
+
+    await act(() => {
+      listen.mock.calls.at(-1)?.[1]();
+    });
+    expect(screen.queryByTestId('game-sheet')).toBeNull();
+    listen.mockRestore();
   });
 
   it('reads the gap of an Example aloud as a gap, not as a highlight', async () => {
