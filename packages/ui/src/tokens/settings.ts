@@ -272,7 +272,7 @@ export const wallpaperGuide = {
   stageGap: [28, 40],
   /**
    * The Mascot's speech bubble: it grows out of its tail in `grow` ms, or fades in within
-   * `fade` ms under Reduce Motion. The tail starts `right` points from the bubble's right edge
+   * `fade` ms under Reduce Motion. The tail ends `right` points from the bubble's right edge
    * and hangs `drop` points under it, its tip `tip` points from the tail's left.
    */
   bubble: {
@@ -281,13 +281,16 @@ export const wallpaperGuide = {
     paddingVertical: [20, 26],
     paddingHorizontal: [16, 22],
     gap: 14,
-    tail: { width: 46, height: 30, right: 96, drop: 27, tip: 34, seam: 5 },
+    tail: { width: 46, height: 30, right: [96, 124], drop: 27, tip: 34, seam: 5 },
     grow: 220,
     fade: 150,
   },
   /** The Mascot under the bubble's tail; it hops `hop` points in `hopDuration` ms at each new line. */
   mascot: { width: [112, 190], right: [6, 14], hop: 10, hopDuration: 180 },
-  /** A button of Shortcuts drawn in a sentence; `wordGap` is a word space as a share of the text's size. */
+  /**
+   * A button of Shortcuts drawn in a sentence, whose lines are `lineHeight` of the text's size;
+   * `wordGap` is a word space as a share of it.
+   */
   inline: {
     paddingVertical: [5, 6],
     paddingHorizontal: [9, 11],
@@ -296,6 +299,7 @@ export const wallpaperGuide = {
     gap: 6,
     icon: [19, 22],
     wordGap: 0.26,
+    lineHeight: 1.55,
   },
   /** The lines to look over on the last page, each after a ticked slanted box. */
   check: { gap: [16, 22], top: 6, box: 24, boxRadius: 6, skew: '-8deg', textGap: 12, tick: 18 },
@@ -305,6 +309,8 @@ export const wallpaperGuide = {
    * The first page: the lock screen, `aspect` times as tall as it is wide, under the panel
    * whose top edge climbs `rise` points to the right. A panel taller than `coversFrom` of the
    * screen would cut the meaning, so a strip of the ground, `strip`, hides its last lines.
+   * The headword ends `wordEnd` of the width down: at a larger text size, where the panel
+   * climbs past that, the drawing moves up.
    */
   intro: {
     aspect: [1.976, 2],
@@ -314,6 +320,7 @@ export const wallpaperGuide = {
     gap: 12,
     buttonTop: 4,
     coversFrom: 0.35,
+    wordEnd: 450 / 440,
     strip: { over: 10, height: 60 },
   },
   /** The day and the time over the wallpaper, as shares of its width. */
