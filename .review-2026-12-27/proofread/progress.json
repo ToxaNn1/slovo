@@ -1,0 +1,115 @@
+{
+"corrections-0000": [
+{
+"id": "c_3kzywr",
+"kind": "corrections",
+"field": "explanation",
+"class": "rule",
+"was": "«Матрас» — російське написання цього слова. Українською пишемо й кажемо з «ц»: «матрац».",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "c_69f36r",
+"kind": "corrections",
+"field": "standard",
+"class": "typo",
+"was": "агрус",
+"fix": "аґрус",
+"conf": "high"
+},
+{
+"id": "c_69f36r",
+"kind": "corrections",
+"field": "explanation",
+"class": "typo",
+"was": "«агрус»",
+"fix": "«аґрус»",
+"conf": "high"
+},
+{
+"id": "c_69f36r",
+"kind": "corrections",
+"field": "pair.standard",
+"class": "typo",
+"was": "агрусу",
+"fix": "аґрусу",
+"conf": "high"
+},
+{
+"id": "c_6nxcpb",
+"kind": "corrections",
+"field": "explanation",
+"class": "rule",
+"was": "«Кружка» — російське слово.",
+"fix": "прибрати",
+"conf": "low"
+}
+],
+"corrections-0001": [
+{
+"id": "c_nuuzcd",
+"kind": "corrections",
+"field": "explanation",
+"class": "rule",
+"was": "«Простуда» — російське слово.",
+"fix": "«Простуда» — розмовне слово; у літературній мові краще «застуда».",
+"conf": "low"
+}
+],
+"idioms-0000": [],
+"idioms-0001": [
+{
+"id": "i_0dthzz",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "знижки на старих меблях",
+"fix": "знижки на старі меблі",
+"conf": "low"
+}
+],
+"idioms-0002": [
+{
+"id": "i_10uw3i",
+"kind": "idioms",
+"field": "expression",
+"class": "typo",
+"was": "Ні живий, ні мертвий",
+"fix": "Ні живий ні мертвий",
+"conf": "high"
+},
+{
+"id": "i_10uw3i",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "ні живий, ні мертвий",
+"fix": "ні живий ні мертвий",
+"conf": "high"
+},
+{
+"id": "i_10uw3i",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "ні жива, ні мертва",
+"fix": "ні жива ні мертва",
+"conf": "high"
+}
+],
+"idioms-0003": [],
+"idioms-0004": [],
+"idioms-0005": [],
+"idioms-0006": [
+{
+"id": "i_2bsqio",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "example",
+"was": "Не бійся, що без роботи лишишся: хто робить — голий не ходить.",
+"fix": "Не бійся, що грошей забракне: хто робить — голий не ходить.",
+"conf": "low"
+}
+]
+}
