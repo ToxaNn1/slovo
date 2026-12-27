@@ -116,8 +116,10 @@ export function ShareSheet({
   /** Saving to Photos; undefined where the phone cannot. */
   photos?: ShareSheetPhotos | undefined;
 }) {
+  /** Whether the preview shows its card: the sheet slides in with it, not while it is still drawn. */
+  const [cardDrawn, setCardDrawn] = useState(false);
   return (
-    <BottomSheet visible={visible} onClose={onClose} testID="share-sheet">
+    <BottomSheet visible={visible} ready={cardDrawn} onClose={onClose} testID="share-sheet">
       <ShareSheetContent
         card={card}
         initialFormat={initialFormat}
@@ -125,6 +127,7 @@ export function ShareSheet({
         onShare={onShare}
         onClose={onClose}
         photos={photos}
+        onCardDrawn={setCardDrawn}
       />
     </BottomSheet>
   );
@@ -138,6 +141,7 @@ function ShareSheetContent({
   onShare,
   onClose,
   photos,
+  onCardDrawn,
 }: {
   card: ShareCardProps;
   initialFormat: ShareSheetFormat;
@@ -145,6 +149,8 @@ function ShareSheetContent({
   onShare: (cardView: HostInstance, format: ShareCardFormat) => Promise<ShareSheetOutcome>;
   onClose: () => void;
   photos: ShareSheetPhotos | undefined;
+  /** Whether a card of the preview is drawn, so the sheet may slide in; false as the content goes. */
+  onCardDrawn: (drawn: boolean) => void;
 }) {
   const tokens = useTokens();
   const { radii, colors } = tokens;
@@ -212,14 +218,24 @@ function ShareSheetContent({
     wallpaper === undefined ? 0 : wallpaper.height * scaleOf('wallpaper'),
   );
 
+  // A sheet opened again draws its card anew, and waits for it again.
+  useEffect(
+    () => () => {
+      onCardDrawn(false);
+    },
+    [onCardDrawn],
+  );
+  // The sheet slides in from when its first card is drawn.
+  const sliding = shownFormat !== undefined;
   useEffect(() => {
+    if (!sliding) return;
     const slidIn = setTimeout(() => {
       setCopyOn(true);
     }, SLIDE_IN.duration);
     return () => {
       clearTimeout(slidIn);
     };
-  }, []);
+  }, [sliding]);
   // Under Reduce Motion the Mascot fades in as it mounts: the image waits for the fade.
   useEffect(() => {
     if (copySettled === undefined) return;
@@ -349,6 +365,7 @@ function ShareSheetContent({
               const settling = each !== shownFormat;
               const onSettled = () => {
                 setShownFormat(each);
+                onCardDrawn(true);
               };
               return (
                 <View
