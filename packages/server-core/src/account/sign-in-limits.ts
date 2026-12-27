@@ -61,10 +61,10 @@ function networkOf(ip: string): string | undefined {
 }
 
 /**
- * Sign-in code requests from one IPv6 /48, far above what the readers of one
- * network ask; Безпека counts its refusals with the IP address's.
+ * Sign-in code requests from one IPv6 /48, twice what one address may ask, so
+ * no address takes it all; Безпека counts its refusals with the IP address's.
  */
-const CODE_REQUESTS_PER_SITE = { requests: 100, windowSeconds: HOUR } as const;
+const CODE_REQUESTS_PER_SITE = { requests: 240, windowSeconds: HOUR } as const;
 
 /**
  * Sign-in code requests in a day from one IP address, which a carrier may

@@ -436,9 +436,9 @@ describe('the code requests from one IP address', () => {
     ).resolves.toEqual({});
   });
 
-  it('from one IPv6 /48 are at most 100 an hour, whatever /64 of it asks', async () => {
+  it('from one IPv6 /48 are at most 240 an hour, whatever /64 of it asks', async () => {
     const { requestCode } = limitedApp();
-    for (let sent = 0; sent < 100; sent++) {
+    for (let sent = 0; sent < 240; sent++) {
       const ip = `2001:db8:8:${sent.toString(16)}::1`;
       expect((await requestCode(newEmail(), ip)).status).toBe(200);
     }

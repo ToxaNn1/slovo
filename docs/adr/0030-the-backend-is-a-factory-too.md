@@ -47,7 +47,7 @@ dependency-cruiser holds the boundaries in CI (`pnpm deps`): the server Core imp
 | Code checks per email                         | 100 a day                                         |
 | Tries of one code from one IP                 | 5; 10 from one IPv6 /48, 20 in all                |
 | Code requests per IP                          | 20 in 10 minutes, 300 a day                       |
-| Code requests per IPv6 /48                    | 100 an hour, 600 a day                            |
+| Code requests per IPv6 /48                    | 240 an hour, 600 a day                            |
 | Code checks per IP                            | 30 in 10 minutes                                  |
 | Google sign-ins per IP (`googleSignInsPerIp`) | 30 in 10 minutes                                  |
 | Apple sign-ins per IP (`appleSignInsPerIp`)   | 30 in 10 minutes                                  |

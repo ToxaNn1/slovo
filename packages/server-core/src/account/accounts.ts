@@ -248,9 +248,7 @@ function withTriesOf(ownTriesLeft: number, check: CodeCheck): CodeCheck {
 /**
  * The most JSON the owner admin reads of one Account, in nodes: a record, an
  * array, an object and each value after a comma counts one. A record of the
- * app has about four, so the 120 000 an Edition keeps take half of it, and an
- * Account of nothing but nested arrays holds the backend for a second or so,
- * not for minutes.
+ * app has about four, so the 120 000 an Edition keeps take half of it.
  */
 const ACCOUNT_NODES = 1_000_000;
 
