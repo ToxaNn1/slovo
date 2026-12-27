@@ -476,6 +476,8 @@ describe('the keyboard between the email and the code on the Account screen', ()
     const { reopen } = await renderScreen();
 
     await fireEvent.changeText(screen.getByTestId('account-email'), 'olena@ukr.net');
+    // The keyboard's own «send» leaves the field in focus too.
+    expect(screen.getByTestId('account-email')).toHaveProp('submitBehavior', 'submit');
     await settle(() => fireEvent.press(screen.getByTestId('account-send-code')));
     expect(screen.getByLabelText(strings.codeLabel)).toHaveProp('autoFocus', true);
 

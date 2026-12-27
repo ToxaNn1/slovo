@@ -185,8 +185,9 @@ export function CollectionsBoard({ header }: { header: ListHeader }) {
                 as="tile"
                 leaving={leaving === item.row.id}
                 onGone={() => {
-                  setLeaving(undefined);
+                  // Shrunk until it is deleted, or the card would stand whole again before it goes.
                   void remove(item.row.id).then((deleted) => {
+                    setLeaving((now) => (now === item.row.id ? undefined : now));
                     if (deleted !== undefined) showUndo(deleted);
                   });
                 }}
