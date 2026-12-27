@@ -12,7 +12,7 @@ import { SEEN_DWELL_MS } from '../feed/feed';
 import { type UserStateChanges } from '../ports';
 import { openWordOfTheDayArchive } from './word-of-the-day-archive';
 import { createMemoryContentPort } from '../testing';
-import { fakeClock, testEdition, word } from '../test-support';
+import { fakeClock, testComparison, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 /** The Edition's one Category, the test Words' own, and its default Mix of every Category. */
@@ -167,12 +167,8 @@ async function listOf(records: Map<string, string>) {
         word('w_oldword', { lemma: 'стародавній', stress: [6], retired: true }),
       ],
     }),
-    edition: {
-      locale: 'uk-UA',
-      isFeatureEnabled: () => true,
-      languageTraits: { sortLocale: 'uk' },
-      searchLetters: {},
-    },
+    edition: { locale: 'uk-UA', isFeatureEnabled: () => true },
+    comparison: testComparison,
     userState: await openUserState({ port: createMemoryUserStatePort(records) }),
     clock: fakeClock('2026-10-27T09:00:00+02:00').clock,
     dayTurned: { subscribe: () => undefined },

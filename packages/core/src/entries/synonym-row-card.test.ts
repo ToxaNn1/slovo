@@ -5,7 +5,7 @@ import type { SynonymRow, SynonymRowMember, Word } from '@slovo/contracts';
 import { createEntries, EVERYTHING_IN } from './entries';
 import { buildSynonymRowCard } from './synonym-row-card';
 import { createMemoryContentPort } from '../testing';
-import { word } from '../test-support';
+import { testComparison, word } from '../test-support';
 
 /** A member of the row, stressed on its first letter unless a test says otherwise. */
 const member = (text: string, overrides: Partial<SynonymRowMember> = {}): SynonymRowMember => ({
@@ -39,11 +39,8 @@ const build = (from: SynonymRow, words: readonly Word[] = []) =>
     synonymRow: from,
     entries: createEntries({
       content: createMemoryContentPort({ words }),
-      edition: {
-        isFeatureEnabled: () => true,
-        languageTraits: { sortLocale: 'uk' },
-        searchLetters: {},
-      },
+      edition: { isFeatureEnabled: () => true },
+      comparison: testComparison,
       choices: EVERYTHING_IN,
     }),
   });

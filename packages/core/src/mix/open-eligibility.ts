@@ -47,6 +47,7 @@ export interface Eligibility {
 export async function openEligibility({
   content,
   edition,
+  comparison,
   userState,
   clock,
   eligibility,
@@ -54,6 +55,7 @@ export async function openEligibility({
 }: {
   content: ContentReadPort;
   edition: Parameters<typeof createEntries>[0]['edition'] & MixEdition & RarityRangeEdition;
+  comparison: Parameters<typeof createEntries>[0]['comparison'];
   userState: UserState;
   clock: Clock;
   eligibility: Subject<void>;
@@ -87,6 +89,7 @@ export async function openEligibility({
   const entries = createEntries({
     content,
     edition,
+    comparison,
     choices: {
       mix: () => mix.state,
       rarityRange: () => rarityRange.state,

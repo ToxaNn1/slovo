@@ -5,6 +5,7 @@ import type { Correction, SynonymRow, Word } from '@slovo/contracts';
 import { buildWordCard } from './word-card';
 import { createEntries, EVERYTHING_IN } from './entries';
 import { createMemoryContentPort } from '../testing';
+import { createTextComparison } from '../text/text-comparison';
 
 /** A Word with only what every Word has; each test adds what it needs. */
 function word(overrides: Partial<Word> = {}): Word {
@@ -100,10 +101,12 @@ const build = (
       }),
       edition: {
         isFeatureEnabled: (feature) => feature !== 'synonymRows' || synonymRowsOn,
+      },
+      comparison: createTextComparison({
         languageTraits: { apostrophes: ['ʼ', "'"], sortLocale: 'uk' },
         // Search reads these as one letter; a link between Words must not.
         searchLetters: { ґ: 'г', ё: 'е' },
-      },
+      }),
       choices: EVERYTHING_IN,
     }),
   });

@@ -10,7 +10,15 @@ import { type ShareCardStrings } from './share-card';
 import { buildIdiomCard } from '../entries/idiom-card';
 import { buildSynonymRowCard } from '../entries/synonym-row-card';
 import { buildTipCard } from '../entries/tip-card';
-import { correction, fakeClock, idiom, synonymRow, tip, word } from '../test-support';
+import {
+  correction,
+  fakeClock,
+  idiom,
+  synonymRow,
+  testComparison,
+  tip,
+  word,
+} from '../test-support';
 import { createMemoryContentPort } from '../testing';
 
 /** The texts of the UA Edition a Share Card reads. */
@@ -140,11 +148,8 @@ const STRINGS = {
 const entries = (content: Parameters<typeof createMemoryContentPort>[0] = {}) =>
   createEntries({
     content: createMemoryContentPort(content),
-    edition: {
-      isFeatureEnabled: () => true,
-      languageTraits: { sortLocale: 'uk' },
-      searchLetters: {},
-    },
+    edition: { isFeatureEnabled: () => true },
+    comparison: testComparison,
     choices: EVERYTHING_IN,
   });
 

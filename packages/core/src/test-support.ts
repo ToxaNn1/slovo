@@ -483,6 +483,7 @@ export async function openLiveEntries({
   const { entries, mix, rarityRange, hiddenEntries } = await openEligibility({
     content,
     edition,
+    comparison: testComparison,
     userState,
     clock: fakeClock().clock,
     eligibility: createSubject(),
