@@ -209,6 +209,14 @@ describe('a celebration earned by a mark set in the «⋯» sheet', () => {
   it('waits on for the sheet the «⋯» sheet opens after itself', async () => {
     await openMenuOfDueWord();
     await pressItem('Знаю');
+    await pass(400);
+    await pass(300);
+    expect(menu()).toBeNull();
+    // Opened again before the Badge came: its rows take no tap while it shows the new mark.
+    await press('Більше дій');
+    await layOutSheets();
+    await pass(500);
+    expect(stamp()).toBeNull();
     await pressItem('Повідомити про помилку');
     await pass(1000);
 

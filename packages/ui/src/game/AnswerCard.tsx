@@ -106,7 +106,10 @@ export function AnswerCard({
   );
 }
 
-/** The explanation, up to `answerPanel.lines` whole lines; a longer one scrolls in its place. */
+/**
+ * The explanation, as tall as its text up to four lines; a longer one scrolls in its place, cut
+ * mid-line (`answerPanel.lines`), so it never looks as if it ended there.
+ */
 function Explanation({ line, short }: { line: string; short: boolean }) {
   const tokens = useTokens();
   const { voice } = useEdition();
