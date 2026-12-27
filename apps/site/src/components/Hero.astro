@@ -1,6 +1,7 @@
 ---
 import { formatCount } from '../goal';
 import { heroWords } from '../hero-words';
+import { inlineJson } from '../inline-json';
 import { siteWords } from '../site-words';
 import { appStoreLink } from '../site-path';
 import AppStoreBadge from './AppStoreBadge.astro';
@@ -77,7 +78,7 @@ const first = gathered[0];
       )}
     </div>
   </div>
-  <script is:inline type="application/json" data-hero-words set:html={JSON.stringify(gathered)} />
+  <script is:inline type="application/json" data-hero-words set:html={inlineJson(gathered)} />
 </section>
 
 <script>
