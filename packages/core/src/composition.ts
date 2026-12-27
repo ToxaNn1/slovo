@@ -321,6 +321,8 @@ export async function openComposition({
       clock,
       seeded: seededRandomOf,
       analytics,
+      // Asks its Words in the turns Search builds in, so a long due list never holds a frame.
+      turns: searchTurns,
     }),
     communityCounters,
     progress,

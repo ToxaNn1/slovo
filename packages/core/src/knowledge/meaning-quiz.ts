@@ -40,7 +40,8 @@ const QUIZ_MEANINGS = 3;
  * shown, and no Distractor is a Word whose primary Definition is the asked
  * Word's own or the text it shows. A Word with a Distractor pool takes them
  * from the pool first, at random (see `poolFirst`, ADR 0232). Nothing when
- * the others have no two such meanings.
+ * the others have no two such meanings. The others may hold `word` itself,
+ * which its own Lemma rules out: a caller asking many Words passes one list.
  */
 export function meaningQuiz(
   word: Word,
@@ -51,9 +52,9 @@ export function meaningQuiz(
   const keyOf = (meaning: string) => comparison.key(meaning, 'definition');
   const right = definitionAmongSeveral(word);
   const offered = (other: Word): other is Word => other.lemma !== word.lemma;
-  const candidates = others.filter(offered);
   const offers = function* () {
-    const order = distractorOrder(word, candidates, random, comparison);
+    // The others whole, never a list made per Word: their grouping is kept per list (`distractorOrder`).
+    const order = distractorOrder(word, others, random, comparison, (other) => !offered(other));
     for (const other of poolFirst(word, others, offered, order, random)) {
       const shown = definitionAmongSeveral(other);
       yield [
