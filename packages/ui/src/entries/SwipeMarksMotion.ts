@@ -39,15 +39,13 @@ export const STAMP_LANDS = {
 /**
  * How a marked card flies off `remaining` points, let go at `speed` points a
  * second its way: it leaves at the finger's speed, never slower, and gathers
- * speed to the edge in at most 0.3 s; a fling faster than that goes straight
- * off at its own speed.
+ * speed to the edge in at most `longest` milliseconds, 0.3 s unless told; a
+ * fling faster than that goes straight off at its own speed.
  */
-export function flyFrom(remaining: number, speed: number) {
+export function flyFrom(remaining: number, speed: number, longest: number = FLY_DURATION) {
   'worklet';
   const duration =
-    speed > 0
-      ? Math.max(FLY_SHORTEST, Math.min(FLY_DURATION, (remaining / speed) * 1000))
-      : FLY_DURATION;
+    speed > 0 ? Math.max(FLY_SHORTEST, Math.min(longest, (remaining / speed) * 1000)) : longest;
   // The curve's slope at its start is the finger's speed as a share of the average.
   const start = Math.min(1, (speed * duration) / 1000 / Math.max(1, remaining));
   return {

@@ -107,6 +107,97 @@ export const resultLayout = {
   numberRadius: 16,
 } as const;
 
+/**
+ * Flashcards (board 07 А). The card: its corner, outline, red offset shadow,
+ * padding and gaps, the front's rule; how far it tilts and how many points of
+ * drag a degree takes; how long it flies off, turns over and, under Reduce
+ * Motion, fades; the mark's tag on it. The two slanted buttons under it: their
+ * corner, the lean of the cut between them, the gap of the cut, the lip under
+ * a face, the share of the row the button a card heads for takes, how much the
+ * other one fades, and how far a face runs past its half, so it covers its
+ * corner as the cut moves. `side` is the room at the screen's sides. `short` is
+ * a short window's (iPhone SE), its Lemma drawn at `lemma` of the reader's
+ * Lemma size.
+ */
+export const flashcard = {
+  radius: 30,
+  outline: 2.5,
+  shadow: 9,
+  padding: 20,
+  gap: 14,
+  rule: { width: 120, height: 7 },
+  hintBottom: 6,
+  tilt: { most: 4, pointsPerDegree: 11 },
+  flyMs: 260,
+  flipMs: 300,
+  fadeMs: 150,
+  tag: { side: 22, paddingVertical: 12, paddingHorizontal: 16, turn: 8 },
+  answers: {
+    radius: 18,
+    slant: 16,
+    cut: 8,
+    lip: 6,
+    sink: 4,
+    leadShare: 1.35 / 2.35,
+    faded: 0.45,
+    reach: 60,
+    icon: 20,
+    iconStroke: 3.2,
+    labelGap: 9,
+    top: 17,
+    foot: 12,
+    overIndicator: 8,
+  },
+  regular: {
+    side: 20,
+    lemma: { front: 50 / 44, back: 40 / 44 },
+    tagTop: '50%',
+    answersHeight: 68,
+  },
+  short: {
+    side: 16,
+    lemma: { front: 42 / 44, back: 34 / 44 },
+    tagTop: '54%',
+    answersHeight: 60,
+  },
+} as const;
+
+/**
+ * The Flashcards' guide (board 07 А, states 6 to 8): the scrim over the
+ * screen, the picture's card and its tag, the finger, how far and how tilted
+ * the card goes aside, how long a round of the tap and of a swipe takes and
+ * the place in a round that Reduce Motion stands at; the panel at the foot
+ * with its step marks. The card's size and place and the finger's differ on a
+ * short window (iPhone SE).
+ */
+export const flashcardsGuide = {
+  scrim: 'rgba(20, 12, 10, 0.6)',
+  card: { radius: 24, outline: 2.5, shadow: 7, padding: 18, sideTop: 70 },
+  frontRule: { width: 90, height: 6 },
+  backRule: { width: 80, height: 6 },
+  gap: 10,
+  tag: { top: 18, side: 14, paddingVertical: 10, paddingHorizontal: 13, turn: 7 },
+  finger: { side: 46, ring: 4, opacity: 0.92, fromX: 30, fromY: 50, pressed: 0.78 },
+  aside: { x: 44, tilt: 6 },
+  tapMs: 3000,
+  swipeMs: 2600,
+  still: 0.7,
+  panel: { radius: 28, top: 20, gap: 18, foot: 22, headGap: 10 },
+  step: { width: 34, height: 8, gap: 5, skew: '-24deg' },
+  regular: {
+    card: { width: 320, height: 400, top: 58 },
+    tap: { right: 76, bottom: 106 },
+    swipeBottom: 58,
+    side: 20,
+  },
+  short: {
+    card: { width: 270, height: 270, top: 12 },
+    tap: { right: 57, bottom: 57 },
+    swipeBottom: 24,
+    side: 16,
+  },
+} as const;
+
 /** The mark that leads a Round of the Game Review, a square with ✓ or ✗, and the flag that ends it. */
 export const reviewMark = { side: 28, radius: 8, flag: 16 } as const;
 
@@ -441,6 +532,21 @@ export const typedAnswerLayout = {
 
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const gameTypeRoles = {
+  /** The tap to flip, at the foot of a Flashcard's front (board 07 А). */
+  flashcardsFlip: role('ui', '600', 15, 19.5),
+  /** A Flashcards button's label. */
+  flashcardsAnswer: withTextSize('number', role('word', '900', 14, 18)),
+  /** The mark's tag on a Flashcard that goes aside. */
+  flashcardsTag: withTextSize('still', role('word', '900', 22, 27.5, 0, 'uppercase')),
+  /** The title of a step of the Flashcards' guide, on a phone and on a short window. */
+  flashcardsGuideTitle: withTextSize('number', role('word', '900', 20, 25)),
+  flashcardsGuideTitleShort: withTextSize('number', role('word', '900', 17, 21.3)),
+  flashcardsGuideSkip: withTextSize('number', role('ui', '600', 16, 20)),
+  /** The texts on the guide's picture, which keep their size as a drawing does. */
+  flashcardsGuideFront: withTextSize('still', role('word', '900', 34, 42.5)),
+  flashcardsGuideBack: withTextSize('still', role('word', '900', 28, 35)),
+  flashcardsGuideMeaning: withTextSize('still', role('ui', '500', 16, 22.4)),
+  flashcardsGuideTag: withTextSize('still', role('word', '900', 17, 21.3, 0, 'uppercase')),
   /** The Games screen's title. */
   gamesTitle: role('word', '900', 44, 44, -1, 'uppercase'),
   /** A Game Mode's Best result at the end of its row. */

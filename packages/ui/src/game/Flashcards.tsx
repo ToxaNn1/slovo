@@ -8,8 +8,8 @@ import {
   type KnowledgeMark,
   type WordCardModel,
 } from '@slovo/core';
-import { useEffect, useMemo, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   interpolate,
   ReduceMotion,
@@ -17,44 +17,38 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { capitalised } from '../entries/capitalised';
 import { WordHeadline } from '../entries/EntryCardHead';
-import { SwipeMarks } from '../entries/SwipeMarks';
 import { ExampleText, WordDefinition } from '../entries/WordCard';
-import { FeedPage } from '../primitives/FeedPage';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
-import { useLemmaSize, useWordTextSizes } from '../providers/FontSizeProvider';
+import { useWordTextSizes } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { entryCardFrame, resultLayout, roleTextSize, space, typeStyle, wedges } from '../tokens';
+import { flashcard, resultLayout, roleTextSize, space, typeStyle, wedges } from '../tokens';
+import { FlashcardsAnswers } from './FlashcardsAnswers';
+import { FlashcardSwipe, type FlashcardSwipeHandle } from './FlashcardSwipe';
 import { GameHeader } from './GameHeader';
 import { ResultButtons, ResultNumber, ResultPanel } from './ResultPanel';
 import { useShortRound } from './round-short';
-
-/** How long the card takes to turn to its meaning, or to fade to it under Reduce Motion. */
-const FLIP_MS = 450;
-const FADE_MS = 200;
-
-/** A page turn the swipe flies the card off for; the screen deals the next card itself. */
-const flyOff = () => {
-  'worklet';
-};
-const noTurn = () => undefined;
 
 /**
  * One card of Flashcards with its header: the ✕, a segment per card and
  * «Картки · 4/15», no Lives. The front, in the Feed card's look, shows the
  * Lemma with its Stress over the red slanted rule and «Торкнись, щоб
- * побачити значення»; a tap turns it in 3D (a fade under Reduce Motion) to
- * its back: the Word's headline with its Pronunciation button, its
- * Definition and first Example, scrolling inside the card when long. Only the
- * back takes the Feed's side swipe, its stamps and haptics: right «Знаю»,
- * left «Не знаю», with no undo toast; the hint line under it says so.
- * VoiceOver flips the front by its action and answers the back by the two
- * marks' actions on its Lemma.
+ * перевернути»; a tap turns it in 3D (a fade under Reduce Motion) to its back:
+ * the Word's headline with its Pronunciation button, its Definition and first
+ * Example, scrolling inside the card when long. The back is answered by a side
+ * swipe or by the two slanted buttons under it, right «Знаю», left «Не знаю»,
+ * with no undo toast. On the front the buttons turn the card, as an answer
+ * comes only after its meaning; until the turn ends they take no tap, so a
+ * double one answers nothing. VoiceOver flips the front by its action and
+ * answers the back by the buttons or by the marks' actions on its Lemma. A
+ * button keeps VoiceOver's focus, so what it brought, the meaning or the next
+ * card, is said over it.
  */
 export function FlashcardsPlay({
   card,
@@ -62,7 +56,6 @@ export function FlashcardsPlay({
   at,
   total,
   flipped,
-  mark,
   onFlip,
   onAnswer,
   onExit,
@@ -74,8 +67,6 @@ export function FlashcardsPlay({
   at: number;
   total: number;
   flipped: boolean;
-  /** The mark a swipe just gave the card, whose stamp shows as it flies off. */
-  mark: KnowledgeMark | undefined;
   onFlip: () => void;
   onAnswer: (mark: KnowledgeMark) => void;
   onExit: () => void;
@@ -85,10 +76,39 @@ export function FlashcardsPlay({
   const { strings, voice } = useEdition();
   const texts = strings.game.flashcards;
   const progress = { at: String(at + 1), total: String(total) };
-  const swipe = useMemo(() => ({ mark, onMark: onAnswer }), [mark, onAnswer]);
-  const page = useMemo(() => ({ turnToNext: noTurn, turnToNextOnUI: flyOff }), []);
+  const insets = useSafeAreaInsets();
+  const lean = useSharedValue(0);
+  const shown = useRef<FlashcardSwipeHandle>(null);
+  const { foot, overIndicator } = flashcard.answers;
+  const { side } = useShortRound() ? flashcard.short : flashcard.regular;
+  const reduceMotion = useReduceMotion();
+  /** Whether the card has turned over to its meaning, and can be answered by a button. */
+  const turned = useRef(flipped);
+  useEffect(() => {
+    if (!flipped) {
+      turned.current = false;
+      return;
+    }
+    const turnedOver = setTimeout(
+      () => {
+        turned.current = true;
+      },
+      reduceMotion ? flashcard.fadeMs : flashcard.flipMs,
+    );
+    return () => {
+      clearTimeout(turnedOver);
+    };
+  }, [flipped, reduceMotion]);
+  const cardLabel = `${fill(texts.progressLabel, progress)}. ${stressLabel(strings.wordCard, card.lemma, card.stressedVowels)}`;
+  const saidTurn = useRef(turn);
+  useEffect(() => {
+    if (saidTurn.current === turn) return;
+    saidTurn.current = turn;
+    AccessibilityInfo.announceForAccessibilityWithOptions(cardLabel, { queue: true });
+  }, [cardLabel, turn]);
   return (
-    <View style={styles.play}>
+    // The header brings its own side of `space[4]`; the rest of the board's side is around them all.
+    <View style={[styles.play, { paddingHorizontal: side - space[4] }]}>
       <GameHeader
         roundsPassed={at}
         missed={NO_MISSES}
@@ -109,30 +129,32 @@ export function FlashcardsPlay({
         {fill(texts.progress, progress)}
       </Text>
       <View style={styles.place}>
-        <FeedPage key={turn} page={page}>
-          <SwipeMarks swipe={swipe} concealed={!flipped} correction={false} fill>
-            <FlipCard card={card} flipped={flipped} onFlip={onFlip} />
-          </SwipeMarks>
-        </FeedPage>
+        <FlashcardSwipe
+          key={turn}
+          ref={shown}
+          lean={lean}
+          flipped={flipped}
+          fadesIn={turn > 0}
+          onAnswer={onAnswer}
+        >
+          <FlipCard card={card} flipped={flipped} onFlip={onFlip} />
+        </FlashcardSwipe>
       </View>
       <View
-        testID="flashcards-hint"
-        style={[styles.hint, !flipped && styles.hidden]}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
+        style={[styles.answers, { paddingBottom: Math.max(foot, insets.bottom + overIndicator) }]}
       >
-        <Text
-          {...roleTextSize('hint')}
-          style={[typeStyle('hint', tokens), { color: colors.muted }]}
-        >
-          {texts.hint.unknown}
-        </Text>
-        <Text
-          {...roleTextSize('hint')}
-          style={[typeStyle('hint', tokens), { color: colors.muted }]}
-        >
-          {texts.hint.known}
-        </Text>
+        <FlashcardsAnswers
+          lean={lean}
+          hint={flipped ? undefined : texts.flipHint}
+          onAnswer={(mark) => {
+            if (!flipped) {
+              onFlip();
+              AccessibilityInfo.announceForAccessibilityWithOptions(card.primaryDefinition, {
+                queue: true,
+              });
+            } else if (turned.current) shown.current?.answer(mark);
+          }}
+        />
       </View>
     </View>
   );
@@ -154,7 +176,7 @@ function FlipCard({
   const turn = useSharedValue(flipped ? 1 : 0);
   useEffect(() => {
     turn.value = withTiming(flipped ? 1 : 0, {
-      duration: reduceMotion ? FADE_MS : FLIP_MS,
+      duration: reduceMotion ? flashcard.fadeMs : flashcard.flipMs,
       reduceMotion: ReduceMotion.Never,
     });
   }, [flipped, reduceMotion, turn]);
@@ -202,7 +224,7 @@ function FlipCard({
   );
 }
 
-/** The Feed card's frame: the surface, the ink outline and the red offset shadow. */
+/** The card's frame: the surface, the ink outline and the red offset shadow. */
 function Frame({ children, testID }: { children: ReactNode; testID: string }) {
   const { colors } = useTokens();
   return (
@@ -215,8 +237,8 @@ function Frame({ children, testID }: { children: ReactNode; testID: string }) {
           backgroundColor: colors.surface,
           boxShadow: [
             {
-              offsetX: entryCardFrame.shadow,
-              offsetY: entryCardFrame.shadow,
+              offsetX: flashcard.shadow,
+              offsetY: flashcard.shadow,
               blurRadius: 0,
               color: colors.accent,
             },
@@ -229,12 +251,23 @@ function Frame({ children, testID }: { children: ReactNode; testID: string }) {
   );
 }
 
+/**
+ * The Lemma's size on a side of the card: the board's, scaled with the reader's
+ * own text size. The board draws a short window apart, so the compact layout's
+ * step is left out.
+ */
+function useCardLemma(side: 'front' | 'back') {
+  const { fontSize, lineHeight } = useWordTextSizes().lemma;
+  const share = (useShortRound() ? flashcard.short : flashcard.regular).lemma[side];
+  return { fontSize: fontSize * share, lineHeight: lineHeight * share };
+}
+
 /** The front: the Lemma with its Stress in the middle over the red rule, and the tap to flip. */
 function Front({ card, onFlip }: { card: WordCardModel; onFlip: () => void }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
-  const lemmaSize = useLemmaSize();
+  const lemmaSize = useCardLemma('front');
   const texts = strings.game.flashcards;
   return (
     <Pressable
@@ -253,28 +286,35 @@ function Front({ card, onFlip }: { card: WordCardModel; onFlip: () => void }) {
       <Frame testID="flashcards-front-card">
         <View style={styles.front}>
           <View style={styles.frontWord}>
-            <WholeWordsText
-              {...roleTextSize('heroWord')}
-              text={capitalised(card.lemma, voice.accessibilityLanguage)}
-              size={lemmaSize}
-              typeRole="heroWord"
-              testID="flashcards-lemma"
-              falling={undefined}
-              lines={2}
-              stressed={{ mark: STRESS_MARK, style: { color: colors.accent } }}
-              style={[typeStyle('heroWord', tokens), styles.centred, { color: colors.ink }]}
+            <View style={styles.frontLemma}>
+              <WholeWordsText
+                {...roleTextSize('heroWord')}
+                text={capitalised(card.lemma, voice.accessibilityLanguage)}
+                size={lemmaSize}
+                typeRole="heroWord"
+                testID="flashcards-lemma"
+                falling={undefined}
+                lines={2}
+                stressed={{ mark: STRESS_MARK, style: { color: colors.accent } }}
+                style={[typeStyle('heroWord', tokens), styles.centred, { color: colors.ink }]}
+              />
+            </View>
+            <Wedge
+              testID="flashcards-rule"
+              points={wedges.slant}
+              color={colors.accent}
+              width={flashcard.rule.width}
+              height={flashcard.rule.height}
             />
           </View>
-          <Wedge
-            testID="flashcards-rule"
-            points={wedges.slant}
-            color={colors.accent}
-            width={entryCardFrame.rule.width}
-            height={entryCardFrame.rule.height}
-          />
           <Text
-            {...roleTextSize('hint')}
-            style={[typeStyle('hint', tokens), styles.centred, { color: colors.muted }]}
+            {...roleTextSize('flashcardsFlip')}
+            style={[
+              typeStyle('flashcardsFlip', tokens),
+              styles.centred,
+              styles.frontHint,
+              { color: colors.muted },
+            ]}
           >
             {texts.flip}
           </Text>
@@ -286,7 +326,7 @@ function Front({ card, onFlip }: { card: WordCardModel; onFlip: () => void }) {
 
 /** The back: the Word's headline with its Pronunciation button, the Definition and the first Example. */
 function Back({ card }: { card: WordCardModel }) {
-  const lemmaSize = useLemmaSize();
+  const lemmaSize = useCardLemma('back');
   const sizes = useWordTextSizes();
   return (
     <Frame testID="flashcards-back-card">
@@ -419,41 +459,36 @@ export function FlashcardsEnd({
 
 const styles = StyleSheet.create({
   play: { flex: 1 },
-  progress: { paddingHorizontal: space[5], paddingTop: space[1] },
-  place: { flex: 1, paddingHorizontal: space[4], paddingTop: space[4] },
+  progress: { paddingHorizontal: space[4], paddingTop: space[3] },
+  // The card's red shadow falls past its right and lower edges.
+  place: {
+    flex: 1,
+    paddingLeft: space[4],
+    paddingRight: space[4] + flashcard.shadow,
+    paddingTop: space[3],
+    paddingBottom: flashcard.shadow,
+  },
+  answers: { paddingHorizontal: space[4], paddingTop: flashcard.answers.top },
   faces: { flexGrow: 1 },
   fill: { flex: 1 },
   frame: {
     flex: 1,
-    borderWidth: entryCardFrame.outline,
-    borderRadius: entryCardFrame.radius,
+    borderWidth: flashcard.outline,
+    borderRadius: flashcard.radius,
     overflow: 'hidden',
   },
-  front: {
+  front: { flex: 1, padding: flashcard.padding },
+  frontWord: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: entryCardFrame.gap,
-    paddingHorizontal: entryCardFrame.padding.side,
-    paddingVertical: entryCardFrame.padding.top,
+    gap: flashcard.gap,
   },
   // The full width: a view that hugs the Lemma narrows as it shrinks, and shrinks it again.
-  frontWord: { alignSelf: 'stretch' },
+  frontLemma: { alignSelf: 'stretch' },
+  frontHint: { paddingBottom: flashcard.hintBottom },
   centred: { textAlign: 'center' },
-  back: {
-    gap: entryCardFrame.gap,
-    paddingTop: entryCardFrame.padding.top,
-    paddingHorizontal: entryCardFrame.padding.side,
-    paddingBottom: entryCardFrame.padding.bottom,
-  },
-  hint: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: space[6],
-    paddingTop: space[3],
-    paddingBottom: space[6],
-  },
-  hidden: { opacity: 0 },
+  back: { gap: flashcard.gap, padding: flashcard.padding },
   screen: { flex: 1 },
   scrolled: { flexGrow: 1, paddingBottom: space[5] },
   body: { paddingHorizontal: space[5], gap: space[5], paddingTop: space[4] },
