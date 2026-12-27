@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import type { UserStateFacts } from '@slovo/core';
 
 import { renderOverComposition, settled } from '../hook-test/test-support';
-import { useDueQuiz } from './due-quiz';
+import { useDueQuiz, type DueCard } from './due-quiz';
 
 describe('the Due Quiz hook', () => {
   it('asks nothing while nothing is due', async () => {
@@ -11,6 +11,41 @@ describe('the Due Quiz hook', () => {
     await settled(() => composition.knowledge.set('w_one', 'unknown'));
 
     expect(hook.result.current.questions).toEqual([]);
+  });
+
+  it('shows no card while nothing is due, from the first frame', async () => {
+    const frames: DueCard[] = [];
+    const { hook } = await renderOverComposition(() => {
+      const quiz = useDueQuiz();
+      frames.push(quiz.card);
+      return quiz;
+    });
+    await settled(() => undefined);
+
+    expect(frames[0]).toEqual({ kind: 'none' });
+    expect(hook.result.current.card).toEqual({ kind: 'none' });
+  });
+
+  it('keeps the card’s place from the first frame, then shows the count of the questions it asks', async () => {
+    const frames: DueCard[] = [];
+    const { hook } = await renderOverComposition(
+      () => {
+        const quiz = useDueQuiz();
+        frames.push(quiz.card);
+        return quiz;
+      },
+      {
+        knowledge: {
+          w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+          w_two: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+        },
+      },
+    );
+    await settled(() => undefined);
+
+    expect(frames[0]).toEqual({ kind: 'kept', count: 2 });
+    expect(hook.result.current.card).toEqual({ kind: 'shown', count: 2 });
+    expect(hook.result.current.questions).toHaveLength(2);
   });
 
   it('asks a Word due today and lets it go once the answer is settled', async () => {
@@ -130,5 +165,24 @@ describe('the Due Quiz hook', () => {
 
     expect(JSON.parse(kept.get('dueQuiz.held') ?? '[]')).toEqual([]);
     expect(composition.knowledge.isKnown('w_one')).toBe(true);
+  });
+
+  it('draws a list opened again with the questions it asked last, from the first frame', async () => {
+    const { hook, renderAgain } = await renderOverComposition(() => useDueQuiz(), {
+      knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
+    });
+    await settled(() => undefined);
+    const asked = hook.result.current.questions;
+    await hook.unmount();
+
+    const frames: DueCard[] = [];
+    const again = await renderAgain(() => {
+      const quiz = useDueQuiz();
+      frames.push(quiz.card);
+      return quiz;
+    });
+
+    expect(frames[0]).toEqual({ kind: 'shown', count: 1 });
+    expect(again.result.current.questions).toEqual(asked);
   });
 });
