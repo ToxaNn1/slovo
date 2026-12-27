@@ -13,7 +13,8 @@ const FILLS = ['accent', 'ink', 'sunken'] as const;
 
 type Fill = (typeof FILLS)[number];
 
-function fillAt(index: number): Fill {
+/** The fill of the Collection at a place among the Collections, on its card and on its cover. */
+export function collectionFillAt(index: number): Fill {
   return FILLS[index % FILLS.length] ?? 'accent';
 }
 
@@ -29,7 +30,7 @@ function useCollectionPaint(index: number): { ground: string; ink: string; mark:
     accent: { ground: colors.accent, ink: darkInk, mark: darkInk },
     ink: { ground: colors.ink, ink: colors.background, mark: colors.accent },
     sunken: { ground: colors.surfaceSunken, ink: colors.ink, mark: colors.accent },
-  }[fillAt(index)];
+  }[collectionFillAt(index)];
 }
 
 /** An action a card offers to VoiceOver as a custom action, such as rename or delete. */

@@ -279,7 +279,6 @@ function FavoritesBody({ header, overTabBar }: Required<ListProps>) {
         <TickedCollectionSheet
           visible={filing}
           ticked={ticked}
-          title={count(strings.select.chosen, ticked.length)}
           collections={collections}
           onClose={() => {
             setFiling(false);
@@ -302,14 +301,12 @@ function FavoritesBody({ header, overTabBar }: Required<ListProps>) {
 function TickedCollectionSheet({
   visible,
   ticked,
-  title,
   collections,
   onClose,
   onDismissed,
 }: {
   visible: boolean;
   ticked: readonly string[];
-  title: string;
   collections: ReturnType<typeof useCollectionList>;
   onClose: () => void;
   onDismissed: () => void;
@@ -318,7 +315,6 @@ function TickedCollectionSheet({
   return (
     <CollectionSheet
       visible={visible}
-      entryTitle={title}
       collections={collections}
       isFiled={(collectionId) =>
         ticked.length > 0 && ticked.every((entryId) => open.has(collectionId, entryId))

@@ -263,14 +263,14 @@ describe.each([
     expect(composition.favorites.list.map((favorite) => favorite.row.title)).toEqual([title]);
   });
 
-  it('files it in a new Collection from the «До колекції» sheet, titled with it', async () => {
+  it('files it in a new Collection from the «До колекції» sheet, which leaves its title out', async () => {
     await renderCard(entryId);
 
-    // The card may show the title starting with a capital (owner decision 11).
     const onCard = screen.queryAllByText(title).length;
     await fireEvent.press(screen.getByTestId('collection-button'));
-    // The sheet leads with the Entry's title as it is, under the card.
-    expect(screen.getAllByText(title)).toHaveLength(onCard + 1);
+    expect(screen.getByTestId('collection-sheet')).toBeOnTheScreen();
+    expect(screen.queryAllByText(title)).toHaveLength(onCard);
+    await fireEvent.press(screen.getByTestId('collection-new'));
     await fireEvent.changeText(screen.getByTestId('collection-name'), 'Мої');
     await fireEvent.press(screen.getByTestId('collection-create'));
     await settle();

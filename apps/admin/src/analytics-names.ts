@@ -118,6 +118,8 @@ const CONTROLS: Readonly<Record<string, string>> = {
   'category-mix': 'Додати категорію в Теми',
   'collection-create': 'Створити колекцію',
   'collection-delete': 'Видалити колекцію',
+  'collection-new': 'До колекції: нова колекція',
+  'collection-new-back': 'Нова колекція: назад',
   'collection-rename': 'Перейменувати колекцію',
   'collection-share': 'Поділитися колекцією',
   'collections-add': 'Нова колекція',

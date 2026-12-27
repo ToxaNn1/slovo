@@ -74,7 +74,7 @@ export function Button({
   testID,
 }: {
   variant?: ButtonVariant;
-  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card; `panel` the answer panel's. */
+  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card; `panel` the answer panel's; `covers` that of «До колекції», which stays red while disabled (board 14B). */
   size?: keyof typeof buttonHeight;
   label: string;
   /** What VoiceOver reads, where it differs from the label. */
@@ -102,14 +102,15 @@ export function Button({
   const { voice } = useEdition();
   const inSheet = useContext(InSheetContext);
   const { fontScale } = useWindowDimensions();
-  const labelRole = size === 'panel' ? 'buttonLabelPanel' : 'buttonLabel';
+  const labelRole = size === 'panel' || size === 'covers' ? 'buttonLabelPanel' : 'buttonLabel';
   // iOS draws the label's tight line high, so its capitals sat over the tile's middle (owner, 07.12).
   const drop =
     Platform.OS === 'ios' ? tightLineDrop(labelRole) * Math.min(fontScale, fontScaleCap.number) : 0;
   const height = size === 'large' && inSheet ? buttonHeightInSheet : buttonHeight[size];
   // A disabled primary button takes the neutral tile: dimmed, the red one left its
   // label too faint on the cream (app pass 29.11).
-  const look = disabled && variant === 'primary' ? 'neutral' : variant;
+  const look = disabled && variant === 'primary' && size !== 'covers' ? 'neutral' : variant;
+  const flatRed = disabled && look === 'primary';
   const labelColor = {
     primary: keyColors.ink,
     neutral: tokens.colors.ink,
@@ -119,7 +120,7 @@ export function Button({
   }[look];
   return (
     <PressedTile
-      tone={tones[look]}
+      tone={flatRed ? 'none' : tones[look]}
       radius={tokens.radii.button}
       onPress={(event) => {
         sounds.play('tap');
@@ -132,6 +133,7 @@ export function Button({
       faceStyle={[
         styles.face,
         { minHeight: height, paddingHorizontal: buttonSide[size] },
+        flatRed && { backgroundColor: tokens.colors.accent },
         look === 'neutral' && {
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: tokens.colors.line,

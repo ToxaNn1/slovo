@@ -24,15 +24,20 @@ export function IconButton({
   accessibilityLabel: string;
   onPress: () => void;
   /** The square's fill; on the ink and the accent the icon takes the colour that reads on it. */
-  fill?: 'sunken' | 'ink' | 'accent';
+  fill?: 'sunken' | 'sheet' | 'ink' | 'accent';
   disabled?: boolean;
   testID?: string | undefined;
 }) {
-  const { colors, radii } = useTokens();
+  const { colors, colorScheme, radii } = useTokens();
   const { voice } = useEdition();
   const tap = useTapped(testID, onPress);
   const paint = {
     sunken: { ground: colors.surfaceSunken, icon: colors.ink },
+    // Raised a little more on a dark sheet, whose surface is near the sunken colour (board 14B).
+    sheet: {
+      ground: colorScheme === 'light' ? colors.surfaceSunken : colors.tile,
+      icon: colors.ink,
+    },
     ink: { ground: colors.ink, icon: colors.background },
     accent: { ground: colors.accent, icon: colors.onAccent },
   };
