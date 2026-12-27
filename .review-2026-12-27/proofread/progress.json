@@ -9675,5 +9675,286 @@
 "fix": "скрині",
 "conf": "medium"
 }
+],
+"words-0290": [
+{
+"id": "w_yrplyj",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "спеціальний",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_yrplyj",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "екстравагантний",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_ytj8yt",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "мабуть, спершу означало «кістка»",
+"fix": "мабуть, спершу означало «щось гостре»",
+"conf": "low"
+}
+],
+"words-0291": [
+{
+"id": "w_yv2m7d",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "вибра́нець",
+"fix": "ви́бранець",
+"conf": "medium"
+},
+{
+"id": "w_yxo9ax",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "ше́пітний",
+"fix": "шепітни́й",
+"conf": "medium"
+},
+{
+"id": "w_yxogln",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "трі́єр",
+"fix": "тріє́р",
+"conf": "high"
+},
+{
+"id": "w_yylc2g",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "за́мазка",
+"fix": "зама́зка",
+"conf": "high"
+},
+{
+"id": "w_yw8ggy",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "де означало «золотий плід»",
+"fix": "де буквально означало «жовта слива»",
+"conf": "low"
+}
+],
+"words-0292": [
+{
+"id": "w_z0tlx3",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "Приміщення при церкві, де випікали маленькі обрядові хлібці для причастя.",
+"fix": "Жінка, яка пече проскури.",
+"conf": "low"
+}
+],
+"words-0293": [
+{
+"id": "w_z708g2",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "но́умен",
+"fix": "ноу́мен",
+"conf": "medium"
+},
+{
+"id": "w_z4c145",
+"kind": "words",
+"field": "etym",
+"class": "typo",
+"was": "rocambolle",
+"fix": "rocambole",
+"conf": "medium"
+}
+],
+"words-0294": [
+{
+"id": "w_zbsvyy",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "журнал",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_z7kbik",
+"kind": "words",
+"field": "registers",
+"class": "tag",
+"was": "colloquial",
+"fix": "archaic",
+"conf": "low"
+}
+],
+"words-0295": [
+{
+"id": "w_zenlao",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "отетері́ти",
+"fix": "отете́ріти",
+"conf": "high"
+},
+{
+"id": "w_zf7o3c",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "дичавіти",
+"fix": "здичіти",
+"conf": "medium"
+},
+{
+"id": "w_zf930v",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "покривало",
+"fix": "прибрати",
+"conf": "low"
+}
+],
+"words-0296": [
+{
+"id": "w_zl81wn",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "ча́уш",
+"fix": "чау́ш",
+"conf": "high"
+},
+{
+"id": "w_zmq4o9",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "склероме́тр",
+"fix": "склеро́метр",
+"conf": "high"
+},
+{
+"id": "w_zj2m1h",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "ватажник",
+"fix": "прибрати",
+"conf": "medium"
+}
+],
+"words-0297": [
+{
+"id": "w_zowkqp",
+"kind": "words",
+"field": "syn",
+"class": "typo",
+"was": "тіпун",
+"fix": "типун",
+"conf": "medium"
+},
+{
+"id": "w_zqu3f4",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "ка́шиця",
+"fix": "каши́ця",
+"conf": "medium"
+},
+{
+"id": "w_zpe7ri",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "крижем",
+"fix": "прибрати",
+"conf": "low"
+}
+],
+"words-0298": [
+{
+"id": "w_zt4r7v",
+"kind": "words",
+"field": "examples",
+"class": "example",
+"was": "Немовля насисалося молока й солодко заснуло",
+"fix": "Немовля нассалося молока й солодко заснуло",
+"conf": "medium"
+},
+{
+"id": "w_zt4r7v",
+"kind": "words",
+"field": "examples",
+"class": "example",
+"was": "Комар так насисався, що ледве відлетів",
+"fix": "Комар так нассався, що ледве відлетів",
+"conf": "medium"
+},
+{
+"id": "w_zvn19r",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "боця́н",
+"fix": "бо́цян",
+"conf": "medium"
+},
+{
+"id": "w_zvzswm",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "кисла сіль, утворена натрієм і сірчаною кислотою",
+"fix": "кисла сіль сірчаної кислоти",
+"conf": "low"
+}
+],
+"words-0299": [
+{
+"id": "w_zxu7p9",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "Сягає давньої основи зі значенням «говорити, розповідати». Спершу йшлося про те, щоб розважати когось розмовами, а звідси розвинулося й значення «затримувати».",
+"fix": "Давнє спонукальне дієслово до «бути»: первісно «змушувати бути, тривати», звідки «затримувати», а далі «розважати».",
+"conf": "medium"
+},
+{
+"id": "w_zx9md8",
+"kind": "words",
+"field": "extra",
+"class": "meaning",
+"was": "Розгадати чужі думки чи почуття з погляду або виразу обличчя.",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_zx9md8",
+"kind": "words",
+"field": "examples",
+"class": "example",
+"was": "У його усмішці я вчитала тиху радість від зустрічі.",
+"fix": "прибрати",
+"conf": "low"
+}
 ]
 }
