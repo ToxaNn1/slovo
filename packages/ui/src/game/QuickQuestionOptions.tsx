@@ -1,5 +1,5 @@
 import { type RoundAnswer, type RoundOption, stressLabel } from '@slovo/core';
-import { useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -44,10 +44,16 @@ export function QuickQuestionOptions({
   const keys = Array.from(useEdition().strings.game.round.optionKeys);
   const { optionGap } = quickQuestionCard[useShortRound() ? 'short' : 'regular'];
   const top = useRef(0);
-  const right = useRef<number>(undefined);
+  const feet = useRef(new Map<number, number>());
+  const correct = answer?.correct;
   const say = () => {
-    if (right.current !== undefined) onRightFoot(top.current + right.current);
+    const foot = correct === undefined ? undefined : feet.current.get(correct);
+    if (foot !== undefined) onRightFoot(top.current + foot);
   };
+  const sayOnAnswer = useEffectEvent(say);
+  useEffect(() => {
+    sayOnAnswer();
+  }, [correct]);
   return (
     <View
       testID="game-options"
@@ -60,11 +66,9 @@ export function QuickQuestionOptions({
     >
       {options.map((option, place) => (
         <View
-          // The right option's place is told anew once it is answered.
-          key={`${String(place)}-${String(place === answer?.correct)}`}
+          key={String(place)}
           onLayout={({ nativeEvent }) => {
-            if (place !== answer?.correct) return;
-            right.current = nativeEvent.layout.y + nativeEvent.layout.height;
+            feet.current.set(place, nativeEvent.layout.y + nativeEvent.layout.height);
             say();
           }}
         >

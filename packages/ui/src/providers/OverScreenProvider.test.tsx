@@ -2,7 +2,7 @@ import { expect, it } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
 
-import { OverScreen, OverScreenProvider } from './OverScreenProvider';
+import { OverScreen, OverScreenProvider, useUnderOverScreen } from './OverScreenProvider';
 
 /** A screen that draws `text` over every screen, or nothing. */
 function Screen({ text }: { text: string | undefined }) {
@@ -39,4 +39,27 @@ it('draws over the screen, not in it, what the screen says now, and nothing once
 it('draws in its place with no provider around', async () => {
   await render(<Screen text="first" />);
   expect(within(screen.getByTestId('screen')).getByText('first')).toBeOnTheScreen();
+});
+
+it('tells what lies under it that it is covered, while it says it covers', async () => {
+  const Bar = () => <Text>{useUnderOverScreen() ? 'covered' : 'free'}</Text>;
+  const over = (covers: boolean | undefined) => (
+    <OverScreenProvider>
+      <Bar />
+      {covers !== undefined && (
+        <OverScreen covers={covers}>
+          <Text>panel</Text>
+        </OverScreen>
+      )}
+    </OverScreenProvider>
+  );
+  const { rerender } = await render(over(undefined));
+  expect(screen.getByText('free')).toBeOnTheScreen();
+  await rerender(over(true));
+  expect(screen.getByText('covered')).toBeOnTheScreen();
+  await rerender(over(false));
+  expect(screen.getByText('free')).toBeOnTheScreen();
+  await rerender(over(true));
+  await rerender(over(undefined));
+  expect(screen.getByText('free')).toBeOnTheScreen();
 });

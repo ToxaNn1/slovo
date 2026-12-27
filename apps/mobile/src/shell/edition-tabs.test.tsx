@@ -119,15 +119,18 @@ describe('the tab bar', () => {
         </App>
       ),
       '(home)/index': () => (
-        <OverScreen>
+        <OverScreen covers>
           <Panel />
         </OverScreen>
       ),
     });
 
+    expect(screen.getByTestId('tab-home', { includeHiddenElements: true })).toBeTruthy();
     const drawn = JSON.stringify(screen.toJSON());
     expect(drawn.indexOf('tab-home')).toBeGreaterThan(-1);
     expect(drawn.indexOf('Panel in the app')).toBeGreaterThan(drawn.lastIndexOf('tab-settings'));
+    // VoiceOver skips the tabs it covers.
+    expect(screen.queryByTestId('tab-home')).toBeNull();
   });
 
   it('shows five tabs in order, «Мікс» in the centre, while the Game is on (CONTEXT.md, Mix)', async () => {
