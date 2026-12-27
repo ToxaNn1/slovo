@@ -36,7 +36,11 @@ const build = (from: Correction) =>
           { id: 'everyday', displayName: 'Побут', description: 'Побут.', tone: 'loud' },
         ],
       }),
-      edition: { isFeatureEnabled: () => true },
+      edition: {
+        isFeatureEnabled: () => true,
+        languageTraits: { sortLocale: 'uk' },
+        searchLetters: {},
+      },
       choices: EVERYTHING_IN,
     }),
   });

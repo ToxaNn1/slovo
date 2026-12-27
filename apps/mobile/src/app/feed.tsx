@@ -300,6 +300,10 @@ const FeedPage = memo(function FeedPage({
         onOpenCorrection={(correctionId) => {
           onOpenCorrection(position, correctionId);
         }}
+        // A Synonym opens its Word over the Feed, as a Synonym Row's member does.
+        onOpenWord={(wordId) => {
+          openEntryScreen(wordId, `/entry/${wordId}`);
+        }}
         // The row the Word is a member of opens over the Feed, as a member opens its Word.
         onOpenSynonymRow={(synonymRowId) => {
           openEntryScreen(synonymRowId, `/entry/${synonymRowId}`);

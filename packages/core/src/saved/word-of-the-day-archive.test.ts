@@ -167,7 +167,12 @@ async function listOf(records: Map<string, string>) {
         word('w_oldword', { lemma: 'стародавній', stress: [6], retired: true }),
       ],
     }),
-    edition: { locale: 'uk-UA', isFeatureEnabled: () => true },
+    edition: {
+      locale: 'uk-UA',
+      isFeatureEnabled: () => true,
+      languageTraits: { sortLocale: 'uk' },
+      searchLetters: {},
+    },
     userState: await openUserState({ port: createMemoryUserStatePort(records) }),
     clock: fakeClock('2026-10-27T09:00:00+02:00').clock,
     dayTurned: { subscribe: () => undefined },

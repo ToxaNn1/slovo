@@ -429,6 +429,7 @@ export function countingReads(content: ContentReadPort): {
     listCorrectionCategories: () => counted(content.listCorrectionCategories()),
     listIds,
     listWords: () => counted(content.listWords()),
+    listLemmas: () => counted(content.listLemmas()),
     getEntries: (ids) => counted(content.getEntries(ids)),
     listLinkedWordIds: (correctionId) => counted(content.listLinkedWordIds(correctionId)),
     listLinkingSynonymRowIds: (wordId) => counted(content.listLinkingSynonymRowIds(wordId)),

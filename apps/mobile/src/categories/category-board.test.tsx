@@ -95,7 +95,7 @@ async function open({
         { id: 'war', displayName: 'Війна', description: 'Слова, що болять.', tone: 'quiet' },
       ],
       words: [
-        word('w_sumyrnyi', 'сумирний', 'emotions-character'),
+        { ...word('w_sumyrnyi', 'сумирний', 'emotions-character'), synonyms: ['бір'] },
         word('w_staryi', 'старий', 'emotions-character', true),
         word('w_lahidnyi', 'лагідний', 'emotions-character'),
         word('w_tykhyi', 'тихий', 'emotions-character'),
@@ -599,6 +599,19 @@ describe("the Category's Feed", () => {
     expect(cardAt(0).meaning).toHaveTextContent('Значення слова сумирний.');
     expect(screen.getByText(/^Значення слова /)).toHaveTextContent('Значення слова сумирний.');
     expect(cardAt(0).kicker).toHaveTextContent('Категорія\u00a0· Емоції\u00a0· 1\u00a0з\u00a03');
+  });
+
+  it('opens the Word of a Synonym over the list (owner 27.12)', async () => {
+    await open();
+    await renderCategory('emotions-character');
+    await settle(() => fireEvent.press(screen.getByTestId('category-entry-w_sumyrnyi')));
+    await layOut();
+    const page = within(screen.getByTestId('category-feed-card-0'));
+    await settle(() => fireEvent.press(page.getByTestId('word-tab-links')));
+
+    await settle(() => fireEvent.press(page.getByTestId('word-synonyms-бір')));
+
+    expect(screen).toHavePathname('/search/w_bir');
   });
 
   it('leads back to the Category screen by its back tile, named for the Category', async () => {
