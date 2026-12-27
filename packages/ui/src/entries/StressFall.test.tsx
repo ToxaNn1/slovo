@@ -284,7 +284,7 @@ describe('The falling Stress', () => {
     await settle();
 
     expect(screen.queryByTestId('word-lemma-falling', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getAllByText('catálog', { includeHiddenElements: true }).length).toBeGreaterThan(
+    expect(screen.getAllByText('Catálog', { includeHiddenElements: true }).length).toBeGreaterThan(
       0,
     );
   });
