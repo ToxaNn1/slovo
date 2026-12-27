@@ -526,6 +526,29 @@ describe('the new Level screen', () => {
     expect(shownMascot()).toBeNull();
   });
 
+  it('gives way whole to a new Level reached while a stamp is open, and the stamp comes back after it', async () => {
+    const stamp = editionStrings.settings.profile.badgeStamp;
+    const composition = await renderCelebrations();
+    await winGame(composition);
+    expect(screen.getByText(stamp.kicker)).toBeOnTheScreen();
+
+    await act(async () => {
+      for (let round = 0; round < 50; round += 1)
+        composition.xpLog
+          .award({ source: 'game-round', mode: 'guess-word', rarity: undefined })
+          .commit();
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    // Neither is up while the stamp leaves the screen.
+    expect(screen.queryByText(stamp.kicker)).toBeNull();
+    expect(screen.queryByText(title)).toBeNull();
+    await clearScreen();
+    expect(screen.getByText(title)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: strings.done }));
+    await clearScreen();
+    expect(screen.getByText(stamp.kicker)).toBeOnTheScreen();
+  });
+
   it('shows nothing while the reader hides the counters («Без лічильників», ADR 0066)', async () => {
     const composition = await renderCelebrations({ noCounters: true });
 

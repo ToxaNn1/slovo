@@ -202,28 +202,29 @@ export function MascotCelebrations() {
   const posterSeen = usePastPlayFor(playing, POSTER_BEAT_MS);
   const shownAs =
     earnedBadge?.kind === 'inGame' ? inGameShown(playing, posterSeen) : earnedBadge?.kind;
+  const levelToasts = reached !== undefined && playing && !reached.toasted;
+  const levelDue = reached !== undefined && !playing;
   const stampDue = shownAs === 'stamp' || shownAs === 'crosswordStamp';
-  const modal = useModalTurn(
-    (reached !== undefined && !playing) || stampDue
-      ? 'due'
-      : // The poster's beat and the clear screen's run at once, so the stamp comes no later.
-        shownAs === 'waits'
-        ? 'soon'
-        : 'none',
-  );
+  /** The celebration whose turn as a Modal is next; none while a toast has it, or the counters are hidden. */
+  const modalNext = () => {
+    if (!celebrations || levelToasts) return undefined;
+    if (levelDue) return `level-${String(reached.level)}`;
+    // The poster's beat and the clear screen's run at once, so the stamp comes no later.
+    return stampDue || shownAs === 'waits' ? earnedBadge?.badge.id : undefined;
+  };
+  const modalOpen = useModalTurn(modalNext(), { shown: levelDue || stampDue });
   const next = () => {
     setEarned((queue) => queue.slice(1));
   };
   /** «ГОТОВО» of a Badge's stamp opens the Badge, and the next one waits for the stamp to be gone. */
   const stampClosed = (badge: BadgeState) => {
-    modal.closed();
     next();
     void badges.open(badge.id).catch(() => undefined);
   };
   if (!celebrations) return null;
   // A new Level met in play toasts, so the Game and its timer go on; its
   // screen waits for the «ФІНІШ» (app pass 07.12, A-23).
-  if (reached !== undefined && playing && !reached.toasted)
+  if (levelToasts)
     return (
       <GameLevelToast
         key={reached.level}
@@ -235,8 +236,8 @@ export function MascotCelebrations() {
         }}
       />
     );
-  if (reached !== undefined && !playing) {
-    if (!modal.open) return null;
+  if (levelDue) {
+    if (!modalOpen) return null;
     return (
       <NewLevelScreen
         level={reached.level}
@@ -246,7 +247,6 @@ export function MascotCelebrations() {
         doneLabel={newLevelStrings.done}
         mascot={(width) => <MascotAs state={stateAt.newLevel} onRed width={width} />}
         onClose={() => {
-          modal.closed();
           setReached(undefined);
         }}
       />
@@ -254,7 +254,7 @@ export function MascotCelebrations() {
   }
   // The poster stands alone for its beat before the stamp comes over it.
   if (shownAs === 'waits') return null;
-  if (stampDue && !modal.open) return null;
+  if (stampDue && !modalOpen) return null;
   if (earnedBadge !== undefined && shownAs === 'stamp') {
     const { badge } = earnedBadge;
     return (
@@ -408,34 +408,30 @@ function useToastWhile(onGone: () => void): boolean {
 }
 
 /**
- * The turn of a celebration that is a Modal: `open` once the screen has been
- * clear of bottom sheets for `CLEAR_SCREEN_MS`, and then until it is `closed`,
- * whatever opens meanwhile. One due `soon` takes its turn already, and gives it
- * back to a sheet.
+ * Whether the `celebration` that is next as a Modal may be open: once the
+ * screen has been clear of bottom sheets for `CLEAR_SCREEN_MS`, and then until
+ * another one is next, whatever opens meanwhile. One not `shown` yet waits for
+ * its own moment, and gives its turn back to a sheet.
  */
-function useModalTurn(celebration: 'due' | 'soon' | 'none'): {
-  readonly open: boolean;
-  readonly closed: () => void;
-} {
+function useModalTurn(
+  celebration: string | undefined,
+  { shown }: { readonly shown: boolean },
+): boolean {
   const sheetOnScreen = useSheetOnScreen();
-  const [open, setOpen] = useState(false);
-  if (open && (celebration === 'none' || (celebration === 'soon' && sheetOnScreen))) setOpen(false);
-  const waits = celebration !== 'none' && !sheetOnScreen && !open;
+  const [turnOf, setTurnOf] = useState<string | undefined>(undefined);
+  if (turnOf !== undefined && (turnOf !== celebration || (!shown && sheetOnScreen)))
+    setTurnOf(undefined);
+  const waits = celebration !== undefined && celebration !== turnOf && !sheetOnScreen;
   useEffect(() => {
     if (!waits) return;
     const timer = setTimeout(() => {
-      setOpen(true);
+      setTurnOf(celebration);
     }, CLEAR_SCREEN_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [waits]);
-  return {
-    open,
-    closed: () => {
-      setOpen(false);
-    },
-  };
+  }, [waits, celebration]);
+  return celebration !== undefined && celebration === turnOf;
 }
 
 /** How a Badge earned in a Game shows now: toasted in play, stamped once the poster has had its beat. */
