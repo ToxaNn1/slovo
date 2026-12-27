@@ -31,6 +31,8 @@ const times = (count: number) => countText(count, { one: 'раз', few: 'раз�
 
 /** An answer as the reader picked it, from the Editions' own options; an id they no longer offer as it is. */
 function answerLabel(cards: readonly EditionCard[], question: string, answer: string): string {
+  // Both stores are counted under this one id: on Android it is Google Play.
+  if (question === 'source' && answer === 'app-store') return 'Магазин застосунків';
   for (const card of cards) {
     if (question === 'level' || question === 'why' || question === 'source') {
       const option = card.questionnaire[question]?.find(({ id }) => id === answer);

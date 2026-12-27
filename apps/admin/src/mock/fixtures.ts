@@ -912,6 +912,7 @@ export const FIXTURES: AdminApiOutputs = {
       source: [
         { id: 'tiktok', label: 'TikTok' },
         { id: 'friends', label: 'Від друзів' },
+        { id: 'app-store', label: 'З App Store' },
       ],
       selfRating: [{ id: 'few', label: 'Знаю мало рідкісних слів', offerRarityTest: false }],
     },
