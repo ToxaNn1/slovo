@@ -114,12 +114,28 @@ export function clearFailures(rateLimits: RateLimits, key: string): Promise<void
  * counted as written.
  */
 export function ipSubject(ip: string): string {
+  return ipPrefix(ip, 4);
+}
+
+/**
+ * What a limit on one email counts for the address beside its `ipSubject`: an
+ * IPv6 address as its /48 prefix, the widest network one client is commonly
+ * given, so the networks of one client count together. It suits only a key
+ * that names the email too: a mobile network's readers share a /48, but not
+ * an email. Any other address counts as its `ipSubject`.
+ */
+export function ipNetwork(ip: string): string {
+  return ipPrefix(ip, 3);
+}
+
+/** The first `length` groups of an IPv6 address as a prefix; an IPv4 address, mapped or not, as itself. */
+function ipPrefix(ip: string, length: number): string {
   if (!ip.includes(':')) return ip;
   const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
   if (mapped?.[1] !== undefined) return mapped[1];
   const groups = ipv6Groups(ip);
   if (groups === undefined) return ip;
-  return `${groups.slice(0, 4).join(':')}::/64`;
+  return `${groups.slice(0, length).join(':')}::/${String(length * 16)}`;
 }
 
 /** The eight groups of an IPv6 address in lowercase hex without leading zeros; none for an address that doesn't parse. */

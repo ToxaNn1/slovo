@@ -2,7 +2,7 @@ import type { SignInLimit } from '@slovo/contracts/admin-api';
 
 import type { Clock, RateLimits, RequestLimit, SignInCounts } from '../ports';
 import { kyivDateOf } from '../kyiv-days';
-import { countRequest, ipSubject, type TooManyRequests } from '../rate-limit';
+import { countRequest, ipNetwork, ipSubject, type TooManyRequests } from '../rate-limit';
 import type { SignInBlocks } from '../sign-in-blocks';
 
 const HOUR = 60 * 60;
@@ -39,6 +39,13 @@ const SIGN_IN_LIMITS = {
  * counts its refusals with the email's own day.
  */
 const CODE_CHECKS_PER_EMAIL_PER_IP_PER_DAY = { requests: 25, windowSeconds: DAY } as const;
+
+/**
+ * The same checks from one network of IPv6 addresses (`ipNetwork`): more than
+ * one address may make, and half of the email's day, so one network never
+ * keeps the reader's right code out.
+ */
+const CODE_CHECKS_PER_EMAIL_PER_NETWORK_PER_DAY = { requests: 50, windowSeconds: DAY } as const;
 
 /** Counts the sign-in requests against their limits. */
 export interface SignInLimits {
@@ -93,6 +100,11 @@ export function createSignInLimits({
         'codeChecksPerEmailPerDay',
         `${ipSubject(ip)} ${email}`,
         CODE_CHECKS_PER_EMAIL_PER_IP_PER_DAY,
+      )) ??
+      (await count(
+        'codeChecksPerEmailPerDay',
+        `network ${ipNetwork(ip)} ${email}`,
+        CODE_CHECKS_PER_EMAIL_PER_NETWORK_PER_DAY,
       )) ??
       count('codeChecksPerEmailPerDay', email),
     googleSignIn: (ip) => count('googleSignInsPerIp', ipSubject(ip)),
