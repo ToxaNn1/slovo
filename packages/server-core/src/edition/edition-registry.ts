@@ -16,7 +16,7 @@ import {
   type RuleVerdict,
 } from '@slovo/contracts';
 
-import type { ActionEntry, Actor } from '../admin/admin-access';
+import type { Actor } from '../admin/admin-access';
 import type { Alerts } from '../admin/alerts';
 import type { Clock, Json, SwitchRuleStore } from '../ports';
 
@@ -163,14 +163,11 @@ export function createEditionRegistry({
   editions,
   switchStore,
   clock,
-  log,
   alerts,
 }: {
   editions: readonly Edition[];
   switchStore: SwitchRuleStore;
   clock: Clock;
-  /** Appends a change to the Action log (ADR 0088). */
-  log: (entry: ActionEntry) => Promise<void>;
   /** Tells the owner of every Kill switch. */
   alerts: Alerts;
 }): EditionRegistry {
@@ -213,8 +210,8 @@ export function createEditionRegistry({
   ) {
     const before = rulesOf(await switchStore.rules(editionId), feature);
     const after: Rule[] = rules.map((rule, order) => ({ ...rule, editionId, feature, order }));
-    await switchStore.setRules(editionId, feature, after, clock.now());
-    await log({
+    await switchStore.setRules(editionId, feature, after, {
+      at: clock.now(),
       who,
       what,
       before: asJson(before),
@@ -264,8 +261,8 @@ export function createEditionRegistry({
       const edition = byId.get(editionId);
       if (edition === undefined) return refused('unknown-edition', editionId);
       const before = (await switchStore.minimums(editionId))[platform];
-      await switchStore.setMinimum(editionId, platform, minimum, clock.now());
-      await log({
+      await switchStore.setMinimum(editionId, platform, minimum, {
+        at: clock.now(),
         who,
         what: 'switches.minimum.set',
         before: asJson({ platform, minimum: before }),

@@ -22,10 +22,16 @@ export function createAdminSignIn({
 > {
   return {
     async setSignInCode({ email, codeHash, expiresAt }) {
-      await db
-        .insert(adminSignInCodes)
-        .values({ email, codeHash, expiresAt })
-        .onConflictDoUpdate({ target: adminSignInCodes.email, set: { codeHash, expiresAt } });
+      await db.transaction(async (tx) => {
+        await tx
+          .insert(adminSignInCodes)
+          .values({ email, codeHash, expiresAt })
+          .onConflictDoUpdate({ target: adminSignInCodes.email, set: { codeHash, expiresAt } });
+        await tx
+          .update(adminUsers)
+          .set({ totpSecret: null })
+          .where(and(eq(adminUsers.email, email), isNull(adminUsers.totpConfirmedAt)));
+      });
     },
 
     async signInCode(email) {

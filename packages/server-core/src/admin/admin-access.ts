@@ -68,7 +68,10 @@ export interface AdminSessionRow {
 export interface AdminStore {
   /** The active Admin user of the email, trimmed and lower case. */
   adminUserByEmail(email: string): Promise<AdminUser | undefined>;
-  /** Keeps the email's one emailed code, by hash, in place of any before it. */
+  /**
+   * Keeps the email's one emailed code, by hash, in place of any before it,
+   * and drops the pending TOTP secret an earlier code showed.
+   */
   setSignInCode(code: { email: string; codeHash: string; expiresAt: Date }): Promise<void>;
   /** The email's emailed code, by hash. */
   signInCode(email: string): Promise<{ codeHash: string; expiresAt: Date } | undefined>;

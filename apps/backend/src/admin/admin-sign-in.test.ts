@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { eq } from 'drizzle-orm';
 
-import { adminUsers, recoveryCodes } from '../database/schema';
+import { adminSignInCodes, adminUsers, recoveryCodes } from '../database/schema';
 import { systemRandom } from '../random';
 import {
   adminCommandDeps,
@@ -15,6 +15,7 @@ import {
   newIp,
   passTime,
   signedInAdmin,
+  signInAdmin,
   testApp,
 } from '../test-support';
 import { runAdminCommand } from './admin-command';
@@ -31,6 +32,22 @@ async function adminOn() {
   const anonymous = backend.clientWith(adminHeaders());
   return { ...backend, owner, anonymous };
 }
+
+/** An Admin user who never signed in, and the code just emailed to them. */
+async function notSignedInYet(backend: Awaited<ReturnType<typeof adminOn>>) {
+  const email = `fresh-${randomUUID()}@example.com`;
+  await createAdminStore(backend.database).addAdminUser({
+    email,
+    role: 'admin',
+    createdAt: new Date(),
+  });
+  await backend.anonymous.admin.requestCode({ email });
+  return { email, code: backend.mailer.codeSentTo(email) };
+}
+
+/** How many emails went to the address. */
+const sentTo = (backend: Awaited<ReturnType<typeof adminOn>>, email: string) =>
+  backend.mailer.sent.filter((mail) => mail.to === email).length;
 
 /** Signs in again, past the set-up: the emailed code and a TOTP or a recovery code. */
 async function signInAgain(
@@ -289,7 +306,7 @@ describe('the admin sign-in', () => {
     const attacker = from(newIp());
     await attacker.admin.requestCode({ email });
     const code = backend.mailer.codeSentTo(email);
-    const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0');
+    const wrong = '000000';
 
     for (let attempt = 0; attempt < 4; attempt++) {
       await expect(attacker.admin.verifyCode({ email, code: wrong })).rejects.toMatchObject({
@@ -316,7 +333,7 @@ describe('the admin sign-in', () => {
     const from = (ip: string) => backend.clientWith(adminHeaders(), ip);
     await from(newIp()).admin.requestCode({ email });
     const code = backend.mailer.codeSentTo(email);
-    const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0');
+    const wrong = '000000';
 
     for (let attempt = 0; attempt < 10; attempt++) {
       await expect(from(newIp()).admin.verifyCode({ email, code: wrong })).rejects.toMatchObject({
@@ -344,9 +361,7 @@ describe('the admin sign-in', () => {
     });
     await backend.anonymous.admin.requestCode({ email });
     const code = backend.mailer.codeSentTo(email);
-    const guesses = Array.from({ length: 12 }, (_, guess) =>
-      String((Number(code) + 1 + guess) % 1_000_000).padStart(6, '0'),
-    );
+    const guesses = Array.from({ length: 12 }, (_, guess) => String(guess).padStart(6, '0'));
 
     // Requests that come together are taken in no set order, so a right code
     // among them could be one of the three checked: it comes after them.
@@ -360,7 +375,7 @@ describe('the admin sign-in', () => {
     });
   });
 
-  it('sends an email at most ten sign-in codes an hour, and answers the same past that', async () => {
+  it('sends an email at most ten sign-in codes an hour for one IP address, and answers the same past that', async () => {
     const backend = await adminOn();
     const email = `fresh-${randomUUID()}@example.com`;
     await createAdminStore(backend.database).addAdminUser({
@@ -372,6 +387,7 @@ describe('the admin sign-in', () => {
 
     for (let request = 0; request < 11; request++) {
       await expect(backend.anonymous.admin.requestCode({ email })).resolves.toEqual({ sent: true });
+      passTime(MINUTE + 1000);
     }
     expect(sent()).toBe(10);
 
@@ -492,12 +508,14 @@ describe('the admin sign-in', () => {
         before: { email, role: 'admin' },
       }),
     );
-    const set = await backend.anonymous.admin.verifyCode({ email, code });
-    if (set.next !== 'enrol') throw new Error('no TOTP set-up shown');
-    expect(set.secret).not.toBe(enrolment.secret);
-    expect(
-      (await signInWith({ kind: 'totp', totp: totpOf(hmacSha1, set.secret, new Date()) })).status,
-    ).toBe(200);
+    // The six digits sent while the TOTP was on set up no other: a new code does.
+    await expect(backend.anonymous.admin.verifyCode({ email, code })).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
+    passTime(MINUTE + 1000);
+    const again = await signInAdmin(backend, email);
+    expect(again.enrolment.secret).not.toBe(enrolment.secret);
+    await expect(again.client.admin.me()).resolves.toEqual({ email, role: 'admin' });
   });
 
   it('resets the TOTP only of an active Admin user', async () => {
@@ -518,6 +536,195 @@ describe('the admin sign-in', () => {
 
     expect(reset).toBe(1);
     expect(err).toHaveLength(1);
+  });
+
+  it('sets the TOTP up only with a long emailed code; six digits do once it is on', async () => {
+    const backend = await adminOn();
+    const { email, code } = await notSignedInYet(backend);
+    expect(code).toMatch(/^[2-9a-z]{10}$/);
+    // As a phone's keyboard may write it.
+    await expect(
+      backend.anonymous.admin.verifyCode({ email, code: ` ${code.toUpperCase()} ` }),
+    ).resolves.toMatchObject({ next: 'enrol' });
+
+    await backend.anonymous.admin.requestCode({ email: backend.owner.email });
+    expect(backend.mailer.codeSentTo(backend.owner.email)).toMatch(/^[0-9]{6}$/);
+  });
+
+  it('shows a new TOTP secret with each new emailed code, and drops the one shown before', async () => {
+    const backend = await adminOn();
+    const { email, code } = await notSignedInYet(backend);
+    const first = await backend.anonymous.admin.verifyCode({ email, code });
+    if (first.next !== 'enrol') throw new Error('no TOTP set-up shown');
+
+    passTime(MINUTE + 1000);
+    await backend.anonymous.admin.requestCode({ email });
+    const later = backend.mailer.codeSentTo(email);
+    await expect(
+      backend.anonymous.admin.signIn({
+        email,
+        code: later,
+        factor: { kind: 'totp', totp: totpOf(hmacSha1, first.secret, new Date()) },
+      }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    const second = await backend.anonymous.admin.verifyCode({ email, code: later });
+
+    expect(second).toMatchObject({ next: 'enrol' });
+    expect(second).not.toMatchObject({ secret: first.secret });
+  });
+
+  it('keeps the code just sent when another is asked within a minute', async () => {
+    const backend = await adminOn();
+    const { email, code } = await notSignedInYet(backend);
+
+    await backend.clientWith(adminHeaders(), newIp()).admin.requestCode({ email });
+    expect(sentTo(backend, email)).toBe(1);
+    await expect(backend.anonymous.admin.verifyCode({ email, code })).resolves.toMatchObject({
+      next: 'enrol',
+    });
+
+    passTime(MINUTE + 1000);
+    await backend.anonymous.admin.requestCode({ email });
+    expect(sentTo(backend, email)).toBe(2);
+  });
+
+  it('sends a code at once after one whose email failed', async () => {
+    const backend = await adminOn();
+    const { email } = backend.owner;
+    const before = sentTo(backend, email);
+    backend.mailer.failNext();
+    await backend.anonymous.admin.requestCode({ email });
+
+    await vi.waitFor(async () => {
+      await backend.anonymous.admin.requestCode({ email });
+      expect(sentTo(backend, email)).toBe(before + 1);
+    });
+  });
+
+  it('counts the codes sent to an email per IP address: one that used its own up stops no other', async () => {
+    const backend = await adminOn();
+    const { email } = await notSignedInYet(backend);
+    for (let request = 0; request < 12; request++) {
+      passTime(MINUTE + 1000);
+      await backend.anonymous.admin.requestCode({ email });
+    }
+    expect(sentTo(backend, email)).toBe(10);
+
+    await backend.clientWith(adminHeaders(), newIp()).admin.requestCode({ email });
+    expect(sentTo(backend, email)).toBe(11);
+  });
+
+  it('sends an email at most forty codes an hour to unknown devices, and still one to a device that signed in', async () => {
+    const backend = await adminOn();
+    const { email, device } = backend.owner;
+    // The set-up's own code is an hour old.
+    passTime(HOUR + 1000);
+    const before = sentTo(backend, email);
+    for (let request = 0; request < 42; request++) {
+      await backend.clientWith(adminHeaders(), newIp()).admin.requestCode({ email });
+      passTime(MINUTE + 1000);
+    }
+    expect(sentTo(backend, email)).toBe(before + 40);
+
+    await backend.clientWith(adminHeaders(device), newIp()).admin.requestCode({ email });
+    expect(sentTo(backend, email)).toBe(before + 41);
+  });
+
+  it('signs a device in that signed in before while the email is blocked for the others', async () => {
+    const backend = await adminOn();
+    const { email, enrolment, device } = backend.owner;
+    await backend.anonymous.admin.requestCode({ email });
+    const code = backend.mailer.codeSentTo(email);
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await backend
+        .clientWith(adminHeaders(), newIp())
+        .admin.verifyCode({ email, code: 'wrong!' })
+        .catch(() => undefined);
+    }
+    passTime(30_000);
+    const signIn = (headers: Record<string, string>) =>
+      backend.clientWith(headers, newIp()).admin.signIn({
+        email,
+        code,
+        factor: { kind: 'totp', totp: totpOf(hmacSha1, enrolment.secret, new Date()) },
+      });
+
+    await expect(signIn(adminHeaders())).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+    await expect(signIn(adminHeaders('slovo_admin_device=made.up.value'))).rejects.toMatchObject({
+      code: 'TOO_MANY_REQUESTS',
+    });
+    await expect(signIn(adminHeaders(device))).resolves.toMatchObject({ email });
+  });
+
+  it('blocks a known device after three failures of its own, and knows it for its own person only', async () => {
+    const backend = await adminOn();
+    const { device } = backend.owner;
+    const guess = (email: string, cookie?: string) =>
+      backend.clientWith(adminHeaders(cookie), newIp()).admin.verifyCode({ email, code: 'wrong!' });
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await expect(guess(backend.owner.email, device)).rejects.toMatchObject({
+        code: attempt < 2 ? 'UNAUTHORIZED' : 'TOO_MANY_REQUESTS',
+      });
+    }
+
+    const other = await signedInAdmin(backend, 'admin');
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await guess(other.email).catch(() => undefined);
+    }
+    await expect(guess(other.email, device)).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+  });
+
+  it('knows a device for 180 days, by a cookie the sign-in alone is sent', async () => {
+    const backend = await adminOn();
+    const { email, enrolment, device } = backend.owner;
+    passTime(30_000);
+    const totp = totpOf(hmacSha1, enrolment.secret, new Date());
+
+    const set = (await signInAgain(backend, email, { kind: 'totp', totp })).headers
+      .getSetCookie()
+      .find((cookie) => cookie.startsWith('slovo_admin_device='));
+
+    expect(set).toContain('Path=/v1/admin/sign-in;');
+    expect(set).toContain(`Max-Age=${String((180 * DAY) / 1000)};`);
+    expect(set).toContain('HttpOnly; Secure; SameSite=Strict');
+
+    passTime(180 * DAY);
+    const guess = (cookie?: string) =>
+      backend.clientWith(adminHeaders(cookie), newIp()).admin.verifyCode({ email, code: 'wrong!' });
+    for (let attempt = 0; attempt < 10; attempt++) await guess().catch(() => undefined);
+    await expect(guess(device)).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+  });
+
+  it('checks at most thirty codes from one IP address in 10 minutes, whatever the emails and the step', async () => {
+    const backend = await adminOn();
+    const { admin } = backend.clientWith(adminHeaders(), newIp());
+    const check = (index: number): Promise<unknown> => {
+      const email = `stranger-${randomUUID()}@example.com`;
+      return index % 2 === 0
+        ? admin.verifyCode({ email, code: '000000' })
+        : admin.signIn({ email, code: '000000', factor: { kind: 'totp', totp: '000000' } });
+    };
+
+    for (let index = 0; index < 30; index++) {
+      await expect(check(index)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    }
+    await expect(check(0)).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+    await expect(check(1)).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+
+    passTime(10 * MINUTE + 1000);
+    await expect(check(0)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('writes a code for an email with no Admin user too, under no email', async () => {
+    const backend = await adminOn();
+    const stranger = `stranger-${randomUUID()}@example.com`;
+    await backend.anonymous.admin.requestCode({ email: stranger });
+
+    const rows = await backend.database.db.select().from(adminSignInCodes);
+    const emails = rows.map(({ email }) => email);
+    expect(emails).toContain('');
+    expect(emails).not.toContain(stranger);
   });
 
   it('refuses a write without the admin header', async () => {

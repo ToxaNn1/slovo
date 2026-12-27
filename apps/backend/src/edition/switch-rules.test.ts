@@ -168,6 +168,35 @@ describe('the Kill switch through the admin API', () => {
     ]);
   });
 
+  it.each(['x\u0000', 'x\ud83d'])(
+    'refuses a reason the Action log cannot keep, and changes nothing',
+    async (reason) => {
+      const { client, alerts } = await adminOn('unkept');
+
+      await expect(
+        client.admin.kill({ feature: 'game', editionId: 'unkept', reason }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+      await expect(
+        client.edition.switches({ params: { editionId: 'unkept' } }),
+      ).resolves.toMatchObject({ body: { rules: [] } });
+      expect(alerts.sent).toEqual([]);
+    },
+  );
+
+  it('changes nothing when its Action log row cannot be written', async () => {
+    const { client, editions } = await adminOn('atomic');
+    // Straight to the server Core, past the contract's check of the reason.
+    const by = { who: { kind: 'command', command: 'test' }, reason: 'x\u0000' } as const;
+
+    await expect(editions.kill('game', 'atomic', by)).rejects.toThrow();
+    await expect(editions.setMinimum('atomic', 'ios', { hard: '1.0.0' }, by)).rejects.toThrow();
+
+    await expect(
+      client.edition.switches({ params: { editionId: 'atomic' } }),
+    ).resolves.toMatchObject({ body: { rules: [], minimums: {} } });
+  });
+
   it('sends no alert for a refused kill', async () => {
     const { client, alerts } = await adminOn('kept');
 

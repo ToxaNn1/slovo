@@ -170,6 +170,22 @@ describe('a request', () => {
     );
   });
 
+  it('of a path that names an email is logged without the email', async () => {
+    const { lines, logger } = logLines();
+    const { request } = testApp({ logger });
+
+    await request('/v1/admin/accounts/reader@example.com/delete', { method: 'POST' });
+    await request('/v1/admin/people/some.one%40example.com/role', { method: 'PUT' });
+
+    expect(lines.map(({ path }) => path)).toEqual(
+      expect.arrayContaining([
+        '/v1/admin/accounts/[email]/delete',
+        '/v1/admin/people/[email]/role',
+      ]),
+    );
+    expect(JSON.stringify(lines)).not.toContain('example.com');
+  });
+
   it('with a body over 8 MB answers 413 PAYLOAD_TOO_LARGE, with no Session needed', async () => {
     const { request } = testApp();
     const email = `${'a'.repeat(8 * 1024 * 1024)}@mail.com`;

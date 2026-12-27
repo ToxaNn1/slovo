@@ -34,8 +34,18 @@ const RECOVERY_CODE_LENGTH = 10;
 /** The letters of a recovery code: no 0, 1, i, l or o to misread. */
 const RECOVERY_LETTERS = '23456789abcdefghjkmnpqrstuvwxyz';
 const TOTP_STEP_SECONDS = 30;
-/** Sign-in codes sent to one email in an hour. */
+/** Sign-in codes sent to one email in an hour, asked from one IP address or by one known device. */
 const CODES_PER_EMAIL = { requests: 10, windowSeconds: 60 * 60 } as const;
+/** …and asked by every unknown device together. */
+const CODES_PER_EMAIL_TOGETHER = { requests: 40, windowSeconds: 60 * 60 } as const;
+/** A code asked again this soon after one was sent sends nothing: the first stays the one that signs in. */
+const REPEAT_WINDOW = { requests: 1, windowSeconds: 60 } as const;
+/** Codes and TOTPs checked from one IP address in 10 minutes, whatever the email. */
+const CODE_CHECKS_PER_IP = { requests: 30, windowSeconds: 10 * 60 } as const;
+/** How long a device that signed in is known. */
+export const ADMIN_DEVICE_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000;
+/** The email a code is kept under when the asked one has no Admin user: no one signs in by it. */
+const NOBODY = '';
 /** Sign-in code requests from one IP address in 10 minutes. */
 const CODE_REQUESTS_PER_IP = { requests: 20, windowSeconds: 10 * 60 } as const;
 
@@ -73,6 +83,13 @@ interface AttemptKey {
   readonly attempts: number;
 }
 
+/** Where a step of a sign-in comes from. */
+export interface SignInFrom {
+  readonly ip: string;
+  /** The device token of an earlier sign-in, when the request carries one. */
+  readonly device: string | undefined;
+}
+
 /** The second factor of a sign-in. */
 export type SecondFactor =
   | { readonly kind: 'totp'; readonly totp: string }
@@ -87,6 +104,8 @@ export interface SignedInAdmin {
 export type AdminSignedIn = {
   readonly ok: true;
   readonly token: string;
+  /** What makes the device known at its next sign-in; it opens nothing by itself. */
+  readonly device: string;
   /**
    * New random recovery codes given to an Admin user whose codes were still
    * the ones derived from the TOTP secret, answered at each sign-in until
@@ -106,21 +125,21 @@ export interface AdminSessionView {
 /** The admin's own sign-in (ADR 0088): an emailed code, then a TOTP or a recovery code. */
 export interface AdminSignIn {
   /**
-   * Emails a code to an active Admin user, within the limits per IP address
-   * and per email; tells nothing of whether one exists or a limit refused it.
+   * Emails a code to an active Admin user, within the limits per IP address,
+   * device and email, once a minute at most; tells nothing of whether one exists or a limit refused it.
    */
-  requestCode(email: string, ip: string): Promise<void>;
+  requestCode(email: string, from: SignInFrom): Promise<void>;
   /**
-   * Checks the emailed code from the IP address without spending it, and
+   * Checks the emailed code without spending it, and
    * answers what comes next.
    */
-  verifyCode(email: string, code: string, ip: string): Promise<CodeAccepted | SignInRefused>;
+  verifyCode(email: string, code: string, from: SignInFrom): Promise<CodeAccepted | SignInRefused>;
   /** Spends the code and the second factor, and begins a session. */
   signIn(
     email: string,
     code: string,
     factor: SecondFactor,
-    ip: string,
+    from: SignInFrom,
   ): Promise<AdminSignedIn | SignInRefused>;
   /** The Admin user of a session's token, while the session lasts; it counts as a use. */
   sessionOf(token: string): Promise<SignedInAdmin | undefined>;
@@ -173,13 +192,68 @@ export function createAdminSignIn({
 }): AdminSignIn {
   const letters = (length: number, alphabet = LETTERS) =>
     Array.from({ length }, () => alphabet.charAt(random.int(alphabet.length))).join('');
-  /** The failures of a sign-in counted from the IP address, then from every one. */
-  const failureKeysOf = (email: string, ip: string): readonly AttemptKey[] => [
-    { key: `adminSignIn:${email} ${ipSubject(ip)}`, attempts: ATTEMPTS },
-    { key: `adminSignIn:${email}`, attempts: EMAIL_ATTEMPTS },
-  ];
+  /** A token that makes the device known to the email's sign-in. */
+  const newDevice = (email: string, now: Date) =>
+    vault.seal(
+      ['device', letters(20), String(now.getTime() + ADMIN_DEVICE_LIFETIME_MS), email].join(' '),
+    );
+
+  /** The id of the known device the request comes from; none when it never signed the email in. */
+  function knownDevice(email: string, { device }: SignInFrom): string | undefined {
+    const [kind, id, until, ...of] =
+      (device === undefined ? undefined : vault.open(device))?.split(' ') ?? [];
+    const known =
+      kind === 'device' && of.join(' ') === email && Number(until) > clock.now().getTime();
+    return known ? id : undefined;
+  }
+
+  /**
+   * The failures of a sign-in counted for the known device alone; or from the
+   * IP address, then from every one, so strangers never keep a known device out.
+   */
+  const failureKeysOf = (email: string, from: SignInFrom): readonly AttemptKey[] => {
+    const device = knownDevice(email, from);
+    if (device !== undefined) {
+      return [{ key: `adminSignIn:${email} device ${device}`, attempts: ATTEMPTS }];
+    }
+    return [
+      { key: `adminSignIn:${email} ${ipSubject(from.ip)}`, attempts: ATTEMPTS },
+      { key: `adminSignIn:${email}`, attempts: EMAIL_ATTEMPTS },
+    ];
+  };
+
+  /** Counts a code request against its limits; the refusal when one is over. */
+  async function overCodeRequests(email: string, from: SignInFrom) {
+    const now = clock.now();
+    const device = knownDevice(email, from);
+    if (device !== undefined) {
+      return countRequest(rateLimits, `adminCodes:${email} device ${device}`, CODES_PER_EMAIL, now);
+    }
+    const subject = ipSubject(from.ip);
+    // A request the IP address may not make leaves the email's codes uncounted.
+    return (
+      (await countRequest(rateLimits, `adminCodeRequests:${subject}`, CODE_REQUESTS_PER_IP, now)) ??
+      (await countRequest(rateLimits, `adminCodes:${email} ${subject}`, CODES_PER_EMAIL, now)) ??
+      countRequest(rateLimits, `adminCodes:${email}`, CODES_PER_EMAIL_TOGETHER, now)
+    );
+  }
+
+  /** Held for a minute from a code sent to the email. */
+  const codeSentKey = (email: string) => `adminCodeSent:${email}`;
+
   const confirmsKey = (email: string) => `adminTotpConfirm:${email}`;
-  const codeHashOf = (email: string, code: string) => hash(`${email}:${code.trim()}`);
+  const codeHashOf = (email: string, code: string) => hash(`${email}:${code.trim().toLowerCase()}`);
+  /**
+   * An emailed code: ten letters for one that sets the TOTP up, since it then
+   * is the only factor; six digits beside a TOTP that is on.
+   */
+  const newCode = (user: AdminUser | undefined) =>
+    user?.totp.state === 'on'
+      ? letters(6, '0123456789')
+      : letters(RECOVERY_CODE_LENGTH, RECOVERY_LETTERS);
+  /** Whether the code is long enough for what it opens: six digits never set a TOTP up. */
+  const opens = (user: AdminUser, code: string) =>
+    user.totp.state === 'on' || code.trim().length === RECOVERY_CODE_LENGTH;
 
   const attemptLimit = (attempts = ATTEMPTS) => ({
     attempts,
@@ -218,8 +292,8 @@ export function createAdminSignIn({
 
   /**
    * The pending TOTP secret the user enrols with, and new recovery codes kept
-   * by hash: the secret already pending, so a repeated request answers the
-   * QR just shown, with codes in place of those shown before; else a new
+   * by hash: the secret already pending, which the same emailed code showed
+   * (a new code drops it), so a repeated request answers the QR just shown, with codes in place of those shown before; else a new
    * secret, set unless a request beside it set its own first.
    */
   async function enrolment(
@@ -323,7 +397,21 @@ export function createAdminSignIn({
     email: string,
     code: string,
     keys: readonly AttemptKey[],
+    from: SignInFrom,
   ): Promise<AdminUser | AttemptRefused> {
+    // Before any key that holds the email: a new email each time is no way past.
+    if (knownDevice(email, from) === undefined) {
+      const over = await countRequest(
+        rateLimits,
+        `adminCodeChecks:${ipSubject(from.ip)}`,
+        CODE_CHECKS_PER_IP,
+        clock.now(),
+      );
+      if (over !== undefined) {
+        await signInBlocks.refused('admin');
+        return over;
+      }
+    }
     const blocked = await takeAttempts(keys);
     if (blocked !== undefined) return blocked;
     const [user, kept] = await Promise.all([
@@ -334,7 +422,8 @@ export function createAdminSignIn({
       user !== undefined &&
       kept !== undefined &&
       kept.expiresAt > clock.now() &&
-      kept.codeHash === codeHashOf(email, code);
+      kept.codeHash === codeHashOf(email, code) &&
+      opens(user, code);
     return right ? user : failed(keys);
   }
 
@@ -350,37 +439,37 @@ export function createAdminSignIn({
   }
 
   return {
-    async requestCode(given, ip) {
+    async requestCode(given, from) {
       const email = normalized(given);
-      // A request the IP address may not make leaves the email's codes uncounted.
-      const refused =
-        (await countRequest(
-          rateLimits,
-          `adminCodeRequests:${ipSubject(ip)}`,
-          CODE_REQUESTS_PER_IP,
-          clock.now(),
-        )) ?? (await countRequest(rateLimits, `adminCodes:${email}`, CODES_PER_EMAIL, clock.now()));
-      if (refused !== undefined) {
+      const claimed = await rateLimits.take(codeSentKey(email), REPEAT_WINDOW, clock.now(), 1);
+      if (!claimed.taken) return;
+      if ((await overCodeRequests(email, from)) !== undefined) {
+        await rateLimits.clear(codeSentKey(email));
         await signInBlocks.refused('admin');
         return;
       }
       const user = await store.adminUserByEmail(email);
-      if (user === undefined) return;
-      const code = letters(6, '0123456789');
+      const code = newCode(user);
+      // Written for an unknown email too, so the answer takes as long.
       await store.setSignInCode({
-        email,
+        email: user === undefined ? NOBODY : email,
         codeHash: codeHashOf(email, code),
         expiresAt: new Date(clock.now().getTime() + CODE_LIFETIME_MS),
       });
+      if (user === undefined) return;
       // Not awaited: an email that exists would otherwise answer later, or
       // fail where an unknown one never does, and tell that it exists.
-      mailer.send({ to: email, ...codeEmail(code) }).catch(onCodeNotSent);
+      mailer.send({ to: email, ...codeEmail(code) }).catch(async (error: unknown) => {
+        onCodeNotSent(error);
+        // No email left, so the next request sends one.
+        await rateLimits.clear(codeSentKey(email)).catch(onCodeNotSent);
+      });
     },
 
-    async verifyCode(given, code, ip) {
+    async verifyCode(given, code, from) {
       const email = normalized(given);
-      const keys = failureKeysOf(email, ip);
-      const user = await withCode(email, code, keys);
+      const keys = failureKeysOf(email, from);
+      const user = await withCode(email, code, keys, from);
       if ('ok' in user) return user;
       // The code is checked, not spent: its attempt is not one of the failures.
       await giveBack(keys);
@@ -397,10 +486,10 @@ export function createAdminSignIn({
       };
     },
 
-    async signIn(given, code, factor, ip) {
+    async signIn(given, code, factor, from) {
       const email = normalized(given);
-      const keys = failureKeysOf(email, ip);
-      const user = await withCode(email, code, keys);
+      const keys = failureKeysOf(email, from);
+      const user = await withCode(email, code, keys, from);
       if ('ok' in user) return user;
       if (totpUnreadable(user)) {
         await giveBack(keys);
@@ -416,6 +505,7 @@ export function createAdminSignIn({
       if (!passed) return failed(keys);
       await clear(keys);
       await store.deleteSignInCode(email);
+      await rateLimits.clear(codeSentKey(email));
       if (user.totp.state === 'pending') await store.confirmTotp(user.id, now);
       const recoveryCodes = await codesToShow(user);
       const token = letters(40);
@@ -428,6 +518,7 @@ export function createAdminSignIn({
       return {
         ok: true,
         token,
+        device: newDevice(email, now),
         email: user.email,
         role: user.role,
         ...(recoveryCodes === undefined ? {} : { recoveryCodes }),
