@@ -1,5 +1,80 @@
-# A look at the onboarding on Android; a throwaway branch, never merged.
+# A look at the onboarding on Android; a throwaway branch, never merged. It asserts nothing.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
 - evalScript: ${output.devClientLink = (SCHEME || 'slovo') + '://expo-development-client/?url=' + encodeURIComponent(METRO_URL || 'http://localhost:8081') + '&__expo_disable_fab=1'}
-- runFlow: ../flows/onboarding.yaml
+- runFlow: ../fresh-onboarding.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-1-welcome
+- tapOn:
+    id: onboarding-start
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-2-first-word
+- tapOn:
+    id: onboarding-next
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-3-voice
+- tapOn:
+    id: onboarding-next
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-4-play
+- tapOn:
+    id: onboarding-next
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-5-level
+- tapOn:
+    id: onboarding-answer-dont-know
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-5a-test
+- repeat:
+    while:
+      visible:
+        id: onboarding-rarity-known
+    times: 12
+    commands:
+      - tapOn:
+          id: onboarding-rarity-known
+          optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-5b-result
+- tapOn:
+    id: onboarding-rarity-next
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-6-why
+- tapOn:
+    id: onboarding-later
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-7-source
+- tapOn:
+    id: onboarding-later
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-8-goal
+- tapOn:
+    id: onboarding-done
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-9-reminder
+- tapOn:
+    id: onboarding-time-none
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: onboarding-10-home
