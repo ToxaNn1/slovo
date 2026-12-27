@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 
 import { illustrationRefusals, recordFileOf } from '@slovo/content-rules';
 import { illustrationPath } from '@slovo/contracts';
-import type { Clock, EditionRegistry } from '@slovo/server-core';
-import { and, eq, isNull } from 'drizzle-orm';
+import type { Actor, Clock, EditionRegistry } from '@slovo/server-core';
+import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
-import { contentWords, mediaIllustrations } from '../database/schema';
+import { contentWords } from '../database/schema';
 import type { MediaStore } from '../media/media-store';
 import type { WriteRefusal } from './content-write';
-import { createMediaRows } from './media-rows';
+import { createMediaRows, liveIllustration } from './media-rows';
 
 /** A Word's live Illustration, at its file in the Media Store. */
 export interface LiveIllustration {
@@ -48,11 +48,12 @@ export function createIllustrations({
     url: `${mediaBase}/${illustrationPath({ wordId, hash })}`,
   });
 
-  /** Checks the file and makes it the Word's live Illustration; nothing is written when it is refused. */
+  /** Checks the file and makes it the Word's live Illustration, by `who`; nothing is written when it is refused. */
   async function upload(
     editionId: string,
     wordId: string,
     bytes: Uint8Array,
+    who: Actor,
   ): Promise<IllustrationUpload> {
     if (editions.find(editionId) === undefined) return { ok: false, reason: 'not-found' };
     const refusals = illustrationRefusals(bytes);
@@ -84,6 +85,7 @@ export function createIllustrations({
         size: bytes.byteLength,
       },
       putSince,
+      who,
     );
     if (!saved.ok) return saved;
     // Retired meanwhile, or its file swept since the put: the Word keeps what it has.
@@ -93,17 +95,8 @@ export function createIllustrations({
 
   /** The Word's live Illustration, or undefined when it has none. */
   async function live(editionId: string, wordId: string): Promise<LiveIllustration | undefined> {
-    const [row] = await db
-      .select({ hash: mediaIllustrations.hash })
-      .from(mediaIllustrations)
-      .where(
-        and(
-          eq(mediaIllustrations.editionId, editionId),
-          eq(mediaIllustrations.wordId, wordId),
-          isNull(mediaIllustrations.retiredAt),
-        ),
-      );
-    return row === undefined ? undefined : liveOf(wordId, row.hash);
+    const hash = await liveIllustration(db, editionId, wordId);
+    return hash === undefined ? undefined : liveOf(wordId, hash);
   }
 
   return { upload, live };

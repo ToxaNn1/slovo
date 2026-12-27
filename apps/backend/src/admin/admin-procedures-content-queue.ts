@@ -31,14 +31,19 @@ export function contentQueueProcedures({
         caller.kind === 'agent' && !readsEveryBatch(caller)
           ? (`agent:${caller.name}` as const)
           : undefined;
-      const records = await batches.records(input.batchId, owner);
-      if (records === undefined) throw errors.NOT_FOUND();
-      return { records };
+      const found = await batches.records(input.batchId, owner);
+      if (found === undefined) throw errors.NOT_FOUND();
+      return found;
     }),
     publishBatch: queue.publishBatch.handler(async ({ context, input, errors }) => {
       const { email } = personOf(context.caller);
       const published = await batches.publish(email, input.batchId, input.records, input.reason);
-      if (!published.ok) throw errors.NOT_FOUND();
+      if (!published.ok) {
+        if (published.reason === 'changed') {
+          throw errors.CHANGED({ data: { records: published.records } });
+        }
+        throw errors.NOT_FOUND();
+      }
       const { ok: _ok, ...answer } = published;
       return answer;
     }),
@@ -68,8 +73,10 @@ export function contentQueueProcedures({
         input.kind,
         input.id,
         input.fields,
+        input.revision,
       );
-      if (edited.ok) return { id: input.id };
+      if (edited.ok) return { id: input.id, revision: edited.revision };
+      if (edited.reason === 'changed') throw errors.CHANGED({ data: { records: edited.records } });
       if (edited.reason === 'refused')
         throw refusalOf(edited, { ...errors, NOT_IMPORTED: errors.NOT_FOUND });
       throw errors.NOT_FOUND();

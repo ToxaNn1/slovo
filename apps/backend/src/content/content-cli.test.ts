@@ -24,6 +24,7 @@ import {
   publishedAtOnce,
   signedInAdmin,
 } from '../test-support';
+import { publishSeen } from './seen-drafts.test-support';
 
 /** A scratch folder of the file's own: a copy of the UA Edition folder and the CLI's input files. */
 const scratch = (() => {
@@ -90,7 +91,7 @@ const heldBatchOf = (stdout: string) => /held batch (\S+):/.exec(stdout)?.[1] ??
 /** The owner publishes every Draft of the held batch (ADR 0220). */
 async function publishAll(backend: Backend, batchId: string) {
   const { records } = await backend.owner.admin.contentQueue.batchRecords({ batchId });
-  return backend.owner.admin.contentQueue.publishBatch({
+  return publishSeen(backend.owner, {
     batchId,
     records: records.map(({ kind, id }) => ({ kind, id })),
     reason: 'Опубліковано',

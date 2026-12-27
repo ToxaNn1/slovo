@@ -79,8 +79,13 @@ function holdsWord(config: EditionConfig, text: string, word: string): boolean {
   const wordCharacter = (character: string | undefined) =>
     character !== undefined &&
     (/[\p{L}\p{M}\p{N}]/u.test(character) || apostrophes.includes(character));
-  for (let at = key.indexOf(part); at !== -1; at = key.indexOf(part, at + 1)) {
+  let at = key.indexOf(part);
+  while (at !== -1) {
     if (!wordCharacter(key[at - 1]) && !wordCharacter(key[at + part.length])) return true;
+    // The next whole word starts past the end of this one, so each character is read once.
+    while (wordCharacter(key[at])) at += 1;
+    if (at >= key.length) return false;
+    at = key.indexOf(part, at + 1);
   }
   return false;
 }
