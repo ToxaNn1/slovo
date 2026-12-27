@@ -1639,6 +1639,15 @@ describe('the evening notification around a Break and the XP log', () => {
 });
 
 describe('the evening notification without a Daily Goal', () => {
+  /** Earns 6 XP on the clock's date, which makes it an Active Day. */
+  async function earnActiveDay(app: Composition, userState: UserState): Promise<void> {
+    for (let answer = 0; answer < 3; answer += 1) {
+      const award = app.xpLog.award({ source: 'quick-question' });
+      await userState.write(award.changes);
+      award.commit();
+    }
+  }
+
   const cases: { goal: string; records: [string, string][]; switchedOff?: FeatureSwitch[] }[] = [
     { goal: 'a Weekly Goal', records: weekGoalFrom('2026-10-01', 50) },
     { goal: 'no goal ever set', records: [] },
@@ -1719,6 +1728,46 @@ describe('the evening notification without a Daily Goal', () => {
 
     await app.xpLog.setDailyGoal(null);
     await comes(noWordToday);
+  });
+
+  it("is taken off today's plan by an Active Day also after the day's first plan failed", async () => {
+    const fake = createFakeNotificationScheduler();
+    let failing = false;
+    const scheduler: FakeNotificationScheduler = {
+      ...fake,
+      get plan() {
+        return fake.plan;
+      },
+      permission: () =>
+        failing ? Promise.reject(new Error('No answer')) : Promise.resolve('allowed'),
+    };
+    const time = fakeClock('2026-10-13T08:00:00+03:00');
+    const { app, userState } = await run({ clock: time.clock, scheduler });
+    failing = true;
+    time.set(start);
+    await app.resume();
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+
+    failing = false;
+    await earnActiveDay(app, userState);
+
+    await vi.waitFor(() => {
+      expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+    });
+  });
+
+  it('is taken off the plan by an Active Day of the date a time-zone change moved to, with the app open', async () => {
+    const time = fakeClock('2026-10-14T18:30:00-04:00');
+    time.moveTo('America/New_York');
+    const { app, scheduler, userState } = await run({ clock: time.clock });
+    expect(eveningOf(planOf(scheduler), '2026-10-15')).toBe(noWordToday);
+
+    time.moveTo('Europe/Kyiv');
+    await earnActiveDay(app, userState);
+
+    await vi.waitFor(() => {
+      expect(eveningOf(planOf(scheduler), '2026-10-15')).toBeUndefined();
+    });
   });
 
   it('gives way to the Streak warning, one message an evening', async () => {

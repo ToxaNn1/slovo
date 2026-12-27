@@ -654,7 +654,7 @@ export function createNotificationPlanner({
   /**
    * Whether the evening slots stay silent: while the reader hides the
    * counters («Без лічильників»), since every evening message is a nudge by
-   * a counter.
+   * a counter or by a day not Active yet.
    */
   async function eveningSilent(): Promise<boolean> {
     return !(await readCountersShown({ edition, userState })).eveningNotifications;
