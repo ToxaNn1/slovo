@@ -158,12 +158,24 @@ export interface MorningNotification {
   readonly time: TimeOfDay | undefined;
 }
 
+/**
+ * A time the reader just picked whose minute had not passed as they picked it:
+ * it still comes today, though a plan made within that minute or just past it
+ * no longer has it ahead.
+ */
+export interface DueTime {
+  readonly kind: TimedSlot['kind'];
+  readonly time: TimeOfDay;
+}
+
 /** The schedule, the sound and the permission the plan follows. */
 interface PlanSettings {
   readonly schedule: PlanSchedule;
   readonly sound: boolean;
   /** Whether the device lets the app notify, as the scheduler reported it. */
   readonly permission: NotificationPermission;
+  /** The time the reader just picked, for the one plan their pick makes. */
+  readonly due?: DueTime | undefined;
 }
 
 /** Today's local date and the local time now, both of one reading of the clock. */
@@ -191,25 +203,31 @@ function slotsOfDay(schedule: PlanSchedule, date: LocalDate, day: number): Timed
   return timed.sort((one, other) => compareTimesOfDay(one.slot.time, other.slot.time));
 }
 
+/**
+ * Whether a slot is still to come: ahead of `now`, or the time the reader just
+ * picked. Any other time due this minute has passed.
+ */
+function isToCome({ slot, kind, day }: TimedSlot, now: TimeOfDay, due?: DueTime): boolean {
+  if (day > 0 || compareTimesOfDay(slot.time, now) > 0) return true;
+  return due?.kind === kind && compareTimesOfDay(due.time, slot.time) === 0;
+}
+
 /** The local days the slots are looked for over at most, so a schedule of one day a week still fills `PLAN_DAYS` days of times. */
 const DAYS_LOOKED_AT = PLAN_DAYS * WEEKDAYS.length + 1;
 
 /**
  * When each notification the plan covers comes, in time order: every time
- * from the next one still ahead today (a time due this minute has passed),
- * for `PLAN_DAYS` days' worth of the Word times and of the Reminder's each.
+ * from the next one still to come today, for `PLAN_DAYS` days' worth of the
+ * Word times and of the Reminder's each.
  */
-function slotsAhead(schedule: PlanSchedule, clock: Clock): TimedSlot[] {
+function slotsAhead(schedule: PlanSchedule, clock: Clock, due?: DueTime): TimedSlot[] {
   const { today, now } = momentOf(clock);
   const limit = { word: schedule.wordTimes.length * PLAN_DAYS, evening: PLAN_DAYS };
   const taken = { word: 0, evening: 0 };
   const slots: TimedSlot[] = [];
   for (let day = 0; day < DAYS_LOOKED_AT; day += 1) {
     for (const timed of slotsOfDay(schedule, localDateAfter(today, day), day)) {
-      if (
-        taken[timed.kind] < limit[timed.kind] &&
-        (day > 0 || compareTimesOfDay(timed.slot.time, now) > 0)
-      ) {
+      if (taken[timed.kind] < limit[timed.kind] && isToCome(timed, now, due)) {
         taken[timed.kind] += 1;
         slots.push(timed);
       }
@@ -220,19 +238,20 @@ function slotsAhead(schedule: PlanSchedule, clock: Clock): TimedSlot[] {
 
 /**
  * The slots of the polite pause: every time from the next one
- * still ahead today to the last of the `PLAN_DAYS`th local day after today,
+ * still to come today to the last of the `PLAN_DAYS`th local day after today,
  * the last of which is the farewell. Every plan is made with the app open,
  * so today is the day of the last open.
  */
 function slotsUntilPause(
   schedule: PlanSchedule,
   clock: Clock,
+  due?: DueTime,
 ): { slots: TimedSlot[]; farewell: Slot | undefined } {
   const { today, now } = momentOf(clock);
   const slots: TimedSlot[] = [];
   for (let day = 0; day <= PLAN_DAYS; day += 1) {
     for (const timed of slotsOfDay(schedule, localDateAfter(today, day), day)) {
-      if (day > 0 || compareTimesOfDay(timed.slot.time, now) > 0) slots.push(timed);
+      if (isToCome(timed, now, due)) slots.push(timed);
     }
   }
   const farewell = slots.pop()?.slot;
@@ -568,7 +587,10 @@ export function createNotificationPlanner({
    * `PENDING_NOTIFICATIONS_AT_MOST` of them in all: the latest past it are
    * left out. An Own Word takes the earliest Word time of its day alone.
    */
-  function slotsOf(schedule: PlanSchedule): {
+  function slotsOf(
+    schedule: PlanSchedule,
+    due?: DueTime,
+  ): {
     slots: TimedSlot[];
     own: { slot: Slot; word: OwnWord }[];
     evenings: Slot[];
@@ -579,8 +601,8 @@ export function createNotificationPlanner({
       return { slots: [], own: [], evenings: [], farewell: undefined };
     }
     const paused = edition.isFeatureEnabled('politePause')
-      ? slotsUntilPause(schedule, clock)
-      : { slots: slotsAhead(schedule, clock), farewell: undefined };
+      ? slotsUntilPause(schedule, clock, due)
+      : { slots: slotsAhead(schedule, clock, due), farewell: undefined };
     const farewellSlot = edition.isFeatureEnabled('notificationFarewell')
       ? paused.farewell
       : undefined;
@@ -695,14 +717,14 @@ export function createNotificationPlanner({
     );
   }
 
-  async function plan({ schedule, sound, permission }: PlanSettings): Promise<void> {
+  async function plan({ schedule, sound, permission, due }: PlanSettings): Promise<void> {
     const {
       slots,
       own,
       evenings,
       farewell: farewellSlot,
     } = permission === 'allowed' && notificationsOn()
-      ? slotsOf(schedule)
+      ? slotsOf(schedule, due)
       : { slots: [], own: [], evenings: [], farewell: undefined };
     const [morning = MORNING_WITHOUT_TIME] = schedule.wordTimes;
     const mornings = morningsWithout(slots, morning);

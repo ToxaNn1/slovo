@@ -46,7 +46,15 @@ export interface NotificationEnvironment {
    * can't be asked for by name.
    */
   readonly inExpoGo: boolean;
+  /** The device's own time, which iOS fires the notifications by. */
+  readonly now: () => Date;
 }
+
+/** How far ahead a calendar trigger still reaches iOS before its minute starts; the least an interval may be. */
+const SOON_SECONDS = 1;
+
+/** How long after its minute started a notification still comes, for a plan that reached iOS late. */
+const LATE_AT_MOST_MS = 2 * 60_000;
 
 /**
  * The notification scheduler port on `expo-notifications`, or, when the
@@ -58,7 +66,8 @@ export interface NotificationEnvironment {
  *
  * Each notification comes on a calendar trigger built from its local date and
  * time parts with no time zone, so iOS fires it at that wall-clock time in
- * whatever zone the device is in.
+ * whatever zone the device is in. One whose minute has just started comes at
+ * once instead: iOS never fires a calendar trigger in the past.
  */
 export function createNotificationScheduler(
   notifications: NotificationsModule | undefined,
@@ -76,7 +85,7 @@ export function createNotificationScheduler(
 
 function schedulerOn(
   notifications: NotificationsModule,
-  { inExpoGo }: NotificationEnvironment,
+  { inExpoGo, now }: NotificationEnvironment,
 ): NotificationSchedulerPort {
   const { PermissionStatus, SchedulableTriggerInputTypes } = notifications;
 
@@ -98,10 +107,21 @@ function schedulerOn(
     return planned.kind === 'ownWord' ? { ownWordId: planned.ownWordId } : {};
   }
 
-  function schedule(planned: PlannedNotification) {
-    const { date, time, body, sound } = planned;
+  function triggerOf({
+    date,
+    time,
+  }: PlannedNotification): ExpoNotifications.SchedulableNotificationTriggerInput {
     const { year, month, day } = parseLocalDate(date);
     const { hour, minute } = parseTimeOfDay(time);
+    const ahead = new Date(year, month - 1, day, hour, minute).getTime() - now().getTime();
+    if (ahead < SOON_SECONDS * 1000 && ahead > -LATE_AT_MOST_MS) {
+      return { type: SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: SOON_SECONDS };
+    }
+    return { type: SchedulableTriggerInputTypes.CALENDAR, year, month, day, hour, minute };
+  }
+
+  function schedule(planned: PlannedNotification) {
+    const { date, time, body, sound } = planned;
     return notifications.scheduleNotificationAsync({
       // A Word and the evening Reminder may share a time (ADR 0243): each kind but the Word's names itself.
       identifier: planned.kind === 'word' ? `${date}T${time}` : `${date}T${time}-${planned.kind}`,
@@ -113,7 +133,7 @@ function schedulerOn(
         sound: soundOf(sound),
         data: { editionId: planned.editionId, kind: planned.kind, ...targetOf(planned) },
       },
-      trigger: { type: SchedulableTriggerInputTypes.CALENDAR, year, month, day, hour, minute },
+      trigger: triggerOf(planned),
     });
   }
 
