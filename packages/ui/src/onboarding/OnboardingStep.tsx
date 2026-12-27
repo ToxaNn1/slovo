@@ -1,21 +1,22 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { onboardingLayout } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { OnboardingHeroGround, useOnboardingHeroHeight } from './OnboardingHero';
-import { artPlaceOn } from './OnboardingStepLayout';
+import { artFollowOn, artPlaceOn, shoutEndInset } from './OnboardingStepLayout';
 import { contentStyles, OnboardingStepContent } from './OnboardingStepContent';
 import {
   OnboardingStepArt,
   OnboardingStepBody,
   OnboardingStepFooter,
   OnboardingStepSkipRow,
+  useShoutBesideMascot,
 } from './OnboardingStepParts';
 import { useOnboardingStepEntrance } from './use-onboarding-step-entrance';
 import { useOnboardingStepRoom } from './use-onboarding-step-room';
@@ -31,7 +32,9 @@ export { LaterButton } from './OnboardingStepLaterButton';
  * red top that stands still; with Reduce Motion both only fade in where they are. The red top
  * goes from the step before's height to its own in 400 ms, its art with it, and to each later
  * height of the step the same way (`OnboardingSteps` holds the height between steps); while
- * `waiting` for its content it keeps the height it came with.
+ * `waiting` for its content it keeps the height it came with. The art is laid out once, at the
+ * widest the step's own heights give it, and follows the red top by scale and shifts alone: a
+ * width that moved under the shout word broke it in two lines (owner's video, 26.12).
  * VoiceOver starts a step at its dots, which say its number. A `framed`
  * step's content never scrolls: it takes the whole room under the red top,
  * kept at its shortest, for a card in its fixed frame that scrolls inside
@@ -78,20 +81,42 @@ export function OnboardingStep({
   const { colors } = useTokens();
   const room = useOnboardingStepRoom({ framed, intro: introStep });
   const { top, bottom, width, hero, band, inline } = room;
-  const entrance = useOnboardingStepEntrance({ step, intro: introStep });
   // The intro's band is the height the step after it starts from.
   const drawn = useOnboardingHeroHeight({
     target: introStep ? band.height : hero.height,
     ready: introStep || (room.measured && !waiting),
   });
-  const { skipBottom, shoutRoom } = room;
+  const { skipBottom, shoutRoom, shoutHeight } = room;
+  // The art is laid out at the widest of the step's heights so far and never narrower: a later,
+  // taller red top only scales it down, so the shout word is never laid out on a line narrower
+  // than the one it was fitted to, for even a frame.
+  const [laidOn, setLaidOn] = useState({ width, hero });
+  const wider = hero.artWidth - laidOn.hero.artWidth;
+  if (
+    laidOn.width !== width ||
+    wider > 0 ||
+    (wider === 0 && hero.shoutTop !== laidOn.hero.shoutTop)
+  )
+    setLaidOn({ width, hero });
+  const laid = laidOn.width === width ? laidOn.hero : hero;
+  const inset = shoutEndInset(useShoutBesideMascot(laid, mascot));
+  const follow = useDerivedValue(() =>
+    artFollowOn(drawn.height.value, { width, skipBottom, shoutRoom, laid, inset, shoutHeight }),
+  );
+  const entrance = useOnboardingStepEntrance({ step, intro: introStep, follow });
   const heroStyle = useAnimatedStyle(() => ({ height: drawn.height.value }));
-  const artStyle = useAnimatedStyle(() => {
-    const { scale, artWidth } = artPlaceOn(drawn.height.value, { width, skipBottom, shoutRoom });
-    return { width: artWidth, transform: [{ scale }] };
-  });
-  const shoutStyle = useAnimatedStyle(() => ({
-    top: artPlaceOn(drawn.height.value, { width, skipBottom, shoutRoom }).shoutTop,
+  // The content stands under the red top, never lower than its own place: a red top on its way
+  // down to a shorter height lies over the content's top instead of pushing the content under
+  // the buttons, which cut the title of «Звідки?» (owner's video, 26.12).
+  const heroTarget = hero.height;
+  const roomStyle = useAnimatedStyle(() => ({
+    height: Math.min(drawn.height.value, heroTarget),
+  }));
+  const artStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: artPlaceOn(drawn.height.value, { width, skipBottom, shoutRoom }).scale }],
+  }));
+  const mascotStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: follow.value.mascotX }],
   }));
 
   const body = (
@@ -101,12 +126,12 @@ export function OnboardingStep({
   );
   const art = (
     <OnboardingStepArt
-      at={hero}
+      at={laid}
       shout={shout}
       mascot={mascot}
       flyIn={entrance.flyIn}
       mascotSlide={entrance.slide}
-      place={{ art: artStyle, shout: shoutStyle }}
+      place={{ art: artStyle, mascot: mascotStyle }}
       onShoutHeight={room.setShoutHeight}
     />
   );
@@ -154,7 +179,7 @@ export function OnboardingStep({
       {/* The very first step shows its red top once measured, at its own height. */}
       <Animated.View
         testID="onboarding-hero"
-        style={[styles.hero, heroStyle, !drawn.shown && styles.unseen]}
+        style={[styles.hero, styles.cover, styles.over, heroStyle, !drawn.shown && styles.unseen]}
       >
         <OnboardingHeroGround width={width} height={drawn.height} />
         {/* Out of the sliding layer: the shout word flies in over a red top that stands still. */}
@@ -163,6 +188,7 @@ export function OnboardingStep({
         </View>
         {skipRow}
       </Animated.View>
+      <Animated.View style={roomStyle} />
       <Animated.View
         testID={testID === undefined ? undefined : `${testID}-sliding`}
         style={[styles.step, entrance.slide]}
@@ -191,5 +217,7 @@ const styles = StyleSheet.create({
   hero: { overflow: 'hidden' },
   // The intro's red band and «Пропустити» lie over the step.
   cover: { position: 'absolute', left: 0, right: 0, top: 0 },
+  // The red top over the content, which it may lie over on its way to a shorter height.
+  over: { zIndex: 1 },
   unseen: { opacity: 0 },
 });
