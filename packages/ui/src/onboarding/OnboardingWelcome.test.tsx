@@ -1,6 +1,7 @@
 import { EditionProvider, OnboardingWelcome, type HeroWord } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
@@ -30,10 +31,14 @@ const hero: HeroWord = {
   definition: 'The line where the sky meets the earth.',
 };
 
-async function renderWelcome(word: HeroWord | undefined, statisticsLine = false) {
+async function renderWelcome(
+  word: HeroWord | undefined,
+  statisticsLine = false,
+  { width, height } = { width: 390, height: 844 },
+) {
   const handlers = { onStart: jest.fn(), onSkip: jest.fn() };
   await render(
-    <SafeAreaProvider initialMetrics={metrics}>
+    <SafeAreaProvider initialMetrics={{ ...metrics, frame: { x: 0, y: 0, width, height } }}>
       <EditionProvider edition={{ locale: 'en' }} strings={strings}>
         <OnboardingWelcome
           step={1}
@@ -89,5 +94,19 @@ describe('OnboardingWelcome', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
 
     expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+
+  // Emulator look 27.12: at 360 × 640 three title lines pushed «Пізніше» under the navigation bar.
+  it('sets the title smaller on the shortest window only, never on iPhone SE', async () => {
+    const titleSize = async (frame: { width: number; height: number }) => {
+      await renderWelcome(undefined, false, frame);
+      const { style } = screen.getByRole('header', { name: 'Rare words' }).props as {
+        style: StyleProp<TextStyle>;
+      };
+      return Number(StyleSheet.flatten(style)?.fontSize);
+    };
+    const board = await titleSize({ width: 390, height: 844 });
+    expect(await titleSize({ width: 375, height: 667 })).toBe(board);
+    expect(await titleSize({ width: 360, height: 640 })).toBeCloseTo(board * 0.82);
   });
 });

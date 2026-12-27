@@ -7,6 +7,7 @@ import {
   LaterButton,
   OnboardingStep,
   OnboardingSteps,
+  OnboardingTitle,
   OnboardingVoiceList,
   OnboardingWelcome,
   Button,
@@ -216,23 +217,6 @@ const mascotState: Readonly<Record<Step['kind'], MascotState>> = {
   notificationTime: 'waits',
 };
 
-/** A step's title, read as its header. */
-function Title({ children }: { children: string }) {
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const { voice } = useEdition();
-  return (
-    <Text
-      accessibilityRole="header"
-      {...voice}
-      {...roleTextSize('stepTitle')}
-      style={[typeStyle('stepTitle', tokens), { color: colors.ink }]}
-    >
-      {children}
-    </Text>
-  );
-}
-
 /** Today's Word of the Day on its card, with its Pronunciation, and «Далі». */
 function FirstWord({
   step,
@@ -264,7 +248,7 @@ function FirstWord({
       intro
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.firstWord.title}</Title>
+        <OnboardingTitle>{strings.firstWord.title}</OnboardingTitle>
       </View>
       {/* A bare sample: no Self-check, a still Stress mark, the sources in their tabs. */}
       <CardFeaturesProvider value={noCardFeatures}>
@@ -345,7 +329,7 @@ function VoiceStep({
       framed
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.voiceStep.title}</Title>
+        <OnboardingTitle>{strings.voiceStep.title}</OnboardingTitle>
         <Subtitle>{strings.voiceStep.subtitle}</Subtitle>
       </View>
       <OnboardingVoiceList
@@ -391,7 +375,7 @@ function PlayStep({
       footer={<Button testID="onboarding-next" label={strings.playStep.next} onPress={onNext} />}
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.playStep.title}</Title>
+        <OnboardingTitle>{strings.playStep.title}</OnboardingTitle>
         <Subtitle>{strings.playStep.subtitle}</Subtitle>
       </View>
     </OnboardingStep>
@@ -547,7 +531,7 @@ function Question({
       }
     >
       <View style={stepStyles.heading}>
-        <Title>{title}</Title>
+        <OnboardingTitle>{title}</OnboardingTitle>
       </View>
     </OnboardingStep>
   );
@@ -616,7 +600,7 @@ function StatisticsConsentStep({
       ))}
     >
       <View style={stepStyles.heading}>
-        <Title>{texts.title}</Title>
+        <OnboardingTitle>{texts.title}</OnboardingTitle>
         <Subtitle>{texts.subtitle}</Subtitle>
       </View>
     </OnboardingStep>
@@ -677,7 +661,7 @@ function NotificationTimeStep({
       footer={null}
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.notificationTime.title}</Title>
+        <OnboardingTitle>{strings.notificationTime.title}</OnboardingTitle>
       </View>
       <View style={styles.options}>
         {times.map((time) =>
@@ -749,7 +733,7 @@ function DailyGoalStep({
       }
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.dailyGoal.title}</Title>
+        <OnboardingTitle>{strings.dailyGoal.title}</OnboardingTitle>
         <Subtitle>{strings.dailyGoal.subtitle}</Subtitle>
       </View>
       <View style={styles.goals}>
