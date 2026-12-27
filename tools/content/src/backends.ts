@@ -117,9 +117,11 @@ const ClaudeResult = z.object({
 const FENCED = /^```(?:json)?\s*([\s\S]*?)\s*```$/;
 
 /**
- * What keeps `claude -p` lean: no tools, MCP servers, slash commands, settings
- * or hooks. With them, and run from the repo with its CLAUDE.md, every call
- * cost about 57k input tokens; without, under 1k (#2625).
+ * What keeps `claude -p` lean: no tools, configured MCP servers, slash
+ * commands, settings or hooks. With them, and run from the repo with its
+ * CLAUDE.md, every call cost about 57k input tokens (#2625); without, about
+ * 13k, some 12k of them the tools of the built-in Claude in Chrome server,
+ * which `--strict-mcp-config` keeps.
  */
 const LEAN = [
   '--strict-mcp-config',
@@ -133,7 +135,7 @@ const LEAN = [
 /**
  * A model on the Claude subscription: one lean `claude -p` per call, run from
  * the temp dir so no CLAUDE.md is read, the system prompt as its own flag and
- * the JSON schema in the prompt, as the CLI holds no answer to a schema. The
+ * the JSON schema in the prompt, as `--json-schema` takes a second turn. The
  * tokens are those the CLI reports.
  */
 export function subscriptionModel(model: string, run: Run = spawnRun): Model {
