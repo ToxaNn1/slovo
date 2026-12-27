@@ -9,6 +9,7 @@ import {
   fill,
   scrollToTopRoom,
   SelectionBar,
+  TakenOut,
   useEdition,
   useHaptics,
   useListScroll,
@@ -43,7 +44,8 @@ const ORDERS: readonly FavoritesOrder[] = ['newest', 'oldest', 'alphabet'];
 
 /**
  * A row of Favorites: a tap opens the Entry screen, the swipe action takes the
- * Entry out; while rows are picked (`choice` given), a tap ticks it instead.
+ * Entry out, and the row folds away; while rows are picked (`choice` given), a
+ * tap ticks it instead.
  */
 function FavoriteRow({
   favorite: { entryId, row, addedAt },
@@ -56,25 +58,39 @@ function FavoriteRow({
 }) {
   const { remove } = useFavorite(entryId);
   const openEntry = useOpenEntry();
+  const [leaving, setLeaving] = useState(false);
   return (
-    <EntryRow
-      row={row}
-      day={dayChip(addedAt)}
-      choice={choice}
-      onPress={() => {
-        if (choice === undefined) openEntry(entryId, `/saved/favorites/${entryId}`);
-        else onTick(entryId);
+    <TakenOut
+      as="row"
+      leaving={leaving}
+      onGone={() => {
+        // Folded until the change is kept, or the row would stand whole again before it goes.
+        void remove().then(() => {
+          setLeaving(false);
+        });
       }}
-      actions={[
-        {
-          name: 'remove',
-          label: strings.remove,
-          accessibilityLabel: fill(strings.removeLabel, { title: withoutStress(row.title) }),
-          tone: 'destructive',
-          onPress: remove,
-        },
-      ]}
-    />
+    >
+      <EntryRow
+        row={row}
+        day={dayChip(addedAt)}
+        choice={choice}
+        onPress={() => {
+          if (choice === undefined) openEntry(entryId, `/saved/favorites/${entryId}`);
+          else onTick(entryId);
+        }}
+        actions={[
+          {
+            name: 'remove',
+            label: strings.remove,
+            accessibilityLabel: fill(strings.removeLabel, { title: withoutStress(row.title) }),
+            tone: 'destructive',
+            onPress: () => {
+              setLeaving(true);
+            },
+          },
+        ]}
+      />
+    </TakenOut>
   );
 }
 
