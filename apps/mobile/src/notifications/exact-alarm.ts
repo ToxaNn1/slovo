@@ -12,8 +12,11 @@ export interface ExactAlarmModule {
  * Android 12+'s exact-alarm permission as the screens read it: whether it is
  * given, a subscription that tells when it may have changed, and the call that
  * opens the system page where the reader gives or takes it away. With it,
- * expo-notifications fires each notification at its minute; without it,
- * Android may show one up to an hour late (#2888).
+ * expo-notifications fires each notification at its minute on most phones
+ * (some makers' Androids hold it back by minutes); without it, Android may
+ * show one up to an hour late (#2888). Taking it away stops the app and cancels
+ * its exact alarms: no notification comes until the next launch, which plans
+ * them again, or a restart of the phone.
  */
 export interface ExactAlarm {
   readonly allowed: () => boolean;
