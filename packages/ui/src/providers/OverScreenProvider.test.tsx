@@ -63,3 +63,19 @@ it('tells what lies under it that it is covered, while it says it covers', async
   await rerender(over(undefined));
   expect(screen.getByText('free')).toBeOnTheScreen();
 });
+
+it('keeps what came last on top when one under it draws again', async () => {
+  const over = (first: string) => (
+    <OverScreenProvider>
+      <Screen text={first} />
+      <Screen text="last" />
+    </OverScreenProvider>
+  );
+  const drawn = () =>
+    screen.getAllByText(/first|last/).map((text) => String(text.props['children']));
+  const { rerender } = await render(over('first'));
+  expect(drawn()).toEqual(['first', 'last']);
+
+  await rerender(over('first again'));
+  expect(drawn()).toEqual(['first again', 'last']);
+});
