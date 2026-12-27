@@ -484,6 +484,9 @@ describe('the keyboard between the email and the code on the Account screen', ()
     const email = () => screen.queryByTestId('account-email', { includeHiddenElements: true });
     expect(email()).not.toBeNull();
     expect(screen.queryByTestId('account-email')).toBeNull();
+    // iOS takes the focus from a field under a view that takes no touches, and the keyboard goes with it.
+    for (let view = email(); view !== null; view = view.parent)
+      expect(view).not.toHaveProp('pointerEvents', 'none');
     await fireEvent(screen.getByLabelText(strings.codeLabel), 'focus');
     expect(email()).toBeNull();
 
