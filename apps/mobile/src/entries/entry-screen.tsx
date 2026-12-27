@@ -148,7 +148,9 @@ export function EntryScreen({
               );
             }}
             onOpenWord={(wordId) => {
-              openEntryScreen(wordId, `${route}/${wordId}?back=${encodeURIComponent(back)}`);
+              // From a Word's Synonym the way back is that Word, as from its Synonym Row.
+              const from = card.kind === 'word' ? card.model.lemma : back;
+              openEntryScreen(wordId, `${route}/${wordId}?back=${encodeURIComponent(from)}`);
             }}
             onOpenSynonymRow={(synonymRowId) => {
               const word = card.kind === 'word' ? card.model.lemma : back;

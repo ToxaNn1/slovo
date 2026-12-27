@@ -22,12 +22,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-group-1
     text: 5 з 5 · зняти
 - takeScreenshot: mix-all
-# Taking a Category out applies at once: its cover, its group and the count.
+# Its box takes a Category out, at once (a tap on the cover opens the Category): its group and the count.
+# The counts tell it, as iOS gives Maestro no `checked` of a box.
 - tapOn:
-    id: mix-chip-technology
-- assertVisible:
-    id: mix-chip-technology
-    selected: false
+    id: mix-chip-technology-toggle
 - assertVisible:
     id: mix-group-1
     text: 4 з 5 · усі
@@ -41,8 +39,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: tab-mix
 - assertVisible:
-    id: mix-chip-technology
-    selected: false
+    id: mix-group-1
+    text: 4 з 5 · усі
+- assertVisible:
+    id: mix-selected
+    text: Вибрано 16 з 17 тем
 # «· усі» puts the group back whole; «· зняти» takes it out.
 - tapOn:
     id: mix-group-1
@@ -50,16 +51,13 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-group-1
     text: 5 з 5 · зняти
 - assertVisible:
-    id: mix-chip-technology
-    selected: true
+    id: mix-selected
+    text: Вибрано 17 з 17 тем
 - tapOn:
     id: mix-group-1
 - assertVisible:
     id: mix-group-1
     text: 0 з 5 · усі
-- assertVisible:
-    id: mix-chip-nature-weather
-    selected: false
 - assertVisible:
     id: mix-selected
     text: Вибрано 12 з 17 тем
@@ -74,27 +72,21 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-group-2
 - scrollUntilVisible:
     element:
-      id: mix-chip-repressed-words
+      id: mix-chip-repressed-words-toggle
     centerElement: true
 - tapOn:
-    id: mix-chip-arts-culture
+    id: mix-chip-arts-culture-toggle
 - tapOn:
-    id: mix-chip-history-antiquity
+    id: mix-chip-history-antiquity-toggle
 - tapOn:
-    id: mix-chip-military
+    id: mix-chip-military-toggle
 - tapOn:
-    id: mix-chip-old-crafts
+    id: mix-chip-old-crafts-toggle
 - assertVisible:
     id: mix-selected
     text: Вибрано 1 з 17 тем
-- assertVisible:
-    id: mix-chip-repressed-words
-    selected: true
 - tapOn:
-    id: mix-chip-repressed-words
-- assertVisible:
-    id: mix-chip-repressed-words
-    selected: true
+    id: mix-chip-repressed-words-toggle
 - assertVisible:
     id: mix-selected
     text: Вибрано 1 з 17 тем

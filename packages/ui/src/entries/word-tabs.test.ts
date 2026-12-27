@@ -32,7 +32,7 @@ const bare: WordCardModel = {
 const full: WordCardModel = {
   ...bare,
   example: { text: 'A meek reply.', author: 'Author' },
-  synonyms: ['mild'],
+  synonyms: [{ text: 'mild', wordId: undefined }],
   antonyms: ['bold'],
   history: 'Old word.',
   details: {
@@ -71,7 +71,11 @@ describe('wordTabsOf', () => {
         { text: 'Meek as a lamb.', author: undefined },
       ],
     });
-    expect(links).toEqual({ key: 'links', synonyms: ['mild'], antonyms: ['bold'] });
+    expect(links).toEqual({
+      key: 'links',
+      synonyms: [{ text: 'mild', wordId: undefined }],
+      antonyms: ['bold'],
+    });
   });
 
   it('drops the tabs with nothing in them', () => {

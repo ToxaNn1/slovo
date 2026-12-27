@@ -1,3 +1,4 @@
+import type { Entries } from '../entries/entries';
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { KnowledgeMark } from '../knowledge/knowledge-record';
 import type { LocalDate } from '../local-date';
@@ -280,7 +281,25 @@ export async function openFeed({
     inTurn,
   });
   const reviews = createFeedReviews({ clock, cycle, knowledge });
-  const day = createFeedDay({ entries, clock, knowledge, wordOfTheDay, cards, inTurn });
+  /**
+   * Whether the cards link their Synonyms as they are built. The cards the Feed
+   * opens on don't: that reads every Lemma of the Language Pack, which the
+   * launch never waits for. They are linked once the Feed is on screen.
+   */
+  let linksSynonyms = false;
+  const cardEntries: Entries = {
+    ...entries,
+    wordIdOfLemma: (text) =>
+      linksSynonyms ? entries.wordIdOfLemma(text) : Promise.resolve(undefined),
+  };
+  const day = createFeedDay({
+    entries: cardEntries,
+    clock,
+    knowledge,
+    wordOfTheDay,
+    cards,
+    inTurn,
+  });
   const noticeCards = createFeedNoticeCards({ notices, knowledge, userState, clock, day, cards });
   const quickQuestions = createFeedQuickQuestions({ quickQuestion, mix, cards });
   const ownWordCards = createFeedOwnWords({ ownWords, clock, cards });
@@ -326,7 +345,7 @@ export async function openFeed({
   });
 
   const restoredAt = await restorePlace({
-    entries,
+    entries: cardEntries,
     userState,
     clock,
     cycle,
@@ -336,6 +355,15 @@ export async function openFeed({
     cards,
   });
   if (restoredAt === undefined) await day.add();
+  linksSynonyms = true;
+  let openingLinked = false;
+  /** Links the cards the Feed opened on, once; a read that fails is tried again on the next report. */
+  const linkOpening = () =>
+    inTurn(async () => {
+      if (openingLinked) return;
+      await links.linkSynonyms();
+      openingLinked = true;
+    });
   const startPosition = restoredAt ?? Math.max(session.cards.length - 1, 0);
   session.moveTo(session.placeOf(startPosition));
   eligibility.subscribe(eligible.follow);
@@ -366,7 +394,13 @@ export async function openFeed({
       return day.today;
     },
     subscribe: subscribers.subscribe,
-    show: screen.show,
+    async show(position) {
+      const shown = screen.show(position);
+      await Promise.all([
+        shown,
+        position === undefined || openingLinked ? undefined : linkOpening(),
+      ]);
+    },
     next,
     openLinkedCorrection: (position, correctionId) =>
       inTurn(() => links.openLinkedCorrection(position, correctionId)),

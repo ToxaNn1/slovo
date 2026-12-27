@@ -63,8 +63,8 @@ test('the page shows each card of the reader, names as Аналітика reads 
   expect(taps.getByText('12')).toBeDefined();
   expect(taps.getByText('Головна · mystery-knob').className).toContain('text-muted-foreground');
   // A Category tapped in Теми keeps its name, or its id when the Edition has none.
-  expect(await taps.findByText('Теми · Тема «Природа і погода»')).toBeDefined();
-  expect(taps.getByText('Теми · Тема «dialects»')).toBeDefined();
+  expect(await taps.findByText('Теми · Відкрити тему «Природа і погода»')).toBeDefined();
+  expect(taps.getByText('Теми · Відкрити тему «dialects»')).toBeDefined();
 
   // A bar per Game Mode: the Games started, then how many were finished and won.
   const games = card(page, 'Ігри');

@@ -229,7 +229,7 @@ A sentence showing a Word or an Idiom in use.
 _Avoid_: Usage, sample
 
 **Synonym**:
-A word with a close meaning, shown to help understanding.
+A word with a close meaning, shown to help understanding. On a Word card, one that is the whole Lemma of exactly one live Word opens that Word's card on a tap, a Hidden one too; every other one is plain text.
 
 **Region**:
 Where a dialect Word is said (e.g. Гуцульщина), a short text in the Edition's language. Only a Word with the dialectal register label («діал.») carries one, and the Language Pack build refuses it on any other Word. The Entry card, its Self-check state once revealed and the Share Card show it after that label, «діал., Гуцульщина», and VoiceOver reads it there.

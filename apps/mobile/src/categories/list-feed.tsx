@@ -19,6 +19,7 @@ import { useComposition, useCompositionRead } from '../composition';
 import { editionStrings } from '../edition/edition';
 import { ShownCardFeatures } from '../entries/card-features';
 import { useEntrySlots } from '../entries/entry-actions';
+import { useOpenEntry } from '../entry-ahead';
 import { useInForeground } from '../foreground/in-foreground';
 import { keep } from '../keep';
 import { ReadFailed } from '../read-failed';
@@ -218,10 +219,21 @@ interface ListFeedCardProps {
 /** A read card of a list's Feed, with its Entry's slots, whose toasts sit over it. */
 function ListFeedCard({ card, testID, kicker }: ListFeedCardProps) {
   const slots = useEntrySlots(card);
+  const openEntryScreen = useOpenEntry();
   return (
     <EntryCard
       card={card}
       slots={slots}
+      // A Word's Synonym opens its Word over the list, whose Feed keeps its place under it;
+      // a Synonym Row's members open nothing here.
+      onOpenWord={
+        card.kind === 'word'
+          ? (wordId) => {
+              const back = encodeURIComponent(card.model.lemma);
+              openEntryScreen(wordId, `/search/${wordId}?back=${back}`);
+            }
+          : undefined
+      }
       kicker={kicker}
       // Right under the back tile's row, on the same page as in the Feed.
       page={{ testID }}

@@ -62,9 +62,14 @@ test('the controls a reader taps the most have a Ukrainian name', () => {
 
 test('given the names of their items, a control of a kind keeps the item it was tapped on', () => {
   const items = new Map([['nature-weather', 'Природа і погода']]);
-  expect(controlName('mix-chip-nature-weather', items)).toBe('Тема «Природа і погода»');
+  expect(controlName('mix-chip-nature-weather', items)).toBe('Відкрити тему «Природа і погода»');
+  expect(controlName('mix-chip-nature-weather-toggle', items)).toBe(
+    'Перемкнути тему «Природа і погода»',
+  );
   expect(controlName('correction-types-russianism', items)).toBe('Тип виправлень «Росіянізми»');
-  expect(controlName('mix-chip-gone', items)).toBe('Тема «gone»');
+  expect(controlName('mix-chip-gone', items)).toBe('Відкрити тему «gone»');
+  expect(controlName('mix-chip-gone-toggle', items)).toBe('Перемкнути тему «gone»');
+  expect(controlName('mix-chip-nature-weather-toggle')).toBe('Перемкнути тему');
   expect(controlName('tab-game', items)).toBe('Вкладка «Ігри»');
 });
 
