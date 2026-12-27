@@ -21,7 +21,10 @@ async function run({
   clock,
   records = new Map<string, string>(),
   scheduler = createFakeNotificationScheduler(),
+  refuses = () => false,
 }: {
+  /** Whether the store refuses a write, as a full or locked device does. */
+  refuses?: (changes: UserStateChanges) => boolean;
   clock: Clock;
   records?: Map<string, string>;
   scheduler?: FakeNotificationScheduler;
@@ -42,6 +45,7 @@ async function run({
       port: {
         ...memory,
         write(changes) {
+          if (refuses(changes)) return Promise.reject(new Error('The store refused the write'));
           writes.push(changes);
           return memory.write(changes);
         },
@@ -164,6 +168,32 @@ describe('the day change', () => {
     // The Feed tells of the day it turned to, then of today's Word of the Day got ready.
     expect(order).toEqual(['knowledge', 'plan', 'feed', 'feed']);
     expect(app.knowledge.state.due).toEqual([today]);
+  });
+
+  it("lets tonight's notification follow the Words Seen after a turn to the day failed half-way", async () => {
+    const time = fakeClock('2026-10-14T23:50:00+03:00');
+    let full = false;
+    const { app, scheduler } = await run({
+      clock: time.clock,
+      refuses: (changes) => full && changes.has('activeDays.2026-10-15'),
+    });
+    await app.feed.show(0);
+    const tonight = () =>
+      planOf(scheduler).filter(({ kind, date }) => kind === 'evening' && date === '2026-10-15');
+    expect(tonight()).toHaveLength(1);
+
+    // The day starts, and the write that makes it an Active Day fails.
+    time.set('2026-10-15T08:00:00+03:00');
+    full = true;
+    await expect(app.resume()).rejects.toThrow('The store refused the write');
+    full = false;
+    // The reader reads on: a Word is Seen today, so nothing is left to say tonight.
+    await app.feed.show(1);
+    await app.feed.show(2);
+
+    await vi.waitFor(() => {
+      expect(tonight()).toEqual([]);
+    });
   });
 
   it('turns to the new day once, however often the app comes back that day', async () => {
