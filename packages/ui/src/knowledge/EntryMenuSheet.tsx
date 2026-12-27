@@ -43,8 +43,8 @@ export interface EntryMenuPin {
  * An item asks for its action; the caller closes the sheet. A new mark alone is
  * set at once and the sheet asks `onClose` after `markSwitch.hold`, once the
  * raised half is seen in its new place (at once under Reduce Motion); no other
- * mark is taken meanwhile. «Скасувати», a tap on
- * the scrim and a drag on its top ask `onClose`; `onDismissed` runs once the
+ * mark and no row is taken meanwhile, so a sheet a row opens never covers the
+ * toast of the mark. «Скасувати», a tap on the scrim and a drag on its top ask `onClose`; `onDismissed` runs once the
  * sheet has slid away, for a sheet an item opens next.
  */
 export function EntryMenuSheet({
@@ -103,7 +103,7 @@ export function EntryMenuSheet({
             label: menu.clear,
             icon: 'clear' as const,
             onPress: () => {
-              if (answered === undefined) marking?.onClear();
+              marking?.onClear();
             },
           },
         ]),
@@ -170,7 +170,12 @@ export function EntryMenuSheet({
           )}
           {rows.length > 0 && (
             <ActionMenuGroup
-              rows={rows}
+              rows={rows.map((row) => ({
+                ...row,
+                onPress: () => {
+                  if (answered === undefined) row.onPress();
+                },
+              }))}
               role="menuRow"
               plate={{
                 ...(colorScheme === 'light'
