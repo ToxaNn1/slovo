@@ -2,7 +2,6 @@ import { mergePush, type UserRecords } from '@slovo/server-core';
 import {
   and,
   asc,
-  count,
   countDistinct,
   desc,
   eq,
@@ -56,10 +55,18 @@ export function createUserRecords({ db }: Database): UserRecords {
             .where(eq(userRecords.accountId, accountId));
           bytes = counted?.bytes ?? 0;
         }
-        const [records] = await tx
-          .select({ records: count() })
+        const [held] = await tx
+          .select({
+            records:
+              sql<number>`count(*) filter (where ${userRecords.editionId} = ${editionId} and ${userRecords.value} is not null)`.mapWith(
+                Number,
+              ),
+            keyBytes: sql<number>`coalesce(sum(octet_length(${userRecords.key})), 0)`.mapWith(
+              Number,
+            ),
+          })
           .from(userRecords)
-          .where(and(ofAccount, isNotNull(userRecords.value)));
+          .where(eq(userRecords.accountId, accountId));
         const kept = await tx
           .select({
             key: userRecords.key,
@@ -88,7 +95,7 @@ export function createUserRecords({ db }: Database): UserRecords {
             ...change,
             bytes: measured.rows[place]?.bytes ?? 0,
           })),
-          before: { records: records?.records ?? 0, bytes },
+          before: { records: held?.records ?? 0, bytes, keyBytes: held?.keyBytes ?? 0 },
           limits,
         });
         if (!merged.ok) return merged;
@@ -162,18 +169,33 @@ export function createUserRecords({ db }: Database): UserRecords {
         .limit(limit);
     },
 
-    ofAccount(accountId) {
-      return db
+    ofAccount(accountId, maxNodes) {
+      // Postgres counts, so the values past the limit never reach the process.
+      const text = sql`${userRecords.value}::text`;
+      const nodes = sql`1 + length(${text}) - length(translate(${text}, '[{,', ''))`;
+      const counted = db
         .select({
           editionId: userRecords.editionId,
           key: userRecords.key,
           value: userRecords.value,
           changedAt: userRecords.changedAt,
           sequence: userRecords.sequence,
+          nodes: sql<number>`sum(${nodes}) over (order by ${userRecords.sequence})`.as('nodes'),
         })
         .from(userRecords)
-        .where(eq(userRecords.accountId, accountId))
-        .orderBy(asc(userRecords.sequence));
+        .where(and(eq(userRecords.accountId, accountId), isNotNull(userRecords.value)))
+        .as('counted');
+      return db
+        .select({
+          editionId: counted.editionId,
+          key: counted.key,
+          value: counted.value,
+          changedAt: counted.changedAt,
+          sequence: counted.sequence,
+        })
+        .from(counted)
+        .where(lte(counted.nodes, maxNodes))
+        .orderBy(asc(counted.sequence));
     },
 
     async accountsWithRecords(editionIds) {

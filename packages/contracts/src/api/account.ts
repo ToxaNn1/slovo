@@ -100,7 +100,11 @@ export const accountContract = {
       INVALID_TOKEN: { status: 401, message: 'The token is not valid' },
       /** The token was issued to an app that is not SLOVO. */
       FOREIGN_AUDIENCE: { status: 401, message: 'The token is for another app' },
-      /** Google has not verified the email, so it can't name an Account. */
+      /**
+       * Google has not verified the email, so it can't name an Account; or
+       * Google doesn't host it, and its Account exists without this Google
+       * identity: a Sign-in code opens it.
+       */
       EMAIL_NOT_VERIFIED: { status: 403, message: 'The email is not verified' },
       /** An Edition the backend doesn't serve, or one with Google sign-in switched off or not configured. */
       NOT_FOUND: { message: 'Not found' },

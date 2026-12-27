@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Writable } from 'node:stream';
 
+import { ValidationError } from '@slovo/contracts/api';
 import { describeApi } from '@slovo/contracts/api-description';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, onTestFinished } from 'vitest';
@@ -199,6 +200,27 @@ describe('a request', () => {
     expect(response.status).toBe(413);
     expect(await response.json()).toEqual({ code: 'PAYLOAD_TOO_LARGE' });
   });
+
+  it.each([
+    ['/v1/reports', 64 * 1024],
+    ['/v1/reports/', 64 * 1024],
+    ['/v1/collection-links', 64 * 1024],
+    ['/v1/editions/uk/records', 5 * 1024 * 1024],
+  ])(
+    'to %s with a body over %d bytes answers 413, and is read with one under',
+    async (path, max) => {
+      const { request } = testApp();
+      const send = (bytes: number) =>
+        request(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify('a'.repeat(bytes - 2)),
+        });
+
+      expect((await send(max + 1)).status).toBe(413);
+      expect([400, 401]).toContain((await send(max)).status);
+    },
+  );
 
   it('gets a new x-request-id when it brings none', async () => {
     const { request } = testApp();
@@ -483,6 +505,24 @@ describe('the logs', () => {
       { type: 'NonError', message: 'object' },
       { message: 'wrapped', cause: { type: 'NonError', message: 'from [email]' } },
     ]);
+  });
+
+  it('leave out the value that broke a contract, and all but the first items of a list', () => {
+    const { lines, logger } = logLines();
+    const issues = Array.from({ length: 60 }, (_, index) => ({
+      message: `issue ${String(index)}`,
+    }));
+
+    logger.error({
+      err: new Error('output', {
+        cause: new ValidationError({ message: 'invalid', issues, data: { key: 'a value' } }),
+      }),
+    });
+
+    expect(JSON.stringify(lines)).not.toContain('a value');
+    expect(lines[0]).toMatchObject({
+      err: { cause: { message: 'invalid', issues: issues.slice(0, 50) } },
+    });
   });
 
   it('scrub an email a URL quotes, percent-encoded', () => {

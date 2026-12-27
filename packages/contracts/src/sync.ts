@@ -45,6 +45,52 @@ export function depthOf(value: unknown): number {
   return deepest;
 }
 
+/** Why a value is no value of a record, whatever its key. */
+export type RecordValueFault = 'not-json' | 'too-deep' | 'too-large';
+
+/** Whether the object is one JSON writes as an object: no Date, no File, no Map. */
+function isPlain(node: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(node);
+  return prototype === Object.prototype || prototype === null;
+}
+
+/**
+ * Why the value, as a request brings it, can't be the value of a record; none
+ * when it can. It walks the value with a loop and stops at the first fault: a
+ * value nested any number of levels is read on a fixed stack, and one over
+ * the size only until the size is reached. Each node takes a byte of JSON at
+ * the least, so at most `valueBytes` nodes are ever read. A text counts a byte
+ * for each UTF-16 unit, the least it takes; `fitsSyncRecord` counts its exact size.
+ */
+export function recordValueFault(value: unknown): RecordValueFault | undefined {
+  const { valueBytes, valueDepth } = SYNC_RECORD_LIMITS;
+  let bytes = 0;
+  const open: { readonly node: unknown; readonly depth: number }[] = [{ node: value, depth: 0 }];
+  for (let next = open.pop(); next !== undefined; next = open.pop()) {
+    const { node, depth } = next;
+    if (typeof node === 'string') bytes += node.length + 2;
+    else if (typeof node === 'number' && Number.isFinite(node)) bytes += 1;
+    else if (typeof node === 'boolean' || node === null) bytes += 4;
+    else if (typeof node !== 'object') return 'not-json';
+    else {
+      if (depth === valueDepth) return 'too-deep';
+      const isArray = Array.isArray(node);
+      if (!isArray && !isPlain(node)) return 'not-json';
+      const keys = isArray ? [] : Object.keys(node);
+      const children = isArray ? node.length : keys.length;
+      // The brackets and the commas; an array too long is not read at all.
+      bytes += 2 + Math.max(0, children - 1);
+      for (const key of keys) bytes += key.length + 3;
+      if (bytes > valueBytes) return 'too-large';
+      for (const child of isArray ? node : Object.values(node)) {
+        open.push({ node: child, depth: depth + 1 });
+      }
+    }
+    if (bytes > valueBytes) return 'too-large';
+  }
+  return undefined;
+}
+
 /**
  * Whether the text can be kept by Postgres in `text` and `jsonb`: no U+0000
  * and no lone half of a UTF-16 pair, which a cut of an emoji leaves (bug hunt

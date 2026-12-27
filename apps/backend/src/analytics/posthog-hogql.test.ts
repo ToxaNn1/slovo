@@ -239,6 +239,22 @@ describe('a read sent to PostHog', () => {
     });
   });
 
+  it('drops a row of an overlong key and bounds a count, so sums of counts stay whole', async () => {
+    const { client } = recording(() =>
+      Response.json({
+        results: [
+          ['a'.repeat(1001), 3],
+          ['ios', 1e300],
+        ],
+      }),
+    );
+
+    await expect(client.query({ ...scope, kind: 'devices' })).resolves.toEqual({
+      ok: true,
+      rows: [{ key: 'ios', count: 1e11 }],
+    });
+  });
+
   it.each([
     ['a refusal', () => new Response('no', { status: 403 })],
     ['an answer of another shape', () => Response.json({ results: [['ios']] })],

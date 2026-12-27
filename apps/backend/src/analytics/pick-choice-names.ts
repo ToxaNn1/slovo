@@ -1,4 +1,4 @@
-import type { Entry, OriginLanguage } from '@slovo/contracts';
+import { EntryIdSchema, type Entry, type OriginLanguage } from '@slovo/contracts';
 import type { SuspectDistractor as NamedDistractor } from '@slovo/contracts/admin-api';
 import type { SuspectDistractor } from '@slovo/server-core';
 
@@ -42,7 +42,8 @@ function ownDistractorOf(asked: Entry | undefined, at: number): string | undefin
  * The Distractors with the Entry asked and the option named from the live
  * content of their Edition: an option's key is an Entry's id, `own-1` to
  * `own-3` for the asked Entry's own Distractors, or an origin language's code
- * (ticket #2617). What the content no longer has stays unnamed.
+ * (ticket #2617). Only a key of an Entry id's shape is looked up; what the
+ * content doesn't have stays unnamed.
  */
 export async function namedDistractors(
   distractors: readonly SuspectDistractor[],
@@ -58,8 +59,7 @@ export async function namedDistractors(
   const idsOf = new Map<string, Set<string>>();
   for (const { editionId, entryId, option } of distractors) {
     const ids = idsOf.get(editionId) ?? new Set<string>();
-    ids.add(entryId);
-    if (!OWN.test(option)) ids.add(option);
+    for (const id of [entryId, option]) if (EntryIdSchema.safeParse(id).success) ids.add(id);
     idsOf.set(editionId, ids);
   }
   const live = new Map(

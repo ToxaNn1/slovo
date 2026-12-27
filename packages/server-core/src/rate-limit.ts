@@ -26,6 +26,23 @@ export async function countRequest(
   return { ok: false, reason: 'too-many-requests', retryAfterSeconds: Math.max(1, left) };
 }
 
+/**
+ * Answers when a request under the key may come again if `weight` more would
+ * not fit its window at `now`; none when it would. It counts nothing: it is
+ * for a request whose weight is known only once it is answered.
+ */
+export async function wouldNotFit(
+  rateLimits: RateLimits,
+  key: string,
+  { requests }: RequestLimit,
+  now: Date,
+  weight: number,
+): Promise<TooManyRequests | undefined> {
+  const running = await rateLimits.peek(key, now);
+  if (running === undefined || running.count + weight <= requests) return undefined;
+  return tooManyUntil(running.windowEnds, now);
+}
+
 /** The limits of attempts under a key: `attempts` in a row block it for `blockSeconds`. */
 export interface AttemptLimit {
   readonly attempts: number;
@@ -120,9 +137,9 @@ export function ipSubject(ip: string): string {
 /**
  * What a limit on one email counts for the address beside its `ipSubject`: an
  * IPv6 address as its /48 prefix, the widest network one client is commonly
- * given, so the networks of one client count together. It suits only a key
- * that names the email too: a mobile network's readers share a /48, but not
- * an email. Any other address counts as its `ipSubject`.
+ * given, so the networks of one client count together. It suits a key that
+ * names the email too: a mobile network's readers share a /48, but not an
+ * email. A key that names none needs a limit with room for them all. Any other address counts as its `ipSubject`.
  */
 export function ipNetwork(ip: string): string {
   return ipPrefix(ip, 3);

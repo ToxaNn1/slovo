@@ -531,6 +531,11 @@ describe('a request to a checked address', () => {
       ),
     ).rejects.toThrow();
   });
+
+  it('fails when the system refuses the connection at once', async () => {
+    // A broadcast address, to which no system opens a TCP connection.
+    await expect(connectTo('http://page.invalid/', '255.255.255.255', request())).rejects.toThrow();
+  });
 });
 
 describe('the ports of the running Cron service', () => {

@@ -117,7 +117,20 @@ export type Alert =
       readonly kind: 'sign-in-blocks';
       readonly of: SignInBlockOf;
       readonly threshold: number;
+    }
+  | {
+      /**
+       * The emails with a Sign-in code sent to every reader together reached
+       * `threshold` in the window, which takes `limit`: told once a window.
+       */
+      readonly kind: 'code-emails';
+      readonly window: CodeEmailWindow;
+      readonly threshold: number;
+      readonly limit: number;
     };
+
+/** The windows the emails with a Sign-in code are counted in. */
+export type CodeEmailWindow = 'hour' | 'day';
 
 /** Whose sign-in a limit refused: an Admin user's or a reader's. */
 export type SignInBlockOf = 'admin' | 'reader';

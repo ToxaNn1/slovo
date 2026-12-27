@@ -7,6 +7,7 @@ import {
 } from '@slovo/contracts';
 import type { AnalyticsReaders } from '@slovo/contracts/admin-api';
 import {
+  LONGEST_SECONDS,
   markKey,
   notificationHourKey,
   pickChoiceKey,
@@ -40,6 +41,8 @@ const OF_READERS: Readonly<Record<AnalyticsReaders, string>> = {
   signedIn: `toString(properties.${P.signedIn}) = 'true'`,
   signedOut: `toString(properties.${P.signedIn}) = 'false'`,
 };
+/** An event's duration in seconds; none, which no aggregate counts, for one outside 0 to a day. */
+const SECONDS = `if(toFloat(properties.${P.durationSeconds}) >= 0 AND toFloat(properties.${P.durationSeconds}) <= ${String(LONGEST_SECONDS)}, toFloat(properties.${P.durationSeconds}), NULL)`;
 /** A Feature Switch's name, so it is safe inside a property's name. */
 const FEATURE = /^[a-zA-Z][a-zA-Z0-9]*$/;
 
@@ -84,7 +87,7 @@ function readerHogQl(
     case 'readerVisits':
       return {
         sql: sql(
-          `concat(toString(toUnixTimestamp(timestamp)), ' ', toString(toInt64(round(toFloat(properties.${P.durationSeconds}))))) AS key, count()`,
+          `concat(toString(toUnixTimestamp(timestamp)), ' ', toString(toInt64(round(${SECONDS})))) AS key, count()`,
           `event = '${E.sessionEnded}' AND properties.${P.durationSeconds} IS NOT NULL`,
           'key DESC',
         ),
@@ -287,12 +290,12 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
       };
     case 'visitSeconds':
       return {
-        sql: `SELECT 'median' AS key, coalesce(median(toFloat(properties.${P.durationSeconds})), 0) FROM events WHERE event = '${E.sessionEnded}' AND ${inPeriod}`,
+        sql: `SELECT 'median' AS key, coalesce(median(${SECONDS}), 0) FROM events WHERE event = '${E.sessionEnded}' AND ${inPeriod}`,
         values,
       };
     case 'secondsByDay':
       return {
-        sql: `SELECT ${DAY} AS key, sum(toFloat(properties.${P.durationSeconds})) FROM events WHERE event = '${E.sessionEnded}' AND ${inPeriod} GROUP BY key ORDER BY key`,
+        sql: `SELECT ${DAY} AS key, sum(${SECONDS}) FROM events WHERE event = '${E.sessionEnded}' AND ${inPeriod} GROUP BY key ORDER BY key`,
         values,
       };
     case 'seenByDay':
@@ -309,11 +312,11 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     case 'gamesWon':
       return byMode(E.gameFinished, 'count()', `properties.${P.status} = 'won'`);
     case 'gameMedianSeconds':
-      return byMode(E.gameFinished, `median(toFloat(properties.${P.durationSeconds}))`);
+      return byMode(E.gameFinished, `median(${SECONDS})`);
     case 'gameTotalSeconds':
-      return byMode(E.gameFinished, `sum(toFloat(properties.${P.durationSeconds}))`);
+      return byMode(E.gameFinished, `sum(${SECONDS})`);
     case 'gameAbandonedSeconds':
-      return byMode(E.gameAbandoned, `sum(toFloat(properties.${P.durationSeconds}))`);
+      return byMode(E.gameAbandoned, `sum(${SECONDS})`);
     case 'taps':
       return mostOf(
         E.controlTapped,
@@ -384,15 +387,14 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     case 'pronunciationsByNarratorVoice':
       return eventsBy(E.pronunciationPlayed, P.narratorVoice);
     case 'dailyCrosswordSeconds': {
-      // One row per figure of the solves with a Solve time; none while there were none.
-      const solved = `FROM events WHERE event = '${E.dailyCrosswordSolved}' AND ${inPeriod} AND properties.${P.durationSeconds} IS NOT NULL HAVING count() > 0`;
-      const seconds = `toFloat(properties.${P.durationSeconds})`;
+      // One row per figure of the solves with a Solve time of 0 to a day; none while there were none.
+      const solved = `FROM events WHERE event = '${E.dailyCrosswordSolved}' AND ${inPeriod} AND ${SECONDS} IS NOT NULL HAVING count() > 0`;
       return {
         sql: [
           `SELECT 'solves' AS key, count() ${solved}`,
-          `SELECT 'median' AS key, quantile(0.5)(${seconds}) ${solved}`,
-          `SELECT 'lower' AS key, quantile(0.25)(${seconds}) ${solved}`,
-          `SELECT 'upper' AS key, quantile(0.75)(${seconds}) ${solved}`,
+          `SELECT 'median' AS key, quantile(0.5)(${SECONDS}) ${solved}`,
+          `SELECT 'lower' AS key, quantile(0.25)(${SECONDS}) ${solved}`,
+          `SELECT 'upper' AS key, quantile(0.75)(${SECONDS}) ${solved}`,
         ].join(' UNION ALL '),
         values,
       };
@@ -417,6 +419,11 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
       };
   }
 }
+
+/** The longest key a row is kept with: every key the app's own events make is far shorter. */
+const KEY_LENGTH = 1000;
+/** The largest count kept, so sums of many counts stay whole numbers the contract takes. */
+const LARGEST_COUNT = 1e11;
 
 /** PostHog's answer to a HogQL query: its rows, each a key and a count. */
 const HogQlAnswerSchema = z.object({
@@ -444,10 +451,12 @@ export function createPostHogClient(
         if (!response.ok) return { ok: false };
         const parsed = HogQlAnswerSchema.safeParse(await response.json());
         if (!parsed.success) return { ok: false };
-        const rows: AnalyticsRow[] = parsed.data.results.map(([key, count]) => ({
-          key: key ?? '',
-          count: Math.max(0, Math.round(count)),
-        }));
+        const rows: AnalyticsRow[] = parsed.data.results
+          .map(([key, count]) => ({
+            key: key ?? '',
+            count: Math.min(LARGEST_COUNT, Math.max(0, Math.round(count))),
+          }))
+          .filter(({ key }) => key.length <= KEY_LENGTH);
         return { ok: true, rows };
       } catch {
         return { ok: false };

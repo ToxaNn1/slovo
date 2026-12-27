@@ -132,12 +132,31 @@ export type AnalyticsReaders = z.infer<typeof AnalyticsReadersSchema>;
 /** The readers filter of a PostHog-backed Аналітика read's input: every reader when none. */
 const readersFilter = { readers: AnalyticsReadersSchema.default('all') };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** A day as `YYYY-MM-DD`. */
 const DaySchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
   // A day of the calendar, checked past the description: a `date` format there would break /v1 (ADR 0031).
   .refine((day) => z.iso.date().safeParse(day).success, 'Expected a day of the calendar');
+
+/** The most days an Аналітика read covers, both ends included. */
+export const ANALYTICS_MAX_DAYS = 400;
+
+/** The input of a read over a period of whole days: its first and last day, between the other fields. */
+const overDays = <Before extends z.core.$ZodLooseShape, After extends z.core.$ZodLooseShape>(
+  before: Before,
+  after: After,
+) =>
+  z.strictObject({ ...before, from: DaySchema, to: DaySchema, ...after }).refine(
+    // Over the fields' own types: a generic shape hides them.
+    (input: { from?: unknown; to?: unknown }) => {
+      const days = (Date.parse(String(input.to)) - Date.parse(String(input.from))) / DAY_MS;
+      return days >= 0 && days < ANALYTICS_MAX_DAYS;
+    },
+    `Expected a period of 1 to ${String(ANALYTICS_MAX_DAYS)} days`,
+  );
 
 /** A count of one key (a day, a device, a version, a Variant): never a person or an id. */
 export const AnalyticsCountSchema = z.object({ key: z.string(), count: z.number().int().min(0) });
@@ -493,14 +512,7 @@ const postHogTab = ({
       tags: ['admin'],
     })
     .errors(ANALYTICS_ERRORS)
-    .input(
-      z.strictObject({
-        editionId: AnalyticsEditionSchema,
-        from: DaySchema,
-        to: DaySchema,
-        ...readersFilter,
-      }),
-    );
+    .input(overDays({ editionId: AnalyticsEditionSchema }, readersFilter));
 
 /** People active in each Variant of an A/B Feature Switch. */
 const VariantResultsSchema = z.object({
@@ -2383,7 +2395,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(AnalyticsContentSchema),
   analyticsFavoritesAdds: procedure
     .route({
@@ -2394,7 +2406,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(AnalyticsFavoritesAddsSchema),
   analyticsSearchNotFound: procedure
     .route({
@@ -2407,7 +2419,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(AnalyticsSearchNotFoundSchema),
   collectionLinks: procedure
     .route({
@@ -2439,7 +2451,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(AnalyticsOnboardingSchema),
   readerCounts: procedure
     .route({
@@ -2452,7 +2464,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ editionId: AnalyticsEditionSchema, from: DaySchema, to: DaySchema }))
+    .input(overDays({ editionId: AnalyticsEditionSchema }, {}))
     .output(ReaderCountsSchema),
   landingVisits: procedure
     .route({
@@ -2464,7 +2476,7 @@ export const adminContract = {
       tags: ['admin'],
     })
     .errors(ADMIN_ERRORS)
-    .input(z.strictObject({ from: DaySchema, to: DaySchema }))
+    .input(overDays({}, {}))
     .output(LandingVisitsSchema),
   content: contentWriteContract,
   contentQueue: contentQueueContract,

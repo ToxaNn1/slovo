@@ -997,3 +997,29 @@ test('the tab chosen scrolls into view in the tab row, which scrolls on a phone'
 
   expect(scrolled).toContain(tab);
 });
+
+test('a value named as what every object inherits is shown as it came, on every tab that names values', async () => {
+  const rows = [{ key: '__proto__', count: 5 }];
+  server.use(
+    override('analyticsOverview', () => ({ ...FIXTURES.analyticsOverview, openings: rows })),
+    override('analyticsAudience', () => ({
+      ...FIXTURES.analyticsAudience,
+      signIns: rows,
+      notificationsOpened: rows,
+    })),
+    override('analyticsContentUse', () => ({ ...FIXTURES.analyticsContentUse, shares: rows })),
+    override('analyticsHabits', () => ({ ...FIXTURES.analyticsHabits, reviewAnswers: rows })),
+    override('analyticsScreens', () => ({ ...FIXTURES.analyticsScreens, screens: rows })),
+  );
+  const { user, section } = await openAnalytics();
+  expect(await section.findAllByText('__proto__')).toHaveLength(1);
+  for (const [tab, times] of [
+    ['Аудиторія', 2],
+    ['Вміст', 1],
+    ['Звички й поступ', 1],
+    ['Екрани', 1],
+  ] as const) {
+    const opened = await openTab(user, tab);
+    expect(await opened.findAllByText('__proto__'), tab).toHaveLength(times);
+  }
+});
