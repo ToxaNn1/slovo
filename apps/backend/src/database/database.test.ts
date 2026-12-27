@@ -76,6 +76,16 @@ describe('a database with limits', () => {
   });
 });
 
+describe('a query of a database with limits that gets no answer', () => {
+  it('fails, outside a transaction too', { timeout: 15_000 }, async () => {
+    const db = open({ lockMs: LONG, statementMs: 50, idleMs: LONG });
+
+    await expect(db.execute(sql`select pg_sleep(9)`)).rejects.toMatchObject({
+      cause: { message: 'Query read timeout' },
+    });
+  });
+});
+
 describe('a database without limits, as a migration opens it', () => {
   it('cuts no transaction off', async () => {
     const { rows } = await open().transaction((tx) => tx.execute(LIMITS_NOW));

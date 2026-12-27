@@ -22,6 +22,12 @@ export interface Database {
  */
 const MAX_CONNECTIONS = 10;
 
+/**
+ * How much longer than a statement may run the server waits for its answer,
+ * in milliseconds: past it the connection is gone without a word.
+ */
+const ANSWER_GRACE_MS = 5000;
+
 /** How long a transaction may hold its connection for nothing, in milliseconds. */
 export interface TransactionLimits {
   /** The longest it waits for one lock another transaction holds. */
@@ -47,7 +53,9 @@ export const SERVER_TRANSACTION_LIMITS: TransactionLimits = {
  * Opens the pool. With `limits`, each transaction starts by setting them for
  * itself alone (`set local`): the connection string is a pooled one, whose
  * PgBouncer refuses them as startup parameters and gives a `set` of the
- * session to whoever comes next. Only the server has limits: a migration, an
+ * session to whoever comes next. The process itself gives up on any query
+ * unanswered past the statement limit, so a connection that died silently
+ * holds up no work that waits for its answer. Only the server has limits: a migration, an
  * import and a Cron run as long as they need.
  */
 export function createDatabase(
@@ -59,6 +67,9 @@ export function createDatabase(
     connectionString: url,
     connectionTimeoutMillis: 5000,
     max: MAX_CONNECTIONS,
+    keepAlive: true,
+    // Kept by the driver, never sent to the database.
+    ...(limits !== undefined && { query_timeout: limits.statementMs + ANSWER_GRACE_MS }),
   });
   // A connection that breaks (the database restarted, or ended a transaction
   // idle too long) fails at most the request that holds it: the pool drops it
