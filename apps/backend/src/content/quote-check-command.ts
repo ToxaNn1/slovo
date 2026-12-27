@@ -7,6 +7,7 @@ import { systemClock } from '@slovo/server-core';
 import { commandFailureOf } from '../alerts/command-failure';
 import { QuoteCheckConfigSchema, readConfig } from '../config';
 import { createDatabase } from '../database/database';
+import { reachDatabase } from '../database/reach-database';
 import { createLogger } from '../logger';
 import { createQuoteCheck } from './quote-check';
 import { networkSourcePages } from './source-pages';
@@ -16,6 +17,7 @@ async function main(): Promise<number> {
   const logger = createLogger();
   const database = createDatabase(config.DATABASE_URL, logger);
   try {
+    await reachDatabase(database, logger);
     const counts = await createQuoteCheck({
       database,
       clock: systemClock,
