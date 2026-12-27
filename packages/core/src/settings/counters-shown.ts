@@ -38,7 +38,7 @@ export interface CountersShown {
   readonly widget: boolean;
   /** The Streak on the widgets: as `widget`, while the reader shows the Streak. */
   readonly widgetStreak: boolean;
-  /** The evening notifications, each a nudge by a counter. */
+  /** The evening notifications, each a nudge by a counter or by a day not Active yet. */
   readonly eveningNotifications: boolean;
   /** The evening Streak warning: as the evening notifications, while the reader shows the Streak. */
   readonly streakWarning: boolean;

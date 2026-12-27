@@ -20,4 +20,6 @@ export const NotificationTemplatesStringsSchema = z.strictObject({
   streakWarning: TextSchema,
   /** The evening notification while today's Daily Goal is not met, with no Word. */
   goalNotMet: TextSchema,
+  /** The evening notification on a day with no Daily Goal, no Word Seen and no Active Day yet, with no Word. */
+  noWordToday: TextSchema,
 });

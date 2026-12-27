@@ -38,7 +38,9 @@ import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import type { WordOfTheDay } from '../feed/word-of-the-day';
 import type { ActiveDays } from '../progress/active-days';
+import { wordsSeenToday } from '../progress/words-seen-today';
 import type { XpLog } from '../progress/xp-log';
+import type { History } from '../saved/history';
 
 /**
  * What the Notifications module needs to know of the Edition: its default
@@ -339,11 +341,13 @@ export async function openNotifications({
   scheduling,
   eligibility,
   seen,
+  dayStarted,
   dayTurned,
   returned,
   planned,
   xpLog,
   activeDays,
+  history,
   analytics,
   lists,
 }: {
@@ -359,11 +363,13 @@ export async function openNotifications({
   scheduling: NotificationScheduling | undefined;
   eligibility: Pick<Subject<void>, 'subscribe'>;
   seen: Pick<Subject<string>, 'subscribe'>;
+  dayStarted: Pick<Subject<LocalDate>, 'subscribe'>;
   dayTurned: Pick<Subject<LocalDate>, 'subscribe'>;
   returned: Pick<Subject<void>, 'subscribe'>;
   planned: Pick<Subject<void>, 'publish'>;
   xpLog: Pick<XpLog, 'dayOf' | 'days' | 'subscribe'>;
   activeDays: Pick<ActiveDays, 'days' | 'subscribe'>;
+  history: Pick<History, 'list' | 'cleared' | 'subscribe'>;
   analytics: Pick<Analytics, 'track'>;
   /** The reader's Favorites and the Entries they learn, which the sources «Улюблені» and «На повторення» take Words from. */
   lists?: PlanWordLists;
@@ -405,6 +411,7 @@ export async function openNotifications({
           wordOfTheDay,
           xpLog,
           activeDays,
+          wordsToday: wordsSeenToday({ clock, history }),
           ...(lists === undefined ? {} : { lists }),
           scheduling,
         });
@@ -413,6 +420,10 @@ export async function openNotifications({
   const planSchedule = () => planScheduleOf(state);
   /** What the evening notifications of the last plan say. */
   let eveningKey = '';
+  /** Whether the device has answered for its permission; `not-asked` in the state may only mean it hasn't yet. */
+  let permissionRead = false;
+  /** Whether the composition is turning to a new local day, whose own plan is about to be made. */
+  let dayTurning = false;
   const ownWordsNow = () =>
     JSON.stringify(
       ownWords
@@ -428,6 +439,7 @@ export async function openNotifications({
    */
   async function plan(due: readonly DueTime[] = []): Promise<void> {
     const permission = await planner.permission();
+    permissionRead = true;
     if (permission !== state.permission) {
       state = { ...state, permission };
       subscribers.tell();
@@ -630,15 +642,27 @@ export async function openNotifications({
   const following = (work: () => Promise<void>) => inTurn(work).catch(() => undefined);
   const replan = () => following(plan);
   eligibility.subscribe(replan);
-  dayTurned.subscribe(replan);
+  dayStarted.subscribe(() => {
+    dayTurning = true;
+  });
+  dayTurned.subscribe(() => {
+    dayTurning = false;
+    return replan();
+  });
   returned.subscribe(replan);
-  // The evening notifications follow the XP and the Streak: a change of what they say plans again.
-  const replanEvening = () =>
-    following(async () => {
+  // The evening notifications follow the XP, the Streak and the Words Seen, here or on another device: a change of what they say plans again.
+  // While a new day turns they wait for the day's own plan, so no second one is made beside it.
+  const replanEvening = () => {
+    if (dayTurning) return;
+    void following(async () => {
+      // Without the permission the plan is empty, whatever the evenings would say.
+      if (permissionRead && state.permission !== 'allowed') return;
       if ((await planner.eveningKey(planSchedule())) !== eveningKey) await plan();
     });
-  xpLog.subscribe(() => void replanEvening());
-  activeDays.subscribe(() => void replanEvening());
+  };
+  xpLog.subscribe(replanEvening);
+  activeDays.subscribe(replanEvening);
+  history.subscribe(replanEvening);
   // Turned off, changed or deleted, an Own Word leaves the notifications already scheduled; a mark alone changes none.
   ownWords.subscribe(
     () =>

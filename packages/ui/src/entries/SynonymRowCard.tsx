@@ -27,10 +27,10 @@ import { useCardFeatures } from './card-features';
  * on one line with its stressed vowel in red and the red bar): the meaning, the members in the row's order
  * one per row with their Stress and, at the row's right end, their shade
  * notes, the Example and, when the row has sources, a line
- * naming them. A member the Core links to a Word is a button that opens it;
- * any other member is plain text. VoiceOver reads each member after the
- * head. Under Self-check it keeps only the head; the Entry card draws the button that reveals the rest
- * under them. The members sit four to a page, a tab each
+ * naming them. A member the Core links to a Word is a button that opens it
+ * where the card's place opens Words (`onOpenWord`); any other member is plain
+ * text. VoiceOver reads each member after the head. Under Self-check it keeps
+ * only the head; the Entry card draws the button that reveals the rest under them. The members sit four to a page, a tab each
  * («Ряд · 1/2»), the meaning on the first page and the Example and the
  * sources on the last. With `sourceTab` the sources leave the
  * last page for their own last tab «Джерело».
@@ -149,10 +149,9 @@ function SynonymRowContent({
 /**
  * One member's row: its text with Stress and, at the row's right end, its
  * shade note, under a hairline unless it is the first. A member linked to a
- * Word is a button, in the accent colour only where a tap can open the Word (a
- * Curated Collection's Feed opens none); any other is plain text. A clamped
- * card shows the row whole or not at all, so its headword is never cut or
- * faded (owner check 29.11).
+ * Word is a button in the accent colour where a tap opens it; any other is
+ * plain text. A clamped card shows the row whole or not at all, so its headword
+ * is never cut or faded (owner check 29.11).
  */
 function Member({
   member,
@@ -172,7 +171,12 @@ function Member({
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const { wordId, shadeNote } = member;
-  const opens = wordId !== undefined && onOpenWord !== undefined;
+  const open =
+    wordId === undefined || onOpenWord === undefined
+      ? undefined
+      : () => {
+          onOpenWord(wordId);
+        };
   const spoken = stressLabel(strings.wordCard, member.text, member.stressedVowels);
   const label = shadeNote === undefined ? spoken : `${spoken}, ${shadeNote}`;
   const whole = useWholeBlock();
@@ -191,7 +195,7 @@ function Member({
           size={size}
           style={[
             typeStyle('synonymMember', tokens),
-            { color: opens ? colors.accentText : colors.ink },
+            { color: open === undefined ? colors.ink : colors.accentText },
           ]}
         />
       </View>
@@ -207,7 +211,7 @@ function Member({
     </>
   );
   const row =
-    wordId === undefined ? (
+    open === undefined ? (
       <View testID={testID} accessible accessibilityLabel={label} {...voice} style={rowStyle}>
         {text}
       </View>
@@ -217,10 +221,9 @@ function Member({
         accessibilityRole="button"
         accessibilityLabel={label}
         {...voice}
-        disabled={onOpenWord === undefined}
         // A short member grows to a full touch target.
         hitSlop={{ top: space[2], bottom: space[2], left: space[1], right: space[1] }}
-        onPress={() => onOpenWord?.(wordId)}
+        onPress={open}
         style={rowStyle}
       >
         {text}
