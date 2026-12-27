@@ -509,7 +509,9 @@ describe('the keyboard between the email and the code on the Account screen', ()
         'olena@ukr.net1',
       );
       expect(email()).toHaveProp('value', 'olena@ukr.net');
-      await settle(() => { jest.advanceTimersByTime(1000); });
+      await settle(() => {
+        jest.advanceTimersByTime(1000);
+      });
       expect(email()).toBeNull();
 
       // Back on the address, it is the one the code went to, and it can be edited again.
