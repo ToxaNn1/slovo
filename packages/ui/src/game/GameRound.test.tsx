@@ -2628,8 +2628,9 @@ describe('QuickQuestionRound', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
     expect(screen.getByTestId('game-sheet')).toBeOnTheScreen();
 
+    const back = listen.mock.calls.at(-1)?.[1] as (() => boolean) | undefined;
     await act(() => {
-      listen.mock.calls.at(-1)?.[1]();
+      back?.();
     });
     expect(screen.queryByTestId('game-sheet')).toBeNull();
     listen.mockRestore();
