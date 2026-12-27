@@ -161,8 +161,14 @@ export function useDueQuiz(store: AppStore = deviceAppStore): {
     };
   }, [dueQuiz, marks, words]);
   const answer = (question: DueQuestion, option: number) => {
-    held.current = [...held.current, { question, option }];
-    writeHeld(store, [...readHeld(store), { question, option }]);
+    // A Word asked again after its mark failed still has the pick of before held: the new one takes its place.
+    const id = dueQuestionId(question);
+    const withPick = (picks: readonly HeldPick[]) => [
+      ...picks.filter((pick) => dueQuestionId(pick.question) !== id),
+      { question, option },
+    ];
+    held.current = withPick(held.current);
+    writeHeld(store, withPick(readHeld(store)));
   };
   // The questions of an opening reopened meanwhile are not this one's.
   const questions = asked.dueQuiz === dueQuiz ? asked.questions : dueQuiz.lastQuestions();
