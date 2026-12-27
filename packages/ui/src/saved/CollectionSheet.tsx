@@ -1,6 +1,15 @@
 import type { Collection } from '@slovo/core';
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  AccessibilityInfo,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+  type HostInstance,
+} from 'react-native';
 
 import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
 import { Button } from '../primitives/Button';
@@ -23,11 +32,24 @@ import {
 import { CollectionCover, CollectionCoverPreview, CoverRow, NewCoverTile } from './CollectionCover';
 
 /**
+ * Where the reader is in the sheet: on the covers it opened with, naming a new Collection, or on
+ * the covers again, having gone `back` or `made` the Collection of that name.
+ */
+type Step =
+  | { readonly at: 'opened' }
+  | { readonly at: 'naming' }
+  | { readonly at: 'back' }
+  | { readonly at: 'made'; readonly name: string };
+
+const OPENED: Step = { at: 'opened' };
+
+/**
  * The «До колекції» sheet (redesign of 27.12, board 14B): the reader's Collections as covers in
  * two columns, a tap on one filing the Entry in it or taking it out at once; «Готово» only
  * closes. «Нова колекція», the first tile, or the one button of a reader with no Collections yet,
  * leads to a step of its own: the name field under the cover it is written on, «Створити», which
- * makes the Collection with the Entry in it and goes back to the covers, and a back tile. The
+ * makes the Collection with the Entry in it and goes back to the covers, and a back tile, as
+ * Android's back and VoiceOver's escape do there. VoiceOver follows each change of step. The
  * keyboard rises only on a tap on the field (owner 15.11). Needs a `SafeAreaProvider` above it.
  */
 export function CollectionSheet({
@@ -56,15 +78,31 @@ export function CollectionSheet({
   /** Runs once the sheet has slid away. */
   onDismissed?: (() => void) | undefined;
 }) {
+  const [step, setStep] = useState<Step>(OPENED);
+  // Each opening starts from the covers; the sheet slides away as it was.
+  if (!visible && step !== OPENED) setStep(OPENED);
+  const goBack = () => {
+    setStep({ at: 'back' });
+  };
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
+      onBack={step.at === 'naming' ? goBack : undefined}
       onDismissed={onDismissed}
       top="grabber"
       testID="collection-sheet"
     >
       <SheetContent
+        step={step}
+        onName={() => {
+          setStep({ at: 'naming' });
+        }}
+        onBack={goBack}
+        onMade={(name) => {
+          // Nothing moves when the reader left this naming while the Collection was being made.
+          setStep((now) => (now === step ? { at: 'made', name } : now));
+        }}
         collections={collections}
         isFiled={isFiled}
         onToggle={onToggle}
@@ -76,47 +114,53 @@ export function CollectionSheet({
 }
 
 function SheetContent({
+  step,
+  onName,
+  onBack,
+  onMade,
   collections,
   isFiled,
   onToggle,
   onCreate,
   onClose,
-}: Omit<Parameters<typeof CollectionSheet>[0], 'visible' | 'onDismissed'>) {
+}: Omit<Parameters<typeof CollectionSheet>[0], 'visible' | 'onDismissed'> & {
+  step: Step;
+  /** Opens the step that names a new Collection. */
+  onName: () => void;
+  onBack: () => void;
+  /** The Collection of this name is made. */
+  onMade: (name: string) => void;
+}) {
   const { strings } = useEdition();
   const { sheet } = strings.collections;
-  const [naming, setNaming] = useState(false);
-  const startNaming = () => {
-    setNaming(true);
-  };
 
-  if (naming) {
-    return (
-      <NamingStep
-        onCreate={onCreate}
-        onLeave={() => {
-          setNaming(false);
-        }}
-      />
-    );
+  if (step.at === 'naming') {
+    return <NamingStep onCreate={onCreate} onBack={onBack} onMade={onMade} />;
   }
   if (collections.length === 0) {
     return (
       <Blocks loose>
-        <Title text={sheet.title} />
-        <NoCollections onPress={startNaming} />
+        <Title text={sheet.title} focused={step.at === 'back'} />
+        <NoCollections onPress={onName} />
         <Button
           testID="collection-new"
           size="covers"
           label={sheet.newCollection}
-          onPress={startNaming}
+          onPress={onName}
         />
       </Blocks>
     );
   }
   return (
     <Blocks>
-      <Title text={sheet.title} />
-      <Covers collections={collections} isFiled={isFiled} onToggle={onToggle} onNew={startNaming} />
+      <Title text={sheet.title} focused={step.at === 'back'} />
+      <Covers
+        collections={collections}
+        made={step.at === 'made' ? step.name : undefined}
+        isFiled={isFiled}
+        onToggle={onToggle}
+        onNew={onName}
+      />
       <Button testID="collection-done" size="covers" label={sheet.done} onPress={onClose} />
     </Blocks>
   );
@@ -141,57 +185,74 @@ function Blocks({ loose = false, children }: { loose?: boolean; children: ReactN
   );
 }
 
-function Title({ text }: { text: string }) {
+function Title({ text, focused }: { text: string; focused: boolean }) {
   const compact = useCompactLayout();
   return (
     <HeaderText
       text={text}
+      focused={focused}
       role={compact ? 'collectionSheetTitleCompact' : 'collectionSheetTitle'}
     />
   );
 }
 
-function HeaderText({ text, role }: { text: string; role: TypeRole }) {
+function HeaderText({
+  text,
+  role,
+  focused,
+}: {
+  text: string;
+  role: TypeRole;
+  /** Whether VoiceOver goes to it, as the step it was on is gone. */
+  focused: boolean;
+}) {
   const tokens = useTokens();
   const { voice } = useEdition();
+  const header = useRef<HostInstance>(null);
+  useEffect(() => {
+    if (focused && header.current !== null) {
+      AccessibilityInfo.sendAccessibilityEvent(header.current, 'focus');
+    }
+  }, [focused]);
   return (
-    <WholeWordsText
-      accessibilityRole="header"
-      {...roleTextSize(role)}
-      {...voice}
-      text={text}
-      typeRole={role}
-      style={[typeStyle(role, tokens), { color: tokens.colors.ink }]}
-    />
+    <View ref={header} accessible accessibilityRole="header" accessibilityLabel={text} {...voice}>
+      <WholeWordsText
+        {...roleTextSize(role)}
+        text={text}
+        typeRole={role}
+        style={[typeStyle(role, tokens), { color: tokens.colors.ink }]}
+      />
+    </View>
   );
 }
 
 /** «Нова колекція» and the reader's Collections, two in a row. */
 function Covers({
   collections,
+  made,
   isFiled,
   onToggle,
   onNew,
 }: Pick<Parameters<typeof CollectionSheet>[0], 'collections' | 'isFiled' | 'onToggle'> & {
+  /** The name of the Collection just made. */
+  made: string | undefined;
   onNew: () => void;
 }) {
   const { strings, count } = useEdition();
   const { sheet, count: countText } = strings.collections;
   const covers = collections.map((collection, index) => {
-    const filed = isFiled(collection.id);
     const holds = count(countText, collection.count);
     return (
       <CollectionCover
         key={collection.id}
-        testID={`collection-row-${collection.id}`}
+        collectionId={collection.id}
         index={index}
         name={collection.name}
         count={holds}
-        filed={filed}
+        filed={isFiled(collection.id)}
+        focused={collection.name === made}
         accessibilityLabel={fill(sheet.rowLabel, { name: collection.name, count: holds })}
-        onPress={() => {
-          onToggle(collection.id, !filed);
-        }}
+        onToggle={onToggle}
       />
     );
   });
@@ -250,11 +311,9 @@ function NoCollections({ onPress }: { onPress: () => void }) {
 /** The step that names a new Collection. A refused name waits, with its reason, until it is changed. */
 function NamingStep({
   onCreate,
-  onLeave,
-}: Pick<Parameters<typeof CollectionSheet>[0], 'onCreate'> & {
-  /** Goes back to the covers: the Collection is made, or the reader thought better of it. */
-  onLeave: () => void;
-}) {
+  onBack,
+  onMade,
+}: Pick<Parameters<typeof SheetContent>[0], 'onCreate' | 'onBack' | 'onMade'>) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
@@ -270,7 +329,7 @@ function NamingStep({
 
   async function create() {
     if (unusable) return;
-    if (await submit(name)) onLeave();
+    if (await submit(name)) onMade(name.trim());
   }
 
   return (
@@ -281,11 +340,12 @@ function NamingStep({
           icon="back"
           fill="sheet"
           accessibilityLabel={strings.back}
-          onPress={onLeave}
+          onPress={onBack}
         />
         <View style={styles.stepTitle}>
           <HeaderText
             text={sheet.newCollection}
+            focused
             role={compact ? 'collectionStepTitleCompact' : 'collectionStepTitle'}
           />
         </View>

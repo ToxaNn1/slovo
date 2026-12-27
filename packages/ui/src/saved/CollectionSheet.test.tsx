@@ -1,9 +1,17 @@
 import type { Collection } from '@slovo/core';
-import { CollectionSheet, coreTokens, EditionProvider, TokensProvider } from '@slovo/ui';
+import {
+  CollectionSheet,
+  coreTokens,
+  EditionProvider,
+  TapsProvider,
+  TokensProvider,
+} from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
+import { typeRoles } from '../tokens';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -71,6 +79,20 @@ function sheet({
   );
 }
 
+/** What `onCreate` resolves to once the test says so. */
+function answerLater() {
+  let resolve: (refusal: string | undefined) => void = () => undefined;
+  const promise = new Promise<string | undefined>((done) => {
+    resolve = done;
+  });
+  return {
+    promise,
+    resolve: (refusal: string | undefined) => {
+      resolve(refusal);
+    },
+  };
+}
+
 const newCollection = () => screen.getByRole('button', { name: 'New collection' });
 const field = () => screen.getByLabelText('Collection name');
 const create = () => screen.getByRole('button', { name: 'Create' });
@@ -115,15 +137,36 @@ describe('CollectionSheet', () => {
     expect(screen.queryByRole('checkbox')).not.toBeOnTheScreen();
     await fireEvent.changeText(field(), 'Poems');
     expect(
-      within(
-        screen.getByTestId('collection-preview', { includeHiddenElements: true }),
-      ).getAllByText('Poems', { includeHiddenElements: true }),
-    ).not.toHaveLength(0);
+      screen.getByTestId('collection-preview-name', { includeHiddenElements: true }),
+    ).toHaveTextContent('Poems');
     await fireEvent.press(create());
 
     expect(onCreate).toHaveBeenCalledWith('Poems');
     expect(screen.queryByLabelText('Collection name')).not.toBeOnTheScreen();
     expect(screen.getByRole('checkbox', { name: 'Trips, 3 words' })).toBeOnTheScreen();
+  });
+
+  it('grows the cover being named with a long name, and shrinks the name where the sheet is short', async () => {
+    await render(sheet());
+    await fireEvent.press(newCollection());
+    await fireEvent.changeText(field(), 'Words to tell my child one day');
+    const hidden = { includeHiddenElements: true };
+    const cover = () => screen.getByTestId('collection-preview', hidden);
+    const drawn = () => screen.getByTestId('collection-preview-name', hidden);
+    const { size } = typeRoles.collectionPreviewName;
+
+    const lines = Array.from({ length: 8 }, (_, line) => ({ y: line * 20, height: 20, width: 90 }));
+    await fireEvent(screen.getByTestId('collection-preview-whole', hidden), 'textLayout', {
+      nativeEvent: { lines },
+    });
+    // The name's eight lines and the padding around them.
+    expect(cover()).toHaveStyle({ height: 184 });
+    await fireEvent(cover(), 'layout', { nativeEvent: { layout: { height: 184 } } });
+    expect(drawn()).toHaveStyle({ fontSize: size });
+
+    await fireEvent(cover(), 'layout', { nativeEvent: { layout: { height: 120 } } });
+    // Text shrinks by the root of its area: 96 points are left of the 160 it asks.
+    expect(drawn()).toHaveStyle({ fontSize: size * Math.sqrt(96 / 160) * 0.95 });
   });
 
   it('goes back to the covers and forgets the name typed', async () => {
@@ -186,6 +229,84 @@ describe('CollectionSheet', () => {
     await fireEvent.press(create());
     expect(onCreate).toHaveBeenCalledTimes(2);
     expect(screen.queryByLabelText('Collection name')).not.toBeOnTheScreen();
+  });
+
+  it.each([
+    ["Android's back", () => screen.getByTestId('collection-sheet'), 'requestClose'],
+    [
+      "VoiceOver's escape",
+      () => screen.getByTestId('collection-sheet-panel'),
+      'accessibilityEscape',
+    ],
+  ])('goes a step back from the naming on %s, and closes from the covers', async (_, on, event) => {
+    const onClose = jest.fn();
+    await render(sheet({ onClose }));
+
+    await fireEvent.press(newCollection());
+    await fireEvent(on(), event);
+    expect(screen.getByRole('checkbox', { name: 'Essays, 1 word' })).toBeOnTheScreen();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await fireEvent(on(), event);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes over a refusal of a name changed while it was being kept', async () => {
+    const answer = answerLater();
+    await render(sheet({ onCreate: () => answer.promise }));
+
+    await fireEvent.press(newCollection());
+    await fireEvent.changeText(field(), 'Essays');
+    await fireEvent.press(create());
+    await fireEvent.changeText(field(), 'Essays 2');
+    await act(async () => {
+      answer.resolve('That name is taken');
+      await answer.promise;
+    });
+
+    expect(screen.queryByText('That name is taken')).not.toBeOnTheScreen();
+    expect(create()).toBeEnabled();
+  });
+
+  it('stays on a naming begun anew when the Collection of the one left is made', async () => {
+    const answer = answerLater();
+    await render(sheet({ onCreate: () => answer.promise }));
+
+    await fireEvent.press(newCollection());
+    await fireEvent.changeText(field(), 'Poems');
+    await fireEvent.press(create());
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await fireEvent.press(newCollection());
+    await act(async () => {
+      answer.resolve(undefined);
+      await answer.promise;
+    });
+
+    expect(field()).toHaveDisplayValue('');
+  });
+
+  it('moves VoiceOver to each step, and to the Collection just made', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockReturnValue();
+    focus.mockClear();
+    const { rerender } = await render(sheet());
+    expect(focus).not.toHaveBeenCalled();
+
+    await fireEvent.press(newCollection());
+    expect(focus).toHaveBeenCalledTimes(1);
+    await fireEvent.changeText(field(), 'Poems ');
+    await fireEvent.press(create());
+    // The covers may be drawn before the new one is among them.
+    expect(focus).toHaveBeenCalledTimes(1);
+    await rerender(sheet({ collections: [collection('c3', 'Poems', 1)] }));
+    expect(focus).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a tap on the tile of a new Collection', async () => {
+    const onTap = jest.fn();
+    await render(<TapsProvider tapped={onTap}>{sheet()}</TapsProvider>);
+
+    await fireEvent.press(newCollection());
+    expect(onTap).toHaveBeenCalledWith('collection-new');
   });
 
   it('only closes with «Done»', async () => {

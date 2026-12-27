@@ -713,12 +713,6 @@
       "toCollection": "До колекції",
       "remove": "Прибрати",
       "withCount": "{action} · {count}",
-      "chosen": {
-        "one": "Вибрано {count} запис",
-        "few": "Вибрано {count} записи",
-        "many": "Вибрано {count} записів",
-        "other": "Вибрано {count} запису"
-      },
       "removed": {
         "one": "Прибрано {count} запис.",
         "few": "Прибрано {count} записи.",
