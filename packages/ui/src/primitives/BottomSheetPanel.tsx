@@ -17,7 +17,7 @@ import type { SheetPlace } from './use-bottom-sheet-slide';
 import { Wedge } from './Wedge';
 
 /** The colour role a sheet is drawn on. */
-export type SheetTone = 'surface' | 'ink' | 'accent';
+export type SheetTone = 'surface' | 'surfaceSunken' | 'ink' | 'accent';
 
 /**
  * The top of a sheet: the slant of most sheets, or the round top with a
@@ -42,6 +42,7 @@ export function BottomSheetPanel({
   strip,
   tone,
   top,
+  full,
   children,
 }: {
   onClose: (() => void) | undefined;
@@ -53,6 +54,7 @@ export function BottomSheetPanel({
   strip: ComposedGesture;
   tone: SheetTone;
   top: SheetTop;
+  full: boolean;
   children: ReactNode;
 }) {
   const { colors, colorScheme } = useTokens();
@@ -69,6 +71,7 @@ export function BottomSheetPanel({
       style={[
         styles.sheet,
         top === 'grabber' && styles.roundSheet,
+        full && styles.fullSheet,
         // The last control stays inside the safe area, clear of the home indicator: the inset
         // less its padding left a pinned button touching the edge (#2257).
         { paddingBottom: Math.max(insets.bottom, space[4]) },
@@ -133,6 +136,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   // The round top of the action menus, from the design: 10 above the grabber, 28 round.
   roundSheet: { paddingTop: sheetGrabber.top },
+  fullSheet: { height: '100%' },
   roundBody: {
     top: 0,
     borderTopLeftRadius: sheetGrabber.radius,

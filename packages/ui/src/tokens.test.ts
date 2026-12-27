@@ -219,9 +219,9 @@ describe('the Core’s shape, type and motion roles', () => {
   });
 
   it('gives a word role drawn at another size room for its capital marks at that size', () => {
-    // The Share Card's giant glyph, 320 points on a 320-point line, drawn at
-    // three times the size: Ї needs 1.255 × 960 = 1204.8 points of line.
-    expect(roleAt('shareGiant', 960)).toEqual({
+    // The poster's watermark, 32 points on a 32-point line, drawn at thirty
+    // times the size: Ї needs 1.255 × 960 = 1204.8 points of line.
+    expect(roleAt('posterWatermark', 960)).toEqual({
       fontSize: 960,
       lineHeight: 960,
       paddingTop: 245,

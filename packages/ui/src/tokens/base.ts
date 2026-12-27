@@ -770,12 +770,20 @@ export const disabledOpacity = 0.5;
 /** The opacity a pressed tile fades to where its face does not sink: under Reduce Motion, or with no edge. */
 export const pressedFade = 0.7;
 
-/** The heights of a button's face: the boards' 62 pt main button, the answer panel's 50 pt one (board 03), a 54 pt one under the covers of «До колекції» (board 14B), a 48 pt one on a card (the Due Quiz's «ПОЧАТИ»), and a small one as tall as a tap area. */
-export const buttonHeight = { large: 62, covers: 54, panel: 50, medium: 48, small: 44 } as const;
+/** The heights of a button's face: the boards' 62 pt main button, the share sheet's 54 pt one (board 15 Б) and as tall a one under the covers of «До колекції» (board 14B), the answer panel's 50 pt one (board 03), a 48 pt one on a card (the Due Quiz's «ПОЧАТИ»), and a small one as tall as a tap area. */
+export const buttonHeight = {
+  large: 62,
+  share: 54,
+  covers: 54,
+  panel: 50,
+  medium: 48,
+  small: 44,
+} as const;
 
 /** The room at each side of a button's label: a narrower one on the answer panel (board 03). */
 export const buttonSide = {
   large: 20,
+  share: 14,
   covers: 14,
   panel: 18,
   medium: 20,

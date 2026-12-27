@@ -74,7 +74,7 @@ export function Button({
   testID,
 }: {
   variant?: ButtonVariant;
-  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card; `panel` the answer panel's; `covers` that of «До колекції», which stays red while disabled (board 14B). */
+  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card; `panel` the answer panel's; `share` the share sheet's; `covers` that of «До колекції», which stays red while disabled (board 14B). */
   size?: keyof typeof buttonHeight;
   label: string;
   /** What VoiceOver reads, where it differs from the label. */
@@ -102,7 +102,8 @@ export function Button({
   const { voice } = useEdition();
   const inSheet = useContext(InSheetContext);
   const { fontScale } = useWindowDimensions();
-  const labelRole = size === 'panel' || size === 'covers' ? 'buttonLabelPanel' : 'buttonLabel';
+  const labelRole =
+    size === 'panel' || size === 'covers' || size === 'share' ? 'buttonLabelPanel' : 'buttonLabel';
   // iOS draws the label's tight line high, so its capitals sat over the tile's middle (owner, 07.12).
   const drop =
     Platform.OS === 'ios' ? tightLineDrop(labelRole) * Math.min(fontScale, fontScaleCap.number) : 0;

@@ -13,6 +13,7 @@ import {
 /** Ports that make the image, keep it in the cache and open the share sheet, recording each call. */
 function fakePorts(overrides: Partial<ShareImagePorts> = {}) {
   return {
+    screen: { width: 1320, height: 2868 },
     capture: vi.fn(() => Promise.resolve('/tmp/ReactNative/capture.png')),
     keepInCache: vi.fn((_file: string, name: string) => Promise.resolve(`file:///caches/${name}`)),
     openShareSheet: vi.fn(() => Promise.resolve<ShareSheetResult>('shared')),
@@ -21,6 +22,14 @@ function fakePorts(overrides: Partial<ShareImagePorts> = {}) {
 }
 
 describe('sharing a Share Card as an image', () => {
+  it("makes a wallpaper at the screen's own pixels", async () => {
+    const ports = fakePorts();
+
+    await shareCardImage(ports, 'SLOVO — кунтуш', 'wallpaper', vi.fn());
+
+    expect(ports.capture).toHaveBeenCalledWith({ width: 1320, height: 2868 });
+  });
+
   it('makes a 1080×1920 PNG of a Story, keeps it in the cache and opens the share sheet with its file URL', async () => {
     const ports = fakePorts();
 

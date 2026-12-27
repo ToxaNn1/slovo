@@ -1,5 +1,5 @@
 # Sharing an Entry as a Share Card: «Поділитися» in a Feed card's «⋯» menu opens the share
-# sheet with the card's preview in Story, the format control switches it to
+# sheet with the card's preview in Story, the format tiles beside it switch it to
 # Square and back, its «Поділитися» opens the iOS share sheet with the image,
 # and cancelling that sheet brings the reader back to the card with no error.
 # A subflow of `smoke.yaml`; run it from there.

@@ -1,5 +1,5 @@
 import { buildShareCardContent, type DailyWallpaperDay } from '@slovo/core';
-import { useMascotShown, useTokens, WallpaperCard } from '@slovo/ui';
+import { useTokens, WallpaperCard } from '@slovo/ui';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Dimensions, StyleSheet, View, type HostInstance } from 'react-native';
 
@@ -15,6 +15,9 @@ import { writeDailyWallpaper, type DailyWallpaperContainer } from './daily-wallp
  * Words change, so changes one after another are written once.
  */
 const WRITE_DELAY_MS = 3000;
+
+/** The version of the wallpaper's look: a new one draws every day's picture again. */
+const DRAWING = 2;
 
 /** A path as a `file://` URL. */
 const fileUrl = (path: string) => (path.startsWith('file://') ? path : `file://${path}`);
@@ -72,26 +75,33 @@ function wordOf(card: DailyWallpaperDay['card']) {
   return body.kind === 'word' ? { ...body, label } : undefined;
 }
 
-/** The day being drawn, and what to call once its view is laid out. */
+/** The day being drawn, and what to call once its card is drawn at its final size. */
 interface Drawing {
   readonly day: DailyWallpaperDay;
-  readonly laidOut: () => void;
+  readonly settled: () => void;
 }
 
 /**
  * Writes the daily wallpaper into the App Group for the App Intent
  * «Шпалери зі словом дня»: a few seconds after the composition opens and
  * after each return to the foreground, and again once a coming day's Word
- * changes, such as one Seen in the Feed, or the Theme does. It
+ * changes, such as one Seen in the Feed, or the Theme or the Word Font does. It
  * draws, of the days the Core knows (`composition.dailyWallpaper`), each whose
  * picture would change as the share sheet's wallpaper, at this phone's screen in the current Theme, off screen,
  * one day at a time, and captures it. Draws nothing on screen.
  */
 export function DailyWallpaperWriter() {
   const composition = useComposition();
-  const { colors } = useTokens();
+  const { colors, headword } = useTokens();
   // What the picture takes from the app rather than from its Word.
-  const look = [colors.background, colors.ink, colors.accent, String(useMascotShown())].join();
+  const look = [
+    DRAWING,
+    colors.background,
+    colors.ink,
+    colors.muted,
+    colors.accent,
+    headword.family,
+  ].join();
   const [drawing, setDrawing] = useState<Drawing | undefined>(undefined);
   const view = useRef<HostInstance>(null);
 
@@ -111,7 +121,7 @@ export function DailyWallpaperWriter() {
       return new Promise((resolve, reject) => {
         setDrawing({
           day,
-          laidOut: () => {
+          settled: () => {
             const shown = view.current;
             if (shown === null) {
               reject(new Error('The wallpaper view is gone'));
@@ -173,18 +183,19 @@ export function DailyWallpaperWriter() {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[styles.offScreen, { left: -2 * screen.width }]}
-      onLayout={() => {
-        // The frame after the layout, so the picture is drawn before the capture.
-        requestAnimationFrame(drawing.laidOut);
-      }}
     >
       <WallpaperCard
+        overline={editionStrings.share.wordOfTheDay}
         lemma={word.lemma}
         grammar={word.grammar}
         definition={word.definition}
         label={word.label}
         width={screen.width}
         height={screen.height}
+        onSettled={() => {
+          // A frame later, so the picture is drawn before the capture.
+          requestAnimationFrame(drawing.settled);
+        }}
       />
     </View>
   );
