@@ -308,13 +308,16 @@ describe('a Share Card settling at its size', () => {
     expect(onSettled).toHaveBeenCalledTimes(1);
   });
 
-  it('says it has settled after a while when nothing measures it', async () => {
+  it('says it has settled after a while when nothing measures it, its text drawn by then', async () => {
     const { onSettled } = await renderSettling();
 
     await pass(200);
     expect(onSettled).not.toHaveBeenCalled();
 
     await pass(2000);
+    // The frame after the one its text is drawn in.
+    await pass(50);
     expect(onSettled).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('share-card-content')).not.toHaveStyle({ opacity: 0 });
   });
 });
