@@ -1,4 +1,4 @@
-import { type AnalyticsEventName, FEATURE_SWITCHES } from '@slovo/contracts';
+import { type AnalyticsEventName, FEATURE_SWITCHES, ownValue } from '@slovo/contracts';
 
 /**
  * The Ukrainian names Аналітика gives the keys its Екрани, Функції and Дотики
@@ -311,7 +311,7 @@ export const eventName = (event: string): string | undefined =>
   Object.entries(EVENTS).find(([name]) => name === event)?.[1];
 
 /** The Ukrainian name of the screen at this route, if it is one of the app's. */
-export const screenName = (route: string): string | undefined => SCREENS[route];
+export const screenName = (route: string): string | undefined => ownValue(SCREENS, route);
 
 /** The Свічі catalogue name of this Feature Switch, if it is one. */
 export function featureName(feature: string): string | undefined {
@@ -329,21 +329,22 @@ export function controlName(
   control: string,
   items?: ReadonlyMap<string, string>,
 ): string | undefined {
-  const own = CONTROLS[control];
+  const own = ownValue(CONTROLS, control);
   if (own !== undefined) return own;
-  if (control.startsWith('tab-')) return quoted('Вкладка', TABS[control.slice('tab-'.length)]);
+  if (control.startsWith('tab-'))
+    return quoted('Вкладка', ownValue(TABS, control.slice('tab-'.length)));
   if (control.startsWith('settings-row-')) {
-    return quoted('Рядок', SETTINGS_ROWS[control.slice('settings-row-'.length)]);
+    return quoted('Рядок', ownValue(SETTINGS_ROWS, control.slice('settings-row-'.length)));
   }
   if (control.endsWith('-back')) return 'Назад';
   const kind = CONTROL_KINDS.find(([prefix]) => control.startsWith(prefix));
   if (kind === undefined) return undefined;
   const [prefix, name, itemNames] = kind;
   const item = control.slice(prefix.length);
-  const ownName = itemNames?.[item];
+  const ownName = itemNames && ownValue(itemNames, item);
   if (ownName !== undefined) return `${name} «${ownName}»`;
   if (items === undefined) return name;
-  return `${name} «${items.get(item) ?? CORRECTION_TYPES[item] ?? item}»`;
+  return `${name} «${items.get(item) ?? ownValue(CORRECTION_TYPES, item) ?? item}»`;
 }
 
 const quoted = (kind: string, name: string | undefined) =>
@@ -356,4 +357,4 @@ const PICK_MODES: Readonly<Record<string, string>> = {
 };
 
 /** The name of a `pickAnswered` mode that is not a Game Mode; none for a Game Mode's id. */
-export const pickModeName = (mode: string): string | undefined => PICK_MODES[mode];
+export const pickModeName = (mode: string): string | undefined => ownValue(PICK_MODES, mode);

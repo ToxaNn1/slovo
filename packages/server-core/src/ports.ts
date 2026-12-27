@@ -1077,7 +1077,7 @@ export interface CiRun {
 export interface CiRunStore {
   /** Keeps the run; a run already kept stays as it is. */
   add(run: CiRun): Promise<void>;
-  /** The runs from `from` up to `to`, oldest first. */
+  /** The runs from `from` up to `to`, oldest first; the newest that fit when they are too much to read. */
   between(from: Date, to: Date): Promise<readonly CiRun[]>;
   /**
    * Each package's coverage from the newest run that measured it, with that
