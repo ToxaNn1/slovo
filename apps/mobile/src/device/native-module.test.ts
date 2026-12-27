@@ -17,6 +17,7 @@ const installed: NativeModuleProbes = {
   spotlight: () => true,
   audio: () => true,
   shareChooser: () => true,
+  exactAlarm: () => true,
 };
 
 describe('the native modules of the installed dev client', () => {
