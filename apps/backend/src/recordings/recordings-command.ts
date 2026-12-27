@@ -15,6 +15,7 @@ import { commandFailureOf } from '../alerts/command-failure';
 import { ownerAlertsOf } from '../alerts/owner-chat';
 import { readConfig, RecordingsConfigSchema } from '../config';
 import { createDatabase } from '../database/database';
+import { reachDatabase } from '../database/reach-database';
 import { readEditions } from '../edition/edition-folders';
 import { createLogger } from '../logger';
 import { memoryMediaStore, r2MediaStore } from '../media/media-store';
@@ -35,6 +36,7 @@ async function main(): Promise<number> {
   const logger = createLogger();
   const database = createDatabase(config.DATABASE_URL, logger);
   try {
+    await reachDatabase(database, logger);
     const counts = await createRecordings({
       database,
       clock: systemClock,
