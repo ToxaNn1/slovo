@@ -287,9 +287,17 @@ export async function openOnboarding({
     time === undefined
       ? 'none'
       : (OFFERED.find((bucket) => onboardingNotificationTimes[bucket] === time) ?? 'other');
-  const wordId = wordOfTheDay.chosen()?.wordId;
+  // Read only while the onboarding is open: a launch after it shows no step.
+  const wordId = finished === undefined ? wordOfTheDay.chosen()?.wordId : undefined;
   const word = wordId === undefined ? undefined : await entries.get(wordId);
-  const firstWord = word?.kind === 'word' ? await buildWordCard({ word, entries }) : undefined;
+  const firstWord =
+    word?.kind === 'word'
+      ? await buildWordCard({
+          word,
+          // The step's card opens no Word, so the launch reads no Lemmas to link its Synonyms.
+          entries: { ...entries, wordIdOfLemma: () => Promise.resolve(undefined) },
+        })
+      : undefined;
   // The same answer as the switch on «Конфіденційність»: with nothing it governs, no one is asked or told.
   const governed = statisticsGoverned(edition);
   const asksConsent = governed && (await statisticsConsentPending(userState, consent));

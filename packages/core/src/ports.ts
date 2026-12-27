@@ -45,6 +45,12 @@ export interface ContentReadPort {
    */
   listWords(): Promise<readonly Word[]>;
   /**
+   * The id and the Lemma of every Word that is not retired, in the order
+   * `listIds` gives the Words: all a link from a text to its Word needs, so
+   * the Words themselves are not read for it.
+   */
+  listLemmas(): Promise<readonly Pick<Word, 'id' | 'lemma'>[]>;
+  /**
    * The Entries of the ids, whatever their kind, read at once, in no set
    * order: a Retired Entry included, so kept Entries stay reachable, and an
    * id the pack has no Entry for left out. The pack records each id's kind of

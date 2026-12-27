@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type {
   Category,
@@ -22,6 +22,7 @@ import {
   readerFacts,
   switchStatesOf,
   testEdition,
+  testComparison,
 } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
@@ -152,6 +153,7 @@ const open = ({ correctionsSwitch = true, idiomsSwitch = true } = {}) =>
   createEntries({
     content: openContent(),
     edition: editionWith(correctionsSwitch, idiomsSwitch),
+    comparison: testComparison,
     choices: EVERYTHING_IN,
   });
 
@@ -210,6 +212,7 @@ describe('the Entries', () => {
       const entries = createEntries({
         content: openContent(),
         edition: editionWith(true, true, ['placeNames']),
+        comparison: testComparison,
         choices: EVERYTHING_IN,
       });
 
@@ -486,6 +489,7 @@ describe('the Entries', () => {
       const entries = createEntries({
         content: createMemoryContentPort(),
         edition: editionWith(true),
+        comparison: testComparison,
         choices: EVERYTHING_IN,
       });
 
@@ -549,6 +553,7 @@ describe('the Entries', () => {
       const entries = createEntries({
         content: counted.content,
         edition: editionWith(true),
+        comparison: testComparison,
         choices: EVERYTHING_IN,
       });
 
@@ -582,6 +587,7 @@ describe('the Entries', () => {
           tips,
         }),
         edition: editionWith(true),
+        comparison: testComparison,
         choices: EVERYTHING_IN,
       });
 
@@ -593,6 +599,30 @@ describe('the Entries', () => {
         new Set(),
       );
       expect(await entries.wordsLinking([])).toEqual(new Set());
+    });
+
+    it('read the Lemmas of the Language Pack once for every Synonym, and again for new Entries', async () => {
+      const memory = openContent();
+      const listLemmas = vi.fn(() => memory.listLemmas());
+      const openOnPack = () =>
+        createEntries({
+          content: { ...memory, listLemmas },
+          edition: editionWith(true),
+          comparison: testComparison,
+          choices: EVERYTHING_IN,
+        });
+      const entries = openOnPack();
+      expect(listLemmas).not.toHaveBeenCalled();
+
+      expect(
+        await Promise.all([talkative.lemma, 'немає'].map((text) => entries.wordIdOfLemma(text))),
+      ).toEqual([talkative.id, undefined]);
+      expect(await entries.wordIdOfLemma(talkative.lemma)).toBe(talkative.id);
+      expect(listLemmas).toHaveBeenCalledTimes(1);
+
+      // A Patch makes new Entries.
+      await openOnPack().wordIdOfLemma(talkative.lemma);
+      expect(listLemmas).toHaveBeenCalledTimes(2);
     });
 
     it('lead from a Word to its live Corrections in its order, past Retired and missing ones', async () => {

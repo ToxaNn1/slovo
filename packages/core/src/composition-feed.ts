@@ -210,6 +210,7 @@ export async function openFeedParts({
     userState,
     clock,
     random,
+    comparison,
     analytics,
     subjects: { eligibility, seen, dayTurned, opened, returned, planned },
   } = session;
@@ -256,7 +257,7 @@ export async function openFeedParts({
   });
   // The Feed keeps a day in the archive, which the Dashboard and the Spotlight read.
   const { archive: wordOfTheDayArchive, recorder: archiveRecorder } = await openWordOfTheDayArchive(
-    { content, edition, userState, clock, dayTurned },
+    { content, edition, comparison, userState, clock, dayTurned },
   );
   const feed = await openFeed({
     entries,

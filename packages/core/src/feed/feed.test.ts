@@ -25,6 +25,7 @@ import {
   seededRandom,
   testEdition,
   word as sharedWord,
+  testComparison,
 } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
@@ -1550,6 +1551,7 @@ describe('buildEntryCard', () => {
   const entries = createEntries({
     content: createMemoryContentPort({ words: pack, corrections: [correction('c_calque')] }),
     edition: editionWith(true),
+    comparison: testComparison,
     choices: EVERYTHING_IN,
   });
 

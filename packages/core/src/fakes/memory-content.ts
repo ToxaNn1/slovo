@@ -72,6 +72,7 @@ export function createMemoryContentPort({
           .map((entry) => entry.id),
       ),
     listWords: () => Promise.resolve(liveWords),
+    listLemmas: () => Promise.resolve(liveWords.map(({ id, lemma }) => ({ id, lemma }))),
     getEntries: (ids) => Promise.resolve(entries.filter((entry) => ids.includes(entry.id))),
     listLinkedWordIds: (correctionId) =>
       Promise.resolve(

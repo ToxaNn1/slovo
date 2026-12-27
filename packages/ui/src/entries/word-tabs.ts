@@ -4,6 +4,7 @@ import type {
   SynonymRowCardModel,
   SynonymRowMemberModel,
   WordCardModel,
+  WordCardSynonym,
 } from '@slovo/core';
 
 /**
@@ -22,7 +23,7 @@ export type WordTab =
   | { readonly key: 'example'; readonly examples: readonly [Example, ...Example[]] }
   | {
       readonly key: 'links';
-      readonly synonyms: readonly string[];
+      readonly synonyms: readonly WordCardSynonym[];
       readonly antonyms: readonly string[];
     }
   | {

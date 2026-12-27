@@ -85,7 +85,7 @@ async function open({ curatedCollectionFeed = true } = {}) {
         { id: 'emotions-character', displayName: 'Емоції', description: 'Емоції.', tone: 'loud' },
       ],
       words: [
-        word('w_tykhyi', 'тихий'),
+        { ...word('w_tykhyi', 'тихий'), synonyms: ['сумирний'] },
         word('w_staryi', 'старий', true),
         word('w_sumyrnyi', 'сумирний'),
         word('w_den', 'денний'),
@@ -94,6 +94,20 @@ async function open({ curatedCollectionFeed = true } = {}) {
         { id: 'everyday', displayName: 'Щоденне', description: 'Щоденне.', tone: 'loud' },
       ],
       corrections: [correction('c_tipa', 'типу')],
+      synonymRows: [
+        {
+          kind: 'synonymRow',
+          id: 'r_tysha',
+          dominant: { text: 'спокійний', stress: [3] },
+          meaning: 'Який не шумить.',
+          members: [
+            { text: 'тихий', stress: [1], wordId: 'w_tykhyi' },
+            { text: 'сумирний', stress: [3], wordId: 'w_sumyrnyi' },
+          ],
+          sources: [{ title: 'Словник' }],
+          retired: false,
+        },
+      ],
       curatedCollections: [
         {
           id: 'cc_mishani',
@@ -102,6 +116,14 @@ async function open({ curatedCollectionFeed = true } = {}) {
           publishedOn: '2026-10-25',
           retired: false,
           entryIds: ['c_tipa', 'w_tykhyi', 'w_staryi', 'w_sumyrnyi'],
+        },
+        {
+          id: 'cc_riady',
+          name: 'Ряди',
+          description: 'Ряд і його слово.',
+          publishedOn: '2026-10-24',
+          retired: false,
+          entryIds: ['r_tysha', 'w_tykhyi'],
         },
       ],
     }),
@@ -223,6 +245,25 @@ describe("a Curated Collection's Feed", () => {
     await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Мішанина' })));
 
     expect(screen.getByTestId('curated-collection')).toBeTruthy();
+  });
+
+  it("opens the Word of a Word's Synonym, and nothing from a Synonym Row's members", async () => {
+    await open();
+    await renderCollection('/curated-collection-feed/cc_riady?from=r_tysha');
+    await layOut();
+    screenSettled();
+    const member = page(0).getByTestId('synonym-row-member-0');
+
+    await settle(() => fireEvent.press(member));
+
+    expect(screen).toHavePathname('/curated-collection-feed/cc_riady');
+
+    await swipeUp();
+    await settle(() => fireEvent.press(page(1).getByTestId('word-tab-links')));
+    screenSettled();
+    await settle(() => fireEvent.press(page(1).getByTestId('word-synonyms-сумирний')));
+
+    expect(screen).toHavePathname('/search/w_sumyrnyi');
   });
 
   it('returns home for a collection with no screen, as its screen does', async () => {

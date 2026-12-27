@@ -88,12 +88,11 @@ export const synonymRowList = {
 
 /**
  * A Synonym's or an antonym's chip in the tabbed Word card's «Звʼязки» (board
- * p1): a raised tile outlined in the line colour, its edge `depth` below it.
+ * p1): a tile outlined in the line colour, raised on a key's edge while a tap opens its Word, else flat.
  */
 export const linkChip = {
   padding: { horizontal: 12, vertical: 9 },
   radius: 11,
-  depth: 3,
 } as const;
 
 /** The gap between the big quote marks, the Example and its author's line in the tabbed Word card's «Приклад» (board p1). */

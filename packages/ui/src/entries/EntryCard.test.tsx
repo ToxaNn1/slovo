@@ -104,6 +104,9 @@ const correctionCard: CorrectionCardModel = {
 
 const card: EntryFeedCard = { kind: 'correction', entryId: 'c1', model: correctionCard };
 
+/** A Synonym SLOVO has no Word for. */
+const plain = (text: string) => ({ text, wordId: undefined });
+
 /** A stress trap: the Correction Type `wrongStress`, its forms marked. */
 const stressTrap: EntryFeedCard = {
   kind: 'correction',
@@ -337,7 +340,7 @@ const wordWithEverything: WordFeedCard = {
   model: {
     ...wordCard.model,
     example: { text: 'An example.' },
-    synonyms: ['alike'],
+    synonyms: [plain('alike')],
     categoryName: 'Rare',
   },
 };
@@ -897,7 +900,7 @@ describe('VoiceOver on Entry texts with a Stress mark', () => {
       primaryDefinition: 'Same as adónis.',
       example: { text: 'The adónis bloomed.', author: 'A poét' },
       history: 'Named after Adónis.',
-      synonyms: ['pheasant́ eye'],
+      synonyms: [plain('pheasant́ eye')],
       details: {
         extraDefinitions: ['A handsome yóuth.'],
         examples: [{ text: 'He was an adónis.' }],
@@ -1241,7 +1244,7 @@ describe('the texts of a Word card', () => {
         ...wordCard.model,
         primaryDefinition: 'what it means.',
         example: { text: 'an example.' },
-        synonyms: ['alike'],
+        synonyms: [plain('alike')],
         history: 'a story.',
         categoryName: 'rare',
       },
@@ -1261,7 +1264,7 @@ describe('the texts of a Word card', () => {
   it('keep the Synonyms and antonyms on the links tab as the content has them (app pass 06.12)', async () => {
     const lowercase: WordFeedCard = {
       ...wordCard,
-      model: { ...wordCard.model, synonyms: ['alike', 'Kyiv'], antonyms: ['unlike'] },
+      model: { ...wordCard.model, synonyms: [plain('alike'), plain('Kyiv')], antonyms: ['unlike'] },
     };
     await render(inEdition(<EntryCard card={lowercase} />));
 
@@ -1269,5 +1272,47 @@ describe('the texts of a Word card', () => {
     expect(screen.getByTestId('word-synonyms-alike')).toHaveTextContent(/^alike$/);
     expect(screen.getByTestId('word-synonyms-Kyiv')).toHaveTextContent(/^Kyiv$/);
     expect(screen.getByTestId('word-antonyms-unlike')).toHaveTextContent(/^unlike$/);
+  });
+});
+
+describe('the Synonyms of a Word card', () => {
+  const linked: WordFeedCard = {
+    ...wordCard,
+    model: {
+      ...wordCard.model,
+      synonyms: [{ text: 'alike', wordId: 'w_alike' }, plain('akin')],
+      antonyms: ['unlike'],
+    },
+  };
+  const openLinks = async (onOpenWord?: (wordId: string) => void) => {
+    await render(inEdition(<EntryCard card={linked} onOpenWord={onOpenWord} />));
+    await fireEvent.press(screen.getByTestId('word-tab-links'));
+  };
+
+  it('open the Word of the one SLOVO has, a button for VoiceOver', async () => {
+    const onOpenWord = jest.fn();
+    await openLinks(onOpenWord);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'alike' }));
+
+    expect(onOpenWord.mock.calls).toEqual([['w_alike']]);
+  });
+
+  it('are flat and no button where SLOVO has no Word, as an antonym', async () => {
+    await openLinks(jest.fn());
+
+    for (const name of ['akin', 'unlike']) {
+      expect(screen.getByLabelText(name)).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(screen.getByTestId('word-synonyms-alike-face')).toBeOnTheScreen();
+    expect(screen.queryByTestId('word-synonyms-akin-face')).toBeNull();
+  });
+
+  it('are all flat where nothing opens a Word', async () => {
+    await openLinks();
+
+    expect(screen.getByLabelText('alike')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'alike' })).toBeNull();
   });
 });

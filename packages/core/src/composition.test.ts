@@ -266,6 +266,81 @@ describe('a change to what is eligible', () => {
   });
 });
 
+describe('the Lemmas of the whole pack, read to link Synonyms', () => {
+  /** Twenty Words, each with the Lemma of the next one as its Synonym, and how often every Lemma was read. */
+  function linkedPack() {
+    const id = (index: number) => `w_${String(index % 20).padStart(2, '0')}`;
+    const memory = createMemoryContentPort({
+      categories: [{ id: 'test', displayName: 'Test', description: 'Test.', tone: 'loud' }],
+      words: Array.from({ length: 20 }, (_, index) =>
+        word(id(index), { lemma: `lemma ${id(index)}`, synonyms: [`lemma ${id(index + 1)}`] }),
+      ),
+    });
+    const listLemmas = vi.fn(() => memory.listLemmas());
+    return { pack: { ...memory, listLemmas }, listLemmas };
+  }
+  /** Each card of the Feed with whether its Synonyms are linked. */
+  const linked = (app: Composition) =>
+    app.feed.cards.map((card) =>
+      card.kind === 'word'
+        ? card.model.synonyms.map(({ wordId }) => wordId !== undefined)
+        : undefined,
+    );
+
+  it('are not read by a launch, before the onboarding or after it, on a kept place or none', async () => {
+    const records = new Map<string, string>();
+    const { pack, listLemmas } = linkedPack();
+    const first = await run({ records, pack });
+    expect(first.app.onboarding.state.status).toBe('open');
+    expect(listLemmas).not.toHaveBeenCalled();
+    await first.app.onboarding.finish();
+    await first.app.close();
+
+    const second = await run({ records, pack });
+    expect(second.app.onboarding.state.status).toBe('finished');
+    expect(second.app.feed.cards).not.toHaveLength(0);
+    expect(listLemmas).not.toHaveBeenCalled();
+    // Past the day's Feed Notices, which keep no place, to an Entry's card.
+    for (const position of [0, 1, 2, 3, 4]) await second.app.feed.show(position);
+    await second.app.close();
+    listLemmas.mockClear();
+
+    const third = await run({ records, pack });
+    expect(third.app.feed.startPosition).toBeGreaterThan(0);
+    expect(listLemmas).not.toHaveBeenCalled();
+  });
+
+  it('are read once the Feed is on screen, which links the cards it opened on in their places', async () => {
+    const { pack, listLemmas } = linkedPack();
+    const { app } = await run({ pack });
+    const opened = app.feed.cards.map(({ entryId }) => entryId);
+    expect(linked(app)).toEqual(opened.map(() => [false]));
+    const told = vi.fn();
+    app.feed.subscribe(told);
+
+    await app.feed.show(0);
+
+    expect(app.feed.cards.slice(0, opened.length).map(({ entryId }) => entryId)).toEqual(opened);
+    expect(app.feed.position).toBe(0);
+    expect(linked(app)).toEqual(app.feed.cards.map(() => [true]));
+    expect(told).toHaveBeenCalled();
+    expect(listLemmas).toHaveBeenCalledTimes(1);
+  });
+
+  it('are read again on the next report of the Feed when their read failed', async () => {
+    const { pack, listLemmas } = linkedPack();
+    listLemmas.mockRejectedValue(new Error('The pack failed to read'));
+    const { app } = await run({ pack });
+    await expect(app.feed.show(0)).rejects.toThrow('The pack failed to read');
+    listLemmas.mockReset();
+    listLemmas.mockImplementation(() => pack.listWords());
+
+    await app.feed.show(0);
+
+    expect(linked(app)).toEqual(app.feed.cards.map(() => [true]));
+  });
+});
+
 describe("today's Word of the Day after the onboarding's Rarity Test", () => {
   /** Twenty Words, the even ones of rarity 3 and the odd ones of rarity 1. */
   const twoRarities = createMemoryContentPort({
