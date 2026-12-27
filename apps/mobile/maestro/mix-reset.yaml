@@ -32,7 +32,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
       GROUP: '3'
 - assertVisible:
     id: mix-selected
-    text: Вибрано 17 з 17 тем
+    text: Вибрано 20 з 20 тем
 - scrollUntilVisible:
     element:
       id: mix-tile-kinds
