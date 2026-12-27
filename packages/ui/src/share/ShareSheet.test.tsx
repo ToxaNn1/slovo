@@ -181,7 +181,7 @@ describe('ShareSheet', () => {
   // QA 10.12: a swipe down on the preview did nothing; only the strip over it closed the sheet.
   it('gives its preview and its formats the room between the title and the buttons', async () => {
     await renderSheet('closed');
-    const styles: (ViewStyle | undefined)[] = [];
+    const styles: (ViewStyle | null | undefined)[] = [];
     for (
       let view = screen.getByTestId('share-sheet-content').parent;
       view !== null && view.props['testID'] !== 'share-sheet-body';

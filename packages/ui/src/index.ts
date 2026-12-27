@@ -311,6 +311,10 @@ export {
 } from './primitives/VerticalPager';
 export { VowelButtons } from './game/VowelButtons';
 export { SampleWidget, WidgetGuide, WidgetGuideSteps } from './settings/WidgetGuide';
-export { WallpaperGuide, type LockScreenClock } from './settings/WallpaperGuide';
+export {
+  WallpaperGuide,
+  type GuideWallpaperLook,
+  type LockScreenClock,
+} from './settings/WallpaperGuide';
 export { AppIconPicker, type AppIconOption } from './settings/AppIconPicker';
 export { WidgetPreviews } from './settings/WidgetPreviews';
