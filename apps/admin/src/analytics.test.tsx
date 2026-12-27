@@ -505,6 +505,18 @@ test('«Звідки ви дізналися?» comes after the two questions', 
   ]);
 });
 
+test('«Звідки ви дізналися?» names the answer both stores share by neither of them', async () => {
+  server.use(
+    override('analyticsOnboarding', () => ({
+      ...FIXTURES.analyticsOnboarding,
+      answers: [{ question: 'source', answer: 'app-store', count: 2 }],
+    })),
+  );
+  const { section } = await openAnalytics('Онбординг і налаштування');
+  const source = await section.findByRole('figure', { name: SOURCE });
+  expect(within(source).getByRole('listitem').textContent).toBe('Магазин застосунків2 · 100 %');
+});
+
 test('«Звідки ви дізналися?» says «Немає даних» while none of its answers came', async () => {
   server.use(
     override('analyticsOnboarding', () => ({
