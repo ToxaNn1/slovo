@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { newestFirst } from './in-turn';
+import { createInTurn, newestFirst } from './in-turn';
 
 interface Made {
   readonly id: string;
@@ -13,6 +13,16 @@ const newest = newestFirst<Made>(
 );
 
 const made = (id: string, at: string): Made => ({ id, at: new Date(at) });
+
+describe('createInTurn', () => {
+  it('hands a change nothing of what the one before it answered', async () => {
+    const inTurn = createInTurn();
+    const change = (...given: unknown[]) => Promise.resolve(given);
+    await inTurn(() => Promise.resolve('order'));
+
+    expect(await inTurn(change)).toEqual([]);
+  });
+});
 
 describe('newestFirst', () => {
   it('puts the newest first, and things made at the same instant by key', () => {

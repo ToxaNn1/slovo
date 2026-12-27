@@ -248,6 +248,7 @@ export {
   type NotificationChoiceRefusal,
   type NotificationSlot,
   type NotificationTimeRefusal,
+  type TimesPickedAt,
   type NotificationsState,
 } from './notifications/notifications';
 export {

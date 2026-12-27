@@ -58,7 +58,9 @@ export interface NotificationEnvironment {
  *
  * Each notification comes on a calendar trigger built from its local date and
  * time parts with no time zone, so iOS fires it at that wall-clock time in
- * whatever zone the device is in.
+ * whatever zone the device is in. One the plan brings at once has no trigger,
+ * so it is delivered now and no later plan can cancel it: iOS never fires a
+ * calendar trigger in the past.
  */
 export function createNotificationScheduler(
   notifications: NotificationsModule | undefined,
@@ -98,10 +100,19 @@ function schedulerOn(
     return planned.kind === 'ownWord' ? { ownWordId: planned.ownWordId } : {};
   }
 
-  function schedule(planned: PlannedNotification) {
-    const { date, time, body, sound } = planned;
+  function triggerOf({
+    date,
+    time,
+    atOnce,
+  }: PlannedNotification): ExpoNotifications.NotificationTriggerInput {
+    if (atOnce) return null;
     const { year, month, day } = parseLocalDate(date);
     const { hour, minute } = parseTimeOfDay(time);
+    return { type: SchedulableTriggerInputTypes.CALENDAR, year, month, day, hour, minute };
+  }
+
+  function schedule(planned: PlannedNotification) {
+    const { date, time, body, sound } = planned;
     return notifications.scheduleNotificationAsync({
       // A Word and the evening Reminder may share a time (ADR 0243): each kind but the Word's names itself.
       identifier: planned.kind === 'word' ? `${date}T${time}` : `${date}T${time}-${planned.kind}`,
@@ -113,7 +124,7 @@ function schedulerOn(
         sound: soundOf(sound),
         data: { editionId: planned.editionId, kind: planned.kind, ...targetOf(planned) },
       },
-      trigger: { type: SchedulableTriggerInputTypes.CALENDAR, year, month, day, hour, minute },
+      trigger: triggerOf(planned),
     });
   }
 

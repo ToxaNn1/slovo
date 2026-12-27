@@ -183,6 +183,11 @@ export type PlannedNotification = {
   readonly date: string;
   /** The local time, `HH:MM` on a 24-hour clock. */
   readonly time: string;
+  /**
+   * It comes at once: the reader just picked its time, and its minute has
+   * started or is about to. Every other one comes at its time.
+   */
+  readonly atOnce?: true;
   readonly sound: PlannedSound;
 } & (
   | {
@@ -233,7 +238,8 @@ export interface NotificationSchedulerPort {
   askPermission(): Promise<NotificationPermission>;
   /**
    * Replaces every pending notification with the plan, so the device holds
-   * exactly the Core's plan. An empty plan cancels them all.
+   * exactly the Core's plan, and delivers now those that come at once. An
+   * empty plan cancels them all.
    */
   replacePlan(plan: readonly PlannedNotification[]): Promise<void>;
 }
