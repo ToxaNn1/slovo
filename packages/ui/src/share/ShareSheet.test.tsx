@@ -24,6 +24,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
@@ -220,31 +221,34 @@ describe('ShareSheet as it draws and shares', () => {
           finish = resolve;
         }),
     );
-    const sheet = (
+    const onClose = jest.fn();
+    const sheet = (visible: boolean) => (
       <SafeAreaProvider initialMetrics={metrics}>
         <EditionProvider edition={{ locale: 'en' }} strings={strings}>
           <ShareSheet
-            visible
+            visible={visible}
             content={buildShareCardContent({ card }, strings, 'en', clock)}
             watermark="SLOVO"
             initialFormat="story"
             onFormatChange={jest.fn()}
             onShare={onShare}
-            onClose={jest.fn()}
+            onClose={onClose}
           />
         </EditionProvider>
       </SafeAreaProvider>
     );
-    await render(sheet);
+    await render(sheet(true));
     return {
       onShare,
+      onClose,
+      show: (visible: boolean) => screen.rerender(sheet(visible)),
       finish: async (outcome: ShareSheetOutcome) => {
         await act(async () => {
           finish(outcome);
           await jest.advanceTimersByTimeAsync(0);
         });
       },
-      sheet,
+      sheet: sheet(true),
     };
   }
 
@@ -260,6 +264,63 @@ describe('ShareSheet as it draws and shares', () => {
     await pass(COPY_READY_MS);
 
     expect(shown('story')).toHaveStyle({ opacity: 1 });
+  });
+
+  it('slides in only once its card is drawn, so its first frames show it whole', async () => {
+    await renderSharing();
+    const panel = screen.getByTestId('share-sheet-panel');
+    const down = () =>
+      (getAnimatedStyle(panel) as { transform: { translateY: number }[] }).transform[0]?.translateY;
+    await fireEvent(panel, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 100, width: 390, height: 700 } },
+    });
+    await pass(100);
+
+    expect(shown('story')).toHaveStyle({ opacity: 0 });
+    expect(down()).toBe(700);
+
+    await pass(COPY_READY_MS);
+
+    expect(shown('story')).toHaveStyle({ opacity: 1 });
+    expect(down()).toBe(0);
+  });
+
+  it('takes no tap while it waits for its card, so a double tap does not close it unseen', async () => {
+    const { onClose } = await renderSharing();
+    const scrim = screen.getByTestId('share-sheet-scrim', { includeHiddenElements: true });
+
+    await fireEvent.press(scrim);
+    expect(onClose).not.toHaveBeenCalled();
+
+    await pass(COPY_READY_MS);
+    await fireEvent.press(scrim);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for its card again when it is opened again', async () => {
+    const { show } = await renderSharing();
+    const panel = () => screen.getByTestId('share-sheet-panel');
+    const down = () =>
+      (getAnimatedStyle(panel()) as { transform: { translateY: number }[] }).transform[0]
+        ?.translateY;
+    const layOut = () =>
+      fireEvent(panel(), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 100, width: 390, height: 700 } },
+      });
+    await layOut();
+    await pass(COPY_READY_MS);
+    expect(down()).toBe(0);
+
+    await show(false);
+    await pass(COPY_READY_MS);
+    expect(screen.queryByTestId('share-sheet-panel')).toBeNull();
+    await show(true);
+    await layOut();
+    await pass(100);
+    expect(down()).toBeGreaterThan(0);
+
+    await pass(COPY_READY_MS);
+    expect(down()).toBe(0);
   });
 
   it('keeps the Story in the preview until the Square has settled', async () => {

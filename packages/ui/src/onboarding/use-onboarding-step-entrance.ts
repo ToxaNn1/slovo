@@ -84,8 +84,9 @@ export function useOnboardingStepEntrance({
       reduceMotion: ReduceMotion.Never,
     });
   }, [fly, known]);
+  const { slideOpacity } = onboardingLayout;
   const slide = useAnimatedStyle(() => ({
-    opacity: progress.value,
+    opacity: slideOpacity + (1 - slideOpacity) * progress.value,
     transform: [
       { translateX: reduceMotion ? 0 : (1 - progress.value) * onboardingLayout.slideDistance },
     ],

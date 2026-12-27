@@ -51,6 +51,7 @@ export function LevelLadder({
   const { voice } = useEdition();
   const id = (suffix: string) => (testID === undefined ? undefined : `${testID}-${suffix}`);
   const { wedge } = levelLadder;
+  const names = rungs.map(({ name }) => name);
   const row = useRef<ScrollViewInstance>(null);
   // The row opens on the current card, not the first, once it is laid out (app pass 06.12).
   const shown = useRef(false);
@@ -119,15 +120,17 @@ export function LevelLadder({
                 {String(rung.first)}
               </Text>
             </View>
-            <Text
+            {/* Every name at the size the longest of them fits at: a name that shrank alone read
+                as a lesser rank (27.12). */}
+            <WholeWordsText
               {...roleTextSize('ladderName')}
               {...voice}
-              numberOfLines={1}
-              adjustsFontSizeToFit
+              testID={id(`${String(index)}-name`)}
+              text={rung.name}
+              sharedWords={names}
+              typeRole="ladderName"
               style={[typeStyle('ladderName', tokens), { color: text }]}
-            >
-              {rung.name}
-            </Text>
+            />
             {/* The card keeps its width: at a large text size these stop growing, and a word
                 still too wide for the card shrinks rather than break. */}
             <WholeWordsText
