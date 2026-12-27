@@ -592,6 +592,10 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     await expect(
       agent.admin.contentQueue.editDraft({ batchId, kind: 'word', id: first.id, fields: first }),
     ).rejects.toMatchObject(forbidden);
+    // An Illustration publishes at once, so only an Admin user uploads one.
+    await expect(
+      agent.admin.content.uploadIllustration({ editionId: 'uk', id: first.id, png: 'AAAA' }),
+    ).rejects.toMatchObject(forbidden);
   });
 });
 
@@ -699,6 +703,40 @@ describe('the limits of what one Агент keeps waiting', () => {
       data: { refusals: [{ rule: 'limit' }] },
     });
     expect(await edit(first)).toMatchObject({ status: 'held' });
+  });
+
+  it('refuses a Draft once the fields the Batch keeps hold too many bytes', async () => {
+    const { client, agent, owner, database } = await heldBackend();
+    const { batchId, third } = await heldBatch(client, agent);
+    const fill = (n: number) =>
+      database.db.execute(sql`
+        insert into content_drafts (batch_id, kind, id, position, op, fields, outcome, changed_at)
+        select ${batchId}, 'word', 'w_x' || ${n}::int, 10 + ${n}::int, 'create',
+          jsonb_build_object('history', repeat('a', 16 * 1024 * 1024 - 20480)), 'returned', now()`);
+    const edit = (primaryDefinition: string) =>
+      agent.admin.content.edit({
+        editionId: 'uk',
+        kind: 'word',
+        id: third.id,
+        batchId,
+        recordVersion: 1,
+        fields: { ...third, primaryDefinition },
+      });
+
+    await fill(1);
+    expect(await edit('Нове тлумачення.')).toMatchObject({ status: 'held' });
+    await fill(2);
+    await database.db.execute(sql`
+      update content_drafts set fields = jsonb_build_object('history', repeat('a', 16 * 1024 * 1024))
+      where batch_id = ${batchId} and outcome = 'returned'`);
+    await expect(edit('Ще новіше тлумачення.')).rejects.toMatchObject({
+      code: 'REFUSED',
+      data: { refusals: [{ rule: 'limit' }] },
+    });
+    const { records } = await owner.admin.contentQueue.batchRecords({ batchId });
+    expect(records.find(({ id }) => id === third.id)?.fields['primaryDefinition']).toBe(
+      'Нове тлумачення.',
+    );
   });
 
   it('ends the empty Batches a day old to open another, and refuses when there are none', async () => {

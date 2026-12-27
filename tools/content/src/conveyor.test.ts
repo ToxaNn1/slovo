@@ -380,6 +380,7 @@ function fakeBackend(
                   added: options.queued.length,
                   changed: 0,
                   overLimit: false,
+                  revision: 'batch-1',
                 },
               ],
       }),

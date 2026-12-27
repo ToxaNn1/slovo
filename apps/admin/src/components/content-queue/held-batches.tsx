@@ -1,38 +1,32 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { adminApiContract } from '@slovo/contracts/admin-api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 
 import { adminApi } from '../../api';
 import { formatMoment } from '../../format';
 import { cn } from '../../lib/utils';
+import { refusalOf } from '../../refusal';
 import { Stack } from '../charts';
-import { categoryOptionsOf, kindEditorOf, type EditorField } from '../content-editor/kinds';
-import { RecordForm } from '../content-editor/record-form';
-import { readableField } from '../content-review/readable';
 import { useAdminWrite } from '../admin-write';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import {
   type Batch,
-  type BatchRecord,
   batchesOf,
   CHANGES,
   type Confirm,
   type Filter,
-  kindName,
+  keyOf,
   noticeClass,
-  PartlyDone,
+  OwnerError,
   RecordFilters,
   recordName,
   records,
   SelectAll,
   shownBy,
 } from './batch-parts';
-
-/** A Draft by its record, as the ticks and the publish name it. */
-const keyOf = (record: Pick<BatchRecord, 'kind' | 'id'>) => `${record.kind} ${record.id}`;
-
-/** The fields that make a Word's grammar line, in the order it reads them. */
-const GRAMMAR = ['partOfSpeech', 'gender', 'aspect'];
+import { DraftPane } from './draft-pane';
+import { useDrafts } from './use-drafts';
 
 const RETURN_TEXT = 'Усі записи пачки повернуться Агенту.';
 
@@ -46,11 +40,46 @@ interface HeldBulkDone {
   readonly skipped: number;
 }
 
+/** A ticked held Batch at the revision the owner saw. */
+interface TickedBatch {
+  readonly batch: Batch;
+  readonly revision: string;
+}
+
+/** The Drafts a refused publish names as changed since they were read, or undefined for any other error. */
+function changedDrafts(error: unknown) {
+  const refusal = refusalOf(adminApiContract.contentQueue.publishBatch, error);
+  return refusal?.code === 'CHANGED' ? refusal.data.records : undefined;
+}
+
+/**
+ * Publishes every held Draft of a Batch as the owner saw it, or answers
+ * undefined and writes nothing when the Batch changed since.
+ */
+async function publishWhole({ batch, revision }: TickedBatch, reason: string) {
+  const read = await adminApi.contentQueue.batchRecords({ batchId: batch.id });
+  if (read.revision !== revision) return undefined;
+  try {
+    return await adminApi.contentQueue.publishBatch({
+      batchId: batch.id,
+      records: read.records
+        .filter((record) => record.outcome === 'held')
+        .map(({ kind, id, revision }) => ({ kind, id, revision })),
+      reason,
+    });
+  } catch (error) {
+    if (changedDrafts(error) !== undefined) return undefined;
+    throw error;
+  }
+}
+
 /**
  * One action over many held Batches, each written in turn with the one
  * reason: «publish» publishes every Draft of a Batch, «reject» returns them
- * all. `onDone` hears of each Batch written; a failure after some says how
- * many went through. The queue reloads however it ends.
+ * all. A Batch that changed since the owner saw it is not published. `onDone`
+ * hears of each Batch written or left out; a failure after some says how
+ * many went through and names the ones left out. The queue reloads however it
+ * ends.
  */
 function useHeldBulk() {
   const queryClient = useQueryClient();
@@ -62,24 +91,33 @@ function useHeldBulk() {
       onDone,
     }: {
       action: HeldBulkDone['action'];
-      batches: readonly Batch[];
+      batches: readonly TickedBatch[];
       reason: string;
       onDone: (batchId: string) => void;
     }): Promise<HeldBulkDone> => {
+      const changed: string[] = [];
       let count = 0;
       let written = 0;
       let skipped = 0;
+      const done = () =>
+        `${action === 'publish' ? 'Опубліковано' : 'Відхилено'} ${batchesOf(count)} з ${String(batches.length)}`;
+      const leftOut = () =>
+        `Змінилися, відколи ви їх бачили, і не опубліковані: ${changed.join(', ')}. Закрийте це вікно й перегляньте їх.`;
+      if (batches.length === 0) {
+        throw new OwnerError(
+          'Вибраних пачок не лишилося. Закрийте це вікно й перегляньте змінені.',
+        );
+      }
       try {
-        for (const batch of batches) {
+        for (const ticked of batches) {
+          const { batch } = ticked;
           if (action === 'publish') {
-            const { records: drafts } = await adminApi.contentQueue.batchRecords({
-              batchId: batch.id,
-            });
-            const output = await adminApi.contentQueue.publishBatch({
-              batchId: batch.id,
-              records: drafts.map(({ kind, id }) => ({ kind, id })),
-              reason,
-            });
+            const output = await publishWhole(ticked, reason);
+            if (output === undefined) {
+              changed.push(`«${batch.description ?? batch.author}»`);
+              onDone(batch.id);
+              continue;
+            }
             written += output.published.length;
             skipped += output.skipped.length;
           } else {
@@ -90,12 +128,17 @@ function useHeldBulk() {
           onDone(batch.id);
         }
       } catch (error) {
-        if (count === 0) throw error;
-        const done = action === 'publish' ? 'Опубліковано' : 'Відхилено';
-        throw new PartlyDone(
-          `${done} ${batchesOf(count)} з ${String(batches.length)}; решта не вдалася. Спробуйте ще раз.`,
+        if (count === 0 && changed.length === 0) throw error;
+        throw new OwnerError(
+          [
+            `${done()}; решта не вдалася. Спробуйте ще раз.`,
+            ...(changed.length === 0 ? [] : [leftOut()]),
+          ].join(' '),
           { cause: error },
         );
+      }
+      if (changed.length > 0) {
+        throw new OwnerError(count === 0 ? leftOut() : `${done()}. ${leftOut()}`);
       }
       return { action, batches: count, records: written, skipped };
     },
@@ -124,9 +167,16 @@ export function HeldBatches({ batches, confirm }: { batches: readonly Batch[]; c
   const bulk = useHeldBulk();
   const [opened, setOpened] = useState<string>();
   const [done, setDone] = useState<string>();
-  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  // Each ticked Batch at the revision the owner saw when they ticked it.
+  const [ticked, setTicked] = useState<ReadonlyMap<string, string>>(new Map());
+  // The revision the Batch window last showed, for each Batch opened in it.
+  const [seen, setSeen] = useState<ReadonlyMap<string, string>>(new Map());
+  const seenRevision = (batch: Batch) => seen.get(batch.id) ?? batch.revision;
   const open = batches.find((batch) => batch.id === opened);
-  const chosen = batches.filter((batch) => ticked.has(batch.id));
+  const chosen = batches.flatMap((batch) => {
+    const revision = ticked.get(batch.id);
+    return revision === undefined ? [] : [{ batch, revision }];
+  });
   const rejectRun = (batch: Batch) => async (reason: string) => {
     const output = await reject.mutateAsync({ batchId: batch.id, reason });
     setOpened(undefined);
@@ -141,15 +191,19 @@ export function HeldBatches({ batches, confirm }: { batches: readonly Batch[]; c
       run: rejectRun(batch),
     });
   };
-  const tick = (id: string) => {
+  const tick = (batch: Batch) => {
     setTicked((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
+      const next = new Map(current);
+      if (!next.delete(batch.id)) next.set(batch.id, seenRevision(batch));
       return next;
     });
   };
+  const sawBatch = (id: string, revision: string) => {
+    setSeen((current) => new Map(current).set(id, revision));
+    setTicked((current) => (current.has(id) ? new Map(current).set(id, revision) : current));
+  };
   const runBulk = (action: HeldBulkDone['action']) => {
-    // What this confirmation still has to write: a retry leaves out the Batches done.
+    // What this confirmation still has to write: a retry leaves out the Batches done or changed.
     let left = chosen;
     return async (reason: string) => {
       const output = await bulk.mutateAsync({
@@ -157,11 +211,11 @@ export function HeldBatches({ batches, confirm }: { batches: readonly Batch[]; c
         batches: left,
         reason,
         onDone: (batchId) => {
-          left = left.filter((batch) => batch.id !== batchId);
-          setTicked((current) => new Set([...current].filter((id) => id !== batchId)));
+          left = left.filter(({ batch }) => batch.id !== batchId);
+          setTicked((current) => new Map([...current].filter(([id]) => id !== batchId)));
         },
       });
-      setTicked(new Set());
+      setTicked(new Map());
       setDone(bulkText(output));
     };
   };
@@ -186,8 +240,13 @@ export function HeldBatches({ batches, confirm }: { batches: readonly Batch[]; c
               onChange={() => {
                 setTicked(
                   chosen.length === batches.length
-                    ? new Set()
-                    : new Set(batches.map((batch) => batch.id)),
+                    ? new Map()
+                    : new Map(
+                        batches.map((batch) => [
+                          batch.id,
+                          ticked.get(batch.id) ?? seenRevision(batch),
+                        ]),
+                      ),
                 );
               }}
             />
@@ -234,7 +293,7 @@ export function HeldBatches({ batches, confirm }: { batches: readonly Batch[]; c
               batch={batch}
               ticked={ticked.has(batch.id)}
               onTick={() => {
-                tick(batch.id);
+                tick(batch);
               }}
               onOpen={() => {
                 setOpened(batch.id);
@@ -252,6 +311,9 @@ export function HeldBatches({ batches, confirm }: { batches: readonly Batch[]; c
             setOpened(undefined);
           }}
           onReject={rejectRun(open)}
+          onSeen={(revision) => {
+            sawBatch(open.id, revision);
+          }}
           onPublished={(text) => {
             setOpened(undefined);
             setDone(text);
@@ -342,28 +404,29 @@ function HeldCard({
 /**
  * The Batch window of a held Batch: its Drafts, every one ticked at first,
  * one read in the right pane and editable there; the foot publishes the
- * ticked ones and returns the rest, or returns them all.
+ * ticked ones and returns the rest, or returns them all. A publish names each
+ * Draft as the window showed it; one that changed meanwhile stops it, and the
+ * window reads the Batch again and names what changed.
  */
 function HeldWindow({
   batch,
   confirm,
   onClose,
   onReject,
+  onSeen,
   onPublished,
 }: {
   batch: Batch;
   confirm: Confirm;
   onClose: () => void;
   onReject: (reason: string) => Promise<void>;
+  /** Hears the revision of the Batch each time the window shows it. */
+  onSeen: (revision: string) => void;
   onPublished: (text: string) => void;
 }) {
   const titleId = useId();
   const publish = useAdminWrite(adminApi.contentQueue.publishBatch);
-  const written = useQuery({
-    queryKey: ['contentQueue', 'batchRecords', batch.id],
-    queryFn: () => adminApi.contentQueue.batchRecords({ batchId: batch.id }),
-    retry: false,
-  });
+  const { written, changed, reread, onEdited } = useDrafts(batch.id, onSeen);
   const [filter, setFilter] = useState<Filter>('all');
   const [picked, setPicked] = useState<string>();
   // Every Draft is ticked until the owner unticks it.
@@ -387,11 +450,25 @@ function HeldWindow({
       text: PUBLISH_TEXT,
       confirm: 'Опублікувати',
       run: async (reason) => {
-        const output = await publish.mutateAsync({
-          batchId: batch.id,
-          records: chosen.map(({ kind, id }) => ({ kind, id })),
-          reason,
-        });
+        const output = await publish
+          .mutateAsync({
+            batchId: batch.id,
+            records: chosen.map(({ kind, id, revision }) => ({ kind, id, revision })),
+            reason,
+          })
+          .catch(async (error: unknown) => {
+            const drafts = changedDrafts(error);
+            if (drafts === undefined) throw error;
+            await reread();
+            const names = drafts.map((draft) => {
+              const record = chosen.find((each) => keyOf(each) === keyOf(draft));
+              return record === undefined ? draft.id : recordName(record);
+            });
+            throw new OwnerError(
+              `Нічого не опубліковано: змінилися, відколи ви їх бачили: ${names.join(', ')}. Закрийте це вікно й перегляньте їх.`,
+              { cause: error },
+            );
+          });
         const label = (id: string) => {
           const record = all.find((each) => each.id === id);
           return record === undefined ? id : recordName(record);
@@ -439,6 +516,11 @@ function HeldWindow({
             Закрити
           </Button>
         </div>
+        {changed.length === 0 ? null : (
+          <p role="status" className="text-[13px] break-words text-warn">
+            {`Змінилися, відколи ви відкрили пачку: ${changed.map(recordName).join(', ')}. Перегляньте їх перед публікацією.`}
+          </p>
+        )}
         <RecordFilters records={all} filter={filter} onChange={setFilter} />
         <div className="flex flex-wrap items-center gap-3 text-[13px]">
           <span className="text-muted-foreground">{`Вибрано ${String(ticked.length)} з ${String(all.length)}`}</span>
@@ -527,6 +609,13 @@ function HeldWindow({
               batch={batch}
               record={current}
               ticked={!unticked.has(keyOf(current))}
+              onEdit={() => {
+                setPicked(keyOf(current));
+              }}
+              onEdited={(revision) => {
+                onEdited(current, revision);
+              }}
+              onChanged={() => void reread()}
               onToggle={() => {
                 toggle(keyOf(current));
               }}
@@ -564,169 +653,5 @@ function HeldWindow({
         </div>
       </footer>
     </Dialog>
-  );
-}
-
-/**
- * The right pane: a Draft read first (its word with the stressed letter
- * marked, its grammar, its fields, a changed one with the live value struck
- * out before the Draft's), «Редагувати» opening it in the record form.
- */
-function DraftPane({
-  batch,
-  record,
-  ticked,
-  onToggle,
-}: {
-  batch: Batch;
-  record: BatchRecord;
-  ticked: boolean;
-  onToggle: () => void;
-}) {
-  const queryClient = useQueryClient();
-  const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const editor = kindEditorOf(record.kind);
-  const card = useQuery({
-    queryKey: ['edition-card', batch.editionId],
-    queryFn: () => adminApi.editionCard({ editionId: batch.editionId }),
-  });
-  const categories = categoryOptionsOf(card.data);
-  const change = CHANGES[record.change];
-  const fields = editor?.fields ?? [];
-  const stress = fields.find((field) => field.control.type === 'stress');
-  const stressOf = stress?.control.type === 'stress' ? stress.control.of : undefined;
-  const stressText =
-    stress === undefined ? undefined : readableField(stress, record.fields, categories);
-  const grammar = GRAMMAR.flatMap((name) => {
-    const field = fields.find((each) => each.name === name);
-    const text = field === undefined ? undefined : readableField(field, record.fields, categories);
-    return text === undefined ? [] : [text];
-  });
-  const shownFields = fields.filter(
-    (field) => field !== stress && field.name !== stressOf && !GRAMMAR.includes(field.name),
-  );
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <h3 className="font-display text-[28px] font-bold break-words">
-          <StressedLabel record={record} of={stressOf} />
-        </h3>
-        <span className={cn('rounded-full px-[11px] py-1 text-xs font-semibold', change.className)}>
-          {change.label}
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-        <span>{kindName(record.kind)}</span>
-        {stressText === undefined ? null : (
-          <span className="rounded-full bg-primary-soft px-[9px] py-[3px] text-xs font-semibold text-primary">
-            {`Наголос: ${stressText}`}
-          </span>
-        )}
-        {grammar.length === 0 ? null : <span>{grammar.join(' · ')}</span>}
-      </div>
-      {saved ? (
-        <p role="status" className="text-sm">
-          Чернетку збережено
-        </p>
-      ) : null}
-      {editing && editor !== undefined ? (
-        <RecordForm
-          editionId={batch.editionId}
-          editor={editor}
-          fields={record.fields}
-          record={{
-            at: 'draft',
-            batchId: batch.id,
-            id: record.id,
-            onSaved: () => {
-              setEditing(false);
-              setSaved(true);
-              void queryClient.invalidateQueries({
-                queryKey: ['contentQueue', 'batchRecords', batch.id],
-              });
-            },
-            onCancel: () => {
-              setEditing(false);
-            },
-          }}
-        />
-      ) : (
-        <>
-          <dl className="grid grid-cols-[minmax(120px,max-content)_1fr] gap-x-5 gap-y-2 text-[13px]">
-            {shownFields.map((field) => (
-              <DraftField key={field.name} field={field} record={record} categories={categories} />
-            ))}
-          </dl>
-          <div className="flex flex-wrap gap-2.5">
-            {record.change === 'retired' || editor === undefined ? null : (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  setSaved(false);
-                  setEditing(true);
-                }}
-              >
-                Редагувати
-              </Button>
-            )}
-            <Button type="button" variant={ticked ? 'ghost' : 'secondary'} onClick={onToggle}>
-              {ticked ? 'Не публікувати цей запис' : 'Включити в публікацію'}
-            </Button>
-          </div>
-        </>
-      )}
-    </>
-  );
-}
-
-/** The record's label with its stressed letters coloured and underlined. */
-function StressedLabel({ record, of }: { record: BatchRecord; of: string | undefined }) {
-  const name = recordName(record);
-  const stress = record.fields['stress'];
-  if (of === undefined || record.fields[of] !== name || !Array.isArray(stress)) return name;
-  return Array.from(name).map((letter, at) =>
-    stress.includes(at) ? (
-      <u key={at} className="text-primary decoration-2 underline-offset-4">
-        {letter}
-      </u>
-    ) : (
-      letter
-    ),
-  );
-}
-
-/** One field of a Draft as text; a changed one the live value struck out on pink, then the Draft's on green. */
-function DraftField({
-  field,
-  record,
-  categories,
-}: {
-  field: EditorField;
-  record: BatchRecord;
-  categories: ReturnType<typeof categoryOptionsOf>;
-}) {
-  const now = readableField(field, record.fields, categories);
-  const before = record.before === null ? now : readableField(field, record.before, categories);
-  if (now === undefined && before === undefined) return null;
-  return (
-    <div className="contents">
-      <dt className="text-muted-foreground">{field.label}</dt>
-      {before === now ? (
-        <dd className="whitespace-pre-wrap">{now}</dd>
-      ) : (
-        <dd className="flex flex-col items-start gap-1 whitespace-pre-wrap">
-          {before === undefined ? null : (
-            <del className="rounded-[6px] bg-destructive-soft px-1.5 text-destructive">
-              {before}
-            </del>
-          )}
-          {now === undefined ? null : (
-            <ins className="rounded-[6px] bg-ok-soft px-1.5 text-ok no-underline">{now}</ins>
-          )}
-        </dd>
-      )}
-    </div>
   );
 }
