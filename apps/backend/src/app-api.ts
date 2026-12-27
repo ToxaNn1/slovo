@@ -216,7 +216,7 @@ export function createAppApi({
     mistakeReports,
     ownerChecks: createOwnerChecks({ store: createOwnerCheckStore(database), clock, admin }),
     quality: {
-      quality: createQuality({ sentry, ciRuns: createCiRunStore(database), clock }),
+      quality: createQuality({ sentry, ciRuns: createCiRunStore(database), rateLimits, clock }),
       ciToken,
       alertSettings: createAlertSettings({ store: createAlertThresholdStore(database), admin }),
       alertStore: createAlertStore(database),

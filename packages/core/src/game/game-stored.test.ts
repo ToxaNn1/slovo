@@ -52,6 +52,7 @@ async function open() {
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
   });
   /** Moves the clock on, runs what is due by then and waits for the Game to settle. */

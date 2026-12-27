@@ -1,12 +1,11 @@
 import type { SynonymRowCardModel, SynonymRowFeedCard } from '@slovo/core';
-import { EditionProvider, EntryCard } from '@slovo/ui';
+import { EditionProvider, EntryCard, TokensProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ComponentRef } from 'react';
 import { Dimensions, Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { testStrings } from '../test-strings';
-import { TokensProvider } from '../providers/TokensProvider';
 import { coreTokens, typeRoles } from '../tokens';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
 import { CardGroundContext } from './CardTabs';
@@ -114,30 +113,29 @@ describe('the Synonym Row card', () => {
     expect(onOpenWord).not.toHaveBeenCalled();
   });
 
-  it('colours a member as a link only when a tap can open its Word', async () => {
-    // The Core's neutral tokens draw a link in the ink, so the accent gets a colour of its own.
-    const { light, dark } = coreTokens.colors;
-    const tokens = {
-      ...coreTokens,
-      colors: { light: { ...light, accentText: '#C81E1E' }, dark },
-    };
-    const withAccent = (onOpenWord?: (wordId: string) => void) =>
-      inEdition(
-        <TokensProvider tokens={tokens} colorScheme="light">
-          <EntryCard card={card} onOpenWord={onOpenWord} />
-        </TokensProvider>,
-      );
-    const member = (index: number) =>
-      screen.getByTestId(`synonym-row-member-${String(index)}-text`);
+  it('sets a member linked to a Word as a link only where a tap opens it', async () => {
+    const light = { ...coreTokens.colors.light, ink: '#140C0A', accentText: '#C4271D' };
+    const tokens = { ...coreTokens, colors: { ...coreTokens.colors, light } };
+    const row = (onOpenWord?: (wordId: string) => void) => (
+      <TokensProvider tokens={tokens} colorScheme="light">
+        {inEdition(<EntryCard card={card} onOpenWord={onOpenWord} />)}
+      </TokensProvider>
+    );
+    const { rerender } = await render(row(jest.fn()));
+    expect(screen.getByTestId('synonym-row-member-0-text')).toHaveStyle({
+      color: light.accentText,
+    });
+    expect(screen.getByTestId('synonym-row-member-1-text')).toHaveStyle({ color: light.ink });
 
-    const { rerender } = await render(withAccent(jest.fn()));
-    expect(member(0)).toHaveStyle({ color: '#C81E1E' });
-    expect(member(1)).toHaveStyle({ color: light.ink });
+    // A Curated Collection's Feed opens no member: each is plain text, to VoiceOver too.
+    await rerender(row());
 
-    // A Curated Collection's Feed opens no Word from its cards.
-    await rerender(withAccent());
-    expect(member(0)).toHaveStyle({ color: light.ink });
-    expect(member(1)).toHaveStyle({ color: light.ink });
+    expect(screen.getByTestId('synonym-row-member-0-text')).toHaveStyle({ color: light.ink });
+    expect(screen.getByTestId('synonym-row-member-0')).toHaveProp(
+      'accessibilityLabel',
+      'stroll, stress on o, slowly',
+    );
+    expect(screen.queryByRole('button', { name: /^stroll/ })).toBeNull();
   });
 
   it('reads the dominant with the whole row to VoiceOver, without Stress marks', async () => {

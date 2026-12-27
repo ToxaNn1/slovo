@@ -3,10 +3,12 @@ import type {
   CiRunStore,
   Clock,
   MeasuredCoverage,
+  RateLimits,
   SentryRead,
   SentryReader,
   SourceRead,
 } from '../ports';
+import { countRequest, type TooManyRequests } from '../rate-limit';
 import { cachedRead, type FreshRead } from '../sources/cached-source';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,6 +49,14 @@ export interface QualityAnswer {
   readonly kpis: Readonly<Record<SentryRead, QualityKpi>>;
 }
 
+/** The runs CI may push: `main` had under 60 in its busiest week. */
+const CI_RUNS_PER_HOUR = { requests: 60, windowSeconds: 60 * 60 } as const;
+const CI_RUNS_PER_DAY = { requests: 200, windowSeconds: 24 * 60 * 60 } as const;
+/** How long a run is kept: the longest period Якість shows, and a day more. */
+const CI_HISTORY_DAYS = 91;
+/** How long the newest coverage of a package is kept when no later run measured it. */
+const COVERAGE_DAYS = 365;
+
 /** A CI run in the history, with its failed tests that passed in another run of the period. */
 export interface CiHistoryRun extends CiRun {
   readonly flakyTests: readonly string[];
@@ -58,8 +68,11 @@ export interface Quality {
     readonly editionId?: string | undefined;
     readonly days: number;
   }): Promise<QualityAnswer>;
-  /** Keeps a CI run CI pushed. */
-  pushCiRun(run: CiRun): Promise<void>;
+  /**
+   * Keeps a CI run CI pushed, within the limits of an hour and a day, and drops
+   * the runs too old to show; the refusal when a limit is over.
+   */
+  pushCiRun(run: CiRun): Promise<TooManyRequests | undefined>;
   /** The CI runs of the last `days`, oldest first. */
   ciHistory(days: number): Promise<readonly CiHistoryRun[]>;
   /** Each package's coverage from the newest run that measured it, by package name. */
@@ -74,10 +87,12 @@ export interface Quality {
 export function createQuality({
   sentry,
   ciRuns,
+  rateLimits,
   clock,
 }: {
   readonly sentry: SentryReader;
   readonly ciRuns: CiRunStore;
+  readonly rateLimits: RateLimits;
   readonly clock: Clock;
 }): Quality {
   const reads = new Map<string, () => Promise<FreshRead<SentryNumber>>>();
@@ -151,7 +166,20 @@ export function createQuality({
       return { capped, from: new Date(to.getTime() - cut * DAY_MS), to, kpis };
     },
 
-    pushCiRun: (run) => ciRuns.add(run),
+    async pushCiRun(run) {
+      const now = clock.now();
+      const over =
+        (await countRequest(rateLimits, 'ciRuns:hour', CI_RUNS_PER_HOUR, now)) ??
+        (await countRequest(rateLimits, 'ciRuns:day', CI_RUNS_PER_DAY, now));
+      if (over !== undefined) return over;
+      // A run is never newer than its push, so each grows old and is dropped.
+      await ciRuns.add({ ...run, at: run.at > now ? now : run.at });
+      await ciRuns.dropBefore(
+        new Date(now.getTime() - CI_HISTORY_DAYS * DAY_MS),
+        new Date(now.getTime() - COVERAGE_DAYS * DAY_MS),
+      );
+      return undefined;
+    },
 
     latestCoverage: () => ciRuns.latestCoverage(),
 

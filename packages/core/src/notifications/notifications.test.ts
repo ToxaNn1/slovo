@@ -293,6 +293,7 @@ describe('the notification permission', () => {
         farewell: 'Пауза',
         streakWarning: 'Серія',
         goalNotMet: 'Ціль',
+        noWordToday: 'Ще без слова',
       },
     });
     return { app, events };
