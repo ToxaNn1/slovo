@@ -19,16 +19,15 @@ export function useFavorite(entryId: string): {
   inFavorites: boolean;
   /** Adds the Entry or takes it out; resolves to whether it is in Favorites now. */
   toggle: () => Promise<boolean>;
-  remove: () => void;
+  /** Takes the Entry out; resolves once that is kept. */
+  remove: () => Promise<void>;
 } {
   const { favorites } = useComposition();
   const inFavorites = useSubscribed(favorites, (open) => open.has(entryId));
   return {
     inFavorites,
     toggle: () => keep('Favorites', favorites.toggle(entryId), favorites.has(entryId)),
-    remove: () => {
-      void keep('Favorites', favorites.remove(entryId));
-    },
+    remove: () => keep('Favorites', favorites.remove(entryId)),
   };
 }
 
