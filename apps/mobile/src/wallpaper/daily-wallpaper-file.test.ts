@@ -108,7 +108,7 @@ describe('writing the daily wallpaper', () => {
     ]);
   });
 
-  it('removes the file and every picture while its switch is off', async () => {
+  it('removes every picture while its switch is off, and says in the file that it is off', async () => {
     const { container, held } = memoryContainer({
       'daily-wallpaper.json': '{"days":[]}',
       'daily-wallpaper-2026-12-25.jpg': 'picture:old',
@@ -116,7 +116,22 @@ describe('writing the daily wallpaper', () => {
 
     await writeDailyWallpaper(undefined, drawing(), container);
 
-    expect([...held.keys()]).toEqual([]);
+    expect([...held.keys()]).toEqual([DAILY_WALLPAPER_FILE]);
+    expect(JSON.parse(held.get(DAILY_WALLPAPER_FILE) ?? '')).toEqual({
+      days: [],
+      switchedOff: true,
+    });
+  });
+
+  it('draws the days again once its switch is back on', async () => {
+    const { container, held } = memoryContainer();
+    await writeDailyWallpaper(undefined, drawing(), container);
+
+    await writeDailyWallpaper([day('2026-12-26', 'w2')], drawing(), container);
+
+    expect(JSON.parse(held.get(DAILY_WALLPAPER_FILE) ?? '')).toEqual({
+      days: [{ date: '2026-12-26', picture: 'daily-wallpaper-2026-12-26.jpg', drawn: 'w2 light' }],
+    });
   });
 
   it('leaves the last good file when a picture cannot be drawn', async () => {

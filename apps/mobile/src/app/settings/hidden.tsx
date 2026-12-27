@@ -6,6 +6,7 @@ import {
   scrollToTopRoom,
   space,
   STACK_AT_FONT_SCALE,
+  TakenOut,
   typeStyle,
   UndoToastProvider,
   useEdition,
@@ -14,6 +15,7 @@ import {
   useTextScale,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,7 +31,8 @@ const strings = editionStrings.hidden;
  * Settings › Приховані записи (board 11, screen 88): everything hidden from the
  * Feed in one list, the Hidden Categories, the kinds out of the Mix and the
  * Hidden Entries, each with its name, its kind and «Показати», which brings
- * it back and shows an undo toast. Nothing hidden says so.
+ * it back: the row folds away, as a taken-out row of a Collection does, and
+ * an undo toast shows. Nothing hidden says so.
  */
 export default function HiddenScreen() {
   return (
@@ -47,6 +50,8 @@ function HiddenList() {
   const scroll = useListScroll<FlatList<HiddenRowModel>>();
   const { list: listRef, onScroll: onListScroll } = scroll;
   const { bottom } = useSafeAreaInsets();
+  // The rows «Показати» brings back, folding away before they leave the list.
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
 
   return (
     <SafeAreaView
@@ -66,14 +71,23 @@ function HiddenList() {
         data={rows}
         keyExtractor={({ testID }) => testID}
         renderItem={({ item, index }) => (
-          <HiddenRow
-            row={item}
-            first={index === 0}
-            last={index === rows.length - 1}
-            onShow={() => {
+          <TakenOut
+            as="row"
+            leaving={leaving.has(item.testID)}
+            onGone={() => {
+              setLeaving((now) => new Set([...now].filter((one) => one !== item.testID)));
               show(item);
             }}
-          />
+          >
+            <HiddenRow
+              row={item}
+              first={index === 0}
+              last={index === rows.length - 1}
+              onShow={() => {
+                setLeaving((now) => new Set(now).add(item.testID));
+              }}
+            />
+          </TakenOut>
         )}
         ListHeaderComponent={
           <HiddenHeader

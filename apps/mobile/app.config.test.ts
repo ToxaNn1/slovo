@@ -754,6 +754,7 @@ describe('app config', () => {
       'appIntents.dailyWallpaper': 'Шпалери зі словом дня',
       'appIntents.dailyWallpaper.noWord':
         'Слова дня для шпалер на сьогодні ще немає. Відкрий SLOVO, і воно зʼявиться.',
+      'appIntents.dailyWallpaper.switchedOff': 'Шпалери зі словом дня вимкнено в SLOVO.',
     };
 
     expect(appConfig(context).locales).toEqual({ uk: { ios: { 'Localizable.strings': titles } } });

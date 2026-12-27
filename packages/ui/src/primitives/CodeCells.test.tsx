@@ -4,7 +4,15 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { testStrings } from '../test-strings';
 
-function Code({ onCode = () => undefined }: { onCode?: (code: string) => void }) {
+function Code({
+  onCode = () => undefined,
+  busy = false,
+  autoFocus = false,
+}: {
+  onCode?: (code: string) => void;
+  busy?: boolean;
+  autoFocus?: boolean;
+}) {
   const [value, setValue] = useState('');
   return (
     <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
@@ -12,6 +20,8 @@ function Code({ onCode = () => undefined }: { onCode?: (code: string) => void })
         testID="code"
         label="Code from the email"
         digits={6}
+        busy={busy}
+        autoFocus={autoFocus}
         value={value}
         onChangeText={(code) => {
           setValue(code);
@@ -56,5 +66,23 @@ describe('CodeCells', () => {
     await fireEvent.changeText(screen.getByLabelText('Code from the email'), '12345678');
 
     expect(cells()).toEqual(['1', '2', '3', '4', '5', '6']);
+  });
+
+  // Speed list 26.12: between the email and the code the keyboard dropped, and again while the code was checked.
+  it('takes the focus as it appears when asked, so the keyboard stays up', async () => {
+    await render(<Code autoFocus />);
+
+    expect(screen.getByLabelText('Code from the email')).toHaveProp('autoFocus', true);
+  });
+
+  it('keeps the keyboard while the code is checked, and takes no typing then', async () => {
+    const typed: string[] = [];
+    await render(<Code busy onCode={(code) => typed.push(code)} />);
+    const field = screen.getByLabelText('Code from the email');
+
+    expect(field).not.toHaveProp('editable', false);
+    expect(field).toBeBusy();
+    await fireEvent.changeText(field, '123456');
+    expect(typed).toEqual([]);
   });
 });

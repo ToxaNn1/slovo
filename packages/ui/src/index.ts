@@ -112,6 +112,7 @@ export { ChipChoice } from './mix/ChipChoice';
 export { MixCategoryCover, type MixCoverTone } from './mix/MixCategoryCover';
 export { MixSettingTile, type MixSettingBar } from './mix/MixSettingTile';
 export { LaterButton, OnboardingStep, stepStyles } from './onboarding/OnboardingStep';
+export { OnboardingSteps } from './onboarding/OnboardingHero';
 export { OnboardingVoiceList } from './onboarding/OnboardingVoiceList';
 export { OnboardingWelcome, type HeroWord } from './onboarding/OnboardingWelcome';
 export {
@@ -133,7 +134,7 @@ export { LabelChip } from './primitives/LabelChip';
 export { GoogleSignInButton } from './primitives/GoogleSignInButton';
 export { LearningRow } from './saved/Learning';
 export { OwnWordRow } from './saved/OwnWordRow';
-export { OwnWordSheet, type EditionWord } from './saved/OwnWordSheet';
+export { OwnWordSheet, type EditionWord, type OwnWordSaveRefusal } from './saved/OwnWordSheet';
 export { OwnWordCard } from './saved/OwnWordCard';
 export { DueQuizCard, DueQuizSheet } from './saved/DueQuiz';
 export { CollectionButton } from './saved/CollectionButton';

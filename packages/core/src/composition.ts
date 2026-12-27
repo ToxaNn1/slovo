@@ -189,6 +189,11 @@ export async function openComposition({
     dayStarted: session.subjects.dayStarted,
     xp: xpLog,
     analytics,
+    // Search is made after the Own Words it also finds; it answers only once the app is open.
+    editionWord: async (text) => {
+      const found = await search.wordOf(text);
+      return found === undefined ? undefined : { entryId: found.id, lemma: found.lemma };
+    },
   });
   const modes = [...coreGameModes, ...gameModes];
   let favoriteIds = (): readonly string[] => [];
@@ -338,6 +343,7 @@ export async function openComposition({
     random,
     opened: openings.from('widget', openedFromOutside),
   });
+  const search = withNoResultEvent(searchSendingMisses(), analytics);
   return {
     feed,
     dashboard,
@@ -384,7 +390,7 @@ export async function openComposition({
     flashcards: openFlashcards({ edition, entries, history, knowledge, random }),
     onboarding,
     questionnaire: later.questionnaire,
-    search: withNoResultEvent(searchSendingMisses(), analytics),
+    search,
     recentQueries: createRecentQueries({ comparison, userState }),
     rarityTest,
     vocabularySize,

@@ -218,6 +218,11 @@ export const onboardingLayout = {
   /** How far from the side a step starts when it slides in. */
   slideDistance: 40,
   /**
+   * How the red top goes from the step before's height to its own, and the
+   * Mascot with it (`transition: height .4s` and `top .4s` of the board).
+   */
+  heroResize: { duration: 400, easing: [0.2, 0.8, 0.2, 1] },
+  /**
    * Where the shout word sits on the red top, its turn in degrees, and where
    * it flies in from. Inset by the boards' side, as their glyphs' own bearing
    * puts it there, so its turned left end is never cut by the screen's edge.

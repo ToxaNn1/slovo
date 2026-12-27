@@ -28,6 +28,8 @@ export interface StoredPlan {
   readonly words: readonly string[];
   /** The Word Reserved for the notification at `slot`; nothing when none is planned there. */
   wordAt(slot: Slot): string | undefined;
+  /** Of the Words in `among`, the one Reserved for the latest notification; nothing when none is. */
+  latestOf(among: ReadonlySet<string>): string | undefined;
   /**
    * Keeps `planned` as the plan in place of this one, in one write of the
    * notifications that changed, so every other Word stops being Reserved.
@@ -71,6 +73,15 @@ export function createReservedWords({ userState }: { userState: UserState }): Re
       return {
         words: [...records.values()],
         wordAt: (slot) => records.get(slotId(slot)),
+        latestOf(among) {
+          // A slot's id is its date and time, so the greatest id is the latest notification.
+          let latest: { id: string; wordId: string } | undefined;
+          for (const [id, wordId] of records) {
+            if (among.has(wordId) && (latest === undefined || id > latest.id))
+              latest = { id, wordId };
+          }
+          return latest?.wordId;
+        },
         async replace(planned) {
           const next = new Map(planned.map(({ slot, wordId }) => [slotId(slot), wordId]));
           const changes: UserStateChanges = new Map([
