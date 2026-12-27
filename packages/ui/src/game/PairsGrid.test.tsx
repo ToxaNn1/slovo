@@ -32,11 +32,16 @@ const OWN_DEFINITION = [1, 3, 2, 0] as const;
 /**
  * A pairs grid played as the Game plays it: a Round per pair, judged as the
  * Game in play judges it, and «Далі» bringing the next Round with the pairs
- * answered right gone.
+ * answered right gone, those in `found` from the start.
  */
-function Grid({ onAnswer }: { onAnswer: (word: number, definition: number) => void }) {
-  const [gone, setGone] = useState<readonly number[]>([]);
-  const [round, setRound] = useState(1);
+function Grid({
+  onAnswer,
+  found,
+}: {
+  onAnswer: (word: number, definition: number) => void;
+  found: readonly number[];
+}) {
+  const [gone, setGone] = useState(found);
   const [answer, setAnswer] = useState<PairsAnswer>();
   const words: GridCell<RoundOption>[] = WORDS.map((shown, word) => ({
     shown,
@@ -49,7 +54,6 @@ function Grid({ onAnswer }: { onAnswer: (word: number, definition: number) => vo
   return (
     <>
       <PairsGrid
-        key={round}
         words={words}
         definitions={definitions}
         answer={answer}
@@ -72,7 +76,6 @@ function Grid({ onAnswer }: { onAnswer: (word: number, definition: number) => vo
         onPress={() => {
           if (answer?.right === true) setGone([...gone, answer.word]);
           setAnswer(undefined);
-          setRound(round + 1);
         }}
       >
         <Text>next</Text>
@@ -81,10 +84,13 @@ function Grid({ onAnswer }: { onAnswer: (word: number, definition: number) => vo
   );
 }
 
-async function renderGrid(onAnswer: (word: number, definition: number) => void = jest.fn()) {
+async function renderGrid(
+  onAnswer: (word: number, definition: number) => void = jest.fn(),
+  found: readonly number[] = [],
+) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-      <Grid onAnswer={onAnswer} />
+      <Grid onAnswer={onAnswer} found={found} />
     </EditionProvider>,
   );
 }
@@ -121,6 +127,15 @@ function motionOf(testID: string) {
     translateY: step('translateY'),
     rotate: step('rotate'),
   };
+}
+
+/** How whole a cell is as it leaves its place: its opacity and its size. */
+function leavingOf(testID: string) {
+  const style = getAnimatedStyle(
+    screen.getByTestId(`${testID}-place`, { includeHiddenElements: true }),
+  );
+  const transform = style.transform as { scale?: number }[] | undefined;
+  return { opacity: style.opacity as number, scale: transform?.[0]?.scale };
 }
 
 async function wait(ms: number) {
@@ -266,9 +281,65 @@ describe('PairsGrid', () => {
     expect(face('pairs-definition-0')).toHaveStyle({ backgroundColor: tile });
   });
 
+  // Owner 27.12 (24.4): a found pair was gone in one frame.
+  it('shrinks a found pair to .8 as it fades in the next Round, still red', async () => {
+    await renderGrid();
+    await match(0, 1);
+    await wait(1000);
+    expect(leavingOf('pairs-word-0')).toEqual({ opacity: 1, scale: 1 });
+
+    await next();
+    await wait(110);
+    for (const testID of ['pairs-word-0', 'pairs-definition-1']) {
+      expect(leavingOf(testID).opacity).toBeLessThan(1);
+      expect(leavingOf(testID).opacity).toBeGreaterThan(0);
+      expect(leavingOf(testID).scale).toBeLessThan(1);
+      expect(screen.getByTestId(`${testID}-face`, { includeHiddenElements: true })).toHaveStyle({
+        backgroundColor: accent,
+      });
+    }
+    await wait(110);
+
+    expect(leavingOf('pairs-word-0')).toEqual({ opacity: 0, scale: 0.8 });
+    expect(leavingOf('pairs-definition-1')).toEqual({ opacity: 0, scale: 0.8 });
+    expect(leavingOf('pairs-word-1')).toEqual({ opacity: 1, scale: 1 });
+  });
+
+  it('takes the next pair while the found one still leaves', async () => {
+    const onAnswer = jest.fn();
+    await renderGrid(onAnswer);
+    await match(0, 1);
+    await next();
+    await wait(50);
+
+    await match(1, 3);
+
+    expect(onAnswer).toHaveBeenLastCalledWith(1, 3);
+  });
+
+  it('shows the place of a pair found before the grid came as empty at once', async () => {
+    await renderGrid(jest.fn(), [0]);
+
+    expect(leavingOf('pairs-word-0').opacity).toBe(0);
+    expect(leavingOf('pairs-definition-1').opacity).toBe(0);
+  });
+
   describe('with Reduce Motion', () => {
     beforeEach(() => {
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    });
+
+    it('only fades a found pair', async () => {
+      await renderGrid();
+      await match(0, 1);
+      await next();
+      await wait(150);
+      expect(leavingOf('pairs-word-0').opacity).toBeGreaterThan(0);
+      expect(leavingOf('pairs-word-0').opacity).toBeLessThan(1);
+      expect(leavingOf('pairs-word-0').scale).toBeUndefined();
+      await wait(150);
+
+      expect(leavingOf('pairs-word-0').opacity).toBe(0);
     });
 
     it('turns a right pair red in place, popping nothing', async () => {

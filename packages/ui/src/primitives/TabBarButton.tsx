@@ -27,11 +27,18 @@ import { Icon, type IconName } from './Icon';
 
 const tabEasing = Easing.bezier(...motion.tab.easing);
 const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
+/** The icon and the label dim under the finger and light up again as it lifts; a fade, so Reduce Motion keeps it. */
+const PRESS = {
+  duration: motion.press.duration,
+  easing: Easing.bezier(...motion.press.easing),
+  reduceMotion: ReduceMotion.Never,
+};
 
 /**
  * One tab of the design's tab bar: its wedge icon over its label, ink when
  * selected and muted otherwise, with the red slanted indicator stretching in
  * over the selected tab. Under Reduce Motion the indicator fades in instead.
+ * While a finger is down on it, its icon and label dim.
  */
 export function TabBarButton({
   icon,
@@ -76,11 +83,23 @@ export function TabBarButton({
       : { opacity: 1, transform: [{ skewX: tabBar.indicator.skewX }, { scaleX: shown.value }] },
   );
 
+  /** 1 while a finger is down on the tab. */
+  const pressed = useSharedValue(0);
+  const faceStyle = useAnimatedStyle(() => ({
+    opacity: 1 - pressed.value * (1 - tabBar.pressedFade),
+  }));
+
   const color = selected ? tokens.colors.ink : tokens.colors.muted;
   return (
     <Pressable
       onPress={tap}
       onLongPress={onLongPress}
+      onPressIn={() => {
+        pressed.value = withTiming(1, PRESS);
+      }}
+      onPressOut={() => {
+        pressed.value = withTiming(0, PRESS);
+      }}
       role="tab"
       aria-selected={selected}
       accessibilityLabel={accessibilityLabel ?? label}
@@ -92,29 +111,30 @@ export function TabBarButton({
         testID={testID === undefined ? undefined : `${testID}-indicator`}
         style={[styles.indicator, { backgroundColor: tokens.colors.accent }, indicatorStyle]}
       />
-      <Icon name={icon} color={color} size={tabBar.icon} />
-      <Text
-        {...roleTextSize('tabLabel')}
-        style={[typeStyle('tabLabel', tokens), { color }]}
-        numberOfLines={1}
-        // A narrow phone shrinks the longest label, «Збережене», to fit its tab whole.
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
+      <Animated.View
+        testID={testID === undefined ? undefined : `${testID}-face`}
+        style={[styles.face, faceStyle]}
       >
-        {label}
-      </Text>
+        <Icon name={icon} color={color} size={tabBar.icon} />
+        <Text
+          {...roleTextSize('tabLabel')}
+          style={[typeStyle('tabLabel', tokens), { color }]}
+          numberOfLines={1}
+          // A narrow phone shrinks the longest label, «Збережене», to fit its tab whole.
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+        >
+          {label}
+        </Text>
+      </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  tab: {
-    flex: 1,
-    height: tabBar.height,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: tabBar.gap,
-  },
+  tab: { flex: 1, height: tabBar.height, alignItems: 'center', justifyContent: 'center' },
+  // As wide as the tab, so a long label has the tab's whole width to fit in.
+  face: { alignSelf: 'stretch', alignItems: 'center', gap: tabBar.gap },
   indicator: {
     position: 'absolute',
     top: tabBar.indicator.top,

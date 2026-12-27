@@ -69,8 +69,8 @@ const PLATE_IN = {
   easing: bezier(motion.plateToast.easing),
   reduceMotion: ReduceMotion.Never,
 };
-/** A toast with an undo fades out in place, so its undo stays under the finger. */
-const UNDO_OUT = {
+/** The ink toast fades out in place, so its undo, if any, stays under the finger. */
+const INK_OUT = {
   duration: undoToast.leaves,
   easing: Easing.linear,
   reduceMotion: ReduceMotion.Never,
@@ -331,7 +331,7 @@ function noClose() {
  * plate toast of board 09 rises 30 pt from below as it fades in, for 3.2 s,
  * then sinks back as it fades out and keeps its place a moment longer, so a
  * late tap meant for its action never opens the row under it; the ink toast
- * with an undo fades out in place and holds the same way. While a finger is
+ * fades out in place, and holds the same way when it has an undo. While a finger is
  * down on its action, it waits for the finger to lift. A toast with
  * an action shows a bar along its foot that runs down while it stays. With
  * Reduce Motion either fades in place and out, with no bar. With VoiceOver on, VoiceOver moves to it and reads it, and a toast with
@@ -368,7 +368,7 @@ function UndoToast({
   const [counting, setCounting] = useState(false);
   /** Whether the toast is fading or sinking away on time. */
   const [leaving, setLeaving] = useState(false);
-  /** 1 while it shows, 0 once an ink toast with an undo has faded away. */
+  /** 1 while it shows, 0 once an ink toast has faded away. */
   const staying = useSharedValue(1);
   /** Whether a finger is down on its action, and whether its time ran out meanwhile. */
   const held = useRef({ down: false, due: false });
@@ -396,10 +396,6 @@ function UndoToast({
   });
   const hasAction = 'onUndo' in content || (plate && content.action !== undefined);
   const lasts = plate ? plateToast.lasts : 'brief' in content ? BRIEF_TOAST_MS : TOAST_MS;
-  const timeOut = useEffectEvent(() => {
-    if (plate || hasAction) setLeaving(true);
-    else closeOnTime();
-  });
   const startCountdown = useEffectEvent(() => {
     if (!hasAction || reduceMotion) return;
     setCounting(true);
@@ -411,7 +407,7 @@ function UndoToast({
   });
   const sinkAway = useEffectEvent(() => {
     if (plate) shown.value = withTiming(0, reduceMotion ? REDUCED_FADE : PLATE_OUT);
-    else staying.value = withTiming(0, reduceMotion ? REDUCED_FADE : UNDO_OUT);
+    else staying.value = withTiming(0, reduceMotion ? REDUCED_FADE : INK_OUT);
   });
 
   useEffect(() => {
@@ -425,7 +421,7 @@ function UndoToast({
         if (!active) return;
         if (!screenReader || !hasAction) {
           cancel = schedule(() => {
-            timeOut();
+            setLeaving(true);
           }, lasts);
         }
         if (!screenReader) {
@@ -452,9 +448,11 @@ function UndoToast({
       () => {
         closeEvent();
       },
-      plate ? plateToast.leaves + plateToast.holds : undoToast.leaves + undoToast.holds,
+      plate
+        ? plateToast.leaves + plateToast.holds
+        : undoToast.leaves + (hasAction ? undoToast.holds : 0),
     );
-  }, [leaving, plate, schedule]);
+  }, [leaving, plate, hasAction, schedule]);
 
   const tokens = useTokens();
   const key = useSchemeColors('light');

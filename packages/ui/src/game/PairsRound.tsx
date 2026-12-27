@@ -7,7 +7,8 @@ import { PairsGrid } from './PairsGrid';
 
 /**
  * A Round of the pairs form: its grid stands under the mode's label in place
- * of the card and the options, keyed by the Round.
+ * of the card and the options, keyed by its Words: the grid stays through its
+ * Rounds, so a pair just answered can leave it, and a new grid starts afresh.
  */
 export function PairsRound({
   round,
@@ -18,7 +19,7 @@ export function PairsRound({
 }) {
   return (
     <PairsGrid
-      key={round.number}
+      key={round.words.map(({ shown }) => shown.text).join('\n')}
       words={round.words}
       definitions={round.definitions}
       answer={round.answer?.form === 'pairs' ? round.answer : undefined}

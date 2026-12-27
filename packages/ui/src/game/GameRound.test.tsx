@@ -1540,6 +1540,83 @@ describe('GameRound', () => {
       expect(banner()).toBe(0);
     });
 
+    // Owner 27.12 (24.5): after «Далі» the banner was gone in one frame.
+    describe('once the Game moves on from a wrong answer', () => {
+      const next: PlayingGame = { ...first, round: { ...first.round, number: 2 }, roundsPassed: 1 };
+      const banner = () =>
+        screen.queryByTestId('game-answer-banner', { includeHiddenElements: true });
+      const round = (game: PlayingGame, onAnswer: (given: GivenAnswer) => void) => (
+        <SafeAreaProvider initialMetrics={metrics}>
+          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+            <HapticsProvider haptics={haptics}>
+              <InterfaceSoundsProvider sounds={{ play }}>
+                <GameRound
+                  game={game}
+                  title="Guess the word"
+                  label="Definition"
+                  onAnswer={onAnswer}
+                  onNext={jest.fn()}
+                  onLeave={jest.fn()}
+                  onOpenLetter={jest.fn()}
+                />
+              </InterfaceSoundsProvider>
+            </HapticsProvider>
+          </EditionProvider>
+        </SafeAreaProvider>
+      );
+      async function movedOn(onAnswer: (given: GivenAnswer) => void = jest.fn()) {
+        const shown = answeredPick(first, { form: 'pick', option: 0 });
+        if (shown.status !== 'answered') throw new Error('Not answered');
+        const view = await render(round({ ...shown, banner: true }, onAnswer));
+        await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 240 } },
+        });
+        await wait(1000);
+        await view.rerender(round(next, onAnswer));
+      }
+
+      it('slides the banner down in 0.2 s over the next Round, which shows at once', async () => {
+        await movedOn();
+        expect(screen.getByRole('button', { name: 'brittle' })).toBeOnTheScreen();
+        expect(screen.queryByTestId('game-answer-banner')).toBeNull();
+
+        await wait(100);
+        const sinking = banner();
+        if (sinking === null) throw new Error('The banner is gone in one frame');
+        expect(styleOf(sinking)).toMatchObject({ opacity: 1 });
+        expect(styleOf(sinking).translateY).toBeGreaterThan(0);
+        expect(styleOf(sinking).translateY).toBeLessThan(240);
+        await wait(100);
+
+        expect(banner()).toBeNull();
+      });
+
+      it('takes no tap while it leaves', async () => {
+        await movedOn();
+
+        expect(
+          screen.getByTestId('game-answer-banner', { includeHiddenElements: true }),
+        ).toHaveProp('pointerEvents', 'none');
+        const tap = screen.queryByTestId('game-answer-banner-tap');
+        if (tap !== null) expect(tap).toHaveProp('pointerEvents', 'none');
+      });
+
+      it('only fades with Reduce Motion', async () => {
+        jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+        await movedOn();
+
+        await wait(150);
+        const fading = banner();
+        if (fading === null) throw new Error('The banner is gone in one frame');
+        expect(styleOf(fading).translateY).toBe(0);
+        expect(styleOf(fading).opacity).toBeGreaterThan(0);
+        expect(styleOf(fading).opacity).toBeLessThan(1);
+        await wait(150);
+
+        expect(banner()).toBeNull();
+      });
+    });
+
     // Speed list 26.12: at a Game's start the options drifted up while the room grew from nothing.
     it('stands the banner’s room at its height from a Round’s first frame', async () => {
       await renderRound();

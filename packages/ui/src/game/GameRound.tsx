@@ -161,6 +161,21 @@ export function GameRound({
   const bannerShown =
     bannerAt.at === 'shown' && game.status === 'answered' && game.answered.kind === 'wrong';
   const bannerAhead = bannerAt.at !== 'none';
+  // The banner over the answered Round, and the last one shown, kept as the next Round starts under
+  // it until it has slid away (owner 27.12).
+  const bannerNow =
+    game.status === 'answered' && bannerAt.at === 'shown'
+      ? {
+          round: round.number,
+          answered: game.answered,
+          answerInOptions: round.form === 'pick',
+          praise: game.played.filter(({ right }) => right).length - 1,
+          onNext: bannerAt.movesOn === 'on-next',
+        }
+      : undefined;
+  const [lastBanner, setLastBanner] = useState(bannerNow);
+  if (bannerNow !== undefined && lastBanner?.round !== bannerNow.round) setLastBanner(bannerNow);
+  const bannerDrawn = bannerNow ?? lastBanner;
   const timed = game.time !== undefined;
   // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
   const fitted = timed && round.form === 'pick' && viewport > 0;
@@ -356,15 +371,19 @@ export function GameRound({
                 <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
               ))}
           </ScrollView>
-          {game.status === 'answered' && bannerAt.at === 'shown' ? (
+          {bannerDrawn !== undefined && (
             <AnswerBanner
-              key={round.number}
-              answered={game.answered}
-              answerInOptions={round.form === 'pick'}
-              praise={game.played.filter(({ right }) => right).length - 1}
+              key={bannerDrawn.round}
+              answered={bannerDrawn.answered}
+              answerInOptions={bannerDrawn.answerInOptions}
+              praise={bannerDrawn.praise}
               onWaitFor={onWaitFor}
-              onNext={bannerAt.movesOn === 'on-next' ? onNext : undefined}
+              onNext={bannerDrawn.onNext ? onNext : undefined}
               onTap={onNext}
+              leaving={bannerNow === undefined}
+              onGone={() => {
+                setLastBanner(undefined);
+              }}
               onHeight={(height) => {
                 // The room never shrinks in a Game: a shorter banner leaves the next
                 // taller one its room, so it moves nothing (app pass 07.12, A-13).
@@ -375,7 +394,8 @@ export function GameRound({
                 }));
               }}
             />
-          ) : (
+          )}
+          {bannerNow === undefined && (
             <AnswerSheet
               answer={answer}
               line={

@@ -595,6 +595,8 @@ describe('the corner of an Entry card', () => {
     await pass(2100);
     expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('Позначено: знаю');
     await pass(100);
+    // Then it fades away in 0.4 s.
+    await pass(400);
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
 

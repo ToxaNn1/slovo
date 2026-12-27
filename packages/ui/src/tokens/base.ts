@@ -505,6 +505,8 @@ export const motion = {
   foldRow: { duration: 200, easing: [0.4, 0, 0.2, 1] },
   /** A tile taken out of its grid shrinks to `resize` of its size as it fades. */
   shrinkTile: { duration: 220, easing: [0.4, 0, 0.2, 1], resize: 0.8 },
+  /** The answer banner slides down under the screen's foot over the next Round, which has started (owner, 27.12). */
+  sinkBanner: { duration: 200, easing: [0.4, 0, 0.2, 1] },
   /** Under Reduce Motion every motion is this one fade. */
   reduceMotion: { duration: 300, easing: ease },
 } as const satisfies Record<
