@@ -1269,7 +1269,8 @@
     },
     "source": {
       "shout": "ЗВІДКИ?",
-      "title": "Звідки ти знаєш про SLOVO?"
+      "title": "Звідки ти знаєш про SLOVO?",
+      "googlePlay": "З Google Play"
     },
     "dailyGoal": {
       "shout": "ЦІЛЬ",
