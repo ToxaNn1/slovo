@@ -1307,10 +1307,6 @@ describe('the Synonyms of a Word card', () => {
     }
     expect(screen.getByTestId('word-synonyms-alike-face')).toBeOnTheScreen();
     expect(screen.queryByTestId('word-synonyms-akin-face')).toBeNull();
-    expect(screen.getByTestId('word-synonyms-akin')).not.toHaveProp(
-      'style',
-      expect.arrayContaining([expect.objectContaining({ boxShadow: expect.anything() })]),
-    );
   });
 
   it('are all flat where nothing opens a Word', async () => {

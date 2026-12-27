@@ -22,12 +22,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-group-1
     text: 5 з 5 · зняти
 - takeScreenshot: mix-all
-# Its box takes a Category out, at once (a tap on the cover opens the Category): its cover, its group and the count.
+# Its box takes a Category out, at once (a tap on the cover opens the Category): its group and the count.
+# The counts tell it, as iOS gives Maestro no `checked` of a box.
 - tapOn:
     id: mix-chip-technology-toggle
-- assertVisible:
-    id: mix-chip-technology-toggle
-    checked: false
 - assertVisible:
     id: mix-group-1
     text: 4 з 5 · усі
@@ -41,8 +39,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: tab-mix
 - assertVisible:
-    id: mix-chip-technology-toggle
-    checked: false
+    id: mix-group-1
+    text: 4 з 5 · усі
+- assertVisible:
+    id: mix-selected
+    text: Вибрано 16 з 17 тем
 # «· усі» puts the group back whole; «· зняти» takes it out.
 - tapOn:
     id: mix-group-1
@@ -50,16 +51,13 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-group-1
     text: 5 з 5 · зняти
 - assertVisible:
-    id: mix-chip-technology-toggle
-    checked: true
+    id: mix-selected
+    text: Вибрано 17 з 17 тем
 - tapOn:
     id: mix-group-1
 - assertVisible:
     id: mix-group-1
     text: 0 з 5 · усі
-- assertVisible:
-    id: mix-chip-nature-weather-toggle
-    checked: false
 - assertVisible:
     id: mix-selected
     text: Вибрано 12 з 17 тем
@@ -87,14 +85,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: mix-selected
     text: Вибрано 1 з 17 тем
-- assertVisible:
-    id: mix-chip-repressed-words-toggle
-    checked: true
 - tapOn:
     id: mix-chip-repressed-words-toggle
-- assertVisible:
-    id: mix-chip-repressed-words-toggle
-    checked: true
 - assertVisible:
     id: mix-selected
     text: Вибрано 1 з 17 тем
