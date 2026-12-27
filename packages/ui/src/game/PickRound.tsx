@@ -11,7 +11,7 @@ import {
   withoutStress,
 } from '@slovo/core';
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, {
   FadeInUp,
@@ -30,12 +30,10 @@ import {
   answerOption,
   answerOptionStamp,
   motion,
-  quickQuestionCard,
   roundLayout,
   roundShort,
   space,
   typeStyle,
-  roleTextSize,
 } from '../tokens';
 import { RoundCard, type RoundFace } from './RoundCard';
 import { useShortRound } from './round-short';
@@ -47,9 +45,6 @@ type PickAnswer = Extract<RoundAnswer, { form: 'pick' }>;
 
 /** How far apart the options of a Round on the ground cascade in, in milliseconds. */
 const OPTION_STAGGER = 50;
-
-/** The ✕ on a wrong pick's key in place of its letter, drawn on a 14-unit square as the Round's exit glyph, so it sits in the key's centre whatever the font. */
-const WRONG_MARK = 'M0 2L2 0L7 5L12 0L14 2L9 7L14 12L12 14L7 9L2 14L0 12L5 7Z';
 
 /** The ✓ of a right option in the board's look, on the same 14-unit square, stroked. */
 const RIGHT_MARK = 'M2 7.5L5.5 11L12 3.5';
@@ -139,34 +134,27 @@ export function PickRound({
 }
 
 /**
- * The options of a pick Round, one under another, as a Game's Round and a
- * Quick Question show them; a new set of options takes a new `key`. In a
- * Quick Question's card (board f3) a tile is lower and every option, a Word
- * too, reads in the text face, so one Quick Question reads as heavy as the
- * next (owner, 09.12).
+ * The options of a pick Round, one under another, as a Game's Round shows
+ * them; a new set of options takes a new `key`.
  * In a Round on the ground they sit at the bottom of the screen
  * and rise in one after another, at once with Reduce Motion.
  */
-export function AnswerOptions({
+function AnswerOptions({
   options,
   answer,
   onPick,
   onRightFoot,
-  inQuickQuestion = false,
 }: {
   options: readonly RoundOption[];
-  /** Whether the options stand in a Quick Question's card; a Game's Round's if not. */
-  inQuickQuestion?: boolean;
   /** The option picked and the right one, once the Round is answered. */
   answer: Pick<PickAnswer, 'chosen' | 'correct'> | undefined;
   onPick: (option: number) => void;
   /** Hears where the right option's foot is in the view around the options, once answered. */
   onRightFoot?: ((foot: number) => void) | undefined;
 }) {
-  const keys = Array.from(useEdition().strings.game.round.optionKeys);
   const { onGround, optionStamp, optionFace } = useRoundLook();
   const short = useShortRound();
-  const tier = setTier(options, optionStamp, inQuickQuestion ? 'text' : optionFace);
+  const tier = setTier(options, optionStamp, optionFace);
   const reduceMotion = useReduceMotion();
   const cascade = onGround && !reduceMotion;
   const top = useRef(0);
@@ -212,10 +200,8 @@ export function AnswerOptions({
           <AnswerOption
             option={option}
             place={place}
-            optionKey={keys[place]}
             tier={tier}
             answer={answer}
-            inQuickQuestion={inQuickQuestion}
             onPress={() => {
               onPick(place);
             }}
@@ -227,10 +213,8 @@ export function AnswerOptions({
 }
 
 /**
- * One option of a Round, board 07's answer tile, 66 pt tall, its key at its
- * left and its text sized for its tier. Once the Round is answered, the right
- * option turns red and pops; a wrong choice sinks, mutes and drops, with ✕ on
- * its key; the others fade. Under Reduce Motion nothing pops or drops.
+ * One option of a Round, board 07's answer tile, 66 pt tall, its text sized for its tier. Once the Round is answered, the right
+ * option turns red and pops; a wrong choice sinks, mutes and drops; the others fade. Under Reduce Motion nothing pops or drops.
  * Nothing shakes. VoiceOver reads the option with its Stress, then
  * «Правильно» or «Твій вибір»; an answered option takes no press but is never
  * read as unavailable (owner checks §10).
@@ -243,21 +227,15 @@ export function AnswerOptions({
 function AnswerOption({
   option,
   place,
-  optionKey,
   tier,
   answer,
-  inQuickQuestion,
   onPress,
 }: {
   option: RoundOption;
   /** The text tier of the Round's options, the same on each. */
   tier: OptionTier;
-  /** Whether the option stands in a Quick Question's card. */
-  inQuickQuestion: boolean;
   /** Its place among the options. */
   place: number;
-  /** Its key, such as «А»; none past the Edition's keys. */
-  optionKey: string | undefined;
   /** The Round's answer, once given. */
   answer: Pick<PickAnswer, 'chosen' | 'correct'> | undefined;
   onPress: () => void;
@@ -268,8 +246,6 @@ function AnswerOption({
   const keyInk = useSchemeColors('light').ink;
   const { strings, voice } = useEdition();
   const { optionStamp } = useRoundLook();
-  // The board's options carry no key at all (owner, 15.11): a right one takes the ✓ stamp.
-  const keyShown = optionKey !== undefined && !optionStamp;
   const { dimmedOpacity, drop } = optionStamp ? answerOptionStamp : answerOption;
   const look =
     answer === undefined
@@ -332,40 +308,9 @@ function AnswerOption({
         faceStyle={[
           styles.option,
           short && styles.shortOption,
-          inQuickQuestion && styles.quickQuestionOption,
           look === 'wrong' && { backgroundColor: colors.surfaceSunken },
         ]}
       >
-        {keyShown && (
-          <View
-            style={[
-              styles.key,
-              { borderColor: look === 'right' ? keyInk : colors.ink },
-              look === 'wrong' && { backgroundColor: colors.accent, borderColor: colors.accent },
-            ]}
-          >
-            {look === 'wrong' ? (
-              <Svg
-                testID={`${testID}-wrong-mark`}
-                width={answerOption.key.wrongMark}
-                height={answerOption.key.wrongMark}
-                viewBox="0 0 14 14"
-              >
-                <Path d={WRONG_MARK} fill={colors.onAccent} />
-              </Svg>
-            ) : (
-              <Text
-                {...roleTextSize('roundOptionKey')}
-                style={[
-                  typeStyle('roundOptionKey', tokens),
-                  { color: look === 'right' ? keyInk : colors.ink },
-                ]}
-              >
-                {optionKey}
-              </Text>
-            )}
-          </View>
-        )}
         <View style={styles.optionText}>
           <WholeWordsText
             text={option.text}
@@ -436,23 +381,14 @@ const styles = StyleSheet.create({
     minHeight: answerOption.minHeight,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: answerOption.key.gap,
+    gap: answerOption.gap,
     paddingVertical: space[2],
     paddingLeft: answerOption.paddingLeft,
     paddingRight: answerOption.paddingRight,
   },
   // On a short window (iPhone SE) the options are lower, so «МИМО» leaves them in sight.
   shortOption: { minHeight: roundShort.optionMinHeight },
-  quickQuestionOption: { minHeight: quickQuestionCard.optionMinHeight },
   optionText: { flex: 1 },
-  key: {
-    width: answerOption.key.side,
-    height: answerOption.key.side,
-    borderRadius: answerOption.key.radius,
-    borderWidth: answerOption.key.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   stamp: {
     width: answerOptionStamp.stamp.side,
     height: answerOptionStamp.stamp.side,

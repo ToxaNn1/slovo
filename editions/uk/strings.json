@@ -2334,7 +2334,8 @@
       "header": "{mode} · {n}/{total}",
       "answerCard": {
         "right": "Влучно!",
-        "wrong": "Майже. Наступного разу вийде.",
+        "wrong": "Мимо!",
+        "wrongNote": "Тепер знатимеш.",
         "next": "Далі →"
       },
       "banner": {

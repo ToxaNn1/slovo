@@ -5,13 +5,22 @@ import { AccessibilityInfo } from 'react-native';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
-  game: { round: { answerCard: { right: 'Spot on!', wrong: 'Close. Next one.', next: 'Next →' } } },
+  game: {
+    round: {
+      answerCard: {
+        right: 'Spot on!',
+        wrong: 'Close. Next one.',
+        wrongNote: 'Now you know.',
+        next: 'Next →',
+      },
+    },
+  },
 });
 
 async function renderCard(right: boolean, line: string | undefined, onNext = jest.fn()) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-      <AnswerCard right={right} line={line} themeScheme="light" onNext={onNext} />
+      <AnswerCard right={right} line={line} onNext={onNext} />
     </EditionProvider>,
   );
   return onNext;
@@ -36,6 +45,7 @@ describe('AnswerCard', () => {
     await renderCard(false, 'open and honest');
 
     expect(screen.getByRole('header')).toHaveTextContent('Close. Next one.');
+    expect(screen.getByTestId('game-answer-card-note')).toHaveTextContent('Now you know.');
   });
 
   it('shows no line when there is nothing to explain', async () => {

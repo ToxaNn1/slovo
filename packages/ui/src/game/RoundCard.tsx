@@ -158,19 +158,21 @@ export function RoundCard({
     quickQuestion?.instead,
     bare ? undefined : definition,
   ]);
-  // A long question, such as a Definition to guess the Word by, takes the text face at its full
-  // size in a Quick Question too, and scrolls in its card, rather than shrink the display face.
+  // A long question, such as a Definition to guess the Word by, takes the text face at its full size.
   const long = Array.from(prompt).length > DISPLAY_MOST;
   // The Round whose question ran past its room in the scroll: it takes the smaller face from then on.
-  const [overflowed, setOverflowed] = useState<number>();
+  // One that fitted until its answer keeps its face: the reader has read it, and a text that shrinks
+  // at the answer jumps (iPhone SE, 27.12).
+  const [overflowed, setOverflowed] = useState<{ round: number; answered: boolean }>();
   const tight =
     look.questionScrolls !== undefined &&
     quickQuestion === undefined &&
-    overflowed === look.questionScrolls.round;
+    overflowed?.round === look.questionScrolls.round &&
+    !overflowed.answered;
   const fullRole: TypeRole =
     quickQuestion !== undefined
-      ? long
-        ? 'roundPrompt'
+      ? short
+        ? 'quickQuestionPromptShort'
         : 'quickQuestionPrompt'
       : look.questionFace === 'text' || (look.questionFace === 'byLength' && long)
         ? 'roundPrompt'
@@ -183,6 +185,8 @@ export function RoundCard({
     short && quickQuestion === undefined && Array.from(prompt).length > SHORT_WINDOW_MOST;
   const promptRole: TypeRole =
     (tight || crowded) && fullRole === 'roundPrompt' ? 'roundOptionLong' : fullRole;
+  // The text face takes as many lines as it needs, a Quick Question's in its card's own scroll.
+  const wraps = fullRole === 'roundPrompt' || quickQuestion !== undefined;
   const explanationRole: TypeRole =
     short && quickQuestion === undefined ? 'roundExplanationShort' : 'roundExplanation';
   // The banner over an answered Round takes room from its question, which then ends under the last
@@ -195,7 +199,7 @@ export function RoundCard({
     ('allowFontScaling' in textSize ? 1 : Math.min(fontScale, textSize.maxFontSizeMultiplier));
   const wholeLinesHeight =
     look.questionScrolls?.answered === true &&
-    tight &&
+    (tight || (fullRole === 'roundPrompt' && overflowed?.round === look.questionScrolls.round)) &&
     answeredRoom?.round === look.questionScrolls.round
       ? Math.floor((answeredRoom.height + 1) / lineHeight) * lineHeight
       : undefined;
@@ -241,8 +245,8 @@ export function RoundCard({
             typeRole={promptRole}
             // A prompt too big for its lines takes a lower step of the cards' one title
             // scale; on the ground the text face already sets a long one.
-            lines={fullRole === 'roundPrompt' ? undefined : promptLines}
-            stepped={fullRole !== 'roundPrompt'}
+            lines={wraps ? undefined : promptLines}
+            stepped={!wraps}
             {...textSize}
             style={[
               typeStyle(promptRole, tokens),
@@ -312,7 +316,7 @@ export function RoundCard({
       answered={answered}
       maxHeight={wholeLinesHeight}
       onOverflow={() => {
-        setOverflowed(round);
+        setOverflowed({ round, answered });
       }}
       onRoom={(height) => {
         if (answered) setAnsweredRoom({ round, height });
@@ -466,7 +470,7 @@ const styles = StyleSheet.create({
     minHeight: roundLayout.originTileMinHeight,
     padding: space[4],
   },
-  inCard: { gap: quickQuestionCard.gap },
+  inCard: { gap: quickQuestionCard.short.gap },
   onGround: { gap: space[4] },
   besideMascot: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   // The board sets the Mascot level with the foot of the head and the answer in the middle of the room under it.

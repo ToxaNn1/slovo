@@ -1353,8 +1353,16 @@ describe('GameRound', () => {
       await act(async () => {
         await new Promise((done) => setTimeout(done, 1000));
       });
+      // The room given to the question stays its own until the banner is measured and needs it.
+      expect(animated().minHeight).toBe(0);
+      await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 90 } },
+      });
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 1000));
+      });
       expect(animated().minHeight).toBeGreaterThan(0);
-      expect(animated().minHeight).toBe(animated().height);
+      expect(animated().minHeight).toBeLessThan(90);
     });
 
     it('ends a question whose room the banner took on a whole line', async () => {
@@ -1370,9 +1378,10 @@ describe('GameRound', () => {
       });
       await fireEvent(question, 'contentSizeChange', 343, 200);
 
-      expect(screen.getByText('open and honest')).toHaveStyle({ fontSize: 17 });
-      // Two lines of the 100 points, at the text's largest scale, 1.5.
-      expect(screen.getByTestId('game-question-scroll')).toHaveStyle({ maxHeight: 2 * 22.9 * 1.5 });
+      // It fitted until the answer, so its face never shrinks under the reader (iPhone SE, 27.12).
+      expect(screen.getByText('open and honest')).toHaveStyle({ fontSize: 26 });
+      // One line of the 100 points, at the text's largest scale, 1.5.
+      expect(screen.getByTestId('game-question-scroll')).toHaveStyle({ maxHeight: 34 * 1.5 });
     });
 
     it('plays no lost Life after a wrong answer: the Game has no Lives', async () => {
@@ -2109,7 +2118,7 @@ describe('GameRound', () => {
     await view.rerender(round(next));
     await view.rerender(round(answered(next, { form: 'pick', option: CORRECT })));
 
-    expect(announce.mock.calls.filter(([said]) => said === 'Spot on!')).toHaveLength(2);
+    expect(announce.mock.calls.filter(([said]) => said.startsWith('Spot on!'))).toHaveLength(2);
     announce.mockRestore();
   });
 
@@ -2365,48 +2374,16 @@ describe('the answer sheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: option }));
   }
 
-  it.each(['light', 'dark'] as const)(
-    'draws the answer card of a right answer red with ink on it in the %s Theme, apart from the Round under it',
-    async (colorScheme) => {
-      await answerIn(colorScheme, 'candid');
-
-      expect(screen.getByTestId('game-sheet-fill')).toHaveStyle({ backgroundColor: RED });
-      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({ color: DARK });
-    },
-  );
-
-  it.each(['light', 'dark'] as const)(
-    'draws the answer card of a wrong answer on the Theme’s ink in the %s Theme, apart from the Round under it',
-    async (colorScheme) => {
-      const { ink: fill, background: text } = boardTokens.colors[colorScheme];
-      await answerIn(colorScheme, 'brittle');
-
-      expect(screen.getByTestId('game-sheet-fill')).toHaveStyle({ backgroundColor: fill });
-      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({ color: text });
-    },
-  );
-
-  it('spaces the answer card’s verdict so a wrapped line’s capital marks clear the line over it', async () => {
-    await answerIn('light', 'brittle');
-
-    // The banner type at its size, each line tall enough for Ї over a capital (1.255 em), so a wrapped line clears the one above.
-    const { size, lineHeight } = typeRoles.answerVerdict;
-    const title = screen.getByTestId('game-answer-card-title');
-    expect(title).toHaveStyle({ fontSize: size, lineHeight });
-    expect(lineHeight).toBeGreaterThanOrEqual(1.255 * size);
-  });
-
   it.each(['candid', 'brittle'])(
-    'titles the answer to «%s» in the board’s big uppercase banner type',
+    'rises on one quiet slab after the answer «%s», right or wrong',
     async (option) => {
       await answerIn('light', option);
-
-      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({
-        fontSize: typeRoles.answerVerdict.size,
-        textTransform: 'uppercase',
-        fontWeight: '900',
-        fontFamily: boardTokens.fontFamilies.word,
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 207 } },
       });
+
+      expect(screen.getByTestId('game-sheet-fill')).toBeOnTheScreen();
+      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({ color: DARK });
     },
   );
 });
@@ -2505,6 +2482,8 @@ describe('QuickQuestionRound', () => {
       content: number;
       room: number;
     }) => {
+      // The card's two borders and the room at rest under it, which the page's height counts too.
+      await fireEvent(screen.getByTestId('quick-question'), 'layout', layout(500 + 3 + ROOM));
       await fireEvent(screen.getByTestId('quick-question-scroll'), 'layout', layout(view));
       await fireEvent(
         screen.getByTestId('quick-question-scroll'),
@@ -2514,22 +2493,37 @@ describe('QuickQuestionRound', () => {
       );
       await fireEvent(screen.getByTestId('quick-question-room'), 'layout', layout(room));
     };
-    const roomUnder = () =>
-      (StyleSheet.flatten(screen.getByTestId('quick-question').props['style']) as ViewStyle)
-        .paddingBottom;
+    const roomUnder = async () => {
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 400));
+      });
+      return getAnimatedStyle(screen.getByTestId('quick-question')).paddingBottom;
+    };
 
     it('keeps the Word card’s height while the question and options fit it', async () => {
       await renderTip(tip);
       await lay({ view: 500, content: 500, room: 120 });
 
-      expect(roomUnder()).toBe(ROOM);
+      expect(await roomUnder()).toBe(ROOM);
     });
 
     it('takes the room under the card once they would scroll at that height', async () => {
       await renderTip(tip);
       await lay({ view: 500, content: 560, room: 0 });
 
-      expect(roomUnder()).toBe(0);
+      expect(await roomUnder()).toBe(0);
+    });
+
+    it('draws the card up to its content once answered, clear of the panel, so no option is covered', async () => {
+      await render(<Feed tick={0} />);
+      await lay({ view: 500, content: 500, room: 120 });
+      await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', layout(120));
+      // 380 of content in its borders is all the card keeps.
+      expect(await roomUnder()).toBe(500 + 3 + ROOM - 383);
+
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', layout(300));
+      expect(await roomUnder()).toBe(300);
     });
 
     it('stays stretched once the taller card fits them, so it never swings back', async () => {
@@ -2537,8 +2531,22 @@ describe('QuickQuestionRound', () => {
       await lay({ view: 500, content: 530, room: 0 });
       await lay({ view: 500 + ROOM, content: 500 + ROOM, room: 500 + ROOM - 530 });
 
-      expect(roomUnder()).toBe(0);
+      expect(await roomUnder()).toBe(0);
     });
+  });
+
+  it('marks a wrong pick with ✕ and the right option with ✓, and says which is right', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockReturnValue();
+    announce.mockClear();
+    await render(<Feed tick={0} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
+
+    const wrong = OPTIONS.findIndex((text) => text === 'brittle');
+    expect(screen.getByTestId(`game-option-${String(wrong)}-wrong-mark`)).toBeOnTheScreen();
+    expect(screen.getByText('brittle')).toHaveStyle({ textDecorationLine: 'line-through' });
+    expect(screen.getByTestId(`game-option-${String(CORRECT)}-stamp`)).toBeOnTheScreen();
+    expect(announce.mock.calls[0]?.[0]).toContain('candid');
+    announce.mockRestore();
   });
 
   it('reads the gap of an Example aloud as a gap, not as a highlight', async () => {
@@ -2584,7 +2592,7 @@ describe('QuickQuestionRound', () => {
   it('sets a long question, such as a Definition, in the text face at full size, never shrunk', async () => {
     await renderTip(tip);
 
-    const text = typeStyle('roundPrompt', coreTokens);
+    const text = typeStyle('quickQuestionPrompt', coreTokens);
     const drawn = screen.getByText(tip.gameQuestion.prompt);
     expect(drawn).toHaveStyle({ fontSize: text.fontSize, fontFamily: text.fontFamily });
     expect(drawn).not.toHaveProp('adjustsFontSizeToFit', true);
