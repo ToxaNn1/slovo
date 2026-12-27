@@ -189,7 +189,7 @@ export const GameStringsSchema = z.strictObject({
     banner: z.strictObject({
       /** Its head after a right answer, in turn, e.g. «Влучив!». */
       right: z.array(TextSchema).min(1),
-      /** Its head after a wrong answer, e.g. «Мимо». */
+      /** What VoiceOver says before its line after a wrong answer, which shows no head, e.g. «Мимо». */
       wrong: TextSchema,
       /** Its head after the answer that took the last Life, e.g. «Життя все». */
       lastLife: TextSchema,

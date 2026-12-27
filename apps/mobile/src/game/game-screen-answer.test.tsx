@@ -29,7 +29,7 @@ async function advance(ms: number) {
 function banner() {
   const shown = screen.getByTestId('game-answer-banner');
   return {
-    title: within(shown).getByRole('header'),
+    title: within(shown).queryByRole('header'),
     line: within(shown).queryByTestId('game-answer-banner-line'),
   };
 }
@@ -80,7 +80,9 @@ describe('the Game screen', () => {
         await pressWrongVowel();
 
         const { title, line } = banner();
-        expect(title).toHaveTextContent(wrong === lives.length ? 'Життя все' : 'Мимо');
+        // «Мимо» is VoiceOver's alone (owner 27.12).
+        if (wrong === lives.length) expect(title).toHaveTextContent('Життя все');
+        else expect(title).toBeNull();
         expect(line).toHaveTextContent(/^Правильно: \S+$/);
 
         await advance(60_000);

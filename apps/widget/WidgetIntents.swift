@@ -32,9 +32,9 @@ struct ToggleFavorite: AppIntent {
   }
 }
 
-/// A tap on an option of the Widget Quiz, without opening the app: before an
-/// answer it answers the question, after one it asks the next. WidgetKit
-/// builds the quiz's timeline again once it returns.
+/// A tap on an option of the Widget Quiz's question before an answer, without
+/// opening the app: it answers the question the widget drew, which the file
+/// may have moved on from. WidgetKit builds the quiz's timeline again once it returns.
 struct AnswerQuiz: AppIntent {
   static let title: LocalizedStringResource = "quizGalleryName"
   static let isDiscoverable = false
@@ -42,17 +42,59 @@ struct AnswerQuiz: AppIntent {
   @Parameter(title: "quizGalleryName")
   var option: Int
 
+  @Parameter(title: "quizGalleryName")
+  var question: Int
+
+  @Parameter(title: "quizGalleryName")
+  var entryId: String
+
   init() {}
 
-  init(option: Int) {
+  init(option: Int, on place: WidgetQuizPlace) {
     self.option = option
+    self.question = place.question
+    self.entryId = place.entryId
   }
 
   func perform() async throws -> some IntentResult {
     if let container = SnapshotStore.container {
-      let stock = SnapshotStore.latest()?.quiz ?? []
       try WidgetQuiz.write(
-        WidgetQuiz.tap(option, of: stock, at: WidgetQuiz.read(in: container)), in: container)
+        WidgetQuiz.answering(
+          option, on: WidgetQuizPlace(question: question, entryId: entryId),
+          of: SnapshotStore.latest()?.quiz ?? [], at: WidgetQuiz.read(in: container), now: Date()),
+        in: container)
+    }
+    return .result()
+  }
+}
+
+/// A tap on «Далі →» of the Widget Quiz, or anywhere beside its options,
+/// without opening the app: once the question is answered it asks the next
+/// one, before that it changes nothing.
+struct NextQuestion: AppIntent {
+  static let title: LocalizedStringResource = "quizNext"
+  static let isDiscoverable = false
+
+  @Parameter(title: "quizGalleryName")
+  var question: Int
+
+  @Parameter(title: "quizGalleryName")
+  var entryId: String
+
+  init() {}
+
+  init(after place: WidgetQuizPlace) {
+    self.question = place.question
+    self.entryId = place.entryId
+  }
+
+  func perform() async throws -> some IntentResult {
+    if let container = SnapshotStore.container {
+      try WidgetQuiz.write(
+        WidgetQuiz.moving(
+          from: WidgetQuizPlace(question: question, entryId: entryId),
+          of: SnapshotStore.latest()?.quiz ?? [], at: WidgetQuiz.read(in: container)),
+        in: container)
     }
     return .result()
   }

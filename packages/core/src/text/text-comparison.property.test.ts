@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { createTextComparison, type ComparisonPurpose } from './text-comparison';
-import { STRESS_MARK } from '../entries/stress';
+import { STRESS_MARK } from '@slovo/contracts';
 
 /** Seeded, so CI checks the same inputs on every run. */
 const runs = { seed: 20261110, numRuns: 200 };

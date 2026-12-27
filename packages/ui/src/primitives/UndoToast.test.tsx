@@ -16,7 +16,7 @@ import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
-import { roleSize, space } from '../tokens';
+import { coreTokens, roleSize, space } from '../tokens';
 import { layOutRoom, measureLines } from './text-fit.testing';
 import { widthScale } from './TextFit';
 
@@ -84,6 +84,14 @@ function toastNow(): { left: number; opacity: number } {
     opacity?: number;
   };
   return { left: -(style.transform?.[0]?.translateX ?? 0), opacity: style.opacity ?? 1 };
+}
+
+/** How many wedges are drawn under `node`. */
+function wedgesIn(node: ReturnType<typeof screen.getByTestId>): number {
+  return node.children.reduce(
+    (count, child) => (typeof child === 'string' ? count : count + wedgesIn(child)),
+    node.type === 'RNSVGSvgView' ? 1 : 0,
+  );
 }
 
 function reduceMotion(on: boolean) {
@@ -308,6 +316,20 @@ describe('UndoToast', () => {
     expect(shown).toHaveStyle({ fontSize: roleSize('toast').fontSize * widthScale(100, 150) });
     expect(shown).toHaveTextContent(message);
     expect(screen.getByLabelText(message)).toBeOnTheScreen();
+  });
+
+  // Owner 27.12 (2): the slanted end was drawn about half as tall as the toast.
+  it('is one plate with every corner round and nothing drawn at its end', async () => {
+    await renderOpeners({ message: 'Hidden', onUndo: jest.fn() });
+    await fireEvent.press(screen.getByTestId('open-Hidden'));
+
+    const face = screen.getByTestId('toast-face');
+    expect(face).toHaveStyle({
+      backgroundColor: coreTokens.colors.light.ink,
+      borderRadius: coreTokens.radii.chip + space[1],
+    });
+    // The red mark before the message is the only wedge left.
+    expect(wedgesIn(face)).toBe(1);
   });
 
   it('undoes what just happened and closes', async () => {

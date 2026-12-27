@@ -9,6 +9,7 @@ import {
   createFakeBackend,
   seedUserState,
   createEntries,
+  createTextComparison,
   EVERYTHING_IN,
 } from '@slovo/core/testing';
 import { buildFromSnapshot, openLanguagePack, type NodeLanguagePack } from '@slovo/language-pack';
@@ -110,7 +111,12 @@ async function device({ readableFormats = [PATCH_FORMAT] } = {}) {
   });
   // A Patch makes new Entries: the next read sees the patched records.
   const entries = () =>
-    createEntries({ content: pack, edition: ukrainian, choices: EVERYTHING_IN });
+    createEntries({
+      content: pack,
+      edition: ukrainian,
+      comparison: createTextComparison(ukrainian),
+      choices: EVERYTHING_IN,
+    });
   return { api, pack, contentUpdate, entries };
 }
 

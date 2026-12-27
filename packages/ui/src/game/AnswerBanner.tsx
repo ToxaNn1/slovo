@@ -73,8 +73,9 @@ const ANNOUNCEMENT_LIMIT = 5000;
 
 /**
  * The slanted banner after a wrong answer (D1 of spec #1880): it slides
- * in from the bottom, the whole width, on the ink with
- * «МИМО», or «ЖИТТЯ ВСЕ» when it took the last Life, and the right answer.
+ * in from the bottom, the whole width, on the ink with the right answer,
+ * under «ЖИТТЯ ВСЕ» when it took the last Life. That the answer was wrong
+ * only VoiceOver says: the Round's own marks show it (owner 27.12).
  * A right answer shows no banner: the Round's own red mark says it, and only
  * VoiceOver reads the praise (owner 26.12).
  * The Game moves on by itself after its delay, or, when the Core gives none
@@ -85,7 +86,8 @@ const ANNOUNCEMENT_LIMIT = 5000;
  * announcement, so the Game holds the Round until VoiceOver has read it; the
  * screen then takes no tap, so VoiceOver's own taps never move the Game on.
  * A long right answer the options show too stays out of the banner, so it
- * covers none of them (owner 24.12); VoiceOver still reads it.
+ * covers none of them (owner 24.12); VoiceOver still reads it. With nothing
+ * left to show, neither a head nor «Далі →», no banner shows.
  * Once the Game has moved on (`leaving`), it slides back down over the next
  * Round, which already takes the taps and which VoiceOver already reads, and
  * `onGone` takes it out (owner 27.12); with «Менше руху» it only fades.
@@ -121,7 +123,8 @@ export function AnswerBanner({
 }) {
   const { strings } = useEdition();
   const texts = strings.game.round.banner;
-  const title =
+  /** What VoiceOver says of the answer. */
+  const verdict =
     answered.kind === 'right'
       ? (texts.right[praise % texts.right.length] ?? '')
       : answered.lastLife
@@ -130,12 +133,10 @@ export function AnswerBanner({
   // A right answer has its praise alone: no XP line under it (owner 02.12).
   const line =
     answered.kind === 'right' ? undefined : fill(texts.answer, { answer: answered.answer });
-  const announcement = line === undefined ? title : `${title} ${line}`;
-  const lineShown =
-    answered.kind === 'wrong' &&
-    !(
-      answerInOptions && Array.from(withoutStress(answered.answer)).length > roundBanner.answerMost
-    );
+  const announcement = line === undefined ? verdict : `${verdict} ${line}`;
+  /** The banner's head: a wrong answer has none but for the last Life (owner 27.12). */
+  const head = answered.kind === 'wrong' && answered.lastLife ? texts.lastLife : undefined;
+  const lineShown = repeatsAnswer(answered, answerInOptions);
 
   // The banner announces itself once, as it shows; the screen keys it by its Round.
   const [shown] = useState(() => ({ announcement, onWaitFor }));
@@ -187,11 +188,11 @@ export function AnswerBanner({
     transform: [{ translateY: rise.value }],
   }));
 
-  const right = answered.kind === 'right';
+  const empty = !bannerSeen({ answered, answerInOptions, onNext: onNext !== undefined });
   /** Starts it on its way out and says how long that takes. */
   const leave = useEffectEvent(() => {
-    // A right answer has no banner to see, and one not yet laid out never came in.
-    if (right || size === undefined) return 0;
+    // An empty banner never showed, and one not yet laid out never came in.
+    if (empty || size === undefined) return 0;
     if (reduceMotion === true) {
       staying.value = withTiming(0, REDUCED_FADE);
       return REDUCED_FADE.duration;
@@ -210,7 +211,7 @@ export function AnswerBanner({
   const insets = useSafeAreaInsets();
   const short = useShortRound();
   const { colors } = useTokens();
-  const banner = right ? null : (
+  const banner = empty ? null : (
     <Animated.View
       testID="game-answer-banner"
       pointerEvents={leaving || onNext === undefined ? 'none' : 'box-none'}
@@ -244,7 +245,9 @@ export function AnswerBanner({
         {/* «Далі →» stands beside the verdict and the answer, so the banner stays low (owner 08.12). */}
         <View style={styles.body}>
           <View style={styles.text}>
-            <VerdictTitle testID="game-answer-banner-title" typeRole="roundVerdict" text={title} />
+            {head === undefined ? null : (
+              <VerdictTitle testID="game-answer-banner-title" typeRole="roundVerdict" text={head} />
+            )}
             {line === undefined || !lineShown ? null : (
               // A right answer too long for the banner scrolls inside it.
               <ScrollView
@@ -255,7 +258,7 @@ export function AnswerBanner({
               >
                 {/* A touch on the answer is the scroll's, not the tap anywhere that moves the Game on. */}
                 <View onStartShouldSetResponder={() => true}>
-                  <BannerLine text={line} />
+                  <BannerLine text={line} spoken={head === undefined ? announcement : line} />
                 </View>
               </ScrollView>
             )}
@@ -289,6 +292,27 @@ export function AnswerBanner({
     </Pressable>
   );
 }
+
+/** Whether the banner says the right answer: not a long one the options show too (owner 24.12). */
+const repeatsAnswer = (answered: AnsweredRound, answerInOptions: boolean): boolean =>
+  answered.kind === 'wrong' &&
+  !(answerInOptions && Array.from(withoutStress(answered.answer)).length > roundBanner.answerMost);
+
+/**
+ * Whether the answer has a banner to see, so the Round makes room for one: a right answer has
+ * none, nor has a wrong one with nothing left to say or to press (owner 27.12).
+ */
+export const bannerSeen = ({
+  answered,
+  answerInOptions,
+  onNext,
+}: {
+  answered: AnsweredRound;
+  answerInOptions: boolean;
+  onNext: boolean;
+}): boolean =>
+  answered.kind === 'wrong' &&
+  (answered.lastLife || onNext || repeatsAnswer(answered, answerInOptions));
 
 /** The banner's foot: the room under its button, clear of the home indicator. */
 export const bannerFoot = (bottomInset: number, short: boolean): number =>
@@ -419,14 +443,15 @@ function useTapAnywhere(): boolean {
   return tappable;
 }
 
-/** The banner's second line: the right answer. */
-function BannerLine({ text }: { text: string }) {
+/** The banner's line: the right answer; with no head over it, VoiceOver reads the verdict before it. */
+function BannerLine({ text, spoken }: { text: string; spoken: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();
   return (
     <Text
       {...roleTextSize('roundBannerLine')}
       testID="game-answer-banner-line"
+      accessibilityLabel={spoken}
       {...voice}
       style={[typeStyle('roundBannerLine', tokens), { color: tokens.colors.ink }]}
     >

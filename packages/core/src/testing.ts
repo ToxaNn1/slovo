@@ -66,6 +66,7 @@ export { wordDefinitionMode } from './game/word-definition-mode';
 export { relativeTimeOf } from './saved/history-time';
 export { renderStress } from './entries/stress';
 export { buildWordCard } from './entries/word-card';
+export { createTextComparison } from './text/text-comparison';
 export type { XpRecord } from './progress/records';
 export { ALL_KINDS, ENTRY_KINDS } from './entries/entry-kinds';
 export { NOTIFICATION_BODY_LENGTH } from './notifications/notification-text';

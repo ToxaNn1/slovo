@@ -111,6 +111,8 @@ export const WidgetStringsSchema = z.strictObject({
   quizRight: TextSchema,
   /** What VoiceOver adds to a wrong option once tapped. */
   quizWrong: TextSchema,
+  /** The Widget Quiz's button to the next question, on an option's place once one is tapped, e.g. «Далі →». */
+  quizNext: TextSchema,
   /** The widget guide that Settings › «Віджети» opens. */
   guide: z.strictObject({
     /** The title of the screen. */

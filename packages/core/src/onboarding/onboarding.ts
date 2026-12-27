@@ -12,7 +12,7 @@ import type { Analytics } from '../analytics/analytics';
 import type { Edition } from '../edition/edition';
 import type { Entries } from '../entries/entries';
 import type { Mix } from '../entries/mix';
-import type { Notifications } from '../notifications/notifications';
+import type { Notifications, TimesPickedAt } from '../notifications/notifications';
 import { buildWordCard, type WordCardModel } from '../entries/word-card';
 import type { Feed } from '../feed/feed';
 import type { WordOfTheDay } from '../feed/word-of-the-day';
@@ -175,9 +175,14 @@ export interface Onboarding {
    * `order` and the step stays. The time is counted as `answer` is, by its
    * bucket (`morning`, `midday`, `evening` for the times offered, `other`, or
    * `none` for nothing or the step left unanswered). Another step on screen
-   * does nothing.
+   * does nothing. `pickedAt` says when each time was picked, for one picked in
+   * its own minute to come today.
    */
-  chooseNotificationTime(time: string | undefined, reminder?: string): Promise<'order' | undefined>;
+  chooseNotificationTime(
+    time: string | undefined,
+    reminder?: string,
+    pickedAt?: TimesPickedAt,
+  ): Promise<'order' | undefined>;
   /**
    * Answers the Statistics consent and goes on: sets «Ділитися анонімною
    * статистикою» to the reader's choice, on or off, which «Конфіденційність»
@@ -282,9 +287,17 @@ export async function openOnboarding({
     time === undefined
       ? 'none'
       : (OFFERED.find((bucket) => onboardingNotificationTimes[bucket] === time) ?? 'other');
-  const wordId = wordOfTheDay.chosen()?.wordId;
+  // Read only while the onboarding is open: a launch after it shows no step.
+  const wordId = finished === undefined ? wordOfTheDay.chosen()?.wordId : undefined;
   const word = wordId === undefined ? undefined : await entries.get(wordId);
-  const firstWord = word?.kind === 'word' ? await buildWordCard({ word, entries }) : undefined;
+  const firstWord =
+    word?.kind === 'word'
+      ? await buildWordCard({
+          word,
+          // The step's card opens no Word, so the launch reads no Lemmas to link its Synonyms.
+          entries: { ...entries, wordIdOfLemma: () => Promise.resolve(undefined) },
+        })
+      : undefined;
   // The same answer as the switch on «Конфіденційність»: with nothing it governs, no one is asked or told.
   const governed = statisticsGoverned(edition);
   const asksConsent = governed && (await statisticsConsentPending(userState, consent));
@@ -481,11 +494,11 @@ export async function openOnboarding({
         await count(kind, String(goal));
         await goOn(kind);
       }),
-    async chooseNotificationTime(time, reminder) {
+    async chooseNotificationTime(time, reminder, pickedAt) {
       let refused: 'order' | undefined;
       await endStep(async ({ kind }) => {
         if (kind !== 'notificationTime') return;
-        refused = await notifications.chooseOnboardingTime(time, reminder);
+        refused = await notifications.chooseOnboardingTime(time, reminder, pickedAt);
         if (refused !== undefined) return;
         await count(kind, bucketOf(time));
         await goOn(kind);

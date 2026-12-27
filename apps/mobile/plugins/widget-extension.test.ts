@@ -272,7 +272,8 @@ describe("the widget extension's Edition files", () => {
         '"quizGalleryDescription" = "Вгадай слово за значенням просто на головному екрані.";\n' +
         '"quizSticker" = "ЯКЕ ЦЕ СЛОВО?";\n' +
         '"quizRight" = "правильно";\n' +
-        '"quizWrong" = "неправильно";\n',
+        '"quizWrong" = "неправильно";\n' +
+        '"quizNext" = "Далі →";\n',
     );
   });
 

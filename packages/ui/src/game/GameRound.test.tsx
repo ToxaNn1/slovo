@@ -1279,7 +1279,7 @@ describe('GameRound', () => {
       expect(screen.queryByTestId('game-next')).not.toBeOnTheScreen();
     });
 
-    // Owner pass 08.12 (iPhone SE): «Мимо» covered the right answer, the 4th option, in «На час».
+    // Owner pass 08.12 (iPhone SE): the banner covered the right answer, the 4th option, in «На час».
     it('keeps the banner’s room under its options from the Round’s start, as an untimed Round does', async () => {
       await render(<TimedRound game={timed} timeLeft={60_000} />);
       await act(async () => {
@@ -1946,10 +1946,6 @@ describe('GameRound', () => {
       ).toMatchObject({
         maxHeight: height / 2,
       });
-      expect(screen.getByTestId('game-answer-banner-title')).toHaveProp(
-        'maxFontSizeMultiplier',
-        1.3,
-      );
       const line = screen.getByTestId('game-answer-banner-line');
       expect(line).toHaveProp('maxFontSizeMultiplier', 1.3);
       expect(
@@ -1957,6 +1953,60 @@ describe('GameRound', () => {
           'game-answer-banner-line',
         ),
       ).toBe(line);
+    });
+
+    // Owner 27.12 (8): «Мимо» said nothing the options and the right answer do not.
+    it('heads the banner of a wrong answer with nothing but the right answer, and VoiceOver still says it was wrong', async () => {
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+      const reader = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), {
+        ...shown,
+        banner: true,
+        answered: { kind: 'wrong', answer: 'candid', lastLife: false },
+      });
+
+      expect(screen.queryByTestId('game-answer-banner-title')).toBeNull();
+      expect(screen.queryByText('Miss')).toBeNull();
+      const line = screen.getByTestId('game-answer-banner-line');
+      expect(line).toHaveTextContent(/candid/);
+      expect(line).toHaveProp('accessibilityLabel', expect.stringMatching(/^Miss .*candid/));
+      expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Miss .*candid/), {
+        queue: true,
+      });
+      announce.mockClear();
+      reader.mockResolvedValue(false);
+    });
+
+    it('still heads the banner of the answer that took the last Life', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), {
+        ...shown,
+        banner: true,
+        answered: { kind: 'wrong', answer: 'candid', lastLife: true },
+      });
+
+      const title = screen.getByTestId('game-answer-banner-title');
+      expect(title).toHaveProp('maxFontSizeMultiplier', 1.3);
+      expect(screen.getByTestId('game-answer-banner-line')).toHaveTextContent(/candid/);
+    });
+
+    it('shows no empty banner when a timed Round’s options show the long right answer', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), {
+        ...shown,
+        banner: true,
+        answered: { kind: 'wrong', answer: 'a person who says what they think', lastLife: false },
+        timeLimit: 20_000,
+        time: { left: 20_000, endsAt: undefined },
+      });
+
+      expect(screen.queryByTestId('game-answer-banner')).toBeNull();
+      // Nor does the Round give a banner that is not there its room back.
+      expect(getAnimatedStyle(screen.getByTestId('game-banner-room')).minHeight ?? 0).toBe(0);
     });
 
     // Owner 24.12 (iPhone SE): «МИМО» repeated a long right answer and covered the lower options.

@@ -96,6 +96,22 @@ describe('TabBarButton', () => {
     expect(indicator().scaleX).toBeCloseTo(1);
   });
 
+  // Owner 27.12 (18): the curve that overshoots drew the bar below nothing, a red sliver over the tab left.
+  it('shrinks the indicator to nothing once as the tab is left, never past it', async () => {
+    const { select } = await renderTab({ selected: true });
+    await select(false);
+
+    let last = indicator().scaleX;
+    for (let at = 0; at < 320; at += 16) {
+      await wait(16);
+      const { scaleX } = indicator();
+      expect(scaleX).toBeGreaterThanOrEqual(0);
+      expect(scaleX).toBeLessThanOrEqual(last);
+      last = scaleX;
+    }
+    expect(last).toBe(0);
+  });
+
   it('asks for the tab on a press', async () => {
     const onPress = jest.fn();
     await renderTab({ selected: false, onPress });
