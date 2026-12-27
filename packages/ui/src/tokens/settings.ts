@@ -254,6 +254,72 @@ export const rarityRangeDrawing = {
   scrollYield: 12,
 } as const;
 
+/**
+ * The daily wallpaper guide (board 16 Б). A pair is a size on the iPhone SE and on the
+ * Pro Max; a phone between the two takes its share (`widths`).
+ */
+export const wallpaperGuide = {
+  widths: [375, 440],
+  side: [16, 20],
+  gap: [12, 18],
+  /** The header's room under the safe area, and the buttons' over it or, with none, over the screen's end. */
+  top: 6,
+  bottom: { overInset: 10, least: 18 },
+  headerGap: 14,
+  /** The bar of steps, one slanted segment each, filling in `fill` ms. */
+  progress: { height: 9, gap: 5, skew: '-24deg', textGap: 12, fill: 240 },
+  /** Between the bubble and the Mascot under it. */
+  stageGap: [28, 40],
+  /**
+   * The Mascot's speech bubble: it grows out of its tail in `grow` ms, or fades in within
+   * `fade` ms under Reduce Motion. The tail starts `right` points from the bubble's right edge
+   * and hangs `drop` points under it, its tip `tip` points from the tail's left.
+   */
+  bubble: {
+    border: 2.5,
+    radius: 28,
+    paddingVertical: [20, 26],
+    paddingHorizontal: [16, 22],
+    gap: 14,
+    tail: { width: 46, height: 30, right: 96, drop: 27, tip: 34, seam: 5 },
+    grow: 220,
+    fade: 150,
+  },
+  /** The Mascot under the bubble's tail; it hops `hop` points in `hopDuration` ms at each new line. */
+  mascot: { width: [112, 190], right: [6, 14], hop: 10, hopDuration: 180 },
+  /** A button of Shortcuts drawn in a sentence; `wordGap` is a word space as a share of the text's size. */
+  inline: {
+    paddingVertical: [5, 6],
+    paddingHorizontal: [9, 11],
+    margin: 2,
+    radius: 9,
+    gap: 6,
+    icon: [19, 22],
+    wordGap: 0.26,
+  },
+  /** The lines to look over on the last page, each after a ticked slanted box. */
+  check: { gap: [16, 22], top: 6, box: 24, boxRadius: 6, skew: '-8deg', textGap: 12, tick: 18 },
+  /** The buttons at the foot: the quiet one takes `quietShare` of the red one's width. */
+  button: { height: 54, radius: 16, side: 6, gap: 10, inner: 9, arrow: 18, quietShare: 1.15 },
+  /**
+   * The first page: the lock screen, `aspect` times as tall as it is wide, under the panel
+   * whose top edge climbs `rise` points to the right. A panel taller than `coversFrom` of the
+   * screen would cut the meaning, so a strip of the ground, `strip`, hides its last lines.
+   */
+  intro: {
+    aspect: [1.976, 2],
+    rise: 30,
+    paddingTop: 46,
+    paddingBottom: [22, 40],
+    gap: 12,
+    buttonTop: 4,
+    coversFrom: 0.35,
+    strip: { over: 10, height: 60 },
+  },
+  /** The day and the time over the wallpaper, as shares of its width. */
+  clock: { top: 78 / 440, day: 20 / 440, time: 103 / 440 },
+} as const;
+
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const settingsTypeRoles = {
   /** `sub` that keeps its size at every phone text size. */
@@ -290,6 +356,29 @@ export const settingsTypeRoles = {
   widgetLemma: withTextSize('still', role('word', '900', 18, 18)),
   /** The short line under the Lemma on a drawn medium or large widget (XWidgets: Onest 500, scaled). */
   widgetLine: withTextSize('still', role('ui', '500', 12, 16)),
+  /*
+   * The daily wallpaper guide (board 16 Б), at the iPhone SE's sizes; the guide sets each
+   * between them and the Pro Max's (`wallpaperGuideSizes`).
+   */
+  /** The heading of the first page. */
+  wallpaperGuideTitle: withTextSize('number', role('word', '900', 20, 22.8)),
+  /** The text under it. */
+  wallpaperGuideText: role('ui', '500', 16, 22.4),
+  /** «1 з 4» beside the bar. */
+  wallpaperGuideCount: withTextSize('number', role('word', '900', 14, 14)),
+  /** What the Mascot says at a step. */
+  wallpaperGuideLine: withTextSize('number', role('ui', '600', 21, 28.35)),
+  /** A button of Shortcuts drawn in that line. */
+  wallpaperGuideInline: withTextSize('number', role('ui', '700', 18, 20.7)),
+  /** The heading of the last page. */
+  wallpaperGuideCheckTitle: withTextSize('number', role('word', '900', 25, 28.5)),
+  /** A line to look over under it. */
+  wallpaperGuideCheck: withTextSize('number', role('ui', '700', 15.5, 19.4)),
+  /** The label of the quiet button that opens Shortcuts. */
+  wallpaperGuideQuiet: withTextSize('number', role('ui', '700', 14.5, 17.4)),
+  /** The day and the time of the drawn lock screen, at the Pro Max's sizes. */
+  wallpaperGuideDay: withTextSize('still', role('ui', '600', 20, 24)),
+  wallpaperGuideTime: withTextSize('still', role('ui', '700', 103, 108.2, -2)),
   /** The name of a row on the Hidden screen. */
   hiddenName: withTextSize('number', role('ui', '700', 15, 18)),
   /** The kind label under a name on the Hidden screen: «запис», «категорія», «тип карток». */
@@ -309,6 +398,17 @@ export const settingsTypeRoles = {
   /** An option's label in the list of an option screen. */
   optionLabel: role('ui', '600', 15, 15),
 } as const satisfies Record<string, TypeRoleSpec>;
+
+/** The daily wallpaper guide's type sizes on the iPhone SE and on the Pro Max. */
+export const wallpaperGuideSizes = {
+  wallpaperGuideTitle: [20, 25],
+  wallpaperGuideText: [16, 18],
+  wallpaperGuideLine: [21, 26],
+  wallpaperGuideInline: [18, 21],
+  wallpaperGuideCheckTitle: [25, 33],
+  wallpaperGuideCheck: [15.5, 18],
+  wallpaperGuideQuiet: [14.5, 16],
+} as const satisfies Partial<Record<keyof typeof settingsTypeRoles, readonly [number, number]>>;
 
 /**
  * The app icon screen («Іконка застосунку»), from the owner's mock-up of
