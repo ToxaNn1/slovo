@@ -164,7 +164,7 @@ function ShareSheetContent({
   onCardDrawn: (drawn: boolean) => void;
 }) {
   const tokens = useTokens();
-  const { colors } = tokens;
+  const { colors, colorScheme } = tokens;
   const { strings, voice } = useEdition();
   const compact = useCompactLayout();
   const layout = shareSheet[compact ? 'compact' : 'regular'];
@@ -337,8 +337,13 @@ function ShareSheetContent({
   ];
   const edge = {
     borderWidth: shareSheet.frame.line,
-    borderColor: withAlpha(colors.ink, shareSheet.frame.lineAlpha),
+    borderColor: withAlpha(colors.ink, shareSheet.frame.lineAlpha[colorScheme]),
   };
+  // Where a note leaves the tiles too little room (the SE at the largest text), they scroll
+  // beside a preview that stays whole at the top.
+  const tilesHeight =
+    formats.length * layout.tile.height + (formats.length - 1) * shareSheet.tile.gap;
+  const tilesScroll = room !== undefined && tilesHeight > room;
   const titleRole = compact ? 'shareSheetTitleCompact' : 'shareSheetTitle';
 
   return (
@@ -358,7 +363,7 @@ function ShareSheetContent({
         <SheetScrollView
           testID="share-sheet-content"
           style={styles.scroll}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={tilesScroll ? styles.contentFromTop : styles.content}
           onLayout={({ nativeEvent }) => {
             setRoom(nativeEvent.layout.height);
           }}
@@ -647,6 +652,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: shareSheet.previewGap,
   },
+  contentFromTop: { flexDirection: 'row', alignItems: 'flex-start', gap: shareSheet.previewGap },
   previewPlace: { flex: 1, alignItems: 'center' },
   preview: { overflow: 'hidden' },
   drawn: { position: 'absolute', top: 0, left: 0, opacity: 1 },

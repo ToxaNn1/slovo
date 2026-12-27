@@ -128,7 +128,7 @@ export function Poster({
     if (at !== undefined && fits !== undefined) report(at, fits);
   }, [at, fits, report]);
   const settled = fitted !== undefined && textSettled;
-  useSettled(settled, onSettled);
+  const seen = useSettled(settled, onSettled);
 
   const size = fitted?.size ?? Math.min(...poster.phraseSizes) * drawnUnit;
   const lineCount = fitted?.lines.length ?? 1;
@@ -153,7 +153,7 @@ export function Poster({
         style={[
           styles.content,
           { left: side, right: side, top: top + free * layout.above },
-          !settled && styles.unsettled,
+          !seen && styles.unsettled,
         ]}
       >
         <View
