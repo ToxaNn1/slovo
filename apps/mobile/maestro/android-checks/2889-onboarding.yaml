@@ -1,4 +1,5 @@
 # A look at the onboarding on Android; a throwaway branch, never merged.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
+- evalScript: ${output.devClientLink = (SCHEME || 'slovo') + '://expo-development-client/?url=' + encodeURIComponent(METRO_URL || 'http://localhost:8081') + '&__expo_disable_fab=1'}
 - runFlow: ../flows/onboarding.yaml
