@@ -23,6 +23,7 @@ import { createPostHogClient, unavailablePostHog } from '../analytics/posthog-cl
 import { CronConfigSchema, readConfig } from '../config';
 import { createContentQueue } from '../content/content-queue';
 import { createDatabase, type Database } from '../database/database';
+import { reachDatabase } from '../database/reach-database';
 import { accounts } from '../database/schema';
 import { readEditions } from '../edition/edition-folders';
 import { createLogger } from '../logger';
@@ -125,6 +126,7 @@ async function main(): Promise<number> {
   /** Whether `runTold` told the owner of the failure already, once a Kyiv day. */
   let ownerTold = false;
   try {
+    await reachDatabase(database, logger);
     const thresholds = createAlertThresholdStore(database);
     const chat = ownerChatOf(config, logger);
     const logFailure = (message: string, error: unknown) => {

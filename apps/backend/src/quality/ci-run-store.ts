@@ -29,6 +29,20 @@ export function createCiRunStore(
         })
         .onConflictDoNothing();
     },
+    async dropBefore(from, coverageFrom) {
+      await db.execute(sql`
+        delete from ${ciRuns}
+        where ${ciRuns.at} < ${from.toISOString()}::timestamptz
+          and (
+            ${ciRuns.at} < ${coverageFrom.toISOString()}::timestamptz
+            or ${ciRuns.runId} not in (
+              select distinct on (item->>'package') measured.run_id
+              from ${ciRuns} as measured, jsonb_array_elements(measured.coverage) as item
+              order by item->>'package', measured.at desc
+            )
+          )
+      `);
+    },
     async between(from, to): Promise<readonly CiRun[]> {
       const length = sql`length(${ciRuns.failedTests}::text) + length(${ciRuns.coverage}::text) + length(${ciRuns.jobs}::text)`;
       // The newest runs whose text fits, each with the text of it and the runs newer than it.

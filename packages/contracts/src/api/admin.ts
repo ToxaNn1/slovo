@@ -2719,10 +2719,16 @@ export const adminContract = {
       path: '/admin/ci-runs',
       summary: 'CI pushes a run on main to the history',
       description:
-        'Called by CI after each run on main, with the CI history token as Bearer. A run already kept stays as it is.',
+        'Called by CI after each run on main, with the CI history token as Bearer. A run already kept stays as it is. At most 60 runs an hour and 200 a day; a run is kept for 91 days, and up to a year while it holds the newest coverage of a package.',
       tags: ['admin'],
     })
-    .errors(ADMIN_ERRORS)
+    .errors({
+      ...ADMIN_ERRORS,
+      TOO_MANY_REQUESTS: {
+        message: 'Too many runs were pushed: try again later',
+        data: z.object({ retryAfterSeconds: z.number().int().positive() }),
+      },
+    })
     .input(z.strictObject(CiRunSchema.shape))
     .output(z.object({ kept: z.literal(true) })),
 
