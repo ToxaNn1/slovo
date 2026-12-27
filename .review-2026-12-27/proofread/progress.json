@@ -111,5 +111,803 @@
 "fix": "Не бійся, що грошей забракне: хто робить — голий не ходить.",
 "conf": "low"
 }
+],
+"idioms-0007": [
+{
+"id": "i_2ng9zn",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Допомогти комусь повернути впевненість у собі та віру у власні сили.",
+"fix": "Вилікувати когось; виростити й довести до самостійності; допомогти зміцніти матеріально.",
+"conf": "low"
+},
+{
+"id": "i_2w9l8j",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Утратити пильність і необачно довіритися комусь.",
+"fix": "Перестати опиратися, здатися, скоритися (як «скласти лапки»).",
+"conf": "low"
+}
+],
+"idioms-0008": [
+{
+"id": "i_370e2h",
+"kind": "idioms",
+"field": "def",
+"class": "typo",
+"was": "в своїх",
+"fix": "у своїх",
+"conf": "medium"
+},
+{
+"id": "i_3j7q7o",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Бути викритим у неправді, коли вигадка раптом стала всім очевидна.",
+"fix": "Лишитися ні з чим, опинитися в скрутному, безвихідному становищі.",
+"conf": "low"
+}
+],
+"idioms-0009": [],
+"idioms-0010": [],
+"idioms-0011": [
+{
+"id": "i_4jz9f4",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "він швидко зрозумів, що город, то норов",
+"fix": "він швидко зрозумів: що город, то норов",
+"conf": "low"
+},
+{
+"id": "i_4ohgni",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "давайте змінимо все як слід",
+"fix": "змінімо все як слід",
+"conf": "low"
+}
+],
+"idioms-0012": [],
+"idioms-0013": [],
+"idioms-0014": [],
+"idioms-0015": [
+{
+"id": "i_673k8j",
+"kind": "idioms",
+"field": "expression",
+"class": "typo",
+"was": "На корч заввишки",
+"fix": "На корх заввишки",
+"conf": "medium"
+},
+{
+"id": "i_673k8j",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "на корч заввишки",
+"fix": "на корх заввишки",
+"conf": "medium"
+},
+{
+"id": "i_673k8j",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "на корч заввишки",
+"fix": "на корх заввишки",
+"conf": "medium"
+}
+],
+"idioms-0016": [
+{
+"id": "i_6jippc",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "example",
+"was": "Наші сусіди завжди частують, тож і в них нас пригощають",
+"fix": "Ми завжди частуємо сусідів, тож і в них нас пригощають",
+"conf": "low"
+}
+],
+"idioms-0017": [],
+"idioms-0018": [],
+"idioms-0019": [],
+"idioms-0020": [
+{
+"id": "i_84aiam",
+"kind": "idioms",
+"field": "def",
+"class": "grammar",
+"was": "ні до чого не переймається",
+"fix": "нічим не переймається",
+"conf": "medium"
+},
+{
+"id": "i_84aiam",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "Скільки б волонтери не просили допомоги",
+"fix": "Хоч скільки б волонтери просили допомоги",
+"conf": "medium"
+}
+],
+"idioms-0021": [],
+"idioms-0022": [
+{
+"id": "i_8i4tfl",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "не тішилася навіть онукам",
+"fix": "не тішилася навіть онуками",
+"conf": "low"
+}
+],
+"idioms-0023": [],
+"idioms-0024": [
+{
+"id": "i_9ztmyu",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "то й вернувся, лінивий двічі ходить",
+"fix": "то й вернувся: лінивий двічі ходить",
+"conf": "low"
+}
+],
+"idioms-0025": [],
+"idioms-0026": [
+{
+"id": "i_asy5vr",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "example",
+"was": "Велика бібліотека не збідніє від кількох загублених книжок: не погане море, що собаки хлепчуть.",
+"fix": "Справжньому майстрові не шкодять плітки нездар: не погане море, що собаки хлепчуть.",
+"conf": "medium"
+},
+{
+"id": "i_aiu5i8",
+"kind": "idioms",
+"field": "type",
+"class": "tag",
+"was": "idiom",
+"fix": "proverb",
+"conf": "low"
+}
+],
+"idioms-0027": [
+{
+"id": "i_b3azd0",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "невигідну",
+"fix": "негідну",
+"conf": "low"
+}
+],
+"idioms-0028": [],
+"idioms-0029": [],
+"idioms-0030": [
+{
+"id": "i_ccgw5m",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "кондитерської й їли",
+"fix": "кондитерської і їли",
+"conf": "low"
+}
+],
+"idioms-0031": [
+{
+"id": "i_cjitug",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "Обіцяної премії працівники побачили",
+"fix": "Обіцяну премію працівники побачили",
+"conf": "medium"
+},
+{
+"id": "i_clgi29",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "example",
+"was": "Новий директор дав зелену вулицю молодим інженерам з їхніми сміливими задумами.",
+"fix": "приклад про безперешкодний пропуск (або розширити тлумачення: «створювати сприятливі умови, усувати перешкоди»)",
+"conf": "low"
+}
+],
+"idioms-0032": [
+{
+"id": "i_cxwqsc",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "ніхто нічого для неї не робить",
+"fix": "нічого не виходить, не вдається, не ладиться",
+"conf": "low"
+}
+],
+"idioms-0033": [],
+"idioms-0034": [],
+"idioms-0035": [
+{
+"id": "i_dvyt4k",
+"kind": "idioms",
+"field": "def",
+"class": "grammar",
+"was": "від того не дуже раді",
+"fix": "тому не дуже раді",
+"conf": "medium"
+},
+{
+"id": "i_dvyt4k",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "не вчасно",
+"fix": "невчасно",
+"conf": "medium"
+},
+{
+"id": "i_dznl65",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Жадібно, без міри набирати або привласнювати щось у великій кількості.",
+"fix": "Брати все разом, гуртом, без розбору (оптом).",
+"conf": "low"
+}
+],
+"idioms-0036": [],
+"idioms-0037": [
+{
+"id": "i_emyiit",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "чи здивування",
+"fix": "прибрати",
+"conf": "medium"
+}
+],
+"idioms-0038": [
+{
+"id": "i_eqxkbj",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "телефона",
+"fix": "телефону",
+"conf": "medium"
+}
+],
+"idioms-0039": [
+{
+"id": "i_fcbbkf",
+"kind": "idioms",
+"field": "expression",
+"class": "typo",
+"was": "Обіцянка цяцянка",
+"fix": "Обіцянка — цяцянка",
+"conf": "medium"
+},
+{
+"id": "i_fcbbkf",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "та обіцянка цяцянка",
+"fix": "та обіцянка — цяцянка",
+"conf": "medium"
+},
+{
+"id": "i_fcbbkf",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "а обіцянка цяцянка",
+"fix": "а обіцянка — цяцянка",
+"conf": "medium"
+}
+],
+"idioms-0040": [],
+"idioms-0041": [
+{
+"id": "i_fy1k09",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "подати у відставку",
+"fix": "піти у відставку",
+"conf": "medium"
+}
+],
+"idioms-0042": [
+{
+"id": "i_gf0bq7",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "example",
+"was": "Не позивайся через дрібницю, не дмухай проти вітру.",
+"fix": "Не позивайся з такою потужною компанією, не дмухай проти вітру.",
+"conf": "low"
+}
+],
+"idioms-0043": [
+{
+"id": "i_grbivz",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "онімів від страху чи збентеження",
+"fix": "Хтось утратив здатність говорити (переважно про тяжкохворого чи вмирущого).",
+"conf": "low"
+},
+{
+"id": "i_gnmcgu",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "Петро хазяїн свого слова",
+"fix": "Петро — хазяїн свого слова",
+"conf": "low"
+}
+],
+"idioms-0044": [
+{
+"id": "i_h2wudt",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Забирати в людини всі гроші й достатки, виснажувати її статки до краю.",
+"fix": "Украй виснажувати когось, забирати останні сили (непосильною працею, вимогами, витратами).",
+"conf": "low"
+}
+],
+"idioms-0045": [],
+"idioms-0046": [
+{
+"id": "i_hn7fml",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Скуто й ніяково, не наважуючись поводитися вільно й невимушено.",
+"fix": "Невідлучно, без змоги кудись відійти, наче прив'язаний до одного місця.",
+"conf": "medium"
+}
+],
+"idioms-0047": [],
+"idioms-0048": [],
+"idioms-0049": [
+{
+"id": "i_iv0cuu",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "Поки в фірмі",
+"fix": "Поки у фірмі",
+"conf": "medium"
+},
+{
+"id": "i_ix1hht",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "гуляй із нею щоранку",
+"fix": "гуляй із ним щоранку",
+"conf": "low"
+}
+],
+"idioms-0050": [
+{
+"id": "i_j4ld7j",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Помітити щось неприємне, що від тебе приховували, збагнути справжній стан справ.",
+"fix": "Дожити до літа, до нового врожаю (пережити скрутний час).",
+"conf": "medium"
+}
+],
+"idioms-0051": [
+{
+"id": "i_jkzx8o",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Раптово й несподівано, ніби слово саме собою вирвалося.",
+"fix": "Дуже чепурно, ошатно, охайно (про вбрану людину).",
+"conf": "medium"
+},
+{
+"id": "i_jjkz0g",
+"kind": "idioms",
+"field": "type",
+"class": "tag",
+"was": "idiom",
+"fix": "proverb",
+"conf": "low"
+}
+],
+"idioms-0052": [
+{
+"id": "i_k682xt",
+"kind": "idioms",
+"field": "expression",
+"class": "typo",
+"was": "Ні знобить, ні гріє",
+"fix": "Ні знобить ні гріє",
+"conf": "medium"
+}
+],
+"idioms-0053": [],
+"idioms-0054": [],
+"idioms-0055": [],
+"idioms-0056": [],
+"idioms-0057": [],
+"idioms-0058": [
+{
+"id": "i_lvizk9",
+"kind": "idioms",
+"field": "expression",
+"class": "typo",
+"was": "Ні слуху, ні духу",
+"fix": "Ні слуху ні духу",
+"conf": "medium"
+},
+{
+"id": "i_lvizk9",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "ні слуху, ні духу",
+"fix": "ні слуху ні духу",
+"conf": "medium"
+},
+{
+"id": "i_lvizk9",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "ні слуху, ні духу",
+"fix": "ні слуху ні духу",
+"conf": "medium"
+}
+],
+"idioms-0059": [
+{
+"id": "i_mmqpdi",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "виросла, мов на дріжджах, і тепер",
+"fix": "виросла мов на дріжджах і тепер",
+"conf": "low"
+}
+],
+"idioms-0060": [],
+"idioms-0061": [
+{
+"id": "i_n483g6",
+"kind": "idioms",
+"field": "def",
+"class": "grammar",
+"was": "відчайдушному становищі",
+"fix": "скрутному становищі",
+"conf": "low"
+}
+],
+"idioms-0062": [
+{
+"id": "i_nlrqbx",
+"kind": "idioms",
+"field": "expression",
+"class": "grammar",
+"was": "Вдягнути вуздечку",
+"fix": "Накинути (надіти) вуздечку",
+"conf": "low"
+}
+],
+"idioms-0063": [
+{
+"id": "i_nu9o2o",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Зробити щось майже неможливе, подолати надзвичайно складну перешкоду.",
+"fix": "Вдаючись до хитрощів і спритності, домогтися свого; бути дуже спритним, пронозливим.",
+"conf": "low"
+},
+{
+"id": "i_o3z2h1",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "смакує, як ніколи",
+"fix": "смакує як ніколи",
+"conf": "low"
+}
+],
+"idioms-0064": [
+{
+"id": "i_o938q1",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Висловлюватися запально й гаряче, із завзяттям, а часом і зі злістю.",
+"fix": "Говорити сердито, роздратовано, зі злістю.",
+"conf": "medium"
+},
+{
+"id": "i_of53i6",
+"kind": "idioms",
+"field": "examples",
+"class": "grammar",
+"was": "на голову вище всіх однокласників",
+"fix": "на голову вище за всіх однокласників",
+"conf": "medium"
+},
+{
+"id": "i_of53i6",
+"kind": "idioms",
+"field": "examples",
+"class": "grammar",
+"was": "на голову вище торішніх суперників",
+"fix": "на голову вище за торішніх суперників",
+"conf": "medium"
+},
+{
+"id": "i_ogz6f6",
+"kind": "idioms",
+"field": "expression",
+"class": "typo",
+"was": "Ні пришити, ні прилатати",
+"fix": "Ні пришити ні прилатати",
+"conf": "medium"
+},
+{
+"id": "i_ofmnhc",
+"kind": "idioms",
+"field": "examples",
+"class": "example",
+"was": "уся справа піде на пси за рік",
+"fix": "уся справа зійде на пси за рік",
+"conf": "low"
+}
+],
+"idioms-0065": [],
+"idioms-0066": [],
+"idioms-0067": [
+{
+"id": "i_pntu2m",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "оберемося",
+"fix": "обберемося",
+"conf": "high"
+},
+{
+"id": "i_pupfgr",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "typo",
+"was": "дві сценки, з великої хмари",
+"fix": "дві сценки: з великої хмари",
+"conf": "low"
+},
+{
+"id": "i_po4f9d",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "за провал обвинуватили відпускника",
+"fix": "у провалі обвинуватили відпускника",
+"conf": "low"
+}
+],
+"idioms-0068": [
+{
+"id": "i_q4wrrw",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Поступово набирати ваги, впливу й упевненості у власних силах.",
+"fix": "Поступово ставати заможним, багатіти, зміцнювати свій матеріальний стан.",
+"conf": "low"
+}
+],
+"idioms-0069": [
+{
+"id": "i_qneoxq",
+"kind": "idioms",
+"field": "expression",
+"class": "typo",
+"was": "не витягнеш і колом",
+"fix": "не витягнеш і волом",
+"conf": "low"
+},
+{
+"id": "i_qlstzx",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Зверхньо, з холодною зневагою оглянути когось із голови до ніг.",
+"fix": "Пильно, оцінювально оглянути когось із голови до ніг.",
+"conf": "low"
+}
+],
+"idioms-0070": [
+{
+"id": "i_qxpsaq",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "й утратити розум",
+"fix": "прибрати",
+"conf": "low"
+}
+],
+"idioms-0071": [
+{
+"id": "i_r3vw2w",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Комусь нарешті полегшало на душі, і прийшла довгождана радість.",
+"fix": "Хтось нарешті звільнився від когось чи чогось обтяжливого, здобув волю.",
+"conf": "medium"
+},
+{
+"id": "i_r5hnxq",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "подиву чи образи",
+"fix": "обурення чи образи",
+"conf": "low"
+}
+],
+"idioms-0072": [
+{
+"id": "i_rqyu8x",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Повітря в приміщенні густо затягнуте тютюновим чадом від тривалого куріння.",
+"fix": "Про великий шум, гамір, метушню, безладдя (переважно під час гулянки чи сварки).",
+"conf": "high"
+},
+{
+"id": "i_rr1051",
+"kind": "idioms",
+"field": "expression",
+"class": "grammar",
+"was": "Кого Бог не видасть, то свиня не зʼїсть",
+"fix": "Кого Бог не видасть, того свиня не зʼїсть",
+"conf": "medium"
+},
+{
+"id": "i_rphz1k",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "в крамниці, чого очі не видять",
+"fix": "в крамниці: чого очі не видять",
+"conf": "low"
+}
+],
+"idioms-0073": [],
+"idioms-0074": [
+{
+"id": "i_saja0u",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Раптом осяяла несподівана здогадка, і все враз стало зрозумілим.",
+"fix": "Комусь стало легше, краще, радісніше жити (ніби розвиднілося).",
+"conf": "medium"
+}
+],
+"idioms-0075": [],
+"idioms-0076": [
+{
+"id": "i_t6qngj",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "typo",
+"was": "Як там у вас у селі? — Та нічого, живеться та хліб жується.",
+"fix": "— Як там у вас у селі? — Та нічого, живеться та хліб жується.",
+"conf": "medium"
+}
+],
+"idioms-0077": [],
+"idioms-0078": [],
+"idioms-0079": [
+{
+"id": "i_u0tx33",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "або вранці після гулянки",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "i_u39w9e",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Добре чути навіть те, чого інші розчути не здатні.",
+"fix": "Любити підслуховувати, чути те, що не призначене для чужих вух.",
+"conf": "low"
+}
+],
+"idioms-0080": [
+{
+"id": "i_uhngyu",
+"kind": "idioms",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "Про такого нероба",
+"fix": "Про такого неробу",
+"conf": "low"
+}
+],
+"idioms-0081": [],
+"idioms-0082": [
+{
+"id": "i_vgap4h",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Чоловік, що одружився зі значно старшою заможною жінкою заради її статків.",
+"fix": "Чоловік, який любить упадати коло жінок; бабій, залицяльник.",
+"conf": "medium"
+},
+{
+"id": "i_v8lzmm",
+"kind": "idioms",
+"field": "expression",
+"class": "typo",
+"was": "обід йди",
+"fix": "обід іди",
+"conf": "low"
+}
+],
+"idioms-0083": [
+{
+"id": "i_w0zc1l",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "сопучи",
+"fix": "хропучи",
+"conf": "low"
+}
+],
+"idioms-0084": [
+{
+"id": "i_weobo9",
+"kind": "idioms",
+"field": "def",
+"class": "meaning",
+"was": "Здобувши освіту, загордитися й почати зверхньо ставитися до своїх близьких.",
+"fix": "Від надмірного навчання втратити здоровий глузд, стати дивакуватим (іронічно).",
+"conf": "medium"
+}
 ]
 }
