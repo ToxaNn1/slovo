@@ -1,9 +1,9 @@
 import { ALERT_THRESHOLD_DEFAULTS } from '@slovo/server-core';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
 import { contentBatches, contentDrafts } from '../../database/schema';
-import { queued, type BatchDependencies } from './parts';
+import { batchRevision, queued, type BatchDependencies } from './parts';
 import { createHeldBatches } from './held';
 import { createBatchRecords } from './records';
 import { createBatchWrites } from './writes';
@@ -23,21 +23,6 @@ export {
  * the one read of the queue that needs no write path, for the alert's cron.
  */
 export function batchList({ db }: Database) {
-  /** By held batch, its Drafts still held and those of them that create a record. */
-  async function draftCountsOf(batchIds: readonly string[]) {
-    if (batchIds.length === 0) return new Map<string, { records: number; added: number }>();
-    const rows = await db
-      .select({
-        batchId: contentDrafts.batchId,
-        records: sql<number>`count(*)::int`,
-        added: sql<number>`(count(*) filter (where ${contentDrafts.op} = 'create'))::int`,
-      })
-      .from(contentDrafts)
-      .where(and(inArray(contentDrafts.batchId, [...batchIds]), isNull(contentDrafts.outcome)))
-      .groupBy(contentDrafts.batchId);
-    return new Map(rows.map(({ batchId, records, added }) => [batchId, { records, added }]));
-  }
-
   /**
    * The open batches, oldest first, with the records each added and changed,
    * counted from its Drafts (ADR 0220). One whose records exceed `limit` is
@@ -45,15 +30,23 @@ export function batchList({ db }: Database) {
    */
   async function batches(editionId?: string, limit = ALERT_THRESHOLD_DEFAULTS.batchRecords) {
     const open = await db
-      .select()
+      .select({
+        ...getTableColumns(contentBatches),
+        records: sql<number>`count(${contentDrafts.id})::int`,
+        added: sql<number>`(count(*) filter (where ${contentDrafts.op} = 'create'))::int`,
+        revision: batchRevision,
+      })
       .from(contentBatches)
+      .leftJoin(
+        contentDrafts,
+        and(eq(contentDrafts.batchId, contentBatches.id), isNull(contentDrafts.outcome)),
+      )
       .where(
         editionId === undefined ? queued : and(queued, eq(contentBatches.editionId, editionId)),
       )
+      .groupBy(contentBatches.id)
       .orderBy(asc(contentBatches.createdAt));
-    const drafts = await draftCountsOf(open.map(({ id }) => id));
-    return open.map((batch) => {
-      const { records, added } = drafts.get(batch.id) ?? { records: 0, added: 0 };
+    return open.map(({ records, added, revision, ...batch }) => {
       return {
         id: batch.id,
         editionId: batch.editionId,
@@ -63,6 +56,7 @@ export function batchList({ db }: Database) {
         added,
         changed: records - added,
         overLimit: records > limit,
+        revision,
       };
     });
   }

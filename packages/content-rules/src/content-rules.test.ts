@@ -332,6 +332,24 @@ describe('checkWrite', () => {
     );
   });
 
+  it('refuses a record or a label over its size, unread', () => {
+    const unreadOf = (json: Json) => checkWrite(config, current, writeOf(json), dates);
+    const limit = expect.objectContaining({ rule: 'limit', file: 'word/w_fx0002' }) as unknown;
+
+    expect(unreadOf(record('w_fx0002', { history: 'а'.repeat(33_000) }))).toEqual({
+      parsed: false,
+      refusals: [limit],
+    });
+    expect(unreadOf(record('w_fx0002', { lemma: 'а'.repeat(501) }))).toEqual({
+      parsed: false,
+      refusals: [expect.objectContaining({ rule: 'limit', field: 'lemma' })],
+    });
+    expect(refusalsOf(current, record('w_fx0002', { lemma: 'а'.repeat(500) }))).not.toContainEqual(
+      limit,
+    );
+    expect(save(record('w_fx0002', { history: 'а'.repeat(20_000) }))).not.toContainEqual(limit);
+  });
+
   it('refuses a duplicate live Lemma', () => {
     expect(save(record('w_fx0002', { id: 'w_fx0009' }))).toEqual([
       expect.objectContaining({ rule: 'unique-lemma', file: 'word/w_fx0009', entryId: 'w_fx0009' }),
@@ -434,6 +452,12 @@ describe('checkWrite', () => {
 
     it('takes a cognate that only begins with the Lemma', () => {
       expect(messagesOf('Не мовчазний, а балакучийший за всіх.')).toEqual([]);
+      expect(messagesOf('Не мовчазний, а небалакучий')).toEqual([]);
+    });
+
+    it('finds the Lemma after a cognate that holds it', () => {
+      expect(messagesOf('Не балакучийший за всіх, а балакучий.')).toHaveLength(1);
+      expect(messagesOf('небалакучий балакучий')).toHaveLength(1);
     });
   });
 

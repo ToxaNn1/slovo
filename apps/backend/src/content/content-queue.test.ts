@@ -16,6 +16,7 @@ import {
   silentLogger,
   testApp,
 } from '../test-support';
+import { createContentQueue } from './content-queue';
 
 const importedDatabase = importedDatabases();
 
@@ -346,6 +347,32 @@ describe('the Content queue', () => {
     await reader.account.delete();
     const after = await owner.admin.contentQueue.reports({ editionId: 'uk' });
     expect(after.reports.map(({ accountEmail }) => accountEmail)).toEqual([null, null]);
+  });
+
+  it('finds every named Entry of a long list, each once', async () => {
+    const { client, database } = await queueBackend();
+    const { words, idioms } = await snapshotOf(client);
+    const [first] = words;
+    const last = words.at(-1);
+    const [idiom] = idioms;
+    if (first === undefined || last === undefined || idiom === undefined) {
+      throw new Error('too few Entries');
+    }
+    const row = (entryId: string) => ({ editionId: 'uk', entryId });
+    const unknown = Array.from({ length: 20_000 }, (_, n) => row(`w_none${String(n)}`));
+    const found = await createContentQueue({ database, clock: systemClock }).entriesOf([
+      row(first.id),
+      row(first.id),
+      ...unknown,
+      row(idiom.id),
+      row(last.id),
+    ]);
+
+    expect([...found.keys()].toSorted()).toEqual(
+      [first.id, last.id, idiom.id].map((id) => `uk ${id}`).toSorted(),
+    );
+    expect(found.get(`uk ${idiom.id}`)?.kind).toBe('idiom');
+    expect(found.get(`uk ${last.id}`)?.fields['lemma']).toBe(last.lemma);
   });
 
   it('shows a report of the options of a pick Round with the Round as the reader saw it', async () => {

@@ -95,6 +95,7 @@ export const QUEUE_BATCH = {
   added: 3,
   changed: 2,
   overLimit: false,
+  revision: 'batch-1',
 } satisfies AdminApiOutputs['contentQueue']['batches']['batches'][number];
 
 /** The Content queue's one Mistake Report. */
@@ -984,6 +985,7 @@ export const FIXTURES: AdminApiOutputs = {
       batches: [QUEUE_BATCH],
     },
     batchRecords: {
+      revision: QUEUE_BATCH.revision,
       records: [
         {
           kind: 'word',
@@ -996,6 +998,7 @@ export const FIXTURES: AdminApiOutputs = {
             primaryDefinition: 'Невеликий обруч.',
           },
           outcome: 'held',
+          revision: 'draft-1',
           change: 'added',
           before: null,
         },
@@ -1012,6 +1015,7 @@ export const FIXTURES: AdminApiOutputs = {
             rarity: 2,
           },
           outcome: 'held',
+          revision: 'draft-2',
           change: 'changed',
           before: {
             expression: 'бити байдики',
@@ -1028,6 +1032,7 @@ export const FIXTURES: AdminApiOutputs = {
           line: 'Форма, вигляд.',
           fields: { ...WORD_FIELDS, lemma: 'кшталт', retired: true },
           outcome: 'held',
+          revision: 'draft-3',
           change: 'retired',
           before: { ...WORD_FIELDS, lemma: 'кшталт' },
         },
@@ -1036,7 +1041,7 @@ export const FIXTURES: AdminApiOutputs = {
     publishBatch: { contentVersion: 3, published: ['w_a1'], skipped: ['i_b2'], returned: ['w_c3'] },
     rejectBatch: { returned: ['w_a1', 'i_b2', 'w_c3'] },
     withdrawDrafts: { returned: ['w_c3'], closed: false },
-    editDraft: { id: 'w_a1' },
+    editDraft: { id: 'w_a1', revision: 'draft-1-edited' },
     flags: {
       flags: [
         {

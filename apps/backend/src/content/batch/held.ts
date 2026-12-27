@@ -9,12 +9,88 @@ import {
   authorOf,
   draftChange,
   draftKey,
+  draftRevision,
   endBatch,
   heldDrafts,
   createHeldBatchChange,
   whoOf,
   type BatchDependencies,
 } from './parts';
+
+/** The most passes a publish tries its refused Drafts in: each reads and checks them all again. */
+const MOST_PASSES = 5;
+
+/** A record a call names, at the revision its Draft was read at. */
+interface Named {
+  readonly kind: RecordKind;
+  readonly id: string;
+  readonly revision?: string | undefined;
+}
+
+/** Drafts that are not as the caller read them; nothing was written. */
+export interface DraftsChanged {
+  readonly ok: false;
+  readonly reason: 'changed';
+  readonly records: { readonly kind: RecordKind; readonly id: string }[];
+}
+
+const draftsChanged = (drafts: readonly Named[]): DraftsChanged => ({
+  ok: false,
+  reason: 'changed',
+  records: drafts.map(({ kind, id }) => ({ kind, id })),
+});
+
+/** An edited Draft's new revision, or why it stays as it was. */
+type DraftEdited = { readonly ok: true; readonly revision: string } | WriteRefusal | DraftsChanged;
+
+/** Every text a Draft's fields hold. */
+function textsIn(fields: unknown): string[] {
+  const texts: string[] = [];
+  const left = [fields];
+  while (left.length > 0) {
+    const value = left.pop();
+    if (typeof value === 'string') texts.push(value);
+    else if (typeof value === 'object' && value !== null) {
+      for (const part of Object.values(value)) left.push(part);
+    }
+  }
+  return texts;
+}
+
+/**
+ * The Drafts in their order, but each after the live records it names that
+ * other Drafts write: a retire that names a Word the Batch creates later comes
+ * after it, whatever the Batch's order.
+ */
+function namedFirst<D extends { readonly id: string; readonly fields: Record<string, unknown> }>(
+  drafts: readonly D[],
+): D[] {
+  const live = new Map(
+    drafts.filter(({ fields }) => fields['retired'] !== true).map((draft) => [draft.id, draft]),
+  );
+  const visit = (draft: D) => ({
+    draft,
+    named: textsIn(draft.fields).flatMap((text) => live.get(text) ?? []),
+  });
+  const ordered: D[] = [];
+  const met = new Set<D>();
+  for (const draft of drafts) {
+    if (met.has(draft)) continue;
+    met.add(draft);
+    const path = [visit(draft)];
+    for (let at = path.at(-1); at !== undefined; at = path.at(-1)) {
+      const next = at.named.pop();
+      if (next === undefined) {
+        ordered.push(at.draft);
+        path.pop();
+      } else if (!met.has(next)) {
+        met.add(next);
+        path.push(visit(next));
+      }
+    }
+  }
+  return ordered;
+}
 
 /**
  * The owner's hand on a held Batch in the Content queue (ADR 0220):
@@ -24,21 +100,29 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
   const changeHeldBatch = createHeldBatchChange({ database, clock, editions });
 
   /**
-   * Publishes the ticked Drafts of a held Batch, in its order, each through
-   * the ordinary save, as one content version (ADR 0220). A Draft the checks
-   * refuse is tried again after the others, in order, until a pass publishes
-   * nothing; one whose record changed since it was written, or still refused,
-   * is skipped. The unticked ones return to the Агент, and the Batch ends.
+   * Publishes the ticked Drafts of a held Batch, in its order but each after
+   * the ones it names, through the ordinary save, as one content version (ADR
+   * 0220). A Draft the checks refuse is tried again after the others, in
+   * `MOST_PASSES` passes at most, until a pass publishes nothing; one whose
+   * record changed since it was written, or still refused, is skipped. The
+   * unticked ones return to the Агент, and the Batch ends. When a held Draft
+   * ticked is not at the revision it was read at, nothing is written.
    */
   async function publishBatch(
     email: string,
     batchId: string,
-    ticked: readonly { readonly kind: RecordKind; readonly id: string }[],
+    ticked: readonly Named[],
     reason: string,
   ) {
-    const chosen = new Set(ticked.map(({ kind, id }) => `${kind} ${id}`));
+    const chosen = new Map(ticked.map(({ kind, id, revision }) => [`${kind} ${id}`, revision]));
     const result = await changeHeldBatch(batchId, async (change) => {
       const { tx, batch, editionId, now } = change;
+      const drafts = await heldDrafts(tx, batchId);
+      const changed = drafts.filter(({ kind, id, revision }) => {
+        const key = `${kind} ${id}`;
+        return chosen.has(key) && chosen.get(key) !== revision;
+      });
+      if (changed.length > 0) return draftsChanged(changed);
       const agent: Actor = { kind: 'agent', name: batch.changedBy.replace(/^agent:/, '') };
       const publication = await writes.publication(change);
       const outcome = {
@@ -46,7 +130,6 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
         skipped: [] as string[],
         returned: [] as string[],
       };
-      const drafts = await heldDrafts(tx, batchId);
       /** Publishes the Draft, or says why not: `stale` stays so, `refused` may pass later. */
       const publish = async (draft: (typeof drafts)[number]) => {
         const { kind, id } = draft;
@@ -73,14 +156,12 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
         }
       };
       const skipped = new Set<(typeof drafts)[number]>();
-      let pending = drafts.filter((draft) => {
-        const ticked = chosen.has(`${draft.kind} ${draft.id}`);
-        if (!ticked) outcome.returned.push(draft.id);
-        return ticked;
-      });
-      // A Draft can name a record a later Draft creates (bug hunt 25.12,
-      // finding 3): the refused ones are tried again while a pass publishes.
-      while (pending.length > 0) {
+      const isTicked = (draft: (typeof drafts)[number]) => chosen.has(`${draft.kind} ${draft.id}`);
+      outcome.returned.push(...drafts.filter((draft) => !isTicked(draft)).map(({ id }) => id));
+      let pending = namedFirst(drafts.filter(isTicked));
+      // Drafts can name each other (bug hunt 25.12, finding 3): the refused
+      // ones are tried again while a pass publishes.
+      for (let pass = 1; pending.length > 0; pass += 1) {
         const refused = [];
         for (const draft of pending) {
           const result = await publish(draft);
@@ -88,7 +169,7 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
           else if (result === 'stale') skipped.add(draft);
           else refused.push(draft);
         }
-        if (refused.length === pending.length) {
+        if (refused.length === pending.length || pass === MOST_PASSES) {
           for (const draft of refused) skipped.add(draft);
           break;
         }
@@ -175,6 +256,7 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
   /**
    * Replaces the fields of a held Batch's Draft, checked as a write against
    * the live content with the Batch's other Drafts; it stays unpublished.
+   * A Draft no longer at the revision the edit was made from is left as it is.
    */
   async function editDraft(
     email: string,
@@ -182,44 +264,45 @@ export function createHeldBatches({ database, clock, editions, writes }: BatchDe
     kind: RecordKind,
     id: string,
     fields: Readonly<Record<string, unknown>>,
-  ): Promise<{ ok: true } | WriteRefusal> {
+    revision: string | undefined,
+  ): Promise<DraftEdited> {
     try {
-      return await changeHeldBatch(
-        batchId,
-        async (change): Promise<{ ok: true } | WriteRefusal> => {
-          const { tx, batch, edition, editionId, contentVersion, now } = change;
-          const drafts = await heldDrafts(tx, batchId);
-          const draft = drafts.find((found) => found.kind === kind && found.id === id);
-          if (draft === undefined) return { ok: false, reason: 'not-found' };
-          const live = await writes.live(tx, editionId, kind, id);
-          const checked = await writes.check(tx, {
-            edition,
-            editionId,
-            kind,
-            change: draftChange({ ...draft, fields: { ...fields } }),
-            current: live,
-            id,
-            recordVersion: (live?.recordVersion ?? 0) + 1,
-            contentVersion,
-            drafts: drafts.filter((other) => other !== draft),
-            changedBy: batch.changedBy,
-            batchId,
-            now,
-          });
-          await tx
-            .update(contentDrafts)
-            .set({ fields: checked.fields, changedAt: now })
-            .where(draftKey(batchId, kind, id));
-          await change.log({
-            who: adminActor(email),
-            what: 'content.draft.edit',
-            before: toJson({ batchId, kind, id, fields: draft.fields }),
-            after: toJson({ batchId, kind, id, fields: checked.fields }),
-            batchId,
-          });
-          return { ok: true };
-        },
-      );
+      return await changeHeldBatch(batchId, async (change): Promise<DraftEdited> => {
+        const { tx, batch, edition, editionId, contentVersion, now } = change;
+        const drafts = await heldDrafts(tx, batchId);
+        const draft = drafts.find((found) => found.kind === kind && found.id === id);
+        if (draft === undefined) return { ok: false, reason: 'not-found' };
+        if (draft.revision !== revision) return draftsChanged([draft]);
+        const live = await writes.live(tx, editionId, kind, id);
+        const checked = await writes.check(tx, {
+          edition,
+          editionId,
+          kind,
+          change: draftChange({ ...draft, fields: { ...fields } }),
+          current: live,
+          id,
+          recordVersion: (live?.recordVersion ?? 0) + 1,
+          contentVersion,
+          drafts: drafts.filter((other) => other !== draft),
+          changedBy: batch.changedBy,
+          batchId,
+          now,
+        });
+        const [edited] = await tx
+          .update(contentDrafts)
+          .set({ fields: checked.fields, changedAt: now })
+          .where(draftKey(batchId, kind, id))
+          .returning({ revision: draftRevision });
+        if (edited === undefined) throw new Error('the Draft was not written');
+        await change.log({
+          who: adminActor(email),
+          what: 'content.draft.edit',
+          before: toJson({ batchId, kind, id, fields: draft.fields }),
+          after: toJson({ batchId, kind, id, fields: checked.fields }),
+          batchId,
+        });
+        return { ok: true, revision: edited.revision };
+      });
     } catch (error) {
       if (error instanceof Refused) return error.refusal;
       throw error;
