@@ -56,10 +56,13 @@ export interface BottomSheetSlide {
  */
 export function useBottomSheetSlide({
   shown,
+  ready,
   reduceMotion,
   onDismissed,
 }: {
   shown: boolean;
+  /** Whether what the sheet shows is drawn, so it may slide in. */
+  ready: boolean;
   reduceMotion: boolean;
   onDismissed: (() => void) | undefined;
 }): BottomSheetSlide {
@@ -82,7 +85,7 @@ export function useBottomSheetSlide({
 
   /** Whether the panel of this mount has laid out, so its height is known. */
   const laidOut = useRef(false);
-  /** Whether an open waits for the panel's first layout to start its slide. */
+  /** Whether an open waits for the panel's first layout, and for its content, to start its slide. */
   const slidePending = useRef(false);
   const slideIn = useCallback(() => {
     progress.value = reduceMotion
@@ -98,6 +101,12 @@ export function useBottomSheetSlide({
           }),
         );
   }, [progress, height, reduceMotion]);
+  const slideWhenReady = useCallback(() => {
+    if (!ready || !laidOut.current || !slidePending.current) return;
+    slidePending.current = false;
+    slideIn();
+  }, [ready, slideIn]);
+  useEffect(slideWhenReady, [slideWhenReady]);
   /** The sheet has slid away: its Modal leaves, and `onDismissed` runs once it is gone. */
   const slidAway = () => {
     laidOut.current = false;
@@ -183,9 +192,7 @@ export function useBottomSheetSlide({
     }
     height.value = measured;
     laidOut.current = true;
-    if (!slidePending.current) return;
-    slidePending.current = false;
-    slideIn();
+    slideWhenReady();
   };
 
   // The room goes with the slide, so a keyboard slower than the sheet leaves nothing of it behind.

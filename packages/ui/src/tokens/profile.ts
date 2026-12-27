@@ -461,9 +461,11 @@ export const newLevelStamp = {
 /** The Profile's Level ladder, from board 10.8: a card per Level name in two columns, and the bar to the next name. */
 export const levelLadder = {
   gap: 10,
-  /** The six cards in one row, each `width` wide; the row scrolls when the screen is narrower. */
-  /** Wide enough that «Початківець» keeps the size of the other names (app pass 06.12). */
-  card: { width: 128, padding: 12, radius: 16, border: 1, gap: 8 },
+  /**
+   * The six cards in one row, each `width` wide; the row scrolls when the screen is narrower.
+   * Wide enough that the names, all at the size «Мовознавець» fits at, stay above their captions.
+   */
+  card: { width: 148, padding: 12, radius: 16, border: 1, gap: 8 },
   /** The Level wedge holding a range's first Level, its fill inset by `inset` of the side. */
   wedge: {
     width: 56,

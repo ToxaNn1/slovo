@@ -188,6 +188,12 @@ describe('An onboarding step', () => {
     expect(stepNow().opacity).toBeLessThan(1);
   });
 
+  it('shows its content from its first frame, so no empty one stands between two steps', async () => {
+    await renderWelcome();
+
+    expect(stepNow().opacity).toBeGreaterThan(0.2);
+  });
+
   it('fades in where it is, with Reduce Motion', async () => {
     reduceMotion(true);
     await renderWelcome();
