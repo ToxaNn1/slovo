@@ -1,0 +1,2009 @@
+[
+{
+"id": "c_8wjkgx",
+"kind": "corrections",
+"field": "nonStandard",
+"class": "rule",
+"was": "кидатися в очі",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "c_c0a1oe",
+"kind": "corrections",
+"field": "explanation",
+"class": "rule",
+"was": "Зворот «на цей раз» перенесено з російської, це мовна помилка.",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "c_cxwkro",
+"kind": "corrections",
+"field": "explanation",
+"class": "rule",
+"was": "«Одним словом» перенесли в українську з російської.",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "c_de0o1r",
+"kind": "corrections",
+"field": "type",
+"class": "rule",
+"was": "calque",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "c_em74ab",
+"kind": "corrections",
+"field": "explanation",
+"class": "rule",
+"was": "«У порівнянні з» теж нормативний зворот, але «порівняно з» стисліший.",
+"fix": "прибрати запис із виправлень або подати як пораду, а не як кальку: «у порівнянні з» фіксує СУМ",
+"conf": "medium"
+},
+{
+"id": "c_iajxki",
+"kind": "corrections",
+"field": "explanation",
+"class": "rule",
+"was": "«У двох словах» — калька з російського «в двух словах».",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "c_l3rw8e",
+"kind": "corrections",
+"field": "explanation",
+"class": "rule",
+"was": "Прикметник «любимий» скальковано з російського «любимый», тож це мовна помилка.",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "c_lzxzns",
+"kind": "corrections",
+"field": "distractors",
+"class": "rule",
+"was": "торгівлю",
+"fix": "доставку",
+"conf": "medium"
+},
+{
+"id": "c_qw9eds",
+"kind": "corrections",
+"field": "nonStandard",
+"class": "rule",
+"was": "по сусідству",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "c_tp7ahu",
+"kind": "corrections",
+"field": "type",
+"class": "tag",
+"was": "russianism",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "c_ws65a4",
+"kind": "corrections",
+"field": "explanation",
+"class": "rule",
+"was": "«Добавити» — розмовне слово, у літературній мові — «додати».",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "c_z86u6o",
+"kind": "corrections",
+"field": "type",
+"class": "tag",
+"was": "paronym",
+"fix": "calque",
+"conf": "low"
+},
+{
+"id": "i_aztvsf",
+"kind": "idioms",
+"field": "type",
+"class": "tag",
+"was": "idiom",
+"fix": "proverb",
+"conf": "low"
+},
+{
+"id": "i_djlwp7",
+"kind": "idioms",
+"field": "examples[0].t",
+"class": "example",
+"was": "— Ти вже все зробив? — Де ж пак, тільки почав.",
+"fix": "— Він, мабуть, і не привітався? — Де ж пак, він у нас тепер великий пан!",
+"conf": "low"
+},
+{
+"id": "i_o7o3im",
+"kind": "idioms",
+"field": "examples",
+"class": "example",
+"was": "Завʼязала собі голову тим городом — ні вихідних, ні відпочинку.",
+"fix": "Рано завʼязала собі голову: у сімнадцять уже була заміжня й мала власне господарство.",
+"conf": "high"
+},
+{
+"id": "r_ddeih4",
+"kind": "synonymRows",
+"field": "members",
+"class": "typo",
+"was": "неметикований",
+"fix": "неметикуватий",
+"conf": "high"
+},
+{
+"id": "r_eubrkw",
+"kind": "synonymRows",
+"field": "members",
+"class": "stress",
+"was": "лама́ти спи́си",
+"fix": "лама́ти списи́",
+"conf": "high"
+},
+{
+"id": "r_jaqrym",
+"kind": "synonymRows",
+"field": "members",
+"class": "synonym",
+"was": "глухи́й",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "r_jaqrym",
+"kind": "synonymRows",
+"field": "members",
+"class": "synonym",
+"was": "оксами́товий",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "r_zrsc26",
+"kind": "synonymRows",
+"field": "members",
+"class": "tag",
+"was": "книжне: спостерігаючи",
+"fix": "розмовне: спостерігаючи",
+"conf": "low"
+},
+{
+"id": "t_7800mt",
+"kind": "tips",
+"field": "game.wrongAnswers",
+"class": "rule",
+"was": "Ліки на ревматизм",
+"fix": "Ліки від ревматизму",
+"conf": "medium"
+},
+{
+"id": "t_hwwxb7",
+"kind": "tips",
+"field": "game.wrongAnswers",
+"class": "rule",
+"was": "вогнетривна",
+"fix": "вогнетривча",
+"conf": "medium"
+},
+{
+"id": "t_uul11l",
+"kind": "tips",
+"field": "nonStandard",
+"class": "rule",
+"was": "технічна обслуга авто",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "t_xgku2u",
+"kind": "tips",
+"field": "nonStandard",
+"class": "rule",
+"was": "Словник має стати в нагоді",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "t_xrx6mw",
+"kind": "tips",
+"field": "nonStandard",
+"class": "rule",
+"was": "Артистові присвоїли звання",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_06756m",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "буйний",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_06756m",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "рясний",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_086xvj",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "за допомогою частки до-",
+"fix": "за допомогою префікса до-",
+"conf": "medium"
+},
+{
+"id": "w_0akpp1",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "жорстокий",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "w_0akpp1",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "хижуватий",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_0i63nr",
+"kind": "words",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "шмуцтитулу",
+"fix": "шмуцтитула",
+"conf": "low"
+},
+{
+"id": "w_0qka9w",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "пляшка",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_0tdpf2",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "визна́вець",
+"fix": "визнаве́ць",
+"conf": "medium"
+},
+{
+"id": "w_0uxnbd",
+"kind": "words",
+"field": "examples",
+"class": "example",
+"was": "Над озером стояла несьогосвітня тиша: ні пташки, ні вітру.",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_1399oy",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "сукати",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_13t021",
+"kind": "words",
+"field": "registers",
+"class": "tag",
+"was": "archaic",
+"fix": "dialectal",
+"conf": "low"
+},
+{
+"id": "w_1axks9",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "гончарування",
+"fix": "гончарювання",
+"conf": "low"
+},
+{
+"id": "w_1dq960",
+"kind": "words",
+"field": "examples[0].t",
+"class": "typo",
+"was": "доходить до стереометричного",
+"fix": "доходити до стереометричного",
+"conf": "low"
+},
+{
+"id": "w_1eiozw",
+"kind": "words",
+"field": "examples[0].t",
+"class": "example",
+"was": "із мідного купоросу утворюється синій гідрат",
+"fix": "із безводного сульфату міді утворюється синій гідрат",
+"conf": "medium"
+},
+{
+"id": "w_1klpb0",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "чистоплюй",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_1klpb0",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "формаліст",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "w_1lqe7x",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "фелоген",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "w_1rup3e",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "шпигун",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "w_249fiu",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "або дуже брутальний",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_28mgwe",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "ливарних виливниць",
+"fix": "ливарних форм",
+"conf": "low"
+},
+{
+"id": "w_2ca4jx",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "гідрофобним складом",
+"fix": "гідрофобним засобом",
+"conf": "low"
+},
+{
+"id": "w_2na5kw",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "діжка",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_2ukra4",
+"kind": "words",
+"field": "gender",
+"class": "tag",
+"was": "masculine",
+"fix": "feminine",
+"conf": "high"
+},
+{
+"id": "w_2ukra4",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "гризайлем",
+"fix": "гризайллю",
+"conf": "high"
+},
+{
+"id": "w_2ukra4",
+"kind": "words",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "гризайлю",
+"fix": "гризайлі",
+"conf": "high"
+},
+{
+"id": "w_2wk0fr",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "закінчення «-ник»",
+"fix": "суфікса «-ник»",
+"conf": "medium"
+},
+{
+"id": "w_2xwbnu",
+"kind": "words",
+"field": "etym",
+"class": "grammar",
+"was": "схожого на звучання слова",
+"fix": "схожого за звучанням слова",
+"conf": "medium"
+},
+{
+"id": "w_3e845q",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "усі посіви були прибрані",
+"fix": "усі посіви були зібрані",
+"conf": "medium"
+},
+{
+"id": "w_3qnzx6",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "заанґажований",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_3vq2sg",
+"kind": "words",
+"field": "examples[1].t",
+"class": "example",
+"was": "кілька днів кривів на праву ногу",
+"fix": "кілька днів кульгав на праву ногу",
+"conf": "low"
+},
+{
+"id": "w_3x3dua",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "крокувати",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "w_3x3dua",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "махати",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_3x3dua",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "чимчикувати",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_429dm4",
+"kind": "words",
+"field": "examples",
+"class": "grammar",
+"was": "видивлялися дим",
+"fix": "виглядали дим",
+"conf": "low"
+},
+{
+"id": "w_4hyozy",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "з частки між-",
+"fix": "з префікса між-",
+"conf": "low"
+},
+{
+"id": "w_4n3b6d",
+"kind": "words",
+"field": "examples[0].t",
+"class": "typo",
+"was": "коржа",
+"fix": "коржі",
+"conf": "medium"
+},
+{
+"id": "w_4tg5on",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "панькатися",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_4x1o46",
+"kind": "words",
+"field": "examples[0].t",
+"class": "example",
+"was": "зміщуються пори року",
+"fix": "змінюються пори року",
+"conf": "low"
+},
+{
+"id": "w_4xqz7u",
+"kind": "words",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "закатують",
+"fix": "закручують",
+"conf": "medium"
+},
+{
+"id": "w_5lngop",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "аго́ра",
+"fix": "агора́",
+"conf": "medium"
+},
+{
+"id": "w_5r0qtv",
+"kind": "words",
+"field": "def",
+"class": "grammar",
+"was": "яструбиних",
+"fix": "яструбових",
+"conf": "medium"
+},
+{
+"id": "w_5r5b9w",
+"kind": "words",
+"field": "examples[0].t",
+"class": "typo",
+"was": "суковата",
+"fix": "сукувата",
+"conf": "medium"
+},
+{
+"id": "w_62ij5y",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "мул",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_6c1t82",
+"kind": "words",
+"field": "registers",
+"class": "tag",
+"was": "archaic",
+"fix": "dialectal",
+"conf": "low"
+},
+{
+"id": "w_6dlkdp",
+"kind": "words",
+"field": "examples",
+"class": "example",
+"was": "Вишиті чирчиком квіти на рушнику не вицвіли й через сто років.",
+"fix": "Фарбовані чирчиком нитки на рушнику не вицвіли й через сто років.",
+"conf": "low"
+},
+{
+"id": "w_6o2gq4",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "хвостата",
+"fix": "хвостати",
+"conf": "high"
+},
+{
+"id": "w_6pauyk",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "прикметниковим закінченням",
+"fix": "прикметниковим суфіксом «-н-»",
+"conf": "low"
+},
+{
+"id": "w_6umzrp",
+"kind": "words",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "метлюга",
+"fix": "метлюгу",
+"conf": "low"
+},
+{
+"id": "w_71isqw",
+"kind": "words",
+"field": "examples",
+"class": "grammar",
+"was": "спотикачу",
+"fix": "спотикача",
+"conf": "low"
+},
+{
+"id": "w_71skwb",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "плазун",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_71skwb",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "раб",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "w_71skwb",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "тля",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_71skwb",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "хробак",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_73mdpw",
+"kind": "words",
+"field": "registers",
+"class": "tag",
+"was": "colloquial",
+"fix": "dialectal",
+"conf": "low"
+},
+{
+"id": "w_7657t2",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "варта",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_7ay6wb",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "дзіндзі́вер",
+"fix": "дзіндзіве́р",
+"conf": "medium"
+},
+{
+"id": "w_7roxdj",
+"kind": "words",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "до полкового околодку",
+"fix": "до полкового околодка",
+"conf": "medium"
+},
+{
+"id": "w_7wgp78",
+"kind": "words",
+"field": "examples[0].t",
+"class": "example",
+"was": "виділив три морфеми: префікс, корінь і суфікс",
+"fix": "виділив чотири морфеми: префікс, корінь і два суфікси",
+"conf": "low"
+},
+{
+"id": "w_7yqj89",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "зернина",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_7z12p9",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "болото",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_891wgc",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "як-от у словах «теля» чи «вовченя»",
+"fix": "як-от у словах «лисеня» чи «вовченя»",
+"conf": "medium"
+},
+{
+"id": "w_8a5let",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "основа",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_8a5let",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "початок",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_8cojx3",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "їздун",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_8hqok0",
+"kind": "words",
+"field": "etym",
+"class": "typo",
+"was": "що означає башточка",
+"fix": "що означає «башточка»",
+"conf": "medium"
+},
+{
+"id": "w_8kfo4f",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "бездощі́вʼя",
+"fix": "бездо́щівʼя",
+"conf": "medium"
+},
+{
+"id": "w_8rj8ss",
+"kind": "words",
+"field": "lemma",
+"class": "typo",
+"was": "інфлуе́нца",
+"fix": "інфлюе́нца",
+"conf": "low"
+},
+{
+"id": "w_8syqv5",
+"kind": "words",
+"field": "def",
+"class": "grammar",
+"was": "Тіниста лісова рослина",
+"fix": "Тіньолюбна лісова рослина",
+"conf": "low"
+},
+{
+"id": "w_91qpmf",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "закінчення -щина",
+"fix": "суфікс -щин(а)",
+"conf": "low"
+},
+{
+"id": "w_95fy23",
+"kind": "words",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "ножівки по металу",
+"fix": "ножівки для металу",
+"conf": "low"
+},
+{
+"id": "w_9bhdbu",
+"kind": "words",
+"field": "extra",
+"class": "meaning",
+"was": "Гірське тіло",
+"fix": "Геологічне тіло",
+"conf": "low"
+},
+{
+"id": "w_9vozmg",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "рій",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_a677l2",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "кувати",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_ackb0h",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "ла́цкан",
+"fix": "лацка́н",
+"conf": "high"
+},
+{
+"id": "w_ayt66m",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "пластик",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_azu9p5",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "гравер",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_b1ogid",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "гло́са",
+"fix": "глоса́",
+"conf": "medium"
+},
+{
+"id": "w_bnblqk",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "мушкет",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_bxvvhl",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "ніж",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_c48seg",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "Вставай, сонько,",
+"fix": "Вставай, соньку,",
+"conf": "medium"
+},
+{
+"id": "w_ccashe",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "реаліст",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_cdrz33",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "пити",
+"fix": "прибрати (разом із «тягнути», «хиляти»)",
+"conf": "high"
+},
+{
+"id": "w_cfr4wq",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "за допомогою частки, якою часто позначають самиць",
+"fix": "за допомогою суфікса -иц(я), яким часто позначають самиць",
+"conf": "medium"
+},
+{
+"id": "w_cqappc",
+"kind": "words",
+"field": "extra",
+"class": "meaning",
+"was": "У якому працюють пристрої для накопичення електричного заряду.",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_cyt5pr",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "Воно споріднене зі словами «пам'ятати» й «думати».",
+"fix": "Воно споріднене зі словами «пам'ятати» й «мнити».",
+"conf": "medium"
+},
+{
+"id": "w_drjifx",
+"kind": "words",
+"field": "examples[1].t",
+"class": "example",
+"was": "Бабуся відсунула душник, щоб у хаті не було чаду.",
+"fix": "Бабуся відкрила душник, щоб у хаті не було чаду.",
+"conf": "low"
+},
+{
+"id": "w_e6elhi",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "за допомогою частки «без» і прикметникового закінчення",
+"fix": "за допомогою префікса «без-» і прикметникового суфікса «-ов-»",
+"conf": "medium"
+},
+{
+"id": "w_e8ndwj",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "паша",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_ebxkrg",
+"kind": "words",
+"field": "extra",
+"class": "meaning",
+"was": "Повʼязаний із правою частиною бухгалтерського рахунку.",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_ebxkrg",
+"kind": "words",
+"field": "examples",
+"class": "example",
+"was": "Бухгалтерка ще раз перевірила кредитовий запис у звіті за місяць.",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_elmwl8",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "Утворене з частки «без»",
+"fix": "Утворене з прийменника (префікса) «без»",
+"conf": "medium"
+},
+{
+"id": "w_f6o2sj",
+"kind": "words",
+"field": "def",
+"class": "grammar",
+"was": "Лікування й запобігання хворобам",
+"fix": "Лікування хвороб і запобігання їм",
+"conf": "medium"
+},
+{
+"id": "w_fevdyo",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "гучний",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_flnzf1",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "рабфак",
+"fix": "робфак",
+"conf": "medium"
+},
+{
+"id": "w_fpa3g8",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "ухват",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_fx1kam",
+"kind": "words",
+"field": "examples[0].t",
+"class": "typo",
+"was": "граділі",
+"fix": "гряділі",
+"conf": "medium"
+},
+{
+"id": "w_fzw331",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "де відповідне слово означає «помічник»",
+"fix": "де відповідне слово означає «той, що допомагає»",
+"conf": "low"
+},
+{
+"id": "w_g0u592",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "сержант",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_g1kwvm",
+"kind": "words",
+"field": "examples",
+"class": "example",
+"was": "Микола Чернявський",
+"fix": "Михайло Стельмах",
+"conf": "low"
+},
+{
+"id": "w_g7kx08",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "уступ",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "w_glbnjk",
+"kind": "words",
+"field": "etym",
+"class": "typo",
+"was": "«аларм»",
+"fix": "«алярм»",
+"conf": "low"
+},
+{
+"id": "w_hjb65u",
+"kind": "words",
+"field": "extra",
+"class": "meaning",
+"was": "найчастіше написана хореєм",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_hojo7h",
+"kind": "words",
+"field": "examples[0].t",
+"class": "example",
+"was": "старий маяк почав божеволіти",
+"fix": "старий маячник почав божеволіти",
+"conf": "low"
+},
+{
+"id": "w_hutq5t",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "прийшло через польську мову з латинського altare",
+"fix": "прийшло через старословʼянську (олътарь) з латинського altare",
+"conf": "low"
+},
+{
+"id": "w_i5va27",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "писанка",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_iud202",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "зменшувати силу електричного струму",
+"fix": "знижувати напругу електричного струму",
+"conf": "high"
+},
+{
+"id": "w_j3cmz5",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "хоча чому рослину назвали саме так, достеменно невідомо",
+"fix": "бо рослину вживали як засіб проти глистів",
+"conf": "medium"
+},
+{
+"id": "w_j55kyz",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "з дрібними вкрапленнями кристалів",
+"fix": "з вкрапленнями великих кристалів",
+"conf": "low"
+},
+{
+"id": "w_jea2sr",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "показники",
+"fix": "покази",
+"conf": "medium"
+},
+{
+"id": "w_jr82wp",
+"kind": "words",
+"field": "def",
+"class": "grammar",
+"was": "лишили виборчих прав",
+"fix": "позбавили виборчих прав",
+"conf": "medium"
+},
+{
+"id": "w_jsnbdv",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "частки -уват-",
+"fix": "суфікса -уват-",
+"conf": "medium"
+},
+{
+"id": "w_k3mbig",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "він важив на ринку лише три копійки",
+"fix": "він був вартий на ринку лише три копійки",
+"conf": "low"
+},
+{
+"id": "w_kad2ts",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "закінчення -ство",
+"fix": "суфікс -ств(о)",
+"conf": "low"
+},
+{
+"id": "w_kanzp0",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "з часткою без-",
+"fix": "з префіксом без-",
+"conf": "low"
+},
+{
+"id": "w_kb3nnf",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "збирач",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_khp33o",
+"kind": "words",
+"field": "def",
+"class": "grammar",
+"was": "кормити",
+"fix": "годувати",
+"conf": "high"
+},
+{
+"id": "w_lgtn9v",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "ковбаса",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_li6wcs",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "суфражистка",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_lnw0uj",
+"kind": "words",
+"field": "etym",
+"class": "grammar",
+"was": "«вонючка»",
+"fix": "«смердючка»",
+"conf": "medium"
+},
+{
+"id": "w_lnwkwz",
+"kind": "words",
+"field": "registers",
+"class": "tag",
+"was": "colloquial",
+"fix": "archaic",
+"conf": "low"
+},
+{
+"id": "w_lrhxng",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "Утворено від дієслова пікати, тобто пекти, за допомогою префікса у-.",
+"fix": "Утворено від дієслова «упекти» (у- + пекти) як форма недоконаного виду.",
+"conf": "medium"
+},
+{
+"id": "w_lrvf8o",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "із часткою -уват-",
+"fix": "із суфіксом -уват-",
+"conf": "low"
+},
+{
+"id": "w_lubexa",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "покривало",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_ly5hu0",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "галушки",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_ly6a88",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "дошка",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_meedd0",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "за допомогою частки",
+"fix": "за допомогою суфікса",
+"conf": "low"
+},
+{
+"id": "w_moaca9",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "поташнику",
+"fix": "поташника",
+"conf": "medium"
+},
+{
+"id": "w_moaca9",
+"kind": "words",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "поташнику",
+"fix": "поташника",
+"conf": "medium"
+},
+{
+"id": "w_mqo1uc",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "хлів",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_mwg0gi",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "з частки «під»",
+"fix": "з префікса «під-»",
+"conf": "low"
+},
+{
+"id": "w_n26lu0",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "за допомогою закінчення -ник",
+"fix": "за допомогою суфікса -ник",
+"conf": "medium"
+},
+{
+"id": "w_n6q4pu",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "від частки без",
+"fix": "від префікса без-",
+"conf": "medium"
+},
+{
+"id": "w_neke3g",
+"kind": "words",
+"field": "etym",
+"class": "grammar",
+"was": "палатку",
+"fix": "намет",
+"conf": "low"
+},
+{
+"id": "w_nl922y",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "пляшка",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_npey7n",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "Земля, яку ніколи не обробляли; цілина.",
+"fix": "Суцільний шар піску, глини без домішок; материк (незайманий глибинний шар ґрунту).",
+"conf": "low"
+},
+{
+"id": "w_o3pj4v",
+"kind": "words",
+"field": "examples",
+"class": "example",
+"was": "Погонич легенько смикнув віжки, і воли неквапом рушили до млина.",
+"fix": "Погонич легенько цвьохнув батогом, і воли неквапом рушили до млина.",
+"conf": "low"
+},
+{
+"id": "w_o594b6",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "за допомогою частки за-",
+"fix": "за допомогою префікса за-",
+"conf": "high"
+},
+{
+"id": "w_ohwran",
+"kind": "words",
+"field": "lemma",
+"class": "typo",
+"was": "ціпи́льно",
+"fix": "ціпи́лно",
+"conf": "medium"
+},
+{
+"id": "w_os0xvr",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "Тягач із платформою на колесах",
+"fix": "Причіп-платформа на колесах",
+"conf": "low"
+},
+{
+"id": "w_otx312",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "не зміг надовго уярмлювати",
+"fix": "не міг довго уярмлювати",
+"conf": "low"
+},
+{
+"id": "w_ou7cub",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "\"стрілець\", \"мисливець\"",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_pjuetn",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "Складене з початків назв батьківських риб — білуги й стерляді.",
+"fix": "Складене з початків російських назв батьківських риб — «белуга» і «стерлядь».",
+"conf": "low"
+},
+{
+"id": "w_pkur0l",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "травестія",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_pqy7bm",
+"kind": "words",
+"field": "examples[0].t",
+"class": "example",
+"was": "приблизно вісімнадцять грамів",
+"fix": "приблизно вісімнадцять грамів на моль",
+"conf": "medium"
+},
+{
+"id": "w_pw0h9b",
+"kind": "words",
+"field": "examples[0].t",
+"class": "typo",
+"was": "дармовісе",
+"fix": "дармовисе",
+"conf": "low"
+},
+{
+"id": "w_q0akab",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "споріднене з дієсловом «думати»",
+"fix": "споріднене з дієсловом «мнити»",
+"conf": "medium"
+},
+{
+"id": "w_q0akab",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "за допомогою частки без-",
+"fix": "за допомогою префікса без-",
+"conf": "low"
+},
+{
+"id": "w_q18vof",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "з частками не- і за-",
+"fix": "з префіксами не- і за-",
+"conf": "low"
+},
+{
+"id": "w_q6rlh4",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "фля́чки",
+"fix": "флячки́",
+"conf": "low"
+},
+{
+"id": "w_qexofs",
+"kind": "words",
+"field": "examples[0].t",
+"class": "typo",
+"was": "блиски",
+"fix": "блисли",
+"conf": "medium"
+},
+{
+"id": "w_qltw70",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "розпушувати",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_r06fwi",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "шити",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_r157cy",
+"kind": "words",
+"field": "examples[1].t",
+"class": "example",
+"was": "Поки не долатую цих штанів",
+"fix": "Поки не долатаю цих штанів",
+"conf": "medium"
+},
+{
+"id": "w_r406kt",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "У промові злодія",
+"fix": "У мові злодія",
+"conf": "medium"
+},
+{
+"id": "w_r4gjjt",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "гагі́лки",
+"fix": "гагілки́",
+"conf": "low"
+},
+{
+"id": "w_r5732n",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "хвильчастий",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_rcm4p5",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "рух",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_rheuao",
+"kind": "words",
+"field": "examples[1].t",
+"class": "example",
+"was": "Форма «хаживав» ітеративна",
+"fix": "Форма «ходжував» ітеративна",
+"conf": "low"
+},
+{
+"id": "w_rwqwd3",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "пам'ятник",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "w_s89eco",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "показники з газоміра",
+"fix": "покази з газоміра",
+"conf": "medium"
+},
+{
+"id": "w_sjlzv7",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "перевізник",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_stryqa",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "Архітектор або скульптор",
+"fix": "Художник або скульптор",
+"conf": "low"
+},
+{
+"id": "w_t0fl32",
+"kind": "words",
+"field": "examples[0].t",
+"class": "example",
+"was": "Встигнемо.",
+"fix": "замінити приклад на такий, де є недоконане «устигати/встигати»",
+"conf": "low"
+},
+{
+"id": "w_t4o180",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "із часткою «без-»",
+"fix": "із префіксом «без-»",
+"conf": "low"
+},
+{
+"id": "w_tf03m5",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "двох або більше помітно різних форм",
+"fix": "двох помітно різних форм",
+"conf": "medium"
+},
+{
+"id": "w_tke8pm",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "з частки «без»",
+"fix": "з префікса «без-»",
+"conf": "low"
+},
+{
+"id": "w_uar2xi",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "Походження неясне. Можливо, у деяких значеннях слово повʼязане з польським дієсловом, що означало «підсмажити, спекти».",
+"fix": "Утворено від іменника «прищ» праслов'янського походження.",
+"conf": "medium"
+},
+{
+"id": "w_ushyed",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "з частки «без»",
+"fix": "з префікса «без-»",
+"conf": "medium"
+},
+{
+"id": "w_usy8oq",
+"kind": "words",
+"field": "gender",
+"class": "tag",
+"was": "masculine",
+"fix": "neuter",
+"conf": "high"
+},
+{
+"id": "w_ut0p2d",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "кучерявіти",
+"fix": "прибрати",
+"conf": "high"
+},
+{
+"id": "w_v2d4rv",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "зверхній",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_v2rvhw",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "Чоловічий народний танець",
+"fix": "Парний народний танець",
+"conf": "low"
+},
+{
+"id": "w_v45ocp",
+"kind": "words",
+"field": "examples[0].t",
+"class": "example",
+"was": "Ревуном і товстолапим",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_v6du9c",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "луків",
+"fix": "лук",
+"conf": "low"
+},
+{
+"id": "w_vberl1",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "поволока",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_vmjkep",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "каптан",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_vsjutu",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "мушкет",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_vuvddh",
+"kind": "words",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "про двозяброві",
+"fix": "про двозябрових",
+"conf": "low"
+},
+{
+"id": "w_w535sw",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "показники приладів",
+"fix": "покази приладів",
+"conf": "low"
+},
+{
+"id": "w_wl46up",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "частки анти-",
+"fix": "префікса анти-",
+"conf": "low"
+},
+{
+"id": "w_x44z2c",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "за допомогою прикметникового закінчення",
+"fix": "за допомогою прикметникового суфікса",
+"conf": "low"
+},
+{
+"id": "w_y7gy7m",
+"kind": "words",
+"field": "examples[1].t",
+"class": "grammar",
+"was": "За кілька років стовбур молодого дуба помітно товщав.",
+"fix": "З кожним роком стовбур молодого дуба помітно товщав.",
+"conf": "low"
+},
+{
+"id": "w_y7vwnt",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "шляпки цвяхів",
+"fix": "головки цвяхів",
+"conf": "medium"
+},
+{
+"id": "w_yfpzlr",
+"kind": "words",
+"field": "lemma",
+"class": "stress",
+"was": "лоді́я",
+"fix": "лодія́",
+"conf": "medium"
+},
+{
+"id": "w_ypc17r",
+"kind": "words",
+"field": "def",
+"class": "grammar",
+"was": "сундука",
+"fix": "скрині",
+"conf": "high"
+},
+{
+"id": "w_yslpnw",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "людина",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_yuk3en",
+"kind": "words",
+"field": "examples[0].t",
+"class": "example",
+"was": "ізохімена нуля градусів проходить через усю Україну",
+"fix": "ізохімена нуля градусів проходить уздовж південного узбережжя України",
+"conf": "low"
+},
+{
+"id": "w_yzey0m",
+"kind": "words",
+"field": "etym",
+"class": "etymology",
+"was": "частки без-",
+"fix": "префікса без-",
+"conf": "low"
+},
+{
+"id": "w_z3tlmm",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "здогад",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_z48h8q",
+"kind": "words",
+"field": "history",
+"class": "etymology",
+"was": "це слово витіснило «елемент»",
+"fix": "це слово витіснив «елемент»",
+"conf": "high"
+},
+{
+"id": "w_z5xtr8",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "притомніти",
+"fix": "прибрати",
+"conf": "medium"
+},
+{
+"id": "w_zdhe9x",
+"kind": "words",
+"field": "def",
+"class": "meaning",
+"was": "для сівби чи саджання рослин",
+"fix": "для затримання талої й дощової води",
+"conf": "low"
+},
+{
+"id": "w_zeouym",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "поціновувач",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_zgu7xm",
+"kind": "words",
+"field": "examples",
+"class": "example",
+"was": "Майстер пообіцяв доковувати ґрати до вечора, щоб завтра їх пофарбувати.",
+"fix": "Майстер до пізнього вечора доковував ґрати, щоб завтра їх пофарбувати.",
+"conf": "medium"
+},
+{
+"id": "w_zhv9i4",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "вечоріння",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_zieeqr",
+"kind": "words",
+"field": "examples[0].t",
+"class": "grammar",
+"was": "прибрав усе поле",
+"fix": "зібрав льон з усього поля",
+"conf": "low"
+},
+{
+"id": "w_zo6ncw",
+"kind": "words",
+"field": "syn",
+"class": "synonym",
+"was": "біль",
+"fix": "прибрати",
+"conf": "low"
+},
+{
+"id": "w_zvlgtn",
+"kind": "words",
+"field": "registers",
+"class": "tag",
+"was": "archaic",
+"fix": "dialectal",
+"conf": "low"
+}
+]
