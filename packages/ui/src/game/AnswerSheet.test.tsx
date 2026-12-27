@@ -30,15 +30,17 @@ beforeEach(() => {
 });
 
 /** A screen whose answered Round «Далі →» takes away. */
-function Answered() {
+function Answered({ backCloses }: { backCloses: boolean }) {
   const [answer, setAnswer] = useState<typeof wrong | undefined>(wrong);
+  const close = () => {
+    setAnswer(undefined);
+  };
   return (
     <AnswerSheet
       answer={answer}
       line="Open and honest."
-      onNext={() => {
-        setAnswer(undefined);
-      }}
+      onNext={close}
+      onBack={backCloses ? close : undefined}
     />
   );
 }
@@ -53,11 +55,11 @@ const slab = () => getAnimatedStyle(screen.getByTestId('game-sheet-slab', hidden
 const at = (translateY: number) => ({ transform: [{ translateY }] });
 
 /** Shows the panel and waits until it has risen; gives the way to another route. */
-async function risen() {
+async function risen({ backCloses = false } = {}) {
   const app = (route: string) => (
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
       <RouteProvider route={route}>
-        <Answered />
+        <Answered backCloses={backCloses} />
       </RouteProvider>
     </EditionProvider>
   );
@@ -105,5 +107,18 @@ it('takes the system’s back gesture while it stands, and lets it go after', as
 
   await fireEvent.press(screen.getByTestId('game-next'));
   expect(remove).toHaveBeenCalledTimes(1);
+  listen.mockRestore();
+});
+
+it('closes on the system’s back gesture when its screen says so, and still keeps the gesture', async () => {
+  const listen = jest.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove: jest.fn() });
+  await risen({ backCloses: true });
+  const handler = listen.mock.calls.at(-1)?.[1] as (() => boolean) | undefined;
+  let kept: boolean | undefined;
+  await act(() => {
+    kept = handler?.();
+  });
+  expect(kept).toBe(true);
+  expect(screen.queryByTestId('game-sheet')).toBeNull();
   listen.mockRestore();
 });

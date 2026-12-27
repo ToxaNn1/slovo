@@ -45,7 +45,8 @@ import { useOutcomeFeedback } from './useGameFeedback';
  * right one and the one picked, the card draws up to its content over the
  * answer panel, which explains it, so the question and every option stay in
  * sight, and one too tall for that scrolls inside itself to the right option.
- * «Далі» closes the panel, and so does turning to another card.
+ * «Далі» closes the panel, and so do the system's back gesture and turning to
+ * another card.
  */
 export function QuickQuestionRound({
   title,
@@ -79,6 +80,9 @@ export function QuickQuestionRound({
   const { phase, motion: pageMotion } = useFeedPage();
   if (picked && phase !== 'current') setPicked(false);
   const explained = picked ? answer : undefined;
+  const closePanel = () => {
+    setPicked(false);
+  };
   // A toast raised over the card spans it, just above the tab bar (owner, 09.12).
   const frameRef = useOverCardFrameRef();
   const layout = quickQuestionCard[useShortRound() ? 'short' : 'regular'];
@@ -170,9 +174,8 @@ export function QuickQuestionRound({
               ])
         }
         onHeight={fit.setPanel}
-        onNext={() => {
-          setPicked(false);
-        }}
+        onNext={closePanel}
+        onBack={closePanel}
       />
     </Animated.View>
   );

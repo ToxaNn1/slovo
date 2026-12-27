@@ -196,6 +196,23 @@ describe('EntryMenuSheet', () => {
     ]);
   });
 
+  it('has every button read in the Edition’s language', async () => {
+    await renderIn(
+      <EntryMenuSheet
+        visible
+        entryTitle="x"
+        entryKind="word"
+        marks={marksOf('known').marks}
+        onShare={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(5);
+    for (const button of buttons) expect(button).toHaveProp('accessibilityLanguage', 'en');
+  });
+
   it('offers to pin the Entry to the widget after share, or to unpin it while it is pinned', async () => {
     const onPin = jest.fn();
     await renderIn(
@@ -263,7 +280,11 @@ describe('the mark switch of the Entry menu', () => {
 
   const switchWidth = 200;
 
-  async function renderMarked(mark: KnowledgeMark | undefined, reduceMotion = false) {
+  async function renderMarked(
+    mark: KnowledgeMark | undefined,
+    reduceMotion = false,
+    items: { onShare?: () => void } = {},
+  ) {
     const given = marksOf(mark);
     const onClose = jest.fn();
     const sheet = (visible: boolean, marks: EntryMenuMarks) => (
@@ -276,6 +297,7 @@ describe('the mark switch of the Entry menu', () => {
               entryKind="word"
               marks={marks}
               onClose={onClose}
+              {...items}
             />
           </ReduceMotionProvider>
         </EditionProvider>
@@ -332,6 +354,19 @@ describe('the mark switch of the Entry menu', () => {
     expect(onSet).toHaveBeenCalledTimes(1);
     expect(onClear).not.toHaveBeenCalled();
     expect(chosen()).toEqual(['Don’t know']);
+  });
+
+  it('opens nothing from its rows while it waits to close, so the toast of the mark is seen', async () => {
+    const onShare = jest.fn();
+    const { redraw } = await renderMarked(undefined, false, { onShare });
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+    expect(onShare).not.toHaveBeenCalled();
+
+    await redraw(false, 'known');
+    await redraw(true, 'known');
+    await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+    expect(onShare).toHaveBeenCalledTimes(1);
   });
 
   it('closes at once by hand while it waits, and asks no second time, not even once open again', async () => {
