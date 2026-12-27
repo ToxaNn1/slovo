@@ -298,11 +298,13 @@ describe("an Entry card's clamped tab (owner 13.11)", () => {
     for (let size = 0; size < 4 && screen.queryByTestId('word-tab-more') === null; size++)
       await layout('word-tab-content', 2000);
     await layout('word-tab-more', 16);
+    expect(screen.getByTestId('word-tab-more')).toHaveProp('accessibilityLabel', 'More');
     await fireEvent.press(screen.getByTestId('word-tab-more'));
 
     const panel = screen.getByTestId('word-tab-panel');
     const scroll = screen.getByTestId('word-tab-scroll');
     const less = screen.getByTestId('word-tab-less');
+    expect(less).toHaveProp('accessibilityLabel', 'Less');
     // The Less link sits in the room under the scroll, as the More link did, so the room keeps its
     // height and the scroll (a scroll view grows and shrinks to fill its column) takes all of
     // it but the link's line and the same little air.

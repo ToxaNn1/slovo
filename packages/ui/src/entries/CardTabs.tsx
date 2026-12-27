@@ -356,6 +356,7 @@ function FitPanel({
     <Pressable
       testID={`${testID}-tab-${name}`}
       accessibilityRole="button"
+      accessibilityLabel={expanded ? strings.wordCard.tabLess : strings.wordCard.tabMore}
       accessibilityState={{ expanded }}
       {...voice}
       hitSlop={{
