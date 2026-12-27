@@ -19,8 +19,8 @@ import { parseNonStandardExample, parseStandardExample } from '@slovo/contracts'
 import { z } from 'zod';
 
 /** The owner's table: the writer of Corrections' own Distractors and the model that checks them. */
-export const WRITER_MODEL = 'claude-opus-5-5';
-export const SOLVER_MODEL = 'claude-sonnet-5-5';
+export const WRITER_MODEL = 'claude-opus-5-6';
+export const SOLVER_MODEL = 'claude-sonnet-5-6';
 
 export interface TokenUsage {
   readonly input: number;
@@ -40,8 +40,8 @@ const addUsage = (a: TokenUsage, b: TokenUsage): TokenUsage => ({
 
 /** Dollars per million tokens; a 5-minute cache write costs 1.25× input. */
 const PRICES: Readonly<Record<string, Readonly<Record<keyof TokenUsage, number>>>> = {
-  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
-  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+  'claude-sonnet-5-6': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  'claude-opus-5-6': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
 };
 

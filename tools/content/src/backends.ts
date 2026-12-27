@@ -44,7 +44,7 @@ const MAX_TOKENS = 8000;
 
 /**
  * A model on the API: the answer held to the call's JSON schema. No
- * temperature: Sonnet 5.5 refuses a non-default one. No fallback model: a
+ * temperature: Sonnet 5.6 refuses a non-default one. No fallback model: a
  * fallback could be the writer model.
  */
 export function apiModel(apiKey: string, model: string): Model {
@@ -61,8 +61,8 @@ export function apiModel(apiKey: string, model: string): Model {
         },
         messages: [{ role: 'user', content: prompt }],
       });
-      if (message.stop_reason === 'refusal' || message.stop_reason === 'max_tokens') {
-        throw new Error(`${model} stopped with ${message.stop_reason}`);
+      if (message.stop_reason !== 'end_turn') {
+        throw new Error(`${model} stopped with ${String(message.stop_reason)}`);
       }
       const { usage } = message;
       return {
