@@ -244,6 +244,21 @@ describe('Collections', () => {
     expect(card(autumn)).toBeOnTheScreen();
   });
 
+  it('deletes the Collection also when the screen goes before its card has shrunk away', async () => {
+    const autumn = await collection('Осінь');
+    await renderScreen();
+    await longPress(autumn);
+    await fireEvent.press(screen.getByTestId('collections-menu-delete'));
+    await settle();
+    await fireEvent.press(screen.getByTestId('collections-delete-confirm'));
+    expect(composition.collections.list).toHaveLength(1);
+
+    await screen.unmount();
+    await settle();
+
+    expect(composition.collections.list).toEqual([]);
+  });
+
   it('offers the undo of a Collection deleted on its own screen', async () => {
     const autumn = await collection('Осінь');
     await renderScreen();

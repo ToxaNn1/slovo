@@ -188,7 +188,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
             }}
             onRemove={() => {
               haptics.selection();
-              removeItem(itemId(item));
+              const removed = removeItem(itemId(item));
               showToast({
                 look: 'plate',
                 message: toasts.removed,
@@ -200,6 +200,7 @@ function Board({ collectionId, created }: { collectionId: string; created: boole
                   },
                 },
               });
+              return removed;
             }}
           />
         )}

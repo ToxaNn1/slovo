@@ -118,8 +118,11 @@ export function useCollectionChanges(): {
 export function useCollectionItems(collectionId: string): {
   collection: Collection | undefined;
   items: readonly CollectionItem[];
-  /** Takes the Entry or the Own Word out of this Collection only; it stays everywhere else it is kept. */
-  remove: (id: string) => void;
+  /**
+   * Takes the Entry or the Own Word out of this Collection only; it stays
+   * everywhere else it is kept. Resolves once that is kept or has failed.
+   */
+  remove: (id: string) => Promise<void>;
   /** Puts one just taken out back into this Collection, as of now: the undo of `remove`. */
   putBack: (id: string) => void;
 } {
@@ -129,8 +132,8 @@ export function useCollectionItems(collectionId: string): {
   return {
     collection: list.find((collection) => collection.id === collectionId),
     items,
-    remove(id) {
-      void keep('Collections', collections.remove(collectionId, id));
+    async remove(id) {
+      await keep('Collections', collections.remove(collectionId, id));
     },
     putBack(id) {
       void keep('Collections', collections.add(collectionId, id));

@@ -83,7 +83,8 @@ export function CollectionHeader({
  * An Entry or an Own Word of a Collection on its screen (board 09): the Lemma
  * over its short meaning and the chevron on the right. A tap opens it; a swipe
  * (or the VoiceOver action) takes it out of this Collection only: the row folds
- * away, then `onRemove` runs. Needs a `GestureHandlerRootView` above it.
+ * away, then `onRemove` runs, and the row stays folded until it resolves: one
+ * that could not be taken out is back. Needs a `GestureHandlerRootView` above it.
  */
 export function CollectionWordRow({
   item,
@@ -94,7 +95,7 @@ export function CollectionWordRow({
   item: CollectionItem;
   collectionName: string;
   onPress: () => void;
-  onRemove: () => void;
+  onRemove: () => Promise<void>;
 }) {
   const { strings } = useEdition();
   const { entries } = strings.collections;
@@ -118,7 +119,15 @@ export function CollectionWordRow({
     ],
   };
   return (
-    <TakenOut as="row" leaving={leaving} onGone={onRemove}>
+    <TakenOut
+      as="row"
+      leaving={leaving}
+      onGone={() => {
+        void onRemove().then(() => {
+          setLeaving(false);
+        });
+      }}
+    >
       {item.kind === 'entry' ? (
         <EntryRow {...shared} row={item.row} testID={`collection-row-${item.entryId}`} />
       ) : (
