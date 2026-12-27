@@ -2,7 +2,14 @@ import { BottomSheet, EditionProvider, RouteProvider, SheetScrollView } from '@s
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Pressable, Text } from 'react-native';
+import {
+  AccessibilityInfo,
+  Dimensions,
+  Keyboard,
+  Pressable,
+  Text,
+  type KeyboardEvent,
+} from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -77,9 +84,9 @@ async function renderSheet({ closesOnAsk = false }: { closesOnAsk?: boolean } = 
 }
 
 /** Lays out the sheet's panel, as the native side does once it is on screen; Jest measures nothing. */
-async function layOut() {
+async function layOut({ y = 0, height = 400 }: { y?: number; height?: number } = {}) {
   await fireEvent(screen.getByTestId('sheet-panel'), 'layout', {
-    nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } },
+    nativeEvent: { layout: { x: 0, y, width: 390, height } },
   });
 }
 
@@ -337,6 +344,164 @@ describe('BottomSheet', () => {
     await pass(0);
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BottomSheet over a keyboard', () => {
+  const SCREEN = Dimensions.get('window').height;
+  const PANEL = 400;
+  const KEYBOARD = 216;
+  let keyboard: Map<string, (event: KeyboardEvent) => void>;
+
+  beforeEach(() => {
+    modalGone = watchModals().gone;
+    jest.useFakeTimers();
+    reduceMotion(false);
+    keyboard = new Map();
+    const real = Keyboard.addListener.bind(Keyboard);
+    jest.spyOn(Keyboard, 'addListener').mockImplementation((name, listener, context) => {
+      keyboard.set(name, listener);
+      return real(name, listener, context);
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  /** iOS says the keyboard starts to move, up over the screen or down off it. */
+  async function keyboardMoves(name: 'keyboardWillShow' | 'keyboardWillHide') {
+    const screenY = name === 'keyboardWillShow' ? SCREEN - KEYBOARD : SCREEN;
+    const place = { screenX: 0, screenY, width: 390, height: KEYBOARD };
+    await act(() => {
+      keyboard.get(name)?.({
+        duration: 250,
+        easing: 'keyboard',
+        startCoordinates: place,
+        endCoordinates: place,
+        isEventFromThisApp: true,
+      });
+    });
+  }
+
+  /** Where the sheet's top edge is drawn, from the screen's top. */
+  function topNow(): number {
+    const room = getAnimatedStyle(screen.getByTestId('sheet-room')) as { paddingBottom: number };
+    return SCREEN - room.paddingBottom - PANEL + sheetNow().down;
+  }
+
+  /** How much of the screen's bottom the sheet's fill covers. */
+  function filled(): number {
+    return (getAnimatedStyle(screen.getByTestId('sheet-under')) as { height: number }).height;
+  }
+
+  /** The top edge every 20 ms, from now on. */
+  async function topsOver(ms: number): Promise<number[]> {
+    const tops = [topNow()];
+    for (let passed = 0; passed < ms; passed += 20) {
+      await pass(20);
+      tops.push(topNow());
+    }
+    return tops;
+  }
+
+  const steps = (tops: number[]) => tops.slice(1).map((top, index) => top - (tops[index] ?? top));
+
+  /** An open sheet at rest over the keyboard. */
+  async function renderOverKeyboard() {
+    const owner = await renderSheet();
+    await pass(450);
+    await keyboardMoves('keyboardWillShow');
+    await pass(450);
+    expect(topNow()).toBe(SCREEN - KEYBOARD - PANEL);
+    return owner;
+  }
+
+  it('rises with a keyboard that shows', async () => {
+    await renderSheet();
+    await pass(450);
+
+    await keyboardMoves('keyboardWillShow');
+    const tops = await topsOver(300);
+
+    expect(tops[0]).toBe(SCREEN - PANEL);
+    expect(tops.at(-1)).toBe(SCREEN - KEYBOARD - PANEL);
+    expect(Math.min(...steps(tops))).toBeGreaterThan(-80);
+  });
+
+  it('comes down with a keyboard that hides under an open sheet', async () => {
+    await renderOverKeyboard();
+
+    await keyboardMoves('keyboardWillHide');
+    const tops = await topsOver(300);
+
+    expect(tops.at(-1)).toBe(SCREEN - PANEL);
+    expect(Math.max(...steps(tops))).toBeLessThan(80);
+  });
+
+  it('is filled down to the bottom of the screen while the keyboard is up or leaving', async () => {
+    await renderOverKeyboard();
+    const gap = () => SCREEN - (topNow() + PANEL);
+    expect(filled()).toBeGreaterThanOrEqual(KEYBOARD);
+
+    await keyboardMoves('keyboardWillHide');
+    await pass(60);
+
+    expect(gap()).toBeGreaterThan(0);
+    expect(filled()).toBeGreaterThanOrEqual(gap());
+
+    await pass(300);
+    expect(filled()).toBe(0);
+  });
+
+  it('slides away from over the keyboard without a jump, whole off the screen', async () => {
+    const { close } = await renderOverKeyboard();
+
+    await close();
+    await keyboardMoves('keyboardWillHide');
+    const tops = await topsOver(200);
+
+    expect(Math.min(...steps(tops))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...steps(tops))).toBeLessThan(100);
+    expect(tops.at(-1)).toBeGreaterThan(SCREEN - 80);
+  });
+
+  it('fades out where it is over the keyboard, with Reduce Motion', async () => {
+    reduceMotion(true);
+    const { close } = await renderOverKeyboard();
+
+    await close();
+    await keyboardMoves('keyboardWillHide');
+    await pass(60);
+
+    expect(topNow()).toBe(SCREEN - KEYBOARD - PANEL);
+    expect(sheetNow().opacity).toBeLessThan(1);
+    // Exactly to the sheet's edge: an overlap of two faded fills shows as a line.
+    expect(filled()).toBe(KEYBOARD);
+  });
+
+  it('keeps its top still when the keyboard squeezes a tall sheet', async () => {
+    await renderSheet();
+    await pass(450);
+
+    await layOut({ height: PANEL - 100 });
+    await pass(20);
+
+    expect(sheetNow().down).toBe(0);
+  });
+
+  it('eases to a new height when its content changes', async () => {
+    await renderSheet();
+    await pass(450);
+
+    await layOut({ y: 100, height: PANEL - 100 });
+    await pass(20);
+
+    expect(sheetNow().down).toBeLessThan(-40);
+
+    await pass(300);
+    expect(sheetNow().down).toBe(0);
   });
 });
 
