@@ -203,7 +203,7 @@ export {
   type TipGameQuestion,
   type TipInput,
 } from './tip';
-export { EntrySchema, type Entry, type EntryKind, type MixKind } from './entry';
+export { EntryIdSchema, EntrySchema, type Entry, type EntryKind, type MixKind } from './entry';
 export { type OriginLanguage } from './origin-language';
 export {
   COLLECTION_LINK_NAME_LENGTH,
@@ -275,6 +275,7 @@ export {
 export { fitsSyncRecord, SYNC_BATCH_SIZE, SYNC_RECORD_LIMITS, utf8Bytes } from './sync';
 export {
   ID_PREFIX,
+  ownValue,
   RarityRangeSchema,
   SourceSchema,
   type RarityRange,

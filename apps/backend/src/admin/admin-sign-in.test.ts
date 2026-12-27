@@ -305,6 +305,32 @@ describe('the admin sign-in', () => {
     });
   });
 
+  it('blocks an email from one /48 of IPv6 addresses only: a right code from another still signs in', async () => {
+    const backend = await adminOn();
+    const email = `fresh-${randomUUID()}@example.com`;
+    await createAdminStore(backend.database).addAdminUser({
+      email,
+      role: 'owner',
+      createdAt: new Date(),
+    });
+    const from = (ip: string) => backend.clientWith(adminHeaders(), ip);
+    await from('2001:db8:48:1::1').admin.requestCode({ email });
+    const code = backend.mailer.codeSentTo(email);
+    const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0');
+
+    // Each attempt from a /64 of its own; the sixth of the network blocks it.
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const client = from(`2001:db8:48:${attempt.toString(16)}::1`);
+      await expect(client.admin.verifyCode({ email, code: wrong })).rejects.toMatchObject({
+        code: attempt < 5 ? 'UNAUTHORIZED' : 'TOO_MANY_REQUESTS',
+      });
+    }
+
+    await expect(from('2001:db8:49::1').admin.verifyCode({ email, code })).resolves.toMatchObject({
+      next: 'enrol',
+    });
+  });
+
   it('blocks an email from every IP address after ten failures together, for 15 minutes', async () => {
     const backend = await adminOn();
     const email = `fresh-${randomUUID()}@example.com`;

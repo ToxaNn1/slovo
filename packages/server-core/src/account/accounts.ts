@@ -35,6 +35,7 @@ import {
 } from '../kyiv-days';
 import { createSignInLimits } from './sign-in-limits';
 import type { SignInBlocks } from '../sign-in-blocks';
+import type { CodeEmails } from './code-emails';
 
 /** The Kyiv days the count of new Accounts covers, today included. */
 const SIGNUP_DAYS = 7;
@@ -111,7 +112,9 @@ export interface Accounts {
    * Signs in with a Google identity token (ADR 0047): the token must check
    * against Google's keys, be for SLOVO and carry an email Google verified.
    * The email's Account is the one any Sign-in method reaches; the first
-   * sign-in of an email creates it. An Edition that doesn't serve Google
+   * sign-in of an email creates it. An email Google doesn't host opens an
+   * Account that exists only for a Google identity recorded with it already:
+   * another is refused as an unverified email. An Edition that doesn't serve Google
    * sign-in, or a backend with no Google client id, refuses as switched off,
    * and so does a request from the IP address `ip` over its limit.
    */
@@ -179,7 +182,8 @@ export interface Accounts {
   signInCountsOver(days: number): Promise<SignInCountsByDay>;
   /**
    * The Account of the id with, for every Edition it syncs, the records Sync
-   * keeps of it in the order they were kept, tombstones left out; for the
+   * keeps of it in the order they were kept, tombstones left out, up to
+   * `ACCOUNT_NODES` of JSON, more than the app ever writes; for the
    * owner admin alone, which reads them and never changes them.
    * None when no Account has the id.
    */
@@ -232,6 +236,21 @@ export interface SignInCountsByDay {
 
 /** No code waits for the email, or none kept with its Edition. */
 const codeExpired = { ok: false, reason: 'code-expired' } as const;
+const codeSpent = { ok: false, reason: 'too-many-tries' } as const;
+
+/** The check as the address with `ownTriesLeft` sees it: a wrong code leaves no more tries than its own. */
+function withTriesOf(ownTriesLeft: number, check: CodeCheck): CodeCheck {
+  if (check.ok || check.reason !== 'wrong-code') return check;
+  const triesLeft = Math.min(ownTriesLeft, check.triesLeft);
+  return triesLeft > 0 ? { ...check, triesLeft } : codeSpent;
+}
+
+/**
+ * The most JSON the owner admin reads of one Account, in nodes: a record, an
+ * array, an object and each value after a comma counts one. A record of the
+ * app has about four, so the 120 000 an Edition keeps take half of it.
+ */
+const ACCOUNT_NODES = 1_000_000;
 
 /**
  * How long after a Sign-in code was sent to an email a request for another is
@@ -254,6 +273,7 @@ export function createAccounts({
   rateLimits,
   signInCounts,
   signInBlocks,
+  codeEmails,
   records,
   clock,
 }: {
@@ -271,10 +291,12 @@ export function createAccounts({
   signInCounts: SignInCounts;
   /** Tells the owner when the sign-in limits refuse more than an hour should hold. */
   signInBlocks: SignInBlocks;
+  /** The total of emails with a Sign-in code, which every reader shares. */
+  codeEmails: CodeEmails;
   records: UserRecords;
   clock: Clock;
 }): Accounts {
-  const limits = createSignInLimits({ rateLimits, signInCounts, signInBlocks, clock });
+  const limits = createSignInLimits({ rateLimits, signInCounts, signInBlocks, codeEmails, clock });
   return {
     async requestCode(typedEmail, editionId, ip) {
       const email = normalised(typedEmail);
@@ -296,6 +318,7 @@ export function createAccounts({
           return overLimit;
         }
         const code = await authenticator.createCode(email, editionId);
+        await limits.codeSent(email);
         const values = { code, name: edition.config.accountName };
         await mailer.send({
           to: email,
@@ -323,7 +346,13 @@ export function createAccounts({
       if (editionId === undefined) return codeExpired;
       const serving = await editions.serving(editionId, 'account');
       if (!serving.ok) return serving;
-      const check = await authenticator.checkCode(email, code);
+      // An address out of its own tries has spent the code for itself alone:
+      // it waits on for the reader at another.
+      const ownTry = await limits.codeTry(email, ip);
+      const check =
+        ownTry === undefined
+          ? codeSpent
+          : withTriesOf(ownTry.triesLeft, await authenticator.checkCode(email, code));
       // A code that signed in or is spent waits no more: the next request sends a new one.
       if (check.ok || check.reason === 'too-many-tries') await rateLimits.clear(codeSentKey(email));
       return check;
@@ -343,6 +372,8 @@ export function createAccounts({
       const email = normalised(identity.email);
       if (email === undefined) return invalidToken;
       const signedIn = await authenticator.signInWithGoogle({ ...identity, email });
+      // The reader is told to sign in with a code, which the mailbox itself proves.
+      if (signedIn === undefined) return { ok: false, reason: 'unverified-email' };
       return { ok: true, ...signedIn };
     },
 
@@ -441,12 +472,11 @@ export function createAccounts({
       const found = await authenticator.accountById(accountId);
       if (found === undefined) return undefined;
       const [kept, sessions] = await Promise.all([
-        records.ofAccount(accountId),
+        records.ofAccount(accountId, ACCOUNT_NODES),
         authenticator.sessionTimesOf(accountId),
       ]);
       const byEdition = new Map<string, RecordChange[]>();
       for (const { editionId, key, value, changedAt } of kept) {
-        if (value === null) continue;
         const edition = byEdition.get(editionId) ?? [];
         edition.push({ key, value, changedAt });
         byEdition.set(editionId, edition);

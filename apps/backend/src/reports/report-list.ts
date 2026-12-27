@@ -35,12 +35,24 @@ export async function listReports({ db }: Database, filter: ReportFilter = {}): 
       report.editionId,
       report.entryId,
       report.type,
-      // Quoted, so a comment of several lines stays on one line.
-      report.comment === '' ? '(no comment)' : JSON.stringify(report.comment),
+      report.comment === '' ? '(no comment)' : quoted(report.comment),
     ].join('  '),
     `  id ${report.id}, app ${report.appVersion}, content ${String(report.contentVersion)}`,
   ]);
 }
+
+/**
+ * What a terminal may act on that `JSON.stringify` leaves as it is: DEL and
+ * the C1 controls, the line separators and the marks that turn the direction of text.
+ */
+const TERMINAL_CONTROLS = /[\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g;
+
+/** A reader's text as it is safe to print: quoted, on one line, its control characters written `\uXXXX`. */
+const quoted = (text: string) =>
+  JSON.stringify(text).replace(
+    TERMINAL_CONTROLS,
+    (control) => `\\u${control.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
 
 /** The time to the second, in UTC, as `2026-10-28 14:05:07 UTC`. */
 const readableTime = (time: Date) => `${time.toISOString().slice(0, 19).replace('T', ' ')} UTC`;

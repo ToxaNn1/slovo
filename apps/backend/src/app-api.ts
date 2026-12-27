@@ -8,6 +8,7 @@ import {
   createAdminSignIn,
   createQuality,
   createServiceUsage,
+  createCodeEmails,
   createCollectionLinks,
   createAdminAnalytics,
   createCommunityCounters,
@@ -96,6 +97,14 @@ export function createAppApi({
       logger.error({ err: error }, 'sign-in blocks alert not sent');
     },
   });
+  const codeEmails = createCodeEmails({
+    rateLimits,
+    clock,
+    alerts,
+    onAlertFailed: (error) => {
+      logger.error({ err: error }, 'code emails alert not sent');
+    },
+  });
   const accounts = createAccounts({
     editions: editionRegistry,
     authenticator,
@@ -107,6 +116,7 @@ export function createAppApi({
     rateLimits,
     signInCounts,
     signInBlocks,
+    codeEmails,
     records: userRecords,
     clock,
   });

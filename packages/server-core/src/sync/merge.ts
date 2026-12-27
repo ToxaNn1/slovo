@@ -1,3 +1,5 @@
+import { utf8Bytes } from '@slovo/contracts';
+
 import type { RecordChange, SyncLimits, TooManyBytes, TooManyRecords } from '../ports';
 
 /**
@@ -20,10 +22,14 @@ export interface MeasuredChange extends RecordChange {
   readonly bytes: number;
 }
 
-/** What an Account keeps in Sync: its records in the Edition and the bytes of its values in every Edition. */
+/** What an Account keeps in Sync. */
 export interface Kept {
+  /** Its records in the Edition, a tombstone not one. */
   readonly records: number;
+  /** The bytes of its values in every Edition. */
   readonly bytes: number;
+  /** The bytes of its keys in every Edition, those of tombstones too: a tombstone keeps its key. */
+  readonly keyBytes: number;
 }
 
 /** A push merged: the changes to write, what the Account keeps then, and the tombstones to keep. */
@@ -64,7 +70,8 @@ const time = (date: Date) => ({ changedAt: date.getTime() });
  * not win counts for nothing. A tombstone is no record and has no bytes, so a
  * deletion frees its room, also for the other changes of the push. A push
  * over the records of the Edition is refused, and one over the bytes of the
- * Account unless it takes none more.
+ * Account's values or keys unless it takes none more. The keys of tombstones
+ * the push prunes are still counted in what it leaves.
  */
 export function mergePush({
   kept,
@@ -79,12 +86,13 @@ export function mergePush({
 }): Merged | TooManyRecords | TooManyBytes {
   const keptOf = new Map(kept.map((record) => [record.key, record]));
   const winners: RecordChange[] = [];
-  let { records, bytes } = before;
+  let { records, bytes, keyBytes } = before;
   let tombstoneWins = false;
   for (const { key, value, changedAt, bytes: measured } of changes) {
     const there = keptOf.get(key);
     if (there !== undefined && !later(time(changedAt), time(there.changedAt))) continue;
     winners.push({ key, value, changedAt });
+    if (there === undefined) keyBytes += utf8Bytes(key);
     const thereBytes = there?.bytes ?? null;
     records += (value === null ? 0 : 1) - (thereBytes === null ? 0 : 1);
     bytes += (value === null ? 0 : measured) - (thereBytes ?? 0);
@@ -92,10 +100,11 @@ export function mergePush({
   }
   if (records > limits.recordsPerEdition) return tooManyRecords;
   if (bytes > limits.bytesPerAccount && bytes > before.bytes) return tooManyBytes;
+  if (keyBytes > limits.keyBytesPerAccount && keyBytes > before.keyBytes) return tooManyBytes;
   return {
     ok: true,
     winners,
-    after: { records, bytes },
+    after: { records, bytes, keyBytes },
     tombstonesKept: tombstoneWins ? limits.tombstonesPerEdition : undefined,
   };
 }

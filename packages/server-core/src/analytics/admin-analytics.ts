@@ -38,7 +38,7 @@ import { isoWeekOf } from '../counters/iso-week';
 import { lastKyivDays } from '../kyiv-days';
 import { anonymousReaderOf } from './anonymous-reader';
 import { anonymousReadersOf } from './anonymous-readers';
-import { createQueryQueue, type Wait } from './query-queue';
+import { createQueryQueue, QueueFull, type Wait } from './query-queue';
 import { markKey } from './keys/mark-key';
 import { retentionKey } from './keys/retention-key';
 import { createSourceCache } from './source-cache';
@@ -57,6 +57,11 @@ export const POSTHOG_FRESH_FOR_MS = 10 * 60_000;
 /** PostHog's query API takes 3 queries at once and 240 a minute; the backend stays under. */
 const POSTHOG_CONCURRENCY = 3;
 const POSTHOG_PER_MINUTE = 239;
+/** How many queries wait for PostHog at most, and how long: past either it can't answer now. */
+const POSTHOG_MAX_WAITING = 1000;
+const POSTHOG_MAX_WAIT_MS = 2 * 60_000;
+/** How many rows of PostHog's answers are kept in memory at most. */
+const POSTHOG_KEPT_ROWS = 200_000;
 
 /** How many screens and features the Аналітика names. */
 const TOP_SCREENS = 15;
@@ -191,10 +196,15 @@ export function createAdminAnalytics({
     wait,
     concurrency: POSTHOG_CONCURRENCY,
     perMinute: POSTHOG_PER_MINUTE,
+    maxWaiting: POSTHOG_MAX_WAITING,
+    maxWaitMs: POSTHOG_MAX_WAIT_MS,
   });
   const cache = createSourceCache<readonly AnalyticsRow[]>({
     clock,
     freshForMs: POSTHOG_FRESH_FOR_MS,
+    maxSize: POSTHOG_KEPT_ROWS,
+    // An answer of no row takes room too.
+    sizeOf: (rows) => rows.length + 1,
   });
 
   const read = (query: AnalyticsQuery) =>
@@ -206,7 +216,8 @@ export function createAdminAnalytics({
 
   /**
    * Answers what the body builds from its reads, with when the oldest of them
-   * was read, or that PostHog can't answer when one of them can't.
+   * was read, or that PostHog can't answer when one of them can't or finds
+   * the queue full.
    */
   async function guarded<T>(
     body: (rows: (query: AnalyticsQuery) => Promise<readonly AnalyticsRow[]>) => Promise<T>,
@@ -221,7 +232,7 @@ export function createAdminAnalytics({
       const value = await body(rows);
       return { ok: true, value, fetchedAt: new Date(Math.min(...times)) };
     } catch (error) {
-      if (error instanceof Unavailable) return { ok: false };
+      if (error instanceof Unavailable || error instanceof QueueFull) return { ok: false };
       throw error;
     }
   }
@@ -587,10 +598,15 @@ function everyDayOf(period: AnalyticsPeriod, rows: readonly AnalyticsRow[]): Ana
   if (rows.length === 0) return [];
   const counts = new Map(rows.map(({ key, count }) => [key, count]));
   const days: AnalyticsRow[] = [];
-  const day = new Date(`${period.from}T00:00:00Z`);
-  for (let key = period.from; key <= period.to; key = day.toISOString().slice(0, 10)) {
+  const last = new Date(`${period.to}T00:00:00Z`);
+  // By the time and not the text: the day after 9999-12-31 sorts before it as text.
+  for (
+    const day = new Date(`${period.from}T00:00:00Z`);
+    day <= last;
+    day.setUTCDate(day.getUTCDate() + 1)
+  ) {
+    const key = day.toISOString().slice(0, 10);
     days.push({ key, count: counts.get(key) ?? 0 });
-    day.setUTCDate(day.getUTCDate() + 1);
   }
   return days;
 }

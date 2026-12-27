@@ -137,7 +137,13 @@ export const ID_PREFIX = {
   curatedCollection: 'cc_',
 } as const;
 
-/** The id of a kind of record: its prefix followed by lowercase letters and digits. */
+/** The most characters of a record's id, its prefix included; the ids we assign have 8 to 18. */
+export const RECORD_ID_LENGTH = 64;
+
+/**
+ * The id of a kind of record: its prefix followed by lowercase letters and
+ * digits, at most `RECORD_ID_LENGTH` characters.
+ */
 export function recordIdSchema(kind: keyof typeof ID_PREFIX, name: string) {
   const prefix = ID_PREFIX[kind];
   return z
@@ -145,6 +151,10 @@ export function recordIdSchema(kind: keyof typeof ID_PREFIX, name: string) {
     .regex(
       new RegExp(`^${prefix}[a-z0-9]+$`),
       `Expected ${name} id: ${prefix} followed by lowercase letters and digits`,
+    )
+    .refine(
+      (id) => id.length <= RECORD_ID_LENGTH,
+      `Expected ${name} id of at most ${String(RECORD_ID_LENGTH)} characters`,
     );
 }
 
@@ -158,3 +168,11 @@ export const WordIdSchema = recordIdSchema('word', 'a Word');
 export const KebabCaseIdSchema = z
   .string()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a lowercase kebab-case id');
+
+/**
+ * The value a table holds under a key that came from outside, such as an
+ * event's property: none for a key the table doesn't list itself, one every
+ * object inherits (`constructor`) included.
+ */
+export const ownValue = <T>(table: Readonly<Record<string, T>>, key: string): T | undefined =>
+  Object.hasOwn(table, key) ? table[key] : undefined;

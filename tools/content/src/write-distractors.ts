@@ -21,6 +21,7 @@ import {
   inCaseOf,
   costUsd,
   firstJsonObject,
+  OUTCOME_LABELS,
   TEST_LABELS,
   type BlindQuestion,
   type CheckedResult,
@@ -174,11 +175,11 @@ function ruleProblems(set: readonly Written[], request: WriterRequest): string[]
   return problems;
 }
 
-/** The lines the writer gets for a set the blind solver failed. */
+/** The lines the writer gets for a set the blind solver failed, its hints too. */
 function blindProblems(result: CheckedResult): string[] {
   return [
     ...result.outcomes
-      .filter((outcome) => !outcome.passed && outcome.test !== 'distractorAlone')
+      .filter((outcome) => outcome.outcome !== 'pass' && outcome.test !== 'distractorAlone')
       .map((outcome) => `${TEST_LABELS[outcome.test]}: ${outcome.detail}`),
     ...result.rejected.map(
       ({ distractor, reason }) =>
@@ -450,8 +451,7 @@ function verdictLines(result: WriteResult): string[] {
   if (last.check === 'rules') return [...last.problems];
   return [
     ...last.result.outcomes.map(
-      (outcome) =>
-        `${TEST_LABELS[outcome.test]}: ${outcome.passed ? 'pass' : 'FAIL'}, ${outcome.detail}`,
+      ({ test, outcome, detail }) => `${TEST_LABELS[test]}: ${OUTCOME_LABELS[outcome]}, ${detail}`,
     ),
     ...last.result.rejected.map(({ distractor, reason }) => `rejected «${distractor}»: ${reason}`),
   ];
