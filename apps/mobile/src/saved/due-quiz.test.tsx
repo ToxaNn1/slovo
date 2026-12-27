@@ -167,6 +167,27 @@ describe('the Due Quiz hook', () => {
     expect(composition.knowledge.isKnown('w_one')).toBe(true);
   });
 
+  it('marks a Word answered again after its mark failed by the new answer', async () => {
+    const { composition, hook } = await renderOverComposition(() => useDueQuiz(), {
+      knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
+    });
+    await settled(() => undefined);
+    const [question] = hook.result.current.questions;
+    if (question === undefined) throw new Error('no question');
+    jest
+      .spyOn(composition.dueQuiz, 'answerAll')
+      .mockRejectedValueOnce(new Error('database is locked'));
+
+    for (const option of [(question.right + 1) % 3, question.right]) {
+      await settled(() => {
+        hook.result.current.answer(question, option);
+        hook.result.current.settle();
+      });
+    }
+
+    expect(composition.knowledge.isKnown('w_one')).toBe(true);
+  });
+
   it('keeps the picks still being marked in the store when the ones before them are marked', async () => {
     const kept = new Map<string, string>();
     const store = {
