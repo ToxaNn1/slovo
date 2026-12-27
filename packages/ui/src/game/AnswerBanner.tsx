@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { type CurrentGame, withoutStress } from '@slovo/core';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -23,9 +23,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTapHold } from '../primitives/useTapHold';
 import { Wedge } from '../primitives/Wedge';
-import { bezier } from '../primitives/timing';
+import { bezier, REDUCED_FADE } from '../primitives/timing';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { InvertedTokens, useTokens } from '../providers/TokensProvider';
+import { systemSchedule } from '../providers/system-schedule';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import {
   motion,
@@ -60,6 +61,13 @@ const slanted = (height: number): WedgePoints =>
       )
     : wedges.answerBanner;
 
+/** The banner on its way down, once its Round has moved on. */
+const SINK = {
+  duration: motion.sinkBanner.duration,
+  easing: bezier(motion.sinkBanner.easing),
+  reduceMotion: ReduceMotion.Never,
+};
+
 /** How long the banner waits at most for VoiceOver to finish reading it, in milliseconds. */
 const ANNOUNCEMENT_LIMIT = 5000;
 
@@ -78,6 +86,9 @@ const ANNOUNCEMENT_LIMIT = 5000;
  * screen then takes no tap, so VoiceOver's own taps never move the Game on.
  * A long right answer the options show too stays out of the banner, so it
  * covers none of them (owner 24.12); VoiceOver still reads it.
+ * Once the Game has moved on (`leaving`), it slides back down over the next
+ * Round, which already takes the taps and which VoiceOver already reads, and
+ * `onGone` takes it out (owner 27.12); with «Менше руху» it only fades.
  */
 export function AnswerBanner({
   answered,
@@ -87,6 +98,8 @@ export function AnswerBanner({
   onNext,
   onTap,
   onHeight,
+  leaving,
+  onGone,
 }: {
   answered: AnsweredRound;
   /** Whether the Round's options show the right answer over the banner. */
@@ -101,6 +114,10 @@ export function AnswerBanner({
   onNext?: (() => void) | undefined;
   /** A tap anywhere below the header while the banner shows: the Game moves on at once. */
   onTap: () => void;
+  /** Whether the Game has moved on from its Round. */
+  leaving: boolean;
+  /** Runs once it has slid away. */
+  onGone: () => void;
 }) {
   const { strings } = useEdition();
   const texts = strings.game.round.banner;
@@ -163,22 +180,49 @@ export function AnswerBanner({
       reduceMotion: ReduceMotion.Never,
     });
   }, [reduceMotion, rise, measured]);
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: rise.value }] }));
+  /** 1 while it shows, 0 once it has faded away under Reduce Motion. */
+  const staying = useSharedValue(1);
+  const slide = useAnimatedStyle(() => ({
+    opacity: staying.value,
+    transform: [{ translateY: rise.value }],
+  }));
+
+  const right = answered.kind === 'right';
+  /** Starts it on its way out and says how long that takes. */
+  const leave = useEffectEvent(() => {
+    // A right answer has no banner to see, and one not yet laid out never came in.
+    if (right || size === undefined) return 0;
+    if (reduceMotion === true) {
+      staying.value = withTiming(0, REDUCED_FADE);
+      return REDUCED_FADE.duration;
+    }
+    rise.value = withTiming(size.height, SINK);
+    return SINK.duration;
+  });
+  const gone = useEffectEvent(onGone);
+  useEffect(() => {
+    if (!leaving) return;
+    return systemSchedule(() => {
+      gone();
+    }, leave());
+  }, [leaving]);
 
   const insets = useSafeAreaInsets();
   const short = useShortRound();
-  const right = answered.kind === 'right';
   const { colors } = useTokens();
   const banner = right ? null : (
     <Animated.View
       testID="game-answer-banner"
-      pointerEvents={onNext === undefined ? 'none' : 'box-none'}
+      pointerEvents={leaving || onNext === undefined ? 'none' : 'box-none'}
+      accessibilityElementsHidden={leaving}
+      importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
       // The slab is drawn at the banner's measured size: an SVG sized in percents comes out short on a phone.
       onLayout={(event) => {
         const { width, height: bannerHeight } = event.nativeEvent.layout;
         setSize({ width, height: bannerHeight });
         setMeasured((first) => first ?? bannerHeight);
-        onHeight?.(bannerHeight);
+        // The room it leaves is the next Round's by now.
+        if (!leaving) onHeight?.(bannerHeight);
       }}
       style={[
         styles.banner,
@@ -237,6 +281,7 @@ export function AnswerBanner({
     <Pressable
       testID="game-answer-banner-tap"
       accessible={false}
+      pointerEvents={leaving ? 'none' : 'auto'}
       style={StyleSheet.absoluteFill}
       onPress={tap}
     >

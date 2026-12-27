@@ -8,20 +8,34 @@ import {
   type RoundAnswer,
   type RoundOption,
 } from '@slovo/core';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { PressedTile, type TileTone } from '../primitives/PressedTile';
+import { bezier, REDUCED_FADE } from '../primitives/timing';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { pairsGridLayout, space, typeStyle, roleTextSize } from '../tokens';
+import { useReduceMotion } from '../providers/useReduceMotion';
+import { motion, pairsGridLayout, space, typeStyle, roleTextSize } from '../tokens';
 import { useAnswerMotion } from './useAnswerMotion';
 
 /** How far a wrong pair's cells turn (a Word left, a Definition right), how much it fades. */
 const CELL_TURN = 3;
 const WRONG_OPACITY = 0.6;
+
+/** A cell of an answered pair shrinks as it fades, as a tile taken out of its grid does. */
+const SHRINK = {
+  duration: motion.shrinkTile.duration,
+  easing: bezier(motion.shrinkTile.easing),
+  reduceMotion: ReduceMotion.Never,
+};
 
 /** The face of a cell in each look. */
 const TONES: Record<Look, TileTone> = {
@@ -46,10 +60,11 @@ type Look = 'rest' | 'selected' | 'right' | 'wrong';
  * judged, a right pair turns red and pops; a wrong one sinks, mutes, drops
  * and turns aside, a Word left and a Definition right. Under Reduce Motion
  * nothing pops, drops or turns. Nothing shakes; the screen plays the
- * answer's haptic. A pair answered in an earlier Round leaves its places
- * empty, which VoiceOver skips. VoiceOver reads each Word with its Stress and
- * each Definition by its text, a judged pair's cells then right or chosen. Key it by the Round, so a new Round starts
- * with nothing selected.
+ * answer's haptic. A pair answered shrinks as it fades once the next Round
+ * comes, which takes taps meanwhile, and leaves its places empty, which
+ * VoiceOver skips; under Reduce Motion it only fades. VoiceOver reads each Word with its Stress and
+ * each Definition by its text, a judged pair's cells then right or chosen. It stays through the
+ * Rounds of one grid; key it by the grid, so a new one comes in whole.
  */
 export function PairsGrid({
   words,
@@ -71,8 +86,17 @@ export function PairsGrid({
   const keyInk = useSchemeColors('light').ink;
   const { strings } = useEdition();
   const [selected, setSelected] = useState<number>();
-  const lookOf = (place: number, judgedPlace: number | undefined, on: boolean): Look => {
-    if (answer !== undefined && place === judgedPlace) return answer.right ? 'right' : 'wrong';
+  // A cell of a found pair stays red while it leaves; one of a missed pair keeps its look too: its
+  // Word was the wrong choice, its own Definition was never tapped.
+  const lookOf = (
+    { state }: GridCell<unknown>,
+    judged: boolean,
+    on: boolean,
+    missed: Look,
+  ): Look => {
+    if (state === 'found') return 'right';
+    if (state === 'missed') return missed;
+    if (answer !== undefined && judged) return answer.right ? 'right' : 'wrong';
     return on ? 'selected' : 'rest';
   };
   const textColor = (look: Look): string =>
@@ -93,7 +117,7 @@ export function PairsGrid({
     if (cell === undefined) return null;
     const { shown, state } = cell;
     const on = selected === place;
-    const look = lookOf(place, answer?.word, on);
+    const look = lookOf(cell, place === answer?.word, on, 'wrong');
     return (
       <Cell
         key={place}
@@ -121,7 +145,7 @@ export function PairsGrid({
     const cell = definitions[place];
     if (cell === undefined) return null;
     const { shown, state } = cell;
-    const look = lookOf(place, answer?.definition, false);
+    const look = lookOf(cell, place === answer?.definition, false, 'rest');
     return (
       <Cell
         key={place}
@@ -157,7 +181,8 @@ export function PairsGrid({
 
 /**
  * A Word or a Definition of the grid on a pressed tile. Its face carries
- * `${testID}-face` and what pops, drops or turns it `${testID}-motion`.
+ * `${testID}-face`, what pops, drops or turns it `${testID}-motion` and what
+ * shrinks it once its pair is answered `${testID}-place`.
  */
 function Cell({
   testID,
@@ -183,18 +208,20 @@ function Cell({
 }) {
   const { colors } = useTokens();
   const { voice } = useEdition();
-  const motion = useAnswerMotion(look === 'right' || look === 'wrong' ? look : undefined, {
+  const judged = useAnswerMotion(look === 'right' || look === 'wrong' ? look : undefined, {
     translateY: pairsGridLayout.cellDrop,
     rotate: turn,
     opacity: WRONG_OPACITY,
   });
+  const leaving = useLeaving(empty);
   return (
-    <View
+    <Animated.View
+      testID={`${testID}-place`}
       accessibilityElementsHidden={empty}
       importantForAccessibility={empty ? 'no-hide-descendants' : 'auto'}
-      style={empty && styles.gone}
+      style={leaving}
     >
-      <Animated.View testID={`${testID}-motion`} style={motion} {...voice}>
+      <Animated.View testID={`${testID}-motion`} style={judged} {...voice}>
         <PressedTile
           testID={testID}
           tone={TONES[look]}
@@ -208,8 +235,23 @@ function Cell({
           {children}
         </PressedTile>
       </Animated.View>
-    </View>
+    </Animated.View>
   );
+}
+
+/** The style of a cell that shrinks as it fades once `empty`; a cell empty from the start shows nothing. */
+function useLeaving(empty: boolean) {
+  const reduceMotion = useReduceMotion();
+  /** 1 in its place, 0 gone. */
+  const left = useSharedValue(empty ? 0 : 1);
+  useEffect(() => {
+    left.value = empty ? withTiming(0, reduceMotion ? REDUCED_FADE : SHRINK) : 1;
+  }, [empty, reduceMotion, left]);
+  const { resize } = motion.shrinkTile;
+  return useAnimatedStyle(() => ({
+    opacity: left.value,
+    transform: reduceMotion ? [] : [{ scale: resize + (1 - resize) * left.value }],
+  }));
 }
 
 const styles = StyleSheet.create({
@@ -223,6 +265,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     paddingVertical: space[2],
   },
-  gone: { opacity: 0 },
   word: { textAlign: 'center' },
 });

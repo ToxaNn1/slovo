@@ -49,6 +49,10 @@ function indicator() {
   };
 }
 
+/** How visible the tab's icon and label are. */
+const face = () =>
+  (getAnimatedStyle(screen.getByTestId('tab-saved-face')) as { opacity?: number }).opacity ?? 1;
+
 async function wait(ms: number) {
   await act(() => {
     jest.advanceTimersByTime(ms);
@@ -100,6 +104,23 @@ describe('TabBarButton', () => {
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  // Owner 27.12 (24.3): the tab gave the finger no answer until it lifted.
+  it.each([false, true])(
+    'dims to half under the finger in 0.08 s and back as it lifts (Reduce Motion: %s)',
+    async (reduceMotion) => {
+      await renderTab({ selected: false, reduceMotion });
+      expect(face()).toBe(1);
+
+      await fireEvent(screen.getByRole('tab'), 'pressIn');
+      await wait(80);
+      expect(face()).toBeCloseTo(0.5);
+
+      await fireEvent(screen.getByRole('tab'), 'pressOut');
+      await wait(80);
+      expect(face()).toBeCloseTo(1);
+    },
+  );
 
   it('fades the indicator in without stretching under Reduce Motion', async () => {
     const { select } = await renderTab({ selected: false, reduceMotion: true });

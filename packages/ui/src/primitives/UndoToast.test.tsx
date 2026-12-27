@@ -474,6 +474,23 @@ describe('UndoToast', () => {
     expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('Thanks');
     expect(screen.queryByRole('button')).toBeNull();
     await passTime(4000);
+    await passTime(400);
+
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  // Owner 27.12 (24.2): a toast without a button was gone in one frame.
+  it('fades away with no undo as one with it does, and holds no place after', async () => {
+    reduceMotion(false);
+    await renderOpeners({ message: 'Thanks' });
+
+    await fireEvent.press(screen.getByTestId('open-Thanks'));
+    await passTime(4000);
+    expect(toastNow()).toEqual({ left: 0, opacity: 1 });
+    await passTime(200);
+    expect(toastNow().opacity).toBeGreaterThan(0);
+    expect(toastNow().opacity).toBeLessThan(1);
+    await passTime(200);
 
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
@@ -485,6 +502,8 @@ describe('UndoToast', () => {
     await passTime(2100);
     expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('Marked');
     await passTime(100);
+    expect(screen.queryByTestId('undo-toast')).not.toBeNull();
+    await passTime(400);
 
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
@@ -494,9 +513,9 @@ describe('UndoToast', () => {
     await renderOpeners({ message: 'Thanks' });
 
     await fireEvent.press(screen.getByTestId('open-Thanks'));
-    await passTime(3999);
+    await passTime(4000);
     expect(screen.queryByTestId('undo-toast')).not.toBeNull();
-    await passTime(1);
+    await passTime(400);
 
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });

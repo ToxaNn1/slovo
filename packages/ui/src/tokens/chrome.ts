@@ -22,6 +22,8 @@ export const tabBar = {
    * list scrolled under the bar.
    */
   indicator: { width: 34, height: 6, top: -1, skewX: '-24deg' },
+  /** What a tab's icon and label fade to under the finger: deeper than `pressedFade`, as they are small (owner, 27.12). */
+  pressedFade: 0.5,
 } as const;
 
 /**
@@ -321,8 +323,8 @@ export const actionMenu = {
 /**
  * The undo toast: where it starts, in widths of the window, and how far it
  * leans; its red mark; its undo button, from the design, whose tap area is
- * taller. A toast with an undo fades out in place over `leaves` milliseconds
- * once its time is up and holds its place `holds` milliseconds more, its undo
+ * taller. It fades out in place over `leaves` milliseconds once its time is
+ * up; one with an undo holds its place `holds` milliseconds more, its undo
  * live, so a late tap undoes rather than lands on the row under it.
  */
 export const undoToast = {
