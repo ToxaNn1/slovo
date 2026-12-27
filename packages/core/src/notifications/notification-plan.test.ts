@@ -1730,6 +1730,75 @@ describe('the evening notification without a Daily Goal', () => {
     await comes(noWordToday);
   });
 
+  it.each([
+    { goal: 'no goal', words: 1, xp: 0, records: [] },
+    { goal: 'a Weekly Goal', words: 1, xp: 1, records: weekGoalFrom('2026-10-01', 50) },
+    { goal: 'a Weekly Goal', words: 4, xp: 4, records: weekGoalFrom('2026-10-01', 50) },
+  ])(
+    "is taken off this morning's plan once $words Words are Seen, too few for an Active Day, with $goal",
+    async ({ words, xp, records }) => {
+      const time = fakeClock(start);
+      const { app, scheduler } = await run({ records: new Map(records), clock: time.clock });
+      expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+
+      time.set('2026-10-14T13:00:00+03:00');
+      await readTo(app, time, words - 1);
+      await app.feed.show(undefined);
+
+      await vi.waitFor(() => {
+        expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+      });
+      expect(app.history.list).toHaveLength(words);
+      expect(app.xpLog.state.today).toBe(xp);
+      expect(eveningOf(planOf(scheduler), '2026-10-15')).toBe(noWordToday);
+    },
+  );
+
+  it('stays off today after the Words Seen today are cleared from History', async () => {
+    const time = fakeClock(start);
+    const { app, scheduler } = await run({ clock: time.clock });
+    await readTo(app, time, 0);
+    await app.feed.show(undefined);
+
+    await app.history.clear();
+    await app.resume();
+
+    expect(app.history.list).toEqual([]);
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+  });
+
+  it('comes on a day whose only Words Seen are of the day before', async () => {
+    const records = new Map([
+      [
+        'history.w_000',
+        JSON.stringify({ seenAt: '2026-10-13T17:00:00.000Z', wordOfTheDay: false }),
+      ],
+    ]);
+    const { scheduler } = await run({ records });
+
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+  });
+
+  it('is taken off by a Word Seen on another device, once Sync brings it', async () => {
+    const { app, scheduler, userState } = await run();
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+
+    await userState.write(
+      new Map([
+        [
+          'history.w_050',
+          JSON.stringify({ seenAt: '2026-10-14T04:00:00.000Z', wordOfTheDay: false }),
+        ],
+      ]),
+    );
+    await app.changedOutside();
+
+    await vi.waitFor(() => {
+      expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+    });
+    expect(eveningOf(planOf(scheduler), '2026-10-15')).toBe(noWordToday);
+  });
+
   it("is taken off today's plan by an Active Day also after the day's first plan failed", async () => {
     const fake = createFakeNotificationScheduler();
     let failing = false;

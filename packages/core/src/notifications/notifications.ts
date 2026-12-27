@@ -38,7 +38,9 @@ import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import type { WordOfTheDay } from '../feed/word-of-the-day';
 import type { ActiveDays } from '../progress/active-days';
+import { wordsSeenToday } from '../progress/words-seen-today';
 import type { XpLog } from '../progress/xp-log';
+import type { History } from '../saved/history';
 
 /**
  * What the Notifications module needs to know of the Edition: its default
@@ -345,6 +347,7 @@ export async function openNotifications({
   planned,
   xpLog,
   activeDays,
+  history,
   analytics,
   lists,
 }: {
@@ -366,6 +369,7 @@ export async function openNotifications({
   planned: Pick<Subject<void>, 'publish'>;
   xpLog: Pick<XpLog, 'dayOf' | 'days' | 'subscribe'>;
   activeDays: Pick<ActiveDays, 'days' | 'subscribe'>;
+  history: Pick<History, 'list' | 'cleared' | 'subscribe'>;
   analytics: Pick<Analytics, 'track'>;
   /** The reader's Favorites and the Entries they learn, which the sources «Улюблені» and «На повторення» take Words from. */
   lists?: PlanWordLists;
@@ -407,6 +411,7 @@ export async function openNotifications({
           wordOfTheDay,
           xpLog,
           activeDays,
+          wordsToday: wordsSeenToday({ clock, history }),
           ...(lists === undefined ? {} : { lists }),
           scheduling,
         });
@@ -642,16 +647,19 @@ export async function openNotifications({
     return replan();
   });
   returned.subscribe(replan);
-  // The evening notifications follow the XP and the Streak: a change of what they say plans again.
+  // The evening notifications follow the XP, the Streak and the Words Seen, here or on another device: a change of what they say plans again.
   // While a new day turns they wait for the day's own plan, so no second one is made beside it.
   const replanEvening = () => {
     if (dayTurning) return;
     void following(async () => {
+      // Without the permission the plan is empty, whatever the evenings would say.
+      if (state.permission !== 'allowed') return;
       if ((await planner.eveningKey(planSchedule())) !== eveningKey) await plan();
     });
   };
   xpLog.subscribe(replanEvening);
   activeDays.subscribe(replanEvening);
+  history.subscribe(replanEvening);
   // Turned off, changed or deleted, an Own Word leaves the notifications already scheduled; a mark alone changes none.
   ownWords.subscribe(
     () =>

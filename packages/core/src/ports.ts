@@ -176,7 +176,7 @@ export type PlannedSound = { readonly file: string } | 'system' | 'silent';
 
 /**
  * The message of an evening notification: the Streak at risk, the day's Daily
- * Goal not met or, on a day with no Daily Goal, no Active Day yet.
+ * Goal not met or, on a day with no Daily Goal, no Word Seen and no Active Day yet.
  */
 export type EveningMessage = 'streakWarning' | 'goalNotMet' | 'noWordToday';
 
