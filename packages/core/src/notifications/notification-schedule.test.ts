@@ -82,6 +82,10 @@ async function run({
 
 const at = ({ date, time }: PlannedNotification) => `${date}T${time}`;
 
+/** When the notifications that come at once are of. */
+const atOnce = (plan: readonly PlannedNotification[]) =>
+  plan.filter((notification) => notification.atOnce).map(at);
+
 describe('the Word times of a day', () => {
   it('split the time from the first to the last evenly, rounded to 5 minutes', () => {
     expect(evenTimes(3, '09:00', '20:30')).toEqual(['09:00', '14:45', '20:30']);
@@ -187,6 +191,7 @@ describe('the schedule of the notifications', () => {
 
       await app.notifications.keepTime('word', '15:43');
       expect(words().slice(0, 2).map(at)).toEqual(['2026-10-14T15:43', '2026-10-15T15:43']);
+      expect(atOnce(plan())).toEqual(['2026-10-14T15:43']);
 
       await app.notifications.keepTime('word', '15:42');
       expect(words().slice(0, 1).map(at)).toEqual(['2026-10-15T15:42']);
@@ -194,6 +199,7 @@ describe('the schedule of the notifications', () => {
       await app.notifications.keepTime('reminder', '15:43');
       expect(plan().slice(0, 1).map(at)).toEqual(['2026-10-14T15:43']);
       expect(plan()[0]?.kind).toBe('evening');
+      expect(atOnce(plan())).toEqual(['2026-10-14T15:43']);
     }
   });
 
@@ -224,6 +230,53 @@ describe('the schedule of the notifications', () => {
     await app.notifications.setSound(false);
 
     expect(words().slice(0, 1).map(at)).toEqual(['2026-10-15T15:43']);
+  });
+
+  it('brings a time picked a moment before its minute once, though the next plan comes before it too', async () => {
+    const time = fakeClock('2026-10-14T15:42:59.300+03:00');
+    const { app, plan, words } = await run({ clock: time.clock });
+
+    await app.notifications.keepTime('word', '15:43');
+    // Too close to its minute for the device to be told of it in time.
+    expect(words().slice(0, 2).map(at)).toEqual(['2026-10-14T15:43', '2026-10-15T15:43']);
+    expect(atOnce(plan())).toEqual(['2026-10-14T15:43']);
+
+    time.advance(200);
+    await app.notifications.setSound(false);
+    expect(words().slice(0, 1).map(at)).toEqual(['2026-10-15T15:43']);
+  });
+
+  it('leaves a time picked well before its minute, and one of a plan nobody picked for, to its minute', async () => {
+    const time = fakeClock('2026-10-14T15:42:30+03:00');
+    const { app, plan, words } = await run({ clock: time.clock });
+
+    await app.notifications.keepTime('word', '15:43');
+    expect(words().slice(0, 1).map(at)).toEqual(['2026-10-14T15:43']);
+    expect(atOnce(plan())).toEqual([]);
+
+    time.set('2026-10-14T15:42:59.300+03:00');
+    await app.notifications.setSound(false);
+    expect(words().slice(0, 1).map(at)).toEqual(['2026-10-14T15:43']);
+    expect(atOnce(plan())).toEqual([]);
+  });
+
+  it('plans again without a Word hidden after a refused time, and after the ask for permission', async () => {
+    // Past the first time of the day.
+    const { app, words } = await run({ clock: fakeClock('2026-10-14T10:00:00+03:00').clock });
+    await app.notifications.setCount(2);
+    const changes = [
+      () => app.notifications.keepTime('last', '08:00'),
+      () => app.notifications.askPermission(),
+    ];
+    for (const change of changes) {
+      const entryId = words()[2]?.wordId ?? '';
+      await change();
+
+      await app.hide({ kind: 'entry', entryId });
+
+      expect(words().length).toBeGreaterThan(0);
+      expect(words().map(({ wordId }) => wordId)).not.toContain(entryId);
+    }
   });
 
   it('never brings again the Reminder of the minute a Word is picked for', async () => {
@@ -403,9 +456,9 @@ describe('the schedule of the notifications', () => {
   });
 
   describe('from the onboarding, with iOS not asked yet', () => {
-    /** A new reader at 15:43 whose iOS takes `answerAfter` ms to be answered. */
-    async function newReader(answerAfter: number) {
-      const time = fakeClock('2026-10-14T15:43:05+03:00');
+    /** A new reader, at 15:43 unless `opensAt` says when, whose iOS takes `answerAfter` ms to be answered. */
+    async function newReader(answerAfter: number, opensAt = '2026-10-14T15:43:05+03:00') {
+      const time = fakeClock(opensAt);
       const inner = createFakeNotificationScheduler({ permission: 'not-asked' });
       const scheduler: FakeNotificationScheduler = {
         ...inner,
@@ -423,21 +476,52 @@ describe('the schedule of the notifications', () => {
           .plan()
           .filter(({ date }) => date === '2026-10-14')
           .map(({ kind, time: slot }) => [kind, slot]);
-      return { ...opened, today, now: () => time.clock.now() };
+      return { ...opened, today, now: () => time.clock.now(), set: time.set };
     }
 
     it('brings today a time picked in its own minute, however long iOS waits for its answer', async () => {
-      for (const answerAfter of [2_000, 10 * 60_000]) {
-        const { app, now, today } = await newReader(answerAfter);
+      for (const answerAfter of [2_000, 10 * 60_000, 59 * 60_000]) {
+        const { app, now, plan, today } = await newReader(answerAfter);
 
         await app.notifications.chooseOnboardingTime('15:43', undefined, { word: now() });
 
         expect(today()).toEqual([['word', '15:43']]);
+        expect(atOnce(plan())).toEqual(['2026-10-14T15:43']);
       }
     });
 
+    it('brings tomorrow a time picked that passed an hour ago or more', async () => {
+      const { app, now, plan, today } = await newReader(60 * 60_000);
+
+      await app.notifications.chooseOnboardingTime('15:43', undefined, { word: now() });
+
+      expect(today()).toEqual([]);
+      expect(plan().slice(0, 1).map(at)).toEqual(['2026-10-15T15:43']);
+    });
+
+    it('brings a time picked in the last minute of a day, though iOS is answered after midnight', async () => {
+      const { app, now, plan, words } = await newReader(15_000, '2026-10-14T23:59:50+03:00');
+
+      await app.notifications.chooseOnboardingTime('23:59', undefined, { word: now() });
+
+      expect(plan().slice(0, 2).map(at)).toEqual(['2026-10-14T23:59', '2026-10-15T23:59']);
+      expect(atOnce(plan())).toEqual(['2026-10-14T23:59']);
+      expect(new Set(words().map(({ wordId }) => wordId)).size).toBe(words().length);
+    });
+
+    it('brings tomorrow a time picked the day before that has passed today', async () => {
+      const { app, now, plan, set } = await newReader(2_000, '2026-10-14T20:59:00+03:00');
+      const picked = now();
+      set('2026-10-15T21:30:00+03:00');
+
+      await app.notifications.chooseOnboardingTime('21:00', undefined, { word: picked });
+
+      expect(plan().slice(0, 1).map(at)).toEqual(['2026-10-16T21:00']);
+      expect(atOnce(plan())).toEqual([]);
+    });
+
     it('brings today both times picked that passed while the reader went on', async () => {
-      const { app, now, today } = await newReader(5 * 60_000);
+      const { app, now, plan, today } = await newReader(5 * 60_000);
 
       await app.notifications.chooseOnboardingTime('15:43', '15:45', {
         word: now(),
@@ -448,18 +532,21 @@ describe('the schedule of the notifications', () => {
         ['word', '15:43'],
         ['evening', '15:45'],
       ]);
+      expect(atOnce(plan())).toEqual(['2026-10-14T15:43', '2026-10-14T15:45']);
     });
 
     it('brings tomorrow a time offered and left as it was, and one that had passed when picked', async () => {
       const untouched = await newReader(2_000);
       await untouched.app.notifications.chooseOnboardingTime('15:43');
       expect(untouched.today()).toEqual([]);
+      expect(untouched.plan().slice(0, 1).map(at)).toEqual(['2026-10-15T15:43']);
 
       const passed = await newReader(2_000);
       await passed.app.notifications.chooseOnboardingTime('15:42', undefined, {
         word: passed.now(),
       });
       expect(passed.today()).toEqual([]);
+      expect(passed.plan().slice(0, 1).map(at)).toEqual(['2026-10-15T15:42']);
     });
   });
 

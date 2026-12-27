@@ -8,6 +8,7 @@ import { createInTurn, createSubscribers } from '../in-turn';
 import {
   compareTimesOfDay,
   formatTimeOfDay,
+  localDateOf,
   localTimeOf,
   parseTimeOfDay,
   type LocalDate,
@@ -177,7 +178,7 @@ export interface Notifications {
    * time then asks for permission to notify, as `askPermission` does; a
    * device that fails to ask leaves the time kept and the ask unanswered.
    * A time in `pickedAt` whose minute had not passed as it was picked comes
-   * today, at once if it passed while the reader answered.
+   * on the day it was picked, at once if it passed less than an hour ago while the reader answered.
    */
   chooseOnboardingTime(
     time: string | undefined,
@@ -484,7 +485,8 @@ export async function openNotifications({
   function dueOf(slot: NotificationSlot, time: string, pickedAt: Date): readonly DueTime[] {
     const picked = parseTimeOfDay(time);
     if (compareTimesOfDay(picked, localTimeOf(pickedAt, clock)) < 0) return [];
-    return [{ kind: slot === 'reminder' ? 'evening' : 'word', time: picked }];
+    const date = localDateOf(pickedAt, clock);
+    return [{ kind: slot === 'reminder' ? 'evening' : 'word', date, time: picked }];
   }
 
   async function keepTime(
