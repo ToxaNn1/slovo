@@ -276,6 +276,9 @@ function FitPanel({
   const scrolls = open && place !== 'coming';
   const openShown = scrolls && opened.laid && !openedTexts.waiting;
   const clamped = fitNow.clamped && !open;
+  // A tab that opens by itself has no link to leave room for: until its scroll shows, the clip
+  // takes the whole room, as the cut would leave one line at most of it in sight.
+  const opensItself = open && opened.auto;
   // Clamped content shows whole lines only, «Детальніше» right under the last of them.
   const { lines, report } = useDrawnLines();
   const [linkHeight, setLinkHeight] = useState(0);
@@ -396,22 +399,26 @@ function FitPanel({
           importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
           style={[
             styles.clip,
-            { height: hides ? cut : room },
+            { height: hides && !opensItself ? cut : room },
             open && styles.overlay,
             openShown && styles.unseen,
           ]}
         >
           {content}
-          {hides && lastShown?.kind === 'text' && ground !== undefined && fadeWidth > 0 && (
-            <LineEndFade
-              testID={open ? undefined : `${testID}-tab-fade`}
-              top={lastShown.top}
-              left={lastShown.end - fadeWidth}
-              width={fadeWidth}
-              height={lastShown.bottom - lastShown.top}
-              color={ground}
-            />
-          )}
+          {hides &&
+            !opensItself &&
+            lastShown?.kind === 'text' &&
+            ground !== undefined &&
+            fadeWidth > 0 && (
+              <LineEndFade
+                testID={open ? undefined : `${testID}-tab-fade`}
+                top={lastShown.top}
+                left={lastShown.end - fadeWidth}
+                width={fadeWidth}
+                height={lastShown.bottom - lastShown.top}
+                color={ground}
+              />
+            )}
         </View>
       )}
       {/* Only the card scrolls: the opened tab scrolls in the room, which keeps the frame's height;
