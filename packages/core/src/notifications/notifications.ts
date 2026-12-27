@@ -5,13 +5,21 @@ import type { Cycle } from '../feed/cycle';
 import type { UserSettingDefaults } from '../edition/edition';
 import type { Entries } from '../entries/entries';
 import { createInTurn, createSubscribers } from '../in-turn';
-import { compareTimesOfDay, formatTimeOfDay, parseTimeOfDay, type LocalDate } from '../local-date';
+import {
+  compareTimesOfDay,
+  formatTimeOfDay,
+  localDateOf,
+  localTimeOf,
+  parseTimeOfDay,
+  type LocalDate,
+} from '../local-date';
 import {
   createNotificationPlanner,
   noNotificationPlanner,
   NO_PLAN_SCHEDULE,
   WEEKDAYS,
   WORD_SOURCES,
+  type DueTime,
   type MorningNotification,
   type NotificationScheduling,
   type PlanEdition,
@@ -98,6 +106,15 @@ export interface NotificationsState {
  */
 export type NotificationTimeRefusal = 'order';
 
+/**
+ * When the reader picked each time of the onboarding's step in the time
+ * picker; nothing for a time left as it was offered.
+ */
+export interface TimesPickedAt {
+  readonly word?: Date | undefined;
+  readonly reminder?: Date | undefined;
+}
+
 /** Why a change of the days or the sources is refused: the last one on stays on. */
 export type NotificationChoiceRefusal = 'last';
 
@@ -119,7 +136,8 @@ export interface Notifications {
   readonly state: NotificationsState;
   /**
    * Keeps the time the reader picked for the first Word, the last Word or
-   * the Reminder; a time for the Reminder switches it on. Refused with
+   * the Reminder; a time for the Reminder switches it on. A time picked in
+   * its own minute still comes today, at once. Refused with
    * `order` when the first would not be before the last while more than one
    * Word come a day, or the Reminder not after the first Word. Resolves
    * to why it was refused, or nothing when it is kept. While notifications
@@ -159,10 +177,13 @@ export interface Notifications {
    * Either answer is the ask, so the Feed's explainer never comes; a
    * time then asks for permission to notify, as `askPermission` does; a
    * device that fails to ask leaves the time kept and the ask unanswered.
+   * A time in `pickedAt` whose minute had not passed as it was picked comes
+   * on the day it was picked, at once if it passed less than an hour ago while the reader answered.
    */
   chooseOnboardingTime(
     time: string | undefined,
     reminder?: string,
+    pickedAt?: TimesPickedAt,
   ): Promise<NotificationTimeRefusal | undefined>;
   /** Switches the notification sound on or off. */
   setSound(on: boolean): Promise<void>;
@@ -401,8 +422,11 @@ export async function openNotifications({
   /** The Own Words of the last plan, as it read them. */
   let ownWordsKey = ownWordsNow();
 
-  /** Reads the permission, telling the subscribers when it changed, and plans by it. */
-  async function plan(): Promise<void> {
+  /**
+   * Reads the permission, telling the subscribers when it changed, and plans by it,
+   * with the times `due` the reader just picked.
+   */
+  async function plan(due: readonly DueTime[] = []): Promise<void> {
     const permission = await planner.permission();
     if (permission !== state.permission) {
       state = { ...state, permission };
@@ -415,6 +439,7 @@ export async function openNotifications({
       schedule: planSchedule(),
       sound: state.sound,
       permission: state.permission,
+      due,
     });
     await planned.publish();
   }
@@ -424,7 +449,11 @@ export async function openNotifications({
    * off), and the schedule, with the `also` piece, then makes the change in
    * memory and plans again.
    */
-  async function write(on: boolean, next: StoredSchedule, also?: StagedPiece): Promise<void> {
+  async function write(
+    on: boolean,
+    next: StoredSchedule,
+    { also, due }: { also?: StagedPiece; due?: readonly DueTime[] } = {},
+  ): Promise<void> {
     const schedule = scheduleOf(next);
     const times = timesOf(on, schedule);
     // Only what is stored: a schedule spread from the state also carries its times.
@@ -444,17 +473,26 @@ export async function openNotifications({
       }),
       also,
     ]);
-    await plan();
+    await plan(due);
   }
 
   /** Writes a change of the schedule while notifications are on; while off, nothing. */
-  const change = async (next: StoredSchedule) => {
-    if (state.times.kind === 'on') await write(true, next);
+  const change = async (next: StoredSchedule, due: readonly DueTime[] = []) => {
+    if (state.times.kind === 'on') await write(true, next, { due });
   };
+
+  /** The time as due when its minute had not passed as the reader picked it at `pickedAt`. */
+  function dueOf(slot: NotificationSlot, time: string, pickedAt: Date): readonly DueTime[] {
+    const picked = parseTimeOfDay(time);
+    if (compareTimesOfDay(picked, localTimeOf(pickedAt, clock)) < 0) return [];
+    const date = localDateOf(pickedAt, clock);
+    return [{ kind: slot === 'reminder' ? 'evening' : 'word', date, time: picked }];
+  }
 
   async function keepTime(
     slot: NotificationSlot,
     time: string,
+    pickedAt: Date,
   ): Promise<NotificationTimeRefusal | undefined> {
     TimeOfDaySchema.parse(time);
     const { times, schedule } = state;
@@ -471,7 +509,7 @@ export async function openNotifications({
     if (slot !== 'reminder' && next.count > 1 && !earlier(next.first, next.last)) return 'order';
     if (slot !== 'last' && next.reminder.on && !earlier(next.first, next.reminder.time))
       return 'order';
-    await change(next);
+    await change(next, dueOf(slot, time, pickedAt));
     // The hour alone: the minutes tell no one.
     await analytics
       .track('settingChanged', {
@@ -530,6 +568,7 @@ export async function openNotifications({
   async function chooseOnboardingTime(
     time: string | undefined,
     reminder?: string,
+    pickedAt: TimesPickedAt = {},
   ): Promise<NotificationTimeRefusal | undefined> {
     if (time !== undefined) TimeOfDaySchema.parse(time);
     if (reminder !== undefined) TimeOfDaySchema.parse(reminder);
@@ -548,10 +587,18 @@ export async function openNotifications({
                 ? { ...schedule.reminder, on: false }
                 : { on: true, time: reminder },
           },
-      staged(notificationAsk.change({ step: 'onboarding' })),
+      { also: staged(notificationAsk.change({ step: 'onboarding' })) },
     );
     // A device that fails to ask keeps the time and the reader going on.
-    if (time !== undefined) await askPermission().catch(() => undefined);
+    if (time === undefined) return undefined;
+    // The plan after the answer alone brings the times just picked: one before it could bring them twice.
+    const due = [
+      ...(pickedAt.word === undefined ? [] : dueOf('word', time, pickedAt.word)),
+      ...(reminder === undefined || pickedAt.reminder === undefined
+        ? []
+        : dueOf('reminder', reminder, pickedAt.reminder)),
+    ];
+    await askPermission(due).catch(() => undefined);
     return undefined;
   }
 
@@ -563,14 +610,14 @@ export async function openNotifications({
     await plan();
   }
 
-  async function askPermission(): Promise<NotificationPermission> {
+  async function askPermission(due: readonly DueTime[] = []): Promise<NotificationPermission> {
     const reported = await planner.permission();
     const permission = reported === 'not-asked' ? await planner.askPermission() : reported;
     if (reported === 'not-asked' && permission !== 'not-asked')
       await analytics
         .track('notificationPermissionAnswered', { granted: permission === 'allowed' })
         .catch(() => undefined);
-    await plan();
+    await plan(due);
     return permission;
   }
 
@@ -609,15 +656,20 @@ export async function openNotifications({
     get state() {
       return state;
     },
-    keepTime: (slot, time) => inTurn(() => keepTime(slot, time)),
+    keepTime: (slot, time) => {
+      // The minute the reader picked in, not the one the change gets its turn in.
+      const pickedAt = clock.now();
+      return inTurn(() => keepTime(slot, time, pickedAt));
+    },
     setCount: (count) => inTurn(() => setCount(count)),
     toggleDay: (day) => inTurn(() => toggleDay(day)),
     toggleSource: (source) => inTurn(() => toggleSource(source)),
     setReminder: (on) => inTurn(() => setReminder(on)),
     setOn: (on) => inTurn(() => setOn(on)),
-    chooseOnboardingTime: (time, reminder) => inTurn(() => chooseOnboardingTime(time, reminder)),
+    chooseOnboardingTime: (time, reminder, pickedAt) =>
+      inTurn(() => chooseOnboardingTime(time, reminder, pickedAt)),
     setSound: (on) => inTurn(() => setSound(on)),
-    askPermission: () => inTurn(askPermission),
+    askPermission: () => inTurn(() => askPermission()),
     nextMorning: () =>
       inTurn(async () => {
         // As a plan does, so a new day the composition hasn't turned to keeps its morning Word.

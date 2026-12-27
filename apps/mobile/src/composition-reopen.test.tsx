@@ -12,7 +12,9 @@ jest.mock('./notifications/device-notifications', () => {
     typeof import('./notifications/notification-scheduler')
   >('./notifications/notification-scheduler');
   return {
-    deviceNotificationScheduler: createNotificationScheduler(undefined, { inExpoGo: false }),
+    deviceNotificationScheduler: createNotificationScheduler(undefined, {
+      inExpoGo: false,
+    }),
   };
 });
 

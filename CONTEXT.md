@@ -629,7 +629,7 @@ Everything each Widget Mode may show, decided by the Core and ready to draw, whi
 _Avoid_: Widget cache, widget database
 
 **Widget Quiz**:
-The quiz on a home-screen widget: a Word's Short Definition, or else its primary Definition, and four Lemmas, the Word's and three Distractor Lemmas, of which the reader taps one. The Core draws a stock of 40 questions into each Widget Snapshot, over Eligible Words the games may use; the widget only asks them one after another. It is not a Game: no XP, no Knowledge Mark, no Active Day.
+The quiz on a home-screen widget: a Word's Short Definition, or else its primary Definition, and four Lemmas, the Word's and three Distractor Lemmas, of which the reader taps one. The Core draws a stock of 40 questions into each Widget Snapshot, over Eligible Words the games may use; the widget only asks them one after another: after an answer «Далі →», or a few seconds, brings the next. A tap on the meaning opens the app, a tap between the options does not. It is not a Game: no XP, no Knowledge Mark, no Active Day.
 _Avoid_: Widget game, Due Quiz, Quick Question
 
 **Pinned Word**:
