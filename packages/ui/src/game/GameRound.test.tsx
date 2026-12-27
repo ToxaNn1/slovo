@@ -2578,6 +2578,8 @@ describe('QuickQuestionRound', () => {
 
       y += 300;
       await rerender(app('settled'));
+      // Measured once it rests, then the card moves.
+      await roomUnder();
       expect(await roomUnder()).toBe(300 - 56);
       measure.mockRestore();
     });
