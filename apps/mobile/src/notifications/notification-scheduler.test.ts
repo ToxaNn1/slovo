@@ -23,7 +23,7 @@ function mockNotifications({
   const stopListening = vi.fn();
   const module = {
     PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
-    SchedulableTriggerInputTypes: { CALENDAR: 'calendar' },
+    SchedulableTriggerInputTypes: { CALENDAR: 'calendar', TIME_INTERVAL: 'timeInterval' },
     getPermissionsAsync: vi.fn(() => Promise.resolve(permission(status))),
     requestPermissionsAsync: vi.fn(() => Promise.resolve(permission(answer))),
     cancelAllScheduledNotificationsAsync: vi.fn(() => Promise.resolve()),
@@ -49,7 +49,10 @@ function mockNotifications({
   };
 }
 
-const native = { inExpoGo: false };
+/** Before every notification the tests plan. */
+const now = () => new Date(2026, 9, 1, 8, 0);
+
+const native = { inExpoGo: false, now };
 
 const planned = (
   overrides: Partial<Pick<PlannedNotification, 'date' | 'time' | 'sound'>> = {},
@@ -95,6 +98,28 @@ describe('the notification scheduler on expo-notifications', () => {
     ]);
     for (const [{ trigger }] of module.scheduleNotificationAsync.mock.calls)
       expect(trigger).not.toHaveProperty('timezone');
+  });
+
+  it('brings at once a notification whose minute has just started, which a calendar trigger would miss', async () => {
+    /** The trigger of a notification of 15:43 scheduled at the time. */
+    const triggerAt = async (hour: number, minute: number, second: number) => {
+      const { module, notifications } = mockNotifications();
+      await createNotificationScheduler(notifications, {
+        inExpoGo: false,
+        now: () => new Date(2026, 9, 15, hour, minute, second, 500),
+      }).replacePlan([planned({ time: '15:43' })]);
+      return module.scheduleNotificationAsync.mock.calls[0]?.[0].trigger;
+    };
+    const atOnce = { type: 'timeInterval', seconds: 1 };
+    const calendar = { type: 'calendar', year: 2026, month: 10, day: 15, hour: 15, minute: 43 };
+
+    expect(await triggerAt(15, 42, 58)).toEqual(calendar);
+    // Too close to its minute: the call may reach iOS past it.
+    expect(await triggerAt(15, 42, 59)).toEqual(atOnce);
+    expect(await triggerAt(15, 43, 5)).toEqual(atOnce);
+    expect(await triggerAt(15, 44, 1)).toEqual(atOnce);
+    // A plan the app slept through brings nothing hours late.
+    expect(await triggerAt(17, 0, 0)).toEqual(calendar);
   });
 
   it('schedules a Word and the evening Reminder at the same time as two notifications', async () => {
@@ -234,7 +259,7 @@ describe('the notification scheduler on expo-notifications', () => {
 
   it("asks for the system sound where the Edition's file is not in the app, Expo Go", async () => {
     const { module, notifications } = mockNotifications();
-    const scheduler = createNotificationScheduler(notifications, { inExpoGo: true });
+    const scheduler = createNotificationScheduler(notifications, { inExpoGo: true, now });
 
     await scheduler.replacePlan([
       planned({ time: '09:00', sound: { file: 'notification.wav' } }),

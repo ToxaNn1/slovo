@@ -10,6 +10,7 @@ import {
 } from '../index';
 import { createFakeNotificationScheduler, createMemoryContentPort } from '../testing';
 import { fakeClock, testEdition, word } from '../test-support';
+import type { Clock } from '../ports';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 import { PENDING_NOTIFICATIONS_AT_MOST } from './notification-plan';
 import { evenTimes } from './notification-schedule';
@@ -36,10 +37,12 @@ async function run({
   records = new Map<string, string>(),
   politePause = false,
   switchedOff = [],
+  clock = fakeClock(start).clock,
 }: {
   records?: Map<string, string>;
   politePause?: boolean;
   switchedOff?: readonly FeatureSwitch[];
+  clock?: Clock;
 } = {}) {
   const scheduler = createFakeNotificationScheduler();
   const app: Composition = await openComposition({
@@ -56,7 +59,7 @@ async function run({
       },
     }),
     userState: await openUserState({ port: createMemoryUserStatePort(records) }),
-    clock: fakeClock(start).clock,
+    clock,
     random: { next: () => 0.25 },
     scheduling: {
       scheduler,
@@ -165,6 +168,71 @@ describe('the schedule of the notifications', () => {
     );
     const evenings = plan().filter(({ kind }) => kind === 'evening');
     expect(evenings.slice(0, 2).map(at)).toEqual(['2026-10-14T19:00', '2026-10-15T19:00']);
+  });
+
+  // The owner picked 15:43 at 15:43 and nothing came (build 1.1.0 (18), 27.12).
+  it('brings today a time picked in its own minute, and a time already gone tomorrow', async () => {
+    for (const politePause of [false, true]) {
+      const clock = fakeClock('2026-10-14T15:43:05+03:00').clock;
+      const { app, plan, words } = await run({
+        records: new Map([goalSet]),
+        politePause,
+        clock,
+      });
+
+      await app.notifications.keepTime('word', '15:43');
+      expect(words().slice(0, 2).map(at)).toEqual(['2026-10-14T15:43', '2026-10-15T15:43']);
+
+      await app.notifications.keepTime('word', '15:42');
+      expect(words().slice(0, 1).map(at)).toEqual(['2026-10-15T15:42']);
+
+      await app.notifications.keepTime('reminder', '15:43');
+      expect(plan().slice(0, 1).map(at)).toEqual(['2026-10-14T15:43']);
+      expect(plan()[0]?.kind).toBe('evening');
+    }
+  });
+
+  it('brings a time picked in its own minute as the last of a day', async () => {
+    const { app, words } = await run({ clock: fakeClock('2026-10-14T15:43:05+03:00').clock });
+    await app.notifications.setCount(5);
+
+    await app.notifications.keepTime('last', '15:43');
+
+    expect(words().slice(0, 2).map(at)).toEqual(['2026-10-14T15:43', '2026-10-15T09:00']);
+  });
+
+  it('brings today a time picked just before its minute, though the change waits its turn past it', async () => {
+    const time = fakeClock('2026-10-14T15:42:59+03:00');
+    const { app, words } = await run({ clock: time.clock });
+
+    const picked = app.notifications.keepTime('word', '15:43');
+    time.set('2026-10-14T15:43:01+03:00');
+    await picked;
+
+    expect(words().slice(0, 1).map(at)).toEqual(['2026-10-14T15:43']);
+  });
+
+  it('brings a time picked in its own minute once: the next plan leaves it out', async () => {
+    const { app, words } = await run({ clock: fakeClock('2026-10-14T15:43:05+03:00').clock });
+    await app.notifications.keepTime('word', '15:43');
+
+    await app.notifications.setSound(false);
+
+    expect(words().slice(0, 1).map(at)).toEqual(['2026-10-15T15:43']);
+  });
+
+  it('never brings again the Reminder of the minute a Word is picked for', async () => {
+    const { app, plan } = await run({
+      records: new Map([goalSet]),
+      clock: fakeClock('2026-10-14T15:43:05+03:00').clock,
+    });
+    await app.notifications.setCount(2);
+    await app.notifications.keepTime('reminder', '15:43');
+
+    await app.notifications.keepTime('last', '15:43');
+
+    const today = plan().filter(({ date }) => date === '2026-10-14');
+    expect(today.map(({ kind, time }) => [kind, time])).toEqual([['word', '15:43']]);
   });
 
   it('switches the Reminder off and back on at the time it kept', async () => {
