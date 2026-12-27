@@ -387,8 +387,8 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     case 'pronunciationsByNarratorVoice':
       return eventsBy(E.pronunciationPlayed, P.narratorVoice);
     case 'dailyCrosswordSeconds': {
-      // One row per figure of the solves with a Solve time; none while there were none.
-      const solved = `FROM events WHERE event = '${E.dailyCrosswordSolved}' AND ${inPeriod} AND properties.${P.durationSeconds} IS NOT NULL HAVING count() > 0`;
+      // One row per figure of the solves with a Solve time of 0 to a day; none while there were none.
+      const solved = `FROM events WHERE event = '${E.dailyCrosswordSolved}' AND ${inPeriod} AND ${SECONDS} IS NOT NULL HAVING count() > 0`;
       return {
         sql: [
           `SELECT 'solves' AS key, count() ${solved}`,

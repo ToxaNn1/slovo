@@ -16,8 +16,12 @@ import { adminImplementer } from './admin-procedures-parts';
 /** The most Distractors each list of «Вибір відповіді» names. */
 const PICK_SUSPECTS = 100;
 
-/** The most PostHog reads one caller may have running: more than every tab of Аналітика at once. */
-const READS_AT_ONCE = 20;
+/**
+ * The most PostHog reads one caller may have running: more than every tab of
+ * Аналітика at once, with one read for each A/B feature. At the most queries a
+ * read makes, 14, they still fit in PostHog's queue of 1000.
+ */
+const READS_AT_ONCE = 60;
 
 /** The period an Аналітика read covers, from its input. */
 const periodOf = ({ from, to }: { from: string; to: string }) => ({ from, to });

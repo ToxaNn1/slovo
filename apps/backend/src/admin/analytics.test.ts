@@ -378,32 +378,29 @@ describe('the Аналітика reads', () => {
     expect(app.posthog.asked).toHaveLength(7);
   });
 
-  it('refuse a caller with 20 PostHog reads running, and answer another caller meanwhile', async () => {
+  it('refuse a caller with 60 PostHog reads running, and answer another caller meanwhile', async () => {
     const { app, client, ids } = await analyticsBackend();
     const other = await signedInAdmin(app, 'admin');
     app.posthog.hold();
-    const read = (by: typeof client, day: number) =>
-      by.admin.analyticsGames({
-        editionId: ids[0],
-        from: `2026-10-${String(day)}`,
-        to: PERIOD.to,
-      });
+    // One read for each A/B feature, as the Екрани tab sends them.
+    const read = (by: typeof client, feature: number) =>
+      by.admin.variantResults({ editionId: ids[0], feature: `feature${String(feature)}` });
     const refused: unknown[] = [];
-    const reads = Array.from({ length: 22 }, (_, index) =>
-      read(client, index + 10).catch((error: unknown) => refused.push(error)),
+    const reads = Array.from({ length: 62 }, (_, index) =>
+      read(client, index).catch((error: unknown) => refused.push(error)),
     );
     await vi.waitFor(() => {
       expect(refused).toHaveLength(2);
     });
     for (const error of refused) expect(error).toMatchObject({ code: 'ANALYTICS_UNAVAILABLE' });
 
-    const others = read(other.client, 31);
+    const others = read(other.client, 62);
     app.posthog.releaseAll();
 
-    await expect(others).resolves.toMatchObject({ games: [] });
+    await expect(others).resolves.toMatchObject({ variants: [] });
     await Promise.all(reads);
     expect(refused).toHaveLength(2);
-    await expect(read(client, 31)).resolves.toMatchObject({ games: [] });
+    await expect(read(client, 63)).resolves.toMatchObject({ variants: [] });
   });
 
   it('take a period of 1 to 400 days, its first day no later than its last', async () => {
