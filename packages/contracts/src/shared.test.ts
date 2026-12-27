@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EntryTextSchema, RarityRangeSchema } from './shared';
+import { EntryTextSchema, RarityRangeSchema, recordIdSchema } from './shared';
 
 describe('an Entry text', () => {
   it('accepts text with no space at either end', () => {
@@ -35,6 +35,17 @@ describe('a Rarity Range', () => {
   it('refuses a range that ends below its start', () => {
     expect(RarityRangeSchema.safeParse({ from: 4, to: 2 }).error?.issues[0]?.message).toBe(
       'Expected from to be at most to',
+    );
+  });
+});
+
+describe('the id of a record', () => {
+  const schema = recordIdSchema('word', 'a Word');
+
+  it('has at most 64 characters, its prefix included', () => {
+    expect(schema.safeParse(`w_${'a'.repeat(62)}`).success).toBe(true);
+    expect(schema.safeParse(`w_${'a'.repeat(63)}`).error?.issues[0]?.message).toBe(
+      'Expected a Word id of at most 64 characters',
     );
   });
 });

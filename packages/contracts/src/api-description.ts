@@ -1,8 +1,10 @@
 import type { AnyContractRouter } from '@orpc/contract';
 import { OpenAPIGenerator } from '@orpc/openapi';
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4';
+import { z } from 'zod';
 
 import { apiContract } from './api';
+import { JSON_VALUE_SCHEMAS } from './api/sync';
 
 /**
  * Where the description of `/v1` the API has promised is committed, beside
@@ -48,7 +50,16 @@ class TupleAwareConverter extends ZodToJsonSchemaConverter {
  * `describeApi` gives, plus the server it is read from.
  */
 export const apiDescriptionOptions = {
-  schemaConverters: [new TupleAwareConverter()],
+  schemaConverters: [
+    new TupleAwareConverter({
+      interceptors: [
+        (options) =>
+          JSON_VALUE_SCHEMAS.has(options.schema)
+            ? options.next({ ...options, schema: z.json() })
+            : options.next(),
+      ],
+    }),
+  ],
   specGenerateOptions: { info: { title: 'SLOVO API', version: '1' } },
 };
 
