@@ -137,8 +137,8 @@ async function run(
     writer,
     solver,
     candidates,
-    writerModel: 'claude-opus-4-6',
-    solverModel: 'claude-sonnet-4-6',
+    writerModel: 'claude-opus-5-6',
+    solverModel: 'claude-sonnet-5-6',
     batch: options.batch ?? 20,
     out,
     io: terminal,
@@ -642,9 +642,9 @@ describe('pnpm content write-pools guards', () => {
   });
 
   it('refuses a solver that is the writer model', () => {
-    const run = cli(['write-pools', 'w_a', '--edition', 'uk', '--solver', 'claude-opus-5-5']);
+    const run = cli(['write-pools', 'w_a', '--edition', 'uk', '--solver', 'claude-opus-5-6']);
     expect(run.status).toBe(2);
-    expect(run.stderr).toMatch(/solver must not be the writer model claude-opus-5-5/);
+    expect(run.stderr).toMatch(/solver must not be the writer model claude-opus-5-6/);
   });
 
   it('reads no snapshot it is not given: without one it exits 2 and writes nothing', () => {

@@ -1,5 +1,5 @@
 import type { IllustrationRow, RecordingKind, RecordingRow, Word } from '@slovo/contracts';
-import type { Clock } from '@slovo/server-core';
+import type { Actor, Clock } from '@slovo/server-core';
 import { and, asc, eq, gt, gte, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
@@ -10,7 +10,7 @@ import {
   wordsInAllVoices,
 } from '../database/schema';
 import { RECORDING_KINDS } from '../recordings/recording-text';
-import { createContentChange } from './content-change';
+import { createContentChange, type ContentLogRow } from './content-change';
 import { readsDifferently } from './content-records';
 
 type Transaction = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
@@ -81,10 +81,11 @@ export function createMediaRows({ database, clock }: { database: Database; clock
       tx: Transaction,
       version: number,
       now: Date,
+      log: (row: ContentLogRow) => Promise<void>,
     ) => Promise<{ recorded: string[]; illustrated: string[]; changed: boolean }>,
   ): Promise<MediaWrite> {
-    return changeContent(editionId, async ({ tx, contentVersion, next, now, publish }) => {
-      const { changed, recorded, illustrated } = await change(tx, next, now);
+    return changeContent(editionId, async ({ tx, contentVersion, next, now, publish, log }) => {
+      const { changed, recorded, illustrated } = await change(tx, next, now, log);
       if (!changed) return { ok: true, contentVersion, recorded, illustrated } as const;
       publish();
       return { ok: true, contentVersion: next, recorded, illustrated } as const;
@@ -110,17 +111,26 @@ export function createMediaRows({ database, clock }: { database: Database; clock
     return saveMedia(editionId, { recorded: words, illustrations: [], putSince });
   }
 
-  /** Makes the file the live Illustration of its Word, unless the Word is retired or gone. */
-  function saveIllustration(editionId: string, file: NewIllustration, putSince: Date) {
-    return saveMedia(editionId, { recorded: [], illustrations: [file], putSince });
+  /**
+   * Makes the file the live Illustration of its Word, unless the Word is
+   * retired or gone, with an Action log row of who replaced which file; a file
+   * live already leaves none.
+   */
+  function saveIllustration(editionId: string, file: NewIllustration, putSince: Date, who: Actor) {
+    return save(editionId, { recorded: [], illustrations: [file], putSince }, who);
   }
 
   /**
    * Saves Recordings as `saveRecordings` does and makes each Illustration its
    * Word's live one, raising the content version once for them all.
    */
-  function saveMedia(editionId: string, { recorded, illustrations, putSince }: MediaFiles) {
-    return write(editionId, async (tx, version, now) => {
+  function saveMedia(editionId: string, files: MediaFiles) {
+    return save(editionId, files);
+  }
+
+  /** Saves the files; with `who`, each new Illustration leaves its Action log row. */
+  function save(editionId: string, { recorded, illustrations, putSince }: MediaFiles, who?: Actor) {
+    return write(editionId, async (tx, version, now, log) => {
       let changed = false;
       const saved: { recorded: string[]; illustrated: string[] } = {
         recorded: [],
@@ -159,13 +169,42 @@ export function createMediaRows({ database, clock }: { database: Database; clock
         if ((await liveWord(file.wordId)) === undefined) continue;
         if (await anyDeletedSince(tx, mediaIllustrations, editionId, [file], putSince)) continue;
         saved.illustrated.push(file.wordId);
-        if (await saveIllustrationRow(tx, editionId, file, version, now)) changed = true;
+        const { wordId: id, hash } = file;
+        const replaced = who === undefined ? undefined : await liveIllustration(tx, editionId, id);
+        if (!(await saveIllustrationRow(tx, editionId, file, version, now))) continue;
+        changed = true;
+        if (who === undefined) continue;
+        await log({
+          who,
+          what: 'content.word.illustration',
+          before: replaced === undefined ? null : { id, hash: replaced },
+          after: { id, hash },
+        });
       }
       return { ...saved, changed };
     });
   }
 
   return { saveRecording, saveRecordings, saveIllustration, saveMedia };
+}
+
+/** The content hash of the Word's live Illustration; none when it has none. */
+export async function liveIllustration(
+  tx: Pick<Transaction, 'select'>,
+  editionId: string,
+  wordId: string,
+): Promise<string | undefined> {
+  const [row] = await tx
+    .select({ hash: mediaIllustrations.hash })
+    .from(mediaIllustrations)
+    .where(
+      and(
+        eq(mediaIllustrations.editionId, editionId),
+        eq(mediaIllustrations.wordId, wordId),
+        isNull(mediaIllustrations.retiredAt),
+      ),
+    );
+  return row?.hash;
 }
 
 /**

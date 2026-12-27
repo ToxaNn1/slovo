@@ -8,6 +8,7 @@ import {
   createAdminSignIn,
   createQuality,
   createServiceUsage,
+  createCodeEmails,
   createCollectionLinks,
   createAdminAnalytics,
   createCommunityCounters,
@@ -94,6 +95,14 @@ export function createAppApi({
       logger.error({ err: error }, 'sign-in blocks alert not sent');
     },
   });
+  const codeEmails = createCodeEmails({
+    rateLimits,
+    clock,
+    alerts,
+    onAlertFailed: (error) => {
+      logger.error({ err: error }, 'code emails alert not sent');
+    },
+  });
   const accounts = createAccounts({
     editions: editionRegistry,
     authenticator,
@@ -105,6 +114,7 @@ export function createAppApi({
     rateLimits,
     signInCounts,
     signInBlocks,
+    codeEmails,
     records: userRecords,
     clock,
   });
@@ -194,7 +204,7 @@ export function createAppApi({
     mistakeReports,
     ownerChecks: createOwnerChecks({ store: createOwnerCheckStore(database), clock, admin }),
     quality: {
-      quality: createQuality({ sentry, ciRuns: createCiRunStore(database), clock }),
+      quality: createQuality({ sentry, ciRuns: createCiRunStore(database), rateLimits, clock }),
       ciToken,
       alertSettings: createAlertSettings({ store: createAlertThresholdStore(database), admin }),
       alertStore: createAlertStore(database),

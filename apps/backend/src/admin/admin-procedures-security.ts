@@ -1,6 +1,14 @@
-import type { AccessResult, AdminAccess, LastOwner, Mailer } from '@slovo/server-core';
+import type {
+  AccessResult,
+  AdminAccess,
+  AdminRole,
+  AdminSignIn,
+  LastOwner,
+  Mailer,
+} from '@slovo/server-core';
 
 import { adminInviteEmail } from './admin-mail';
+import { personOf, type Caller } from './admission';
 import { adminImplementer, writeOf } from './admin-procedures-parts';
 
 /** Throws the refusal by name of a Безпека write the contract lists. */
@@ -27,12 +35,35 @@ function changed(
 /** Безпека: the Action log, the Admin users and their roles, and the Agent tokens. */
 export function securityProcedures({
   admin,
+  signIn,
   mailer,
 }: {
   readonly admin: AdminAccess;
+  readonly signIn: Pick<AdminSignIn, 'confirmTotp'>;
   readonly mailer: Mailer;
 }) {
   const os = adminImplementer();
+
+  /** Lets the role be given: Власник takes a fresh TOTP of the caller, as the Vault does. */
+  async function mayGive(
+    role: AdminRole,
+    totp: string | undefined,
+    caller: Caller,
+    errors: {
+      TOTP_REQUIRED: () => Error;
+      WRONG_CODE: (options: { data: { attemptsLeft: number } }) => Error;
+      TOO_MANY_REQUESTS: (options: { data: { retryAfterSeconds: number } }) => Error;
+    },
+  ) {
+    if (role !== 'owner') return;
+    if (totp === undefined) throw errors.TOTP_REQUIRED();
+    const confirmed = await signIn.confirmTotp(personOf(caller).email, totp);
+    if (confirmed.ok) return;
+    throw confirmed.reason === 'wrong-code'
+      ? errors.WRONG_CODE({ data: { attemptsLeft: confirmed.attemptsLeft } })
+      : errors.TOO_MANY_REQUESTS({ data: { retryAfterSeconds: confirmed.retryAfterSeconds } });
+  }
+
   return {
     actions: os.actions.handler(async ({ input }) => {
       const [{ actions, total }, perDay] = await Promise.all([
@@ -66,6 +97,7 @@ export function securityProcedures({
     }),
 
     invite: os.invite.handler(async ({ context, input, errors }) => {
+      await mayGive(input.role, input.totp, context.caller, errors);
       const write = writeOf(context.caller, input.reason);
       const announce = (to: string) => mailer.send({ to, ...adminInviteEmail(input.role) });
       done(await admin.invite(input.email, input.role, write, announce), errors);
@@ -73,6 +105,7 @@ export function securityProcedures({
     }),
 
     setRole: os.setRole.handler(async ({ context, input, errors }) => {
+      await mayGive(input.role, input.totp, context.caller, errors);
       const write = writeOf(context.caller, input.reason);
       changed(await admin.setRole(input.email, input.role, write), errors);
       return { changed: true as const };

@@ -127,7 +127,15 @@ const refusalOf = (error: unknown): string =>
   refusalText(adminApiContract.setRole, error, {
     PRECONDITION_FAILED: 'Це останній Власник: спершу зробіть Власником когось іншого.',
     CONFLICT: ({ refusal }) => REFUSALS[refusal],
+    TOTP_REQUIRED: 'Введіть свіжий код із застосунку.',
+    WRONG_CODE: ({ attemptsLeft }) =>
+      `Код неправильний або вже використаний. Спроб лишилося: ${String(attemptsLeft)}.`,
+    TOO_MANY_REQUESTS: ({ retryAfterSeconds }) =>
+      `Забагато неправильних кодів. Спробуйте за ${String(Math.ceil(retryAfterSeconds / 60))} хв.`,
   });
+
+/** Giving the role Власник takes a fresh TOTP of the caller; any other role takes none. */
+const givesOwner = (role: Role) => role === 'owner';
 
 /** Who wrote a row of the Action log. */
 function authorOf(who: Action['who']): string {
@@ -177,7 +185,12 @@ function Block({
   );
 }
 
-type Confirm = (write: PendingWrite) => void;
+/** A write of Безпека, which may take a fresh TOTP beside the reason; `totp` is empty when it takes none. */
+interface SecurityWrite extends Omit<PendingWrite, 'run'> {
+  readonly asksTotp?: boolean;
+  readonly run: (reason: string, totp: string) => Promise<unknown>;
+}
+type Confirm = (write: SecurityWrite) => void;
 
 /** Безпека: a Власник only; an Адмін reads why it stays closed. */
 function Security() {
@@ -193,7 +206,7 @@ function Security() {
 }
 
 function OwnerSecurity({ email }: { email: string }) {
-  const [pending, setPending] = useState<PendingWrite | null>(null);
+  const [pending, setPending] = useState<SecurityWrite | null>(null);
   return (
     <section aria-label="Безпека" className="flex flex-col gap-4">
       <Summary />
@@ -214,8 +227,9 @@ function OwnerSecurity({ email }: { email: string }) {
           title={pending.title}
           confirmLabel={pending.confirm}
           danger={pending.danger}
-          onConfirm={async (reason) => {
-            await pending.run(reason);
+          asksTotp={pending.asksTotp}
+          onConfirm={async (reason, totp) => {
+            await pending.run(reason, totp);
           }}
           onClose={() => {
             setPending(null);
@@ -333,7 +347,14 @@ function People({ self, confirm }: { self: string; confirm: Confirm }) {
     confirm({
       title: `Запросити ${invitee} як ${ROLE_LABELS[role]}а?`,
       confirm: 'Запросити',
-      run: (reason) => invite.mutateAsync({ email: invitee, role, reason }),
+      asksTotp: givesOwner(role),
+      run: (reason, totp) =>
+        invite.mutateAsync({
+          email: invitee,
+          role,
+          reason,
+          ...(givesOwner(role) ? { totp } : {}),
+        }),
     });
   }
 
@@ -373,8 +394,14 @@ function People({ self, confirm }: { self: string; confirm: Confirm }) {
                         title: `Зробити ${person.email} ${ROLE_LABELS[other]}ом?`,
                         confirm: 'Змінити роль',
                         danger: true,
-                        run: (reason) =>
-                          changeRole.mutateAsync({ email: person.email, role: other, reason }),
+                        asksTotp: givesOwner(other),
+                        run: (reason, totp) =>
+                          changeRole.mutateAsync({
+                            email: person.email,
+                            role: other,
+                            reason,
+                            ...(givesOwner(other) ? { totp } : {}),
+                          }),
                       });
                     }}
                   >

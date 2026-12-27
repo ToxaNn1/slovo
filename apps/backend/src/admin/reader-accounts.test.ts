@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { ACCOUNTS_PAGE_SIZE } from '@slovo/contracts/admin-api';
 
 import { createDatabase, type Database } from '../database/database';
-import { sessions } from '../database/schema';
+import { sessions, userRecords } from '../database/schema';
 import {
   adminHeaders,
   importedDatabases,
@@ -300,6 +300,30 @@ describe('a reader Account in Безпека', () => {
       expect.arrayContaining([entry(favorite), entry(collected), entry(archived)]),
     );
     expect(opened.account?.editions[0]?.entries).toHaveLength(3);
+  });
+
+  it('opens an Account with a million nodes of JSON at the most, the records kept first, and none of a tombstone', async () => {
+    const backend = await ownerOn();
+    const email = newEmail();
+    await backend.signInReader(email);
+    const accountId = await backend.idOf(email);
+    // Each value is a record of 1 and 2 000 arrays with their commas: 4 001 nodes.
+    const value = Array.from({ length: 2000 }, () => []);
+    await backend.database.db.insert(userRecords).values([
+      { accountId, editionId: 'uk', key: 'gone', value: null, changedAt: new Date() },
+      ...Array.from({ length: 260 }, (_, place) => ({
+        accountId,
+        editionId: 'uk',
+        key: `dense.${String(place)}`,
+        value,
+        changedAt: new Date(),
+      })),
+    ]);
+
+    const opened = await backend.owner.client.admin.getAccount({ accountId });
+
+    const keys = opened.account?.editions[0]?.records.map(({ key }) => key);
+    expect(keys).toEqual(Array.from({ length: 249 }, (_, place) => `dense.${String(place)}`));
   });
 
   it('opens an Account with no Sync records with no Editions, an unknown one as none, and logs neither', async () => {

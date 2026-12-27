@@ -8,6 +8,7 @@ import type {
   Tip,
   Word,
 } from '@slovo/contracts';
+import { labelFieldOf } from '@slovo/contracts';
 
 import {
   checkCrosswordDay,
@@ -137,10 +138,43 @@ export type CheckedWrite =
       readonly refusals: readonly Refusal[];
     };
 
+/** The most bytes of JSON one record holds: the largest written holds about 10 KB. */
+const RECORD_MAX_BYTES = 64 * 1024;
+/** The most characters of the text a record is known by, such as a Lemma: the longest written has about 55. */
+const LABEL_MAX_LENGTH = 500;
+
+/** Why a write is refused by its size, before its fields are read; none for a record of a usual size. */
+function sizeRefusal(
+  kind: RecordKind,
+  file: string,
+  json: Readonly<Record<string, unknown>>,
+): Refusal | undefined {
+  const bytes = new TextEncoder().encode(JSON.stringify(json)).length;
+  if (bytes > RECORD_MAX_BYTES) {
+    return {
+      rule: 'limit',
+      file,
+      message: `The record holds ${String(bytes)} bytes: a record holds ${String(RECORD_MAX_BYTES)} or fewer`,
+    };
+  }
+  const field = labelFieldOf(kind);
+  const label = json[field];
+  // A Synonym Row is known by its dominant, whose text is one of its values.
+  const texts = typeof label === 'object' && label !== null ? Object.values(label) : [label];
+  return texts.some((text) => typeof text === 'string' && text.length > LABEL_MAX_LENGTH)
+    ? {
+        rule: 'limit',
+        file,
+        field,
+        message: `Holds more than ${String(LABEL_MAX_LENGTH)} characters`,
+      }
+    : undefined;
+}
+
 /**
  * Every content rule over one write saved into the current set, as the
- * write API saves it and `pnpm content check` checks it: the fields are
- * parsed under the write's id, then the record takes the place of the one
+ * write API saves it and `pnpm content check` checks it: a record too large is
+ * refused unread, the fields are parsed under the write's id, then the record takes the place of the one
  * of its id, or joins the set. The refusals of the saved record come back,
  * and those the save newly causes in other records (a retire under a
  * Curated Collection); what the set already broke stays its own.
@@ -154,6 +188,8 @@ export function checkWrite(
   const file = recordFileOf(kind, id);
   const json =
     kind === 'crosswordDay' ? fields : { ...withPublishDate(kind, fields, dates.editionDate), id };
+  const oversized = sizeRefusal(kind, file, json);
+  if (oversized !== undefined) return { parsed: false, refusals: [oversized] };
   const parsed = parseRecord(kind, file, json);
   if (!parsed.ok) return { parsed: false, refusals: parsed.refusals };
   const record = withDistractorCheckKept(savedOf(set, kind, id), parsed.record);

@@ -295,6 +295,14 @@ describe("a Word's Illustration uploaded in the content editor", () => {
     ]);
     const record = await owner.admin.content.record({ editionId: 'uk', kind: 'word', id: WORD_ID });
     expect(record.illustration).toEqual(replaced.illustration);
+    const { actions } = await owner.admin.actions({ editionId: 'uk' });
+    const logged = actions.filter(({ what }) => what === 'content.word.illustration');
+    expect(logged[0]).toMatchObject({
+      who: { kind: 'admin-user' },
+      before: { id: WORD_ID },
+      after: { id: WORD_ID, hash: sha256(second) },
+    });
+    expect(logged.at(-1)?.before).toBeNull();
   });
 
   it('refuses an Illustration for a Word the Edition lacks', async () => {

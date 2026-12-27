@@ -569,9 +569,16 @@ const styles = StyleSheet.create({
     gap: space[3],
     paddingTop: profileScreen.streakTop,
   },
-  streakWords: { flexShrink: 1, paddingBottom: profileScreen.streakWordsLift },
-  // Grows into the room left, and never shrinks under the record tile's own width.
-  best: { flexGrow: 1, flexShrink: 0, alignItems: 'flex-end' },
+  // All the room between the number and the record tile, whatever its words take: a room as wide
+  // as its words would narrow as they shrink to fit it, and they would shrink on without end.
+  streakWords: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    paddingBottom: profileScreen.streakWordsLift,
+  },
+  // Never shrinks under the record tile's own width.
+  best: { flexShrink: 0, alignItems: 'flex-end' },
   recordEdge: {
     borderRadius: profileScreen.record.radius,
     paddingBottom: profileScreen.record.edge,

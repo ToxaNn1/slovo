@@ -188,9 +188,18 @@ export const contentContract = {
       inputStructure: 'detailed',
       outputStructure: 'detailed',
     })
-    // An Edition the backend doesn't serve, one with content updates off, or
-    // one whose content is not imported yet.
-    .errors({ NOT_FOUND: { message: 'Not found' } })
+    .errors({
+      /**
+       * An Edition the backend doesn't serve, one with content updates off, or
+       * one whose content is not imported yet.
+       */
+      NOT_FOUND: { message: 'Not found' },
+      /**
+       * Over the limit of 3000 Patches, or of 120 large ones, from one IP
+       * address in an hour; `Retry-After` says, in seconds, when to try again.
+       */
+      TOO_MANY_REQUESTS: { message: 'Too many requests' },
+    })
     .input(
       z.object({
         params: z.strictObject({ editionId: EditionIdSchema }),

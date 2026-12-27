@@ -39,6 +39,7 @@ import {
   bigserial,
   boolean,
   check,
+  customType,
   date,
   doublePrecision,
   index,
@@ -54,6 +55,16 @@ import {
 
 /** A time, as every table keeps it. */
 const time = (name: string) => timestamp(name, { withTimezone: true }).notNull();
+
+/**
+ * A `jsonb` column whose value reads back as it was kept. Drizzle's own
+ * `jsonb` parses a text the driver has already read once more, so the text
+ * `"123"` would come back as the number 123.
+ */
+const syncedJson = customType<{ data: Json; driverData: unknown }>({
+  dataType: () => 'jsonb',
+  toDriver: (value) => JSON.stringify(value),
+});
 
 /*
  * The Account's tables are better-auth's, renamed to the glossary through its
@@ -270,7 +281,7 @@ export const userRecords = pgTable(
     /** The record's key in the user state, such as `favorites.<id>`. */
     key: text('key').notNull(),
     /** The record's value as JSON; null for a tombstone. */
-    value: jsonb('value').$type<Json>(),
+    value: syncedJson('value'),
     /** When the device wrote the change, cut down to the server's time when later. */
     changedAt: time('changed_at'),
     /**
@@ -776,7 +787,8 @@ export const quoteChecks = pgTable(
 
 /**
  * The sourcing cache: the source pages the quote check fetched, each with
- * when, and the NBU's page of the dollar's rate, one a Kyiv day.
+ * when, and the NBU's rates of the dollar, one a Kyiv day under a key that is
+ * no web address.
  */
 export const sourcingCache = pgTable('sourcing_cache', {
   pageUrl: text('page_url').primaryKey(),

@@ -28,9 +28,13 @@ export function refusalOf(
         ...(entryId === undefined ? {} : { entryId }),
         ...(field === undefined ? {} : { field }),
       }));
-      if (errors.REFUSED === undefined) throw new Error('a flag is never refused by a rule');
+      if (errors.REFUSED === undefined)
+        throw new Error('no refusal by a rule is declared for this call');
       return errors.REFUSED({ data: { refusals } });
     }
+    case 'limit':
+      if (errors.REFUSED === undefined) throw new Error('no limit is declared for this call');
+      return errors.REFUSED({ data: { refusals: [{ rule: 'limit', message: refusal.message }] } });
     case 'stale':
       if (errors.STALE === undefined) throw new Error('a flag is never stale');
       return errors.STALE({ data: { currentVersion: refusal.currentVersion } });
@@ -96,11 +100,12 @@ export function contentProcedures({
       const { ok: _ok, ...report } = reported;
       return report;
     }),
-    uploadIllustration: content.uploadIllustration.handler(async ({ input, errors }) => {
+    uploadIllustration: content.uploadIllustration.handler(async ({ context, input, errors }) => {
       const uploaded = await illustrations.upload(
         input.editionId,
         input.id,
         Buffer.from(input.png, 'base64'),
+        actorOf(context.caller),
       );
       if (!uploaded.ok) throw refusalOf(uploaded, errors);
       const { ok: _ok, ...answer } = uploaded;

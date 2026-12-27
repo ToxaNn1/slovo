@@ -1,5 +1,6 @@
 import type { ApiClient } from '@slovo/contracts/api';
 import { createAdminAccess, systemClock } from '@slovo/server-core';
+import { sql } from 'drizzle-orm';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { runAdminCommand } from '../admin/admin-command';
@@ -13,6 +14,7 @@ import {
   silentLogger,
   testApp,
 } from '../test-support';
+import { editSeen, publishSeen } from './seen-drafts.test-support';
 
 const importedDatabase = importedDatabases();
 
@@ -45,6 +47,7 @@ async function heldBackend() {
     other: backend.clientOf(otherToken),
     owner,
     ownerEmail,
+    database,
   };
 }
 
@@ -183,7 +186,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     expect(saved).toMatchObject({ status: 'published', recordVersion: 2 });
     const before = await snapshotOf(client);
 
-    const answer = await owner.admin.contentQueue.publishBatch({
+    const answer = await publishSeen(owner, {
       batchId,
       records: [
         { kind: 'word', id: first.id },
@@ -221,7 +224,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     ]);
     // A closed Batch takes no more writes, and is not published twice.
     await expect(
-      owner.admin.contentQueue.publishBatch({ batchId, records: [], reason: 'Ще раз' }),
+      publishSeen(owner, { batchId, records: [], reason: 'Ще раз' }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(
       agent.admin.content.edit({
@@ -270,7 +273,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     });
     expect(rewritten).toMatchObject({ status: 'held' });
 
-    const answer = await owner.admin.contentQueue.publishBatch({
+    const answer = await publishSeen(owner, {
       batchId,
       records: [{ kind: 'word', id: second.id }],
       reason: 'Після правки власника',
@@ -302,7 +305,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
       recordVersion: 2,
     });
 
-    await owner.admin.contentQueue.publishBatch({
+    await publishSeen(owner, {
       batchId,
       records: [{ kind: 'word', id: second.id }],
       reason: 'Вилучення',
@@ -327,7 +330,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     });
     expect(retired).toMatchObject({ status: 'held' });
 
-    const answer = await owner.admin.contentQueue.publishBatch({
+    const answer = await publishSeen(owner, {
       batchId,
       records: [{ kind: 'word', id: third.id }],
       reason: 'Лише виведення',
@@ -352,7 +355,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
       replacedBy: created.id,
     });
 
-    const answer = await owner.admin.contentQueue.publishBatch({
+    const answer = await publishSeen(owner, {
       batchId,
       records: [
         { kind: 'word', id: third.id },
@@ -403,7 +406,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
       replacedBy: created.id,
     });
 
-    const answer = await owner.admin.contentQueue.publishBatch({
+    const answer = await publishSeen(owner, {
       batchId,
       records: [
         { kind: 'word', id: third.id },
@@ -448,7 +451,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     const { client, agent, owner, ownerEmail } = await heldBackend();
     const { batchId, first } = await heldBatch(client, agent);
 
-    await owner.admin.contentQueue.editDraft({
+    await editSeen(owner, {
       batchId,
       kind: 'word',
       id: first.id,
@@ -471,14 +474,14 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     const before = await snapshotOf(client);
 
     await expect(
-      owner.admin.contentQueue.editDraft({
+      editSeen(owner, {
         batchId,
         kind: 'word',
         id: first.id,
         fields: { ...first, categoryId: 'no-such-category' },
       }),
     ).rejects.toMatchObject({ code: 'REFUSED' });
-    await owner.admin.contentQueue.editDraft({
+    await editSeen(owner, {
       batchId,
       kind: 'word',
       id: first.id,
@@ -491,7 +494,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
       'Правка чернетки.',
     );
     await expect(
-      owner.admin.contentQueue.editDraft({
+      editSeen(owner, {
         batchId,
         kind: 'word',
         id: 'w_nosuch',
@@ -530,7 +533,7 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
       },
     ]);
     // The withdrawn Draft is out: the owner publishes the rest.
-    const published = await owner.admin.contentQueue.publishBatch({
+    const published = await publishSeen(owner, {
       batchId,
       records: records.map(({ kind, id }) => ({ kind, id })),
       reason: 'Так',
@@ -589,5 +592,199 @@ describe('an Агент Batch held for the owner (ADR 0220)', () => {
     await expect(
       agent.admin.contentQueue.editDraft({ batchId, kind: 'word', id: first.id, fields: first }),
     ).rejects.toMatchObject(forbidden);
+    // An Illustration publishes at once, so only an Admin user uploads one.
+    await expect(
+      agent.admin.content.uploadIllustration({ editionId: 'uk', id: first.id, png: 'AAAA' }),
+    ).rejects.toMatchObject(forbidden);
+  });
+});
+
+const draftsOf = async (client: ApiClient, batchId: string) =>
+  (await client.admin.contentQueue.batchRecords({ batchId })).records.map(
+    ({ kind, id, revision }) => ({ kind, id, revision }),
+  );
+
+describe('a Batch published as the owner read it', () => {
+  it('publishes nothing when a ticked Draft changed since it was read, and names it', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { batchId, first } = await heldBatch(client, agent);
+    const read = await draftsOf(owner, batchId);
+    const listed = await owner.admin.contentQueue.batches({});
+    await agent.admin.content.edit({
+      editionId: 'uk',
+      kind: 'word',
+      id: first.id,
+      batchId,
+      recordVersion: 1,
+      fields: { ...first, primaryDefinition: 'Інше, ніж прочитав власник.' },
+    });
+    const before = await snapshotOf(client);
+    const changed = { code: 'CHANGED', data: { records: [{ kind: 'word', id: first.id }] } };
+
+    const publish = (records: typeof read) =>
+      owner.admin.contentQueue.publishBatch({ batchId, records, reason: 'Добре' });
+    await expect(publish(read)).rejects.toMatchObject(changed);
+    await expect(
+      publish([{ kind: 'word', id: first.id, revision: undefined }]),
+    ).rejects.toMatchObject(changed);
+    const { id: _id, ...fields } = first;
+    const revision = read.find(({ id }) => id === first.id)?.revision;
+    await expect(
+      owner.admin.contentQueue.editDraft({ batchId, kind: 'word', id: first.id, fields, revision }),
+    ).rejects.toMatchObject(changed);
+
+    expect((await snapshotOf(client)).contentVersion).toBe(before.contentVersion);
+    const now = await owner.admin.contentQueue.batches({});
+    expect(now.batches[0]?.revision).not.toBe(listed.batches[0]?.revision);
+    expect((await owner.admin.contentQueue.batchRecords({ batchId })).revision).toBe(
+      now.batches[0]?.revision,
+    );
+    expect((await publish(await draftsOf(owner, batchId))).published).toHaveLength(3);
+  });
+
+  it('publishes a chain of Words each replaced by the next in one pass, the named first', async () => {
+    const { client, agent, owner } = await heldBackend();
+    const { first } = await liveWords(client);
+    const words = (await snapshotOf(client)).words;
+    const collected = new Set(
+      (await snapshotOf(client)).curatedCollections.flatMap(({ entryIds }) => entryIds),
+    );
+    const retired = words
+      .filter(({ id, retired: gone }) => !gone && !collected.has(id))
+      .slice(0, 7);
+    const { batchId } = await agent.admin.content.openBatch({ editionId: 'uk' });
+    const { id: _id, ...fields } = first;
+    const created = await agent.admin.content.create({
+      editionId: 'uk',
+      kind: 'word',
+      batchId,
+      fields: { ...fields, lemma: 'обручик', stress: [3] },
+    });
+    for (const { id } of retired) {
+      await agent.admin.content.retire({
+        editionId: 'uk',
+        kind: 'word',
+        id,
+        batchId,
+        recordVersion: 1,
+        replacedBy: created.id,
+      });
+    }
+    const answer = await publishSeen(owner, {
+      batchId,
+      records: (await draftsOf(owner, batchId)).reverse(),
+      reason: 'Заміна',
+    });
+    expect(answer.published[0]).toBe(created.id);
+    expect(answer.published).toHaveLength(8);
+  });
+});
+
+describe('the limits of what one Агент keeps waiting', () => {
+  it('refuses a Draft over the most a Batch keeps, and still takes a rewrite of a kept one', async () => {
+    const { client, agent, database } = await heldBackend();
+    const { batchId, first, third } = await heldBatch(client, agent);
+    await database.db.execute(sql`
+      insert into content_drafts (batch_id, kind, id, position, op, fields, outcome, changed_at)
+      select ${batchId}, 'word', 'w_x' || n, 10 + n, 'create', '{}', 'returned', now()
+      from generate_series(1, 4997) n`);
+    const edit = (word: typeof first) =>
+      agent.admin.content.edit({
+        editionId: 'uk',
+        kind: 'word',
+        id: word.id,
+        batchId,
+        recordVersion: 1,
+        fields: { ...word, primaryDefinition: 'Нове тлумачення.' },
+      });
+
+    await expect(edit(third)).rejects.toMatchObject({
+      code: 'REFUSED',
+      data: { refusals: [{ rule: 'limit' }] },
+    });
+    expect(await edit(first)).toMatchObject({ status: 'held' });
+  });
+
+  it('refuses a Draft once the fields the Batch keeps hold too many bytes', async () => {
+    const { client, agent, owner, database } = await heldBackend();
+    const { batchId, third } = await heldBatch(client, agent);
+    const fill = (n: number) =>
+      database.db.execute(sql`
+        insert into content_drafts (batch_id, kind, id, position, op, fields, outcome, changed_at)
+        select ${batchId}, 'word', 'w_x' || ${n}::int, 10 + ${n}::int, 'create',
+          jsonb_build_object('history', repeat('a', 16 * 1024 * 1024 - 20480)), 'returned', now()`);
+    const edit = (primaryDefinition: string) =>
+      agent.admin.content.edit({
+        editionId: 'uk',
+        kind: 'word',
+        id: third.id,
+        batchId,
+        recordVersion: 1,
+        fields: { ...third, primaryDefinition },
+      });
+
+    await fill(1);
+    expect(await edit('Нове тлумачення.')).toMatchObject({ status: 'held' });
+    await fill(2);
+    await database.db.execute(sql`
+      update content_drafts set fields = jsonb_build_object('history', repeat('a', 16 * 1024 * 1024))
+      where batch_id = ${batchId} and outcome = 'returned'`);
+    await expect(edit('Ще новіше тлумачення.')).rejects.toMatchObject({
+      code: 'REFUSED',
+      data: { refusals: [{ rule: 'limit' }] },
+    });
+    const { records } = await owner.admin.contentQueue.batchRecords({ batchId });
+    expect(records.find(({ id }) => id === third.id)?.fields['primaryDefinition']).toBe(
+      'Нове тлумачення.',
+    );
+  });
+
+  it('ends the empty Batches a day old to open another, and refuses when there are none', async () => {
+    const { agent, owner, database } = await heldBackend();
+    const { batchId } = await agent.admin.content.openBatch({ editionId: 'uk' });
+    await database.db.execute(sql`
+      insert into content_batches (edition_id, changed_by, created_at, held)
+      select edition_id, changed_by, created_at, true from content_batches, generate_series(1, 1999)
+      where id = ${batchId}`);
+
+    await expect(agent.admin.content.openBatch({ editionId: 'uk' })).rejects.toMatchObject({
+      code: 'REFUSED',
+      data: { refusals: [{ rule: 'limit' }] },
+    });
+    await database.db.execute(sql`
+      update content_batches set created_at = now() - interval '2 days' where id = ${batchId}`);
+    await agent.admin.content.openBatch({ editionId: 'uk' });
+    const { batches } = await owner.admin.contentQueue.batches({});
+    expect(batches).toHaveLength(2000);
+    expect(batches.some(({ id }) => id === batchId)).toBe(false);
+  });
+
+  it('keeps one row of the same open flag, and refuses a flag over the most open', async () => {
+    const { client, agent, owner, database } = await heldBackend();
+    const { first } = await liveWords(client);
+    const { batchId } = await agent.admin.content.openBatch({ editionId: 'uk' });
+    const flag = (reason: string) =>
+      agent.admin.content.flag({ editionId: 'uk', kind: 'word', id: first.id, batchId, reason });
+    await flag('Перевірити');
+    await flag('Перевірити');
+    const { flags } = await owner.admin.contentQueue.flags({});
+    expect(flags).toHaveLength(1);
+    await owner.admin.contentQueue.resolveFlag({
+      id: flags[0]?.id ?? 0,
+      decision: 'accept',
+      reason: 'Так',
+    });
+    await flag('Перевірити');
+    expect((await owner.admin.contentQueue.flags({})).flags).toHaveLength(1);
+    await database.db.execute(sql`
+      insert into action_log (who, at, what, after, reason, edition_id)
+      select who, at, what, after, reason || n, edition_id from action_log, generate_series(1, 999) n
+      where what = 'content.word.flag' and id = (select max(id) from action_log)`);
+
+    await expect(flag('Ще одне')).rejects.toMatchObject({
+      code: 'REFUSED',
+      data: { refusals: [{ rule: 'limit' }] },
+    });
+    expect((await owner.admin.contentQueue.flags({})).flags).toHaveLength(500);
   });
 });

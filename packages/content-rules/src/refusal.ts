@@ -1,6 +1,8 @@
 /** The name of each content rule; a refusal names the rule it breaks. */
 export type RuleName =
   | 'schema'
+  /** A record, its label or its Batch holds more than one is given room for. */
+  | 'limit'
   | 'duplicate-id'
   | 'mixed-script'
   | 'stray-character'

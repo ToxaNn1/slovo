@@ -44,7 +44,7 @@ const MAX_TOKENS = 8000;
 
 /**
  * A model on the API: the answer held to the call's JSON schema. No
- * temperature: Sonnet 5.5 refuses a non-default one. No fallback model: a
+ * temperature: Sonnet 5.6 refuses a non-default one. No fallback model: a
  * fallback could be the writer model.
  */
 export function apiModel(apiKey: string, model: string): Model {
@@ -61,8 +61,8 @@ export function apiModel(apiKey: string, model: string): Model {
         },
         messages: [{ role: 'user', content: prompt }],
       });
-      if (message.stop_reason === 'refusal' || message.stop_reason === 'max_tokens') {
-        throw new Error(`${model} stopped with ${message.stop_reason}`);
+      if (message.stop_reason !== 'end_turn') {
+        throw new Error(`${model} stopped with ${String(message.stop_reason)}`);
       }
       const { usage } = message;
       return {
@@ -117,9 +117,11 @@ const ClaudeResult = z.object({
 const FENCED = /^```(?:json)?\s*([\s\S]*?)\s*```$/;
 
 /**
- * What keeps `claude -p` lean: no tools, MCP servers, slash commands, settings
- * or hooks. With them, and run from the repo with its CLAUDE.md, every call
- * cost about 57k input tokens; without, under 1k (#2625).
+ * What keeps `claude -p` lean: no tools, configured MCP servers, slash
+ * commands, settings or hooks. With them, and run from the repo with its
+ * CLAUDE.md, every call cost about 57k input tokens (#2625); without, about
+ * 13k, some 12k of them the tools of the built-in Claude in Chrome server,
+ * which `--strict-mcp-config` keeps.
  */
 const LEAN = [
   '--strict-mcp-config',
@@ -133,19 +135,29 @@ const LEAN = [
 /**
  * A model on the Claude subscription: one lean `claude -p` per call, run from
  * the temp dir so no CLAUDE.md is read, the system prompt as its own flag and
- * the JSON schema in the prompt, as the CLI holds no answer to a schema. The
+ * the JSON schema in the prompt, as `--json-schema` takes a second turn. The
  * tokens are those the CLI reports.
  */
 export function subscriptionModel(model: string, run: Run = spawnRun): Model {
   return {
-    async complete({ system, prompt, schema }) {
+    async complete({ system, prompt, schema, effort }) {
       const input = [
         prompt,
         `Answer only with one JSON object that follows this JSON schema, no other text:\n${JSON.stringify(schema)}`,
       ].join('\n\n');
       const { status, stdout, stderr } = await run(
         'claude',
-        ['-p', '--model', model, '--output-format', 'json', '--system-prompt', system, ...LEAN],
+        [
+          '-p',
+          '--model',
+          model,
+          '--output-format',
+          'json',
+          '--system-prompt',
+          system,
+          ...(effort === undefined ? [] : ['--effort', effort]),
+          ...LEAN,
+        ],
         input,
         { cwd: tmpdir() },
       );

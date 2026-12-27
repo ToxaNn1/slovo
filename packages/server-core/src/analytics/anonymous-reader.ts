@@ -21,6 +21,9 @@ export interface ReaderRows {
   readonly variants: readonly AnalyticsRow[];
 }
 
+/** The longest Відвідини or Game counted, a day; a longer one is no measure of the app's. */
+export const LONGEST_SECONDS = 24 * 60 * 60;
+
 const COUNT = /^\d+$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -42,6 +45,8 @@ function visitsOf(rows: readonly AnalyticsRow[]): ReaderVisit[] {
       const [ended = '', seconds = '', ...rest] = key.split(' ');
       if (rest.length > 0 || !COUNT.test(ended) || !COUNT.test(seconds)) return [];
       const visit = { began: (Number(ended) - Number(seconds)) * 1000, seconds: Number(seconds) };
+      if (visit.seconds > LONGEST_SECONDS || Number.isNaN(new Date(visit.began).getTime()))
+        return [];
       return Array.from({ length: Math.max(1, count) }, () => visit);
     })
     .sort((a, b) => b.began - a.began)

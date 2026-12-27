@@ -14,10 +14,18 @@ import type {
 import { namedDistractors, type LiveEntries } from '../analytics/pick-choice-names';
 import { countriesOf, timeZonesOf } from '../analytics/time-zone-countries';
 import type { LandingVisitsReader } from '../analytics/web-analytics';
+import { actorOf, type Caller } from './admission';
 import { adminImplementer } from './admin-procedures-parts';
 
 /** The most Distractors each list of «Вибір відповіді» names. */
 const PICK_SUSPECTS = 100;
+
+/**
+ * The most PostHog reads one caller may have running: more than every tab of
+ * Аналітика at once, with one read for each A/B feature. At the most queries a
+ * read makes, 14, they still fit in PostHog's queue of 1000.
+ */
+const READS_AT_ONCE = 60;
 
 /** The period an Аналітика read covers, from its input. */
 const periodOf = ({ from, to }: { from: string; to: string }) => ({ from, to });
@@ -84,14 +92,38 @@ export function analyticsProcedures({
     return [...new Set(features)];
   }
 
-  /** A PostHog read as its tab answers it, or ANALYTICS_UNAVAILABLE while PostHog can't answer. */
+  /** How many PostHog reads each caller has running, by the name the Action log gives them. */
+  const reading = new Map<string, number>();
+
+  /**
+   * A PostHog read as its tab answers it, or ANALYTICS_UNAVAILABLE while
+   * PostHog can't answer or the caller has {@link READS_AT_ONCE} running, so
+   * one caller's reads leave PostHog's queue room for the others'.
+   */
   async function postHogTab<T>(
-    read: Promise<PostHogRead<T>>,
-    errors: { ANALYTICS_UNAVAILABLE: () => Error },
+    read: () => Promise<PostHogRead<T>>,
+    {
+      context,
+      errors,
+    }: {
+      readonly context: { readonly caller: Caller };
+      readonly errors: { ANALYTICS_UNAVAILABLE: () => Error };
+    },
   ): Promise<T & { fetchedAt: string }> {
-    const answer = await read;
-    if (!answer.ok) throw errors.ANALYTICS_UNAVAILABLE();
-    return { ...answer.value, fetchedAt: answer.fetchedAt.toISOString() };
+    const actor = actorOf(context.caller);
+    const by = actor.kind === 'agent' ? `agent ${actor.name}` : actor.email;
+    const running = reading.get(by) ?? 0;
+    if (running >= READS_AT_ONCE) throw errors.ANALYTICS_UNAVAILABLE();
+    reading.set(by, running + 1);
+    try {
+      const answer = await read();
+      if (!answer.ok) throw errors.ANALYTICS_UNAVAILABLE();
+      return { ...answer.value, fetchedAt: answer.fetchedAt.toISOString() };
+    } finally {
+      const left = (reading.get(by) ?? 1) - 1;
+      if (left === 0) reading.delete(by);
+      else reading.set(by, left);
+    }
   }
 
   /** The names the Editions read give their Badges, Moods, Categories or Narrator Voices. */
@@ -111,12 +143,15 @@ export function analyticsProcedures({
     rows.map((row) => ({ ...row, key: names.get(row.key) ?? row.key }));
 
   return {
-    analyticsOverview: os.analyticsOverview.handler(({ input, errors }) =>
-      postHogTab(analytics.overview(scopeOf(input, errors)), errors),
+    analyticsOverview: os.analyticsOverview.handler(({ input, errors, context }) =>
+      postHogTab(() => analytics.overview(scopeOf(input, errors)), { context, errors }),
     ),
 
-    analyticsAudience: os.analyticsAudience.handler(async ({ input, errors }) => {
-      const audience = await postHogTab(analytics.audience(scopeOf(input, errors)), errors);
+    analyticsAudience: os.analyticsAudience.handler(async ({ input, errors, context }) => {
+      const audience = await postHogTab(() => analytics.audience(scopeOf(input, errors)), {
+        context,
+        errors,
+      });
       return {
         ...audience,
         // The helpers answer readonly rows, which the contract's arrays don't take.
@@ -125,17 +160,17 @@ export function analyticsProcedures({
       };
     }),
 
-    analyticsGames: os.analyticsGames.handler(({ input, errors }) =>
-      postHogTab(analytics.games(scopeOf(input, errors)), errors),
+    analyticsGames: os.analyticsGames.handler(({ input, errors, context }) =>
+      postHogTab(() => analytics.games(scopeOf(input, errors)), { context, errors }),
     ),
 
-    analyticsScreens: os.analyticsScreens.handler(({ input, errors }) =>
-      postHogTab(analytics.screens(scopeOf(input, errors)), errors),
+    analyticsScreens: os.analyticsScreens.handler(({ input, errors, context }) =>
+      postHogTab(() => analytics.screens(scopeOf(input, errors)), { context, errors }),
     ),
 
-    analyticsHabits: os.analyticsHabits.handler(async ({ input, errors }) => {
+    analyticsHabits: os.analyticsHabits.handler(async ({ input, errors, context }) => {
       const scope = scopeOf(input, errors);
-      const habits = await postHogTab(analytics.habits(scope), errors);
+      const habits = await postHogTab(() => analytics.habits(scope), { context, errors });
       // A Badge or a Mood by its name in the Editions read; one they no longer have keeps its id.
       const badges = namesOf(scope.editionIds, ({ badges }) =>
         badges.map(({ id, name }) => [id, name] as const),
@@ -150,13 +185,13 @@ export function analyticsProcedures({
       };
     }),
 
-    analyticsSnapshots: os.analyticsSnapshots.handler(({ input, errors }) =>
-      postHogTab(analytics.snapshots(scopeOf(input, errors)), errors),
+    analyticsSnapshots: os.analyticsSnapshots.handler(({ input, errors, context }) =>
+      postHogTab(() => analytics.snapshots(scopeOf(input, errors)), { context, errors }),
     ),
 
-    analyticsContentUse: os.analyticsContentUse.handler(async ({ input, errors }) => {
+    analyticsContentUse: os.analyticsContentUse.handler(async ({ input, errors, context }) => {
       const scope = scopeOf(input, errors);
-      const contentUse = await postHogTab(analytics.contentUse(scope), errors);
+      const contentUse = await postHogTab(() => analytics.contentUse(scope), { context, errors });
       // A Category or a Correction Category by its name in the Editions read; one they no
       // longer have keeps its id.
       const categories = namesOf(scope.editionIds, (config) =>
@@ -175,8 +210,11 @@ export function analyticsProcedures({
       };
     }),
 
-    analyticsPickChoices: os.analyticsPickChoices.handler(async ({ input, errors }) => {
-      const choices = await postHogTab(analytics.pickChoices(scopeOf(input, errors)), errors);
+    analyticsPickChoices: os.analyticsPickChoices.handler(async ({ input, errors, context }) => {
+      const choices = await postHogTab(() => analytics.pickChoices(scopeOf(input, errors)), {
+        context,
+        errors,
+      });
       const named = { liveEntries, originLanguages };
       const [likelyRight, notWorking] = await Promise.all([
         namedDistractors(choices.likelyRight.slice(0, PICK_SUSPECTS), named),
@@ -185,17 +223,18 @@ export function analyticsProcedures({
       return { ...choices, likelyRight, notWorking };
     }),
 
-    variantResults: os.variantResults.handler(({ input, errors }) =>
+    variantResults: os.variantResults.handler(({ input, errors, context }) =>
       postHogTab(
-        analytics.variants(
-          {
-            editionIds: editionIdsOf(input.editionId, errors),
-            readers: input.readers,
-            platform: input.platform,
-          },
-          input.feature,
-        ),
-        errors,
+        () =>
+          analytics.variants(
+            {
+              editionIds: editionIdsOf(input.editionId, errors),
+              readers: input.readers,
+              platform: input.platform,
+            },
+            input.feature,
+          ),
+        { context, errors },
       ),
     ),
 
@@ -203,8 +242,9 @@ export function analyticsProcedures({
       analytics.content(editionIdsOf(input.editionId, errors), periodOf(input)),
     ),
 
-    analyticsOnboardingChoices: os.analyticsOnboardingChoices.handler(({ input, errors }) =>
-      postHogTab(analytics.onboardingChoices(scopeOf(input, errors)), errors),
+    analyticsOnboardingChoices: os.analyticsOnboardingChoices.handler(
+      ({ input, errors, context }) =>
+        postHogTab(() => analytics.onboardingChoices(scopeOf(input, errors)), { context, errors }),
     ),
 
     analyticsOnboarding: os.analyticsOnboarding.handler(({ input, errors }) =>
@@ -221,25 +261,21 @@ export function analyticsProcedures({
 
     // Never logged: reads are not (ADR 0088). Over every Edition served, by
     // the Install id alone: nothing here leads to an Account.
-    anonymousReaders: os.anonymousReaders.handler(({ input, errors }) =>
+    anonymousReaders: os.anonymousReaders.handler(({ input, errors, context }) =>
       postHogTab(
-        analytics.anonymousReaders(editionIdsOf(ALL_EDITIONS, errors), input.page ?? 1),
-        errors,
+        () => analytics.anonymousReaders(editionIdsOf(ALL_EDITIONS, errors), input.page ?? 1),
+        { context, errors },
       ),
     ),
 
     // Never logged, like the list. One reader by the Install id over every
     // Edition served; nothing here reads or answers an Account.
-    anonymousReader: os.anonymousReader.handler(async ({ input, errors }) => {
+    anonymousReader: os.anonymousReader.handler(async ({ input, errors, context }) => {
       const editionIds = editionIdsOf(ALL_EDITIONS, errors);
+      const features = await variantFeaturesOf(editionIds);
       return postHogTab(
-        analytics.anonymousReader(
-          editionIds,
-          input.installId,
-          await variantFeaturesOf(editionIds),
-          input.page ?? 1,
-        ),
-        errors,
+        () => analytics.anonymousReader(editionIds, input.installId, features, input.page ?? 1),
+        { context, errors },
       );
     }),
 

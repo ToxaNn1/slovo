@@ -9,7 +9,7 @@ The owner never names the mode. Before any work, pick it from the task and say i
 **Fast mode (the default).** UI, texts, styles, layout, a small bug, a change in 1–3 files that touches no heavy-mode area.
 
 - No ticket, ADR, handbook page, subagent or wave. Don't read `map.md`, `CONTEXT.md`, ADRs or `docs/react-native.md` up front; read only the files you change and grep a term only when the code needs it.
-- Run only the tests next to the change while working; before the commit, full lint and typecheck once and `pnpm test:affected` (the changed workspaces and those that depend on them). Locally never run the whole suite (`pnpm test`): a mobile change needs no tests of the words or the admin; CI runs everything.
+- Run only the tests next to the change while working; the checks before a commit are under Code.
 - Verify UI changes yourself in the simulator; the owner may also check on the phone through Metro (8082). A UI change is done only after you have looked at every screen it touches, in every variant it has (each format, tab or state), on the smallest phone (iPhone SE) and the largest (Pro Max), in the light and the dark Theme, with the longest real Ukrainian text; no word breaks mid-word, no text is cut or uneven, nothing leaves its card. Green tests never stand in for this look. Show the screenshots in the report (owner, 07.12). Ask the owner before you start or restart Metro. Fixes pile up on one branch; one commit and one PR with auto-merge when the owner says so.
 - These rules override the ADR, handbook, ticket and "write the test first" rules below for fast-mode work.
 
@@ -17,6 +17,8 @@ The owner never names the mode. Before any work, pick it from the task and say i
 
 - The rest of this file applies. Tests first where there is behaviour. An ADR only for a big, global decision (see below).
 - Subagents and waves only for a large spec, and only when the owner asks.
+
+**Only what was asked.** Do the task the owner gave. Other work worth doing goes in a short list at the end of the report; leave it alone until the owner says yes. A bug the change itself causes is part of the task.
 
 **No new process.** Add no rule, hook, check or mechanism unless the owner asks for it. When work feels slow, remove overhead first.
 
@@ -69,8 +71,10 @@ Write everything in the repo in English: code, comments, tests, docs, commit mes
 ## Git
 
 - `main` takes changes through PRs with green CI only. Work on a branch.
-- Commit and push only when the owner asks in the current conversation. One approval covers that one commit.
+- Commit and push to any branch except `main` without asking, locally and in the cloud (owner, 27.12). Opening a PR, merging, a forced push and anything on `main` need his yes in the current conversation; one yes covers what it was given for.
+- When you cannot go on without the owner, end the message with one line of its own, the last one: `⏳ Чекаю на тебе: <one plain action, with the exact word to answer>`. His Mac panel reads this line from T3 Code; a cloud chat's question reaches it through the cloud watcher. Before asking, do all that does not need the answer and ask everything at once; never write the line when nothing waits for him.
 - CI checks that every commit is the owner's and that no AI attribution is left; a PR with auto-merge on merges itself once every check is green.
+- The required check "Review" holds a PR to `main` that changes over 100 lines of code in the Core, the backend or kept data, or over 400 in all, until a review of it is recorded (owner, 27.12), in fast mode too. Before opening the PR run `node scripts/review-check.mjs`. When a review is due, start it yourself, without asking: one fresh subagent that did not write the change, read-only (`rn-reviewer` for screens). Fix what it confirms in a commit on top, so the reviewed commit stays on the branch, then add `Reviewed: <commit it reviewed> (<n> findings, <outcome>)` to the PR body. Commits after it leave only their own lines due. Never add the line without a review.
 - Write Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `style:`). Keep commits small and logical.
 - A scope is a workspace folder name (`mobile`, `ui`, `site` …), `deps`, `deps-dev` or `test`: `commitlint.config.js`. `.claude/hooks/commit-messages.mjs` lints every commit and blocks a push CI's "Commit messages" check would fail; reword, never work around it.
 - Commits come from the owner's identity alone. Leave git config and hooks untouched and let hooks run. Commit messages, PR titles and PR descriptions carry no `Co-Authored-By` trailer and no AI attribution, whatever your tooling suggests.
@@ -87,7 +91,7 @@ Write everything in the repo in English: code, comments, tests, docs, commit mes
 - Native iOS builds for the simulator run locally; EAS Build only for device builds, TestFlight and the App Store, on the owner's word (ADR 0226).
 - Before writing or reviewing a screen, component or hook in `apps/mobile` or `packages/ui`, read `docs/react-native.md`.
 - When a package is blocked as too recently published, choose an older version that passes. The check stays on.
-- Read lint, typecheck and test commands from the root `package.json`. Run all three before you finish; tests locally as `pnpm test:affected`, never the whole suite.
+- Before a commit, run the full lint and typecheck and `pnpm test:affected` (the changed workspaces and those that depend on them), each once. Don't rerun a check that passed unless the code changed since, and don't benchmark or compare old and new unless the owner asks. Locally never run the whole suite (`pnpm test`): a mobile change needs no tests of the words or the admin; CI runs everything.
 
 ## Token economy
 

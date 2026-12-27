@@ -77,6 +77,18 @@ describe('the reports list command', () => {
     expect(line).toBe('2026-10-28 10:00:00 UTC  uk  w_lines  stress  "One.\\nTwo."');
   });
 
+  it('writes out the control and direction characters of a comment', async () => {
+    const { sendAt, listReports } = await servingEditions('uk');
+    const comment = 'a\u001b[2A\u009b2K\u009d\u007f\u202e\u2066\u2028я';
+    await sendAt('2026-10-28T10:00:00Z', report('uk', 'w_controls', { comment }));
+
+    const [line] = await listReports();
+
+    expect(line).toBe(
+      String.raw`2026-10-28 10:00:00 UTC  uk  w_controls  stress  "a\u001b[2A\u009b2K\u009d\u007f\u202e\u2066\u2028я"`,
+    );
+  });
+
   it("keeps one Edition's reports with --edition", async () => {
     const { sendAt, listReports } = await servingEditions('kept', 'other');
     await sendAt('2026-10-28T10:00:00Z', report('kept', 'w_kept'));

@@ -72,8 +72,11 @@ export function qualityProcedures({
     }),
 
     // Data CI pushes, not an admin change: no Action log row.
-    pushCiRun: os.pushCiRun.handler(async ({ input }) => {
-      await quality.pushCiRun({ ...input, at: new Date(input.at) });
+    pushCiRun: os.pushCiRun.handler(async ({ input, errors }) => {
+      const over = await quality.pushCiRun({ ...input, at: new Date(input.at) });
+      if (over !== undefined) {
+        throw errors.TOO_MANY_REQUESTS({ data: { retryAfterSeconds: over.retryAfterSeconds } });
+      }
       return { kept: true as const };
     }),
   };

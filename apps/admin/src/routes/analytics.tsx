@@ -1,3 +1,4 @@
+import { ownValue } from '@slovo/contracts';
 import {
   ALL_EDITIONS,
   type AnalyticsAudience,
@@ -291,7 +292,7 @@ function OverviewTab() {
             label="Звідки відкривають"
             meta="відкриття"
             rows={data.openings}
-            keyLabel={(key) => ENTRY_POINTS[key]}
+            keyLabel={(key) => ownValue(ENTRY_POINTS, key)}
             detail={(key) => openingShare(data.openings, key)}
             className={NARROW}
           />
@@ -413,7 +414,7 @@ function AudienceTab() {
             label="Входи"
             meta="за способом"
             rows={data.signIns}
-            keyLabel={(key) => SIGN_IN_METHODS[key]}
+            keyLabel={(key) => ownValue(SIGN_IN_METHODS, key)}
             className={THIRD}
           />
           <Panel label="Дозвіл на сповіщення" meta="читачі" className={THIRD}>
@@ -423,7 +424,7 @@ function AudienceTab() {
             label="Відкриті сповіщення"
             meta="за видом"
             rows={data.notificationsOpened}
-            keyLabel={(key) => NOTIFICATION_KINDS[key]}
+            keyLabel={(key) => ownValue(NOTIFICATION_KINDS, key)}
             className={THIRD}
           />
         </div>
@@ -861,7 +862,7 @@ function HabitsTab() {
             label="Відповіді на повторення"
             meta="позначки"
             rows={data.reviewAnswers}
-            keyLabel={(key) => MARKS[key]}
+            keyLabel={(key) => ownValue(MARKS, key)}
             className={WIDE}
           />
           <Panel label="Швидкі питання" meta="відповіді" className={NARROW}>

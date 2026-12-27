@@ -3,8 +3,12 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      // strip-pr-footer.test.js runs the repo's scripts/strip-pr-footer.mjs.
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/strip-pr-footer.mjs"]
+      // review-check.test.js and strip-pr-footer.test.js run these scripts of the repo.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/review-check.mjs",
+        "$TURBO_ROOT$/scripts/strip-pr-footer.mjs"
+      ]
     }
   }
 }

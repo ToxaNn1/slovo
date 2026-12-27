@@ -167,7 +167,7 @@ describe('what the pool solver is sent', () => {
   });
 });
 
-const MODELS = { writerModel: 'claude-opus-5-5', solverModel: 'claude-sonnet-5-5' };
+const MODELS = { writerModel: 'claude-opus-5-6', solverModel: 'claude-sonnet-5-6' };
 const NONE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
 const base = { windows: [], writerUsage: NONE, solverUsage: NONE };

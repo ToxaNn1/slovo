@@ -45,6 +45,7 @@ describe('dedupe words', () => {
     added: 1,
     changed: 0,
     overLimit: false,
+    revision: 'batch-1',
   });
   const record = (id: string, lemma: string, outcome = 'held') => ({
     kind: 'word',

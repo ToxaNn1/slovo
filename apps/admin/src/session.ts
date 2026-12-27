@@ -15,31 +15,46 @@ export type SignedInAdmin = AdminApiOutputs['me'];
 /** The query key of the signed-in Admin user, which a sign-in or a sign-out refreshes. */
 export const ME_KEY = ['me'] as const;
 
-/**
- * After a sign-out: drops every page the signed-out user loaded, so the next
- * user of the tab never sees it, and asks again who is signed in.
- */
-export async function forgetSignedOut(queryClient: QueryClient): Promise<void> {
+/** Drops every page the user before loaded and every write they sent, so the next user of the tab never sees them. */
+function dropLoaded(queryClient: QueryClient): void {
   queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== ME_KEY[0] });
+  queryClient.getMutationCache().clear();
+}
+
+/** After a sign-out: drops what the signed-out user loaded and asks again who is signed in. */
+export async function forgetSignedOut(queryClient: QueryClient): Promise<void> {
+  dropLoaded(queryClient);
   await queryClient.invalidateQueries({ queryKey: ME_KEY });
 }
 
-/** The query of the Admin user of the session cookie: `null` without a session. */
+/** The Admin user of the session cookie as the backend answers it: `null` without a session. */
+async function askMe(): Promise<SignedInAdmin | null> {
+  try {
+    return await adminApi.me();
+  } catch (error) {
+    if (refusalOf(adminApiContract.me, error)?.code === 'UNAUTHORIZED') return null;
+    throw error;
+  }
+}
+
+/**
+ * The query of the Admin user of the session cookie. A session that ended
+ * elsewhere, or that another user took over, drops what its user loaded.
+ */
 function useMe() {
   return useQuery({
     queryKey: ME_KEY,
-    queryFn: async () => {
-      try {
-        return await adminApi.me();
-      } catch (error) {
-        if (refusalOf(adminApiContract.me, error)?.code === 'UNAUTHORIZED') return null;
-        throw error;
-      }
+    queryFn: async ({ client }) => {
+      const me = await askMe();
+      const before = client.getQueryData<SignedInAdmin | null>(ME_KEY);
+      if (before && before.email !== me?.email) dropLoaded(client);
+      return me;
     },
     retry: false,
-    // Without a session the sign-in stays put when the window regains focus:
-    // it may be showing new recovery codes that would otherwise vanish.
+    // Without a session the sign-in stays put when the window regains focus or
+    // the network: it may be showing new recovery codes that would otherwise vanish.
     refetchOnWindowFocus: (query) => query.state.data !== null,
+    refetchOnReconnect: (query) => query.state.data !== null,
   });
 }
 
