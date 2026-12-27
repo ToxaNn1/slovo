@@ -91,7 +91,8 @@ function Layout() {
   }
   const { admin } = session;
   return (
-    <div className="admin-page relative min-h-screen font-sans text-foreground">
+    // Another Admin user gets pages of their own, never the open ones of the one before.
+    <div key={admin.email} className="admin-page relative min-h-screen font-sans text-foreground">
       <SilkBackdrop />
       <div className="relative z-[1] mx-auto flex max-w-[1400px] flex-col gap-[22px] px-7 pt-5 pb-12 max-[760px]:gap-3.5 max-[760px]:px-3 max-[760px]:pt-2.5 max-[760px]:pb-14">
         <TopBar
