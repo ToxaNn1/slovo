@@ -225,8 +225,8 @@ function MenuCorner({
         marks={
           knowledge && {
             mark: knowledge.mark,
+            // The sheet asks to close itself once the switch is seen over.
             onSet: (mark) => {
-              close();
               knowledge.set(mark);
               showToast({ message: toasts[mark], brief: true });
             },
