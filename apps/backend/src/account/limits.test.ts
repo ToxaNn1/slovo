@@ -241,13 +241,25 @@ describe('the codes sent to every reader together', () => {
       expect(mailer.sent.map((mail) => mail.to)).toContain(last);
       expect(mailer.sent.map((mail) => mail.to)).not.toContain(refused);
 
-      // A refusal of the total leaves the email's own 5 an hour uncounted.
-      const ip = newIp();
-      for (let asked = 0; asked < 6; asked++) await requestCode(refused, ip);
       passTime(CODE_EMAIL_LIMITS[window].windowSeconds * 1000);
-      expect((await requestCode(refused, ip)).status).toBe(200);
+      expect((await requestCode(refused, newIp())).status).toBe(200);
     },
   );
+
+  it('leave the own counts of an email they refuse as they were', async () => {
+    const backend = limitedApp();
+    const { requestCode } = backend;
+    const [email, ip] = [newEmail(), newIp()];
+    await alreadySent(backend, 'hour', 1000);
+    passTime(30 * MINUTE);
+    for (let asked = 0; asked < 6; asked++) {
+      expect((await requestCode(email, ip)).status).toBe(429);
+    }
+
+    // The total's hour ends, while one the email opened would still run.
+    passTime(30 * MINUTE);
+    expect((await requestCode(email, ip)).status).toBe(200);
+  });
 
   it('tell the owner again in the next hour, however late the hour before told', async () => {
     const backend = limitedApp();
