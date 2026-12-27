@@ -111,6 +111,8 @@ interface PagerScrollViewProps {
    * a scroll comes to rest: the bottom of the view, in the content's points.
    */
   onScrolledTo?: ((depth: number) => void) | undefined;
+  /** A depth of the content to bring in sight at the view's foot, on each layout while it is given; only in a pager. */
+  showsTo?: number | undefined;
   /** Told the view's own layout, after the page has read it. */
   onLayout?: ((event: LayoutChangeEvent) => void) | undefined;
   /** Told the content's size each time it changes, after the page has read it. */
@@ -136,6 +138,7 @@ function PageScrollView({
   onScrolledTo,
   onLayout,
   onContentSizeChange,
+  showsTo,
   pager,
 }: PagerScrollViewProps & { pager: PagerContextValue }) {
   const { pan, scrolls, turning, scrolled } = pager;
@@ -174,6 +177,13 @@ function PageScrollView({
     };
   }, [index, scrolls, outer, heldAt]);
 
+  const show = useCallback(() => {
+    if (showsTo === undefined || viewport.current === 0) return;
+    const y = Math.max(0, showsTo - viewport.current);
+    scrollRef.current?.scrollTo({ y, animated: false });
+  }, [showsTo, scrollRef]);
+  useEffect(show, [show]);
+
   const onScroll = useAnimatedScrollHandler((event) => {
     const y = event.contentOffset.y;
     if (turning.value) {
@@ -205,6 +215,7 @@ function PageScrollView({
         onLayout={(event: LayoutChangeEvent) => {
           viewport.current = event.nativeEvent.layout.height;
           measure();
+          show();
           onLayout?.(event);
           onScrolledTo?.(viewport.current);
         }}

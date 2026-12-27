@@ -65,6 +65,8 @@ export default [
       'src/feed/YesterdayCard.tsx',
       'src/entries/swipe-demo.tsx',
       'src/game/AnswerBanner.tsx',
+      'src/game/AnswerSheet.tsx',
+      'src/game/QuickQuestionRound.tsx',
       'src/game/ChipsRound.tsx',
       'src/game/CrossingGrid.tsx',
       'src/game/GameHeader.tsx',

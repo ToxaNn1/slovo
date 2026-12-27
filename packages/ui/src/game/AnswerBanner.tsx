@@ -350,22 +350,36 @@ const ROOM_SHRINK = 1_000_000;
 /**
  * The banner's room in a Round that fits the screen, new with each Round: until the answer it gives
  * a question too long for its own room as much as that needs, so a long Definition reads whole
- * (owner 24.12, iPhone SE); once the banner shows, it takes its room back with the slide.
+ * (owner 24.12, iPhone SE); once the banner shows, it takes back no more than that banner needs,
+ * so a question the banner leaves alone stays as it was (27.12).
  */
-export function GivingBannerRoom({ height, shown }: { height: number; shown: boolean }) {
+export function GivingBannerRoom({
+  height,
+  shown,
+  needed,
+}: {
+  height: number;
+  shown: boolean;
+  /** The room the banner shown takes; 0 before it is measured. */
+  needed: number;
+}) {
   const reduceMotion = useReduceMotionKnown();
   const room = useSharedValue(height);
   const held = useSharedValue(0);
   // The height left to the room, where the slide starts, and whether it has started.
   const left = useRef(0);
   const taken = useRef(false);
+  const givenAt = useRef(0);
   useEffect(() => {
     room.value = slidTo(height, reduceMotion);
     if (!shown) return;
-    if (!taken.current) held.value = left.current;
+    if (!taken.current) {
+      givenAt.current = left.current;
+      held.value = left.current;
+    }
     taken.current = true;
-    held.value = slidTo(height, reduceMotion);
-  }, [height, shown, reduceMotion, room, held]);
+    held.value = slidTo(Math.max(givenAt.current, needed), reduceMotion);
+  }, [height, shown, needed, reduceMotion, room, held]);
   const grown = useAnimatedStyle(() => ({ height: room.value, minHeight: held.value }));
   return (
     <Animated.View

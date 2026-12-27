@@ -1,42 +1,16 @@
-import type {
-  CurrentGame,
-  GivenAnswer,
-  QuickQuestionAnswer,
-  QuickQuestionRound as AskedRound,
-  Round,
-  RoundAnswer,
-} from '@slovo/core';
-import { answerBanner, answerOutcome, askedOutcome, sentences } from '@slovo/core';
+import type { CurrentGame, GivenAnswer, Round, RoundAnswer } from '@slovo/core';
+import { answerBanner, answerOutcome } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import {
-  type LayoutChangeEvent,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConfirmationDialog } from '../primitives/ConfirmationDialog';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTapHold } from '../primitives/useTapHold';
-import {
-  entryCardFrame,
-  motion,
-  quickQuestionCard,
-  roundBanner,
-  roundMascotWidth,
-  roundShort,
-  space,
-  swipeStampLayout,
-  typeStyle,
-  roleTextSize,
-} from '../tokens';
+import { motion, roundBanner, roundMascotWidth, roundShort, space } from '../tokens';
 import {
   AnswerBanner,
   BannerRoom,
@@ -46,15 +20,13 @@ import {
   RoundLabel,
 } from './AnswerBanner';
 import { useShortRound } from './round-short';
-import { AnswerSheet, cardLine } from './AnswerSheet';
+import { AnswerSheet, cardLine, unrepeated } from './AnswerSheet';
 import { ChipsRound } from './ChipsRound';
 import { GameCountdown } from './GameCountdown';
 import { GameHeader } from './GameHeader';
 import { PairsRound } from './PairsRound';
-import { PagerScrollView } from '../primitives/VerticalPager';
-import { useOverCardFrameRef } from '../primitives/UndoToast';
-import { AnswerOptions, PickRound } from './PickRound';
-import { RoundCard, RoundKicker } from './RoundCard';
+import { PickRound } from './PickRound';
+import { RoundKicker } from './RoundCard';
 import { RoundLookContext } from './round-look';
 import { askedAs, cardOf, RoundHead, type CardText } from './RoundPrompt';
 import { TypedRound } from './TypedRound';
@@ -155,6 +127,8 @@ export function GameRound({
   // How tall the Round's scroll is, and where its question starts in it: a Round taller than the
   // screen rises over the banner no further than its question's top (app pass 06.12, iPhone SE).
   const [viewport, setViewport] = useState(0);
+  /** How tall the answer panel is, once one has shown. */
+  const [sheet, setSheet] = useState(0);
   const short = useShortRound();
   const insets = useSafeAreaInsets();
   // The banner's height before the Game has measured one: a one-line answer's.
@@ -372,10 +346,18 @@ export function GameRound({
                   key={round.number}
                   height={Math.max(0, bannerRoom - roundPadding)}
                   shown={bannerShown}
+                  needed={bannerMeasured ? Math.max(0, banner.own - roundPadding) : 0}
                 />
               ) : (
                 <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
               ))}
+            {/* The answer panel covers nothing the Round cannot scroll clear of it. */}
+            {bannerNow === undefined && answer !== undefined && (
+              <View
+                testID="game-sheet-room"
+                style={{ height: Math.max(0, sheet - roundPadding) }}
+              />
+            )}
           </ScrollView>
           {bannerDrawn !== undefined && (
             <AnswerBanner
@@ -405,9 +387,16 @@ export function GameRound({
             <AnswerSheet
               answer={answer}
               line={
-                answer === undefined ? undefined : cardLine(answer.sheet, game.played.at(-1)?.entry)
+                answer === undefined
+                  ? undefined
+                  : unrepeated(
+                      cardLine(answer.sheet, game.played.at(-1)?.entry),
+                      answer.right,
+                      inSight(round),
+                    )
               }
               onNext={onNext}
+              onHeight={setSheet}
             />
           )}
         </View>
@@ -434,6 +423,18 @@ export function GameRound({
 /** Waits for nothing besides the banner's delay. */
 function noWait(): void {
   // Nothing to wait for.
+}
+
+/** The texts the Round shows besides its answer, which the panel of a right answer never repeats. */
+function inSight(round: Round): readonly (string | undefined)[] {
+  switch (round.form) {
+    case 'pick':
+      return [round.prompt, round.definition, ...round.options.map(({ text }) => text)];
+    case 'pairs':
+      return round.definitions.map(({ shown }) => shown);
+    default:
+      return [round.prompt];
+  }
 }
 
 /**
@@ -498,187 +499,12 @@ function FormRound({
   }
 }
 
-/**
- * A Quick Question in the Feed, one card as board f3 draws it: its label on
- * an ink tag, the prompt asked as the Game asks it (a Tip's question under the
- * Tip's label, the non-standard form the Tip replaces under it, «замість
- * «…»»), and the four options with their keys. VoiceOver reads the tag as
- * the card's heading, its label and then the title. Once
- * answered, the options show the right one and the one picked, and the
- * Game's sheet after an answer explains it, right or wrong, until «Далі»
- * closes it; the reader turns on to the next card.
- */
-export function QuickQuestionRound({
-  title,
-  round,
-  label,
-  answer,
-  onAnswer,
-}: {
-  title: string;
-  /** The Round as the reader sees it before the pick, the right option kept out. */
-  round: AskedRound;
-  /** The Game Mode's label, over the prompt of a Round asked under the mode's label. */
-  label: string;
-  /** The pick as the Core judged it; none yet. */
-  answer: QuickQuestionAnswer | undefined;
-  onAnswer: (option: number) => void;
-}) {
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const { strings, voice } = useEdition();
-  const asked = askedAs(round, label, strings.game.round);
-  const instead =
-    round.nonStandardForm === undefined
-      ? undefined
-      : fill(strings.game.round.prompts.instead, { wrong: round.nonStandardForm });
-  // Only the answer given now plays, not one kept from an earlier visit.
-  useOutcomeFeedback(answer && askedOutcome(answer));
-  // The sheet explains the answer picked on this card, not one kept from an earlier visit; a card
-  // drawn again while the sheet is open shows the same answer, which VoiceOver does not hear again.
-  const [picked, setPicked] = useState(false);
-  const explained = picked ? answer : undefined;
-  // A toast raised over the card spans it, just above the tab bar (owner, 09.12).
-  const frameRef = useOverCardFrameRef();
-  const fit = useQuickQuestionFit();
-  return (
-    <View
-      testID="quick-question"
-      style={[styles.quickQuestion, fit.stretched && styles.quickQuestionStretched]}
-    >
-      <View
-        ref={frameRef}
-        testID="quick-question-card"
-        style={[
-          styles.quickQuestionCard,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}
-      >
-        {/* The card fills its page and a long question scrolls inside it, never the page (owner, 16.11). */}
-        <PagerScrollView
-          testID="quick-question-scroll"
-          contentContainerStyle={styles.quickQuestionContent}
-          onLayout={fit.onViewLayout}
-          onContentSizeChange={fit.onContentSize}
-        >
-          <View
-            testID="quick-question-tag"
-            accessible
-            accessibilityRole="header"
-            // The tag's visible label first, so the name VoiceOver reads holds what it shows;
-            // a label that is the title itself, the Word Meaning question's, is read once.
-            accessibilityLabel={asked.label === title ? title : sentences([asked.label, title])}
-            style={[styles.quickQuestionTag, { backgroundColor: colors.ink }]}
-          >
-            <Text
-              {...roleTextSize('quickQuestionTag')}
-              {...voice}
-              style={[typeStyle('quickQuestionTag', tokens), { color: colors.background }]}
-            >
-              {asked.label}
-            </Text>
-          </View>
-          <RoundCard
-            label={asked.label}
-            prompt={asked.prompt}
-            highlight={round.highlight}
-            gap={round.gap}
-            definition={round.definition}
-            quickQuestion={{ instead }}
-          />
-          {/* The options stand at the card's foot; a question too long for that pushes them down (owner 06.12). */}
-          <View
-            testID="quick-question-room"
-            style={styles.quickQuestionRoom}
-            onLayout={fit.onRoomLayout}
-          />
-          <AnswerOptions
-            options={round.options}
-            answer={answer}
-            inQuickQuestion
-            onPick={(option) => {
-              setPicked(true);
-              onAnswer(option);
-            }}
-          />
-        </PagerScrollView>
-      </View>
-      <AnswerSheet
-        answer={explained}
-        line={explained === undefined ? undefined : cardLine(explained.sheet, explained.entry)}
-        onNext={() => {
-          setPicked(false);
-        }}
-      />
-    </View>
-  );
-}
-
-/** The room a Quick Question's card leaves under it at the Word card's height. */
-const QUICK_QUESTION_ROOM = swipeStampLayout.room + entryCardFrame.shadow;
-
-/**
- * Whether a Quick Question's card stretches down over the room it leaves under
- * it: only when its question and options would not fit the Word card's height,
- * so a short one keeps the Feed's card height and a long one scrolls only once
- * the full height is not enough (owner 09.12). By what the content needs, the
- * room over the options left out, so the card never swings between the two.
- */
-function useQuickQuestionFit() {
-  const [view, setView] = useState(0);
-  const [content, setContent] = useState(0);
-  const [room, setRoom] = useState(0);
-  const [stretched, setStretched] = useState(false);
-  const needed = content - room;
-  const normal = view - (stretched ? QUICK_QUESTION_ROOM : 0);
-  const shouldStretch = view > 0 && content > 0 && needed > normal + 0.5;
-  if (view > 0 && content > 0 && shouldStretch !== stretched) setStretched(shouldStretch);
-  return {
-    stretched,
-    onViewLayout: (event: LayoutChangeEvent) => {
-      setView(event.nativeEvent.layout.height);
-    },
-    onContentSize: (_width: number, height: number) => {
-      setContent(height);
-    },
-    onRoomLayout: (event: LayoutChangeEvent) => {
-      setRoom(event.nativeEvent.layout.height);
-    },
-  };
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   // Half the room the question of a pick Round leaves, over it; the other half under it.
   room: { flexGrow: 1, marginTop: -space[5] },
   // The Round fills the screen, so its options sit at the bottom.
   round: { flexGrow: 1, gap: space[5], padding: space[6] },
-  // The Feed's page frames the Quick Question's card as it does a Word card (owner 16.11).
-  // Ends where a framed Word card's face ends: over the room it leaves for the swipe stamp
-  // and its offset shadow, so both cards in the Feed are the same height (owner 21.11).
-  quickQuestion: { flex: 1, paddingBottom: QUICK_QUESTION_ROOM },
-  // A question and options too long for that take the room under the card too (owner 09.12).
-  quickQuestionStretched: { paddingBottom: 0 },
-  quickQuestionCard: {
-    flex: 1,
-    borderRadius: quickQuestionCard.radius,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  quickQuestionContent: {
-    flexGrow: 1,
-    gap: quickQuestionCard.gap,
-    paddingVertical: quickQuestionCard.paddingVertical,
-    paddingHorizontal: quickQuestionCard.paddingHorizontal,
-  },
-  // The room left over the options, without the gap it adds of its own.
-  quickQuestionRoom: { flexGrow: 1, marginTop: -quickQuestionCard.gap },
-  quickQuestionTag: {
-    alignSelf: 'flex-start',
-    paddingVertical: quickQuestionCard.tag.paddingVertical,
-    paddingHorizontal: quickQuestionCard.tag.paddingHorizontal,
-    transform: [{ skewX: quickQuestionCard.tag.skew }],
-  },
   // A Round of a form without options keeps one gap more under its content than a pick Round.
   roundWithoutOptions: { paddingBottom: space[6] + space[5] },
   // A short window (iPhone SE): a tighter Round, so the question, the options and «МИМО» show together.
