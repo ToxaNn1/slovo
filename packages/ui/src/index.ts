@@ -97,6 +97,7 @@ export { MixSettingTile, type MixSettingBar } from './mix/MixSettingTile';
 export { LaterButton, OnboardingStep, stepStyles } from './onboarding/OnboardingStep';
 export { OnboardingSteps } from './onboarding/OnboardingHero';
 export { OnboardingVoiceList } from './onboarding/OnboardingVoiceList';
+export { OnboardingTitle } from './onboarding/OnboardingTitle';
 export { OnboardingWelcome, type HeroWord } from './onboarding/OnboardingWelcome';
 export {
   RarityTestQuestions,
