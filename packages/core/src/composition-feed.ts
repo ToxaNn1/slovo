@@ -236,6 +236,7 @@ export async function openFeedParts({
     planned,
     xpLog,
     activeDays,
+    history,
     analytics,
     lists: { favorites: favoriteIds, learning: () => knowledge.state.learning },
   });
