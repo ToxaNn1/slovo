@@ -2,6 +2,7 @@ import {
   coreTokens,
   EditionProvider,
   OnboardingStep,
+  OnboardingSteps,
   OnboardingWelcome,
   TokensProvider,
 } from '@slovo/ui';
@@ -417,6 +418,83 @@ describe('An onboarding step', () => {
       expect(screen.getByTestId('onboarding-footer')).toBeTruthy();
     });
   });
+});
+
+// Owner's video on iPhone SE, 26.12: while the red top grew, the shout word broke in two lines
+// («ГОЛО / С», «РІВЕНЬ / ?»), as the art's width shrank under a word fitted to another width.
+describe('An onboarding step whose red top goes from the step before’s height to its own', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    reduceMotion(false);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  function stepOf(step: number) {
+    return (
+      <SafeAreaProvider initialMetrics={small}>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <OnboardingSteps>
+            <OnboardingStep
+              key={step}
+              step={step}
+              total={4}
+              shout="WORD"
+              onSkip={jest.fn()}
+              footer={null}
+            >
+              <Text>Content</Text>
+            </OnboardingStep>
+          </OnboardingSteps>
+        </EditionProvider>
+      </SafeAreaProvider>
+    );
+  }
+
+  /** Lays out the step's buttons and content, and lets its red top start. */
+  async function layOut(content: number) {
+    await fireEvent(screen.getByTestId('onboarding-footer'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 108 } },
+    });
+    await fireEvent(screen.getByTestId('onboarding-content'), 'contentSizeChange', 375, content);
+    await pass(16);
+  }
+
+  /** The width the art, and the shout word's line in it, is laid out at now. */
+  function laidWidth(): number {
+    return Number(styleOf('onboarding-art')['width']);
+  }
+
+  it.each([
+    ['grows', 400, 100],
+    ['shrinks', 100, 400],
+  ])(
+    'lays its shout word out once at its own width while its red top %s',
+    async (_, before, own) => {
+      const view = await render(stepOf(1));
+      await layOut(before);
+      await pass(500);
+      await view.rerender(stepOf(2));
+      await layOut(own);
+      const heights: number[] = [];
+      const widths: number[] = [];
+      for (let frame = 0; frame < 5; frame += 1) {
+        heights.push(Number(styleOf('onboarding-hero')['height']));
+        widths.push(laidWidth());
+        await pass(100);
+      }
+      await pass(100);
+      const end = laidWidth();
+
+      // The red top moves, and the art's laid-out width stands at its end from the first frame.
+      expect(new Set(heights).size).toBeGreaterThan(2);
+      expect(widths.every((width) => width === end)).toBe(true);
+      expect(end).toBeCloseTo((375 * 440) / Number(styleOf('onboarding-hero')['height']));
+    },
+  );
 });
 
 describe('The first Word’s step, which opens at once under a red band', () => {
