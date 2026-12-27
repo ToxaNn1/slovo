@@ -210,8 +210,9 @@ export const quickQuestionOption = {
  * The answer panel at the foot of the screen (board 03): how deep its slant
  * drops at its left edge, the room over its content, the gaps between its
  * parts and in its head, the most lines of an explanation it shows before
- * that scrolls, its sides, its foot over the home indicator and the Mascot's
- * width, on a phone and on a short window (iPhone SE).
+ * that scrolls (the half of a fifth line says there is more), its sides, its
+ * foot over the home indicator and the Mascot's width, on a phone and on a
+ * short window (iPhone SE).
  */
 export const answerPanel = {
   slant: 24,
@@ -219,7 +220,7 @@ export const answerPanel = {
   gap: 14,
   headGap: 12,
   titleGap: 4,
-  lines: 4,
+  lines: 4.5,
   regular: { side: 20, foot: 24, overIndicator: 8, mascot: 64 },
   short: { side: 16, foot: 24, overIndicator: 8, mascot: 52 },
 } as const;
