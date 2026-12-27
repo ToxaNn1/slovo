@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { CODE_EMAIL_LIMITS } from '@slovo/server-core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { rateLimits } from '../database/schema';
 
@@ -170,8 +170,18 @@ describe('the codes sent to one email, asked from every IP address together', ()
   });
 });
 
-// The totals are the database's, which the tests of this file share, so each test starts days later.
 describe('the codes sent to every reader together', () => {
+  // The totals are the database's, which the tests of this file share, so each test starts and leaves them empty.
+  const forgetTotals = async () => {
+    const limits = createRateLimits(testApp().database, { secret: TEST_AUTH_SECRET });
+    for (const window of ['hour', 'day']) {
+      await limits.clear(`codeEmails:${window}`);
+      await limits.clear(`codeEmailsAlerted:${window}`);
+    }
+  };
+  beforeEach(forgetTotals);
+  afterEach(forgetTotals);
+
   /** Counts `sent` more emails in the window without sending them one by one. */
   const alreadySent = (
     { database }: ReturnType<typeof limitedApp>,
@@ -188,12 +198,11 @@ describe('the codes sent to every reader together', () => {
     alerts.sent.filter((alert) => alert.kind === 'code-emails');
 
   it.each([
-    ['hour', 200, 1000, 3 * 24 * HOUR],
-    ['day', 1000, 5000, 6 * 24 * HOUR],
+    ['hour', 200, 1000],
+    ['day', 1000, 5000],
   ] as const)(
     'tell the owner once in the %s at %i, and stop at %i until it ends',
-    async (window, alertAt, most, later) => {
-      passTime(later);
+    async (window, alertAt, most) => {
       const backend = limitedApp();
       const { requestCode, mailer } = backend;
       await alreadySent(backend, window, alertAt - 2);
@@ -219,10 +228,28 @@ describe('the codes sent to every reader together', () => {
       expect(mailer.sent.map((mail) => mail.to)).toContain(last);
       expect(mailer.sent.map((mail) => mail.to)).not.toContain(refused);
 
+      // A refusal of the total leaves the email's own 5 an hour uncounted.
+      const ip = newIp();
+      for (let asked = 0; asked < 6; asked++) await requestCode(refused, ip);
       passTime(CODE_EMAIL_LIMITS[window].windowSeconds * 1000);
-      expect((await requestCode(refused, newIp())).status).toBe(200);
+      expect((await requestCode(refused, ip)).status).toBe(200);
     },
   );
+
+  it('tell the owner again in the next hour, however late the hour before told', async () => {
+    const backend = limitedApp();
+    const { requestCode } = backend;
+    await alreadySent(backend, 'hour', 199);
+    passTime(58 * MINUTE);
+    await requestCode(newEmail(), newIp());
+    expect(emailAlerts(backend)).toHaveLength(1);
+
+    passTime(3 * MINUTE);
+    await alreadySent(backend, 'hour', 199);
+    await requestCode(newEmail(), newIp());
+
+    expect(emailAlerts(backend)).toHaveLength(2);
+  });
 });
 
 describe('the code checks for one email in a day', () => {
@@ -323,6 +350,21 @@ describe('the code requests from one IP address', () => {
     await expect(
       clientFrom(newIp()).account.requestCode({ email, editionId: 'uk' }),
     ).resolves.toEqual({});
+  });
+
+  it('are at most 300 a day', async () => {
+    const { requestCode } = limitedApp();
+    const ip = newIp();
+    for (let sent = 0; sent < 300; sent++) {
+      if (sent > 0 && sent % 20 === 0) passTime(10 * MINUTE);
+      expect((await requestCode(newEmail(), ip)).status).toBe(200);
+    }
+    passTime(10 * MINUTE);
+
+    expect(await refusal(await requestCode(newEmail(), ip))).toMatchObject({
+      status: 429,
+      retryAfter: String(21.5 * 60 * 60),
+    });
   });
 
   it('count an IPv6 client by its /64: the addresses of one share the count', async () => {

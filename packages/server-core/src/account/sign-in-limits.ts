@@ -52,6 +52,14 @@ const PER_EMAIL_PER_IP = {
 const CODE_REQUESTS_PER_SITE = { requests: 100, windowSeconds: HOUR } as const;
 
 /**
+ * Sign-in code requests in a day from one IP address, which a carrier may
+ * share among many readers, and from one IPv6 /48: a small part of the total
+ * of every reader. Безпека counts their refusals with the IP address's.
+ */
+const CODE_REQUESTS_PER_IP_PER_DAY = { requests: 300, windowSeconds: DAY } as const;
+const CODE_REQUESTS_PER_SITE_PER_DAY = { requests: 600, windowSeconds: DAY } as const;
+
+/**
  * The tries one IP address has of the code waiting for an email, for as long
  * as a code signs in. The code itself takes more before it is spent
  * (`Authenticator.checkCode`), so one address spends it only for itself.
@@ -118,15 +126,23 @@ export function createSignInLimits({
 
   const countSite = async (ip: string) => {
     const site = ipSite(ip);
-    return site === undefined
-      ? undefined
-      : count('codeRequestsPerIp', site, CODE_REQUESTS_PER_SITE);
+    if (site === undefined) return undefined;
+    return (
+      (await count('codeRequestsPerIp', site, CODE_REQUESTS_PER_SITE)) ??
+      count('codeRequestsPerIp', `day ${site}`, CODE_REQUESTS_PER_SITE_PER_DAY)
+    );
   };
 
-  // The total has no line of its own in Безпека: the owner has its Alert.
-  const countEmail = async () => {
+  // The total has no line of its own in Безпека: the owner has its Alert. A
+  // refusal is no fault of the email's, so its own counts get the request back.
+  const countEmail = async (email: string, ip: string) => {
     const refused = await codeEmails.take();
-    if (refused !== undefined) await signInBlocks.refused('reader');
+    if (refused === undefined) return undefined;
+    for (const limit of ['codesPerEmail', 'codesPerEmailPerDay'] as const) {
+      await rateLimits.giveBack(`${limit}:${ipSubject(ip)} ${email}`, 1);
+      await rateLimits.giveBack(`${limit}:${email}`, 1);
+    }
+    await signInBlocks.refused('reader');
     return refused;
   };
 
@@ -136,12 +152,13 @@ export function createSignInLimits({
     // an email about to be sent counts in the total of every reader.
     codeRequest: async (email, ip) =>
       (await count('codeRequestsPerIp', ipSubject(ip))) ??
+      (await count('codeRequestsPerIp', `day ${ipSubject(ip)}`, CODE_REQUESTS_PER_IP_PER_DAY)) ??
       (await countSite(ip)) ??
       (await countForIp('codesPerEmail', email, ip)) ??
       (await countForIp('codesPerEmailPerDay', email, ip)) ??
       (await count('codesPerEmail', email)) ??
       (await count('codesPerEmailPerDay', email)) ??
-      countEmail(),
+      countEmail(email, ip),
     // A check the IP address may not make for the email leaves the email's day uncounted.
     codeCheck: async (email, ip) =>
       (await count('codeChecksPerIp', ipSubject(ip))) ??

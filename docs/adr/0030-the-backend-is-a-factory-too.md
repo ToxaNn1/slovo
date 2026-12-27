@@ -38,21 +38,21 @@ dependency-cruiser holds the boundaries in CI (`pnpm deps`): the server Core imp
 
 **Sign-in limits** are rules of the server Core's `account` domain, counted through a `RateLimits` port with its `Clock` and kept in Postgres, since there is one instance:
 
-| Limit                                         | Count                    |
-| --------------------------------------------- | ------------------------ |
-| Sign-in codes per email from one IP           | 5 an hour, 10 a day      |
-| Sign-in codes per email                       | 20 an hour, 40 a day     |
-| Sign-in codes to every reader together        | 1000 an hour, 5000 a day |
-| Code checks per email from one IP             | 25 a day                 |
-| Code checks per email                         | 100 a day                |
-| Tries of one code from one IP                 | 5                        |
-| Code requests per IP                          | 20 in 10 minutes         |
-| Code requests per IPv6 /48                    | 100 an hour              |
-| Code checks per IP                            | 30 in 10 minutes         |
-| Google sign-ins per IP (`googleSignInsPerIp`) | 30 in 10 minutes         |
-| Apple sign-ins per IP (`appleSignInsPerIp`)   | 30 in 10 minutes         |
+| Limit                                         | Count                       |
+| --------------------------------------------- | --------------------------- |
+| Sign-in codes per email from one IP           | 5 an hour, 10 a day         |
+| Sign-in codes per email                       | 20 an hour, 40 a day        |
+| Sign-in codes to every reader together        | 1000 an hour, 5000 a day    |
+| Code checks per email from one IP             | 25 a day                    |
+| Code checks per email                         | 100 a day                   |
+| Tries of one code from one IP                 | 5                           |
+| Code requests per IP                          | 20 in 10 minutes, 300 a day |
+| Code requests per IPv6 /48                    | 100 an hour, 600 a day      |
+| Code checks per IP                            | 30 in 10 minutes            |
+| Google sign-ins per IP (`googleSignInsPerIp`) | 30 in 10 minutes            |
+| Apple sign-ins per IP (`appleSignInsPerIp`)   | 30 in 10 minutes            |
 
-What one address asks or tries for an email counts for that address, so it never holds back the reader at another; the email's own limits are a ceiling over all of them. The total over every reader bounds the mail service all of them share, and the owner has an Alert at 200 emails an hour and 1000 a day, well before it; the admin's codes are not in it.
+What one address asks or tries for an email counts for that address, so it never holds back the reader at another; the email's own limits are a ceiling over all of them. The total over every reader bounds the mail service all of them share, and the owner has an Alert at 200 emails an hour and 1000 a day, well before it; the admin's codes are not in it. A request the total refuses is given back to the email's own counts.
 
 Each key has a fixed window that opens with its first request and lasts the limit's time; one statement counts a request. A code request counts against the IP, then its /48, then the email from that IP, then the email, then every reader, the hour before the day, and a code check against the IP, then the day, so a refused request leaves the later limits uncounted. A request over a limit answers `TOO_MANY_REQUESTS` (429) with `Retry-After` in whole seconds and sends nothing. A request touches only its own window, and an ended window of its key opens anew; the ended windows of every key are deleted by a request at most once an hour, not on every request. Google and Apple sign-ins count apart from the codes' limits (owner, 0.8.9 review): they guard the backend's token checks against Google and Apple, not guesses at a code. The `rate_limits` table names no email or IP: the adapter keys each window by the HMAC-SHA256 of the server Core's key, with a key derived from `AUTH_SECRET` for this use alone.
 

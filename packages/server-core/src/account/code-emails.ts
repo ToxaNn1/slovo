@@ -47,9 +47,11 @@ export function createCodeEmails({
     const key = `codeEmails:${window}`;
     const refused = await countRequest(rateLimits, key, { requests, windowSeconds }, now);
     if (refused !== undefined) return refused;
-    const sent = (await rateLimits.peek(key, now))?.count ?? 0;
-    if (sent < alertAt) return undefined;
-    const once: RequestLimit = { requests: 1, windowSeconds };
+    const counted = await rateLimits.peek(key, now);
+    if (counted === undefined || counted.count < alertAt) return undefined;
+    // Told until the counted window ends, so the next one tells anew.
+    const left = Math.ceil((counted.windowEnds.getTime() - now.getTime()) / 1000);
+    const once: RequestLimit = { requests: 1, windowSeconds: Math.max(1, left) };
     const first = await rateLimits.take(`codeEmailsAlerted:${window}`, once, now, 1);
     if (!first.taken) return undefined;
     try {
