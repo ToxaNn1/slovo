@@ -222,6 +222,8 @@ function MenuCorner({
         favorite={favorite}
         collection={collection}
         onMore={() => {
+          // A sheet whose tab was hidden as it closed never said it was gone.
+          setMarked(undefined);
           setOpen(true);
         }}
       />
