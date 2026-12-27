@@ -5,6 +5,7 @@ import type { Correction } from '@slovo/contracts';
 import { buildCorrectionCard } from './correction-card';
 import { createEntries, EVERYTHING_IN } from './entries';
 import { createMemoryContentPort } from '../testing';
+import { testComparison } from '../test-support';
 
 /** A Correction with one standard equivalent; each test adds what it needs. */
 function correction(overrides: Partial<Correction> = {}): Correction {
@@ -36,11 +37,8 @@ const build = (from: Correction) =>
           { id: 'everyday', displayName: 'Побут', description: 'Побут.', tone: 'loud' },
         ],
       }),
-      edition: {
-        isFeatureEnabled: () => true,
-        languageTraits: { sortLocale: 'uk' },
-        searchLetters: {},
-      },
+      edition: { isFeatureEnabled: () => true },
+      comparison: testComparison,
       choices: EVERYTHING_IN,
     }),
   });

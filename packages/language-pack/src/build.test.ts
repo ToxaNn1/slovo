@@ -2,6 +2,7 @@ import {
   buildEntryCard,
   buildWordCard,
   createEntries,
+  createTextComparison,
   EVERYTHING_IN,
   type Entries,
 } from '@slovo/core/testing';
@@ -204,11 +205,11 @@ async function withEntries<T>(outFile: string, use: (entries: Entries) => Promis
     return await use(
       createEntries({
         content: pack,
-        edition: {
-          isFeatureEnabled: () => true,
+        edition: { isFeatureEnabled: () => true },
+        comparison: createTextComparison({
           languageTraits: { sortLocale: 'uk' },
           searchLetters: {},
-        },
+        }),
         choices: EVERYTHING_IN,
       }),
     );

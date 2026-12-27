@@ -107,7 +107,7 @@ export async function buildWordCard({
     entries.linkedCorrections(word),
     entries.categories(),
     linkedSynonymRow(word, entries),
-    linkedSynonyms(word, entries),
+    linkedSynonyms(word.id, word.synonyms.slice(0, MAX_SYNONYMS), entries),
   ]);
   return {
     kind: 'word',
@@ -135,15 +135,16 @@ export async function buildWordCard({
   };
 }
 
-/** The Synonyms the card shows, each linked to its Word when SLOVO has it. */
-function linkedSynonyms(
-  word: Word,
+/** The Synonyms the card of the Word `ownId` shows, each linked to its Word when SLOVO has it. */
+export function linkedSynonyms(
+  ownId: string,
+  synonyms: readonly string[],
   entries: Pick<Entries, 'wordIdOfLemma'>,
 ): Promise<readonly WordCardSynonym[]> {
   return Promise.all(
-    word.synonyms.slice(0, MAX_SYNONYMS).map(async (text) => {
+    synonyms.map(async (text) => {
       const wordId = await entries.wordIdOfLemma(text);
-      return { text, wordId: wordId === word.id ? undefined : wordId };
+      return { text, wordId: wordId === ownId ? undefined : wordId };
     }),
   );
 }

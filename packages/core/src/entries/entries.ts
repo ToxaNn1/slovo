@@ -30,7 +30,7 @@ import {
   withinRarityRange,
 } from './rarity-range';
 import type { ContentReadPort } from '../ports';
-import { createTextComparison, type TextComparisonEdition } from '../text/text-comparison';
+import type { TextComparison } from '../text/text-comparison';
 
 export type { ShownKind } from './entry-kinds';
 
@@ -264,7 +264,7 @@ function readOnce<T>(read: () => Promise<T>): () => Promise<T> {
 }
 
 /** What the Entries ask of the Edition. */
-export type EntriesEdition = Pick<Edition, 'isFeatureEnabled'> & TextComparisonEdition;
+type EntriesEdition = Pick<Edition, 'isFeatureEnabled'>;
 
 /**
  * The Entries over the Language Pack and the reader's choices, read live from
@@ -274,13 +274,15 @@ export type EntriesEdition = Pick<Edition, 'isFeatureEnabled'> & TextComparisonE
 export function createEntries({
   content,
   edition,
+  comparison,
   choices,
 }: {
   content: ContentReadPort;
   edition: EntriesEdition;
+  /** Finds the Word of a Lemma. */
+  comparison: Pick<TextComparison, 'key'>;
   choices: EligibilityChoices;
 }): Entries {
-  const comparison = createTextComparison(edition);
   const categories = readOnce(() => content.listCategories());
   const correctionCategories = readOnce(() => content.listCorrectionCategories());
 

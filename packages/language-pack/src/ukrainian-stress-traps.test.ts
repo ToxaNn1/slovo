@@ -1,4 +1,9 @@
-import { buildCorrectionCard, createEntries, EVERYTHING_IN } from '@slovo/core/testing';
+import {
+  buildCorrectionCard,
+  createEntries,
+  createTextComparison,
+  EVERYTHING_IN,
+} from '@slovo/core/testing';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,11 +39,8 @@ beforeAll(async () => {
   stressTraps = corrections.filter((correction) => correction.correctionType === 'wrongStress');
   const entries = createEntries({
     content: pack,
-    edition: {
-      isFeatureEnabled: () => true,
-      languageTraits: { sortLocale: 'uk' },
-      searchLetters: {},
-    },
+    edition: { isFeatureEnabled: () => true },
+    comparison: createTextComparison({ languageTraits: { sortLocale: 'uk' }, searchLetters: {} }),
     choices: EVERYTHING_IN,
   });
   cardOf = (correction) => buildCorrectionCard({ correction, entries });

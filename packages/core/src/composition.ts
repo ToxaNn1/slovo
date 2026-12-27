@@ -130,6 +130,7 @@ export async function openComposition({
   const { entries, rows, mix, rarityRange, hiddenEntries, hold } = await openEligibility({
     content,
     edition,
+    comparison,
     userState,
     clock,
     eligibility,
