@@ -19,7 +19,8 @@ import { createNativeModules } from './native-module';
  * installed build with `expo-application` and the update it runs with
  * `expo-updates`. The iPhone search needs the app's own Spotlight module
  * (`modules/spotlight`). The Interface sounds play with `expo-audio`. Android
- * shares a file through the app's own chooser module (`modules/share-chooser`).
+ * shares a file through the app's own chooser module (`modules/share-chooser`)
+ * and reads the exact-alarm permission through `modules/exact-alarm`.
  */
 export const nativeModules = createNativeModules({
   notifications: () =>
@@ -46,4 +47,5 @@ export const nativeModules = createNativeModules({
   spotlight: () => requireOptionalNativeModule('SlovoSpotlight') !== null,
   audio: () => requireOptionalNativeModule('ExpoAudio') !== null,
   shareChooser: () => requireOptionalNativeModule('SlovoShareChooser') !== null,
+  exactAlarm: () => requireOptionalNativeModule('SlovoExactAlarm') !== null,
 });

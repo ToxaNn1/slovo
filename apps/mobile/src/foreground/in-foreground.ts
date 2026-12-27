@@ -13,3 +13,7 @@ export function useInForeground(): boolean {
 
 /** Whether the app is in the foreground at this moment, for a callback outside render. */
 export const inForegroundNow = (): boolean => foreground.active();
+
+/** Calls `listener` each time the app comes to the foreground or leaves it; returns the call that stops it. */
+export const onForegroundChange = (listener: () => void): (() => void) =>
+  foreground.subscribe(listener);

@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { editionStrings } from '@/edition/edition';
 import {
   openNotificationSettings,
+  useExactTimeOffer,
   useNotificationsChanges,
   useNotificationsShownOn,
   useNotificationsState,
@@ -33,11 +34,15 @@ const strings = editionStrings.notifications;
  * repeated the switch). While iOS denies
  * notifications, a line above the switch says so, with a row that opens the
  * app's iOS settings. The switch shows on only while iOS allows notifications.
+ * On Android 12+, while it shows on and the reader hasn't allowed the exact
+ * time, the row «Точний час» under the times opens the system page where they
+ * allow it (#2888).
  */
 export default function NotificationsScreen() {
   const state = useNotificationsState();
   const shownOn = useNotificationsShownOn();
   const { setSound } = useNotificationsChanges();
+  const openExactTime = useExactTimeOffer();
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
@@ -83,6 +88,18 @@ export default function NotificationsScreen() {
           </View>
         )}
         <NotificationTimes />
+        {openExactTime !== undefined && (
+          <View style={styles.section}>
+            <SettingsGroup>
+              <NavigationRow
+                testID="notifications-exact-time"
+                label={strings.exactTime.title}
+                subtitle={strings.exactTime.message}
+                onPress={openExactTime}
+              />
+            </SettingsGroup>
+          </View>
+        )}
         {shownOn && (
           <View style={styles.section}>
             <SettingsGroup>

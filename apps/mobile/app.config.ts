@@ -81,11 +81,14 @@ function appSplash(app: AppFolder): SplashPluginOptions {
 /**
  * The Android side of the one app (ADR 0239): the package is the bundle id,
  * the icon is the AppConfig's adaptive icon, and the permissions are only
- * those the app uses. Notifications ask for no exact alarm. Each Edition's
+ * those the app uses. Notifications may ask for the exact alarm, which the
+ * reader allows on the system page the local module `modules/exact-alarm`
+ * opens (#2888); Google Play keeps `USE_EXACT_ALARM` for alarm clocks. Each Edition's
  * Collection Links, `https://<domain>/<edition>/c/<id>`, open in the app,
  * verified against the domain's assetlinks.json (ADR 0065). A file the app
  * shares goes to the chooser through the local Android-only module
- * `modules/share-chooser`, which autolinking adds with no config here.
+ * `modules/share-chooser`, which autolinking adds with no config here, as it
+ * adds `modules/exact-alarm`.
  */
 function androidConfig(
   app: AppFolder,
@@ -120,6 +123,8 @@ function androidConfig(
       // Scheduled reminders come back after the phone restarts.
       'android.permission.RECEIVE_BOOT_COMPLETED',
       'android.permission.VIBRATE',
+      // Each notification at its minute, once the reader allows it (#2888).
+      'android.permission.SCHEDULE_EXACT_ALARM',
     ],
     blockedPermissions: [
       // expo-file-system and the prebuild template bring these; the app keeps
@@ -128,7 +133,6 @@ function androidConfig(
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.RECORD_AUDIO',
-      'android.permission.SCHEDULE_EXACT_ALARM',
       'android.permission.USE_EXACT_ALARM',
       // expo-secure-store asks for the fingerprint and expo-notifications'
       // ShortcutBadger for the launchers' badges; the app reads no fingerprint,

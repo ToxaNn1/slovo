@@ -24,6 +24,7 @@ import type { HostInstance } from 'react-native';
 
 import type { LaunchPack } from './content-update/launch-pack';
 import type { DeviceFacts } from './device/device-facts';
+import type { ExactAlarm } from './notifications/exact-alarm';
 import type { Opening } from './opening';
 import type { StoredUserState } from './user-state/stored-user-state';
 
@@ -121,6 +122,11 @@ export interface Shell {
   readonly shareCard: ShareCard | undefined;
   /** Undefined when the binary has no file module, so no Data export row shows. */
   readonly shareFile: ShareFile | undefined;
+  /**
+   * Android's exact-alarm permission, always given before Android 12;
+   * undefined on an iPhone and a binary without the module, so no «Точний час» row shows.
+   */
+  readonly exactAlarm: ExactAlarm | undefined;
 }
 
 const ShellContext = createContext<Shell | undefined>(undefined);
