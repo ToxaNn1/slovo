@@ -105,6 +105,15 @@ export interface NotificationsState {
  */
 export type NotificationTimeRefusal = 'order';
 
+/**
+ * When the reader picked each time of the onboarding's step in the time
+ * picker; nothing for a time left as it was offered.
+ */
+export interface TimesPickedAt {
+  readonly word?: Date | undefined;
+  readonly reminder?: Date | undefined;
+}
+
 /** Why a change of the days or the sources is refused: the last one on stays on. */
 export type NotificationChoiceRefusal = 'last';
 
@@ -167,10 +176,13 @@ export interface Notifications {
    * Either answer is the ask, so the Feed's explainer never comes; a
    * time then asks for permission to notify, as `askPermission` does; a
    * device that fails to ask leaves the time kept and the ask unanswered.
+   * A time in `pickedAt` whose minute had not passed as it was picked comes
+   * today, at once if it passed while the reader answered.
    */
   chooseOnboardingTime(
     time: string | undefined,
     reminder?: string,
+    pickedAt?: TimesPickedAt,
   ): Promise<NotificationTimeRefusal | undefined>;
   /** Switches the notification sound on or off. */
   setSound(on: boolean): Promise<void>;
@@ -411,9 +423,9 @@ export async function openNotifications({
 
   /**
    * Reads the permission, telling the subscribers when it changed, and plans by it,
-   * with the time `due` the reader just picked.
+   * with the times `due` the reader just picked.
    */
-  async function plan(due?: DueTime): Promise<void> {
+  async function plan(due: readonly DueTime[] = []): Promise<void> {
     const permission = await planner.permission();
     if (permission !== state.permission) {
       state = { ...state, permission };
@@ -439,7 +451,7 @@ export async function openNotifications({
   async function write(
     on: boolean,
     next: StoredSchedule,
-    { also, due }: { also?: StagedPiece; due?: DueTime | undefined } = {},
+    { also, due }: { also?: StagedPiece; due?: readonly DueTime[] } = {},
   ): Promise<void> {
     const schedule = scheduleOf(next);
     const times = timesOf(on, schedule);
@@ -464,9 +476,16 @@ export async function openNotifications({
   }
 
   /** Writes a change of the schedule while notifications are on; while off, nothing. */
-  const change = async (next: StoredSchedule, due?: DueTime) => {
+  const change = async (next: StoredSchedule, due: readonly DueTime[] = []) => {
     if (state.times.kind === 'on') await write(true, next, { due });
   };
+
+  /** The time as due when its minute had not passed as the reader picked it at `pickedAt`. */
+  function dueOf(slot: NotificationSlot, time: string, pickedAt: Date): readonly DueTime[] {
+    const picked = parseTimeOfDay(time);
+    if (compareTimesOfDay(picked, localTimeOf(pickedAt, clock)) < 0) return [];
+    return [{ kind: slot === 'reminder' ? 'evening' : 'word', time: picked }];
+  }
 
   async function keepTime(
     slot: NotificationSlot,
@@ -488,10 +507,7 @@ export async function openNotifications({
     if (slot !== 'reminder' && next.count > 1 && !earlier(next.first, next.last)) return 'order';
     if (slot !== 'last' && next.reminder.on && !earlier(next.first, next.reminder.time))
       return 'order';
-    const picked = parseTimeOfDay(time);
-    const due: DueTime = { kind: slot === 'reminder' ? 'evening' : 'word', time: picked };
-    const passed = compareTimesOfDay(picked, localTimeOf(pickedAt, clock)) < 0;
-    await change(next, passed ? undefined : due);
+    await change(next, dueOf(slot, time, pickedAt));
     // The hour alone: the minutes tell no one.
     await analytics
       .track('settingChanged', {
@@ -550,6 +566,7 @@ export async function openNotifications({
   async function chooseOnboardingTime(
     time: string | undefined,
     reminder?: string,
+    pickedAt: TimesPickedAt = {},
   ): Promise<NotificationTimeRefusal | undefined> {
     if (time !== undefined) TimeOfDaySchema.parse(time);
     if (reminder !== undefined) TimeOfDaySchema.parse(reminder);
@@ -571,7 +588,15 @@ export async function openNotifications({
       { also: staged(notificationAsk.change({ step: 'onboarding' })) },
     );
     // A device that fails to ask keeps the time and the reader going on.
-    if (time !== undefined) await askPermission().catch(() => undefined);
+    if (time === undefined) return undefined;
+    // The plan after the answer alone brings the times just picked: one before it could bring them twice.
+    const due = [
+      ...(pickedAt.word === undefined ? [] : dueOf('word', time, pickedAt.word)),
+      ...(reminder === undefined || pickedAt.reminder === undefined
+        ? []
+        : dueOf('reminder', reminder, pickedAt.reminder)),
+    ];
+    await askPermission(due).catch(() => undefined);
     return undefined;
   }
 
@@ -583,14 +608,14 @@ export async function openNotifications({
     await plan();
   }
 
-  async function askPermission(): Promise<NotificationPermission> {
+  async function askPermission(due: readonly DueTime[] = []): Promise<NotificationPermission> {
     const reported = await planner.permission();
     const permission = reported === 'not-asked' ? await planner.askPermission() : reported;
     if (reported === 'not-asked' && permission !== 'not-asked')
       await analytics
         .track('notificationPermissionAnswered', { granted: permission === 'allowed' })
         .catch(() => undefined);
-    await plan();
+    await plan(due);
     return permission;
   }
 
@@ -639,9 +664,10 @@ export async function openNotifications({
     toggleSource: (source) => inTurn(() => toggleSource(source)),
     setReminder: (on) => inTurn(() => setReminder(on)),
     setOn: (on) => inTurn(() => setOn(on)),
-    chooseOnboardingTime: (time, reminder) => inTurn(() => chooseOnboardingTime(time, reminder)),
+    chooseOnboardingTime: (time, reminder, pickedAt) =>
+      inTurn(() => chooseOnboardingTime(time, reminder, pickedAt)),
     setSound: (on) => inTurn(() => setSound(on)),
-    askPermission: () => inTurn(askPermission),
+    askPermission: () => inTurn(() => askPermission()),
     nextMorning: () =>
       inTurn(async () => {
         // As a plan does, so a new day the composition hasn't turned to keeps its morning Word.

@@ -8,7 +8,11 @@ import {
   type Composition,
   type PlannedNotification,
 } from '../index';
-import { createFakeNotificationScheduler, createMemoryContentPort } from '../testing';
+import {
+  createFakeNotificationScheduler,
+  createMemoryContentPort,
+  type FakeNotificationScheduler,
+} from '../testing';
 import { fakeClock, testEdition, word } from '../test-support';
 import type { Clock } from '../ports';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
@@ -38,13 +42,14 @@ async function run({
   politePause = false,
   switchedOff = [],
   clock = fakeClock(start).clock,
+  scheduler = createFakeNotificationScheduler(),
 }: {
   records?: Map<string, string>;
   politePause?: boolean;
   switchedOff?: readonly FeatureSwitch[];
   clock?: Clock;
+  scheduler?: FakeNotificationScheduler;
 } = {}) {
-  const scheduler = createFakeNotificationScheduler();
   const app: Composition = await openComposition({
     content: createMemoryContentPort({
       categories: [{ id: 'test', displayName: 'Test', description: 'Test.', tone: 'loud' }],
@@ -394,6 +399,67 @@ describe('the schedule of the notifications', () => {
       first: '13:00',
       times: ['13:00'],
       reminder: { on: false, time: '19:00' },
+    });
+  });
+
+  describe('from the onboarding, with iOS not asked yet', () => {
+    /** A new reader at 15:43 whose iOS takes `answerAfter` ms to be answered. */
+    async function newReader(answerAfter: number) {
+      const time = fakeClock('2026-10-14T15:43:05+03:00');
+      const inner = createFakeNotificationScheduler({ permission: 'not-asked' });
+      const scheduler: FakeNotificationScheduler = {
+        ...inner,
+        get plan() {
+          return inner.plan;
+        },
+        askPermission() {
+          time.advance(answerAfter);
+          return inner.askPermission();
+        },
+      };
+      const opened = await run({ records: new Map([goalSet]), clock: time.clock, scheduler });
+      const today = () =>
+        opened
+          .plan()
+          .filter(({ date }) => date === '2026-10-14')
+          .map(({ kind, time: slot }) => [kind, slot]);
+      return { ...opened, today, now: () => time.clock.now() };
+    }
+
+    it('brings today a time picked in its own minute, however long iOS waits for its answer', async () => {
+      for (const answerAfter of [2_000, 10 * 60_000]) {
+        const { app, now, today } = await newReader(answerAfter);
+
+        await app.notifications.chooseOnboardingTime('15:43', undefined, { word: now() });
+
+        expect(today()).toEqual([['word', '15:43']]);
+      }
+    });
+
+    it('brings today both times picked that passed while the reader went on', async () => {
+      const { app, now, today } = await newReader(5 * 60_000);
+
+      await app.notifications.chooseOnboardingTime('15:43', '15:45', {
+        word: now(),
+        reminder: now(),
+      });
+
+      expect(today()).toEqual([
+        ['word', '15:43'],
+        ['evening', '15:45'],
+      ]);
+    });
+
+    it('brings tomorrow a time offered and left as it was, and one that had passed when picked', async () => {
+      const untouched = await newReader(2_000);
+      await untouched.app.notifications.chooseOnboardingTime('15:43');
+      expect(untouched.today()).toEqual([]);
+
+      const passed = await newReader(2_000);
+      await passed.app.notifications.chooseOnboardingTime('15:42', undefined, {
+        word: passed.now(),
+      });
+      expect(passed.today()).toEqual([]);
     });
   });
 

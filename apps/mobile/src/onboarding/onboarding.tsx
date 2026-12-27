@@ -1,5 +1,10 @@
 import type { DailyGoal, MascotState } from '@slovo/contracts';
-import type { OnboardingStep as Step, QuestionnaireOption, WordCardModel } from '@slovo/core';
+import type {
+  OnboardingStep as Step,
+  QuestionnaireOption,
+  TimesPickedAt,
+  WordCardModel,
+} from '@slovo/core';
 import {
   CardFeaturesProvider,
   EntryCard,
@@ -144,8 +149,8 @@ export function Onboarding() {
         times={step.times}
         reminder={step.reminder}
         mascot={mascot}
-        onChoose={(time, reminder) =>
-          keep('the onboarding', onboarding.chooseNotificationTime(time, reminder))
+        onChoose={(time, reminder, pickedAt) =>
+          keep('the onboarding', onboarding.chooseNotificationTime(time, reminder, pickedAt))
         }
         onSkip={skip}
         onExit={exit}
@@ -650,6 +655,7 @@ function NotificationTimeStep({
   onChoose: (
     time: string | undefined,
     reminder: string | undefined,
+    pickedAt: TimesPickedAt,
   ) => Promise<'order' | undefined>;
   onSkip: () => void;
   onExit: (() => void) | undefined;
@@ -663,6 +669,7 @@ function NotificationTimeStep({
   );
   const [reminder, setReminder] = useState(offeredReminder);
   const [reminderOn, setReminderOn] = useState(true);
+  const [pickedAt, setPickedAt] = useState<TimesPickedAt>({});
   const [picking, setPicking] = useState<Picking>();
   const [refused, setRefused] = useState(false);
   const pickable = timePickerAvailable();
@@ -670,7 +677,7 @@ function NotificationTimeStep({
     if (pickable) setPicking(slot);
   };
   const done = () => {
-    void onChoose(word, reminderOn ? reminder : undefined).then((answer) => {
+    void onChoose(word, reminderOn ? reminder : undefined, pickedAt).then((answer) => {
       setRefused(answer === 'order');
       if (answer === 'order') AccessibilityInfo.announceForAccessibility(texts.orderHint);
     });
@@ -693,7 +700,7 @@ function NotificationTimeStep({
             testID="onboarding-time-none"
             label={texts.none}
             onPress={() => {
-              void onChoose(undefined, undefined);
+              void onChoose(undefined, undefined, {});
             }}
           />
         </>
@@ -745,6 +752,10 @@ function NotificationTimeStep({
           const time = timeOfDay(picked);
           if (picking === 'reminder') setReminder(time);
           else setWord(time);
+          const now = deviceClock.now();
+          setPickedAt((before) =>
+            picking === 'reminder' ? { ...before, reminder: now } : { ...before, word: now },
+          );
           setPicking(undefined);
           setRefused(false);
         }}

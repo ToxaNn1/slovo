@@ -24,6 +24,10 @@ const notifications = nativeModules.load(
 export const deviceNotificationScheduler = createNotificationScheduler(notifications, {
   inExpoGo: isRunningInExpoGo(),
   now: () => new Date(),
+  wait: (ms) =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    }),
 });
 
 /** Calls `open` with the link of each active Edition's notification the reader taps; returns the call that stops it. */

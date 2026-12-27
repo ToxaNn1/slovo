@@ -174,8 +174,8 @@ interface PlanSettings {
   readonly sound: boolean;
   /** Whether the device lets the app notify, as the scheduler reported it. */
   readonly permission: NotificationPermission;
-  /** The time the reader just picked, for the one plan their pick makes. */
-  readonly due?: DueTime | undefined;
+  /** The times the reader just picked, for the one plan their pick makes. */
+  readonly due: readonly DueTime[];
 }
 
 /** Today's local date and the local time now, both of one reading of the clock. */
@@ -207,9 +207,15 @@ function slotsOfDay(schedule: PlanSchedule, date: LocalDate, day: number): Timed
  * Whether a slot is still to come: ahead of `now`, or the time the reader just
  * picked. Any other time due this minute has passed.
  */
-function isToCome({ slot, kind, day }: TimedSlot, now: TimeOfDay, due?: DueTime): boolean {
+function isToCome(
+  { slot, kind, day }: TimedSlot,
+  now: TimeOfDay,
+  due: readonly DueTime[],
+): boolean {
   if (day > 0 || compareTimesOfDay(slot.time, now) > 0) return true;
-  return due?.kind === kind && compareTimesOfDay(due.time, slot.time) === 0;
+  return due.some(
+    (picked) => picked.kind === kind && compareTimesOfDay(picked.time, slot.time) === 0,
+  );
 }
 
 /** The local days the slots are looked for over at most, so a schedule of one day a week still fills `PLAN_DAYS` days of times. */
@@ -220,7 +226,11 @@ const DAYS_LOOKED_AT = PLAN_DAYS * WEEKDAYS.length + 1;
  * from the next one still to come today, for `PLAN_DAYS` days' worth of the
  * Word times and of the Reminder's each.
  */
-function slotsAhead(schedule: PlanSchedule, clock: Clock, due?: DueTime): TimedSlot[] {
+function slotsAhead(
+  schedule: PlanSchedule,
+  clock: Clock,
+  due: readonly DueTime[] = [],
+): TimedSlot[] {
   const { today, now } = momentOf(clock);
   const limit = { word: schedule.wordTimes.length * PLAN_DAYS, evening: PLAN_DAYS };
   const taken = { word: 0, evening: 0 };
@@ -245,7 +255,7 @@ function slotsAhead(schedule: PlanSchedule, clock: Clock, due?: DueTime): TimedS
 function slotsUntilPause(
   schedule: PlanSchedule,
   clock: Clock,
-  due?: DueTime,
+  due: readonly DueTime[] = [],
 ): { slots: TimedSlot[]; farewell: Slot | undefined } {
   const { today, now } = momentOf(clock);
   const slots: TimedSlot[] = [];
@@ -589,7 +599,7 @@ export function createNotificationPlanner({
    */
   function slotsOf(
     schedule: PlanSchedule,
-    due?: DueTime,
+    due: readonly DueTime[] = [],
   ): {
     slots: TimedSlot[];
     own: { slot: Slot; word: OwnWord }[];
