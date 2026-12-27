@@ -124,9 +124,7 @@ describe('the Game screen', () => {
     await fireEvent.changeText(screen.getByLabelText('Твоя відповідь'), 'слово');
     await fireEvent(screen.getByLabelText('Твоя відповідь'), 'submitEditing');
 
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступного разу вийде.',
-    );
+    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       `The meaning of test${word.slice('слово'.length)}.`,
     );
@@ -174,9 +172,7 @@ describe('the Game screen', () => {
     await fireEvent.press(screen.getByTestId(`pairs-word-${String(word)}`));
     await fireEvent.press(screen.getByTestId(`pairs-definition-${String((definition + 1) % 4)}`));
 
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступного разу вийде.',
-    );
+    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
     expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Життів: 2 з 3');
   });
 
@@ -245,9 +241,7 @@ describe('the Game screen', () => {
     await fireEvent.changeText(screen.getByLabelText('Твоя відповідь'), 'слово');
     await fireEvent(screen.getByLabelText('Твоя відповідь'), 'submitEditing');
 
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступного разу вийде.',
-    );
+    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       /^The meaning of test\d+\.$/,
     );
@@ -326,9 +320,7 @@ describe('the Game screen', () => {
     // «слово{n}» backwards, its number first: never the Word.
     await assemble(Array.from(word).reverse().join(''));
 
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступного разу вийде.',
-    );
+    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       `The meaning of test${word.slice('слово'.length)}.`,
     );
@@ -382,9 +374,7 @@ describe('the Game screen', () => {
     await fireEvent.changeText(screen.getByLabelText('Твоя відповідь'), 'хибне');
     await fireEvent(screen.getByLabelText('Твоя відповідь'), 'submitEditing');
 
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступного разу вийде.',
-    );
+    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       `Чому ${standard} краще.`,
     );
@@ -415,9 +405,8 @@ describe('the Game screen', () => {
       expect(screen.getAllByTestId(/^chips-\d+$/)).toHaveLength(3);
       await assembleWords(theWordsOfThePrompt());
       expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Влучно!');
-      expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
-        /^The sense of idiom\d+\.$/,
-      );
+      // The prompt shows the Definition already, so a right answer does not repeat it (board 03).
+      expect(screen.queryByTestId('game-answer-card-line')).toBeNull();
       await fireEvent.press(screen.getByTestId('game-next'));
     }
 
@@ -438,9 +427,7 @@ describe('the Game screen', () => {
     warning.mockClear();
     await assembleWords(words.toReversed());
 
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступного разу вийде.',
-    );
+    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       /^The sense of idiom\d+\.$/,
     );
@@ -521,9 +508,7 @@ describe('the Game screen', () => {
     warning.mockClear();
     await fireEvent.press(wrong);
 
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступного разу вийде.',
-    );
+    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
       `Чому ${standard} краще.`,
     );
@@ -574,9 +559,7 @@ describe('the Game screen', () => {
     warning.mockClear();
     await fireEvent.press(wrong);
 
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступного разу вийде.',
-    );
+    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(meaning);
     expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Життів: 2 з 3');
     expect(warning).toHaveBeenCalled();
@@ -605,7 +588,7 @@ describe('the Game screen', () => {
       const right = !mistakes.includes(round);
       await answerSurvivalRound(right);
       expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-        right ? 'Влучно!' : 'Майже. Наступного разу вийде.',
+        right ? 'Влучно!' : 'Мимо!',
       );
       const lives = 3 - mistakes.filter((at) => at <= round).length;
       expect(screen.getByTestId('game-lives')).toHaveAccessibleName(`Життів: ${String(lives)} з 3`);
@@ -910,9 +893,7 @@ describe('the Game screen', () => {
     warning.mockClear();
     await fireEvent.press(wrong);
 
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent(
-      'Майже. Наступного разу вийде.',
-    );
+    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
     expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(`Від test${String(n)}.`);
     expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Життів: 2 з 3');
     expect(warning).toHaveBeenCalled();

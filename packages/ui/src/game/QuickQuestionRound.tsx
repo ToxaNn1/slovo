@@ -100,7 +100,7 @@ export function QuickQuestionRound({
           testID="quick-question-scroll"
           contentContainerStyle={[styles.content, { gap: layout.gap, padding: layout.padding }]}
           onLayout={({ nativeEvent }) => {
-            fit.setView(nativeEvent.layout.height);
+            fit.setLaidOut(nativeEvent.layout.height > 0);
           }}
           onContentSizeChange={(_, height) => {
             fit.setContent(height);
@@ -190,7 +190,7 @@ const QUICK_QUESTION_ROOM = swipeStampLayout.room + entryCardFrame.shadow;
 function useQuickQuestionFit(explained: boolean) {
   const ref = useRef<ViewInstance>(null);
   const [outer, setOuter] = useState(0);
-  const [view, setView] = useState(0);
+  const [laidOut, setLaidOut] = useState(false);
   const [content, setContent] = useState(0);
   const [room, setRoom] = useState(0);
   const [panel, setPanel] = useState(0);
@@ -205,7 +205,7 @@ function useQuickQuestionFit(explained: boolean) {
     });
   }, [explained, window.height, outer]);
   const needed = content - room + 2 * quickQuestionCard.border;
-  const known = outer > 0 && content > 0 && view > 0;
+  const known = outer > 0 && content > 0 && laidOut;
   const rest = known && needed > outer - QUICK_QUESTION_ROOM + 0.5 ? 0 : QUICK_QUESTION_ROOM;
   const lifted = known && explained && panel > 0;
   const target = lifted ? Math.max(rest, panel - under, outer - needed) : rest;
@@ -222,7 +222,17 @@ function useQuickQuestionFit(explained: boolean) {
         });
   }, [target, reduceMotion, height]);
   const style = useAnimatedStyle(() => ({ paddingBottom: height.value }));
-  return { ref, style, setOuter, setView, setContent, setRoom, setPanel, setRightFoot, rightFoot };
+  return {
+    ref,
+    style,
+    setOuter,
+    setLaidOut,
+    setContent,
+    setRoom,
+    setPanel,
+    setRightFoot,
+    rightFoot,
+  };
 }
 
 const styles = StyleSheet.create({
