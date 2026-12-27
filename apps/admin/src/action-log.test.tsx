@@ -113,6 +113,24 @@ test('a Word sent to every Narrator Voice reads as a sentence with its Lemma, an
   ]);
 });
 
+test('a new Illustration of a Word names the file before and after', async () => {
+  const rows = await logOf(
+    row(
+      'content.word.illustration',
+      { id: 'w_abc123', hash: '0123456789abcdef' },
+      { id: 'w_abc123', hash: 'fedcba9876543210' },
+    ),
+  );
+
+  expect(rows).toEqual([
+    [
+      'Слово отримало нову ілюстрацію',
+      'Запис w_abc123 · файл 01234567',
+      'Запис w_abc123 · файл fedcba98',
+    ],
+  ]);
+});
+
 test('a Curated Collection retired and brought back reads as any record, by its name', async () => {
   const before = { name: 'Слова зими', retired: false };
   const rows = await logOf(

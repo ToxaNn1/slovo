@@ -44,9 +44,18 @@ export interface DraftRecord {
   readonly at: 'draft';
   readonly batchId: string;
   readonly id: string;
-  readonly onSaved: () => void;
+  /** The Draft's revision the fields were read at. */
+  readonly revision: string | undefined;
+  /** Hears the Draft's revision after the save. */
+  readonly onSaved: (revision: string) => void;
+  /** The Draft changed since it was read; the form keeps what the owner typed. */
+  readonly onChanged: () => void;
   readonly onCancel: () => void;
 }
+
+/** What the owner reads when the Draft changed under their edit. */
+const DRAFT_CHANGED =
+  'Чернетка змінилася, поки ви редагували, тож нічого не збережено. Ваш текст лишився у формі: скопіюйте потрібне, натисніть «Скасувати» й відредагуйте нову версію.';
 
 /** What a save writes and who hears of it: a published record, or a Draft, which says so itself. */
 type Saves =
@@ -187,16 +196,23 @@ export function RecordForm({
     setBusy(true);
     setErrors([]);
     try {
-      await adminApi.contentQueue.editDraft({
+      const { revision } = await adminApi.contentQueue.editDraft({
         batchId: draft.batchId,
         kind,
         id: draft.id,
         fields: next,
+        revision: draft.revision,
       });
       setFieldErrors({});
-      draft.onSaved();
+      draft.onSaved(revision);
     } catch (error) {
-      await refused(error);
+      const refusal = refusalOf(adminApiContract.contentQueue.editDraft, error);
+      if (refusal?.code === 'CHANGED') {
+        setErrors([DRAFT_CHANGED]);
+        draft.onChanged();
+      } else {
+        await refused(error);
+      }
     } finally {
       setBusy(false);
     }
