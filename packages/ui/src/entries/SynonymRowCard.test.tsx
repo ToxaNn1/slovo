@@ -6,7 +6,8 @@ import type { ComponentRef } from 'react';
 import { Dimensions, Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { testStrings } from '../test-strings';
-import { typeRoles } from '../tokens';
+import { TokensProvider } from '../providers/TokensProvider';
+import { coreTokens, typeRoles } from '../tokens';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
 import { CardGroundContext } from './CardTabs';
 
@@ -111,6 +112,32 @@ describe('the Synonym Row card', () => {
     await fireEvent.press(within(plain).getByText(/^Limp/));
 
     expect(onOpenWord).not.toHaveBeenCalled();
+  });
+
+  it('colours a member as a link only when a tap can open its Word', async () => {
+    // The Core's neutral tokens draw a link in the ink, so the accent gets a colour of its own.
+    const { light, dark } = coreTokens.colors;
+    const tokens = {
+      ...coreTokens,
+      colors: { light: { ...light, accentText: '#C81E1E' }, dark },
+    };
+    const withAccent = (onOpenWord?: (wordId: string) => void) =>
+      inEdition(
+        <TokensProvider tokens={tokens} colorScheme="light">
+          <EntryCard card={card} onOpenWord={onOpenWord} />
+        </TokensProvider>,
+      );
+    const member = (index: number) =>
+      screen.getByTestId(`synonym-row-member-${String(index)}-text`);
+
+    const { rerender } = await render(withAccent(jest.fn()));
+    expect(member(0)).toHaveStyle({ color: '#C81E1E' });
+    expect(member(1)).toHaveStyle({ color: light.ink });
+
+    // A Curated Collection's Feed opens no Word from its cards.
+    await rerender(withAccent());
+    expect(member(0)).toHaveStyle({ color: light.ink });
+    expect(member(1)).toHaveStyle({ color: light.ink });
   });
 
   it('reads the dominant with the whole row to VoiceOver, without Stress marks', async () => {
