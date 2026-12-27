@@ -786,6 +786,42 @@ describe("an Entry card's headwords as its content is drawn anew", () => {
     expect(screen.queryByTestId('word-left-tab-scroll', hidden)).toBeNull();
   });
 
+  // On the SE at the largest text the first row is taller than the room over the link: the clip
+  // was cut to nothing until the scroll that opens by itself had measured itself.
+  it('shows a tab that opens by itself in its whole room until its scroll is measured', async () => {
+    jest
+      .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+      .mockImplementation((_content, done) => {
+        done(0, 0, 300, 50);
+      });
+    await renderHeadwords(150);
+    await fireEvent.press(screen.getByTestId('word-tab-example'));
+    await layout('word-tab-panel', 60);
+    for (let size = 0; size < 4; size++) await layout('word-tab-content', 2000);
+    await layout('word-tab-more', 16);
+    await fireEvent(screen.getByTestId('headword-Example', hidden), 'textLayout', {
+      nativeEvent: { lines: [{ x: 0, y: 0, width: 80, height: 50 }] },
+    });
+    await measure('Example');
+
+    // The tab left is gone, and the scroll is drawn but not measured yet.
+    expect(screen.queryByTestId('headword-Essence', hidden)).toBeNull();
+    expect(screen.getByTestId('word-tab-scroll', hidden)).toBeTruthy();
+    expect(seen()).toEqual(['Example']);
+    const clip = screen
+      .getAllByTestId('headword-Example', hidden)
+      .filter(drawn)
+      .map((node) => {
+        for (let at: Drawn | null = node; at !== null; at = at.parent) {
+          const style: unknown = StyleSheet.flatten(at.props['style']);
+          if (typeof style === 'object' && style !== null && 'overflow' in style)
+            return 'height' in style ? style.height : undefined;
+        }
+        return undefined;
+      });
+    expect(clip).toEqual([60]);
+  });
+
   it('keeps the headwords in sight on More and on Less', async () => {
     await renderHeadwords(2000);
     await layout('word-tab-more', 16);
