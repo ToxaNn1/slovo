@@ -1,6 +1,6 @@
 import { fill, inMixPlace, type EditionStrings, type MixPlace } from '@slovo/contracts';
 import { GAME_HUB_GROUPS, insteadOf, type GameModeOffer, type OfferedBest } from '@slovo/core';
-import type { GameHubMark } from '@slovo/ui';
+import type { GameHubMark, GameRule } from '@slovo/ui';
 
 /** The Edition's texts of the Game. */
 type GameStrings = EditionStrings['game'];
@@ -32,6 +32,29 @@ export function gameModeStrings(modes: GameModesStrings, modeId: string): GameMo
     throw new Error(`The Edition has no strings for the Game Mode «${modeId}»`);
   }
   return strings;
+}
+
+/**
+ * The pictures of each mode's rules, in the order of the Edition's lines. The
+ * numbers are the ones the lines name; the texts on them are the Edition's.
+ */
+const rulePictures = (
+  strings: GameStrings,
+): Readonly<Record<string, readonly GameRule['picture'][]>> => ({
+  timed: [
+    { kind: 'timeWithoutLives', seconds: 60 },
+    { kind: 'pickedWord' },
+    { kind: 'timeLost', label: fill(strings.round.timeLost, { seconds: '3' }) },
+  ],
+});
+
+/** The rules of the Game Mode, each line with its picture; `undefined` for a mode without rules. */
+export function gameRules(modeId: string, strings: GameStrings): readonly GameRule[] | undefined {
+  const pictures = rulePictures(strings)[modeId];
+  return gameModeStrings(strings.modes, modeId).rules?.map((text, index) => ({
+    text,
+    picture: pictures?.[index],
+  }));
 }
 
 /**

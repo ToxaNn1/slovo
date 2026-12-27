@@ -42,6 +42,7 @@ import {
   gameModeGroups,
   gameModeStrings,
   gameModeToast,
+  gameRules,
   type GameHubModeContent,
 } from '@/game/game-modes';
 import { gameRulesSeen, seeGameRules } from '@/game/game-rules-seen';
@@ -142,8 +143,7 @@ function ModeScreen({
   const [rulesOpen, setRulesOpen] = useState(false);
   // The mode «Почати» starts once the sheet is off the screen, which goes with this one.
   const starting = useRef<GameModeOffer>(undefined);
-  const rules =
-    rulesOf === undefined ? undefined : gameModeStrings(strings.modes, rulesOf.modeId).rules;
+  const rules = rulesOf === undefined ? undefined : gameRules(rulesOf.modeId, strings);
   const start = useCallback(
     (offer: GameModeOffer) => {
       const warmingUp = () => {

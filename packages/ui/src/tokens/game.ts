@@ -320,7 +320,7 @@ export const answerPanel = {
 export const answerPanelFill = (colors: ColorTokens, colorScheme: ColorScheme): string =>
   colorScheme === 'light' ? colors.surfaceSunken : colors.tile;
 
-/** The fill of the right option of a Quick Question (board 03). */
+/** The fill of the right option of a Quick Question (board 03) and of a rule's picture (board 10A). */
 export const rightOptionFill = (colors: ColorTokens, colorScheme: ColorScheme): string =>
   colorScheme === 'light' ? colors.background : colors.tile;
 
@@ -676,6 +676,15 @@ export const gameTypeRoles = {
   crosswordPathLetter: withTextSize('number', role('word', '900', 15, 15, 0, 'uppercase')),
   /** A word's number in the corner of its first cell of the Daily Crossword. */
   crosswordCellNumber: withTextSize('number', role('ui', '700', 12, 12)),
+  /** A rule's line of «Як грати» (board 10A), on a phone and on a short window. */
+  rulesLine: role('ui', '700', 20, 26),
+  rulesLineShort: role('ui', '700', 17, 22.1),
+  /** The seconds on the picture of the time (board 10A), on a phone and on a short window; the pictures keep their size in their plates. */
+  rulesSeconds: withTextSize('fixed', role('word', '900', 44, 54.6)),
+  rulesSecondsShort: withTextSize('fixed', role('word', '900', 34, 42.2)),
+  /** The time a mistake takes on its picture (board 10A), «−3 с», on a phone and on a short window. */
+  rulesLost: withTextSize('fixed', role('word', '900', 25, 31)),
+  rulesLostShort: withTextSize('fixed', role('word', '900', 20, 25)),
   /** The seconds left beside a timed Game's bar. */
   timerSeconds: role('word', '800', 15, 18.2),
   /** The Game Review's title. */
@@ -723,6 +732,99 @@ export const roundShort = {
   gap: 12,
   bannerBottom: 16,
 } as const;
+
+/**
+ * «Як грати» (board 10A): the gap from a rule's picture to its line, the
+ * picture's plate, and the drawing on each. The time: its digits, the
+ * struck-out hexagon of the Lives and the slanted bar, `still` full under
+ * Reduce Motion. The picked word: the two lines of a Definition, an option and
+ * the right one with its ✓ (its stroke on a 24-unit square). The lost time: its
+ * tilted label. The sizes that differ stand on a phone and on a short window
+ * (iPhone SE).
+ */
+export const gameRulesLayout = {
+  gap: 16,
+  radius: 18,
+  time: {
+    left: 12,
+    lives: { width: 26, height: 24, right: 10, stroke: 2.4, strike: 2.6 },
+    bar: { side: 14, height: 9, skew: '-24deg', still: 0.64 },
+  },
+  picked: {
+    padding: 12,
+    gap: 5,
+    line: { height: 6, radius: 3, opacity: 0.55, shorter: [10, 36] },
+    option: { radius: 6, border: 1 },
+    right: { radius: 7, paddingRight: 6 },
+    tick: { side: 16, stroke: 4 },
+  },
+  lost: { paddingHorizontal: 12, tilt: '-6deg' },
+  regular: {
+    rowGap: 14,
+    plate: { width: 136, height: 112 },
+    secondsTop: 13,
+    livesTop: 20,
+    barBottom: 18,
+    optionHeight: 20,
+    rightHeight: 26,
+    lostPadding: 6,
+  },
+  short: {
+    rowGap: 10,
+    plate: { width: 112, height: 84 },
+    secondsTop: 8,
+    livesTop: 14,
+    barBottom: 13,
+    optionHeight: 15,
+    rightHeight: 20,
+    lostPadding: 6.5,
+  },
+} as const;
+
+/** A value a looping picture comes to at `at`, a fraction of its round. */
+export interface LoopFrame {
+  readonly at: number;
+  readonly value: number;
+}
+
+/**
+ * Motion of the pictures of «Як грати» (board 10A), over and over: the time's
+ * bar empties in 4 s; every 2 s the right option pulses and the lost time
+ * shakes sideways, in points.
+ */
+export const gameRulesMotion = {
+  time: {
+    duration: 4000,
+    frames: [
+      { at: 0, value: 1 },
+      { at: 1, value: 0 },
+    ],
+  },
+  picked: {
+    duration: 2000,
+    frames: [
+      { at: 0, value: 1 },
+      { at: 0.4, value: 1 },
+      { at: 0.55, value: 1.08 },
+      { at: 0.75, value: 1 },
+      { at: 1, value: 1 },
+    ],
+  },
+  lost: {
+    duration: 2000,
+    frames: [
+      { at: 0, value: 0 },
+      { at: 0.5, value: 0 },
+      { at: 0.58, value: -6 },
+      { at: 0.68, value: 6 },
+      { at: 0.78, value: -3 },
+      { at: 1, value: 0 },
+    ],
+  },
+} as const satisfies Record<
+  string,
+  { readonly duration: number; readonly frames: readonly LoopFrame[] }
+>;
 
 /**
  * Motion of the Games (app pass 07.12): the «ФІНІШ» counts its right answers

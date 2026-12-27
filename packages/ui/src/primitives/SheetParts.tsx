@@ -25,18 +25,23 @@ const TITLE_LIFT = Math.tan((TITLE_TURN_DEGREES * Math.PI) / 180);
  * the title until it fits, never breaking inside it (07.12 pass: «Людиноненав /
  * исницькі»). With `numberOfLines` the title shrinks to keep its lines, down
  * to half its size, and only then ends in «…», as board 09 keeps its plate on one line.
+ * A `theme` plate takes the Theme's own ink, cream in the dark one (board 10A).
  */
 export function SheetTitle({
   children,
   numberOfLines,
+  plate = 'key',
   testID,
 }: {
   children: string;
   numberOfLines?: number | undefined;
+  /** What the band is inked in: the key ink in both Themes, or the Theme's own. */
+  plate?: 'key' | 'theme';
   testID?: string | undefined;
 }) {
   const tokens = useTokens();
   const key = useSchemeColors('light');
+  const band = plate === 'key' ? key : tokens.colors;
   const { voice } = useEdition();
   // The turn about the left end lifts the right end above the band's own place, and a
   // scrolling sheet cut a long title's off (owner 16.11): the band keeps that room above it.
@@ -77,7 +82,7 @@ export function SheetTitle({
           type,
           sized,
           styles.title,
-          { color: key.background, backgroundColor: key.ink, marginTop: lift },
+          { color: band.background, backgroundColor: band.ink, marginTop: lift },
           scale === undefined ? styles.hidden : undefined,
         ]}
       >
