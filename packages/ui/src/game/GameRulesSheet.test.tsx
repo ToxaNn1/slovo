@@ -204,7 +204,7 @@ describe('GameRulesSheet', () => {
 
     it.each([
       ['the system’s Reduce Motion', true, false],
-      ['the app’s «Менше руху»', false, true],
+      ['the app’s own setting', false, true],
     ])('stand still under %s', async (_name, system, calmer) => {
       await open(system, calmer);
 
