@@ -185,10 +185,12 @@ pnpm content blind-check --drafts tools/sourcing/review/corrections/drafts --edi
 
 Asks a solver model, never the model that wrote the Distractors, whether a Correction's own Distractors give the standard form away. It checks every live Correction with own Distractors of the content snapshot (the `--snapshot <file>`, else the backend's at `$SLOVO_API_URL`), the Corrections named by id, or a file or folder of drafts (`--drafts`). Corrections without own Distractors are skipped. Four tests, each option list shuffled with `--seed` (default 1), so a run repeats:
 
-- a, options only: the four options with no sentence, three shuffles; it fails when the solver picks the standard form 2 times of 3.
-- b, gap: the standard sentence with a gap; it fails when the solver picks the standard form with confidence 0.8 or more.
+- a, options only: the four options with no sentence, three shuffles; it gives a hint when the solver picks the standard form 2 times of 3.
+- b, gap: the standard sentence with a gap; it gives a hint when the solver picks the standard form with confidence 0.8 or more.
 - c, each Distractor alone: the non-standard sentence and one Distractor; a Distractor the solver takes as a right replacement is rejected, with its reason.
 - d, full question: the non-standard sentence and the four options; it fails when the solver misses the standard form.
+
+Only c and d decide the verdict. A hint from a or b means the standard form is easy to guess; it stands in the report and fails nothing, as a solver that knows the norm finds the form whatever the Distractors are.
 
 The solver is `--solver` (default `claude-sonnet-5-6`); it must not be `--writer` (default `claude-opus-5-6`), else the command exits 2. `--via subscription` (the default) asks through the Claude subscription, one `claude -p` per question, run lean from the temp dir: no tools, configured MCP servers, slash commands, settings, hooks or `CLAUDE.md` (`--strict-mcp-config --tools "" --disable-slash-commands --setting-sources ""`), so a call costs about 13k input tokens of overhead, not about 57k. Some 12k of the 13k are the tool definitions of Claude in Chrome, a built-in MCP server that `--strict-mcp-config` keeps; later calls read them from the cache. `--via api` asks the API and needs `$ANTHROPIC_API_KEY`, else it exits 2 before it reads anything. It makes 8 calls per Correction, four at a time, and writes `<time>.md` and `<time>.json` to `--out` (default `tools/sourcing/review/blind-check/`, git-ignored): per Correction its verdict (`pass`, `fail` or `error`), the failed tests and each rejected Distractor with the reason. It prints the counts, the tokens and the cost estimate, about $11 for the 330 live Corrections, and exits 1 when any Correction gives an `error`, such as an answer that is not the JSON asked for. It changes no content.
 

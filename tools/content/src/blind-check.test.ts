@@ -13,6 +13,7 @@ import {
   seededRandom,
   summaryLine,
   type BlindItem,
+  type BlindResult,
   type Solver,
   type SolverQuestion,
 } from './blind-check';
@@ -87,6 +88,12 @@ async function check(script: Script = {}) {
   return { result, run, solver };
 }
 
+/** The tests that found the standard form easy to guess. */
+function hints(result: BlindResult) {
+  if (result.verdict === 'error') throw new Error(result.problem);
+  return result.outcomes.flatMap(({ test, outcome }) => (outcome === 'hint' ? [test] : []));
+}
+
 describe('a Correction with its own Distractors as the blind solver reads it', () => {
   it('takes the form its standard sentence marks as the right option', () => {
     expect(item()).toMatchObject({
@@ -148,30 +155,33 @@ describe('the four blind tests', () => {
     expect(new Set(first).size).toBeGreaterThan(1);
   });
 
-  it('a: fails when the options alone give the standard form away 2 times of 3', async () => {
+  it('a: passes with a hint when the options alone give the standard form away 2 times of 3', async () => {
     let asked = 0;
     const { result } = await check({
       optionsOnly: (options) => (++asked === 2 ? wrong(options) : right(options)),
     });
-    expect(result).toMatchObject({ verdict: 'fail', failed: ['optionsOnly'] });
+    expect(result).toMatchObject({ verdict: 'pass', failed: [] });
+    expect(hints(result)).toEqual(['optionsOnly']);
   });
 
-  it('a: passes when the options alone give it away once of 3', async () => {
+  it('a: gives no hint when the options alone give it away once of 3', async () => {
     let asked = 0;
     const { result } = await check({
       optionsOnly: (options) => (++asked === 1 ? right(options) : wrong(options)),
     });
     expect(result).toMatchObject({ verdict: 'pass' });
+    expect(hints(result)).toEqual([]);
   });
 
-  it('b: fails when the gapped sentence alone gives the standard form with confidence 0.8', async () => {
+  it('b: passes with a hint when the gapped sentence alone gives the standard form with confidence 0.8', async () => {
     const { result } = await check({ gap: (options) => right(options, 0.8) });
-    expect(result).toMatchObject({ verdict: 'fail', failed: ['gap'] });
+    expect(result).toMatchObject({ verdict: 'pass', failed: [] });
+    expect(hints(result)).toEqual(['gap']);
   });
 
-  it('b: passes a right pick under 0.8 and a confident wrong one', async () => {
-    expect((await check({ gap: (options) => right(options, 0.79) })).result.verdict).toBe('pass');
-    expect((await check({ gap: (options) => wrong(options, 0.95) })).result.verdict).toBe('pass');
+  it('b: gives no hint on a right pick under 0.8 and a confident wrong one', async () => {
+    expect(hints((await check({ gap: (options) => right(options, 0.79) })).result)).toEqual([]);
+    expect(hints((await check({ gap: (options) => wrong(options, 0.95) })).result)).toEqual([]);
   });
 
   it('c: rejects a Distractor that could be the right replacement, with the reason', async () => {
@@ -267,7 +277,8 @@ describe('the report', () => {
     const report = markdownReport(run, { solverModel: 'claude-sonnet-5-6', seed: 7 });
     expect(report).toContain('c_vykl01');
     expect(report).toContain('FAIL');
-    expect(report).toContain('b (gap)');
+    expect(report).toContain('- failed: c (each Distractor alone)\n');
+    expect(report).toContain('- b (gap): hint, ');
     expect(report).toContain('вилучень: теж норма');
     expect(summaryLine(run, 'claude-sonnet-5-6')).toBe(
       '1 checked: 0 pass, 1 fail, 0 error; tokens 800 in, 160 out; about $0.0032',
