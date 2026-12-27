@@ -45,7 +45,7 @@ function backend() {
 }
 
 /** Confirms the open write: its button is disabled until a reason is typed. */
-async function confirmWith(reason: string, button: string) {
+async function confirmWith(reason: string, button: string, totp?: string) {
   const user = userEvent.setup();
   const dialog = within(await screen.findByRole('dialog'));
   const confirm = dialog.getByRole('button', { name: button });
@@ -53,6 +53,12 @@ async function confirmWith(reason: string, button: string) {
   await user.type(dialog.getByLabelText('Причина'), '   ');
   expect(confirm).toHaveProperty('disabled', true);
   await user.type(dialog.getByLabelText('Причина'), reason);
+  if (totp === undefined) {
+    expect(dialog.queryByLabelText('Код із застосунку')).toBeNull();
+  } else {
+    expect(confirm).toHaveProperty('disabled', true);
+    await user.type(dialog.getByLabelText('Код із застосунку'), totp);
+  }
   expect(confirm).toHaveProperty('disabled', false);
   await user.click(confirm);
 }
@@ -90,7 +96,7 @@ test('every write opens the confirmation, its button disabled until a reason is 
   await confirmWith('a new editor', 'Запросити');
 
   await user.click(people.getByRole('button', { name: 'Зробити Власником' }));
-  await confirmWith('trusted', 'Змінити роль');
+  await confirmWith('trusted', 'Змінити роль', '123456');
 
   await user.click(people.getByRole('button', { name: 'Забрати доступ' }));
   expect(within(await screen.findByRole('dialog')).getByText('небезпечна дія')).toBeDefined();
@@ -106,6 +112,80 @@ test('every write opens the confirmation, its button disabled until a reason is 
   await waitFor(() => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+});
+
+test('only giving the role Власник asks for a fresh TOTP, and sends it', async () => {
+  const bodies: unknown[] = [];
+  server.use(
+    override('people', () => ({
+      people: [
+        ...FIXTURES.people.people,
+        { email: 'second@example.com', role: 'owner', signedInYet: true },
+      ],
+    })),
+    override('invite', async ({ request }) => {
+      bodies.push(await request.json());
+      return { invited: true };
+    }),
+    override('setRole', async ({ params, request }) => {
+      bodies.push({ email: params['email'], ...Object(await request.json()) });
+      return { changed: true };
+    }),
+  );
+  const user = userEvent.setup();
+  render(<Admin />);
+  const people = within(await screen.findByRole('region', { name: 'Люди і доступ' }));
+
+  await user.click(await people.findByRole('button', { name: 'Зробити Власником' }));
+  await confirmWith('trusted', 'Змінити роль', ' 123456 ');
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  await user.click(people.getByRole('button', { name: 'Зробити Адміном' }));
+  await confirmWith('less access', 'Змінити роль');
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  await user.type(people.getByLabelText('Пошта'), 'new@example.com');
+  await user.selectOptions(people.getByLabelText('Роль'), 'owner');
+  await user.click(people.getByRole('button', { name: 'Запросити' }));
+  await confirmWith('a new owner', 'Запросити', '654321');
+
+  await waitFor(() => {
+    expect(bodies).toEqual([
+      { email: 'editor@example.com', role: 'owner', reason: 'trusted', totp: '123456' },
+      { email: 'second@example.com', role: 'admin', reason: 'less access' },
+      { email: 'new@example.com', role: 'owner', reason: 'a new owner', totp: '654321' },
+    ]);
+  });
+});
+
+test.each([
+  [
+    { status: 400, code: 'WRONG_CODE', data: { attemptsLeft: 2 } },
+    'Код неправильний або вже використаний. Спроб лишилося: 2.',
+  ],
+  [
+    { status: 429, code: 'TOO_MANY_REQUESTS', data: { retryAfterSeconds: 900 } },
+    'Забагато неправильних кодів. Спробуйте за 15 хв.',
+  ],
+  [{ status: 400, code: 'TOTP_REQUIRED' }, 'Введіть свіжий код із застосунку.'],
+])('a TOTP refused with %o stays in the dialog, its code cleared', async (error, text) => {
+  server.use(
+    override('setRole', () =>
+      refusal(error.status, { defined: true, message: error.code, ...error }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(<Admin />);
+  await user.click(await screen.findByRole('button', { name: 'Зробити Власником' }));
+  await confirmWith('trusted', 'Змінити роль', '000000');
+
+  const dialog = within(screen.getByRole('dialog'));
+  expect((await dialog.findByRole('alert')).textContent).toBe(text);
+  expect(dialog.getByLabelText('Код із застосунку')).toHaveProperty('value', '');
+  expect(dialog.getByLabelText('Причина')).toHaveProperty('value', '   trusted');
+  expect(dialog.getByRole('button', { name: 'Змінити роль' })).toHaveProperty('disabled', true);
 });
 
 test('an alert threshold changes only with a reason, and shows its default', async () => {

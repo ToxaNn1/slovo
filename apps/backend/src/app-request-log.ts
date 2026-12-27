@@ -14,6 +14,13 @@ export interface RequestLogDependencies {
   readonly timings: RequestTimings;
 }
 
+/** The path with every part that names an email taken out: the admin's paths name people. */
+const withoutEmails = (path: string) =>
+  path
+    .split('/')
+    .map((part) => (/@|%40/i.test(part) ? '[email]' : part))
+    .join('/');
+
 /**
  * Takes the request's x-request-id, or makes one, and sends it back. Every
  * log line of a request carries its id; one line sums it up. Every request
@@ -31,7 +38,8 @@ export function useRequestLog(
     await next();
     const ms = clock.now().getTime() - started;
     const { status } = c.res;
-    requestLogger.info({ method: c.req.method, path: c.req.path, status, ms }, 'request');
+    const path = withoutEmails(c.req.path);
+    requestLogger.info({ method: c.req.method, path, status, ms }, 'request');
     if (c.req.path !== HEALTH_PATH) {
       timings.served({
         route: `${c.req.method} ${routePath(c)}`,

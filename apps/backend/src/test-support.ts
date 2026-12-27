@@ -306,7 +306,7 @@ export function passTime(ms: number): void {
 interface FakeMailer extends Mailer {
   /** Every email sent, oldest first. */
   readonly sent: readonly Mail[];
-  /** The six digits of the newest email to the address. Throws when none was sent. */
+  /** The code of the newest email to the address: six digits, or the ten letters that set up an admin TOTP. Throws when none was sent. */
   codeSentTo(email: string): string;
   /** Makes the next email fail to send, as ZeptoMail refusing it. */
   failNext(): void;
@@ -329,7 +329,9 @@ function createFakeMailer(): FakeMailer {
       return Promise.resolve();
     },
     codeSentTo(email) {
-      const code = sent.findLast((mail) => mail.to === email)?.text.match(/\b[0-9]{6}\b/)?.[0];
+      const code = sent
+        .findLast((mail) => mail.to === email)
+        ?.text.match(/\b(?:[0-9]{6}|[2-9a-z]{10})\b/)?.[0];
       if (code === undefined) throw new Error(`no Sign-in code was sent to ${email}`);
       return code;
     },
@@ -1070,8 +1072,8 @@ export function adminCookieOf(response: Response): string {
 
 /**
  * Signs the Admin user in as the admin app does, the first time: the emailed
- * code, the TOTP set-up, then the code and a TOTP. Answers the session cookie,
- * the client of the session, and what the set-up showed.
+ * code, the TOTP set-up, then the code and a TOTP. Answers the session and the
+ * device cookie, the client of the session, and what the set-up showed.
  */
 export async function signInAdmin(backend: ReturnType<typeof testApp>, email: string) {
   const anonymous = backend.clientWith(adminHeaders());
@@ -1090,7 +1092,17 @@ export async function signInAdmin(backend: ReturnType<typeof testApp>, email: st
   });
   if (response.status !== 200) throw new Error(`sign-in answered ${String(response.status)}`);
   const cookie = adminCookieOf(response);
-  return { email, cookie, enrolment, client: backend.clientWith(adminHeaders(cookie)) };
+  const device = response.headers
+    .getSetCookie()
+    .find((set) => set.startsWith('slovo_admin_device='))
+    ?.split(';')[0];
+  /** The next TOTP of the person: it passes to the next 30-second step, as each signs once. */
+  const nextTotp = () => {
+    passTime(30_000);
+    return totpOf(hmacSha1, enrolment.secret, new Date());
+  };
+  const client = backend.clientWith(adminHeaders(cookie));
+  return { email, cookie, device, enrolment, nextTotp, client };
 }
 
 /** Adds an Admin user of the role to the backend's database, and signs them in. */
