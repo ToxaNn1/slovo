@@ -573,8 +573,10 @@ describe('the look of a tabbed Word card in the Feed (board p1)', () => {
     await renderFeed();
 
     const card = wordCard();
-    const lemma = within(card.getByTestId('word-lemma', hidden));
-    expect(lemma.getByText('у', hidden)).toHaveStyle({ color: accent });
+    // As the card reveals, the Lemma is drawn by its flying copy over the clear one under it.
+    const drawn =
+      card.queryByTestId('word-lemma-flying', hidden) ?? card.getByTestId('word-lemma', hidden);
+    expect(within(drawn).getByText('у', hidden)).toHaveStyle({ color: accent });
     expect(card.getByTestId('word-rule', hidden)).toBeTruthy();
   });
 
