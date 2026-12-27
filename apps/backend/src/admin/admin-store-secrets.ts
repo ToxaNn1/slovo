@@ -24,11 +24,11 @@ export function createSecretVault(secret: string): SecretVault {
     },
     open(sealed) {
       const [iv = '', tag = '', body = ''] = sealed.split('.');
-      // A tag of exactly 16 bytes: GCM would otherwise check a shorter one.
-      const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'), {
-        authTagLength: 16,
-      });
       try {
+        // A tag of exactly 16 bytes: GCM would otherwise check a shorter one.
+        const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'), {
+          authTagLength: 16,
+        });
         decipher.setAuthTag(Buffer.from(tag, 'base64url'));
         return Buffer.concat([
           decipher.update(Buffer.from(body, 'base64url')),
@@ -36,7 +36,7 @@ export function createSecretVault(secret: string): SecretVault {
         ]).toString('utf8');
       } catch {
         // The tag fails or is cut short: another key sealed it, as before
-        // `AUTH_SECRET` was rotated, or the value was changed.
+        // `AUTH_SECRET` was rotated, or the value was changed or never sealed.
         return undefined;
       }
     },

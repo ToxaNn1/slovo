@@ -3,7 +3,7 @@ import type { SwitchRuleStore } from '@slovo/server-core';
 import { and, asc, eq } from 'drizzle-orm';
 
 import type { Database } from '../database/database';
-import { forceUpdateMinimums, switchRules } from '../database/schema';
+import { actionLog, forceUpdateMinimums, switchRules } from '../database/schema';
 
 /** The remote Feature Switch Rules and force-update minimums, kept in their tables (ADR 0089). */
 export function createSwitchRuleStore({ db }: Database): SwitchRuleStore {
@@ -24,8 +24,9 @@ export function createSwitchRuleStore({ db }: Database): SwitchRuleStore {
       }));
     },
 
-    async setRules(editionId, feature, rules, at) {
+    async setRules(editionId, feature, rules, logged) {
       await db.transaction(async (tx) => {
+        await tx.insert(actionLog).values(logged);
         await tx
           .delete(switchRules)
           .where(and(eq(switchRules.editionId, editionId), eq(switchRules.feature, feature)));
@@ -38,7 +39,7 @@ export function createSwitchRuleStore({ db }: Database): SwitchRuleStore {
             ruleId: rule.id,
             verdict: rule.verdict,
             targets: rule.targets,
-            setAt: at,
+            setAt: logged.at,
           })),
         );
       });
@@ -59,15 +60,18 @@ export function createSwitchRuleStore({ db }: Database): SwitchRuleStore {
       return minimums;
     },
 
-    async setMinimum(editionId, platform, { soft, hard }, at) {
-      const values = { soft: soft ?? null, hard: hard ?? null, setAt: at };
-      await db
-        .insert(forceUpdateMinimums)
-        .values({ editionId, platform, ...values })
-        .onConflictDoUpdate({
-          target: [forceUpdateMinimums.editionId, forceUpdateMinimums.platform],
-          set: values,
-        });
+    async setMinimum(editionId, platform, { soft, hard }, logged) {
+      const values = { soft: soft ?? null, hard: hard ?? null, setAt: logged.at };
+      await db.transaction(async (tx) => {
+        await tx.insert(actionLog).values(logged);
+        await tx
+          .insert(forceUpdateMinimums)
+          .values({ editionId, platform, ...values })
+          .onConflictDoUpdate({
+            target: [forceUpdateMinimums.editionId, forceUpdateMinimums.platform],
+            set: values,
+          });
+      });
     },
   };
 }
