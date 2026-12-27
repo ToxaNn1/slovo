@@ -354,7 +354,8 @@ describe('the code requests from one IP address', () => {
 
   it('are at most 300 a day', async () => {
     const { requestCode } = limitedApp();
-    const ip = newIp();
+    // An IPv4 address, which no limit of an IPv6 /48 holds first.
+    const ip = '203.0.113.77';
     for (let sent = 0; sent < 300; sent++) {
       if (sent > 0 && sent % 20 === 0) passTime(10 * MINUTE);
       expect((await requestCode(newEmail(), ip)).status).toBe(200);
