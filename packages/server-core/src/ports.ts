@@ -632,16 +632,21 @@ export interface SignInCounts {
 export interface SwitchRuleStore {
   /** The Rules of the Edition, by feature name and then order. */
   rules(editionId: string): Promise<readonly Rule[]>;
-  /** Replaces the Rules of one feature of the Edition with these, as of `at`. */
-  setRules(editionId: string, feature: string, rules: readonly Rule[], at: Date): Promise<void>;
+  /** Replaces the Rules of one feature of the Edition with these and appends the Action log row: both, or neither. */
+  setRules(
+    editionId: string,
+    feature: string,
+    rules: readonly Rule[],
+    logged: LoggedAction,
+  ): Promise<void>;
   /** The force-update minimums of the Edition, by platform. */
   minimums(editionId: string): Promise<ForceUpdateMinimums>;
-  /** Sets the force-update minimums of one platform of the Edition, as of `at`. */
+  /** Sets the force-update minimums of one platform of the Edition and appends the Action log row: both, or neither. */
   setMinimum(
     editionId: string,
     platform: Platform,
     minimum: ForceUpdateMinimum,
-    at: Date,
+    logged: LoggedAction,
   ): Promise<void>;
 }
 

@@ -96,7 +96,7 @@ export function recordValueFault(value: unknown): RecordValueFault | undefined {
  * and no lone half of a UTF-16 pair, which a cut of an emoji leaves (bug hunt
  * 25.12, finding 4). Read code unit by code unit, as every engine can.
  */
-function keepsAsText(text: string): boolean {
+export function keepsAsText(text: string): boolean {
   for (let index = 0; index < text.length; index += 1) {
     const unit = text.charCodeAt(index);
     if (unit === 0) return false;

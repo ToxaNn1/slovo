@@ -221,10 +221,12 @@ export {
   type TickResult,
 } from './admin/owner-checks';
 export {
+  ADMIN_DEVICE_LIFETIME_MS,
   createAdminSignIn,
   totpOf,
   type AdminSessionView,
   type AdminSignIn,
+  type SignInFrom,
   type CodeAccepted,
   type HmacSha1,
   type SecondFactor,

@@ -25,6 +25,7 @@ import { MistakeTypeSchema, ReportedRoundSchema } from '../mistake-report';
 import { ADMIN_ERRORS } from './admin-errors';
 import { procedure } from './procedure';
 import { ReasonSchema } from './reason';
+import { keepsAsText } from '../sync';
 import { servicesContract } from './services';
 import { AdminStudioActionSchema, AdminStudioLimitSchema, AdminStudioStateSchema } from '../studio';
 import { RecordChangeSchema } from './sync';
@@ -700,6 +701,15 @@ const SIGN_IN_ERRORS = {
 const EmailSchema = z.string().trim().max(320).pipe(z.email());
 const CodeSchema = z.string().trim().min(1).max(20);
 
+/** A role given to a person. */
+const PersonRoleSchema = z.strictObject({
+  email: EmailSchema,
+  role: AdminRoleSchema,
+  /** A fresh TOTP of the caller, which the role Власник takes. */
+  totp: CodeSchema.optional(),
+  reason: ReasonSchema,
+});
+
 /** Why the backend refuses a write of the switches, with the name it refuses. */
 export const SwitchRefusalSchema = z.object({
   refusal: z.enum(['unknown-edition', 'unknown-feature', 'unavailable-feature', 'dependency-off']),
@@ -731,6 +741,20 @@ const ACCESS_WRITE_ERRORS = {
 const OWNER_WRITE_ERRORS = {
   ...ACCESS_WRITE_ERRORS,
   PRECONDITION_FAILED: { message: 'The last active Власник keeps their role and access' },
+} as const;
+
+/** What giving the role Власник may refuse with: it takes a fresh TOTP of the caller. */
+const OWNER_GRANT_ERRORS = {
+  TOTP_REQUIRED: { status: 400, message: 'The role Власник is given with a fresh TOTP' },
+  WRONG_CODE: {
+    status: 400,
+    message: 'The TOTP code is wrong or already used',
+    data: WrongCodeSchema,
+  },
+  TOO_MANY_REQUESTS: {
+    message: 'Too many wrong codes: the TOTP is blocked for a while',
+    data: SignInBlockedSchema,
+  },
 } as const;
 
 /** An Агент's name: lower-case letters, digits and hyphens. */
@@ -2003,11 +2027,11 @@ export const adminContract = {
       path: '/admin/people',
       summary: 'Invites a person by email as a Власник or an Адмін',
       description:
-        'Emails them a notice; they sign in with an emailed code and set up a TOTP. A removed person comes back afresh. Refused with `taken` for an active email.',
+        'Emails them a notice; they sign in with an emailed code and set up a TOTP. A removed person comes back afresh. Refused with `taken` for an active email. A Власник is invited with a fresh TOTP of the caller.',
       tags: ['admin'],
     })
-    .errors(ACCESS_WRITE_ERRORS)
-    .input(z.strictObject({ email: EmailSchema, role: AdminRoleSchema, reason: ReasonSchema }))
+    .errors({ ...ACCESS_WRITE_ERRORS, ...OWNER_GRANT_ERRORS })
+    .input(PersonRoleSchema)
     .output(z.object({ invited: z.literal(true) })),
 
   setRole: procedure
@@ -2015,11 +2039,12 @@ export const adminContract = {
       method: 'PUT',
       path: '/admin/people/{email}/role',
       summary: "Changes a person's role",
-      description: 'Refused with `self` for the caller, `unknown` for an email with no access.',
+      description:
+        'Refused with `self` for the caller, `unknown` for an email with no access. The role Власник takes a fresh TOTP of the caller.',
       tags: ['admin'],
     })
-    .errors(OWNER_WRITE_ERRORS)
-    .input(z.strictObject({ email: EmailSchema, role: AdminRoleSchema, reason: ReasonSchema }))
+    .errors({ ...OWNER_WRITE_ERRORS, ...OWNER_GRANT_ERRORS })
+    .input(PersonRoleSchema)
     .output(z.object({ changed: z.literal(true) })),
 
   removePerson: procedure
@@ -2259,7 +2284,7 @@ export const adminContract = {
         rules: z.array(
           z.strictObject({
             /** The Rule's id, which salts the Rollout: kept, it keeps each reader's share. */
-            id: z.string().min(1).max(80),
+            id: z.string().min(1).max(80).refine(keepsAsText),
             verdict: RuleVerdictSchema,
             targets: RuleTargetsSchema,
           }),

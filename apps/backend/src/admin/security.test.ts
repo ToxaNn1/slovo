@@ -89,7 +89,12 @@ describe('people and access', () => {
     await backend.owner.client.admin.invite({ email, role: 'admin', reason: 'help' });
     const invitee = await signInAdmin(backend, email);
 
-    await backend.owner.client.admin.setRole({ email, role: 'owner', reason: 'trusted' });
+    await backend.owner.client.admin.setRole({
+      email,
+      role: 'owner',
+      totp: backend.owner.nextTotp(),
+      reason: 'trusted',
+    });
     await backend.owner.client.admin.removePerson({ email, reason: 'left the team' });
 
     await expect(invitee.client.admin.me()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
@@ -138,10 +143,61 @@ describe('people and access', () => {
     await signInAdmin(backend, email);
     await backend.owner.client.admin.removePerson({ email, reason: 'left' });
 
-    await backend.owner.client.admin.invite({ email, role: 'owner', reason: 'back' });
+    await backend.owner.client.admin.invite({
+      email,
+      role: 'owner',
+      totp: backend.owner.nextTotp(),
+      reason: 'back',
+    });
 
     const again = await signInAdmin(backend, email);
     await expect(again.client.admin.me()).resolves.toEqual({ email, role: 'owner' });
+  });
+
+  it('makes a person a Власник only with a fresh TOTP of the Власник calling', async () => {
+    const backend = await ownerOn();
+    const { admin } = backend.owner.client;
+    const email = newEmail();
+    const invited = () =>
+      createAdminStore(backend.database)
+        .adminUserByEmail(email)
+        .then((user) => user?.role);
+
+    await expect(admin.invite({ email, role: 'owner', reason: 'x' })).rejects.toMatchObject({
+      code: 'TOTP_REQUIRED',
+    });
+    await expect(
+      admin.invite({ email, role: 'owner', totp: 'wrong!', reason: 'x' }),
+    ).rejects.toMatchObject({ code: 'WRONG_CODE', data: { attemptsLeft: 2 } });
+    expect(await invited()).toBeUndefined();
+    expect(backend.mailer.sent.filter((mail) => mail.to === email)).toEqual([]);
+
+    // An Адмін needs none; the same person then rises to Власник with one.
+    await admin.invite({ email, role: 'admin', reason: 'help' });
+    await expect(admin.setRole({ email, role: 'owner', reason: 'x' })).rejects.toMatchObject({
+      code: 'TOTP_REQUIRED',
+    });
+    const totp = backend.owner.nextTotp();
+    await admin.setRole({ email, role: 'owner', totp, reason: 'trusted' });
+    expect(await invited()).toBe('owner');
+
+    // The TOTP is spent, and down to Адмін takes none.
+    await admin.setRole({ email, role: 'admin', reason: 'back' });
+    await expect(admin.setRole({ email, role: 'owner', totp, reason: 'x' })).rejects.toMatchObject({
+      code: 'WRONG_CODE',
+    });
+    expect(await invited()).toBe('admin');
+  });
+
+  it('refuses every TOTP for a while after three wrong ones', async () => {
+    const backend = await ownerOn();
+    const grant = (totp: string) =>
+      backend.owner.client.admin.invite({ email: newEmail(), role: 'owner', totp, reason: 'x' });
+    for (let attempt = 0; attempt < 3; attempt++) await grant('wrong!').catch(() => undefined);
+
+    await expect(grant(backend.owner.nextTotp())).rejects.toMatchObject({
+      code: 'TOO_MANY_REQUESTS',
+    });
   });
 
   it('refuses an active email, and the Власник removing or demoting themself', async () => {
@@ -193,7 +249,12 @@ describe('people and access', () => {
     const [owner] = await activeOwners();
     const demoted = owner?.email === first.email ? second : first;
     const keeper = demoted === first ? second : first;
-    await keeper.client.admin.setRole({ email: demoted.email, role: 'owner', reason: 'x' });
+    await keeper.client.admin.setRole({
+      email: demoted.email,
+      role: 'owner',
+      totp: keeper.nextTotp(),
+      reason: 'x',
+    });
     const removals = await Promise.allSettled([
       first.client.admin.removePerson({ email: second.email, reason: 'x' }),
       second.client.admin.removePerson({ email: first.email, reason: 'x' }),
@@ -210,7 +271,7 @@ describe('people and access', () => {
 
     const results = await Promise.allSettled([
       backend.owner.client.admin.invite({ email, role: 'admin', reason: 'help' }),
-      backend.owner.client.admin.invite({ email, role: 'owner', reason: 'help' }),
+      backend.owner.client.admin.invite({ email, role: 'admin', reason: 'help' }),
     ]);
 
     expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
