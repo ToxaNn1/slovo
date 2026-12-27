@@ -185,4 +185,90 @@ describe('the Due Quiz hook', () => {
     expect(frames[0]).toEqual({ kind: 'shown', count: 1 });
     expect(again.result.current.questions).toEqual(asked);
   });
+
+  it('opened again while its answers are being kept, neither counts nor asks a Word answered', async () => {
+    const { composition, hook, renderAgain } = await renderOverComposition(() => useDueQuiz(), {
+      knowledge: {
+        w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+        w_two: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+      },
+    });
+    await settled(() => undefined);
+    const [answered, left] = hook.result.current.questions;
+    if (answered === undefined || left === undefined) throw new Error('no questions');
+    // The marks are kept only once the test lets them.
+    let keepNow!: () => void;
+    const setAll = composition.knowledge.setAll.bind(composition.knowledge);
+    jest.spyOn(composition.knowledge, 'setAll').mockImplementation(async (marks) => {
+      await new Promise<void>((resolve) => (keepNow = resolve));
+      return setAll(marks);
+    });
+    await settled(() => {
+      hook.result.current.answer(answered, answered.right);
+    });
+    await hook.unmount();
+
+    const frames: DueCard[] = [];
+    const again = await renderAgain(() => {
+      const quiz = useDueQuiz();
+      frames.push(quiz.card);
+      return quiz;
+    });
+    await settled(() => undefined);
+    expect(frames[0]).toEqual({ kind: 'shown', count: 1 });
+    expect(again.result.current.questions).toEqual([left]);
+
+    await settled(() => {
+      keepNow();
+    });
+    expect(composition.knowledge.isKnown('w_one')).toBe(true);
+    expect(new Set(frames.map((card) => JSON.stringify(card))).size).toBe(1);
+  });
+
+  it('gives the card’s place back when the questions can’t be asked, and asks again with the next mark', async () => {
+    const { composition, renderAgain } = await renderOverComposition(() => undefined, {
+      knowledge: {
+        w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+        w_two: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+      },
+    });
+    jest
+      .spyOn(composition.dueQuiz, 'questions')
+      .mockRejectedValueOnce(new Error('database is locked'));
+
+    const { result } = await renderAgain(() => useDueQuiz());
+    await settled(() => undefined);
+    expect(result.current.card).toEqual({ kind: 'none' });
+
+    await settled(() => composition.knowledge.set('w_one', 'known'));
+    expect(result.current.card).toEqual({ kind: 'shown', count: 1 });
+  });
+
+  it('lets the Words answered go as the answers are settled, before the marks are kept', async () => {
+    const { composition, hook } = await renderOverComposition(() => useDueQuiz(), {
+      knowledge: {
+        w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+        w_two: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
+      },
+    });
+    await settled(() => undefined);
+    const [answered, left] = hook.result.current.questions;
+    if (answered === undefined || left === undefined) throw new Error('no questions');
+    let fail!: (error: Error) => void;
+    jest
+      .spyOn(composition.knowledge, 'setAll')
+      .mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+
+    await settled(() => {
+      hook.result.current.answer(answered, answered.right);
+      hook.result.current.settle();
+    });
+    expect(hook.result.current.questions).toEqual([left]);
+
+    // A mark that could not be kept brings its Word back.
+    await settled(() => {
+      fail(new Error('database is locked'));
+    });
+    expect(hook.result.current.questions).toEqual([answered, left]);
+  });
 });
