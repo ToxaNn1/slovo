@@ -249,19 +249,14 @@ describe('Settings › Сповіщення › «Точний час» on Andro
     expect(plans.mock.calls.at(-1)?.[0]).toEqual(plan);
   });
 
-  it('shows the row again and plans again once on the return with the exact time taken away', async () => {
-    const { exactAlarm, set } = fakeExactAlarm(true);
-    const { composition, plans } = await render('allowed', exactAlarm);
-    const before = plans.mock.calls.length;
+  // Android stops the app and cancels its exact alarms when the reader takes the
+  // permission away, so the app only ever meets that as a new launch.
+  it('plans the notifications on a launch with the exact time taken away, and shows the row', async () => {
+    const { plans } = await render('allowed', fakeExactAlarm(false).exactAlarm);
 
-    await act(async () => {
-      set(false);
-      await composition.resume();
-    });
-    await settle();
-
+    expect(plans).toHaveBeenCalledTimes(1);
+    expect(plans.mock.calls[0]?.[0]).not.toHaveLength(0);
     expect(row()).toBeTruthy();
-    expect(plans).toHaveBeenCalledTimes(before + 1);
   });
 });
 
