@@ -63,6 +63,12 @@ export interface GoogleIdentity {
   readonly email: string;
   /** Whether Google has verified that the person owns the email. */
   readonly emailVerified: boolean;
+  /**
+   * Whether Google hosts the email itself: a Gmail address, or one of a
+   * Google Workspace. For any other, `emailVerified` tells of a check in the
+   * past, and the address may be someone else's since.
+   */
+  readonly emailHosted: boolean;
 }
 
 /** What verifying a Google identity token gives. */
@@ -169,9 +175,11 @@ export interface Authenticator {
   /**
    * Signs in the Account of the identity's email, creating it when the email
    * has none, and records the Google identity as a Sign-in method of the
-   * Account once. The email is verified and normalised already.
+   * Account once. The email is verified and normalised already. None, and
+   * nothing changes, when Google doesn't host the email and its Account
+   * exists without this identity recorded.
    */
-  signInWithGoogle(identity: GoogleIdentity): Promise<SignedIn>;
+  signInWithGoogle(identity: GoogleIdentity): Promise<SignedIn | undefined>;
   /**
    * Signs in the Account of the identity's email, creating it when the email
    * has none, and records the Apple identity as a Sign-in method of the
@@ -772,8 +780,15 @@ export interface UserRecords {
     sequence: number,
     limit: number,
   ): Promise<readonly KeptRecord[]>;
-  /** Every record of the Account, in every Edition, in sequence order, tombstones included. */
-  ofAccount(accountId: string): Promise<readonly (KeptRecord & { readonly editionId: string })[]>;
+  /**
+   * The records of the Account in every Edition, in sequence order, tombstones
+   * left out: the first of them whose JSON holds at most `maxNodes` together,
+   * a record and each `[`, `{` and `,` of its value counted one.
+   */
+  ofAccount(
+    accountId: string,
+    maxNodes: number,
+  ): Promise<readonly (KeptRecord & { readonly editionId: string })[]>;
   /** How many Accounts keep a record other than a tombstone in any of the Editions. */
   accountsWithRecords(editionIds: readonly string[]): Promise<number>;
 }

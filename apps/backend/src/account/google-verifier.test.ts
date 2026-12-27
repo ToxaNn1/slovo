@@ -22,14 +22,19 @@ type GoogleKey = Awaited<ReturnType<typeof googleKey>>;
 
 /**
  * An identity token for the email as Google signs it with the key, issued at
- * the time for an hour, for SLOVO's app unless another audience is named.
+ * the time for an hour, for SLOVO's app unless another audience is named, with
+ * the Workspace's domain in `hd` when one is given.
  */
 function tokenOf(
   key: { kid: string; privateKey: CryptoKey },
   email: string,
-  { at = new Date(), audience = TEST_GOOGLE_CLIENT_ID }: { at?: Date; audience?: string } = {},
+  {
+    at = new Date(),
+    audience = TEST_GOOGLE_CLIENT_ID,
+    hd,
+  }: { at?: Date; audience?: string; hd?: string } = {},
 ) {
-  return new SignJWT({ email, email_verified: true })
+  return new SignJWT({ email, email_verified: true, ...(hd === undefined ? {} : { hd }) })
     .setProtectedHeader({ alg: 'RS256', kid: key.kid, typ: 'JWT' })
     .setIssuer('https://accounts.google.com')
     .setAudience(audience)
@@ -91,6 +96,31 @@ async function backendWithGoogle(clock: Clock = systemClock) {
 }
 
 const newEmail = () => `reader-${randomUUID()}@example.com`;
+
+describe('the email of a token', () => {
+  /** Signs in to an Account a Sign-in code made, with a token of the email. */
+  async function openExisting(email: string, hd?: string) {
+    const { key, client, mailer, signIn } = await backendWithGoogle();
+    await client.account.requestCode({ email, editionId: 'uk' });
+    await client.account.verifyCode({ email, code: mailer.codeSentTo(email) });
+    return signIn(await tokenOf(key, email, hd === undefined ? {} : { hd }));
+  }
+
+  it('that Google hosts, on Gmail or in a Workspace, opens the Account it already has', async () => {
+    const gmail = `reader-${randomUUID()}@gmail.com`;
+    const hosted = `reader-${randomUUID()}@school.example`;
+
+    await expect(openExisting(gmail)).resolves.toMatchObject({ email: gmail });
+    await expect(openExisting(hosted, 'school.example')).resolves.toMatchObject({ email: hosted });
+  });
+
+  it('that Google does not host is EMAIL_NOT_VERIFIED for the Account it already has', async () => {
+    await expect(openExisting(newEmail())).rejects.toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+    await expect(openExisting(`reader-${randomUUID()}@notgmail.com`)).rejects.toMatchObject({
+      code: 'EMAIL_NOT_VERIFIED',
+    });
+  });
+});
 
 describe("Google's keys", () => {
   it('are fetched once from Google for two sign-ins', async () => {

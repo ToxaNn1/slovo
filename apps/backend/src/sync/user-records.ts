@@ -162,18 +162,33 @@ export function createUserRecords({ db }: Database): UserRecords {
         .limit(limit);
     },
 
-    ofAccount(accountId) {
-      return db
+    ofAccount(accountId, maxNodes) {
+      // Postgres counts, so the values past the limit never reach the process.
+      const text = sql`${userRecords.value}::text`;
+      const nodes = sql`1 + length(${text}) - length(translate(${text}, '[{,', ''))`;
+      const counted = db
         .select({
           editionId: userRecords.editionId,
           key: userRecords.key,
           value: userRecords.value,
           changedAt: userRecords.changedAt,
           sequence: userRecords.sequence,
+          nodes: sql<number>`sum(${nodes}) over (order by ${userRecords.sequence})`.as('nodes'),
         })
         .from(userRecords)
-        .where(eq(userRecords.accountId, accountId))
-        .orderBy(asc(userRecords.sequence));
+        .where(and(eq(userRecords.accountId, accountId), isNotNull(userRecords.value)))
+        .as('counted');
+      return db
+        .select({
+          editionId: counted.editionId,
+          key: counted.key,
+          value: counted.value,
+          changedAt: counted.changedAt,
+          sequence: counted.sequence,
+        })
+        .from(counted)
+        .where(lte(counted.nodes, maxNodes))
+        .orderBy(asc(counted.sequence));
     },
 
     async accountsWithRecords(editionIds) {

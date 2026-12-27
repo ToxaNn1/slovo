@@ -153,6 +153,57 @@ describe('one email reaches one Account (ADR 0047)', () => {
   });
 });
 
+describe('a Google identity whose email Google does not host', () => {
+  /** A Google sign-in of the email under the identity, which Google does not host. */
+  const signIn = (backend: ReturnType<typeof signingIn>, email: string, subject: string) =>
+    backend.client.account.signInWithGoogle({
+      idToken: backend.google.token({ email, subject, emailHosted: false }),
+      editionId: 'uk',
+    });
+
+  it('is EMAIL_NOT_VERIFIED for an Account a Sign-in code made, and starts no Session and records nothing', async () => {
+    const backend = signingIn();
+    const email = newEmail();
+    await backend.signInWithCode(email);
+
+    await expect(signIn(backend, email, `google-${randomUUID()}`)).rejects.toMatchObject({
+      code: 'EMAIL_NOT_VERIFIED',
+      status: 403,
+      defined: true,
+    });
+
+    expect(await backend.rowsOf(email)).toMatchObject({ sessions: [{}], signInMethods: [] });
+    expect((await backend.rowsOf(email)).sessions).toHaveLength(1);
+    // The mailbox itself still opens the Account.
+    passTime(MINUTE);
+    await expect((await backend.signInWithCode(email)).me()).resolves.toMatchObject({ email });
+  });
+
+  it('is EMAIL_NOT_VERIFIED for an Account another Google identity is recorded with', async () => {
+    const backend = signingIn();
+    const email = newEmail();
+    await signIn(backend, email, `google-${randomUUID()}`);
+
+    await expect(signIn(backend, email, `google-${randomUUID()}`)).rejects.toMatchObject({
+      code: 'EMAIL_NOT_VERIFIED',
+    });
+  });
+
+  it('makes the Account of a new email, and opens it again', async () => {
+    const backend = signingIn();
+    const email = newEmail();
+    const subject = `google-${randomUUID()}`;
+
+    await expect(signIn(backend, email, subject)).resolves.toMatchObject({ email });
+    await expect(signIn(backend, email, subject)).resolves.toMatchObject({ email });
+
+    expect(await backend.rowsOf(email)).toMatchObject({
+      accountRows: 1,
+      signInMethods: [{ providerId: 'google' }],
+    });
+  });
+});
+
 describe('a Google identity token', () => {
   /** The refusal a token gets, and that no Account comes of it. */
   async function refusalOf(idToken: string, backend = signingIn(), email?: string) {

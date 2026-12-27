@@ -122,6 +122,17 @@ export function ipSubject(ip: string): string {
   return `${groups.slice(0, 4).join(':')}::/64`;
 }
 
+/**
+ * The /48 an IPv6 address is in, which one site may hold whole, with its
+ * 65 536 networks of /64; none for an IPv4 address or one that doesn't parse.
+ */
+export function ipSite(ip: string): string | undefined {
+  // An IPv4-mapped address has no site: its subject is the IPv4.
+  if (!ipSubject(ip).endsWith('::/64')) return undefined;
+  const groups = ipv6Groups(ip);
+  return groups === undefined ? undefined : `${groups.slice(0, 3).join(':')}::/48`;
+}
+
 /** The eight groups of an IPv6 address in lowercase hex without leading zeros; none for an address that doesn't parse. */
 function ipv6Groups(ip: string): readonly string[] | undefined {
   const halves = ip.split('::');
