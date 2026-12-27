@@ -644,7 +644,8 @@ function Toast({ message }: { message: string }) {
 const styles = StyleSheet.create({
   sheet: { flex: 1 },
   middle: { flex: 1 },
-  scroll: { flex: 1 },
+  // Not `flex: 1`: with the sheet scroll's own `flexGrow: 0` it comes out with no height at all.
+  scroll: { flexGrow: 1, flexBasis: 0 },
   // Scrolls only where the largest text leaves the tiles too little room.
   content: {
     flexGrow: 1,
