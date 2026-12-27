@@ -179,6 +179,21 @@ describe('ShareSheet', () => {
   });
 
   // QA 10.12: a swipe down on the preview did nothing; only the strip over it closed the sheet.
+  it('gives its preview and its formats the room between the title and the buttons', async () => {
+    await renderSheet('closed');
+    const styles: (ViewStyle | undefined)[] = [];
+    for (
+      let view = screen.getByTestId('share-sheet-content').parent;
+      view !== null && view.props['testID'] !== 'share-sheet-body';
+      view = view.parent
+    ) {
+      styles.push(StyleSheet.flatten(view.props['style'] as StyleProp<ViewStyle>));
+    }
+    // `flex: 1` over the sheet scroll's own `flexGrow: 0` left them no height (screen check 27.12).
+    const root = styles.find((style) => style?.flexShrink === 1);
+    expect(root).toMatchObject({ flexGrow: 1 });
+  });
+
   it('closes on a swipe down on its preview', async () => {
     const { onClose } = await renderSheet('closed');
 
