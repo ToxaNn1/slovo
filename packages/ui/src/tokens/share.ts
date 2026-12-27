@@ -5,8 +5,8 @@ import { role, withTextSize, type TypeRoleSpec } from './type-role';
 /** The format of a Share Card's image: Story (9:16) or Square (1:1). */
 export type ShareCardFormat = 'story' | 'square';
 
-/** The share of the screen's height the Share Card's preview may take, so the sheet fits the SE. */
-export const sharePreviewHeightShare = 0.58;
+/** A format of the poster: a Share Card's, or the wallpaper of a Word. */
+export type PosterFormat = ShareCardFormat | 'wallpaper';
 
 /**
  * A Share Card's image in pixels, by format: the Story a true 9:16
@@ -18,142 +18,152 @@ export const shareImage = {
 } as const satisfies Record<ShareCardFormat, { width: number; height: number }>;
 
 /**
- * Each format's layout, from the design's share board, in its points: the
- * Story 270 by 480, the Square 300 by 300. The kicker tops the card under the
- * brand line, the headline follows it, the giant glyph sits behind them off
- * the right edge, and the slanted footer band holds the Mascot and the
- * watermark.
+ * The poster every Share Card and wallpaper is drawn as (redesign of 27.12,
+ * board 15 Б), in points of a card 360 wide, whatever its format: the chip
+ * with a quiet line beside it, the headline on a red band slanted up to the
+ * right that runs off both edges, the reading text, and at the foot the brand
+ * mark with the watermark and a slanted bar.
  */
-export const shareCardLayout = {
-  story: {
-    padding: { horizontal: 20, vertical: 22 },
-    kickerTop: 60,
-    gap: 8,
-    blockGap: 14,
-    giant: { size: 320, right: -50, top: 120 },
-    mascot: 96,
-    footer: 120,
-    /** Each stat chip's base width: two to a row. */
-    statBasis: '40%',
-    type: {
-      kicker: 10,
-      /** The headline of an Entry. */
-      entryHeadline: 40,
-      /** The headline of a Weekly Recap, a milestone or a Daily Crossword. */
-      headline: 32,
-      sub: 12,
-      nonStandard: 22,
-      stat: 18,
-      label: 10,
-      watermark: 10,
-    },
-  },
-  square: {
-    padding: { horizontal: 18, vertical: 18 },
-    kickerTop: 14,
-    gap: 8,
-    blockGap: 10,
-    giant: { size: 220, right: -30, top: 40 },
-    mascot: 70,
-    footer: 84,
-    /** Three to a row, so a label keeps its word whole. */
-    statBasis: '30%',
-    type: {
-      kicker: 10,
-      entryHeadline: 30,
-      headline: 24,
-      sub: 12,
-      nonStandard: 16,
-      stat: 18,
-      label: 10,
-      watermark: 10,
-    },
-  },
+export const poster = {
+  width: 360,
+  side: 24,
+  chip: { vertical: 7, horizontal: 11, skew: '-8deg', inset: 3 },
+  /** Between the chip and its line, and between their rows where both do not fit one. */
+  head: { gap: 10, rowGap: 8 },
+  /** From the chip down to the band. */
+  headGap: 16,
+  /** The room above and below the headline inside the band, and how far its edges climb. */
+  band: { padding: 22, slant: 16 },
+  /** From the band down to the text, and between the text's blocks. */
+  textGap: 22,
+  blockGap: 14,
+  /** The sizes a headline of several words is tried at, the largest at which all fits first. */
+  phraseSizes: [44, 38, 31, 24],
+  /** The bar at the foot; its ends lean by `lean`. */
+  bar: { width: 86, height: 8, lean: 3.6 },
+  /** The brand mark's box, whose drawing is `splashMotion.logo`'s. */
+  markBox: 100,
+  /** A Weekly Recap's number tile, and a goal-day dot as a part of the number's size. */
+  stat: { padding: 10, radius: 12, gap: 10, weekDot: 0.42 },
 } as const;
 
-/** The Share Card's fixed measures, from the design's share board. */
-export const shareCardDrawing = {
-  /** The brand wedge before the kicker. */
-  brand: { width: 9, height: 13 },
-  /** The kicker's letter spacing, the headline's and the giant glyph's. */
-  tracking: { kicker: 1.5, headline: -1, giant: -8 },
-  /** What a giant number's size and its run off the edge are scaled by: two digits, then three or more, so each digit reads. */
-  giantNumberScale: { two: 0.5, more: 0.32 },
-  /** The raster's dots in the dark Theme, the ink at this opacity. */
-  darkDotAlpha: 0.08,
-  /** Secondary text over the card: the reading text and the watermark. */
-  subOpacity: 0.9,
-  watermarkOpacity: 0.8,
-  /**
-   * The giant glyph behind the text, at this opacity: a faint mark, as the
-   * share board's subdued glyph, so the reading text that runs over it keeps
-   * its contrast (QA 10.12, «ліщина»).
-   */
-  giantAlpha: 0.22,
-  /** A stat's chip, over red and over the dark ground. */
-  chipAlpha: { light: 0.55, dark: 0.1 },
-  chipRadius: 9,
-  chipPadding: 8,
-  /** A goal-day dot across, as a part of the stat's number size. */
-  weekDot: 0.42,
-  /** The Mascot's whole width with its own padding, which the card scales to its size. */
-  mascotBox: 162,
+/** What differs between the poster's formats, the shares being of the card's height. */
+interface PosterFormatLayout {
+  /** Where the content's place starts; a wallpaper leaves the clock its room above. */
+  readonly top: number;
+  /** Where the mark at the foot ends; a wallpaper leaves the lock screen's buttons their room below. */
+  readonly foot: number;
+  /** The least air between the text and the mark. */
+  readonly footGap: number;
+  /** The part of the free height that stays above the content. */
+  readonly above: number;
+  /** The largest a headline of one word gets. */
+  readonly wordSize: number;
+  readonly type: {
+    readonly text: number;
+    readonly label: number;
+    readonly form: number;
+    readonly stat: number;
+  };
+  /** Each number tile's least width: two to a row, or three. */
+  readonly statBasis: `${number}%`;
+  readonly mark: { readonly size: number; readonly gap: number; readonly watermark: number };
+}
+
+const tallPoster = {
+  wordSize: 87,
+  type: { text: 21, label: 15, form: 24, stat: 28 },
+  statBasis: '40%',
+  mark: { size: 43, gap: 10, watermark: 32 },
+} as const;
+
+export const posterFormats: Readonly<Record<PosterFormat, PosterFormatLayout>> = {
+  story: { ...tallPoster, top: 48 / 640, foot: 601 / 640, footGap: 24, above: 0.38 },
+  square: {
+    top: 20 / 360,
+    foot: 342 / 360,
+    footGap: 20,
+    above: 0.3,
+    wordSize: 84,
+    type: { text: 17, label: 13, form: 20, stat: 22 },
+    // Three to a row, so a label keeps its word whole.
+    statBasis: '28%',
+    mark: { size: 32, gap: 7, watermark: 24 },
+  },
+  wallpaper: { ...tallPoster, top: 0.3145, foot: 0.856, footGap: 20, above: 0.12 },
+};
+
+/**
+ * The share sheet (board 15 Б): its sides and gaps, the preview with its hair
+ * outline, and the format tiles beside it, each with a miniature `thumb` tall
+ * (the Square's `square` on each side). `preview` is the most of the screen's
+ * height the preview takes. The compact sizes are the iPhone SE's.
+ */
+export const shareSheet = {
+  regular: {
+    side: 20,
+    gap: 18,
+    preview: 0.588,
+    tile: { width: 108, height: 132 },
+    thumb: { height: 84, square: 56 },
+  },
+  compact: {
+    side: 16,
+    gap: 12,
+    preview: 0.495,
+    tile: { width: 92, height: 108 },
+    thumb: { height: 66, square: 46 },
+  },
+  previewGap: 16,
+  frame: { radius: 18, line: 1, lineAlpha: 0.14 },
+  tile: { gap: 8, radius: 16, border: 2.5, thumbRadius: 5 },
+  /** How long the preview takes from one format's shape to another's. */
+  morph: 260,
+  save: { minHeight: 44 },
+} as const;
+
+/**
+ * The lock screen drawn over a wallpaper's preview, never in its picture, as
+ * parts of the screen's width (board 15 Б, on 440 points): the date, the clock
+ * under it, and the two buttons at the bottom corners.
+ */
+export const lockScreen = {
+  width: 440,
+  /** Where the date starts, as a share of the screen's height. */
+  top: 86 / 956,
+  button: { size: 55, side: 53, bottom: 48, fill: 'rgba(120, 90, 80, 0.45)' },
 } as const;
 
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const shareTypeRoles = {
   /*
-   * The Share Card's roles at the Story's scale; the card scales each by its
+   * The poster's roles at 360 points wide; the poster scales each by its
    * width, keeping the role's line height as a share of its size.
    */
-  /** The giant glyph behind a Share Card's text. */
-  shareGiant: withTextSize('still', role('word', '900', 320, 320, -8)),
-  /** The kicker over a Share Card's headline. */
-  shareKicker: withTextSize('still', role('word', '800', 12, 15.6, 1.5, 'uppercase')),
-  /** A Share Card's headline, with room above its glyphs for a Stress mark over a tall vowel. */
-  shareHeadline: withTextSize('still', role('word', '900', 44, 48.4, -1)),
-  /** A Share Card's reading text. */
-  shareSub: withTextSize('still', role('ui', '500', 12, 16.8)),
-  /** A label of a Share Card: over a form, under a stat. */
-  shareLabel: withTextSize('still', role('ui', '600', 12, 16.8)),
-  /** A form on a Share Card under its label, such as the non-standard form. */
-  shareForm: withTextSize('still', role('word', '500', 19, 26.6)),
-  /** A number of the Weekly Recap on its Share Card. */
-  shareStat: withTextSize('still', role('word', '900', 19, 23.2)),
-  /** The watermark at the foot of a Share Card. */
-  shareWatermark: withTextSize('still', role('ui', '600', 12, 14.4)),
-  /** A wallpaper's headline, at the Pro Max's size; the wallpaper sets each size from the screen. */
-  wallpaperHeadline: withTextSize('still', role('word', '900', 45, 45, -1)),
-  /** A wallpaper's pronunciation and meaning. */
-  wallpaperLine: withTextSize('still', role('ui', '500', 19, 26.6)),
+  /** The chip over a poster's headline. */
+  posterChip: withTextSize('still', role('word', '800', 12, 14.4, 0.8, 'uppercase')),
+  /** The quiet line beside the chip, such as a Word's grammar. */
+  posterMeta: withTextSize('still', role('ui', '600', 15, 18)),
+  /** A poster's headline on its band. */
+  posterHeadline: withTextSize('still', role('word', '900', 44, 46.2, -0.44)),
+  /** A poster's reading text. */
+  posterText: withTextSize('still', role('ui', '600', 21, 28.98)),
+  /** A label of a poster: over a form, under a number. */
+  posterLabel: withTextSize('still', role('ui', '600', 15, 20)),
+  /** A form on a poster under its label, such as the non-standard form. */
+  posterForm: withTextSize('still', role('word', '600', 24, 31)),
+  /** A number of the Weekly Recap on its poster. */
+  posterStat: withTextSize('still', role('word', '900', 28, 34)),
+  /** The watermark beside the brand mark. */
+  posterWatermark: withTextSize('still', role('word', '900', 32, 32, -0.96)),
+  /** The date and the clock over a wallpaper's preview, drawn to scale. */
+  lockScreenDate: withTextSize('still', role('ui', '600', 20, 20)),
+  lockScreenClock: withTextSize('still', role('ui', '700', 103, 108.15, -2.06)),
+  /** The share sheet's title. */
+  shareSheetTitle: role('word', '900', 23, 26.45),
+  shareSheetTitleCompact: role('word', '900', 19, 21.85),
+  /** A format tile's label. */
+  shareFormat: withTextSize('number', role('ui', '700', 14, 17)),
   /** What saving a wallpaper came to, under the share sheet's button; follows the reader's text size. */
   shareSheetNote: role('ui', '500', 15, 22),
 } as const satisfies Record<string, TypeRoleSpec>;
-
-/**
- * The wallpaper of a Word (mock-up 7.3), as shares of this phone's screen in
- * points, so one drawing fits the SE and the Pro Max. The top stays empty for
- * the clock; the text sits from `textTop` down to `textBottom`, above the
- * slanted band and clear of the two lock-screen buttons beside the Mascot.
- * `base` is the meaning's size as a share of the width; the headline, the
- * pronunciation and the gaps are parts of it.
- */
-export const wallpaperDrawing = {
-  base: 0.044,
-  headline: 2.35,
-  pronunciation: 0.8,
-  pronunciationOpacity: 0.75,
-  lineHeight: 1.4,
-  gap: 0.55,
-  side: 0.09,
-  textTop: 0.47,
-  textBottom: 0.8,
-  giant: { size: 0.95, right: -0.09, top: 0.3, alpha: 0.2, tracking: -8 },
-  band: { height: 0.18, rise: 0.45 },
-  /** `bottom` is where Рупор stands at most, and `top` how far up its own width its cap reaches. */
-  mascot: { size: 4.2, bottom: 0.065, top: 0.95 },
-  /** The raster's dots: the ink at this opacity, lighter in the dark Theme. */
-  dotAlpha: { light: 0.1, dark: 0.07 },
-  /** A meaning's average letter as a share of its size, to count the letters a line holds. */
-  letterShare: 0.5,
-} as const;

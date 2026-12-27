@@ -1,15 +1,8 @@
-import { loadDecor, type ShareCardContent } from '@slovo/core';
-import {
-  coreTokens,
-  DecorProvider,
-  EditionProvider,
-  TokensProvider,
-  type ColorScheme,
-} from '@slovo/ui';
-import { shareCardDrawing, withAlpha } from '../tokens';
+import type { ShareCardContent } from '@slovo/core';
+import { coreTokens, EditionProvider, TokensProvider, type ColorScheme } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { processColor, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
 import { ShareCard, type ShareCardProps } from './ShareCard';
 import { testStrings } from '../test-strings';
@@ -64,24 +57,28 @@ describe('ShareCard', () => {
     expect(screen.getByText(/stle$/)).toHaveStyle({ fontFamily: 'Book', fontWeight: '800' });
 
     await card.rerender(drawn(correction));
-    expect(screen.getByText('join in')).not.toHaveStyle({ fontFamily: 'Book' });
+    expect(screen.getByText('Join in')).not.toHaveStyle({ fontFamily: 'Book' });
   });
 
   it("draws a Word's overline, Lemma, grammar line, Definition and watermark as given, and reads its label", async () => {
     const card = await renderCard(word, 'story');
 
-    for (const text of ['Word of the Day', 'bústle', 'n. · coll.', 'A fuss.', 'SLOVO']) {
+    for (const text of ['Word of the Day', 'Bústle', 'n. · coll.', 'A fuss.', 'SLOVO']) {
       expect(within(card).getByText(text)).toBeOnTheScreen();
     }
     expect(card).toHaveAccessibleName('Word of the Day. bustle, stress on u. noun. A fuss.');
   });
 
-  it("draws a Correction's forms under the Edition's labels, with the overline in the Square's footer", async () => {
+  it("draws a Correction's forms under the Edition's labels: the standard one on the band, the other struck through", async () => {
     const card = await renderCard(correction, 'square');
 
-    for (const text of ['Often said', 'take part', 'Better', 'join in', 'calque', 'SLOVO']) {
+    for (const text of ['Often said', 'Better', 'calque', 'SLOVO']) {
       expect(within(card).getByText(text)).toBeOnTheScreen();
     }
+    expect(within(card).getByTestId('share-card-headline')).toHaveTextContent('Join in');
+    expect(within(card).getByText('take part')).toHaveStyle({
+      textDecorationLine: 'line-through',
+    });
     expect(card).toHaveAccessibleName('calque. Often said: take part. Better: join in');
   });
 
@@ -101,78 +98,29 @@ describe('ShareCard', () => {
     }
   });
 
-  it('is red in the light Theme and the dark ground in the dark one, the giant glyph a faint cream or red', async () => {
-    const { light, dark } = coreTokens.colors;
-
-    const lightCard = await renderCard(word, 'story', 'light');
-    expect(lightCard).toHaveStyle({ backgroundColor: light.accent });
-    expect(within(lightCard).getByTestId('share-card-giant')).toHaveStyle({
-      color: withAlpha(light.background, shareCardDrawing.giantAlpha),
-    });
-
-    const darkCard = await renderCard(word, 'square', 'dark');
-    expect(darkCard).toHaveStyle({ backgroundColor: dark.background });
-    expect(within(darkCard).getByTestId('share-card-giant')).toHaveStyle({
-      color: withAlpha(dark.accent, shareCardDrawing.giantAlpha),
-    });
-  });
-
   it.each(['light', 'dark'] as const)(
-    'draws the Mascot for its dark foot in the %s Theme: red, with cream parts (26.12)',
+    'stands on the ground of the %s Theme, with neither the Mascot nor a letter behind it',
     async (colorScheme) => {
-      const part = (fill: string) => [{ path: 'M0 0h1v1H0z', fill }];
-      const states = ['sleeps', 'waits', 'shouts', 'happy', 'surprised', 'cringes', 'sad'];
-      const decor = loadDecor({
-        mascot: {
-          width: 150,
-          height: 112,
-          pivot: [30, 56],
-          figure: [...part('body'), ...part('ink')],
-          shine: part('#FFFFFF'),
-          eyes: Object.fromEntries(
-            [...states, 'celebrates', 'hatOff'].map((state) => [state, part('ink')]),
-          ),
-          hat: part('accent'),
-          hatOnGround: part('body'),
-          rays: part('ink'),
-          confetti: part('body'),
-          sleepMarks: [...part('ink'), ...part('ink')],
-        },
-      });
-      await render(
-        <TokensProvider tokens={coreTokens} colorScheme={colorScheme}>
-          <DecorProvider decor={decor}>
-            <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-              <ShareCard content={word} watermark="SLOVO" format="story" width={300} />
-            </EditionProvider>
-          </DecorProvider>
-        </TokensProvider>,
-      );
+      const card = await renderCard(word, 'story', colorScheme);
 
-      const { dark } = coreTokens.colors;
-      const fills = screen
-        .getAllByTestId(/^mascot-body-\d+$/, { includeHiddenElements: true })
-        .map((path) => (path.props['fill'] as { payload: number }).payload);
-      expect(fills).toEqual([processColor(dark.accent), processColor(dark.ink)]);
+      expect(card).toHaveStyle({ backgroundColor: coreTokens.colors[colorScheme].background });
+      expect(within(card).queryByTestId(/mascot|giant/)).toBeNull();
     },
   );
 
-  it("puts an Entry's first letter, without its Stress, behind it, and the Mascot shouting", async () => {
+  it('starts a Definition with a capital, whatever the content holds', async () => {
     const card = await renderCard(
       {
-        shows: 'w2',
-        overline: 'Word of the Day',
-        label: 'Word of the Day. echo',
-        body: { kind: 'word', lemma: 'écho', grammar: 'n.', definition: 'A sound.' },
+        ...word,
+        body: { kind: 'word', lemma: 'bústle', grammar: 'n.', definition: 'a fuss.' },
       },
       'story',
     );
 
-    expect(within(card).getByTestId('share-card-giant')).toHaveTextContent('E');
-    expect(within(card).getByTestId('mascot-shouts')).toBeOnTheScreen();
+    expect(within(card).getByText('A fuss.')).toBeOnTheScreen();
   });
 
-  it("puts a milestone's number behind it, and the Mascot celebrating", async () => {
+  it("draws a Streak's headline with nothing under the band", async () => {
     const card = await renderCard(
       {
         shows: 'streak:23',
@@ -188,8 +136,9 @@ describe('ShareCard', () => {
       'square',
     );
 
-    expect(within(card).getByTestId('share-card-giant')).toHaveTextContent('23');
-    expect(within(card).getByTestId('mascot-celebrates')).toBeOnTheScreen();
+    expect(within(card).getByText('My streak')).toBeOnTheScreen();
+    expect(within(card).getByTestId('share-card-headline')).toHaveTextContent('23 days in a row');
+    expect(within(card).queryByTestId('share-card-text')).toBeNull();
   });
 
   const badgeCard: ShareCardContent = {
@@ -199,7 +148,7 @@ describe('ShareCard', () => {
     body: { kind: 'milestone', title: 'Badge earned', headline: 'A week', detail: undefined },
   };
 
-  it("carries a Badge's poster mark over its title", async () => {
+  it("carries a Badge's poster mark", async () => {
     const card = await renderCard(badgeCard, 'square', 'light', {
       shape: 'hexagon',
       tone: 'ink',
@@ -215,7 +164,7 @@ describe('ShareCard', () => {
     expect(within(card).queryByTestId('share-card-badge')).toBeNull();
   });
 
-  it("draws a Weekly Recap's numbers with no giant glyph, and the Mascot happy", async () => {
+  it("draws a Weekly Recap's numbers", async () => {
     const card = await renderCard(
       {
         shows: 'week:2026-10-26',
@@ -229,50 +178,82 @@ describe('ShareCard', () => {
     for (const text of ['26.10–1.11', 'My week', '48', 'seen']) {
       expect(within(card).getByText(text)).toBeOnTheScreen();
     }
-    expect(within(card).queryByTestId('share-card-giant')).toBeNull();
-    expect(within(card).getByTestId('mascot-happy')).toBeOnTheScreen();
+  });
+});
+
+/** Fires what the native side measures: the head's and the text's heights, the headline's line and words. */
+async function measureCard({
+  head = 28,
+  text = 100,
+  line,
+  words,
+}: {
+  head?: number;
+  text?: number;
+  line: number;
+  words: readonly number[];
+}) {
+  await layOut('share-card-head', head);
+  await layOut('share-card-text', text);
+  await measureHeadline(line, words);
+}
+
+const layOut = (testID: string, height: number) =>
+  fireEvent(screen.getByTestId(testID), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 260, height } },
   });
 
-  describe('the headline', () => {
-    /** The Story 300 wide at the design's 270: its text line and the Entry headline's full size. */
-    const line = 300 - (2 * 20 * 300) / 270;
-    const full = (40 * 300) / 270;
+async function measureHeadline(line: number, words: readonly number[]) {
+  const hidden = { includeHiddenElements: true };
+  await fireEvent(screen.getByTestId('share-card-headline-line', hidden), 'textLayout', {
+    nativeEvent: { lines: [{ width: line }] },
+  });
+  await fireEvent(screen.getByTestId('share-card-headline-words', hidden), 'textLayout', {
+    nativeEvent: { lines: words.map((width) => ({ width })) },
+  });
+}
 
-    /** The size it is drawn at, measured this wide on one line, its widest word this wide. */
-    async function sizeOf(lineWidth: number, widestWord: number) {
-      await renderCard(word, 'story');
-      const hidden = { includeHiddenElements: true };
-      expect(screen.getByTestId('share-card-headline', hidden)).toHaveStyle({ opacity: 0 });
-      await fireEvent(screen.getByTestId('share-card-headline-line', hidden), 'textLayout', {
-        nativeEvent: { lines: [{ width: lineWidth }] },
-      });
-      await fireEvent(screen.getByTestId('share-card-headline-words', hidden), 'textLayout', {
-        nativeEvent: { lines: [{ width: widestWord }, { width: 20 }] },
-      });
-      const drawn = StyleSheet.flatten(
-        screen.getByTestId('share-card-headline').props['style'] as StyleProp<TextStyle>,
-      );
-      expect(drawn?.opacity).toBeUndefined();
-      return Number(drawn?.fontSize);
-    }
+describe("a Share Card's headline", () => {
+  const drawn = () =>
+    StyleSheet.flatten(
+      screen.getByTestId('share-card-headline').props['style'] as StyleProp<TextStyle>,
+    );
 
-    it('keeps its size on a line it fits', async () => {
-      expect(await sizeOf(line, line)).toBeCloseTo(full);
-    });
+  it('stays unseen until it has its size', async () => {
+    await renderCard(word, 'story');
+    expect(screen.getByTestId('share-card-content')).toHaveStyle({ opacity: 0 });
 
-    it('shrinks to just under its line, so rounding never breaks its word', async () => {
-      const size = await sizeOf(line * 1.25, line * 1.25);
+    await measureCard({ line: 100, words: [100] });
 
-      expect(size).toBeCloseTo((full * (line - 1)) / (line * 1.25));
-    });
+    expect(screen.getByTestId('share-card-content')).not.toHaveStyle({ opacity: 0 });
+  });
 
-    it('too long for its line at half its size, wraps at that size', async () => {
-      expect(await sizeOf(line * 3, line)).toBeCloseTo(full / 2);
-    });
+  it("grows one short word to the board's largest size", async () => {
+    await renderCard(word, 'story');
+    await measureCard({ line: 60, words: [60] });
 
-    it('with a word too long for the line at half its size, shrinks until the word is whole', async () => {
-      expect(await sizeOf(line * 4, line * 2.5)).toBeCloseTo((full * (line - 1)) / (line * 2.5));
-    });
+    // 87 on the board's 360 points, on a card 300 wide.
+    expect(drawn()?.fontSize).toBeCloseTo((87 * 300) / 360);
+  });
+
+  it('breaks a phrase between its words at the size that fits', async () => {
+    await renderCard(
+      {
+        shows: 'i1',
+        overline: 'proverb',
+        label: 'proverb. sit by the door',
+        body: {
+          kind: 'idiom',
+          expression: 'sit by the door',
+          definition: 'Be modest.',
+          etymology: undefined,
+        },
+      },
+      'story',
+    );
+    await measureCard({ line: 370, words: [90, 80, 80, 90] });
+
+    expect(screen.getByTestId('share-card-headline').props['children']).toBe('Sit by\nthe door');
   });
 });
 
@@ -309,33 +290,20 @@ describe('a Share Card settling at its size', () => {
     });
   }
 
-  /** Measures the headline: on one line, then by its widest word. */
-  async function measureHeadline() {
-    for (const testID of ['share-card-headline-line', 'share-card-headline-words']) {
-      await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'textLayout', {
-        nativeEvent: { lines: [{ width: 100 }] },
-      });
-    }
-  }
-  const layOut = (testID: string, height: number) =>
-    fireEvent(screen.getByTestId(testID), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 260, height } },
-    });
-
   it('says it has settled only once its headline is measured and its text fits the card', async () => {
     const { onSettled } = await renderSettling();
 
-    await layOut('share-card-room', 300);
-    await layOut('share-card-text', 280);
+    await layOut('share-card-head', 28);
+    await layOut('share-card-text', 100);
     await pass(50);
     expect(onSettled).not.toHaveBeenCalled();
 
-    await layOut('share-card-text', 400);
-    await measureHeadline();
+    await layOut('share-card-text', 460);
+    await measureHeadline(100, [100]);
     await pass(50);
     expect(onSettled).not.toHaveBeenCalled();
 
-    await layOut('share-card-text', 280);
+    await layOut('share-card-text', 100);
     await pass(50);
     expect(onSettled).toHaveBeenCalledTimes(1);
   });

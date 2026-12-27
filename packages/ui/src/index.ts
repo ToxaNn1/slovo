@@ -182,12 +182,8 @@ export {
   type ShareSheetOutcome,
   type ShareSheetPhotos,
 } from './share/ShareSheet';
-export {
-  WallpaperCard,
-  wallpaperMeaning,
-  wallpaperMeasure,
-  type ScreenSize,
-} from './share/WallpaperCard';
+export { type LockScreenTexts } from './share/LockScreen';
+export { WallpaperCard, type ScreenSize } from './share/WallpaperCard';
 export {
   ChoiceRow,
   NavigationRow,
