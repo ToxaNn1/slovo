@@ -272,6 +272,7 @@ export {
   widgetDrawing,
   railScreen,
   rowPadding,
+  flashcard,
   gameHub,
   ownWordDrawing,
   savedHeader,

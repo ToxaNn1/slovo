@@ -48,7 +48,9 @@ type Step = (typeof STEPS)[number];
  * a loop on a picture of a card, over a panel with its title, the steps' marks
  * and «Далі», «Почати» on the last; «Пропустити» closes it from any step. The
  * game's ✕ shows dimmed under the scrim and takes no tap. Under Reduce Motion
- * the picture stands at its finished frame. Needs a `SafeAreaProvider` above it.
+ * the picture stands at its finished frame. It fills the whole window, the
+ * status bar's room included, so it stands outside a safe area view, under a
+ * `SafeAreaProvider`.
  */
 export function FlashcardsGuide({ onDone }: { onDone: () => void }) {
   const tokens = useTokens();
@@ -73,7 +75,10 @@ export function FlashcardsGuide({ onDone }: { onDone: () => void }) {
     }
     setAt(at + 1);
     // «Далі» keeps VoiceOver's focus, so the new step is said over it.
-    AccessibilityInfo.announceForAccessibility(texts.steps[to]);
+    const step = fill(texts.stepLabel, { step: String(at + 2), total: String(STEPS.length) });
+    AccessibilityInfo.announceForAccessibilityWithOptions(`${step}. ${texts.steps[to]}`, {
+      queue: true,
+    });
   };
   return (
     <View
@@ -86,7 +91,7 @@ export function FlashcardsGuide({ onDone }: { onDone: () => void }) {
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={styles.exit}
+        style={[styles.exit, { paddingLeft: side }]}
       >
         <ExitButton onPress={onDone} />
       </View>
@@ -125,15 +130,18 @@ export function FlashcardsGuide({ onDone }: { onDone: () => void }) {
         ]}
       >
         <View style={styles.head}>
-          <Text
-            testID="flashcards-guide-title"
-            {...roleTextSize(titleRole)}
-            {...voice}
-            accessibilityRole="header"
-            style={[typeStyle(titleRole, tokens), styles.title, { color: colors.ink }]}
-          >
-            {title}
-          </Text>
+          <View style={styles.title}>
+            <WholeWordsText
+              testID="flashcards-guide-title"
+              {...roleTextSize(titleRole)}
+              {...voice}
+              accessibilityRole="header"
+              text={title}
+              typeRole={titleRole}
+              falling={undefined}
+              style={[typeStyle(titleRole, tokens), { color: colors.ink }]}
+            />
+          </View>
           <View
             testID="flashcards-guide-step"
             accessible
@@ -364,7 +372,7 @@ function Face({ side, tagged = false }: { side: 'front' | 'back'; tagged?: boole
 
 const styles = StyleSheet.create({
   screen: StyleSheet.absoluteFill,
-  exit: { alignSelf: 'flex-start', paddingLeft: space[4] },
+  exit: { alignSelf: 'flex-start' },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: guide.scrim },
   // Over the scrim, level with the ✕ under it.
   skip: {
@@ -414,7 +422,7 @@ const styles = StyleSheet.create({
     gap: guide.panel.headGap,
     minHeight: minTouchTarget,
   },
-  title: { flexShrink: 1 },
+  title: { flex: 1 },
   steps: { flexDirection: 'row', gap: guide.step.gap },
   step: {
     width: guide.step.width,

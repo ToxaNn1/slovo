@@ -9,6 +9,7 @@ import {
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
@@ -99,7 +100,7 @@ const card: WordCardModel = {
 async function renderCard({ flipped }: { flipped: boolean }) {
   const onFlip = jest.fn();
   const onAnswer = jest.fn();
-  await render(
+  const shown = (state: { flipped: boolean; turn: number }) => (
     <GestureHandlerRootView>
       <SafeAreaProvider initialMetrics={metrics}>
         <HapticsProvider haptics={haptics}>
@@ -107,10 +108,10 @@ async function renderCard({ flipped }: { flipped: boolean }) {
             <UndoToastProvider>
               <FlashcardsPlay
                 card={card}
-                turn={0}
+                turn={state.turn}
                 at={3}
                 total={15}
-                flipped={flipped}
+                flipped={state.flipped}
                 onFlip={onFlip}
                 onAnswer={onAnswer}
                 onExit={() => undefined}
@@ -119,9 +120,14 @@ async function renderCard({ flipped }: { flipped: boolean }) {
           </EditionProvider>
         </HapticsProvider>
       </SafeAreaProvider>
-    </GestureHandlerRootView>,
+    </GestureHandlerRootView>
   );
-  return { onFlip, onAnswer };
+  await render(shown({ flipped, turn: 0 }));
+  return {
+    onFlip,
+    onAnswer,
+    show: (state: { flipped: boolean; turn: number }) => screen.rerender(shown(state)),
+  };
 }
 
 async function renderEnd(unknown: { id: string; lemma: string }[]) {
@@ -197,6 +203,36 @@ describe('FlashcardsPlay', () => {
     await fireEvent.press(known);
     expect(onFlip).toHaveBeenCalledTimes(1);
     expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it('takes no answer from a second tap on a button until the card has turned over', async () => {
+    const { onAnswer, show } = await renderCard({ flipped: false });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    await show({ flipped: true, turn: 0 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    expect(onAnswer).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(400);
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    expect(onAnswer.mock.calls).toEqual([['known']]);
+  });
+
+  it('says to VoiceOver what a button brought: the meaning, then the next card', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+    said.mockClear();
+    const { show } = await renderCard({ flipped: false });
+    expect(said).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    expect(said).toHaveBeenLastCalledWith('Open and honest.', { queue: true });
+
+    await show({ flipped: false, turn: 1 });
+    expect(said).toHaveBeenLastCalledWith(expect.stringContaining('Card 4 of 15'), {
+      queue: true,
+    });
   });
 
   it('shows the Lemma alone on the front, with no meaning, and flips on a tap or by its action', async () => {

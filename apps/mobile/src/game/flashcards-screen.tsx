@@ -28,13 +28,15 @@ const { game: strings } = editionStrings;
 
 /**
  * Flashcards on their own screen, over the Games hub or the list they were
- * dealt from: the guide before the first deal on the device, the cards, then their end, whose way out names where it goes
- * back to. The edge swipe back is off, as «Знаю» is a swipe right.
+ * dealt from: the guide before the first deal on the device, the cards, then
+ * their end, whose way out names where it goes back to. The edge swipe back is
+ * off, as «Знаю» is a swipe right.
  */
 export function FlashcardsScreen({ from }: { from: 'hub' | 'list' }) {
   const { colors } = useTokens();
   const { flashcards } = useComposition();
   const deck = useFlashcardsDeck();
+  const [guided, setGuided] = useState(() => gameRulesSeen(FLASHCARDS_ROW));
   const leave = useCallback(() => {
     flashcards.leave();
   }, [flashcards]);
@@ -44,28 +46,48 @@ export function FlashcardsScreen({ from }: { from: 'hub' | 'list' }) {
     home: from === 'hub' ? '/game' : '/saved',
   });
   return (
-    <SafeAreaView
-      testID="flashcards-screen"
-      edges={['top']}
-      style={[styles.screen, { backgroundColor: colors.background }]}
-    >
-      <Stack.Screen options={{ gestureEnabled: false }} />
-      <UndoToastProvider>
-        {deck !== undefined && <Deal dealt={deck} from={from} />}
-      </UndoToastProvider>
-    </SafeAreaView>
+    <>
+      <SafeAreaView
+        testID="flashcards-screen"
+        edges={['top']}
+        style={[styles.screen, { backgroundColor: colors.background }]}
+      >
+        <Stack.Screen options={{ gestureEnabled: false }} />
+        <UndoToastProvider>
+          {deck !== undefined && <Deal dealt={deck} from={from} guided={guided} />}
+        </UndoToastProvider>
+      </SafeAreaView>
+      {/* Outside the safe area, as its scrim covers the status bar too. */}
+      {deck !== undefined && !guided && (
+        <FlashcardsGuide
+          onDone={() => {
+            seeGameRules(FLASHCARDS_ROW);
+            setGuided(true);
+          }}
+        />
+      )}
+    </>
   );
 }
 
-function Deal({ dealt, from }: { dealt: FlashcardsDeck; from: 'hub' | 'list' }) {
+function Deal({
+  dealt,
+  from,
+  guided,
+}: {
+  dealt: FlashcardsDeck;
+  from: 'hub' | 'list';
+  /** Whether the guide is over: under it the cards are read, and nothing is drawn. */
+  guided: boolean;
+}) {
   const router = useRouter();
   const { flashcards } = useComposition();
   const cards = useDealtCards(dealt.cards);
   const { deck, turn, flip, answer } = useFlashcardsPlay(dealt);
-  const [guided, setGuided] = useState(() => gameRulesSeen(FLASHCARDS_ROW));
   const leave = () => {
     router.back();
   };
+  if (!guided) return null;
   if (deck.status === 'over') {
     return (
       <FlashcardsEnd
@@ -88,16 +110,6 @@ function Deal({ dealt, from }: { dealt: FlashcardsDeck; from: 'hub' | 'list' }) 
         back={{ testID: 'flashcards-back-link', label: editionStrings.back }}
         onRetry={cards.retry}
         testID="flashcards-failed"
-      />
-    );
-  }
-  if (!guided) {
-    return (
-      <FlashcardsGuide
-        onDone={() => {
-          seeGameRules(FLASHCARDS_ROW);
-          setGuided(true);
-        }}
       />
     );
   }

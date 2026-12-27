@@ -9,7 +9,7 @@ import {
   type WordCardModel,
 } from '@slovo/core';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   interpolate,
   ReduceMotion,
@@ -25,7 +25,7 @@ import { ExampleText, WordDefinition } from '../entries/WordCard';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
-import { useLemmaSize, useWordTextSizes } from '../providers/FontSizeProvider';
+import { useWordTextSizes } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { flashcard, resultLayout, roleTextSize, space, typeStyle, wedges } from '../tokens';
@@ -44,8 +44,11 @@ import { useShortRound } from './round-short';
  * Example, scrolling inside the card when long. The back is answered by a side
  * swipe or by the two slanted buttons under it, right «Знаю», left «Не знаю»,
  * with no undo toast. On the front the buttons turn the card, as an answer
- * comes only after its meaning. VoiceOver flips the front by its action and
- * answers the back by the buttons or by the marks' actions on its Lemma.
+ * comes only after its meaning; until the turn ends they take no tap, so a
+ * double one answers nothing. VoiceOver flips the front by its action and
+ * answers the back by the buttons or by the marks' actions on its Lemma. A
+ * button keeps VoiceOver's focus, so what it brought, the meaning or the next
+ * card, is said over it.
  */
 export function FlashcardsPlay({
   card,
@@ -77,8 +80,35 @@ export function FlashcardsPlay({
   const lean = useSharedValue(0);
   const shown = useRef<FlashcardSwipeHandle>(null);
   const { foot, overIndicator } = flashcard.answers;
+  const { side } = useShortRound() ? flashcard.short : flashcard.regular;
+  const reduceMotion = useReduceMotion();
+  /** Whether the card has turned over to its meaning, and can be answered by a button. */
+  const turned = useRef(flipped);
+  useEffect(() => {
+    if (!flipped) {
+      turned.current = false;
+      return;
+    }
+    const turnedOver = setTimeout(
+      () => {
+        turned.current = true;
+      },
+      reduceMotion ? flashcard.fadeMs : flashcard.flipMs,
+    );
+    return () => {
+      clearTimeout(turnedOver);
+    };
+  }, [flipped, reduceMotion]);
+  const cardLabel = `${fill(texts.progressLabel, progress)}. ${stressLabel(strings.wordCard, card.lemma, card.stressedVowels)}`;
+  const saidTurn = useRef(turn);
+  useEffect(() => {
+    if (saidTurn.current === turn) return;
+    saidTurn.current = turn;
+    AccessibilityInfo.announceForAccessibilityWithOptions(cardLabel, { queue: true });
+  }, [cardLabel, turn]);
   return (
-    <View style={styles.play}>
+    // The header brings its own side of `space[4]`; the rest of the board's side is around them all.
+    <View style={[styles.play, { paddingHorizontal: side - space[4] }]}>
       <GameHeader
         roundsPassed={at}
         missed={NO_MISSES}
@@ -117,8 +147,12 @@ export function FlashcardsPlay({
           lean={lean}
           hint={flipped ? undefined : texts.flipHint}
           onAnswer={(mark) => {
-            if (flipped) shown.current?.answer(mark);
-            else onFlip();
+            if (!flipped) {
+              onFlip();
+              AccessibilityInfo.announceForAccessibilityWithOptions(card.primaryDefinition, {
+                queue: true,
+              });
+            } else if (turned.current) shown.current?.answer(mark);
           }}
         />
       </View>
@@ -217,9 +251,13 @@ function Frame({ children, testID }: { children: ReactNode; testID: string }) {
   );
 }
 
-/** The Lemma's size on a side of the card: the board's, scaled with the reader's own text size. */
+/**
+ * The Lemma's size on a side of the card: the board's, scaled with the reader's
+ * own text size. The board draws a short window apart, so the compact layout's
+ * step is left out.
+ */
 function useCardLemma(side: 'front' | 'back') {
-  const { fontSize, lineHeight } = useLemmaSize();
+  const { fontSize, lineHeight } = useWordTextSizes().lemma;
   const share = (useShortRound() ? flashcard.short : flashcard.regular).lemma[side];
   return { fontSize: fontSize * share, lineHeight: lineHeight * share };
 }
@@ -270,9 +308,9 @@ function Front({ card, onFlip }: { card: WordCardModel; onFlip: () => void }) {
             />
           </View>
           <Text
-            {...roleTextSize('hint')}
+            {...roleTextSize('flashcardsFlip')}
             style={[
-              typeStyle('hint', tokens),
+              typeStyle('flashcardsFlip', tokens),
               styles.centred,
               styles.frontHint,
               { color: colors.muted },
