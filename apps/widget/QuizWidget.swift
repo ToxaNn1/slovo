@@ -67,20 +67,24 @@ struct QuizTimeline: AppIntentTimelineProvider {
     if context.isPreview {
       return Self.moments(of: SnapshotStore.example(), at: .start, on: configuration.background).now
     }
-    return moments(configuration).now
+    return moments(configuration, in: context).now
   }
 
   func timeline(for configuration: ChooseBackground, in context: Context) async -> Timeline<
     QuizMoment
   > {
-    let (now, later) = moments(configuration)
+    let (now, later) = moments(configuration, in: context)
     return Timeline(
       entries: [now] + later, policy: .after(EntryTimeline.nextMidnight(after: Date())))
   }
 
-  private func moments(_ configuration: ChooseBackground) -> (now: QuizMoment, later: [QuizMoment])
-  {
-    let progress = SnapshotStore.container.map(WidgetQuiz.read(in:)) ?? .start
+  private func moments(_ configuration: ChooseBackground, in context: Context) -> (
+    now: QuizMoment, later: [QuizMoment]
+  ) {
+    let progress =
+      SnapshotStore.container.map {
+        WidgetQuiz.read(in: $0, large: context.family == .systemLarge)
+      } ?? .start
     return Self.moments(of: SnapshotStore.latest(), at: progress, on: configuration.background)
   }
 }
@@ -130,7 +134,7 @@ struct QuizView: View {
   /// meets no control, so a tap between the options meets this one.
   @ViewBuilder private var beside: some View {
     if let question = moment.question {
-      Button(intent: NextQuestion(after: place(of: question))) {
+      Button(intent: NextQuestion(after: place(of: question), large: large)) {
         Color.clear.contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -180,24 +184,26 @@ struct QuizView: View {
   @ViewBuilder private func cell(_ index: Int, of question: WidgetQuizQuestion) -> some View {
     if question.options.indices.contains(index) {
       if moment.chosen == nil {
-        Button(intent: AnswerQuiz(option: index, on: place(of: question))) {
+        Button(intent: AnswerQuiz(option: index, on: place(of: question), large: large)) {
           option(index, of: question)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label(index, of: question, .open))
       } else if index == WidgetQuiz.nextCell(of: question, chosen: moment.chosen) {
-        Button(intent: NextQuestion(after: place(of: question))) {
+        Button(intent: NextQuestion(after: place(of: question), large: large)) {
           tile(
             ModeContent.text("quizNext"), ink: color("onAccent"), fill: color("accent"),
             border: .clear)
         }
         .buttonStyle(.plain)
       } else {
-        Button(intent: NextQuestion(after: place(of: question))) { option(index, of: question) }
-          .buttonStyle(.plain)
-          .accessibilityLabel(
-            label(
-              index, of: question, WidgetQuiz.answer(index, of: question, chosen: moment.chosen)))
+        Button(intent: NextQuestion(after: place(of: question), large: large)) {
+          option(index, of: question)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+          label(
+            index, of: question, WidgetQuiz.answer(index, of: question, chosen: moment.chosen)))
       }
     }
   }
