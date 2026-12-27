@@ -135,7 +135,7 @@ function leavingOf(testID: string) {
     screen.getByTestId(`${testID}-place`, { includeHiddenElements: true }),
   );
   const transform = style.transform as { scale?: number }[] | undefined;
-  return { opacity: style.opacity as number, scale: transform?.[0]?.scale };
+  return { opacity: style.opacity, scale: transform?.[0]?.scale };
 }
 
 async function wait(ms: number) {
