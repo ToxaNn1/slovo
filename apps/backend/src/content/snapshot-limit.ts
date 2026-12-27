@@ -1,5 +1,6 @@
 import {
   countRequest,
+  ipSubject,
   type Clock,
   type RateLimits,
   type RequestLimit,
@@ -31,6 +32,20 @@ export const SNAPSHOT_CACHE_CONTROL = 'no-cache';
 const SNAPSHOT_LIMIT: RequestLimit = { requests: 60, windowSeconds: 60 * 60 };
 
 /**
+ * The Patches one IP address may read in an hour. The CDN answers most
+ * devices, and each open app asks about four times an hour, so a school or a
+ * mobile network behind one address stays far under it.
+ */
+const PATCH_LIMIT: RequestLimit = { requests: 3000, windowSeconds: 60 * 60 };
+
+/**
+ * The large Patches, those of a device far behind, one IP address may read in
+ * an hour, counted beside `PATCH_LIMIT`. A device needs one and is up to date
+ * after it, and the CDN keeps one for the devices of the same version.
+ */
+const LARGE_PATCH_LIMIT: RequestLimit = { requests: 120, windowSeconds: 60 * 60 };
+
+/**
  * Takes one read of the snapshot from the IP address, or answers when it may
  * come again. A read the limit refuses counts nothing, so the contract's
  * handler can refuse the same request again to answer it.
@@ -47,4 +62,25 @@ export function giveBackSnapshotRead({ rateLimits }: { rateLimits: RateLimits },
   return rateLimits.giveBack(snapshotKey(ip), 1);
 }
 
-const snapshotKey = (ip: string) => `contentSnapshot:${ip}`;
+const snapshotKey = (ip: string) => `contentSnapshot:${ipSubject(ip)}`;
+
+/** Takes one read of a Patch from the IP address, or answers when it may come again. */
+export function takePatchRead(
+  { rateLimits, clock }: { rateLimits: RateLimits; clock: Clock },
+  ip: string,
+): Promise<TooManyRequests | undefined> {
+  return countRequest(rateLimits, `contentPatch:${ipSubject(ip)}`, PATCH_LIMIT, clock.now());
+}
+
+/** Takes one read of a large Patch from the IP address, or answers when it may come again. */
+export function takeLargePatchRead(
+  { rateLimits, clock }: { rateLimits: RateLimits; clock: Clock },
+  ip: string,
+): Promise<TooManyRequests | undefined> {
+  return countRequest(
+    rateLimits,
+    `contentLargePatch:${ipSubject(ip)}`,
+    LARGE_PATCH_LIMIT,
+    clock.now(),
+  );
+}
