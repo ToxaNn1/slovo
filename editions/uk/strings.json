@@ -208,7 +208,7 @@
         "passed": "ПРОЙДЕНО",
         "current": "ЗАРАЗ",
         "ahead": "ПОПЕРЕДУ",
-        "toNext": "{name}: ЩЕ {xp} XP"
+        "toNext": "{name}: ЩЕ {xp} XP"
       },
       "newLevel": {
         "kicker": "РІВЕНЬ",
