@@ -81,8 +81,6 @@ const PLATE_OUT = {
   easing: bezier(motion.plateToast.easing),
   reduceMotion: ReduceMotion.Never,
 };
-/** The share of its width the toast's right edge slants in by at the bottom. */
-const TAIL = '4%';
 
 /** What one undo toast says and what its undo button does. */
 export interface UndoToastContent {
@@ -325,9 +323,9 @@ function noClose() {
 }
 
 /**
- * The ink wedge toast from the design, for 4 s: a red mark, the message in
- * the background colour on the ink, the left corners round and the right edge
- * slanting in. It comes in from the left, straightening as it comes. The
+ * The ink toast from the design, for 4 s: a red mark and the message in
+ * the background colour on an even ink plate, every corner round. It comes in from the
+ * left, straightening as it comes. The
  * plate toast of board 09 rises 30 pt from below as it fades in, for 3.2 s,
  * then sinks back as it fades out and keeps its place a moment longer, so a
  * late tap meant for its action never opens the row under it; the ink toast
@@ -518,9 +516,9 @@ function UndoToast({
 }
 
 /**
- * The look of a toast, wherever it is placed: the ink with its left corners
- * round and its right edge slanting in, a red mark, the message in the
- * background colour, and what follows it, such as an undo button.
+ * The look of a toast, wherever it is placed: an even ink plate with every
+ * corner round and no slanted end (owner, 27.12), a red mark, the message in
+ * the background colour, and what follows it, such as an undo button.
  */
 export function ToastFace({
   message,
@@ -539,26 +537,12 @@ export function ToastFace({
   const { voice } = useEdition();
   const round = radii.chip + space[1];
   return (
-    <View style={styles.face}>
-      <View
-        style={[
-          styles.body,
-          {
-            backgroundColor: colors.ink,
-            borderTopLeftRadius: round,
-            borderBottomLeftRadius: round,
-          },
-        ]}
-      />
-      <Wedge
-        points={TAIL_SHAPE}
-        color={colors.ink}
-        width={TAIL}
-        height="100%"
-        style={styles.tail}
-      />
+    <View
+      testID="toast-face"
+      style={[styles.face, { backgroundColor: colors.ink, borderRadius: round }]}
+    >
       {countdown !== undefined && (
-        <View style={[styles.countdownTrack, { left: round }]}>{countdown}</View>
+        <View style={[styles.countdownTrack, { left: round, right: round }]}>{countdown}</View>
       )}
       <Wedge points={wedges.band} color={colors.accent} {...undoToast.mark} />
       {/* A long Word shrinks to its line rather than break inside it on the iPhone SE (QA 10.12). */}
@@ -720,13 +704,6 @@ function UndoButton({
   );
 }
 
-/** The ink's right edge: from the top right corner in to the bottom. */
-const TAIL_SHAPE = [
-  [0, 0],
-  [1, 0],
-  [0, 1],
-] as const;
-
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   place: {
@@ -745,12 +722,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    paddingLeft: space[3] + 2,
-    paddingRight: space[5] + 2,
+    paddingHorizontal: space[3] + 2,
     paddingVertical: space[3] + 2,
   },
-  body: { position: 'absolute', top: 0, bottom: 0, left: 0, right: TAIL },
-  tail: { position: 'absolute', top: 0, right: 0 },
   message: { flex: 1 },
   plate: {
     flexDirection: 'row',
@@ -766,7 +740,6 @@ const styles = StyleSheet.create({
   countdownTrack: {
     position: 'absolute',
     bottom: 0,
-    right: TAIL,
     height: plateToast.countdown,
   },
   plateTrack: { left: 0, right: 0 },
