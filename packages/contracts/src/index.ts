@@ -107,6 +107,7 @@ export {
   EditionStringsSchema,
   fill,
   inMixPlace,
+  type GuideSentence,
   type MixPlace,
   pluralCount,
   pluralForm,
