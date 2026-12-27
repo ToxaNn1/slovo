@@ -388,8 +388,8 @@ const FAKE_GOOGLE_SIGNATURE = 'signed-by-the-fake-google';
 export interface FakeGoogle extends GoogleVerifier {
   /**
    * An identity token for the email, as the sign-in sheet would give it:
-   * for the backend's own app, for an hour, with the email verified, unless
-   * the test says otherwise.
+   * for the backend's own app, for an hour, with the email verified and
+   * hosted by Google, unless the test says otherwise.
    */
   token(
     identity: Partial<GoogleIdentity> & Pick<GoogleIdentity, 'email'>,
@@ -399,11 +399,15 @@ export interface FakeGoogle extends GoogleVerifier {
 
 export function createFakeGoogle(clientIds: readonly string[]): FakeGoogle {
   return {
-    token({ email, subject = `google-${email}`, emailVerified = true }, options = {}) {
+    token(
+      { email, subject = `google-${email}`, emailVerified = true, emailHosted = true },
+      options = {},
+    ) {
       const token: FakeGoogleToken = {
         subject,
         email,
         emailVerified,
+        emailHosted,
         audience: options.audience ?? TEST_GOOGLE_CLIENT_ID,
         expiresAt: (options.expiresAt ?? new Date(Date.now() + GOOGLE_TOKEN_MS)).getTime(),
         signature: options.signed === false ? 'signed-by-someone-else' : FAKE_GOOGLE_SIGNATURE,
@@ -424,8 +428,9 @@ export function createFakeGoogle(clientIds: readonly string[]): FakeGoogle {
       if (!clientIds.includes(token.audience)) {
         return Promise.resolve({ ok: false, reason: 'foreign-audience' });
       }
-      const { subject, email, emailVerified } = token;
-      return Promise.resolve({ ok: true, identity: { subject, email, emailVerified } });
+      const { subject, email, emailVerified, emailHosted } = token;
+      const identity = { subject, email, emailVerified, emailHosted };
+      return Promise.resolve({ ok: true, identity });
     },
   };
 }
@@ -585,7 +590,7 @@ export function testEditions(
 }
 
 /** The secret the test backends sign their Sessions with. */
-const TEST_AUTH_SECRET = 'a-test-secret-that-is-at-least-32-characters';
+export const TEST_AUTH_SECRET = 'a-test-secret-that-is-at-least-32-characters';
 
 /** An IP address no other test uses, from the range kept for documentation (RFC 3849). */
 export const newIp = () =>

@@ -120,9 +120,9 @@ export function ipSubject(ip: string): string {
 /**
  * What a limit on one email counts for the address beside its `ipSubject`: an
  * IPv6 address as its /48 prefix, the widest network one client is commonly
- * given, so the networks of one client count together. It suits only a key
- * that names the email too: a mobile network's readers share a /48, but not
- * an email. Any other address counts as its `ipSubject`.
+ * given, so the networks of one client count together. It suits a key that
+ * names the email too: a mobile network's readers share a /48, but not an
+ * email. A key that names none needs a limit with room for them all. Any other address counts as its `ipSubject`.
  */
 export function ipNetwork(ip: string): string {
   return ipPrefix(ip, 3);

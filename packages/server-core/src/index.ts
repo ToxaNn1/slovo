@@ -232,6 +232,7 @@ export {
   type SignedInAdmin,
   type SignInRefused,
 } from './admin/admin-sign-in';
+export { CODE_EMAIL_LIMITS, createCodeEmails, type CodeEmails } from './account/code-emails';
 export { createSignInBlocks, SIGN_IN_BLOCK_THRESHOLDS, type SignInBlocks } from './sign-in-blocks';
 export type { ServiceStore } from './services/services';
 export {
