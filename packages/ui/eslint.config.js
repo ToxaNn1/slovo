@@ -72,6 +72,7 @@ export default [
       'src/game/GameHeader.tsx',
       'src/game/GameHub.tsx',
       'src/game/GameRound.tsx',
+      'src/game/GameRulePicture.tsx',
       'src/game/GameTimer.tsx',
       'src/game/LetterWheel.tsx',
       'src/game/OrderedChips.tsx',

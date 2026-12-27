@@ -16,6 +16,7 @@ import {
   gameModeGroups,
   gameModeStrings,
   gameModeToast,
+  gameRules,
 } from './game-modes';
 import { strings as allStrings } from '../test-support';
 
@@ -399,5 +400,26 @@ describe('the groups of the modes on offer', () => {
       [undefined, ['guess-word']],
       ['Букви', ['test-new']],
     ]);
+  });
+});
+
+describe('gameRules', () => {
+  it('gives «На час» its lines in order, each with the picture of what it says', () => {
+    expect(gameRules('timed', strings)).toEqual([
+      { text: '60 секунд, без життів.', picture: { kind: 'timeWithoutLives', seconds: 60 } },
+      { text: 'Прочитай визначення, обери слово.', picture: { kind: 'pickedWord' } },
+      { text: 'Помилка забирає 3 секунди.', picture: { kind: 'timeLost', label: '−3 с' } },
+    ]);
+  });
+
+  it('leaves no rule of the Edition without a picture', () => {
+    const all = Object.keys(strings.modes).flatMap((modeId) => gameRules(modeId, strings) ?? []);
+
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.filter(({ picture }) => picture === undefined)).toEqual([]);
+  });
+
+  it('gives none for a mode without rules', () => {
+    expect(gameRules('guess-word', strings)).toBeUndefined();
   });
 });
