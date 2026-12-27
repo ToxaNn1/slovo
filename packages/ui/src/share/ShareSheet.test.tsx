@@ -14,6 +14,7 @@ import {
 import {
   EditionProvider,
   type PhotosSaveOutcome,
+  ReduceMotionProvider,
   ShareSheet,
   type ShareSheetFormat,
   type ShareSheetOutcome,
@@ -25,6 +26,7 @@ import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
+import type { ComponentProps } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
@@ -37,6 +39,7 @@ const metrics = {
 };
 
 const strings = testStrings({
+  splash: { wordmark: 'SLOVO' },
   wordCard: { stress: 'stress on {vowels}', stressOr: 'or' },
   share: {
     title: 'Share the card',
@@ -463,22 +466,60 @@ describe('ShareSheet as it draws and shares', () => {
     expect(onShare).toHaveBeenCalledTimes(2);
   });
 
-  it('opens at the room it found for its preview before, on a phone too short for the Story', async () => {
-    const { sheet } = await renderSharing();
-    const scroll = screen.getByTestId('share-sheet-content');
-    await fireEvent(scroll, 'layout', {
+  it('keeps its preview inside the room the buttons leave it, on a phone too short for the Story', async () => {
+    await renderSharing();
+    await fireEvent(screen.getByTestId('share-sheet-content'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } },
     });
-    await fireEvent(scroll, 'contentSizeChange', 390, 600);
-    const preview = screen.getByTestId('share-preview');
-    const height: unknown = StyleSheet.flatten(
-      preview.props['style'] as StyleProp<ViewStyle>,
-    )?.height;
+    await pass(32);
 
-    await screen.unmount();
-    await render(sheet);
+    // 640 tall at 360 wide, drawn to scale.
+    expect(getAnimatedStyle(screen.getByTestId('share-preview'))).toMatchObject({
+      height: 300,
+      width: (300 * 360) / 640,
+    });
+  });
 
-    expect(screen.getByTestId('share-preview')).toHaveStyle({ height: Number(height) });
+  it('marks the tile of the format on show, and hides the miniatures from VoiceOver', async () => {
+    await renderSharing();
+    await pass(COPY_READY_MS);
+
+    expect(screen.getByRole('button', { name: 'Format: Story' })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'Format: Square' }));
+
+    expect(screen.getByRole('button', { name: 'Format: Square' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Format: Story' })).not.toBeSelected();
+    expect(within(screen.getByTestId('share-format-story')).queryByTestId('share-card')).toBeNull();
+  });
+
+  it("takes the new format's shape over a moment, and at once under Reduce Motion", async () => {
+    const heightSoonAfter = async (reduceMotion: boolean) => {
+      const { sheet } = await renderSharing();
+      await screen.rerender(
+        <ReduceMotionProvider reduceMotion={reduceMotion}>{sheet}</ReduceMotionProvider>,
+      );
+      await pass(COPY_READY_MS);
+      await fireEvent.press(screen.getByTestId('share-format-square'));
+      // The Square settles at its time limit; its shape is then on its way.
+      let height = 0;
+      for (let waited = 0; waited < COPY_READY_MS; waited += 16) {
+        await pass(16);
+        if (screen.queryByTestId('share-preview-story', { includeHiddenElements: true }) === null) {
+          await pass(48);
+          height = Number(getAnimatedStyle(screen.getByTestId('share-preview')).height);
+          break;
+        }
+      }
+      await pass(COPY_READY_MS);
+      const end = Number(getAnimatedStyle(screen.getByTestId('share-preview')).height);
+      await screen.unmount();
+      return { height, end };
+    };
+
+    const moving = await heightSoonAfter(false);
+    expect(moving.height).toBeGreaterThan(moving.end + 1);
+    const still = await heightSoonAfter(true);
+    expect(still.height).toBeCloseTo(still.end);
   });
 });
 
@@ -509,7 +550,7 @@ describe('The Share Card of an Idiom', () => {
 
     const shown = previewCard();
     expect(within(shown).getByText('idiom')).toBeOnTheScreen();
-    expect(within(shown).getByText('to beat the bushes')).toBeOnTheScreen();
+    expect(within(shown).getByText('To beat the bushes')).toBeOnTheScreen();
     expect(within(shown).getByText('To idle about.')).toBeOnTheScreen();
     expect(within(shown).queryByText('To waste time.')).not.toBeOnTheScreen();
     expect(within(shown).queryByText('From the hunt.')).not.toBeOnTheScreen();
@@ -565,7 +606,7 @@ describe('The Share Card of a Synonym Row', () => {
 
     const shown = previewCard();
     expect(within(shown).getByText('synonyms')).toBeOnTheScreen();
-    expect(within(shown).getByText('wa\u0301lk')).toBeOnTheScreen();
+    expect(within(shown).getByText('Wa\u0301lk')).toBeOnTheScreen();
     expect(within(shown).getByText('To move on foot.')).toBeOnTheScreen();
     expect(within(shown).getByText('stro\u0301ll, limp, tramp')).toBeOnTheScreen();
     expect(within(shown).queryByText('a shade')).not.toBeOnTheScreen();
@@ -714,7 +755,11 @@ const word: ShareCardContent = {
   },
 };
 
-const screenSize = { width: 390, height: 844 };
+const screenSize = {
+  width: 390,
+  height: 844,
+  lockScreen: () => ({ date: 'Sunday, December 27', time: '20:30' }),
+};
 
 type Save = ShareSheetPhotos['onSave'];
 
@@ -724,12 +769,14 @@ async function renderPhotos({
   offered = true,
   wallpaper = screenSize,
   onSave = () => Promise.resolve('saved'),
+  onShare = () => Promise.resolve('closed'),
 }: {
   content?: ShareCardContent;
   initialFormat?: ShareSheetFormat;
   offered?: boolean;
   wallpaper?: typeof screenSize | null;
   onSave?: Save;
+  onShare?: ComponentProps<typeof ShareSheet>['onShare'];
 } = {}) {
   const save = jest.fn(onSave);
   const onOpenSettings = jest.fn();
@@ -743,7 +790,7 @@ async function renderPhotos({
           watermark="SLOVO"
           initialFormat={initialFormat}
           onFormatChange={onFormatChange}
-          onShare={() => Promise.resolve('closed')}
+          onShare={onShare}
           onClose={jest.fn()}
           photos={
             offered
@@ -776,7 +823,39 @@ describe('The wallpaper of a Word', () => {
     expect(preview.getByTestId('wallpaper-card')).toHaveAccessibleName(word.label);
     expect(preview.getByText('The essence of a thing.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Save to Photos' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Share' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Share' })).toBeOnTheScreen();
+  });
+
+  it('shows the lock screen over its preview alone, never in the picture', async () => {
+    await renderPhotos({ initialFormat: 'wallpaper' });
+    await pass(COPY_READY_MS);
+
+    const hidden = { includeHiddenElements: true };
+    const preview = within(screen.getByTestId('share-preview'));
+    expect(preview.getByText('Sunday, December 27', hidden)).toBeTruthy();
+    expect(preview.getByText('20:30', hidden)).toBeTruthy();
+    const picture = within(screen.getByTestId('share-capture', hidden));
+    expect(picture.getByTestId('wallpaper-card', hidden)).toBeTruthy();
+    expect(picture.queryByTestId('share-lock-screen', hidden)).toBeNull();
+    expect(
+      within(screen.getByTestId('share-format-wallpaper')).queryByTestId(
+        'share-lock-screen',
+        hidden,
+      ),
+    ).toBeNull();
+  });
+
+  it('is shared like the cards', async () => {
+    const onShare = jest.fn((_view: unknown, _format: ShareSheetFormat) =>
+      Promise.resolve<ShareSheetOutcome>('closed'),
+    );
+    await renderPhotos({ initialFormat: 'wallpaper', onShare });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+    await pass(COPY_READY_MS);
+
+    expect(onShare).toHaveBeenCalledTimes(1);
+    expect(onShare).toHaveBeenLastCalledWith(expect.anything(), 'wallpaper');
   });
 
   it('is not offered for a card that is not a Word, nor where the phone cannot save to Photos', async () => {
@@ -890,7 +969,7 @@ describe('Saving a Share Card to Photos', () => {
       finish('saved');
       await jest.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByRole('button', { name: 'Save to Photos' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Saved to Photos.' })).toBeDisabled();
   });
 
   it('offers the system settings when Photos is denied', async () => {
@@ -904,17 +983,6 @@ describe('Saving a Share Card to Photos', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Open Settings' }));
 
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
-  });
-
-  it('drops a tap on «Share» still waiting for its card once the wallpaper is picked', async () => {
-    const { save } = await renderPhotos();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
-    await fireEvent.press(screen.getByText('Wallpaper'));
-    await pass(COPY_READY_MS);
-
-    expect(save).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Save to Photos' })).not.toBeBusy();
   });
 
   it('says so when saving fails or throws', async () => {

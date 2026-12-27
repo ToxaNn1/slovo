@@ -617,7 +617,7 @@ The mark on a Word whose text or stress changed in the content database; Pronunc
 _Avoid_: Stale audio, outdated recording
 
 **Share Card**:
-A branded image of an Entry, of the reader's Weekly Recap («Мій тиждень у SLOVO»), of their progress on the day it happens (a Level reached, a Badge earned, a Streak milestone), made for sharing outside the app or saving to Photos. A Word's Share Card also comes as a wallpaper («Шпалери»), the size of the phone's screen, which the reader only saves.
+A branded image of an Entry, of the reader's Weekly Recap («Мій тиждень у SLOVO»), of their progress on the day it happens (a Level reached, a Badge earned, a Streak milestone), made for sharing outside the app or saving to Photos. It is a poster: what it shows stands on a red slanted band over its text, with the brand mark at the foot. A Word's Share Card also comes as a wallpaper («Шпалери»), the size of the phone's screen.
 _Avoid_: Screenshot
 
 **Widget Mode**:

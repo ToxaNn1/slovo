@@ -29,7 +29,6 @@ export {
   type ShareCardContent,
   type ShareCardSubject,
 } from './share/share-card';
-export { shortenAtBoundary } from './share/wallpaper-text';
 export { type DailyWallpaperDay } from './share/daily-wallpaper';
 export { type ShareCardKind } from './analytics/analytics';
 export { partOfSpeechText, registerText } from './entries/part-of-speech';

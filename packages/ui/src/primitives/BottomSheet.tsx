@@ -28,7 +28,7 @@ export { SheetScrollView } from './BottomSheetScrollView';
  * on a `SheetScrollView` body at its top, and VoiceOver's escape gesture ask `onClose`; the sheet leaves when `visible`
  * turns false. Without `onClose` only its content closes it: its top takes no
  * drag, and no scrim dims the screen, which takes no taps meanwhile. The sheet
- * is drawn in its `tone`: the Theme's `surface`, its `ink` with the content in
+ * is drawn in its `tone`: the Theme's `surface` or `surfaceSunken`, its `ink` with the content in
  * the other colour scheme, or its `accent` with the content in the light one,
  * as the design draws ink on red. It belongs to the route it opened on
  * (`RouteProvider`): when another route comes on screen it asks `onClose`, and
@@ -40,7 +40,7 @@ export { SheetScrollView } from './BottomSheetScrollView';
  * `ready`, so the first frames of its slide show it whole and are not dropped. The
  * content is mounted only while the sheet is open, so its state starts fresh
  * each time. It rises above the keyboard and grows no taller than the screen
- * allows, so a long content should scroll.
+ * allows, so a long content should scroll; with `full` it always is that tall.
  */
 export function BottomSheet({
   visible,
@@ -51,6 +51,7 @@ export function BottomSheet({
   testID,
   tone = 'surface',
   top = 'slant',
+  full = false,
 }: {
   visible: boolean;
   ready?: boolean;
@@ -60,6 +61,7 @@ export function BottomSheet({
   testID?: string | undefined;
   tone?: SheetTone;
   top?: SheetTop;
+  full?: boolean;
 }) {
   const shown = useBottomSheetRoute(visible, onClose);
   const insets = useSafeAreaInsets();
@@ -117,6 +119,7 @@ export function BottomSheet({
             strip={strip}
             tone={tone}
             top={top}
+            full={full}
           >
             <SheetPullContext value={pull}>
               <ButtonsInSheet>{shown ? children : lastShown.current}</ButtonsInSheet>
