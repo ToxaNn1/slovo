@@ -1,12 +1,12 @@
 import type { SynonymRowCardModel, SynonymRowFeedCard } from '@slovo/core';
-import { EditionProvider, EntryCard } from '@slovo/ui';
+import { EditionProvider, EntryCard, TokensProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ComponentRef } from 'react';
 import { Dimensions, Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { testStrings } from '../test-strings';
-import { typeRoles } from '../tokens';
+import { coreTokens, typeRoles } from '../tokens';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
 import { CardGroundContext } from './CardTabs';
 
@@ -111,6 +111,31 @@ describe('the Synonym Row card', () => {
     await fireEvent.press(within(plain).getByText(/^Limp/));
 
     expect(onOpenWord).not.toHaveBeenCalled();
+  });
+
+  it('sets a member linked to a Word as a link only where a tap opens it', async () => {
+    const light = { ...coreTokens.colors.light, ink: '#140C0A', accentText: '#C4271D' };
+    const tokens = { ...coreTokens, colors: { ...coreTokens.colors, light } };
+    const row = (onOpenWord?: (wordId: string) => void) => (
+      <TokensProvider tokens={tokens} colorScheme="light">
+        {inEdition(<EntryCard card={card} onOpenWord={onOpenWord} />)}
+      </TokensProvider>
+    );
+    const { rerender } = await render(row(jest.fn()));
+    expect(screen.getByTestId('synonym-row-member-0-text')).toHaveStyle({
+      color: light.accentText,
+    });
+    expect(screen.getByTestId('synonym-row-member-1-text')).toHaveStyle({ color: light.ink });
+
+    // A Curated Collection's Feed opens no member: each is plain text, to VoiceOver too.
+    await rerender(row());
+
+    expect(screen.getByTestId('synonym-row-member-0-text')).toHaveStyle({ color: light.ink });
+    expect(screen.getByTestId('synonym-row-member-0')).toHaveProp(
+      'accessibilityLabel',
+      'stroll, stress on o, slowly',
+    );
+    expect(screen.queryByRole('button', { name: /^stroll/ })).toBeNull();
   });
 
   it('reads the dominant with the whole row to VoiceOver, without Stress marks', async () => {
