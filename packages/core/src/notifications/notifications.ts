@@ -11,7 +11,6 @@ import {
   localDateOf,
   localTimeOf,
   parseTimeOfDay,
-  todayKey,
   type LocalDate,
 } from '../local-date';
 import {
@@ -340,6 +339,7 @@ export async function openNotifications({
   scheduling,
   eligibility,
   seen,
+  dayStarted,
   dayTurned,
   returned,
   planned,
@@ -360,6 +360,7 @@ export async function openNotifications({
   scheduling: NotificationScheduling | undefined;
   eligibility: Pick<Subject<void>, 'subscribe'>;
   seen: Pick<Subject<string>, 'subscribe'>;
+  dayStarted: Pick<Subject<LocalDate>, 'subscribe'>;
   dayTurned: Pick<Subject<LocalDate>, 'subscribe'>;
   returned: Pick<Subject<void>, 'subscribe'>;
   planned: Pick<Subject<void>, 'publish'>;
@@ -414,8 +415,8 @@ export async function openNotifications({
   const planSchedule = () => planScheduleOf(state);
   /** What the evening notifications of the last plan say. */
   let eveningKey = '';
-  /** The local date the last plan was made on. */
-  let plannedOn: string | undefined;
+  /** Whether the composition is turning to a new local day, whose own plan is about to be made. */
+  let dayTurning = false;
   const ownWordsNow = () =>
     JSON.stringify(
       ownWords
@@ -436,7 +437,6 @@ export async function openNotifications({
       subscribers.tell();
     }
     await takeMorningWord();
-    plannedOn = todayKey(clock);
     eveningKey = await planner.eveningKey(planSchedule());
     ownWordsKey = ownWordsNow();
     await planner.plan({
@@ -634,17 +634,24 @@ export async function openNotifications({
   const following = (work: () => Promise<void>) => inTurn(work).catch(() => undefined);
   const replan = () => following(plan);
   eligibility.subscribe(replan);
-  dayTurned.subscribe(replan);
+  dayStarted.subscribe(() => {
+    dayTurning = true;
+  });
+  dayTurned.subscribe(() => {
+    dayTurning = false;
+    return replan();
+  });
   returned.subscribe(replan);
   // The evening notifications follow the XP and the Streak: a change of what they say plans again.
-  // On a new day the day change plans itself, so a change told before it makes no second plan.
-  const replanEvening = () =>
-    following(async () => {
-      if (plannedOn !== todayKey(clock)) return;
+  // While a new day turns they wait for the day's own plan, so no second one is made beside it.
+  const replanEvening = () => {
+    if (dayTurning) return;
+    void following(async () => {
       if ((await planner.eveningKey(planSchedule())) !== eveningKey) await plan();
     });
-  xpLog.subscribe(() => void replanEvening());
-  activeDays.subscribe(() => void replanEvening());
+  };
+  xpLog.subscribe(replanEvening);
+  activeDays.subscribe(replanEvening);
   // Turned off, changed or deleted, an Own Word leaves the notifications already scheduled; a mark alone changes none.
   ownWords.subscribe(
     () =>
