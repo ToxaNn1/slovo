@@ -131,17 +131,16 @@ export function openDueQuiz({
   };
 
   /** The Words and the Own Words due today, in the order of the «Вчу» list. */
-  const dueItems = () =>
-    edition.isFeatureEnabled('dueQuiz')
-      ? learningWithOwnWords(
-          knowledge.state.learning,
-          edition.isFeatureEnabled('knowledge') ? ownWords.list : [],
-        ).filter(
-          (item) =>
-            item.daysUntilReview <= 0 &&
-            (item.kind === 'ownWord' || item.entry.row.kind === 'word'),
-        )
-      : [];
+  const dueItems = () => {
+    if (!edition.isFeatureEnabled('dueQuiz')) return [];
+    return learningWithOwnWords(
+      knowledge.state.learning,
+      edition.isFeatureEnabled('knowledge') ? ownWords.list : [],
+    ).filter(
+      (item) =>
+        item.daysUntilReview <= 0 && (item.kind === 'ownWord' || item.entry.row.kind === 'word'),
+    );
+  };
 
   async function questions(): Promise<readonly DueQuestion[]> {
     const due = dueItems();
