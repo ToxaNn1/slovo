@@ -12,7 +12,9 @@ import { DigitText } from './DigitText';
  * SMS autofill keep filling it and a paste fills every cell at once; what is
  * not a digit is dropped and the code stops at its last cell. VoiceOver reads
  * the field by its label and skips the cells. The cell to type next is ringed
- * in ink, every cell in the accent while there is a problem.
+ * in ink, every cell in the accent while there is a problem. While the code
+ * is checked the field takes no typing but keeps its focus, so the keyboard
+ * stays up for a code typed again.
  */
 export function CodeCells({
   label,
@@ -21,6 +23,7 @@ export function CodeCells({
   onChangeText,
   problem = false,
   busy = false,
+  autoFocus = false,
   testID,
 }: {
   /** What VoiceOver reads as the field's name. */
@@ -33,6 +36,8 @@ export function CodeCells({
   problem?: boolean | undefined;
   /** Whether the request of the code is on the way. */
   busy?: boolean | undefined;
+  /** Whether the field takes the focus as it appears, so a keyboard already up stays up. */
+  autoFocus?: boolean | undefined;
   testID: string;
 }) {
   const tokens = useTokens();
@@ -79,6 +84,8 @@ export function CodeCells({
         {...voice}
         value={value}
         onChangeText={(typed) => {
+          // Not `editable={false}`: iOS would drop the keyboard while the code is checked.
+          if (busy) return;
           onChangeText(typed.replace(/\D/g, '').slice(0, digits));
         }}
         onFocus={() => {
@@ -87,7 +94,7 @@ export function CodeCells({
         onBlur={() => {
           setFocused(false);
         }}
-        editable={!busy}
+        autoFocus={autoFocus}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="one-time-code"

@@ -58,9 +58,17 @@ export type OwnWordRefusal =
   /** Another Own Word has the text, whatever its case, Stress marks and apostrophes. */
   | 'duplicate';
 
+/** The Word of the Edition with the text of a word the reader typed, which they open in its place. */
+export interface OwnWordInEdition {
+  readonly entryId: string;
+  readonly lemma: string;
+}
+
 export type OwnWordResult =
   | { readonly ok: true; readonly word: OwnWord }
-  | { readonly ok: false; readonly reason: OwnWordRefusal };
+  | { readonly ok: false; readonly reason: OwnWordRefusal }
+  /** The Edition has a Word with the text: nothing is kept, and the reader is shown its Word. */
+  | { readonly ok: false; readonly reason: 'in-edition'; readonly word: OwnWordInEdition };
 
 /** The undo of one delete, which `OwnWords.restore` takes. */
 export interface DeletedOwnWord {
@@ -83,9 +91,16 @@ export interface OwnWords {
   setPlace(place: OwnWordPlace, shown: boolean): Promise<void>;
   /** The Own Words the place may show, newest first: none while it, or `ownWords`, is off. */
   shownIn(place: OwnWordPlace): readonly OwnWord[];
-  /** Adds the word, Unknown from the start, so its first Review is tomorrow. */
+  /**
+   * Adds the word, Unknown from the start, so its first Review is tomorrow. A
+   * text the Edition has a Word of is refused with `in-edition` and that Word,
+   * however fast the reader taps, as it is looked up on the device.
+   */
   add(draft: OwnWordDraft): Promise<OwnWordResult>;
-  /** Changes the word, its mark and Review as they are. Nothing for a word that doesn't exist. */
+  /**
+   * Changes the word, its mark and Review as they are. Nothing for a word that
+   * doesn't exist. A new text the Edition has a Word of is refused as `add` refuses it.
+   */
   edit(ownWordId: string, draft: OwnWordDraft): Promise<OwnWordResult | undefined>;
   /** Deletes the word with its mark. Its places in Collections stay kept and read as absent. */
   delete(ownWordId: string): Promise<DeletedOwnWord | undefined>;
@@ -142,6 +157,7 @@ export async function openOwnWords({
   dayStarted,
   xp,
   analytics,
+  editionWord,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   userState: UserState;
@@ -152,6 +168,8 @@ export async function openOwnWords({
   dayStarted: Pick<Subject<LocalDate>, 'subscribe'>;
   xp: ReviewXp;
   analytics: Pick<Analytics, 'track'>;
+  /** The Edition's Word of the text, as Search finds it on the device; none when it has none. */
+  editionWord: (text: string) => Promise<OwnWordInEdition | undefined>;
 }): Promise<OwnWords & ReadsAgain> {
   const on = () => edition.isFeatureEnabled('ownWords');
   const read = () => Promise.all([userState.list(wordRecords), userState.list(markRecords)]);
@@ -258,6 +276,8 @@ export async function openOwnWords({
     if (!on()) throw new Error('Own Words are off in this Edition.');
     const kept = checked(draft);
     if (typeof kept === 'string') return { ok: false, reason: kept };
+    const there = await editionWord(kept.text);
+    if (there !== undefined) return { ok: false, reason: 'in-edition', word: there };
     const at = clock.now().toISOString();
     const mark = { ...answerKnowledge(undefined, 'unknown', todayDate(clock)), markedAt: at };
     const word = await put(newId(), { ...kept, addedAt: at, editedAt: at }, mark);
@@ -270,6 +290,10 @@ export async function openOwnWords({
     if (!on() || word === undefined) return undefined;
     const kept = checked(draft, id);
     if (typeof kept === 'string') return { ok: false, reason: kept };
+    // A text kept before is not held against the word, so its meaning can always change.
+    const key = (text: string) => comparison.key(text, 'definition');
+    const there = key(kept.text) === key(word.text) ? undefined : await editionWord(kept.text);
+    if (there !== undefined) return { ok: false, reason: 'in-edition', word: there };
     const next = { ...kept, addedAt: word.addedAt, editedAt: clock.now().toISOString() };
     await userState.write(wordRecords.record(id).change(next));
     words = new Map([...words, [id, next]]);

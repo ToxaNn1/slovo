@@ -74,7 +74,8 @@ export function useNotificationsChanges(): {
   toggleDay: (day: Weekday) => Promise<NotificationChoiceRefusal | undefined>;
   /** Switches a Word source; resolves to `last` when it is the last source on, which stays on. */
   toggleSource: (source: WordSource) => Promise<NotificationChoiceRefusal | undefined>;
-  setReminder: (on: boolean) => void;
+  /** Switches the Reminder; resolves to `order` when no time is left after the Word's, which stays off. */
+  setReminder: (on: boolean) => Promise<NotificationTimeRefusal | undefined>;
   setSound: (on: boolean) => void;
   /** Asks the reader for permission to notify; a grant plans the notifications. */
   askPermission: () => void;
@@ -97,9 +98,7 @@ export function useNotificationsChanges(): {
     setCount: (count) => keep(subject, notifications.setCount(count)),
     toggleDay: (day) => keep(subject, notifications.toggleDay(day)),
     toggleSource: (source) => keep(subject, notifications.toggleSource(source)),
-    setReminder: (on) => {
-      void keep(subject, notifications.setReminder(on));
-    },
+    setReminder: (on) => keep(subject, notifications.setReminder(on)),
     setSound: (on) => {
       void keep(subject, notifications.setSound(on));
     },

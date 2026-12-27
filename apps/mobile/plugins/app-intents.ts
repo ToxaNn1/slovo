@@ -140,7 +140,8 @@ export function appIntentTitles(strings: EditionStrings['appIntents']): Record<s
 
 /**
  * The texts of the daily wallpaper intent in the app's `Localizable.strings`:
- * its title and its error when there is no picture for today, by the keys
+ * its title, its error when there is no picture for today and its error
+ * while the `dailyWallpaper` switch is off, by the keys
  * `SlovoAppIntents.swift` names. It has no App Shortcut: Shortcuts lists it as an action.
  */
 export function dailyWallpaperIntentTexts(
@@ -149,6 +150,7 @@ export function dailyWallpaperIntentTexts(
   return {
     'appIntents.dailyWallpaper': stringsText(strings.intentTitle),
     'appIntents.dailyWallpaper.noWord': stringsText(strings.noWordToday),
+    'appIntents.dailyWallpaper.switchedOff': stringsText(strings.switchedOff),
   };
 }
 

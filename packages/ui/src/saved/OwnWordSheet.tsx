@@ -30,6 +30,12 @@ export interface EditionWord {
   readonly lemma: string;
 }
 
+/**
+ * Why a save keeps nothing: a refusal of a field, or the Edition's Word of the
+ * text, found by the Core when Save came before the form's own look-up.
+ */
+export type OwnWordSaveRefusal = OwnWordRefusal | { readonly inEdition: EditionWord };
+
 const EMPTY: OwnWordDraft = { text: '', meaning: '', partOfSpeech: 'noun' };
 
 /** Which field each refusal is about. */
@@ -73,7 +79,7 @@ export function OwnWordSheet({
   findWord: (text: string) => Promise<EditionWord | undefined>;
   onOpenWord: (word: EditionWord) => void;
   /** Resolves to why the word is refused, or to nothing once it is kept. Rejects when it could not be kept. */
-  onSave: (draft: OwnWordDraft) => Promise<OwnWordRefusal | undefined>;
+  onSave: (draft: OwnWordDraft) => Promise<OwnWordSaveRefusal | undefined>;
   onClose: () => void;
   onDismissed?: (() => void) | undefined;
 }) {
@@ -131,7 +137,11 @@ export function OwnWordSheet({
     saving.current = true;
     try {
       const reason = await onSave(draft);
-      setProblem(reason === undefined ? undefined : { kind: 'refused', reason });
+      if (typeof reason === 'object') {
+        // The notice of the Edition's Word shows as the look-up would show it; the text stays.
+        setFound({ text: draft.text, word: reason.inEdition });
+        setProblem(undefined);
+      } else setProblem(reason === undefined ? undefined : { kind: 'refused', reason });
     } catch (error) {
       // Nothing was kept: the form stays as the reader typed it, to try again.
       console.error('Could not keep the Own Word', error);

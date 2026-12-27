@@ -79,9 +79,12 @@ function shoutAside(): number {
   return style.transform?.[0]?.translateX ?? 0;
 }
 
-/** A view's own numeric style, flattened. */
+/** A view's own numeric style, flattened, with what its animated style draws now. */
 function styleOf(testID: string): Record<string, unknown> {
-  return StyleSheet.flatten(screen.getByTestId(testID).props['style']) as Record<string, unknown>;
+  const element = screen.getByTestId(testID);
+  const flat = StyleSheet.flatten(element.props['style']) as Record<string, unknown>;
+  const animated = ['onboarding-hero', 'onboarding-art', 'onboarding-shout'].includes(testID);
+  return animated ? { ...flat, ...getAnimatedStyle(element) } : flat;
 }
 
 /** On the screen: how much the red top's art is scaled, and the highest point of the turned shout word. */
@@ -363,6 +366,7 @@ describe('An onboarding step', () => {
       nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 353 } },
     });
     await fireEvent(screen.getByTestId('onboarding-content'), 'contentSizeChange', 375, 86 + 353);
+    await pass(16);
     const hero = Number(styleOf('onboarding-hero')['height']);
     expect(hero).toBeLessThan(260);
     expect(hero + 86 + 353).toBeLessThanOrEqual(small.frame.height);
@@ -376,6 +380,8 @@ describe('An onboarding step', () => {
         nativeEvent: { layout: { x: 0, y: 0, width: 390, height: footer } },
       });
       await fireEvent(screen.getByTestId('onboarding-content'), 'contentSizeChange', 390, content);
+      // The red top stands at its height from the next frame.
+      await pass(16);
     }
     const room = notched.frame.height - notched.insets.bottom;
 

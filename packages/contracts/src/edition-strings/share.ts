@@ -43,8 +43,16 @@ export const ShareStringsSchema = z.strictObject({
     format: TextSchema,
     /** Once it is in Photos: one line on how to set it as the wallpaper. */
     saved: TextSchema,
-    /** The App Intent «Шпалери зі словом дня»: its title in Shortcuts and its error when the daily wallpaper file has no picture for today. */
-    daily: z.strictObject({ intentTitle: TextSchema, noWordToday: TextSchema }),
+    /**
+     * The App Intent «Шпалери зі словом дня»: its title in Shortcuts, its
+     * error when the daily wallpaper file has no picture for today, and its
+     * error while the `dailyWallpaper` switch is off.
+     */
+    daily: z.strictObject({
+      intentTitle: TextSchema,
+      noWordToday: TextSchema,
+      switchedOff: TextSchema,
+    }),
   }),
   /** The Share Card of a Weekly Recap. */
   weeklyRecap: z.strictObject({

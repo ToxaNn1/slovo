@@ -38,6 +38,36 @@ async function added(app: Awaited<ReturnType<typeof run>>['app'], over?: Partial
 }
 
 describe('Own Words', () => {
+  it('refuse a word the Edition has, naming its Word, whenever Save comes, and keep nothing', async () => {
+    const { app, records } = await run();
+    const before = new Map(records);
+
+    const result = await app.ownWords.add(draft({ text: ' One ' }));
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'in-edition',
+      word: { entryId: 'w_one', lemma: 'one' },
+    });
+    expect(app.ownWords.list).toEqual([]);
+    expect(records).toEqual(before);
+  });
+
+  it('refuse a change to the text of a Word the Edition has, yet keep a change of its meaning alone', async () => {
+    const { app } = await run();
+    const id = await added(app);
+
+    expect(await app.ownWords.edit(id, draft({ text: 'two' }))).toMatchObject({
+      ok: false,
+      reason: 'in-edition',
+      word: { entryId: 'w_two' },
+    });
+    expect(app.ownWords.get(id)?.text).toBe('накастлик');
+    expect(await app.ownWords.edit(id, draft({ meaning: 'Інше значення.' }))).toMatchObject({
+      ok: true,
+    });
+  });
+
   it('keep a new word, Unknown and due tomorrow, for the next launch', async () => {
     const { app, records, time } = await run();
     await added(app);

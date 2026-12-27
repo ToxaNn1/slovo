@@ -1,6 +1,7 @@
 import { FeedbackSchema } from '@slovo/contracts';
 import { z } from 'zod';
 
+import { queuedSchemaOf } from '../send-queue-record';
 import { declareRecord } from '../user-state/user-state-record';
 
 /** How many unsent Feedbacks the device keeps at most. */
@@ -13,7 +14,11 @@ export const feedbackRecords = {
    * They stay on the device, with no Sync, so an app that knows no Feedback
    * never meets them. A new key, so no migration.
    */
-  feedbackQueue: declareRecord('feedback.queue', z.array(FeedbackSchema).max(FEEDBACK_QUEUE_SIZE), {
-    sync: 'device-only',
-  }),
+  feedbackQueue: declareRecord(
+    'feedback.queue',
+    z.array(queuedSchemaOf(FeedbackSchema)).max(FEEDBACK_QUEUE_SIZE),
+    {
+      sync: 'device-only',
+    },
+  ),
 };
