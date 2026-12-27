@@ -591,6 +591,15 @@ describe('the corner of an Entry card', () => {
     await pressItem('Знаю');
 
     expect(composition.knowledge.state.shown.get('w_test')).toBe('known');
+    // The sheet stays until its switch is seen over; the toast comes once it is gone.
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+    await pass(250);
+    expect(screen.getByTestId('entry-menu')).not.toHaveStyle({ pointerEvents: 'none' });
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+    await pass(50);
+    expect(screen.getByTestId('entry-menu')).toHaveStyle({ pointerEvents: 'none' });
+    await pass(250);
+    expect(screen.queryByTestId('entry-menu')).toBeNull();
     expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('Позначено: знаю');
     await pass(2100);
     expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('Позначено: знаю');
@@ -608,7 +617,7 @@ describe('the corner of an Entry card', () => {
 
     await openMenu();
     const menu = within(screen.getByTestId('entry-menu'));
-    expect(menu.queryByRole('button', { name: 'Знаю' })).toBeNull();
+    expect(menu.getByRole('button', { name: 'Знаю', selected: true })).toBeOnTheScreen();
     await pressItem('Не знаю');
     await menuGone();
     expect(composition.knowledge.state.shown.get('w_test')).toBe('unknown');
@@ -618,7 +627,10 @@ describe('the corner of an Entry card', () => {
 
     await openMenu();
     expect(
-      within(screen.getByTestId('entry-menu')).getByRole('button', { name: 'Знаю' }),
+      within(screen.getByTestId('entry-menu')).getByRole('button', {
+        name: 'Не знаю',
+        selected: true,
+      }),
     ).toBeOnTheScreen();
     await pressItem('Зняти позначку');
     expect(composition.knowledge.state.shown.get('w_test')).toBeUndefined();

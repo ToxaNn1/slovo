@@ -156,6 +156,7 @@ export {
   type FavoritesOrderOption,
 } from './saved/FavoritesTools';
 export { BottomSheet, SheetScrollView } from './primitives/BottomSheet';
+export { useSheetOnScreen } from './primitives/sheets-on-screen';
 export { SheetTitle } from './primitives/SheetParts';
 export { NameSheet } from './primitives/NameSheet';
 export { TitledSheet } from './primitives/TitledSheet';

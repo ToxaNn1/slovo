@@ -13,6 +13,7 @@ import { BottomSheetPanel, type SheetTone, type SheetTop } from './BottomSheetPa
 import { SheetPullContext } from './BottomSheetPull';
 import { BottomSheetScrim } from './BottomSheetScrim';
 import { ButtonsInSheet } from './Button';
+import { useCountedOnScreen } from './sheets-on-screen';
 import { useBottomSheetDrag } from './use-bottom-sheet-drag';
 import { useBottomSheetRoute } from './use-bottom-sheet-route';
 import { useBottomSheetSlide } from './use-bottom-sheet-slide';
@@ -65,6 +66,7 @@ export function BottomSheet({
   const reduceMotion = useReduceMotion();
   const { colors } = useTokens();
   const slide = useBottomSheetSlide({ shown, ready, reduceMotion, onDismissed });
+  useCountedOnScreen({ shown, mounted: slide.mounted !== false });
   /** The content the sheet showed while open, drawn as it is to the end of its slide away. */
   const lastShown = useRef(children);
   if (shown) lastShown.current = children;

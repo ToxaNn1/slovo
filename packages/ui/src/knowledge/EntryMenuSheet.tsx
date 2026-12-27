@@ -1,20 +1,22 @@
-import type { AnyEntryCard, KnowledgeMark } from '@slovo/core';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { STRESS_MARK, type AnyEntryCard, type KnowledgeMark } from '@slovo/core';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { useConcealed } from '../entries/self-check';
-import {
-  ActionMenuCancel,
-  ActionMenuGroup,
-  ActionMenuHeading,
-  type ActionMenuRow,
-} from '../primitives/ActionMenu';
-import { BottomSheet } from '../primitives/BottomSheet';
+import { ActionMenuCancel, ActionMenuGroup, type ActionMenuRow } from '../primitives/ActionMenu';
+import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
+import { useCompactLayout } from '../providers/FontSizeProvider';
+import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTokens } from '../providers/TokensProvider';
-import { actionMenu, space, typeStyle, roleTextSize } from '../tokens';
+import { capitalMarkRoom, entryMenu, markSwitch, roleTextSize, typeStyle } from '../tokens';
+import { MarkSwitch } from './MarkSwitch';
 
-/** The Knowledge Mark items of the sheet: the Entry's mark now, and what its items do. */
+/**
+ * The Knowledge Mark items of the sheet: the Entry's mark now, and what its items
+ * do. `onSet` leaves the sheet open: it asks `onClose` itself once the switch is over.
+ */
 export interface EntryMenuMarks {
   readonly mark: KnowledgeMark | undefined;
   readonly onSet: (mark: KnowledgeMark) => void;
@@ -28,16 +30,20 @@ export interface EntryMenuPin {
 }
 
 /**
- * The bottom sheet an Entry card's «⋯» button opens (board 04, «Меню «⋯»»), with a
- * round top and a grabber, headed in ink by what the Entry's row leads with. Its
- * two mark buttons come first, side by side, by the Entry's mark: «Знаю» and «Не знаю» with no mark (a Correction's
- * «Знаю» says «Я й так кажу правильно»), the other mark, «Не знаю» or «Знаю»,
- * and «Зняти позначку» with one (owner 06.12: no «Змінити на»); they are left out while Self-check
- * conceals the card, and when `marks` is not given. Then one grouped list with
- * icons, «Поділитися», «Закріпити на віджеті» («Відкріпити» while it is the
- * Pinned Word), «Не показувати» and «Повідомити про помилку», each when
- * given, and «Скасувати» last, as plain grey text.
- * An item asks for its action; the caller closes the sheet. «Скасувати», a tap on
+ * The bottom sheet an Entry card's «⋯» button opens (redesign of 27.12, board
+ * 01A), with a round top and a grabber, headed by what the Entry's row leads
+ * with, its stressed letter red. The «Не знаю» / «Знаю» switch comes first (a
+ * Correction's «Знаю» says «Я й так кажу правильно»), the Entry's mark raised
+ * with a red tick; it is left out while Self-check conceals the card, and when
+ * `marks` is not given. Then one grouped list with icons: «Зняти позначку»
+ * while the Entry has a mark, as nothing else takes one off, «Поділитися»,
+ * «Закріпити на віджеті» («Відкріпити» while it is the Pinned Word), «Не
+ * показувати» and «Повідомити про помилку», each when given. What does not fit
+ * the screen scrolls inside the sheet over «Скасувати», plain grey text.
+ * An item asks for its action; the caller closes the sheet. A new mark alone is
+ * set at once and the sheet asks `onClose` after `markSwitch.hold`, once the
+ * raised half is seen in its new place (at once under Reduce Motion); no other
+ * mark is taken meanwhile. «Скасувати», a tap on
  * the scrim and a drag on its top ask `onClose`; `onDismissed` runs once the
  * sheet has slid away, for a sheet an item opens next.
  */
@@ -67,10 +73,40 @@ export function EntryMenuSheet({
   testID?: string;
 }) {
   const concealed = useConcealed();
-  const { strings } = useEdition();
+  const { strings, voice } = useEdition();
+  const tokens = useTokens();
+  const { colors, colorScheme } = tokens;
+  const compact = useCompactLayout();
   const menu = strings.knowledge.swipe.menu;
-  const markItems = marks === undefined || concealed ? [] : itemsOf(marks, entryKind, menu);
+  const reduceMotion = useReduceMotion();
+  /** The mark the reader changed, while the sheet shows the new one and waits to close. */
+  const [answered, setAnswered] = useState<{ over: KnowledgeMark | undefined }>();
+  if (!visible && answered !== undefined) setAnswered(undefined);
+  const close = useEffectEvent(onClose);
+  useEffect(() => {
+    if (answered === undefined) return;
+    const timer = setTimeout(() => {
+      close();
+    }, markSwitch.hold);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [answered]);
+  const marking = concealed ? undefined : marks;
   const rows: ActionMenuRow[] = [
+    // The row neither comes nor goes while the sheet waits to close.
+    ...((answered === undefined ? marking?.mark : answered.over) === undefined
+      ? []
+      : [
+          {
+            key: 'clear',
+            label: menu.clear,
+            icon: 'clear' as const,
+            onPress: () => {
+              if (answered === undefined) marking?.onClear();
+            },
+          },
+        ]),
     ...(onShare === undefined
       ? []
       : [{ key: 'share', label: menu.share, icon: 'share' as const, onPress: onShare }]),
@@ -99,146 +135,71 @@ export function EntryMenuSheet({
       top="grabber"
       testID={testID}
     >
-      <ActionMenuHeading testID={`${testID}-title`}>{entryTitle}</ActionMenuHeading>
-      {markItems.length > 0 && (
-        <View style={styles.marks}>
-          {markItems.map((item, index) => (
-            <MarkButton
-              key={item.key}
-              item={item}
-              lead={index === 0}
-              testID={`${testID}-${item.key}`}
+      <View style={[styles.menu, compact && styles.compactMenu]}>
+        <SheetScrollView
+          testID={`${testID}-scroll`}
+          style={styles.scroll}
+          contentContainerStyle={styles.blocks}
+        >
+          <WholeWordsText
+            {...roleTextSize('entryMenuHeading')}
+            {...voice}
+            accessibilityRole="header"
+            text={entryTitle}
+            typeRole="entryMenuHeading"
+            style={[typeStyle('entryMenuHeading', tokens), { color: colors.ink }]}
+            falling={undefined}
+            stressed={{ mark: STRESS_MARK, style: { color: colors.accent } }}
+            testID={`${testID}-title`}
+          />
+          {marking !== undefined && (
+            <MarkSwitch
+              mark={marking.mark}
+              labels={{
+                unknown: menu.marks.unknown,
+                known: entryKind === 'correction' ? menu.marks.correctionKnown : menu.marks.known,
+              }}
+              answered={answered !== undefined}
+              onSet={(mark) => {
+                marking.onSet(mark);
+                if (reduceMotion) onClose();
+                else setAnswered({ over: marking.mark });
+              }}
+              testID={testID}
             />
-          ))}
-        </View>
-      )}
-      {rows.length > 0 && <ActionMenuGroup rows={rows} testID={testID} />}
-      <ActionMenuCancel label={menu.close} onPress={onClose} testID={`${testID}-close`} />
+          )}
+          {rows.length > 0 && (
+            <ActionMenuGroup
+              rows={rows}
+              role="menuRow"
+              plate={{
+                ...(colorScheme === 'light'
+                  ? { fill: colors.background, pressedFill: colors.surfaceSunken }
+                  : { fill: colors.tile, pressedFill: colors.surface }),
+                rowMinHeight: compact ? entryMenu.row.compactMinHeight : entryMenu.row.minHeight,
+                line: entryMenu.row.line,
+              }}
+              testID={testID}
+            />
+          )}
+        </SheetScrollView>
+        <ActionMenuCancel
+          label={menu.close}
+          onPress={onClose}
+          minHeight={entryMenu.cancel.minHeight}
+          testID={`${testID}-close`}
+        />
+      </View>
     </BottomSheet>
   );
 }
 
-/** A mark item: the first one ink with a red tick when it sets «Знаю», the second outlined. */
-interface MarkItem {
-  key: string;
-  label: string;
-  setsKnown: boolean;
-  onPress: () => void;
-}
-
-/** One of the two mark buttons side by side (board 04): ink first, outlined second. */
-function MarkButton({ item, lead, testID }: { item: MarkItem; lead: boolean; testID: string }) {
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const { voice } = useEdition();
-  const fill = lead ? colors.ink : colors.background;
-  const text = lead ? colors.background : colors.ink;
-  const { markButton } = actionMenu;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={item.label}
-      onPress={item.onPress}
-      testID={testID}
-      style={({ pressed }) => [
-        styles.markButton,
-        { backgroundColor: fill, borderColor: colors.ink },
-        pressed && styles.pressed,
-      ]}
-    >
-      {lead && item.setsKnown && (
-        <Svg
-          width={markButton.check}
-          height={markButton.check}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke={colors.accent}
-          strokeWidth={2.6}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <Path d="M5 12.5l4.5 4.5L19 7" />
-        </Svg>
-      )}
-      <Text
-        {...roleTextSize('menuMark')}
-        {...voice}
-        style={[typeStyle('menuMark', tokens), styles.markLabel, { color: text }]}
-      >
-        {item.label}
-      </Text>
-    </Pressable>
-  );
-}
-
-type MenuStrings = ReturnType<typeof useEdition>['strings']['knowledge']['swipe']['menu'];
-
-/** The mark items for the Entry's mark now. */
-function itemsOf(
-  { mark, onSet, onClear }: EntryMenuMarks,
-  entryKind: AnyEntryCard['kind'],
-  menu: MenuStrings,
-): MarkItem[] {
-  const clear = { key: 'clear', label: menu.clear, setsKnown: false, onPress: onClear };
-  const knownLabel = entryKind === 'correction' ? menu.marks.correctionKnown : menu.marks.known;
-  if (mark === 'known')
-    return [
-      {
-        key: 'unknown',
-        label: menu.marks.unknown,
-        setsKnown: false,
-        onPress: () => {
-          onSet('unknown');
-        },
-      },
-      clear,
-    ];
-  if (mark === 'unknown')
-    return [
-      {
-        key: 'known',
-        label: knownLabel,
-        setsKnown: true,
-        onPress: () => {
-          onSet('known');
-        },
-      },
-      clear,
-    ];
-  return [
-    {
-      key: 'known',
-      label: knownLabel,
-      setsKnown: true,
-      onPress: () => {
-        onSet('known');
-      },
-    },
-    {
-      key: 'unknown',
-      label: menu.marks.unknown,
-      setsKnown: false,
-      onPress: () => {
-        onSet('unknown');
-      },
-    },
-  ];
-}
+const headingRoom = capitalMarkRoom('entryMenuHeading');
 
 const styles = StyleSheet.create({
-  marks: { flexDirection: 'row', gap: actionMenu.markButton.gap },
-  markButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space[2],
-    minHeight: actionMenu.markButton.minHeight,
-    paddingVertical: actionMenu.markButton.padding.vertical,
-    paddingHorizontal: actionMenu.markButton.padding.horizontal,
-    borderRadius: actionMenu.markButton.radius,
-    borderWidth: actionMenu.markButton.border,
-  },
-  markLabel: { flexShrink: 1, textAlign: 'center' },
-  pressed: { opacity: 0.8 },
+  menu: { flexShrink: 1, gap: entryMenu.gap },
+  compactMenu: { marginHorizontal: 0 - entryMenu.compactOut },
+  // The scroll starts higher by the room of the heading's capital marks, so its edge cuts none.
+  scroll: { marginTop: 0 - headingRoom },
+  blocks: { gap: entryMenu.gap, paddingTop: entryMenu.headingTop + headingRoom },
 });
