@@ -82,6 +82,27 @@ describe('the subscription backend: claude -p', () => {
     expect(call?.cwd).toBe(tmpdir());
   });
 
+  it('passes the effort the call asks for', async () => {
+    const claude = fakeClaude(result('{"fits": true}'));
+    await subscriptionModel('m', claude).complete({
+      system: 'S',
+      prompt: 'P',
+      schema: SCHEMA,
+      effort: 'low',
+    });
+    const args = claude.calls[0]?.args ?? [];
+    expect(args.slice(args.indexOf('--effort'))).toEqual([
+      '--effort',
+      'low',
+      '--strict-mcp-config',
+      '--tools',
+      '',
+      '--disable-slash-commands',
+      '--setting-sources',
+      '',
+    ]);
+  });
+
   it('takes the JSON out of a fenced block', async () => {
     const claude = fakeClaude(result('```json\n{"fits": true}\n```'));
     const answer = await subscriptionModel('m', claude).complete({
