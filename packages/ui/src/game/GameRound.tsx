@@ -37,7 +37,14 @@ import {
   typeStyle,
   roleTextSize,
 } from '../tokens';
-import { AnswerBanner, BannerRoom, bannerFoot, GivingBannerRoom, RoundLabel } from './AnswerBanner';
+import {
+  AnswerBanner,
+  BannerRoom,
+  bannerFoot,
+  bannerSeen,
+  GivingBannerRoom,
+  RoundLabel,
+} from './AnswerBanner';
 import { useShortRound } from './round-short';
 import { AnswerSheet, cardLine } from './AnswerSheet';
 import { ChipsRound } from './ChipsRound';
@@ -155,11 +162,8 @@ export function GameRound({
   const [banner, setBanner] = useState<{ round: number; height: number; own: number }>();
   // The Core says whether the banner shows over the answered Round or is still ahead of it: every form
   // but pairs answers with it when the Game moves on by itself, as it does in the app, a timed Game too:
-  // its room keeps a fitted Round's options clear of «Мимо» (owner pass 08.12, iPhone SE).
+  // its room keeps a fitted Round's options clear of the banner (owner pass 08.12, iPhone SE).
   const bannerAt = answerBanner(game);
-  // A right answer shows no banner, so nothing in the Round moves for one (owner 26.12).
-  const bannerShown =
-    bannerAt.at === 'shown' && game.status === 'answered' && game.answered.kind === 'wrong';
   const bannerAhead = bannerAt.at !== 'none';
   // The banner over the answered Round, and the last one shown, kept as the next Round starts under
   // it until it has slid away (owner 27.12).
@@ -173,6 +177,8 @@ export function GameRound({
           onNext: bannerAt.movesOn === 'on-next',
         }
       : undefined;
+  // With no banner to see, nothing in the Round moves for one (owner 26.12).
+  const bannerShown = bannerNow !== undefined && bannerSeen(bannerNow);
   const [lastBanner, setLastBanner] = useState(bannerNow);
   if (bannerNow !== undefined && lastBanner?.round !== bannerNow.round) setLastBanner(bannerNow);
   const bannerDrawn = bannerNow ?? lastBanner;
