@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { useRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -95,14 +95,14 @@ export function BottomSheet({
     >
       <View style={[styles.root, !shown && styles.leaving]} testID={testID}>
         <BottomSheetScrim onClose={onClose} testID={testID} scrimStyle={slide.scrimStyle} />
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.avoiding, { paddingTop: insets.top + space[2] }]}
+        <Animated.View
+          testID={testID === undefined ? undefined : `${testID}-room`}
+          style={[styles.avoiding, { paddingTop: insets.top + space[2] }, slide.roomStyle]}
         >
           <BottomSheetPanel
             onClose={onClose}
             testID={testID}
-            onHeight={slide.onHeight}
+            onPlace={slide.onPlace}
             sheetStyle={slide.sheetStyle}
             strip={strip}
             tone={tone}
@@ -112,8 +112,9 @@ export function BottomSheet({
               <ButtonsInSheet>{shown ? children : lastShown.current}</ButtonsInSheet>
             </SheetPullContext>
           </BottomSheetPanel>
-        </KeyboardAvoidingView>
+        </Animated.View>
         <Animated.View
+          testID={testID === undefined ? undefined : `${testID}-under`}
           style={[styles.under, { backgroundColor: colors[tone] }, slide.underStyle]}
         />
       </View>
@@ -127,6 +128,6 @@ const styles = StyleSheet.create({
   leaving: { pointerEvents: 'none' },
   // Over the scrim, which takes the taps beside the sheet.
   avoiding: { flex: 1, justifyContent: 'flex-end', pointerEvents: 'box-none' },
-  // Under a sheet that shrank and still sits higher for a moment.
+  // From the sheet's bottom edge to the screen's, behind the keyboard.
   under: { position: 'absolute', left: 0, right: 0, bottom: 0, pointerEvents: 'none' },
 });

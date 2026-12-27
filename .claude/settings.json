@@ -5,6 +5,19 @@
     "chrome-devtools-mcp@chrome-devtools-plugins": true,
     "humanizer@humanizer": false
   },
+  "permissions": {
+    "deny": [
+      "mcp__plugin_railway_railway__delete-service",
+      "mcp__plugin_railway_railway__delete-volume",
+      "mcp__plugin_railway_railway__delete-bucket",
+      "mcp__plugin_railway_railway__delete-service-backup",
+      "mcp__plugin_railway_railway__delete-domain",
+      "mcp__plugin_railway_railway__reset-database-password",
+      "mcp__github__delete_repository",
+      "Bash(gh repo delete*)",
+      "Bash(git clean*)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

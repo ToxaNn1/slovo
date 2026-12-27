@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sheetGrabber, sheetLayout, space, type Wedge as WedgePoints } from '../tokens';
 import { InvertedTokens, SchemeTokens, useTokens } from '../providers/TokensProvider';
+import type { SheetPlace } from './use-bottom-sheet-slide';
 import { Wedge } from './Wedge';
 
 /** The colour role a sheet is drawn on. */
@@ -35,7 +36,7 @@ const SLANT: WedgePoints = [
 export function BottomSheetPanel({
   onClose,
   testID,
-  onHeight,
+  onPlace,
   sheetStyle,
   strip,
   tone,
@@ -44,7 +45,7 @@ export function BottomSheetPanel({
 }: {
   onClose: (() => void) | undefined;
   testID: string | undefined;
-  onHeight: (height: number) => void;
+  onPlace: (place: SheetPlace) => void;
   sheetStyle: AnimatedStyle<ViewStyle>;
   strip: ComposedGesture;
   tone: SheetTone;
@@ -60,7 +61,7 @@ export function BottomSheetPanel({
       onAccessibilityEscape={onClose}
       testID={testID === undefined ? undefined : `${testID}-panel`}
       onLayout={({ nativeEvent }) => {
-        onHeight(nativeEvent.layout.height);
+        onPlace(nativeEvent.layout);
       }}
       style={[
         styles.sheet,

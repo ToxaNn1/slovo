@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Platform, useWindowDimensions, type ViewStyle } from 'react-native';
 import {
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withSequence,
   withSpring,
@@ -18,6 +19,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { motion } from '../tokens';
 import { DRAG_SPRING, RESIZE, SLIDE_IN, SLIDE_OUT } from './BottomSheetMotion';
 import { REDUCED_FADE } from './timing';
+import { useBottomSheetKeyboard } from './use-bottom-sheet-keyboard';
+
+/** Where a sheet's panel is laid out: its top edge and its height. */
+export interface SheetPlace {
+  readonly y: number;
+  readonly height: number;
+}
 
 /** How a sheet slides in and out, eases to a new height, and when its Modal is on screen. */
 export interface BottomSheetSlide {
@@ -30,10 +38,12 @@ export interface BottomSheetSlide {
   readonly drag: SharedValue<number>;
   /** The velocity a drag that closed the sheet let go at, until the sheet leaves. */
   readonly flick: RefObject<number | undefined>;
-  /** Takes the panel's measured height: starts a waiting slide, or eases an open sheet to it. */
-  readonly onHeight: (measured: number) => void;
+  /** Takes where the panel is laid out: starts a waiting slide, or eases an open sheet to its new height. */
+  readonly onPlace: (place: SheetPlace) => void;
   /** The leaving Modal is off the screen. */
   readonly onModalDismiss: () => void;
+  /** Holds the sheet above the keyboard. */
+  readonly roomStyle: AnimatedStyle<ViewStyle>;
   readonly sheetStyle: AnimatedStyle<ViewStyle>;
   readonly scrimStyle: AnimatedStyle<ViewStyle>;
   readonly underStyle: AnimatedStyle<ViewStyle>;
@@ -55,12 +65,15 @@ export function useBottomSheetSlide({
 }): BottomSheetSlide {
   const { height: windowHeight } = useWindowDimensions();
   const [mounted, setMounted] = useState<boolean | 'leaving'>(shown);
+  const room = useBottomSheetKeyboard({ mounted: mounted === true, shown, reduceMotion });
   /** 0 while away, 1 while open. */
   const progress = useSharedValue(0);
   const drag = useSharedValue(0);
   const height = useSharedValue(windowHeight);
   /** How far the panel still sits from where its new height puts it, easing to 0. */
   const resize = useSharedValue(0);
+  /** Where the panel's top edge was laid out last. */
+  const panelTop = useRef(0);
   const wasVisible = useRef(false);
   const flick = useRef<number | undefined>(undefined);
   // Read through a ref, so a new callback each render does not restart the slide.
@@ -147,12 +160,23 @@ export function useBottomSheetSlide({
     // of Reduce Motion runs it again towards the same end, which moves nothing.
   }, [shown, reduceMotion, drag, progress, height, slideIn]);
 
-  const onHeight = (measured: number) => {
+  const onPlace = ({ y, height: measured }: SheetPlace) => {
+    // A tall sheet the keyboard squeezes keeps its top: that is not a change of its content.
+    const moved = y !== panelTop.current;
+    panelTop.current = y;
     // An open sheet whose content changed keeps its top where it was for a
     // frame and eases it to the new height. A Reanimated `layout` did not
     // run inside the Modal.
-    if (laidOut.current && !slidePending.current && !reduceMotion && wasVisible.current) {
-      resize.value = measured - height.value + resize.value;
+    const grew = measured - height.value;
+    if (
+      grew !== 0 &&
+      moved &&
+      laidOut.current &&
+      !slidePending.current &&
+      !reduceMotion &&
+      wasVisible.current
+    ) {
+      resize.value = grew + resize.value;
       resize.value = withTiming(0, RESIZE);
     }
     height.value = measured;
@@ -162,21 +186,43 @@ export function useBottomSheetSlide({
     slideIn();
   };
 
+  // The room goes with the slide, so a keyboard slower than the sheet leaves nothing of it behind.
+  const roomNow = useDerivedValue(
+    () => room.value * (reduceMotion ? 1 : Math.min(progress.value, 1)),
+  );
+  const roomStyle = useAnimatedStyle(() => ({ paddingBottom: roomNow.value }));
+  /** How far down from its place the sheet is drawn. */
+  const down = useDerivedValue(
+    () => (reduceMotion ? 0 : (1 - progress.value) * height.value) + drag.value + resize.value,
+  );
+  const opacity = useDerivedValue(() => (reduceMotion ? Math.min(progress.value, 1) : 1));
   const sheetStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY:
-          (reduceMotion ? 0 : (1 - progress.value) * height.value) + drag.value + resize.value,
-      },
-    ],
-    opacity: reduceMotion ? Math.min(progress.value, 1) : 1,
+    transform: [{ translateY: down.value }],
+    opacity: opacity.value,
   }));
+  // The sheet's fill goes on from its bottom edge to the screen's: a sheet that shrank sits higher
+  // while it eases down, and a keyboard can be gone before the sheet has come down after it. It
+  // overlaps the sheet by a point, so no seam shows between them as they move; under Reduce Motion
+  // they stand still and fade, where the overlap would show as a line.
+  const overlap = reduceMotion ? 0 : 1;
+  const underStyle = useAnimatedStyle(() => {
+    const gap = roomNow.value - down.value;
+    return { height: gap > 0 ? gap + overlap : 0, opacity: opacity.value };
+  });
   // The scrim lightens as the sheet goes down, so it fades with a drag that closes it too.
-  // A sheet that shrank sits higher while it eases down: its fill covers the gap under it.
-  const underStyle = useAnimatedStyle(() => ({ height: Math.max(-resize.value, 0) }));
   const scrimStyle = useAnimatedStyle(() => ({
     opacity: Math.min(progress.value, 1) * (1 - Math.min(drag.value / height.value, 1)),
   }));
 
-  return { mounted, drag, flick, onHeight, onModalDismiss, sheetStyle, scrimStyle, underStyle };
+  return {
+    mounted,
+    drag,
+    flick,
+    onPlace,
+    onModalDismiss,
+    roomStyle,
+    sheetStyle,
+    scrimStyle,
+    underStyle,
+  };
 }

@@ -1,0 +1,35 @@
+name: Review
+
+# Asks a code review of a large change, or of one in the Core, the backend or
+# kept data, before it reaches `main` (scripts/review-check.mjs holds the
+# rule). Its own workflow so that writing the review into the PR body checks it
+# again without running the whole of CI.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # The check ruleset 26239313 requires: keep this name.
+    name: Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: the review may be of any commit of the branch.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check that the change was reviewed
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/review-check.mjs
