@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { fill } from '@slovo/contracts';
 import { type Edition, type FeatureSwitch } from '@slovo/core';
 import { loadEdition, seedUserState } from '@slovo/core/testing';
 import { act, fireEvent, screen } from '@testing-library/react-native';
@@ -11,10 +12,11 @@ import { opened, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
 
 const mockPush = jest.fn();
+const mockBack = jest.fn();
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual<object>('expo-router'),
-  useRouter: () => ({ back: () => undefined, push: mockPush }),
+  useRouter: () => ({ back: mockBack, push: mockPush }),
 }));
 
 const strings = editionStrings.settings.wallpaper;
@@ -48,21 +50,84 @@ async function draw(
   await settle();
 }
 
+const total = strings.steps.length;
+const on = { wallpapers: true, dailyWallpaper: true };
+
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+/** Where the guide says the reader is, as VoiceOver reads it. */
+const placeOf = (n: number) => fill(strings.progressLabel, { n: String(n), total: String(total) });
+
+/** Goes from the first page to the `n`-th step. */
+async function toStep(n: number) {
+  await press(strings.intro.start);
+  for (let step = 1; step < n; step += 1) await press(strings.next);
+}
+
 describe('Settings › Шпалери', () => {
-  it('tells why Shortcuts is needed and lists the steps of the automation, numbered', async () => {
-    await draw(<WallpaperScreen />, { wallpapers: true, dailyWallpaper: true });
-    expect(screen.getByRole('header', { name: strings.title })).toBeOnTheScreen();
-    expect(screen.getByText(strings.intro)).toBeOnTheScreen();
-    strings.steps.forEach((step, index) => {
-      expect(screen.getByLabelText(`${String(index + 1)}. ${step}`)).toBeOnTheScreen();
-    });
+  it('opens on the lock screen the reader will get, with why it takes Shortcuts', async () => {
+    await draw(<WallpaperScreen />, on);
+    expect(screen.getByRole('header', { name: strings.intro.title })).toBeOnTheScreen();
+    expect(screen.getByText(strings.intro.text)).toBeOnTheScreen();
+    // The drawing is a picture: VoiceOver skips it, the heading says what it shows.
+    expect(screen.queryByTestId('wallpaper-card')).toBeNull();
+    expect(screen.getByTestId('wallpaper-card', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByLabelText(placeOf(1))).toBeNull();
   });
 
-  it('opens Shortcuts from its button', async () => {
+  it('leads through the steps one to a screen, reading the buttons of Shortcuts in each sentence', async () => {
+    await draw(<WallpaperScreen />, on);
+    await press(strings.intro.start);
+    expect(screen.getByLabelText(placeOf(1))).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        'Постав на екран блокування якесь фото. Його й мінятиме автоматизація.',
+      ),
+    ).toBeOnTheScreen();
+    await press(strings.next);
+    expect(screen.getByLabelText(placeOf(2))).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        'У «Командах» торкни плюс і додай автоматизацію Час доби. Вибери ранок. Якщо є Запускати негайно, вибери і це.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('ends with what to look over, and «Готово» leaves the guide', async () => {
+    mockBack.mockClear();
+    await draw(<WallpaperScreen />, on);
+    await toStep(total);
+    await press(strings.next);
+    expect(screen.getByRole('header', { name: strings.title })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: strings.check.title })).toBeOnTheScreen();
+    for (const item of strings.check.items) expect(screen.getByText(item)).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+    await press(strings.check.done);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes back a page at a time, and from the first one to Settings', async () => {
+    mockBack.mockClear();
+    await draw(<WallpaperScreen />, on);
+    await toStep(2);
+    await press(editionStrings.back);
+    expect(screen.getByLabelText(placeOf(1))).toBeOnTheScreen();
+    await press(editionStrings.back);
+    expect(screen.getByRole('header', { name: strings.intro.title })).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+    await press(editionStrings.back);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens Shortcuts from the second step on, where the reader needs it, and keeps the place', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    await draw(<WallpaperScreen />, { wallpapers: true, dailyWallpaper: true });
-    await fireEvent.press(screen.getByRole('button', { name: strings.openShortcuts }));
+    await draw(<WallpaperScreen />, on);
+    await toStep(1);
+    expect(screen.queryByRole('button', { name: strings.openShortcuts })).toBeNull();
+    await press(strings.next);
+    await press(strings.openShortcuts);
     expect(openURL).toHaveBeenCalledWith('shortcuts://');
+    expect(screen.getByLabelText(placeOf(2))).toBeOnTheScreen();
     openURL.mockRestore();
   });
 

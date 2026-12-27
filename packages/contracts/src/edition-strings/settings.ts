@@ -4,6 +4,24 @@ import { TextSizeSchema, ThemeSchema } from '../edition';
 import { TextSchema } from '../shared';
 import { PluralLabelSchema, PluralSchema, pluralOf, templateOf } from './shared';
 
+/**
+ * A sentence of a guide to another app, in parts: its words, and the buttons of that app, drawn
+ * in the sentence where they are named. A button is its label, with an icon where it has one, or
+ * an icon alone, which VoiceOver reads as `spoken`. A part that starts with a punctuation mark
+ * closes up to the button before it.
+ */
+const GuideSentenceSchema = z
+  .array(
+    z.union([
+      TextSchema,
+      z.strictObject({ button: TextSchema, icon: z.literal('search').optional() }),
+      z.strictObject({ icon: z.enum(['plus', 'down']), spoken: TextSchema }),
+    ]),
+  )
+  .min(1);
+
+export type GuideSentence = z.infer<typeof GuideSentenceSchema>;
+
 export const SettingsStringsSchema = z.strictObject({
   /** The Settings screen title. */
   title: TextSchema,
@@ -169,12 +187,33 @@ export const SettingsStringsSchema = z.strictObject({
     /** How to choose the widget's Word Category and how often a new Word comes, under the previews. */
     editHint: TextSchema,
   }),
-  /** The daily wallpaper screen: its title, the line under it, the steps of the Shortcuts automation and the button that opens Shortcuts. */
+  /**
+   * The daily wallpaper guide «Шпалери» (board 16 Б): what comes out of it, the steps of the
+   * Shortcuts automation, one to a screen, and the check at its end.
+   */
   wallpaper: z.strictObject({
+    /** The name of the screen, over its last page. */
     title: TextSchema,
-    intro: TextSchema,
-    steps: z.array(TextSchema).min(1),
+    /** The first page: what the reader gets, why it takes Shortcuts, and the button that starts the steps. */
+    intro: z.strictObject({ title: TextSchema, text: TextSchema, start: TextSchema }),
+    /** The day on the drawn lock screen, e.g. «неділя, 27 грудня». Takes `{weekday}`, one of `weekdays`, `{day}` and `{month}`. */
+    day: templateOf('weekday', 'day', 'month'),
+    /** The full weekday names as `day` takes them, Monday first. */
+    weekdays: z.array(TextSchema).length(7),
+    steps: z.array(GuideSentenceSchema).min(1),
+    /** Where the reader is, beside the bar, e.g. «1 з 4». */
+    progress: templateOf('n', 'total'),
+    /** The same as VoiceOver reads it, e.g. «Крок 1 з 4». */
+    progressLabel: templateOf('n', 'total'),
+    /** The button to the next step; its arrow is drawn. */
+    next: TextSchema,
     openShortcuts: TextSchema,
+    /** The last page: its heading, what to look over, and the button that closes the guide. */
+    check: z.strictObject({
+      title: TextSchema,
+      items: z.array(TextSchema).min(1),
+      done: TextSchema,
+    }),
   }),
   /** The privacy screen «Конфіденційність» (ADR 0135): the one switch of ADR 0068 and the Data export. */
   privacy: z.strictObject({

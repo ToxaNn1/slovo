@@ -121,6 +121,7 @@ export default [
       'src/search/RecentQueries.tsx',
       'src/settings/NarratorVoicePicker.tsx',
       'src/settings/RarityRangePicker.tsx',
+      'src/settings/WallpaperGuideMotion.tsx',
       'src/settings/WidgetGuide.tsx',
       'src/share/ShareSheet.tsx',
     ],

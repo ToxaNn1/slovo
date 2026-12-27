@@ -107,3 +107,4 @@ export {
 } from './shared';
 
 export { dateParts, type DateRoom, type DatesStrings } from './dates';
+export type { GuideSentence } from './settings';
