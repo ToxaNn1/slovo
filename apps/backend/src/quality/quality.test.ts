@@ -110,6 +110,51 @@ describe('the CI history', () => {
     expect(runs).toEqual([run(2, 2), run(3, 1)]);
   });
 
+  it('takes 60 runs in an hour, and more once it has passed', async () => {
+    const backend = await backendWithOwner();
+    const bare = (runId: number) => ({ ...runOf(runId, 1, []), coverage: [] });
+    for (let runId = 1; runId <= 60; runId += 1) {
+      expect((await push(backend, bare(runId), ci)).status).toBe(200);
+    }
+
+    const refused = await push(backend, bare(61), ci);
+
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+    const { runs } = await backend.owner.client.admin.ciHistory({ period: '7d' });
+    expect(runs).toHaveLength(60);
+    passTime(61 * MINUTE_MS);
+    expect((await push(backend, bare(61), ci)).status).toBe(200);
+  });
+
+  it('drops a run no period shows, but keeps the newest coverage of a package for a year', async () => {
+    const backend = await backendWithOwner();
+    const store = createCiRunStore(backend.database);
+    const of = (runId: number, daysAgo: number, name: string) => ({
+      ...runOf(runId, daysAgo, []),
+      at: new Date(Date.now() - daysAgo * DAY_MS),
+      coverage: [{ package: name, lines: 90, branches: 80 }],
+    });
+    await store.add(of(1, 400, '@slovo/gone'));
+    await store.add(of(2, 120, '@slovo/core'));
+    await store.add(of(3, 110, '@slovo/ui'));
+    await store.add(of(4, 89, '@slovo/core'));
+
+    expect((await push(backend, runOf(5, 0, []), ci)).status).toBe(200);
+
+    const kept = await store.between(new Date(0), new Date());
+    expect(kept.map(({ runId }) => runId)).toEqual([3, 4, 5]);
+  });
+
+  it('keeps a run dated ahead of its push as one of now', async () => {
+    const backend = await backendWithOwner();
+
+    expect((await push(backend, runOf(1, -400, []), ci)).status).toBe(200);
+
+    const { runs } = await backend.owner.client.admin.ciHistory({ period: '1d' });
+    expect(runs.map(({ runId }) => runId)).toEqual([1]);
+  });
+
   it("answers each package's coverage from its newest run that measured it, whatever the period", async () => {
     const backend = await backendWithOwner();
     const measured = (runId: number, daysAgo: number, coverage: object[]) => ({
