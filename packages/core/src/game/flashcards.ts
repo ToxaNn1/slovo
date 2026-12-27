@@ -17,7 +17,7 @@ export const FLASHCARDS_MIN = 5;
 
 /**
  * A deal of Flashcards: Words shown one card at a time, flipped to their
- * meaning, then swiped «Знаю» or «Не знаю». `at` is the card on show while
+ * meaning, then answered «Знаю» or «Не знаю». `at` is the card on show while
  * it plays; once every card is answered it is over, with the Words known and
  * unknown in the order they were answered.
  */

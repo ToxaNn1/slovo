@@ -2,12 +2,14 @@ import type { Haptics, WordCardModel } from '@slovo/core';
 import {
   EditionProvider,
   FlashcardsEnd,
+  FlashcardsGuide,
   FlashcardsPlay,
   HapticsProvider,
   UndoToastProvider,
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
@@ -40,7 +42,15 @@ const strings = testStrings({
       flip: 'Tap to see the meaning',
       flipHint: 'Shows the meaning',
       flipAction: 'Flip the card',
-      hint: { unknown: "← Don't know", known: 'Know →' },
+      answers: { unknown: "Don't know", known: 'Know' },
+      guide: {
+        skip: 'Skip',
+        next: 'Next',
+        start: 'Start',
+        stepLabel: 'Step {step} of {total}',
+        steps: { flip: 'Tap to flip', known: 'Right: know', unknown: "Left: don't know" },
+        example: { lemma: 'ca\u0301ndid', meaning: 'Open and honest.' },
+      },
       end: {
         known: 'Know',
         unknown: "Don't know",
@@ -57,6 +67,11 @@ const haptics: Haptics = {
   impactMedium: jest.fn(),
   success: jest.fn(),
   warning: jest.fn(),
+};
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
 const card: WordCardModel = {
@@ -86,23 +101,24 @@ async function renderCard({ flipped }: { flipped: boolean }) {
   const onAnswer = jest.fn();
   await render(
     <GestureHandlerRootView>
-      <HapticsProvider haptics={haptics}>
-        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-          <UndoToastProvider>
-            <FlashcardsPlay
-              card={card}
-              turn={0}
-              at={3}
-              total={15}
-              flipped={flipped}
-              mark={undefined}
-              onFlip={onFlip}
-              onAnswer={onAnswer}
-              onExit={() => undefined}
-            />
-          </UndoToastProvider>
-        </EditionProvider>
-      </HapticsProvider>
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HapticsProvider haptics={haptics}>
+          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+            <UndoToastProvider>
+              <FlashcardsPlay
+                card={card}
+                turn={0}
+                at={3}
+                total={15}
+                flipped={flipped}
+                onFlip={onFlip}
+                onAnswer={onAnswer}
+                onExit={() => undefined}
+              />
+            </UndoToastProvider>
+          </EditionProvider>
+        </HapticsProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>,
   );
   return { onFlip, onAnswer };
@@ -164,6 +180,25 @@ describe('FlashcardsPlay', () => {
     expect(onAnswer).not.toHaveBeenCalled();
   });
 
+  it('answers a flipped card by its buttons, once', async () => {
+    const { onAnswer, onFlip } = await renderCard({ flipped: true });
+
+    await fireEvent.press(screen.getByRole('button', { name: "Don't know" }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    expect(onAnswer.mock.calls).toEqual([['unknown']]);
+    expect(onFlip).not.toHaveBeenCalled();
+  });
+
+  it('turns the card to its meaning by a button on the front, and says so to VoiceOver', async () => {
+    const { onAnswer, onFlip } = await renderCard({ flipped: false });
+
+    const known = screen.getByRole('button', { name: 'Know' });
+    expect(known).toHaveProp('accessibilityHint', 'Shows the meaning');
+    await fireEvent.press(known);
+    expect(onFlip).toHaveBeenCalledTimes(1);
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
   it('shows the Lemma alone on the front, with no meaning, and flips on a tap or by its action', async () => {
     const { onFlip } = await renderCard({ flipped: false });
 
@@ -193,6 +228,44 @@ describe('FlashcardsPlay', () => {
     });
     expect(onAnswer.mock.calls).toEqual([['unknown']]);
     expect(screen.queryByText('Marked: unknown')).toBeNull();
+  });
+});
+
+describe('FlashcardsGuide', () => {
+  const renderGuide = async () => {
+    const onDone = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <FlashcardsGuide onDone={onDone} />
+        </EditionProvider>
+      </SafeAreaProvider>,
+    );
+    return onDone;
+  };
+
+  it('goes through its three steps, and only the last button closes it', async () => {
+    const onDone = await renderGuide();
+
+    expect(screen.getByRole('header', { name: 'Tap to flip' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Step 1 of 3')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('header', { name: 'Right: know' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('header', { name: "Left: don't know" })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Step 3 of 3')).toBeOnTheScreen();
+    expect(onDone).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes from its first step by «Skip», and hides its picture from VoiceOver', async () => {
+    const onDone = await renderGuide();
+
+    expect(screen.queryByRole('button', { name: 'Know' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 });
 

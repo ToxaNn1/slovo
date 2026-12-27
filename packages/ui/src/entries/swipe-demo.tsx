@@ -86,14 +86,14 @@ export function SwipeDemoStage({
 /** The board's curve for the card and the finger. */
 const glide = Easing.bezierFn(0.45, 0, 0.25, 1);
 /** CSS's `ease`, the board's curve for the wedges and the rows. */
-const ease = Easing.bezierFn(0.25, 0.1, 0.25, 1);
+export const cssEase = Easing.bezierFn(0.25, 0.1, 0.25, 1);
 
 /**
  * The value at `place` on a track of keyframes: `stops` the places in the
  * round, rising from 0 to 1, `values` the value at each, eased by `curve`
  * within each segment, as a CSS animation runs its keyframes.
  */
-function keyframe(
+export function keyframe(
   place: number,
   stops: readonly number[],
   values: readonly number[],
@@ -166,8 +166,8 @@ export function demoEdge(
   'worklet';
   const { stops, opacities, shifts } = edges[edge];
   return {
-    opacity: keyframe(place, stops, opacities, ease),
-    shift: keyframe(place, stops, shifts, ease),
+    opacity: keyframe(place, stops, opacities, cssEase),
+    shift: keyframe(place, stops, shifts, cssEase),
   };
 }
 
@@ -190,7 +190,7 @@ export function demoFinger(place: number): {
 /** How lit the sheet's row of `gesture` is at `place`, 0 to 1. */
 export function demoRow(place: number, gesture: 'known' | 'unknown' | 'next'): number {
   'worklet';
-  return keyframe(place, rows[gesture], rowLights, ease);
+  return keyframe(place, rows[gesture], rowLights, cssEase);
 }
 
 const styles = StyleSheet.create({

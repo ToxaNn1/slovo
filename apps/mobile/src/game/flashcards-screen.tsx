@@ -1,13 +1,25 @@
 import type { FlashcardsDeck } from '@slovo/core';
-import { FlashcardsEnd, FlashcardsPlay, UndoToastProvider, useTokens } from '@slovo/ui';
+import {
+  FlashcardsEnd,
+  FlashcardsGuide,
+  FlashcardsPlay,
+  UndoToastProvider,
+  useTokens,
+} from '@slovo/ui';
 import { Stack, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useComposition } from '@/composition';
 import { editionStrings } from '@/edition/edition';
-import { useDealtCards, useFlashcardsDeck, useFlashcardsPlay } from '@/game/flashcards';
+import {
+  FLASHCARDS_ROW,
+  useDealtCards,
+  useFlashcardsDeck,
+  useFlashcardsPlay,
+} from '@/game/flashcards';
+import { gameRulesSeen, seeGameRules } from '@/game/game-rules-seen';
 import { usePlayScreen } from '@/game/play-screen';
 import { MascotAs } from '@/mascot-as';
 import { ReadFailed } from '@/read-failed';
@@ -16,7 +28,7 @@ const { game: strings } = editionStrings;
 
 /**
  * Flashcards on their own screen, over the Games hub or the list they were
- * dealt from: the cards, then their end, whose way out names where it goes
+ * dealt from: the guide before the first deal on the device, the cards, then their end, whose way out names where it goes
  * back to. The edge swipe back is off, as «Знаю» is a swipe right.
  */
 export function FlashcardsScreen({ from }: { from: 'hub' | 'list' }) {
@@ -49,7 +61,8 @@ function Deal({ dealt, from }: { dealt: FlashcardsDeck; from: 'hub' | 'list' }) 
   const router = useRouter();
   const { flashcards } = useComposition();
   const cards = useDealtCards(dealt.cards);
-  const { deck, turn, mark, flip, answer } = useFlashcardsPlay(dealt);
+  const { deck, turn, flip, answer } = useFlashcardsPlay(dealt);
+  const [guided, setGuided] = useState(() => gameRulesSeen(FLASHCARDS_ROW));
   const leave = () => {
     router.back();
   };
@@ -78,6 +91,16 @@ function Deal({ dealt, from }: { dealt: FlashcardsDeck; from: 'hub' | 'list' }) 
       />
     );
   }
+  if (!guided) {
+    return (
+      <FlashcardsGuide
+        onDone={() => {
+          seeGameRules(FLASHCARDS_ROW);
+          setGuided(true);
+        }}
+      />
+    );
+  }
   const word = deck.cards[deck.at];
   const card =
     cards.status === 'ready' && word !== undefined ? cards.value.get(word.id) : undefined;
@@ -89,7 +112,6 @@ function Deal({ dealt, from }: { dealt: FlashcardsDeck; from: 'hub' | 'list' }) 
       at={deck.at}
       total={deck.cards.length}
       flipped={deck.flipped}
-      mark={mark}
       onFlip={flip}
       onAnswer={answer}
       onExit={leave}
