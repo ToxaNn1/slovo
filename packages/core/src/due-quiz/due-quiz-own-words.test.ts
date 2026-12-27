@@ -66,6 +66,7 @@ describe('Own Words in the Due Quiz', () => {
 
     expect(more).toEqual([]);
     if (question?.kind !== 'ownWord') throw new Error('No Own Word was asked.');
+    expect(app.dueQuiz.dueCount()).toBe(1);
     expect(question.text).toBe('накастлик');
     expect(question.meanings).toHaveLength(3);
     expect(question.meanings[question.right]).toBe(own.meaning);

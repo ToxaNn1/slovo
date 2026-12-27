@@ -30,6 +30,7 @@ import {
   useEdition,
   useTokens,
   useUndoToast,
+  WholeWordsText,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -350,17 +351,22 @@ function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number
       >
         {String(streak)}
       </Text>
-      <Text
-        {...voice}
-        testID="profile-streak-words"
+      {/* A heading beside the giant number: at a large text size it stops growing, and beside a
+          long Streak it shrinks just enough for its widest word, so «поспіль» stays whole. */}
+      <View
+        style={styles.streakWords}
         accessibilityElementsHidden
-        importantForAccessibility="no"
-        // A heading beside the giant number: at a large text size it stops growing, so «поспіль» stays whole.
-        {...roleTextSize('profileStreakLabel')}
-        style={[typeStyle('profileStreakLabel', tokens), styles.streakWords, { color: colors.ink }]}
+        importantForAccessibility="no-hide-descendants"
       >
-        {onTwoLines(count(words.streak, streak))}
-      </Text>
+        <WholeWordsText
+          {...voice}
+          testID="profile-streak-words"
+          {...roleTextSize('profileStreakLabel')}
+          text={onTwoLines(count(words.streak, streak))}
+          typeRole="profileStreakLabel"
+          style={[typeStyle('profileStreakLabel', tokens), { color: colors.ink }]}
+        />
+      </View>
       <View style={styles.best}>
         <View
           testID="profile-best-streak"

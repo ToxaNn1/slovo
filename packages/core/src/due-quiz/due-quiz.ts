@@ -17,6 +17,9 @@ import type { Knowledge } from '../knowledge/knowledge';
 import type { KnowledgeMark } from '../knowledge/knowledge-record';
 import { meaningQuiz, type MeaningQuiz } from '../knowledge/meaning-quiz';
 
+/** How long one slice of asking the Words runs before the app gets its turn, in milliseconds, as Search's. */
+const SLICE = 8;
+
 /**
  * A question of the Due Quiz: a Word due for Review today, its Lemma written
  * with its Stress as a Word card writes it, the stressed vowels VoiceOver
@@ -72,6 +75,13 @@ export interface DueQuiz {
    * meanings changes nothing.
    */
   answerAll(picks: readonly { question: DueQuestion; option: number }[]): Promise<void>;
+  /**
+   * How many Words and Own Words are due today, read at once with nothing
+   * asked: the questions are at most as many, and as many while each
+   * may be asked, so a screen keeps the card's place by it until they come.
+   * None with the `dueQuiz` Feature Switch off.
+   */
+  dueCount(): number;
 }
 
 /** Opens the Due Quiz over the Knowledge Marks and the Entries, for the Core composition. */
@@ -85,6 +95,7 @@ export function openDueQuiz({
   clock,
   seeded,
   analytics,
+  turns,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
   knowledge: Pick<Knowledge, 'state' | 'set' | 'setAll'>;
@@ -98,19 +109,42 @@ export function openDueQuiz({
   seeded: (seed: string) => Random;
   /** Where each meaning picked goes as `pickAnswered` (ticket #2617). */
   analytics?: Pick<Analytics, 'track'>;
+  /**
+   * The clock a slice of asking is timed by and the pause that gives the app
+   * its turn between slices, as Search's; without them, in one piece.
+   */
+  turns?: { readonly clock: Pick<Clock, 'now'>; readonly pause: () => Promise<void> } | undefined;
 }): DueQuiz {
   /** The key of each meaning of a question asked, which `pickAnswered` names the meanings by. */
   const keysOf = new WeakMap<DueQuestion, readonly string[]>();
+  /**
+   * The Distractors of the last call, kept while they are the same Words in
+   * the same order: what `meaningQuiz` reads of them is kept per list, so it
+   * is worked out once, not on every call.
+   */
+  let lastPool: readonly Word[] = [];
+  const poolOf = (words: readonly Word[]): readonly Word[] => {
+    const same =
+      words.length === lastPool.length && words.every((word, place) => word === lastPool[place]);
+    if (!same) lastPool = words;
+    return lastPool;
+  };
+
+  /** The Words and the Own Words due today, in the order of the «Вчу» list. */
+  const dueItems = () =>
+    edition.isFeatureEnabled('dueQuiz')
+      ? learningWithOwnWords(
+          knowledge.state.learning,
+          edition.isFeatureEnabled('knowledge') ? ownWords.list : [],
+        ).filter(
+          (item) =>
+            item.daysUntilReview <= 0 &&
+            (item.kind === 'ownWord' || item.entry.row.kind === 'word'),
+        )
+      : [];
 
   async function questions(): Promise<readonly DueQuestion[]> {
-    if (!edition.isFeatureEnabled('dueQuiz')) return [];
-    const due = learningWithOwnWords(
-      knowledge.state.learning,
-      edition.isFeatureEnabled('knowledge') ? ownWords.list : [],
-    ).filter(
-      (item) =>
-        item.daysUntilReview <= 0 && (item.kind === 'ownWord' || item.entry.row.kind === 'word'),
-    );
+    const due = dueItems();
     if (due.length === 0) return [];
     const [eligible, underCeiling, rows] = await Promise.all([
       entries.eligibleOfKind('word').then(eligibleInGames),
@@ -128,9 +162,9 @@ export function openDueQuiz({
         entry.kind === 'word' ? [[entry.id, entry]] : [],
       ),
     );
-    const pool = underCeiling.filter((word) => !hiddenEntries.has(word.id));
+    const pool = poolOf(underCeiling.filter((word) => !hiddenEntries.has(word.id)));
     const today = todayKey(clock);
-    return due.flatMap((item): DueQuestion[] => {
+    const questionOf = (item: (typeof due)[number]): DueQuestion[] => {
       if (item.kind === 'ownWord') {
         const { ownWordId, text } = item.word;
         const random = seeded(`dueQuiz:${today}:${ownWordId}`);
@@ -139,12 +173,7 @@ export function openDueQuiz({
       }
       const word = wordOf.get(item.entry.entryId);
       if (word === undefined) return [];
-      const keyed = meaningQuiz(
-        word,
-        pool.filter((other) => other.id !== word.id),
-        seeded(`dueQuiz:${today}:${word.id}`),
-        comparison,
-      );
+      const keyed = meaningQuiz(word, pool, seeded(`dueQuiz:${today}:${word.id}`), comparison);
       if (keyed === undefined) return [];
       const question: DueQuestion = {
         kind: 'word',
@@ -155,7 +184,25 @@ export function openDueQuiz({
       };
       keysOf.set(question, keyed.keys);
       return [question];
-    });
+    };
+    return inTurns(due, questionOf);
+  }
+
+  /** The questions of the items in their order, the app getting its turn once a slice has taken `SLICE`. */
+  async function inTurns<T>(
+    items: readonly T[],
+    questionOf: (item: T) => readonly DueQuestion[],
+  ): Promise<readonly DueQuestion[]> {
+    const asked: DueQuestion[] = [];
+    let sliceStarted = turns?.clock.now().getTime() ?? 0;
+    for (const item of items) {
+      if (turns !== undefined && turns.clock.now().getTime() - sliceStarted >= SLICE) {
+        await turns.pause();
+        sliceStarted = turns.clock.now().getTime();
+      }
+      asked.push(...questionOf(item));
+    }
+    return asked;
   }
 
   /** The mark of the pick, or nothing for an option outside the question's meanings. */
@@ -215,5 +262,7 @@ export function openDueQuiz({
     for (const { question, option, mark } of marked) track(question, option, mark);
   }
 
-  return { questions, answer, answerAll };
+  const dueCount = () => dueItems().length;
+
+  return { questions, answer, answerAll, dueCount };
 }
