@@ -112,6 +112,7 @@ export function ActionMenuGroup({
               accessibilityLabel={label}
               accessibilityHint={disabledHint}
               accessibilityState={{ disabled }}
+              {...voice}
               disabled={disabled}
               onPress={onPress}
               testID={`${testID}-${key}`}
@@ -186,6 +187,7 @@ export function ActionMenuCancel({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      {...voice}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [styles.cancel, { minHeight }, pressed && styles.pressed]}
