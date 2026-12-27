@@ -309,6 +309,8 @@ jobs:
           fi
           sleep 2
           adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run.png"
+          # #2888: the notifications' alarms with no exact alarm allowed yet.
+          adb shell dumpsys alarm | grep -A4 'app.slovo.uk' > "$ARTIFACTS/alarms-$run-inexact.txt" || true
           # A ticket's own look: each flow in maestro/android-checks runs after
           # launch.yaml in this phone and Theme. Its takeScreenshot files land in
           # its test output folder; the screen it ends on is screenshotted too.
@@ -329,6 +331,9 @@ jobs:
             sleep 2
             adb exec-out screencap -p > "$ARTIFACTS/screenshots/$run-$flow.png"
           done
+          # #2888: the same once 2841 allowed the exact alarm: each with `window=0`.
+          adb shell dumpsys alarm | grep -A4 'app.slovo.uk' > "$ARTIFACTS/alarms-$run-exact.txt" || true
+          echo "alarm windows on $run: before $(grep -o 'window=[^ ]*' "$ARTIFACTS/alarms-$run-inexact.txt" | sort | uniq -c | tr '\n' ' '), after $(grep -o 'window=[^ ]*' "$ARTIFACTS/alarms-$run-exact.txt" | sort | uniq -c | tr '\n' ' ')"
           # The whole app pass (input `pass: full`): first with nothing saved,
           # then with a full Saved in the largest text size, the longest text.
           # A failed pass keeps the screen it stopped on as `failed.png`.

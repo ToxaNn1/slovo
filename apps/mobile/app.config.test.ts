@@ -333,22 +333,22 @@ describe('app config', () => {
       expect(appConfig(context).android?.softwareKeyboardLayoutMode).toBe('resize');
     });
 
-    it('asks only for what the app uses: the network, notifications, their return after a restart and vibration', () => {
+    it('asks only for what the app uses: the network, notifications, their return after a restart, vibration and their exact time', () => {
       expect(appConfig(context).android?.permissions).toEqual([
         'android.permission.INTERNET',
         'android.permission.POST_NOTIFICATIONS',
         'android.permission.RECEIVE_BOOT_COMPLETED',
         'android.permission.VIBRATE',
+        'android.permission.SCHEDULE_EXACT_ALARM',
       ]);
     });
 
-    it('drops the storage, overlay and microphone permissions its libraries would bring, and every exact alarm', () => {
+    it("drops the storage, overlay and microphone permissions its libraries would bring, and the alarm clocks' exact alarm", () => {
       expect(appConfig(context).android?.blockedPermissions).toEqual([
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.RECORD_AUDIO',
-        'android.permission.SCHEDULE_EXACT_ALARM',
         'android.permission.USE_EXACT_ALARM',
         'android.permission.USE_BIOMETRIC',
         'android.permission.USE_FINGERPRINT',

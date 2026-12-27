@@ -302,6 +302,7 @@ export function testShell(overrides: Partial<Shell> = {}): Shell {
     readerPlace: createReaderPlace({ kept: keep }),
     shareCard: undefined,
     shareFile: undefined,
+    exactAlarm: undefined,
     ...overrides,
   };
 }
