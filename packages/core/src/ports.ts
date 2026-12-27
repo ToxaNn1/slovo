@@ -45,6 +45,12 @@ export interface ContentReadPort {
    */
   listWords(): Promise<readonly Word[]>;
   /**
+   * The id and the Lemma of every Word that is not retired, in the order
+   * `listIds` gives the Words: all a link from a text to its Word needs, so
+   * the Words themselves are not read for it.
+   */
+  listLemmas(): Promise<readonly Pick<Word, 'id' | 'lemma'>[]>;
+  /**
    * The Entries of the ids, whatever their kind, read at once, in no set
    * order: a Retired Entry included, so kept Entries stay reachable, and an
    * id the pack has no Entry for left out. The pack records each id's kind of
@@ -183,6 +189,11 @@ export type PlannedNotification = {
   readonly date: string;
   /** The local time, `HH:MM` on a 24-hour clock. */
   readonly time: string;
+  /**
+   * It comes at once: the reader just picked its time, and its minute has
+   * started or is about to. Every other one comes at its time.
+   */
+  readonly atOnce?: true;
   readonly sound: PlannedSound;
 } & (
   | {
@@ -233,7 +244,8 @@ export interface NotificationSchedulerPort {
   askPermission(): Promise<NotificationPermission>;
   /**
    * Replaces every pending notification with the plan, so the device holds
-   * exactly the Core's plan. An empty plan cancels them all.
+   * exactly the Core's plan, and delivers now those that come at once. An
+   * empty plan cancels them all.
    */
   replacePlan(plan: readonly PlannedNotification[]): Promise<void>;
 }

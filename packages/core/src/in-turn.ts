@@ -6,12 +6,13 @@
 /**
  * Makes the queue of a module: the call it returns runs each change after the
  * one before it, so each one starts from what that one left. A change that
- * fails does not hold back the next.
+ * fails does not hold back the next, and none is handed what the one before
+ * it answered.
  */
 export function createInTurn(): <T>(change: () => Promise<T>) => Promise<T> {
   let lastChange: Promise<unknown> = Promise.resolve();
   return (change) => {
-    const result = lastChange.then(change);
+    const result = lastChange.then(() => change());
     lastChange = result.catch(() => undefined);
     return result;
   };

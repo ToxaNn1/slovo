@@ -460,6 +460,17 @@ describe('«ДЗИНЬ!»', () => {
     });
   });
 
+  it('says when a time was picked, and nothing for one left as offered', async () => {
+    await toNotificationTime();
+    const choose = jest.spyOn(composition.notifications, 'chooseOnboardingTime');
+
+    await press('onboarding-time-word');
+    await pickTime(8, 15);
+    await press('onboarding-time-done');
+
+    expect(choose).toHaveBeenCalledWith('08:15', '20:30', { word: expect.any(Date) });
+  });
+
   it('keeps the times picked for the Word and the Reminder', async () => {
     await toNotificationTime();
 

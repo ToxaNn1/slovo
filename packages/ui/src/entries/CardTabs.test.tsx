@@ -6,13 +6,15 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { EditionProvider, FontSizeProvider } from '@slovo/ui';
 import { CardGroundContext, CardTabs } from './CardTabs';
+import { layOutRoom, measureLines } from '../primitives/text-fit.testing';
 import { useWholeBlock, WholeLinesText } from '../primitives/WholeLines';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useWordTextSizes } from '../providers/FontSizeProvider';
 import { TapsProvider, type ControlTapped } from '../providers/TapsProvider';
 import { testStrings } from '../test-strings';
 import { ExampleMark } from './ExampleMark';
 import { WordHistory } from './WordCard';
-import { entryCardFrame, typeRoles } from '../tokens';
+import { coreTokens, entryCardFrame, typeRoles, typeStyle } from '../tokens';
 
 type Key = 'essence' | 'example' | 'history';
 const tabs: readonly [{ readonly key: Key }, ...{ readonly key: Key }[]] = [
@@ -670,6 +672,175 @@ describe("an Entry card's clamped tab under a quote's closing mark", () => {
     expect(191 + lineHeight + hang).toBeLessThanOrEqual(231);
     // The mark ends what shows, so no line fades.
     expect(screen.queryByTestId('word-tab-fade', { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+// Owner 27.12 (19): on «Сховати» and on another tab the headwords were gone for a frame.
+describe("an Entry card's headwords as its content is drawn anew", () => {
+  const hidden = { includeHiddenElements: true };
+  type Drawn = ReturnType<typeof screen.getByTestId>;
+
+  /** Whether `node` is drawn: neither it nor anything around it is clear. */
+  const drawn = (node: Drawn): boolean => {
+    for (let at: Drawn | null = node; at !== null; at = at.parent) {
+      const style: unknown = StyleSheet.flatten(at.props['style']);
+      if (typeof style === 'object' && style !== null && 'opacity' in style && style.opacity === 0)
+        return false;
+    }
+    return true;
+  };
+  /** The headwords the reader sees now, each as many times as it is drawn. */
+  const seen = () =>
+    Object.values(names).flatMap((name) =>
+      screen
+        .queryAllByTestId(`headword-${name}`, hidden)
+        .filter(drawn)
+        .map(() => name),
+    );
+  const layout = async (testID: string, height: number) => {
+    await fireEvent(screen.getByTestId(testID, hidden), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
+    });
+  };
+  /** Lays out and measures the newest headword `name`, as the device does after it is drawn. */
+  const measure = async (name: string) => {
+    const word = screen.getAllByTestId(`headword-${name}`, hidden).at(-1);
+    const words = screen.getAllByTestId(`headword-${name}-words`, hidden).at(-1);
+    if (word?.parent == null || words === undefined) throw new Error('No headword drawn');
+    await layOutRoom(word.parent, 300);
+    await measureLines(words, [80]);
+  };
+
+  async function renderHeadwords(contentHeight: number) {
+    await render(
+      <GestureHandlerRootView>
+        <EditionProvider
+          edition={{ locale: 'en' }}
+          strings={testStrings({ wordCard: { tabMore: 'More', tabLess: 'Less' } })}
+        >
+          <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]}>
+            {(tab) => (
+              <WholeWordsText
+                testID={`headword-${names[tab.key]}`}
+                text={names[tab.key]}
+                typeRole="synonymMember"
+                style={typeStyle('synonymMember', coreTokens)}
+              />
+            )}
+          </CardTabs>
+        </EditionProvider>
+      </GestureHandlerRootView>,
+    );
+    await layout('word-tab-panel', 200);
+    for (let size = 0; size < 4; size++) await layout('word-tab-content', contentHeight);
+    await measure('Essence');
+  }
+
+  it('keeps the tab left in sight until the new one is measured, then shows the new one alone', async () => {
+    await renderHeadwords(150);
+    expect(seen()).toEqual(['Essence']);
+
+    await fireEvent.press(screen.getByTestId('word-tab-example'));
+    expect(seen()).toEqual(['Essence']);
+    expect(screen.getByTestId('word-tab-example')).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ selected: true }),
+    );
+    // VoiceOver already reads the new tab, not the one left.
+    expect(screen.queryByTestId('headword-Essence')).toBeNull();
+    await layout('word-tab-panel', 200);
+    await layout('word-tab-content', 150);
+    expect(seen()).toEqual(['Essence']);
+    await measure('Example');
+
+    expect(seen()).toEqual(['Example']);
+    expect(screen.queryByTestId('headword-Essence', hidden)).toBeNull();
+  });
+
+  it('shows a tab tapped back at once, and goes past one never measured', async () => {
+    await renderHeadwords(150);
+
+    await fireEvent.press(screen.getByTestId('word-tab-example'));
+    await fireEvent.press(screen.getByTestId('word-tab-history'));
+    expect(seen()).toEqual(['Essence']);
+    await fireEvent.press(screen.getByTestId('word-tab-essence'));
+
+    expect(seen()).toEqual(['Essence']);
+    expect(screen.getByTestId('headword-Essence')).toBeOnTheScreen();
+    expect(screen.queryByTestId('headword-Word history', hidden)).toBeNull();
+  });
+
+  // The page keeps one scroll: a second one mounted under the first took its place in the pager.
+  it('draws no scroll of a coming tab until the tab left is gone', async () => {
+    await renderHeadwords(2000);
+    await layout('word-tab-more', 16);
+    await fireEvent.press(screen.getByTestId('word-tab-more'));
+    await fireEvent.press(screen.getByTestId('word-tab-example'));
+    await layout('word-tab-panel', 10);
+    for (let size = 0; size < 4; size++) await layout('word-tab-content', 2000);
+    expect(screen.queryAllByTestId(/-tab-scroll$/, hidden)).toHaveLength(1);
+    expect(seen()).toEqual(['Essence']);
+    await measure('Example');
+
+    expect(seen()).toEqual(['Example']);
+    expect(screen.queryByTestId('word-left-tab-scroll', hidden)).toBeNull();
+  });
+
+  // On the SE at the largest text the first row is taller than the room over the link: the clip
+  // was cut to nothing until the scroll that opens by itself had measured itself.
+  it('shows a tab that opens by itself in its whole room until its scroll is measured', async () => {
+    jest
+      .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+      .mockImplementation((_content, done) => {
+        done(0, 0, 300, 50);
+      });
+    await renderHeadwords(150);
+    await fireEvent.press(screen.getByTestId('word-tab-example'));
+    await layout('word-tab-panel', 60);
+    for (let size = 0; size < 4; size++) await layout('word-tab-content', 2000);
+    await layout('word-tab-more', 16);
+    await fireEvent(screen.getByTestId('headword-Example', hidden), 'textLayout', {
+      nativeEvent: { lines: [{ x: 0, y: 0, width: 80, height: 50 }] },
+    });
+    await measure('Example');
+
+    // The tab left is gone, and the scroll is drawn but not measured yet.
+    expect(screen.queryByTestId('headword-Essence', hidden)).toBeNull();
+    expect(screen.getByTestId('word-tab-scroll', hidden)).toBeTruthy();
+    expect(seen()).toEqual(['Example']);
+    const clip = screen
+      .getAllByTestId('headword-Example', hidden)
+      .filter(drawn)
+      .map((node) => {
+        for (let at: Drawn | null = node; at !== null; at = at.parent) {
+          const style: unknown = StyleSheet.flatten(at.props['style']);
+          if (typeof style === 'object' && style !== null && 'overflow' in style)
+            return 'height' in style ? style.height : undefined;
+        }
+        return undefined;
+      });
+    expect(clip).toEqual([60]);
+  });
+
+  it('keeps the headwords in sight on More and on Less', async () => {
+    await renderHeadwords(2000);
+    await layout('word-tab-more', 16);
+    expect(seen()).toEqual(['Essence']);
+
+    await fireEvent.press(screen.getByTestId('word-tab-more'));
+    expect(seen()).toEqual(['Essence']);
+    await layout('word-tab-content', 2000);
+    expect(seen()).toEqual(['Essence']);
+    await measure('Essence');
+    expect(seen()).toEqual(['Essence']);
+    // VoiceOver finds the opened tab's words alone.
+    expect(within(screen.getByTestId('word-tab-scroll')).getByTestId('headword-Essence')).toBe(
+      screen.getByTestId('headword-Essence'),
+    );
+
+    await fireEvent.press(screen.getByTestId('word-tab-less'));
+    expect(seen()).toEqual(['Essence']);
+    expect(screen.getByTestId('headword-Essence')).toBeOnTheScreen();
   });
 });
 

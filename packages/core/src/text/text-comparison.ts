@@ -1,7 +1,6 @@
-import type { LanguageTraits } from '@slovo/contracts';
+import { STRESS_MARK, type LanguageTraits } from '@slovo/contracts';
 
 import type { Edition } from '../edition/edition';
-import { STRESS_MARK } from '../entries/stress';
 
 /**
  * What a text is compared for: a typed answer against a Round's right answer

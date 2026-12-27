@@ -601,7 +601,7 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                           tone="tile"
                           size={size}
                           on={chip.place !== 'out'}
-                          // The last Category in takes no tap, as the Mix keeps it in.
+                          // The box of the last Category in takes it out no more, as the Mix keeps it in.
                           kept={chip.place === 'last'}
                           onToggle={onToggle}
                           onRefused={refuse}
@@ -639,7 +639,7 @@ const CoverCell = memo(function CoverCell({
   on: boolean;
   kept: boolean;
   onToggle: (categoryId: string, inMix: boolean) => void;
-  /** Says why the last Category in the Mix takes no tap. */
+  /** Says why the last Category in the Mix stays in. */
   onRefused: () => void;
   /** Opens the Category's screen, to see its Words before choosing it. */
   onOpen: (categoryId: string) => void;
@@ -653,14 +653,14 @@ const CoverCell = memo(function CoverCell({
       size={size}
       on={on}
       kept={kept}
-      accessibilityHint={strings.lastCategoryHint}
-      onPress={() => {
-        // The last Category in stays in: its tap says why, and asks the Mix for nothing.
+      keptHint={strings.lastCategoryHint}
+      onOpen={() => {
+        onOpen(id);
+      }}
+      onToggle={() => {
+        // The last Category in stays in: its box's tap says why, and asks the Mix for nothing.
         if (kept) onRefused();
         else onToggle(id, !on);
-      }}
-      onLongPress={() => {
-        onOpen(id);
       }}
     />
   );

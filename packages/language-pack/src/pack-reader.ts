@@ -170,6 +170,7 @@ const SQL = {
   idsInCategory: (kind: EntryKind) =>
     `SELECT id FROM ${TABLE_OF_KIND[kind]} WHERE retired = 0 AND category_id = ? ORDER BY id`,
   entryKinds: (list: string) => `SELECT id, kind FROM entries WHERE id IN ${list}`,
+  lemmas: 'SELECT id, lemma FROM words WHERE retired = 0 ORDER BY id',
   linkedWordIds: `
     SELECT words.id FROM word_corrections JOIN words ON words.id = word_corrections.word_id
     WHERE word_corrections.correction_id = ? AND words.retired = 0
@@ -635,6 +636,7 @@ export function createPackReader(db: PackDatabase): PackReader {
         ? column(SQL.ids(kind), [], 'id')
         : column(SQL.idsInCategory(kind), [categoryId], 'id'),
     listWords: () => readWords(liveWords),
+    listLemmas: () => db.getAllAsync<{ id: string; lemma: string }>(SQL.lemmas, []),
     getEntries: readEntries,
     listLinkedWordIds: (correctionId) => column(SQL.linkedWordIds, [correctionId], 'id'),
     listLinkingSynonymRowIds: (wordId) => column(SQL.linkingSynonymRowIds, [wordId], 'id'),

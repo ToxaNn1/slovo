@@ -52,7 +52,7 @@ function mockNotifications({
 const native = { inExpoGo: false };
 
 const planned = (
-  overrides: Partial<Pick<PlannedNotification, 'date' | 'time' | 'sound'>> = {},
+  overrides: Partial<Pick<PlannedNotification, 'date' | 'time' | 'sound' | 'atOnce'>> = {},
 ): PlannedNotification => ({
   kind: 'word',
   editionId: 'uk',
@@ -95,6 +95,21 @@ describe('the notification scheduler on expo-notifications', () => {
     ]);
     for (const [{ trigger }] of module.scheduleNotificationAsync.mock.calls)
       expect(trigger).not.toHaveProperty('timezone');
+  });
+
+  it('delivers immediately what the plan brings at once, and leaves the others to their minute', async () => {
+    const { module, notifications } = mockNotifications();
+
+    // Both long gone: only the plan's word brings one at once.
+    await createNotificationScheduler(notifications, native).replacePlan([
+      planned({ date: '2020-10-15', time: '15:43', atOnce: true }),
+      planned({ date: '2020-10-15', time: '15:44' }),
+    ]);
+
+    expect(module.scheduleNotificationAsync.mock.calls.map(([{ trigger }]) => trigger)).toEqual([
+      null,
+      { type: 'calendar', year: 2020, month: 10, day: 15, hour: 15, minute: 44 },
+    ]);
   });
 
   it('schedules a Word and the evening Reminder at the same time as two notifications', async () => {
@@ -204,6 +219,23 @@ describe('the notification scheduler on expo-notifications', () => {
       'cancel',
       'schedule 2026-10-15T10:00',
     ]);
+  });
+
+  it('switches off at once after a plan that brought a notification at once', async () => {
+    vi.useFakeTimers();
+    try {
+      const { module, notifications } = mockNotifications();
+      const scheduler = createNotificationScheduler(notifications, native);
+
+      await scheduler.replacePlan([planned({ atOnce: true }), planned({ time: '10:00' })]);
+      // No timer runs here, so a wait would never end.
+      await scheduler.replacePlan([]);
+
+      expect(module.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('replaces the next plan after one that failed', async () => {

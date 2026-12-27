@@ -255,7 +255,12 @@ describe('the Tip card in the fixed frame', () => {
     await settle(() => fireEvent.press(card.getByTestId('tip-tab-more', hidden)));
 
     expect(card.queryByTestId('tip-tab-more', hidden)).toBeNull();
-    expect(card.getByText('Час не рахують, а питають, котра година.', hidden)).toBeTruthy();
+    expect(
+      within(card.getByTestId('tip-tab-scroll', hidden)).getByText(
+        'Час не рахують, а питають, котра година.',
+        hidden,
+      ),
+    ).toBeTruthy();
   });
 });
 

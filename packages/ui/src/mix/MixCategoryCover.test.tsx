@@ -1,6 +1,7 @@
 import { coreTokens, EditionProvider, MixCategoryCover } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { minTouchTarget } from '@slovo/ui/tokens';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ComponentProps } from 'react';
@@ -26,7 +27,8 @@ async function renderCover(overrides: Partial<ComponentProps<typeof MixCategoryC
         tone="tile"
         size="two"
         on
-        onPress={() => undefined}
+        onOpen={() => undefined}
+        onToggle={() => undefined}
         {...overrides}
       />
     </EditionProvider>,
@@ -89,18 +91,42 @@ describe('MixCategoryCover', () => {
     for (const fill of fills) expect(fill).toMatch(/^#([0-9a-f]{2})\1\1$/);
   });
 
-  it('draws the blank card for a Category without art and still takes the press', async () => {
-    const onPress = jest.fn();
-    await renderCover({ categoryId: 'a-new-category', name: 'New', onPress });
+  it('draws the blank card for a Category without art and still opens', async () => {
+    const onOpen = jest.fn();
+    await renderCover({ categoryId: 'a-new-category', name: 'New', onOpen });
 
     expect(drawnShapes()).toBe(2);
-    await fireEvent.press(screen.getByLabelText('New'));
-    expect(onPress).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'New' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it('says whether the Category is in the Mix', async () => {
     await renderCover({ on: false });
 
-    expect(screen.getByLabelText('Body')).not.toBeSelected();
+    expect(screen.getByRole('checkbox', { name: 'Body' })).not.toBeChecked();
+  });
+
+  it('opens the Category on a tap and turns it on or off by its box alone', async () => {
+    const onOpen = jest.fn();
+    const onToggle = jest.fn();
+    await renderCover({ onOpen, onToggle });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Body' }));
+    expect([onOpen.mock.calls.length, onToggle.mock.calls.length]).toEqual([1, 0]);
+
+    const box = screen.getByRole('checkbox', { name: 'Body' });
+    expect(box).toBeChecked();
+    await fireEvent.press(box);
+    expect([onOpen.mock.calls.length, onToggle.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('gives the box a full touch target and VoiceOver a stop of its own, outside the cover’s button', async () => {
+    await renderCover();
+
+    expect(screen.getByRole('checkbox', { name: 'Body' })).toHaveStyle({
+      width: minTouchTarget,
+      height: minTouchTarget,
+    });
+    expect(within(screen.getByRole('button', { name: 'Body' })).queryByRole('checkbox')).toBeNull();
   });
 });

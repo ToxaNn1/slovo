@@ -217,6 +217,7 @@ function EntryCardFace({
               key={card.entryId}
               card={card.model}
               onOpenCorrection={onOpenCorrection}
+              onOpenWord={onOpenWord}
               onOpenSynonymRow={onOpenSynonymRow}
               onHistoryShown={onWordHistoryShown}
               sources={sourceTab ? card.model.sourceNames : undefined}

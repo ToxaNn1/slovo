@@ -5,6 +5,7 @@ import type { Correction, SynonymRow, Word } from '@slovo/contracts';
 import { buildWordCard } from './word-card';
 import { createEntries, EVERYTHING_IN } from './entries';
 import { createMemoryContentPort } from '../testing';
+import { createTextComparison } from '../text/text-comparison';
 
 /** A Word with only what every Word has; each test adds what it needs. */
 function word(overrides: Partial<Word> = {}): Word {
@@ -101,6 +102,11 @@ const build = (
       edition: {
         isFeatureEnabled: (feature) => feature !== 'synonymRows' || synonymRowsOn,
       },
+      comparison: createTextComparison({
+        languageTraits: { apostrophes: ['ʼ', "'"], sortLocale: 'uk' },
+        // Search reads these as one letter; a link between Words must not.
+        searchLetters: { ґ: 'г', ё: 'е' },
+      }),
       choices: EVERYTHING_IN,
     }),
   });
@@ -174,13 +180,67 @@ describe('the Word card', () => {
       word({ synonyms: ['колотнеча', 'гармидер', 'катавасія', 'тарарам', 'шарварок'] }),
     );
 
-    expect(card.synonyms).toEqual(['колотнеча', 'гармидер', 'катавасія']);
+    expect(card.synonyms.map(({ text }) => text)).toEqual(['колотнеча', 'гармидер', 'катавасія']);
   });
 
   it('shows every Synonym when there are fewer than 3', async () => {
     const card = await build(word({ synonyms: ['колотнеча'] }));
 
-    expect(card.synonyms).toEqual(['колотнеча']);
+    expect(card.synonyms).toEqual([{ text: 'колотнеча', wordId: undefined }]);
+  });
+
+  it('links a Synonym to the live Word whose Lemma it is, whatever its case, Stress and apostrophe', async () => {
+    const card = await build(word({ synonyms: ['Колотне́ча', "сум'яття", 'гармидер'] }), [], {
+      words: [
+        word({ id: 'w_kolotnecha', lemma: 'колотнеча' }),
+        word({ id: 'w_sumjattja', lemma: 'сумʼяття' }),
+      ],
+    });
+
+    expect(card.synonyms).toEqual([
+      { text: 'Колотне́ча', wordId: 'w_kolotnecha' },
+      { text: "сум'яття", wordId: 'w_sumjattja' },
+      { text: 'гармидер', wordId: undefined },
+    ]);
+  });
+
+  it('links no Synonym that is only a part of a Lemma, or that differs from it by ґ or ё', async () => {
+    const card = await build(word({ synonyms: ['ґрати', 'битися', 'темнё'] }), [], {
+      words: [
+        word({ id: 'w_hraty', lemma: 'грати' }),
+        word({ id: 'w_byty', lemma: 'битися об заклад' }),
+        word({ id: 'w_temne', lemma: 'темне' }),
+      ],
+    });
+
+    expect(card.synonyms.map(({ wordId }) => wordId)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('links no Synonym that two live Words have as their Lemma', async () => {
+    const card = await build(word({ synonyms: ['коса'] }), [], {
+      words: [word({ id: 'w_kosa1', lemma: 'коса' }), word({ id: 'w_kosa2', lemma: 'коса' })],
+    });
+
+    expect(card.synonyms).toEqual([{ text: 'коса', wordId: undefined }]);
+  });
+
+  it('never links a Word to itself', async () => {
+    const card = await build(word({ synonyms: ['веремія'] }));
+
+    expect(card.synonyms).toEqual([{ text: 'веремія', wordId: undefined }]);
+  });
+
+  it('links no Synonym to a Retired Word, which leaves its live homonym the only one', async () => {
+    const retired = word({ id: 'w_old', lemma: 'колотнеча', retired: true });
+    const from = word({ synonyms: ['колотнеча'] });
+
+    expect((await build(from, [], { words: [retired] })).synonyms).toEqual([
+      { text: 'колотнеча', wordId: undefined },
+    ]);
+    const live = word({ id: 'w_new', lemma: 'колотнеча' });
+    expect((await build(from, [], { words: [retired, live] })).synonyms).toEqual([
+      { text: 'колотнеча', wordId: 'w_new' },
+    ]);
   });
 
   it('shows every antonym and register key', async () => {

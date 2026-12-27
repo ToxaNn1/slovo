@@ -17,7 +17,7 @@ import HomeScreen from '../app/feed';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings, editionTokens } from '../edition/edition';
 import { FEED_LOGO_ROW } from '@slovo/ui';
-import { entryCardFrame, linkChip, textSizeSteps } from '@slovo/ui/tokens';
+import { entryCardFrame, textSizeSteps } from '@slovo/ui/tokens';
 import { screenSettled } from '../use-open-screen';
 
 const { config } = activeEditionFiles;
@@ -388,6 +388,9 @@ describe('the tabs of a Word card in the Feed', () => {
     expect(scrollsAround(panel)).toEqual([]);
 
     await settle(() => fireEvent.press(wordCard().getByTestId('word-tab-example')));
+    // The tab left goes once the device has laid the new one out.
+    await layout('word-tab-panel', 200);
+    await layout('word-tab-content', 150);
     await settle(() => fireEvent.press(wordCard().getByTestId('word-tab-essence')));
     expect(wordCard().queryByTestId('word-tab-scroll', hidden)).toBeNull();
     expect(wordCard().queryByTestId('word-tab-less', hidden)).toBeNull();
@@ -610,7 +613,7 @@ describe('the look of a tabbed Word card in the Feed (board p1)', () => {
     expect(card.queryByText('«Сумирний кінь стояв тихо.»', hidden)).toBeNull();
   });
 
-  it('labels the links without a colon over raised chips', async () => {
+  it('labels the links without a colon over chips, flat where SLOVO has no Word (owner 27.12)', async () => {
     await open({ ...fullWord, synonyms: ['тихий', 'спокійний'] });
     await renderFeed();
     await swipeUp();
@@ -620,12 +623,32 @@ describe('the look of a tabbed Word card in the Feed (board p1)', () => {
     const card = wordCard();
     expect(card.getByText('Синоніми', hidden)).toBeTruthy();
     expect(card.getByText('Антонім', hidden)).toBeTruthy();
-    const { tile, tileEdge, line } = editionTokens.colors.light;
+    const { surfaceSunken } = editionTokens.colors.light;
     expect(card.getByTestId('word-synonyms-тихий', hidden)).toHaveStyle({
-      backgroundColor: tile,
-      borderColor: line,
-      boxShadow: [{ offsetX: 0, offsetY: linkChip.depth, blurRadius: 0, color: tileEdge }],
+      backgroundColor: surfaceSunken,
+      borderColor: surfaceSunken,
     });
+  });
+
+  it('opens the Word of a Synonym SLOVO has over the Feed, and leaves the others plain text (owner 27.12)', async () => {
+    await open({ ...fullWord, synonyms: ['тихий', 'лагідний'] });
+    await renderApp(
+      { index: HomeScreen, 'entry/[entryId]': () => null },
+      { shell: shell(), settings: { textSize: 'system' } },
+    );
+    await settle();
+    await fireEvent(screen.getByTestId('feed'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
+    });
+    await settle();
+    await swipeUp();
+    await settle(() => fireEvent.press(wordCard().getByTestId('word-tab-links')));
+    screenSettled();
+    expect(wordCard().queryByRole('button', { name: 'тихий' })).toBeNull();
+
+    await settle(() => fireEvent.press(wordCard().getByRole('button', { name: 'лагідний' })));
+
+    expect(screen).toHavePathname('/entry/w_lahidnyi');
   });
 
   it('hangs the card right under the logo row, with no XP bar or Search over it', async () => {

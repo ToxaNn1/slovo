@@ -6,7 +6,13 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { openComposition } from '@slovo/core';
-import { seedUserState, createEntries, EVERYTHING_IN, type Entries } from '@slovo/core/testing';
+import {
+  seedUserState,
+  createEntries,
+  createTextComparison,
+  EVERYTHING_IN,
+  type Entries,
+} from '@slovo/core/testing';
 
 import { openLanguagePack, type NodeLanguagePack } from './index';
 import { buildUkrainianPack, ukrainian, ukrainianFolder } from './test-support';
@@ -25,7 +31,12 @@ beforeAll(() => {
   const result = buildUkrainianPack(outFile);
   if (!result.ok) throw new Error('The Ukrainian Language Pack does not build');
   pack = openLanguagePack(outFile);
-  entries = createEntries({ content: pack, edition: ukrainian, choices: EVERYTHING_IN });
+  entries = createEntries({
+    content: pack,
+    edition: ukrainian,
+    comparison: createTextComparison(ukrainian),
+    choices: EVERYTHING_IN,
+  });
 });
 
 afterAll(() => {

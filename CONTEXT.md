@@ -229,7 +229,7 @@ A sentence showing a Word or an Idiom in use.
 _Avoid_: Usage, sample
 
 **Synonym**:
-A word with a close meaning, shown to help understanding.
+A word with a close meaning, shown to help understanding. On a Word card, one that is the whole Lemma of exactly one live Word opens that Word's card on a tap, a Hidden one too; every other one is plain text.
 
 **Region**:
 Where a dialect Word is said (e.g. Гуцульщина), a short text in the Edition's language. Only a Word with the dialectal register label («діал.») carries one, and the Language Pack build refuses it on any other Word. The Entry card, its Self-check state once revealed and the Share Card show it after that label, «діал., Гуцульщина», and VoiceOver reads it there.
@@ -629,7 +629,7 @@ Everything each Widget Mode may show, decided by the Core and ready to draw, whi
 _Avoid_: Widget cache, widget database
 
 **Widget Quiz**:
-The quiz on a home-screen widget: a Word's Short Definition, or else its primary Definition, and four Lemmas, the Word's and three Distractor Lemmas, of which the reader taps one. The Core draws a stock of 40 questions into each Widget Snapshot, over Eligible Words the games may use; the widget only asks them one after another. It is not a Game: no XP, no Knowledge Mark, no Active Day.
+The quiz on a home-screen widget: a Word's Short Definition, or else its primary Definition, and four Lemmas, the Word's and three Distractor Lemmas, of which the reader taps one. The Core draws a stock of 40 questions into each Widget Snapshot, over Eligible Words the games may use; the widget only asks them one after another: after an answer «Далі →», or a few seconds, brings the next. A tap on the meaning opens the app, a tap between the options does not. It is not a Game: no XP, no Knowledge Mark, no Active Day.
 _Avoid_: Widget game, Due Quiz, Quick Question
 
 **Pinned Word**:

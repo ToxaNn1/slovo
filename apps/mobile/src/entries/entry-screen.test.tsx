@@ -114,7 +114,10 @@ beforeEach(async () => {
         { id: 'everyday', displayName: 'Щоденне', description: 'Як кажуть щодня.', tone: 'loud' },
       ],
       words: [
-        word('w_sumyrnyi', 'сумирний', 'Колись означало лише «покірний».'),
+        {
+          ...word('w_sumyrnyi', 'сумирний', 'Колись означало лише «покірний».'),
+          synonyms: ['лагідний'],
+        },
         word('w_lahidnyi', 'лагідний'),
         { ...word('w_chemnyi', 'чемний'), correctionIds: ['c_vezhlyvyi'] },
       ],
@@ -373,7 +376,7 @@ describe('the tabs of an Entry card on the Entry screen', () => {
 
     expect(tabsOnScreen()[0]).toEqual({ name: 'Суть', selected: true });
     // No etymology, so no «Історія».
-    expect(tabsOnScreen().map(({ name }) => name)).toEqual(['Суть', 'Джерело']);
+    expect(tabsOnScreen().map(({ name }) => name)).toEqual(['Суть', 'Звʼязки', 'Джерело']);
     expect(screen.getByTestId('word-definition')).toBeOnTheScreen();
   });
 
@@ -497,6 +500,19 @@ describe('the Entry screen of each stack', () => {
 
     expect(app.pathname()).toBe('/feed');
     expect(screen.getByText("The Feed's cards")).toBeOnTheScreen();
+  });
+
+  it('opens the Word of a Synonym over the Word, whose name its way back takes (owner 27.12)', async () => {
+    const app = await renderEntry('w_sumyrnyi', '/saved/history/w_sumyrnyi');
+    await fireEvent.press(screen.getByTestId('word-tab-links'));
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('word-synonyms-лагідний'));
+      await jest.runAllTimersAsync();
+    });
+
+    expect(app.pathname()).toBe('/saved/history/w_lahidnyi');
+    expect(backOnTop()).toHaveProp('accessibilityLabel', 'су\u0301мирний');
   });
 
   it('opens a linked Correction once its card is read, and draws it with no read of its own (27.11 pass)', async () => {
