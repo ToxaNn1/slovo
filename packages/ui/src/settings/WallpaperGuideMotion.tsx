@@ -2,8 +2,15 @@
 // Reanimated code: the React Compiler skips this module.
 
 import type { MascotState } from '@slovo/contracts';
-import { useEffect, useRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  AccessibilityInfo,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type HostInstance,
+} from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -13,12 +20,13 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { useMascotShown } from '../decor/MascotShown';
 import { Mascot } from '../primitives/Mascot';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { wallpaperGuide } from '../tokens';
+import { space, wallpaperGuide } from '../tokens';
 import { useGuideSize } from './wallpaper-guide-size';
 
 const { bubble, progress } = wallpaperGuide;
@@ -47,12 +55,15 @@ function Segment({ full, startsFull }: { full: boolean; startsFull: boolean }) {
   );
 }
 
-/** The guide's bar: a slanted segment for each of `total` steps, filled up to the `n`-th. */
-export function GuideBar({ n, total }: { n: number; total: number }) {
+/**
+ * The guide's bar: a slanted segment for each of `total` steps, filled up to the `n`-th. It
+ * comes in filled up to `from`, the page the reader was on before.
+ */
+export function GuideBar({ n, from, total }: { n: number; from: number; total: number }) {
   return (
     <View style={styles.bar}>
       {Array.from({ length: total }, (_, index) => (
-        <Segment key={index} full={index < n} startsFull={index < n - 1} />
+        <Segment key={index} full={index < n} startsFull={index < from} />
       ))}
     </View>
   );
@@ -62,24 +73,41 @@ export function GuideBar({ n, total }: { n: number; total: number }) {
  * What the Mascot says, in an outlined bubble with a tail down to it. Mounted anew for each
  * line, it grows out of its tail, or fades in under Reduce Motion. A line too long for the
  * room, as at the largest text sizes, scrolls inside the bubble. With the Mascot off it has
- * no tail.
+ * no tail. Once it is in, VoiceOver starts at `landing`: it cannot land on a view still growing.
  */
-export function GuideBubble({ testID, children }: { testID: string; children: ReactNode }) {
+export function GuideBubble({
+  landing,
+  testID,
+  children,
+}: {
+  landing: RefObject<HostInstance | null>;
+  testID: string;
+  children: ReactNode;
+}) {
   const { colors } = useTokens();
   const { at } = useGuideSize();
   const { width } = useWindowDimensions();
   const mascotShown = useMascotShown();
   const reduceMotion = useReduceMotion();
   const shown = useSharedValue(0);
+  const [isIn, setIsIn] = useState(false);
   useEffect(() => {
-    shown.value = withTiming(1, timing(reduceMotion ? bubble.fade : bubble.grow));
+    shown.value = withTiming(1, timing(reduceMotion ? bubble.fade : bubble.grow), (finished) => {
+      'worklet';
+      if (finished === true) scheduleOnRN(setIsIn, true);
+    });
   }, [reduceMotion, shown]);
+  useEffect(() => {
+    if (!isIn || landing.current === null) return;
+    AccessibilityInfo.sendAccessibilityEvent(landing.current, 'focus');
+  }, [isIn, landing]);
   const style = useAnimatedStyle(() =>
     reduceMotion
       ? { opacity: shown.value, transform: [{ scale: 1 }] }
       : { opacity: 1, transform: [{ scale: shown.value }] },
   );
-  const tip = width - 2 * at(wallpaperGuide.side) - tail.right - tail.width + tail.tip;
+  const tailRight = at(tail.right);
+  const tip = width - 2 * at(wallpaperGuide.side) - tailRight - tail.width + tail.tip;
   return (
     <Animated.View
       testID={testID}
@@ -103,7 +131,7 @@ export function GuideBubble({ testID, children }: { testID: string; children: Re
           height={tail.height}
           viewBox={`0 0 ${String(tail.width)} ${String(tail.height)}`}
           accessible={false}
-          style={styles.tail}
+          style={[styles.tail, { right: tailRight }]}
         >
           <Path
             d="M2 0L34 27L36 0"
@@ -138,7 +166,9 @@ export function GuideMascot({ state, line }: { state: MascotState; line: number 
   if (!mascotShown) return null;
   return (
     <Animated.View style={[styles.mascot, { marginRight: at(wallpaperGuide.mascot.right) }, style]}>
-      <Mascot state={state} width={at(wallpaperGuide.mascot.width)} />
+      <View style={styles.figure}>
+        <Mascot state={state} width={at(wallpaperGuide.mascot.width)} />
+      </View>
     </Animated.View>
   );
 }
@@ -160,6 +190,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   scroll: { flexGrow: 0 },
-  tail: { position: 'absolute', right: tail.right, bottom: -tail.drop },
+  tail: { position: 'absolute', bottom: -tail.drop },
   mascot: { alignSelf: 'flex-end' },
+  // Takes back the room the Mascot keeps around its figure.
+  figure: { margin: -space[4] },
 });

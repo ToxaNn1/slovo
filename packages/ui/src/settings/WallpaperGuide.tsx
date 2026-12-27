@@ -1,5 +1,5 @@
 import { fill } from '@slovo/contracts';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -8,6 +8,7 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type HostInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,11 +20,19 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useCompactLayout } from '../providers/FontSizeProvider';
 import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import type { ScreenSize } from '../share/WallpaperCard';
-import { roleAt, roleTextSize, tightLineDrop, typeStyle, wallpaperGuide } from '../tokens';
+import {
+  fontScaleCap,
+  offsetShadow,
+  roleAt,
+  roleTextSize,
+  tightLineDrop,
+  typeStyle,
+  wallpaperGuide,
+} from '../tokens';
 import { GuideMark } from './GuideMark';
-import { GuideSentence, spokenSentence } from './GuideSentence';
+import { GuideSentence } from './GuideSentence';
 import { GuideBar, GuideBubble, GuideMascot } from './WallpaperGuideMotion';
 import { useGuideSize } from './wallpaper-guide-size';
 
@@ -38,7 +47,7 @@ export interface LockScreenClock {
  * the steps of the Shortcuts automation, one to a screen, each said by the Mascot with the
  * buttons of Shortcuts drawn in the sentence, and last what to look over. «Назад» goes a page
  * back, from the first one to `onClose`, as does «Готово» on the last. It keeps its place while
- * the reader is in Shortcuts.
+ * the reader is in Shortcuts. On each page VoiceOver starts at the step's number or the heading.
  */
 export function WallpaperGuide({
   wallpaper,
@@ -60,23 +69,17 @@ export function WallpaperGuide({
   const { top, bottom } = useSafeAreaInsets();
   const strings = all.settings.wallpaper;
   const total = strings.steps.length;
-  /** 0 is the first page, 1 to `total` the steps, and past them the check. */
-  const [page, setPage] = useState(0);
+  /** The page the reader is on and the one before: 0 is the first, 1 to `total` the steps, and past them the check. */
+  const [{ page, from }, setPlace] = useState<{ page: number; from?: number }>({ page: 0 });
+  /** What VoiceOver starts at on a page that takes the place of another. */
+  const landing = useRef<HostInstance>(null);
   const step = strings.steps[page - 1];
 
   const place = (template: string, n: number) =>
     fill(template, { n: String(n), total: String(total) });
 
   const turnTo = (next: number) => {
-    setPage(next);
-    const sentence = strings.steps[next - 1];
-    AccessibilityInfo.announceForAccessibility(
-      next === 0
-        ? strings.intro.title
-        : sentence === undefined
-          ? [strings.check.title, ...strings.check.items].join('. ')
-          : `${place(strings.progressLabel, next)}. ${spokenSentence(sentence)}`,
-    );
+    setPlace({ page: next, from: page });
   };
   const back = {
     label: all.back,
@@ -91,7 +94,16 @@ export function WallpaperGuide({
   };
 
   if (page === 0) {
-    return <Intro testID={testID} wallpaper={wallpaper} clock={clock} back={back} onStart={next} />;
+    return (
+      <Intro
+        testID={testID}
+        wallpaper={wallpaper}
+        clock={clock}
+        returned={from !== undefined}
+        back={back}
+        onStart={next}
+      />
+    );
   }
 
   const { overInset, least } = wallpaperGuide.bottom;
@@ -120,20 +132,22 @@ export function WallpaperGuide({
             onPress={back.onPress}
           />
           <View
+            ref={landing}
             testID={`${testID}-progress`}
             accessible
+            accessibilityRole="header"
             accessibilityLabel={place(strings.progressLabel, page)}
             {...voice}
             style={styles.progress}
           >
-            <GuideBar n={page} total={total} />
+            <GuideBar n={page} from={from ?? 0} total={total} />
             <Count>{place(strings.progress, page)}</Count>
           </View>
         </View>
       )}
       <View style={[styles.stage, { gap: at(wallpaperGuide.stageGap) }]}>
-        <GuideBubble key={page} testID={`${testID}-bubble`}>
-          {step === undefined ? <Check /> : <GuideSentence sentence={step} />}
+        <GuideBubble key={page} landing={landing} testID={`${testID}-bubble`}>
+          {step === undefined ? <Check heading={landing} /> : <GuideSentence sentence={step} />}
         </GuideBubble>
         <GuideMascot state={step === undefined ? 'celebrates' : 'waits'} line={page} />
       </View>
@@ -164,17 +178,21 @@ export function WallpaperGuide({
 /**
  * The first page: the reader's wallpaper under the clock of a lock screen, and over its foot
  * the panel that says what this is and starts the steps. The drawing is a picture: VoiceOver
- * skips it, the heading says what it shows.
+ * skips it, the heading says what it shows. The headword stays in sight over the panel, however
+ * tall the text size makes it.
  */
 function Intro({
   wallpaper,
   clock,
+  returned,
   back,
   onStart,
   testID,
 }: {
   wallpaper: (size: ScreenSize) => ReactNode;
   clock: LockScreenClock;
+  /** Whether the reader came back to it from the steps. */
+  returned: boolean;
   back: { label: string; testID: string; onPress: () => void };
   onStart: () => void;
   testID: string;
@@ -191,13 +209,21 @@ function Intro({
   const { intro, side } = wallpaperGuide;
   // Until the panel is measured, as on the boards: the iPhone SE's covers the meaning.
   const covers = panelHeight === undefined ? compact : panelHeight > height * intro.coversFrom;
+  const inSight = height - (panelHeight ?? 0) - (covers ? intro.strip.over : 0);
+  const lift = Math.max(0, width * intro.wordEnd - inSight);
+  const heading = useRef<HostInstance>(null);
+  useEffect(() => {
+    if (!returned || heading.current === null) return;
+    AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
+  }, [returned]);
   return (
     <View testID={testID} style={[styles.page, { backgroundColor: colors.background }]}>
       <View
+        testID={`${testID}-lock-screen`}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
-        style={styles.lockScreen}
+        style={[styles.lockScreen, { top: -lift }]}
       >
         {wallpaper({ width, height: width * at(intro.aspect) })}
         <View style={[styles.clock, { top: width * wallpaperGuide.clock.top }]}>
@@ -251,15 +277,7 @@ function Intro({
             },
           ]}
         >
-          <WholeWordsText
-            {...roleTextSize('wallpaperGuideTitle')}
-            accessibilityRole="header"
-            {...voice}
-            text={strings.title}
-            typeRole="wallpaperGuideTitle"
-            size={text('wallpaperGuideTitle')}
-            style={[typeStyle('wallpaperGuideTitle', tokens), { color: colors.ink }]}
-          />
+          <Heading ref={heading} typeRole="wallpaperGuideTitle" text={strings.title} />
           <Text
             {...roleTextSize('wallpaperGuideText')}
             {...voice}
@@ -288,7 +306,7 @@ const RISING_EDGE = [
 ] as const;
 
 /** The last page's bubble: the heading and the lines to look over, each after a ticked box. */
-function Check() {
+function Check({ heading }: { heading: RefObject<HostInstance | null> }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings: all, voice } = useEdition();
@@ -297,15 +315,7 @@ function Check() {
   const { check } = wallpaperGuide;
   return (
     <View style={styles.check}>
-      <WholeWordsText
-        {...roleTextSize('wallpaperGuideCheckTitle')}
-        accessibilityRole="header"
-        {...voice}
-        text={title}
-        typeRole="wallpaperGuideCheckTitle"
-        size={text('wallpaperGuideCheckTitle')}
-        style={[typeStyle('wallpaperGuideCheckTitle', tokens), { color: colors.ink }]}
-      />
+      <Heading ref={heading} typeRole="wallpaperGuideCheckTitle" text={title} />
       <View style={[styles.items, { gap: at(check.gap) }]}>
         {items.map((item) => (
           <View key={item} style={styles.item}>
@@ -327,6 +337,32 @@ function Check() {
           </View>
         ))}
       </View>
+    </View>
+  );
+}
+
+/** The heading of the first page or the last, whole for VoiceOver to start at. */
+function Heading({
+  ref,
+  typeRole,
+  text: words,
+}: {
+  ref: RefObject<HostInstance | null>;
+  typeRole: 'wallpaperGuideTitle' | 'wallpaperGuideCheckTitle';
+  text: string;
+}) {
+  const tokens = useTokens();
+  const { voice } = useEdition();
+  const { text } = useGuideSize();
+  return (
+    <View ref={ref} accessible accessibilityRole="header" accessibilityLabel={words} {...voice}>
+      <WholeWordsText
+        {...roleTextSize(typeRole)}
+        text={words}
+        typeRole={typeRole}
+        size={text(typeRole)}
+        style={[typeStyle(typeRole, tokens), { color: tokens.colors.ink }]}
+      />
     </View>
   );
 }
@@ -363,6 +399,7 @@ function GuideButton({
   const tokens = useTokens();
   const { voice } = useEdition();
   const { text } = useGuideSize();
+  const { fontScale } = useWindowDimensions();
   const sounds = useInterfaceSounds();
   const color = quiet ? tokens.colors.ink : tokens.colors.onAccent;
   const role = quiet ? 'wallpaperGuideQuiet' : 'buttonLabelPanel';
@@ -390,7 +427,11 @@ function GuideButton({
           styles.label,
           { color },
           // iOS draws the label's tight line high; this sets its capitals level with the arrow.
-          Platform.OS === 'ios' && { transform: [{ translateY: tightLineDrop(role) }] },
+          Platform.OS === 'ios' && {
+            transform: [
+              { translateY: tightLineDrop(role) * Math.min(fontScale, fontScaleCap.number) },
+            ],
+          },
         ]}
       >
         {label}
@@ -407,7 +448,13 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: wallpaperGuide.headerGap },
   progress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: progress.textGap },
   stage: { flex: 1, justifyContent: 'center' },
-  buttons: { flexDirection: 'row', alignItems: 'flex-end', gap: button.gap },
+  // The buttons' edge hangs under their place, as the board draws it.
+  buttons: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: button.gap,
+    marginBottom: -offsetShadow.rest.depth,
+  },
   quiet: { flex: button.quietShare },
   main: { flex: 1 },
   face: {
@@ -419,7 +466,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: button.side,
   },
   label: { flexShrink: 1, textAlign: 'center' },
-  lockScreen: { position: 'absolute', top: 0, left: 0, right: 0 },
+  lockScreen: { position: 'absolute', left: 0, right: 0 },
   clock: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   introBack: { position: 'absolute' },
   panel: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '100%' },
@@ -431,7 +478,7 @@ const styles = StyleSheet.create({
     height: intro.strip.height,
   },
   panelContent: { gap: intro.gap, paddingTop: intro.paddingTop - intro.rise },
-  start: { marginTop: intro.buttonTop },
+  start: { marginTop: intro.buttonTop, marginBottom: -offsetShadow.rest.depth },
   check: { gap: wallpaperGuide.bubble.gap },
   items: { paddingTop: check.top },
   item: { flexDirection: 'row', alignItems: 'center', gap: check.textGap },

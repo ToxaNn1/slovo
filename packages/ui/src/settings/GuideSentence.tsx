@@ -14,23 +14,41 @@ type InlineButton = Exclude<Sentence[number], string>;
 const LEADING_PUNCTUATION = /^[.,;:!?…]+/u;
 
 /** The sentence as VoiceOver reads it: a button by its label, an icon alone by its spoken name. */
-export function spokenSentence(sentence: Sentence): string {
+function spokenSentence(sentence: Sentence): string {
   return sentence
     .map((part) => (typeof part === 'string' ? part : 'button' in part ? part.button : part.spoken))
     .reduce((said, part) => (LEADING_PUNCTUATION.test(part) ? said + part : `${said} ${part}`));
 }
 
-/** What stands whole on one line: a word, or a button with the punctuation after it. */
-type Piece = string | { readonly button: InlineButton; readonly after: string };
+/** A one-letter word a part of a sentence ends with, which no line may end with either. */
+const TRAILING_SHORT_WORD = /(?<=^|\s)\p{L}\p{M}*$/u;
+
+/**
+ * What stands whole on one line: a word, or a button with the one-letter word before it and
+ * the punctuation after it.
+ */
+type Piece =
+  string | { readonly before: string; readonly button: InlineButton; readonly after: string };
 
 function piecesOf(sentence: Sentence): Piece[] {
+  /** What the part at `index` gives to the button beside it. */
+  const given = (index: number, pattern: RegExp) => {
+    const part = sentence[index];
+    return typeof part === 'string' ? (pattern.exec(part)?.[0] ?? '') : '';
+  };
   return sentence.flatMap((part, index): Piece[] => {
     if (typeof part !== 'string') {
-      const next = sentence[index + 1];
-      const after = typeof next === 'string' ? LEADING_PUNCTUATION.exec(next)?.[0] : undefined;
-      return [{ button: part, after: after ?? '' }];
+      return [
+        {
+          before: given(index - 1, TRAILING_SHORT_WORD),
+          button: part,
+          after: given(index + 1, LEADING_PUNCTUATION),
+        },
+      ];
     }
-    const words = index === 0 ? part : part.replace(LEADING_PUNCTUATION, '').trim();
+    const kept = index === 0 ? part : part.replace(LEADING_PUNCTUATION, '');
+    const last = index === sentence.length - 1;
+    const words = last ? kept : kept.replace(TRAILING_SHORT_WORD, '');
     return shortWordsHeld(words)
       .split(' ')
       .filter((word) => word !== '');
@@ -39,38 +57,44 @@ function piecesOf(sentence: Sentence): Piece[] {
 
 /**
  * A step of the wallpaper guide in plain words, the buttons of Shortcuts drawn in the sentence
- * where it names them. Words wrap whole, and punctuation never leaves its button. VoiceOver
- * reads the whole as one sentence.
+ * where it names them. Words wrap whole, and neither punctuation nor a one-letter word leaves
+ * its button. VoiceOver reads the whole as one sentence.
  */
 export function GuideSentence({ sentence }: { sentence: Sentence }) {
   const tokens = useTokens();
   const { voice } = useEdition();
   const { text } = useGuideSize();
   const fontScale = Math.min(useWindowDimensions().fontScale, fontScaleCap.number);
+  const { inline } = wallpaperGuide;
+  const plain = sentence.every((part) => typeof part === 'string');
   const line = text('wallpaperGuideLine');
-  const style = [typeStyle('wallpaperGuideLine', tokens), line, { color: tokens.colors.ink }];
+  const wordGap = line.fontSize * fontScale * inline.wordGap;
+  const style = [
+    typeStyle('wallpaperGuideLine', tokens),
+    line,
+    // The lines without a button stand as far apart as those with one.
+    !plain && { lineHeight: line.fontSize * inline.lineHeight },
+    { color: tokens.colors.ink },
+  ];
   const said = (words: string, key?: number) => (
     <Text key={key} {...roleTextSize('wallpaperGuideLine')} {...voice} style={style}>
       {words}
     </Text>
   );
-  const plain = sentence.every((part) => typeof part === 'string');
   return (
     <View accessible accessibilityLabel={spokenSentence(sentence)} {...voice}>
       {plain ? (
         said(shortWordsHeld(sentence.join(' ')))
       ) : (
-        <View
-          style={[
-            styles.words,
-            { columnGap: line.fontSize * fontScale * wallpaperGuide.inline.wordGap },
-          ]}
-        >
+        <View style={[styles.words, { columnGap: wordGap }]}>
           {piecesOf(sentence).map((piece, index) =>
             typeof piece === 'string' ? (
               said(piece, index)
             ) : (
               <View key={index} style={styles.piece}>
+                {piece.before !== '' && (
+                  <View style={{ marginRight: wordGap }}>{said(piece.before)}</View>
+                )}
                 <Inline button={piece.button} fontScale={fontScale} />
                 {piece.after !== '' && said(piece.after)}
               </View>
