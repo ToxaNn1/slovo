@@ -144,6 +144,24 @@ describe('«Вибір відповіді» from `pickAnswered`', () => {
     ]);
   });
 
+  it('leaves unnamed an option whose key is of no Entry’s shape', async () => {
+    const { app, client, editionId } = await pickBackend();
+    const { shows, choices } = roundRows(
+      { editionId, mode: 'guess-word', entryId: 't_18wszq' },
+      { '\u0000': 60, __proto__x: 55 },
+      [{ chosen: 't_18wszq', right: true, count: 60 }],
+    );
+    app.posthog.answer('pickOptionShows', shows);
+    app.posthog.answer('pickChoices', choices);
+
+    const { notWorking } = await client.admin.analyticsPickChoices({ editionId, ...PERIOD });
+
+    expect(notWorking).toMatchObject([
+      { entryKind: 'tip', option: '\u0000', optionText: null },
+      { entryKind: 'tip', option: '__proto__x', optionText: null },
+    ]);
+  });
+
   it('names an origin language by the Edition’s name for it', async () => {
     const { app, client, editionId } = await pickBackend();
     const origin = roundRows(

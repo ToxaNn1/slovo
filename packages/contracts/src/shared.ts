@@ -158,3 +158,11 @@ export const WordIdSchema = recordIdSchema('word', 'a Word');
 export const KebabCaseIdSchema = z
   .string()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a lowercase kebab-case id');
+
+/**
+ * The value a table holds under a key that came from outside, such as an
+ * event's property: none for a key the table doesn't list itself, one every
+ * object inherits (`constructor`) included.
+ */
+export const ownValue = <T>(table: Readonly<Record<string, T>>, key: string): T | undefined =>
+  Object.hasOwn(table, key) ? table[key] : undefined;

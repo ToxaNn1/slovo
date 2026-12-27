@@ -67,9 +67,9 @@ export {
   type AnonymousReaderKeyParts,
   type AnonymousReadersPage,
 } from './analytics/anonymous-readers';
-export type { ReaderDevice, ReaderVisit } from './analytics/anonymous-reader';
+export { LONGEST_SECONDS, type ReaderDevice, type ReaderVisit } from './analytics/anonymous-reader';
 export { createSourceCache, type Fetched, type SourceCache } from './analytics/source-cache';
-export { createQueryQueue, type QueryQueue, type Wait } from './analytics/query-queue';
+export { createQueryQueue, QueueFull, type QueryQueue, type Wait } from './analytics/query-queue';
 export { createCommunityCounters, type CommunityCounters } from './counters/community-counters';
 export { createMistakeReports, type MistakeReports } from './reports/mistake-reports';
 export {

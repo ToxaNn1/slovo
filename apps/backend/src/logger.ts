@@ -1,3 +1,4 @@
+import { ValidationError } from '@slovo/contracts/api';
 import { DrizzleQueryError } from 'drizzle-orm';
 import pg from 'pg';
 import { pino, type DestinationStream, type Logger } from 'pino';
@@ -33,6 +34,9 @@ function scrubbedStack(error: Error): string | undefined {
   return `${scrubbed(stack.slice(0, stack.length - frames.length))}${frames}`;
 }
 
+/** The most items of a list inside an error a log line shows. */
+const SHOWN_ITEMS = 50;
+
 /** Whether a value is an object whose fields a log line shows. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -42,7 +46,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * A value as a log line shows it, at any depth: every redacted field
  * censored and every error serialized. Inside an error (`inError`), its
  * strings are scrubbed too, since an error's fields quote what its code met
- * (a request body, an address). A value met again is not shown twice.
+ * (a request body, an address), and of a list only the first items are shown.
+ * A value met again is not shown twice.
  */
 function cleaned(value: unknown, shown: WeakSet<object>, inError: boolean): unknown {
   if (value instanceof Error) return serializeError(value, shown);
@@ -50,7 +55,10 @@ function cleaned(value: unknown, shown: WeakSet<object>, inError: boolean): unkn
   if (!isRecord(value)) return value;
   if (shown.has(value)) return '[shown above]';
   shown.add(value);
-  if (Array.isArray(value)) return value.map((item: unknown) => cleaned(item, shown, inError));
+  if (Array.isArray(value)) {
+    const items: unknown[] = inError ? value.slice(0, SHOWN_ITEMS) : value;
+    return items.map((item) => cleaned(item, shown, inError));
+  }
   const json: unknown = value['toJSON'];
   if (typeof json === 'function') return cleaned(json.call(value), shown, inError);
   return cleanedFields(value, shown, inError);
@@ -84,7 +92,8 @@ const OWN_ERROR_FIELDS = new Set(['name', 'message', 'stack', 'code', 'cause', '
  * Sign-in code it quotes, and so are its other fields, at any depth. The
  * inner errors of an AggregateError are shown each as this function shows
  * it. A thrown value that is no error shows only its kind, or, a string,
- * scrubbed. An error met again down its own causes is not shown twice.
+ * scrubbed. A value that broke a contract is left out: its error's issues say
+ * where. An error met again down its own causes is not shown twice.
  */
 function serializeError(error: unknown, shown: WeakSet<object>): unknown {
   if (error instanceof Error) {
@@ -117,7 +126,10 @@ function serializeError(error: unknown, shown: WeakSet<object>): unknown {
   }
   const code: unknown = 'code' in error ? error.code : undefined;
   const fields = Object.fromEntries(
-    Object.entries(error).filter(([field]) => !OWN_ERROR_FIELDS.has(field)),
+    Object.entries(error).filter(
+      ([field]) =>
+        !OWN_ERROR_FIELDS.has(field) && !(field === 'data' && error instanceof ValidationError),
+    ),
   );
   return {
     type: error.constructor.name,

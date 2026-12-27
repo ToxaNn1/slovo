@@ -1,3 +1,4 @@
+import { ownValue } from '@slovo/contracts';
 import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 
 type EditionCard = AdminApiOutputs['editionCard'];
@@ -46,9 +47,9 @@ const VALUES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   sounds: ON_OFF,
 };
 
-export const stepName = (step: string): string | undefined => STEPS[step];
+export const stepName = (step: string): string | undefined => ownValue(STEPS, step);
 
-export const settingName = (setting: string): string | undefined => SETTINGS[setting];
+export const settingName = (setting: string): string | undefined => ownValue(SETTINGS, setting);
 
 /** A setting's value by its name in the app; a Narrator Voice by its name in the Editions read. */
 export function settingValueName(
@@ -59,5 +60,6 @@ export function settingValueName(
   if (setting === 'narratorVoice')
     return cards.flatMap(({ narratorVoices }) => narratorVoices).find(({ id }) => id === value)
       ?.name;
-  return VALUES[setting]?.[value];
+  const values = ownValue(VALUES, setting);
+  return values && ownValue(values, value);
 }

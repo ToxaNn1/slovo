@@ -1,3 +1,4 @@
+import { ownValue } from '@slovo/contracts';
 import type { AnalyticsRow } from '@slovo/server-core';
 
 /**
@@ -144,7 +145,7 @@ const CURRENT_TIME_ZONE: Readonly<Record<string, string>> = {
 /** The row a time zone of no known country is counted in. */
 const OTHERS = 'Інші';
 
-const currentName = (timeZone: string) => CURRENT_TIME_ZONE[timeZone] ?? timeZone;
+const currentName = (timeZone: string) => ownValue(CURRENT_TIME_ZONE, timeZone) ?? timeZone;
 
 /** The readers of each key, summed, the most first. */
 function summed(rows: Iterable<AnalyticsRow>): AnalyticsRow[] {
@@ -170,7 +171,7 @@ export function timeZonesOf(timeZones: readonly AnalyticsRow[]): AnalyticsRow[] 
 export function countriesOf(timeZones: readonly AnalyticsRow[]): AnalyticsRow[] {
   return summed(
     timeZones.map(({ key, count }) => ({
-      key: COUNTRY_OF_TIME_ZONE[currentName(key)] ?? OTHERS,
+      key: ownValue(COUNTRY_OF_TIME_ZONE, currentName(key)) ?? OTHERS,
       count,
     })),
   );

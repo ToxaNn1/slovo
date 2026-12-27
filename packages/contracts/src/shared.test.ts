@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EntryTextSchema, RarityRangeSchema } from './shared';
+import { EntryTextSchema, ownValue, RarityRangeSchema } from './shared';
 
 describe('an Entry text', () => {
   it('accepts text with no space at either end', () => {
@@ -36,5 +36,16 @@ describe('a Rarity Range', () => {
     expect(RarityRangeSchema.safeParse({ from: 4, to: 2 }).error?.issues[0]?.message).toBe(
       'Expected from to be at most to',
     );
+  });
+});
+
+describe("a table's own value", () => {
+  it('is the one listed under the key, and none for a key every object inherits', () => {
+    const table = { icon: 'Іконка' };
+
+    expect(ownValue(table, 'icon')).toBe('Іконка');
+    for (const key of ['widget', '__proto__', 'constructor']) {
+      expect(ownValue(table, key)).toBeUndefined();
+    }
   });
 });

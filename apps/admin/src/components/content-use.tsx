@@ -1,3 +1,4 @@
+import { ownValue } from '@slovo/contracts';
 import type { AnalyticsContentUse, MarkCounts } from '@slovo/contracts/admin-api';
 
 import { countWord, type CountForms } from '../count';
@@ -112,7 +113,7 @@ export function ContentUse({ use }: { readonly use: AnalyticsContentUse }) {
         meta="поділилися"
         className={THIRD}
         rows={use.shares}
-        keyLabel={(key) => SHARE_CARD_NAMES[key]}
+        keyLabel={(key) => ownValue(SHARE_CARD_NAMES, key)}
       />
       <BarList
         label="Пошук без результатів"
