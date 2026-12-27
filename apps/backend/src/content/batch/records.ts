@@ -1,5 +1,5 @@
 import type { RecordKind } from '@slovo/content-rules';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, isNull } from 'drizzle-orm';
 
 import type { Database } from '../../database/database';
 import {
@@ -10,6 +10,8 @@ import {
 } from '../../database/schema';
 import { logged, loggedWrite, TABLES, type WriteOp } from '../content-records';
 import { labelOf, lineOf } from '../content-write';
+import { READ_ONLY } from '../content-writes-records';
+import { batchRevision, draftRevision, type Tx } from './parts';
 
 type LoggedFields = Readonly<Record<string, unknown>>;
 
@@ -30,11 +32,16 @@ export function createBatchRecords({ db }: Database) {
 
   /**
    * A held batch's Drafts in its order, kept once it closes, each beside its
-   * record's live fields; none for a record the batch creates.
+   * record's live fields; none for a record the batch creates. The Batch's
+   * revision and the Drafts' own are of one view of the database.
    */
-  async function draftRecords(editionId: string, batchId: string) {
-    const drafts = await db
-      .select()
+  async function draftRecords(tx: Tx, editionId: string, batchId: string) {
+    const [held] = await tx
+      .select({ revision: batchRevision })
+      .from(contentDrafts)
+      .where(and(eq(contentDrafts.batchId, batchId), isNull(contentDrafts.outcome)));
+    const drafts = await tx
+      .select({ ...getTableColumns(contentDrafts), revision: draftRevision })
       .from(contentDrafts)
       .where(eq(contentDrafts.batchId, batchId))
       .orderBy(asc(contentDrafts.position));
@@ -42,13 +49,13 @@ export function createBatchRecords({ db }: Database) {
     for (const kind of kindsOf(drafts)) {
       const table = TABLES[kind];
       const ids = drafts.filter((draft) => draft.kind === kind).map(({ id }) => id);
-      const rows = await db
+      const rows = await tx
         .select({ id: table.id, fields: table.fields })
         .from(table)
         .where(and(eq(table.editionId, editionId), inArray(table.id, ids)));
       for (const row of rows) live.set(`${kind} ${row.id}`, { ...row.fields });
     }
-    return drafts.map((draft) => {
+    const records = drafts.map((draft) => {
       const created = draft.op === 'create';
       return {
         kind: draft.kind,
@@ -59,8 +66,10 @@ export function createBatchRecords({ db }: Database) {
         outcome: draft.outcome ?? ('held' as const),
         change: changeOf(created, draft.op, draft.fields),
         before: created ? null : (live.get(`${draft.kind} ${draft.id}`) ?? null),
+        ...(draft.outcome === null ? { revision: draft.revision } : {}),
       };
     });
+    return { records, ...(held === undefined ? {} : { revision: held.revision }) };
   }
 
   /**
@@ -83,7 +92,9 @@ export function createBatchRecords({ db }: Database) {
       .where(eq(contentBatches.id, batchId));
     if (batch === undefined) return undefined;
     if (owner !== undefined && batch.changedBy !== owner) return undefined;
-    if (batch.held) return draftRecords(batch.editionId, batchId);
+    if (batch.held) {
+      return db.transaction((tx) => draftRecords(tx, batch.editionId, batchId), READ_ONLY);
+    }
     const rows = await db
       .select({ what: actionLog.what, before: actionLog.before, after: actionLog.after })
       .from(actionLog)
@@ -114,7 +125,7 @@ export function createBatchRecords({ db }: Database) {
         before: known === undefined ? write.fieldsBefore() : known.before,
       });
     }
-    return [...records.values()].map(({ kind, id, created, last, fields, before }) => ({
+    const written = [...records.values()].map(({ kind, id, created, last, fields, before }) => ({
       kind,
       id,
       label: labelOf(kind, fields),
@@ -124,6 +135,7 @@ export function createBatchRecords({ db }: Database) {
       change: changeOf(created, last, fields),
       before: created || before === undefined ? null : { ...before },
     }));
+    return { records: written };
   }
 
   return batchRecords;

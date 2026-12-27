@@ -1,8 +1,14 @@
 import type { RecordKind } from '@slovo/content-rules';
 import type { PrefixedRecordKind } from '@slovo/contracts';
 import type { Edition } from '@slovo/server-core';
+import { and, eq, lt, notExists, sql } from 'drizzle-orm';
 
-import { contentDrafts, type ContentAuthor } from '../../database/schema';
+import {
+  actionLog,
+  contentBatches,
+  contentDrafts,
+  type ContentAuthor,
+} from '../../database/schema';
 import { createEditionContentChange } from '../content-change';
 import {
   Refused,
@@ -13,17 +19,88 @@ import {
   type WriteRefusal,
   type WriteResult,
 } from '../content-write';
+import { isOpenFlag } from '../open-flags';
 import {
   authorOf,
   draftKey,
   heldDrafts,
+  MOST_DRAFT_BYTES,
+  MOST_DRAFTS,
+  MOST_OPEN_BATCHES,
+  MOST_OPEN_FLAGS,
   newBatch,
   ownBatch,
+  queued,
   whoOf,
   type BatchDependencies,
   type Held,
   type Tx,
 } from './parts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A refusal over a limit, which says what to do about it. */
+const overLimit = (message: string) => ({ ok: false, reason: 'limit', message }) as const;
+
+/**
+ * Makes room for one more open Batch of the Агент in the Edition: at the
+ * limit its Batches a day old that never held a Draft end first, as a flag's
+ * own does. False when none could.
+ */
+async function hasRoomForBatch(tx: Tx, editionId: string, changedBy: ContentAuthor, now: Date) {
+  const own = and(
+    queued,
+    eq(contentBatches.changedBy, changedBy),
+    eq(contentBatches.editionId, editionId),
+  );
+  if ((await tx.$count(contentBatches, own)) < MOST_OPEN_BATCHES) return true;
+  const ended = await tx
+    .update(contentBatches)
+    .set({ reviewedAt: now })
+    .where(
+      and(
+        own,
+        lt(contentBatches.createdAt, new Date(now.getTime() - DAY_MS)),
+        notExists(
+          tx
+            .select({ id: contentDrafts.id })
+            .from(contentDrafts)
+            .where(eq(contentDrafts.batchId, contentBatches.id)),
+        ),
+      ),
+    )
+    .returning({ id: contentBatches.id });
+  return ended.length > 0;
+}
+
+/**
+ * Refuses a write that would leave the Batch over the most Drafts or bytes it
+ * keeps, counted beside the record's own Draft before any is read.
+ */
+async function refuseOverfull(tx: Tx, batchId: string, kind: RecordKind, change: ContentWrite) {
+  const other =
+    change.op === 'create' ? sql`true` : sql`not (${draftKey(batchId, kind, change.id)})`;
+  const [kept] = await tx
+    .select({
+      drafts: sql<number>`(count(*) filter (where ${other}))::int`,
+      bytes: sql<number>`coalesce(sum(octet_length(${contentDrafts.fields}::text)) filter (where ${other}), 0)::float8`,
+    })
+    .from(contentDrafts)
+    .where(eq(contentDrafts.batchId, batchId));
+  const written = change.op === 'retire' ? 0 : Buffer.byteLength(JSON.stringify(change.fields));
+  if ((kept?.drafts ?? 0) >= MOST_DRAFTS) {
+    throw new Refused(
+      overLimit(`A Batch keeps at most ${String(MOST_DRAFTS)} Drafts: open another Batch`),
+    );
+  }
+  if ((kept?.bytes ?? 0) + written > MOST_DRAFT_BYTES) {
+    throw new Refused(
+      overLimit(
+        `The Drafts of a Batch hold at most ${String(MOST_DRAFT_BYTES / 1024 / 1024)} MiB: open another Batch`,
+      ),
+    );
+  }
+}
 
 /**
  * A writer's own Batch: opening it, and each write into it, held as a Draft
@@ -40,6 +117,14 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
     description?: string,
   ): Promise<{ ok: true; batchId: string } | WriteRefusal> {
     return changeEditionContent(editionId, async ({ tx, now }) => {
+      if (
+        writer.kind === 'agent' &&
+        !(await hasRoomForBatch(tx, editionId, authorOf(writer), now))
+      ) {
+        return overLimit(
+          `At most ${String(MOST_OPEN_BATCHES)} Batches wait open: withdraw one or wait for the owner`,
+        );
+      }
       const batchId = await newBatch(tx, {
         editionId,
         changedBy: authorOf(writer),
@@ -77,6 +162,7 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
       now: Date;
     },
   ): Promise<Held> {
+    await refuseOverfull(tx, batchId, kind, change);
     const drafts = await heldDrafts(tx, batchId);
     const draft =
       change.op === 'create'
@@ -221,7 +307,10 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
     }
   }
 
-  /** Flags a record for the Content queue: an Action log row, no change of the content. */
+  /**
+   * Flags a record for the Content queue: an Action log row, no change of the
+   * content. The writer's same flag still open stays the one row.
+   */
   async function flag(
     writer: Writer,
     {
@@ -246,9 +335,25 @@ export function createBatchWrites({ database, clock, editions, writes }: BatchDe
         if ((await writes.live(tx, editionId, kind, id)) === undefined) {
           return { ok: false, reason: 'not-found' };
         }
+        const who = whoOf(writer);
+        const what = `content.${kind}.flag` as const;
+        const ownOpen = and(eq(actionLog.who, who), isOpenFlag);
+        const same = and(
+          ownOpen,
+          eq(actionLog.editionId, editionId),
+          eq(actionLog.what, what),
+          sql`${actionLog.after}->>'id' = ${id}`,
+          eq(actionLog.reason, reason),
+        );
+        if ((await tx.$count(actionLog, same)) > 0) return { ok: true };
+        if (writer.kind === 'agent' && (await tx.$count(actionLog, ownOpen)) >= MOST_OPEN_FLAGS) {
+          return overLimit(
+            `At most ${String(MOST_OPEN_FLAGS)} flags wait open: wait for the owner to resolve some`,
+          );
+        }
         await log({
-          who: whoOf(writer),
-          what: `content.${kind}.flag`,
+          who,
+          what,
           before: null,
           after: { id },
           reason,
