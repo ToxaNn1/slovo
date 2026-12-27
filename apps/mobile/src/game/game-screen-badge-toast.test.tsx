@@ -5,7 +5,12 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { composition, editionInEffect, open, resetGameScreen, startMode } from './test-support';
 
 import GameScreen from '../app/game';
-import { CELEBRATION_MS, MascotCelebrations, POSTER_BEAT_MS } from '../mascot/mascot';
+import {
+  CELEBRATION_MS,
+  CLEAR_SCREEN_MS,
+  MascotCelebrations,
+  POSTER_BEAT_MS,
+} from '../mascot/mascot';
 import { editionStrings } from '../edition/edition';
 import { renderApp } from '../shell/test-app';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
@@ -220,6 +225,9 @@ describe('a Badge earned in a Game with the answer banner', () => {
     }
 
     expect(screen.getByTestId('game-end-finished')).toBeOnTheScreen();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(CLEAR_SCREEN_MS);
+    });
     expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
   });
 });
