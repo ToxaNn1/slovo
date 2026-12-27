@@ -308,9 +308,9 @@ export const wallpaperGuide = {
   /**
    * The first page: the lock screen, `aspect` times as tall as it is wide, under the panel
    * whose top edge climbs `rise` points to the right. A panel taller than `coversFrom` of the
-   * screen would cut the meaning, so a strip of the ground, `strip`, hides its last lines.
-   * The headword's band on the poster (`posterFormats.wallpaper`) ends `wordEnd` of the width down: at a larger text size, where the panel
-   * climbs past that, the drawing moves up.
+   * screen would cut the meaning, so the drawing leaves it out. The headword's band on the
+   * poster (`posterFormats.wallpaper`) ends `wordEnd` of the width down: where the panel climbs
+   * past that, the drawing moves up.
    */
   intro: {
     aspect: [1.976, 2],

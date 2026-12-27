@@ -1,3 +1,5 @@
+import { View } from 'react-native';
+
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { Poster } from './Poster';
@@ -22,6 +24,7 @@ export function WallpaperCard({
   label,
   width,
   height,
+  meaningShown = true,
   onSettled,
 }: {
   /** The chip over the Word, such as its Category; none when undefined. */
@@ -33,6 +36,8 @@ export function WallpaperCard({
   label: string;
   width: number;
   height: number;
+  /** False leaves the Definition's place empty, where something over the picture would cut it. */
+  meaningShown?: boolean;
   /** Runs once the card is drawn at its final size. */
   onSettled?: (() => void) | undefined;
 }) {
@@ -54,7 +59,11 @@ export function WallpaperCard({
       watermark={strings.splash.wordmark}
       onSettled={onSettled}
     >
-      {(text) => <PosterDefinition value={definition} text={text} format="wallpaper" />}
+      {(text) => (
+        <View testID="wallpaper-card-meaning" style={{ opacity: meaningShown ? 1 : 0 }}>
+          <PosterDefinition value={definition} text={text} format="wallpaper" />
+        </View>
+      )}
     </Poster>
   );
 }

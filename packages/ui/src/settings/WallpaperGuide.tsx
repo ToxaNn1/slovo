@@ -42,6 +42,11 @@ export interface LockScreenClock {
   readonly time: string;
 }
 
+/** How the guide wants the reader's wallpaper drawn: its size, and whether its meaning has room. */
+export interface GuideWallpaperLook extends ScreenSize {
+  readonly meaningShown: boolean;
+}
+
 /**
  * The daily wallpaper guide «Шпалери» (board 16 Б): the lock screen the reader will get, then
  * the steps of the Shortcuts automation, one to a screen, each said by the Mascot with the
@@ -56,8 +61,8 @@ export function WallpaperGuide({
   onClose,
   testID,
 }: {
-  /** Draws the reader's wallpaper at the size given. */
-  wallpaper: (size: ScreenSize) => ReactNode;
+  /** Draws the reader's wallpaper at the size given, with its meaning or its place left empty. */
+  wallpaper: (look: GuideWallpaperLook) => ReactNode;
   clock: LockScreenClock;
   onOpenShortcuts: () => void;
   onClose: () => void;
@@ -179,7 +184,8 @@ export function WallpaperGuide({
  * The first page: the reader's wallpaper under the clock of a lock screen, and over its foot
  * the panel that says what this is and starts the steps. The drawing is a picture: VoiceOver
  * skips it, the heading says what it shows. The headword stays in sight over the panel, however
- * tall the text size makes it.
+ * tall the text size makes it: the drawing moves up, without the meaning the panel would cut and,
+ * once it would run under the status bar, without the clock.
  */
 function Intro({
   wallpaper,
@@ -189,7 +195,7 @@ function Intro({
   onStart,
   testID,
 }: {
-  wallpaper: (size: ScreenSize) => ReactNode;
+  wallpaper: (look: GuideWallpaperLook) => ReactNode;
   clock: LockScreenClock;
   /** Whether the reader came back to it from the steps. */
   returned: boolean;
@@ -209,8 +215,9 @@ function Intro({
   const { intro, side } = wallpaperGuide;
   // Until the panel is measured, as on the boards: the iPhone SE's covers the meaning.
   const covers = panelHeight === undefined ? compact : panelHeight > height * intro.coversFrom;
-  const inSight = height - (panelHeight ?? 0) - (covers ? intro.strip.over : 0);
+  const inSight = height - (panelHeight ?? 0);
   const lift = Math.max(0, width * intro.wordEnd - inSight);
+  const clockTop = width * wallpaperGuide.clock.top;
   const heading = useRef<HostInstance>(null);
   useEffect(() => {
     if (!returned || heading.current === null) return;
@@ -225,29 +232,31 @@ function Intro({
         pointerEvents="none"
         style={[styles.lockScreen, { top: -lift }]}
       >
-        {wallpaper({ width, height: width * at(intro.aspect) })}
-        <View style={[styles.clock, { top: width * wallpaperGuide.clock.top }]}>
-          <Text
-            {...roleTextSize('wallpaperGuideDay')}
-            style={[
-              typeStyle('wallpaperGuideDay', tokens),
-              roleAt('wallpaperGuideDay', width * wallpaperGuide.clock.day),
-              { color: colors.ink },
-            ]}
-          >
-            {clock.day}
-          </Text>
-          <Text
-            {...roleTextSize('wallpaperGuideTime')}
-            style={[
-              typeStyle('wallpaperGuideTime', tokens),
-              roleAt('wallpaperGuideTime', width * wallpaperGuide.clock.time),
-              { color: colors.ink },
-            ]}
-          >
-            {clock.time}
-          </Text>
-        </View>
+        {wallpaper({ width, height: width * at(intro.aspect), meaningShown: !covers })}
+        {clockTop - lift >= top && (
+          <View style={[styles.clock, { top: clockTop }]}>
+            <Text
+              {...roleTextSize('wallpaperGuideDay')}
+              style={[
+                typeStyle('wallpaperGuideDay', tokens),
+                roleAt('wallpaperGuideDay', width * wallpaperGuide.clock.day),
+                { color: colors.ink },
+              ]}
+            >
+              {clock.day}
+            </Text>
+            <Text
+              {...roleTextSize('wallpaperGuideTime')}
+              style={[
+                typeStyle('wallpaperGuideTime', tokens),
+                roleAt('wallpaperGuideTime', width * wallpaperGuide.clock.time),
+                { color: colors.ink },
+              ]}
+            >
+              {clock.time}
+            </Text>
+          </View>
+        )}
       </View>
       <View style={[styles.introBack, { top: top + wallpaperGuide.top, left: at(side) }]}>
         <IconButton
@@ -264,7 +273,6 @@ function Intro({
         }}
         style={styles.panel}
       >
-        {covers && <View style={[styles.strip, { backgroundColor: colors.background }]} />}
         <Wedge points={RISING_EDGE} color={colors.surface} width="100%" height={intro.rise} />
         <ScrollView
           alwaysBounceVertical={false}
@@ -470,13 +478,6 @@ const styles = StyleSheet.create({
   clock: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   introBack: { position: 'absolute' },
   panel: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '100%' },
-  strip: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: -intro.strip.over,
-    height: intro.strip.height,
-  },
   panelContent: { gap: intro.gap, paddingTop: intro.paddingTop - intro.rise },
   start: { marginTop: intro.buttonTop, marginBottom: -offsetShadow.rest.depth },
   check: { gap: wallpaperGuide.bubble.gap },

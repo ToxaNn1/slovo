@@ -7,7 +7,7 @@ import {
   type Clock,
   type Composition,
 } from '@slovo/core';
-import { WallpaperCard, type LockScreenClock, type ScreenSize } from '@slovo/ui';
+import { WallpaperCard, type GuideWallpaperLook, type LockScreenClock } from '@slovo/ui';
 
 import { useCompositionRead } from '../composition';
 import { deviceClock } from '../device/device-clock';
@@ -33,7 +33,7 @@ export function useGuideWallpaper() {
     content?.body.kind === 'word'
       ? { ...content.body, label: content.label }
       : { ...sample, grammar: '', label: sample.lemma };
-  return function GuideWallpaper({ width, height }: ScreenSize) {
+  return function GuideWallpaper({ width, height, meaningShown }: GuideWallpaperLook) {
     if (days.status === 'loading') return null;
     return (
       <WallpaperCard
@@ -44,6 +44,7 @@ export function useGuideWallpaper() {
         label={word.label}
         width={width}
         height={height}
+        meaningShown={meaningShown}
       />
     );
   };

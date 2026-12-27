@@ -1,7 +1,7 @@
 import { EditionProvider, WallpaperGuide } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Dimensions } from 'react-native';
+import { AccessibilityInfo, Dimensions, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
 import { testStrings } from '../test-strings';
@@ -37,7 +37,7 @@ async function renderGuide() {
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
       <WallpaperGuide
         testID="guide"
-        wallpaper={() => null}
+        wallpaper={({ meaningShown }) => meaningShown && <Text>Its meaning</Text>}
         clock={{ day: 'Sunday, 27 December', time: '20:30' }}
         onOpenShortcuts={() => undefined}
         onClose={() => undefined}
@@ -105,11 +105,17 @@ describe('WallpaperGuide', () => {
 
     await layPanel(height * 0.2);
     expect(screen.getByTestId('guide-lock-screen', hidden)).toHaveStyle({ top: -0 });
+    expect(screen.getByText('Its meaning', hidden)).toBeTruthy();
 
     await layPanel(height - wordEnd + 100);
-    expect(screen.getByTestId('guide-lock-screen', hidden)).toHaveStyle({
-      top: -(100 + wallpaperGuide.intro.strip.over),
-    });
+    expect(screen.getByTestId('guide-lock-screen', hidden)).toHaveStyle({ top: -100 });
+    // The panel would cut the meaning, so it is left out; the clock still has its room.
+    expect(screen.queryByText('Its meaning', hidden)).toBeNull();
+    expect(screen.getByText('20:30', hidden)).toBeTruthy();
+
+    // Higher still, the clock would run off the screen's top.
+    await layPanel(height - wordEnd + 200);
+    expect(screen.queryByText('20:30', hidden)).toBeNull();
   });
 
   it('starts VoiceOver at the number of a step once its bubble is in, and at the last heading', async () => {
