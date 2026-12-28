@@ -164,13 +164,14 @@ export const narratorVoiceDrawing = {
  * Category groups, each tile with its small bars; a group's covers in two
  * columns while it holds `twoColumnsUpTo` Categories or fewer, else three,
  * each cover with its drawing over a halftone spot and the check box in its
- * corner.
+ * corner. A group's button is a sunken plate in its heading.
  */
 export const mixScreenDrawing = {
   tile: { height: 118, radius: 18, padding: 12, gap: 10, barsHeight: 22, barGap: 3 },
   /** A bar's height on a tile: the lowest, and how much each step adds. */
   bar: { base: 6, rarityStep: 4, levelStep: 5, radius: 3 },
   groupGap: 22,
+  groupButton: { paddingHorizontal: 14 },
   twoColumnsUpTo: 4,
   cover: {
     radius: 20,

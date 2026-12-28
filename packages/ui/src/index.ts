@@ -299,6 +299,7 @@ export {
   ClearOfToasts,
   UndoToastProvider,
   useOverCardFrameRef,
+  useCloseUndoToast,
   useUndoToast,
   type PlateToastContent,
   type ToastContent,

@@ -33,9 +33,10 @@ import {
   useUndoToast,
   type MixCoverTone,
   type MixSettingBar,
+  useCloseUndoToast,
   useTextScale,
 } from '@slovo/ui';
-import { mixScreenDrawing as drawing, sheetLayout } from '@slovo/ui/tokens';
+import { mixScreenDrawing as drawing, pressedFade, sheetLayout } from '@slovo/ui/tokens';
 import { usePathname } from 'expo-router';
 import { memo, useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -482,22 +483,41 @@ function countOf(chips: readonly MixChip[]): { selected: string; total: string }
 
 /**
  * The Categories of Words as covers in the Edition's groups, each under its
- * name and the button that puts all of its Categories in, «усі», or, while
- * they all are, takes them out, «зняти»; a group of `twoColumnsUpTo`
+ * name with how many are in, «6 з 8», and the button that puts all of its
+ * Categories in, «Вибрати всі», or, while they all are, takes them out,
+ * «Зняти всі». What a tap takes out, a toast offers to put back. A group of `twoColumnsUpTo`
  * Categories or fewer in two columns of big covers, a bigger one in three.
  * Without groups the Categories are one list. A cover draws the board's
  * pictogram for its Category's place among the Edition's Categories.
  */
 function CategoryGroups({ model }: { model: MixScreen }) {
   const tokens = useTokens();
-  const { colors } = tokens;
+  const { colors, radii } = tokens;
   const { voice } = useEdition();
-  const { chooseCategories: choose } = useChosenMix();
-  const onToggle = useCallback(
-    (categoryId: string, inMix: boolean) => {
-      choose([categoryId], inMix);
+  const { chooseCategories, takeOutCategories } = useChosenMix();
+  const showToast = useUndoToast();
+  const closeToast = useCloseUndoToast();
+  const putIn = useCallback(
+    (categoryIds: readonly string[]) => {
+      chooseCategories(categoryIds, true);
+      // Its undo would put back what this tap may have put back already.
+      closeToast();
     },
-    [choose],
+    [chooseCategories, closeToast],
+  );
+  const takeOut = useCallback(
+    (categoryIds: readonly string[], message: string) => {
+      const onPress = takeOutCategories(categoryIds);
+      showToast({ look: 'plate', message, action: { label: strings.removed.undo, onPress } });
+    },
+    [takeOutCategories, showToast],
+  );
+  const onToggle = useCallback(
+    (categoryId: string, name: string, inMix: boolean) => {
+      if (inMix) putIn([categoryId]);
+      else takeOut([categoryId], fill(strings.removed.one, { category: name }));
+    },
+    [putIn, takeOut],
   );
   const openScreen = useOpenScreen();
   // A Category opens on the stack «Мій Мікс» is on, the tab «Мікс» or Settings, so the way back leads to it.
@@ -514,10 +534,9 @@ function CategoryGroups({ model }: { model: MixScreen }) {
     name: displayName,
     place,
   }));
-  const showToast = useUndoToast();
   /** Says, at a tap that would take out the Mix's last Category, that one always stays. */
   const refuse = useCallback(() => {
-    showToast({ message: strings.lastCategoryHint });
+    showToast({ look: 'plate', message: strings.lastCategoryHint });
   }, [showToast]);
   const places = new Map(chips.map((chip) => [chip.id, { chip }]));
   const named = (edition.categoryGroups ?? []).map(({ name, categories }) => ({
@@ -531,8 +550,8 @@ function CategoryGroups({ model }: { model: MixScreen }) {
     members: [...places.values()].filter(({ chip }) => !grouped.has(chip.id)),
   };
   const groups = [...named, rest].filter(({ members }) => members.length > 0);
-  // At a large text size a group's toggle stands under its name, and both stop growing at
-  // 1.3×: on one 343 pt line «2 з 2 · зняти» at 3.1× took the whole width (#2257).
+  // At a large text size a group's button stands under its name, and both stop growing at
+  // 1.3×: on one 343 pt line the button at 3.1× took the whole width (#2257).
   const stacked = useTextScale() >= STACK_AT_FONT_SCALE;
   return (
     <View style={styles.groups}>
@@ -542,45 +561,66 @@ function CategoryGroups({ model }: { model: MixScreen }) {
           model.categories,
           members.map(({ chip }) => chip.id),
         );
+        const count = { selected: String(selected), total: String(total) };
+        const action = tap.inMix ? strings.group.all : strings.group.none;
         const size = members.length <= drawing.twoColumnsUpTo ? 'two' : 'three';
         const columns = size === 'two' ? 2 : 3;
         return (
           <View key={name ?? group} style={styles.group}>
             {name !== undefined && (
               <View style={stacked ? styles.stackedHead : styles.between}>
-                <Text
-                  {...voice}
-                  accessibilityRole="header"
-                  {...roleTextSize('mixGroupName')}
-                  style={[
-                    typeStyle('mixGroupName', tokens),
-                    !stacked && styles.grow,
-                    { color: colors.ink },
-                  ]}
-                >
-                  {name}
-                </Text>
+                <View style={[styles.groupName, !stacked && styles.grow]}>
+                  <Text
+                    {...voice}
+                    accessibilityRole="header"
+                    {...roleTextSize('mixGroupName')}
+                    style={[typeStyle('mixGroupName', tokens), { color: colors.ink }]}
+                  >
+                    {name}
+                  </Text>
+                  <Text
+                    testID={`mix-group-${String(group)}-count`}
+                    {...voice}
+                    accessibilityLabel={fill(
+                      pluralCount(edition.locale)(strings.countLabel, total),
+                      count,
+                    )}
+                    {...roleTextSize('progressCount')}
+                    style={[typeStyle('progressCount', tokens), { color: colors.muted }]}
+                  >
+                    {fill(strings.count, count)}
+                  </Text>
+                </View>
                 <Pressable
                   testID={`mix-group-${String(group)}`}
                   accessibilityRole="button"
-                  style={styles.groupToggle}
+                  accessibilityLabel={fill(strings.group.label, { action, group: name })}
+                  {...voice}
+                  style={({ pressed }) => [
+                    styles.groupButton,
+                    { backgroundColor: colors.surfaceSunken, borderRadius: radii.chip },
+                    pressed && styles.pressed,
+                  ]}
                   onPress={() => {
-                    // A group that keeps the Mix's last Category says why, never a silent tap (app pass 06.12).
-                    if (!tap.inMix && tap.keepsLast) refuse();
-                    choose(tap.categoryIds, tap.inMix);
+                    if (tap.inMix) putIn(tap.categoryIds);
+                    // A group that is the Mix's last Category alone says why, never a silent tap (app pass 06.12).
+                    else if (tap.categoryIds.length === 0) refuse();
+                    else
+                      takeOut(
+                        tap.categoryIds,
+                        fill(tap.keepsLast ? strings.removed.keepingLast : strings.removed.many, {
+                          count: String(tap.categoryIds.length),
+                        }),
+                      );
                   }}
                 >
                   <Text
                     {...voice}
                     numberOfLines={1}
                     {...roleTextSize('headerAction')}
-                    style={[typeStyle('headerAction', tokens), { color: colors.muted }]}
+                    style={[typeStyle('headerAction', tokens), { color: colors.ink }]}
                   >
-                    {fill(strings.group.toggle, {
-                      selected: String(selected),
-                      total: String(total),
-                      action: tap.inMix ? strings.group.all : strings.group.none,
-                    })}
+                    {action}
                   </Text>
                 </Pressable>
               </View>
@@ -601,7 +641,7 @@ function CategoryGroups({ model }: { model: MixScreen }) {
                           tone="tile"
                           size={size}
                           on={chip.place !== 'out'}
-                          // The box of the last Category in takes it out no more, as the Mix keeps it in.
+                          // The last Category in goes out no more, as the Mix keeps it in.
                           kept={chip.place === 'last'}
                           onToggle={onToggle}
                           onRefused={refuse}
@@ -638,7 +678,7 @@ const CoverCell = memo(function CoverCell({
   size: 'two' | 'three';
   on: boolean;
   kept: boolean;
-  onToggle: (categoryId: string, inMix: boolean) => void;
+  onToggle: (categoryId: string, name: string, inMix: boolean) => void;
   /** Says why the last Category in the Mix stays in. */
   onRefused: () => void;
   /** Opens the Category's screen, to see its Words before choosing it. */
@@ -654,13 +694,15 @@ const CoverCell = memo(function CoverCell({
       on={on}
       kept={kept}
       keptHint={strings.lastCategoryHint}
+      words={strings.words}
+      wordsLabel={fill(strings.wordsLabel, { category: name })}
       onOpen={() => {
         onOpen(id);
       }}
       onToggle={() => {
-        // The last Category in stays in: its box's tap says why, and asks the Mix for nothing.
+        // The last Category in stays in: its tap says why, and asks the Mix for nothing.
         if (kept) onRefused();
-        else onToggle(id, !on);
+        else onToggle(id, name, !on);
       }}
     />
   );
@@ -685,14 +727,20 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   grow: { flex: 1 },
-  stackedHead: { alignItems: 'flex-start' },
+  stackedHead: { alignItems: 'flex-start', gap: space[2] },
+  groupName: { gap: space[1] },
   covers: {},
   coverRow: { flexDirection: 'row' },
   // The sheet's one gap between the plate, the body and the buttons; the body's rows sit closer.
   sheetContent: { gap: sheetLayout.gap },
   sheetBody: { gap: space[3] },
   kind: { gap: space[3], paddingTop: space[3] },
-  groupToggle: { minHeight: minTouchTarget, justifyContent: 'center' },
+  groupButton: {
+    minHeight: minTouchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: drawing.groupButton.paddingHorizontal,
+  },
+  pressed: { opacity: pressedFade },
   kindText: { gap: space[1] },
   subRow: {
     flexDirection: 'row',

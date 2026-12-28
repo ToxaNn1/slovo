@@ -1,5 +1,5 @@
 # Puts the whole Mix back on Мої Теми, whatever an earlier run left: every
-# group's Categories in («N з M · усі» taps them in), every kind of card at
+# group's Categories in («Вибрати всі» taps them in), every kind of card at
 # «Помірно», and every Category of Corrections in. Ends on the Mix screen with
 # no sheet open.
 appId: ${APP_ID || 'app.slovo.uk'}
