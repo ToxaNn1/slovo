@@ -253,21 +253,20 @@ export type ListPlanner = (
   list: ReadonlySet<string>,
 ) => ListPlan;
 
-/** Makes the `ListPlanner` over the same plan as `createRoundPlanner`. */
-export function createListPlanner(deps: RoundPlannerDeps): ListPlanner {
-  const planRounds = createRoundPlanner(deps);
-  const { random, edition, comparison } = deps;
-  return (mode, ofKind, list) => {
-    if ('refusal' in ofKind) return ofKind;
-    if (!listable(mode)) return { refusal: 'too-few-entries' };
-    const { entries: eligible, live } = ofKind;
-    const listed = (entry: AskableEntry) =>
-      list.has(entry.id) && (mode.asks?.(entry, edition) ?? true);
-    const inList = eligible.filter(listed);
-    // No more Rounds than `GAME_ROUNDS` are asked, so a long list is not built through to its end.
-    let askable = 0;
+/** Whether the mode asks about the Entry in a List Game of the list. */
+const asksOfList =
+  (mode: GameMode, list: ReadonlySet<string>, edition: GameEdition) => (entry: AskableEntry) =>
+    list.has(entry.id) && (mode.asks?.(entry, edition) ?? true);
+
+/** The Rounds the mode makes of the list's eligible Entries, each asked first, one by one as they are read. */
+function createListRounds({ random, edition, comparison }: RoundPlannerDeps) {
+  return function* listRounds(
+    mode: GameMode,
+    { entries: eligible, live }: Exclude<EligibleOfKind<AskableEntry>, { refusal: unknown }>,
+    list: ReadonlySet<string>,
+  ): Generator<RoundContent> {
+    const inList = eligible.filter(asksOfList(mode, list, edition));
     for (const answer of inList) {
-      if (askable === GAME_ROUNDS) break;
       const round = mode.buildRound({
         answer,
         eligible,
@@ -280,16 +279,55 @@ export function createListPlanner(deps: RoundPlannerDeps): ListPlanner {
         edition,
         comparison,
       });
-      if (round !== undefined) askable += 1;
+      if (round !== undefined) yield round;
+    }
+  };
+}
+
+/** Makes the `ListPlanner` over the same plan as `createRoundPlanner`. */
+export function createListPlanner(deps: RoundPlannerDeps): ListPlanner {
+  const planRounds = createRoundPlanner(deps);
+  const listRounds = createListRounds(deps);
+  return (mode, ofKind, list) => {
+    if ('refusal' in ofKind) return ofKind;
+    if (!listable(mode)) return { refusal: 'too-few-entries' };
+    // No more Rounds than `GAME_ROUNDS` are asked, so a long list is not built through to its end.
+    let askable = 0;
+    for (const _ of listRounds(mode, ofKind, list)) {
+      askable += 1;
+      if (askable === GAME_ROUNDS) break;
     }
     if (askable < LIST_GAME_MIN) return { refusal: 'too-few-entries' };
     const asked: GameMode = {
       ...mode,
       roundLimit: Math.min(askable, roundLimitOf(mode) ?? GAME_ROUNDS),
-      asks: listed,
+      asks: asksOfList(mode, list, deps.edition),
     };
     const plan = planRounds(asked, ofKind);
     return 'rounds' in plan ? { mode: asked, rounds: plan.rounds } : plan;
+  };
+}
+
+/**
+ * Makes the check of whether a List Game in the mode can start, without
+ * planning it: the mode makes Rounds of `LIST_GAME_MIN` of the list, one Entry
+ * each. A mode whose Round asks several Entries, as a pairs grid, plans the
+ * Game, as which of them may share a Round decides it.
+ */
+export function createListCheck(
+  deps: RoundPlannerDeps,
+): (...of: Parameters<ListPlanner>) => boolean {
+  const planList = createListPlanner(deps);
+  const listRounds = createListRounds(deps);
+  return (mode, ofKind, list) => {
+    if ('refusal' in ofKind || !listable(mode)) return false;
+    let askable = 0;
+    for (const round of listRounds(mode, ofKind, list)) {
+      if (roundsIn(round) > 1) return 'mode' in planList(mode, ofKind, list);
+      askable += 1;
+      if (askable === LIST_GAME_MIN) return true;
+    }
+    return false;
   };
 }
 

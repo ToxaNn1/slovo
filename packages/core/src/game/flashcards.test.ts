@@ -47,6 +47,11 @@ const historyOf = (entryIds: readonly string[]) =>
     ]) as [string, string][],
   );
 
+/** Keeps the Entries in Favorites, as every list «Грати» stands over is kept. */
+async function keep(app: Composition, entryIds: readonly string[]) {
+  for (const id of entryIds) await app.favorites.toggle(id);
+}
+
 async function run({
   count = 30,
   off = [],
@@ -113,11 +118,24 @@ describe('Flashcards', () => {
   it('deal only the Eligible Words of a list, Words alone', async () => {
     const app = await run();
     const list = [...ids(6), anIdiom.id, 'gone'];
+    await keep(app, list);
 
-    expect(await app.flashcards.canStart(list)).toBe(true);
+    expect(app.flashcards.canStartOf(list)).toBe(true);
     await app.flashcards.start(list);
 
     expect([...cardsOf(app)].sort()).toEqual(ids(6));
+  });
+
+  it('count a list at once, without the Words hidden, out of the Rarity Range or twice in it', async () => {
+    const app = await run();
+    await keep(app, ids(5));
+    expect(app.flashcards.canStartOf([...ids(4), 'w00'])).toBe(false);
+    expect(app.flashcards.canStartOf(ids(5))).toBe(true);
+
+    await app.hiddenEntries.hide('w00');
+    expect(app.flashcards.canStartOf(ids(5))).toBe(false);
+    await app.hiddenEntries.restore('w00');
+    expect(app.flashcards.canStartOf(ids(5))).toBe(true);
   });
 
   it('start from no fewer than 5 Words, nor with their Feature Switch off', async () => {
@@ -127,10 +145,13 @@ describe('Flashcards', () => {
     expect(few.flashcards.state).toBeUndefined();
 
     const app = await run();
-    expect(await app.flashcards.canStart([...ids(4), anIdiom.id])).toBe(false);
+    await keep(app, [...ids(4), anIdiom.id]);
+    expect(app.flashcards.canStartOf([...ids(4), anIdiom.id])).toBe(false);
 
     const off = await run({ off: ['flashcards'] });
     expect(await off.flashcards.canStart()).toBe(false);
+    await keep(off, ids(6));
+    expect(off.flashcards.canStartOf(ids(6))).toBe(false);
     await off.flashcards.start();
     expect(off.flashcards.state).toBeUndefined();
   });

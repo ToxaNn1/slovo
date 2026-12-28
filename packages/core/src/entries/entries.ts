@@ -141,6 +141,21 @@ export interface Entries {
     alsoOf?: readonly Also[],
   ): Promise<EligibleOfKind<Extract<AskableEntry, { kind: ShownKind | Also }>>>;
   /**
+   * The eligible Entries among the ids, by the rule `eligible` applies, told at
+   * once: of the Entries `getManyOfAnyKind` has read, as it has every Entry of
+   * a list the user keeps. An id not read is left out.
+   */
+  eligibleAmong(ids: readonly string[]): readonly AskableEntry[];
+  /**
+   * What `eligibleOfKind` gives, told at once, each kind in the Language
+   * Pack's order; nothing while the live Entries of a kind asked for are not
+   * read yet, as in the first moments after a launch.
+   */
+  eligibleOfKindNow(
+    kind: ShownKind,
+    alsoOf?: readonly AskableKind[],
+  ): EligibleOfKind<AskableEntry> | undefined;
+  /**
    * Any Entry by id, eligible or not: a Retired one, or a Correction or an
    * Idiom when the Edition turns its kind off. So the Entries the user keeps
    * stay reachable. A Synonym Row or a Tip reads as missing.
@@ -320,8 +335,20 @@ export function createEntries({
     readOnce(async () => new Map((await readLive[kind]()).map((entry) => [entry.id, entry]))),
   );
 
+  /** The lists `liveList` has read, for what is told at once. */
+  const listed = new Map<EntryKind, readonly Entry[]>();
+
   /** The same live Entries as a list, the same list until a Patch. */
-  const liveList = tableOfKinds((kind) => readOnce(async () => [...(await live[kind]()).values()]));
+  const liveList = tableOfKinds((kind) =>
+    readOnce(async () => {
+      const list = [...(await live[kind]()).values()];
+      listed.set(kind, list);
+      return list;
+    }),
+  );
+
+  /** The Entries `getManyOfAnyKind` has read, by id, for what is told at once. */
+  const met = new Map<string, AskableEntry>();
 
   /** The live Word of each Lemma by its Comparison Key, nothing for one several Words share. */
   const wordIdsByLemma = readOnce(async () => {
@@ -360,6 +387,13 @@ export function createEntries({
     return ids.flat();
   }
 
+  /**
+   * Whether the Entry is within the Rarity Range of its kind, or its rarity
+   * is not written yet.
+   */
+  const rarityIn = ({ rarity }: Entry, range: RarityRange) =>
+    rarity === undefined || withinRarityRange(rarity, range);
+
   /** The live Word of the id when it is within the Rarity Range. */
   const wordWithinRange = (words: ReadonlyMap<string, Entry>, id: string, range: RarityRange) => {
     const word = words.get(id);
@@ -382,8 +416,7 @@ export function createEntries({
     const entries = await live[kind]();
     return ids.filter((id) => {
       const entry = entries.get(id);
-      if (entry === undefined) return false;
-      return entry.rarity === undefined || withinRarityRange(entry.rarity, range);
+      return entry !== undefined && rarityIn(entry, range);
     });
   }
 
@@ -419,6 +452,11 @@ export function createEntries({
     });
   }
 
+  /** Whether the Word's Subcategory is in the Mix; a Word without one follows its Category. */
+  const subcategoryIn = (mix: Exclude<MixChoice, 'everything-in'>, word: Word) =>
+    word.subcategoryId === undefined ||
+    mix.subcategoriesOut[word.categoryId]?.includes(word.subcategoryId) !== true;
+
   /**
    * The live Words the Mix lets in, whatever their rarity: those of its
    * Categories but the ones of a Subcategory taken out (ADR 0239). A Word
@@ -431,8 +469,7 @@ export function createEntries({
     const words = await live.word();
     return ids.filter((id) => {
       const word = words.get(id);
-      if (word?.kind !== 'word' || word.subcategoryId === undefined) return true;
-      return mix.subcategoriesOut[word.categoryId]?.includes(word.subcategoryId) !== true;
+      return word?.kind !== 'word' || subcategoryIn(mix, word);
     });
   }
 
@@ -458,6 +495,41 @@ export function createEntries({
     };
   }
 
+  /** Whether `eligible` holds the Entry now, told from the Entry itself. */
+  function isEligible(entry: Entry): boolean {
+    if (entry.retired || choices.isHidden(entry.id)) return false;
+    const mix = choices.mix();
+    if (!entryOn(edition, entry)) return false;
+    if (entry.kind !== 'word' && !kindShown(edition, kindsOf(mix), entry.kind)) return false;
+    if (!rarityIn(entry, rarityRangeOfKind(entry.kind, choices.rarityRange()))) return false;
+    if (mix === 'everything-in' || (entry.kind !== 'word' && entry.kind !== 'correction')) {
+      return true;
+    }
+    if (categoryIdsIn(entry.kind, mix)?.includes(entry.categoryId) === false) return false;
+    return entry.kind !== 'word' || subcategoryIn(mix, entry);
+  }
+
+  /** Why no Entry of the kind is eligible, when the reader took it out of the Mix. */
+  const refusalOf = (kind: ShownKind): { readonly refusal: KindRefusal } | undefined =>
+    kind !== 'word' && !kindsOf(choices.mix())[kind]
+      ? { refusal: `${featureOfKind(kind)}-out-of-mix` }
+      : undefined;
+
+  function eligibleOfKindNow(
+    kind: ShownKind,
+    alsoOf: readonly AskableKind[] = [],
+  ): EligibleOfKind<AskableEntry> | undefined {
+    const refused = refusalOf(kind);
+    if (refused !== undefined) return refused;
+    const lists: (readonly AskableEntry[])[] = [];
+    for (const each of [kind, ...alsoOf]) {
+      const list = listed.get(each);
+      if (list === undefined) return undefined;
+      lists.push(list);
+    }
+    return { live: lists, entries: lists.flat().filter(isEligible) };
+  }
+
   /** The ids of the eligible Entries of the kind, under the kind's name. */
   const idsOfKind = (kind: AskableKind, ids: EntryIds) => ids[ENTRY_KINDS[kind].name];
 
@@ -465,9 +537,8 @@ export function createEntries({
     kind: ShownKind,
     alsoOf: readonly Also[] = [],
   ): Promise<EligibleOfKind<Extract<AskableEntry, { kind: ShownKind | Also }>>> {
-    if (kind !== 'word' && !kindsOf(choices.mix())[kind]) {
-      return { refusal: `${featureOfKind(kind)}-out-of-mix` };
-    }
+    const refused = refusalOf(kind);
+    if (refused !== undefined) return refused;
     const kinds: readonly AskableKind[] = [kind, ...alsoOf];
     const asked = (
       entry: Entry | undefined,
@@ -538,6 +609,12 @@ export function createEntries({
     liveCorrections,
     ofCategory,
     eligibleOfKind,
+    eligibleOfKindNow,
+    eligibleAmong: (ids) =>
+      ids.flatMap((id) => {
+        const entry = met.get(id);
+        return entry !== undefined && isEligible(entry) ? [entry] : [];
+      }),
     async get(id) {
       return (await readShown([id]))[0];
     },
@@ -553,7 +630,9 @@ export function createEntries({
     async getManyOfAnyKind(ids) {
       const unique = [...new Set(ids)];
       if (unique.length === 0) return new Map();
-      return new Map((await content.getEntries(unique)).map((entry) => [entry.id, entry]));
+      const read = new Map((await content.getEntries(unique)).map((entry) => [entry.id, entry]));
+      for (const [id, entry] of read) met.set(id, entry);
+      return read;
     },
     categories,
     correctionCategories,

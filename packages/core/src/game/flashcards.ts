@@ -1,7 +1,7 @@
 import type { Word } from '@slovo/contracts';
 
 import type { Entries } from '../entries/entries';
-import { eligibleInGames } from '../entries/in-games';
+import { eligibleInGames, ofGames } from '../entries/in-games';
 import type { GameEdition } from './game-mode';
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { Knowledge } from '../knowledge/knowledge';
@@ -42,11 +42,16 @@ export interface Flashcards {
   /** Calls `listener` after each change of `state`. Returns the call that stops it. */
   subscribe(listener: () => void): () => void;
   /**
-   * Whether a deal can start: of the list's Eligible Words, or with no list,
-   * of every Eligible Word; at least 5. Never with the `flashcards` Feature
-   * Switch off.
+   * Whether a deal of every Eligible Word can start: at least 5. Never with
+   * the `flashcards` Feature Switch off.
    */
-  canStart(list?: readonly string[]): Promise<boolean>;
+  canStart(): Promise<boolean>;
+  /**
+   * Whether a deal can start of the Eligible Words of a list the user keeps
+   * (Favorites, a Collection, History), as `canStart` says it of every one,
+   * told at once: their Entries are read already.
+   */
+  canStartOf(list: readonly string[]): boolean;
   /**
    * Deals up to 15 cards, shuffled: the list's Eligible Words, or with no
    * list, those of History when it holds 15, else of every Eligible Word.
@@ -74,7 +79,7 @@ export function openFlashcards({
   random,
 }: {
   edition: Pick<GameEdition, 'isFeatureEnabled'>;
-  entries: Pick<Entries, 'eligibleOfKind'>;
+  entries: Pick<Entries, 'eligibleOfKind' | 'eligibleAmong'>;
   history: Pick<History, 'list'>;
   knowledge: Pick<Knowledge, 'set'>;
   random: Random;
@@ -114,8 +119,13 @@ export function openFlashcards({
       return state;
     },
     subscribe: subscribers.subscribe,
-    async canStart(list) {
-      return (await words(list)).length >= FLASHCARDS_MIN;
+    async canStart() {
+      return (await words(undefined)).length >= FLASHCARDS_MIN;
+    },
+    canStartOf(list) {
+      if (!edition.isFeatureEnabled('flashcards')) return false;
+      const asked = ofGames(entries.eligibleAmong([...new Set(list)]));
+      return asked.filter(({ kind }) => kind === 'word').length >= FLASHCARDS_MIN;
     },
     start: (list) =>
       inTurn(async () => {
