@@ -42,6 +42,8 @@ export { OwnWordFeedCard } from './feed/OwnWordFeedCard';
 export { CommunityWordCard } from './feed/CommunityWordCard';
 export { YesterdayCard } from './feed/YesterdayCard';
 export { EntryCard, type EntryCardSlots } from './entries/EntryCard';
+export { WordChipBack } from './entries/WordChipBack';
+export { type CardBackCalls, type WordChip, type WordChipsSlot } from './entries/word-chips';
 export { CardFeaturesProvider, noCardFeatures, type CardFeatures } from './entries/card-features';
 export { RevealPace } from './entries/reveal';
 export { EntryDetails } from './entries/EntryDetails';

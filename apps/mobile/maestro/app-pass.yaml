@@ -266,6 +266,19 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/category/[categoryId]/[subcategoryId]'
       LINK_PATH: 'settings/category/emotions-character/all_words'
       SCREEN: category
+# The same screens from a Card back, whose way back is the card.
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/card/category/[categoryId]'
+      LINK_PATH: 'card/category/emotions-character'
+      SCREEN: category
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/card/category/[categoryId]/[subcategoryId]'
+      LINK_PATH: 'card/category/emotions-character/all_words'
+      SCREEN: category
 
 # Saved
 - runFlow:

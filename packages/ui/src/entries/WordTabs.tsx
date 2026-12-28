@@ -20,6 +20,7 @@ import {
   WordHistory,
   WordIllustration,
 } from './WordCard';
+import { useWordChips } from './word-chips';
 import { wordTabsOf, type WordTab } from './word-tabs';
 
 /**
@@ -91,6 +92,7 @@ function TabContent({
   const { strings: editionStrings, voice } = useEdition();
   const strings = editionStrings.wordCard;
   const sizes = useWordTextSizes();
+  const chips = useWordChips();
   const body = [typeStyle('sectionText', tokens), { color: colors.ink }];
   switch (tab.key) {
     case 'essence':
@@ -139,9 +141,13 @@ function TabContent({
           {[
             {
               key: 'synonyms',
-              // A Synonym opens its Word when SLOVO has it.
+              // A Synonym opens its Word when SLOVO has it, or as a Word Chip turns the card.
               words: tab.synonyms.map(({ text, wordId }) => ({
                 text,
+                chip:
+                  chips !== undefined && (wordId !== undefined || chips.ownWords)
+                    ? { chip: { kind: 'synonym' as const, text, wordId }, chips }
+                    : undefined,
                 onPress:
                   wordId === undefined || onOpenWord === undefined
                     ? undefined
