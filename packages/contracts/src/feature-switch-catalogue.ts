@@ -598,6 +598,12 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Читач записує власні слова зі значенням і вчить їх разом зі словами SLOVO.',
     group: 'content',
   },
+  /** The Word Chips: a tap on a chip of a Word's card turns the card to its Card back; off, the chips are plain labels and a Synonym opens its Word at once (ADR 0247). */
+  wordChips: {
+    name: 'Бейджі слова',
+    line: 'Дотик до бейджа на картці слова перевертає її й пояснює бейдж.',
+    group: 'content',
+  },
   /** A Word from the widget's link takes the place of the open Entry, so «Назад» returns to the Feed. */
   replaceOpenEntry: {
     name: 'Слово з віджета',

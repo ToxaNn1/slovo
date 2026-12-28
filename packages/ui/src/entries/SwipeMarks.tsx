@@ -1,6 +1,8 @@
 'use no memo';
 // Reanimated or gesture code: the React Compiler skips this module.
 
+import { useHoldsRestWhile } from '../primitives/card-rest';
+import { useCardFrontUp, useCardTurned } from './word-chips';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -63,9 +65,13 @@ export function SwipeMarks({
   const reduceMotion = useReduceMotion();
   const { turnToNext, turnToNextOnUI, turnBackHere, phase } = useFeedPage();
   const onScreen = phase !== 'waiting';
+  // A Card back takes no mark: the reader looks at a badge, not at the Word.
+  const turned = useCardTurned();
+  const frontUp = useCardFrontUp();
+  const still = concealed || turned;
   /** The swipe hint's demo, which only the card on screen plays, and only while it can be swiped. */
   const swipeDemo = useSwipeDemo();
-  const demo = onScreen && !concealed ? swipeDemo : undefined;
+  const demo = onScreen && !still ? swipeDemo : undefined;
   const { mark, onMark, onUndo } = swipe;
   const latest = useRef<SwipeMarksLatest>({ mark, onMark, onUndo, turnToNext, turnBackHere });
   latest.current = { mark, onMark, onUndo, turnToNext, turnBackHere };
@@ -73,18 +79,18 @@ export function SwipeMarks({
   const card = useSwipeMarksCard(onScreen);
   const stampStyle = useSwipeMarksStamp(mark, reduceMotion);
   const marking = useSwipeMarksMarking({ latest, correction, reduceMotion, card });
-  const pan = useSwipeMarksPan({ concealed, reduceMotion, turnToNextOnUI, card, marking });
+  const pan = useSwipeMarksPan({ concealed: still, reduceMotion, turnToNextOnUI, card, marking });
   const cardStyle = useSwipeMarksCardStyle(card.offset, demo);
 
   const markActions = useMemo(
     () =>
-      concealed
+      still
         ? []
         : [
             { name: 'known', label: texts.edges.known },
             { name: 'unknown', label: texts.edges.unknown },
           ],
-    [concealed, texts],
+    [still, texts],
   );
   const { setMark } = marking;
   const onAction = useCallback(
@@ -98,7 +104,11 @@ export function SwipeMarks({
   const [stampHeight, setStampHeight] = useState(0);
   const stampCover =
     fill && mark !== undefined && stampHeight > 0 ? stampHeight + swipeStampLayout.coverReach : 0;
-  const { markDistance } = card;
+  const { markDistance, drag } = card;
+  useHoldsRestWhile('swipe', () => {
+    'worklet';
+    return drag.value !== 0;
+  });
 
   return (
     <FeedPageActions actions={markActions} onAction={onAction}>
@@ -115,13 +125,13 @@ export function SwipeMarks({
           >
             <StampCoverContext value={stampCover}>{children}</StampCoverContext>
             <SwipeMarksEdges
-              drag={card.drag}
+              drag={drag}
               markDistance={markDistance}
               demo={demo}
               reduceMotion={reduceMotion}
               labels={texts.edges}
             />
-            {mark !== undefined && (
+            {mark !== undefined && frontUp && (
               <SwipeMarksStamp
                 text={markText(texts.stamps, mark, correction)}
                 fill={fill}
