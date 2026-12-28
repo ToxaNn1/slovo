@@ -78,7 +78,7 @@ export const WordCardStringsSchema = z.strictObject({
   illustration: templateOf('lemma'),
   /** Self-check: the button that reveals a hidden Word card's meaning, e.g. "Показати значення". */
   reveal: TextSchema,
-  /** The Word Chips and the Card back each one turns the card to (ADR 0246). */
+  /** The Word Chips and the Card back each one turns the card to (ADR 0247). */
   chips: z.strictObject({
     /** What VoiceOver says a tap on a Word Chip does, e.g. "Перевертає картку". */
     hint: TextSchema,

@@ -13,7 +13,7 @@ export interface WordChipsOpened {
   markOpened(): Promise<void>;
 }
 
-/** The count of opened Word Chips, kept on the device alone (ADR 0246). */
+/** The count of opened Word Chips, kept on the device alone (ADR 0247). */
 export function createWordChipsOpened({ userState }: { userState: UserState }): WordChipsOpened {
   const inTurn = createInTurn();
   const count = async () => (await userState.read(wordChipsOpened)) ?? 0;

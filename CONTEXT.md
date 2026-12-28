@@ -294,7 +294,7 @@ The other side of a Word's card, which a Word Chip turns it to: what the chip me
 _Avoid_: Popup, flip side, sheet
 
 **Chip hop**:
-The small jump of one Word Chip that shows it can be tapped, once a visit of a card, after a second of rest. A dialectal or archaic label goes first, then the Category, then a Synonym, and not the same kind twice in a row while another is there. After 3 opened chips on this device it comes on about one card in five; with Reduce Motion, never.
+The small jump of one Word Chip that shows it can be tapped, once a visit of a card, after a second of rest. A dialectal or archaic label goes first, then the Category, then a Synonym, and not the same kind twice in a row while another is there. After 3 opened chips on this device it comes on about one card in five. With Reduce Motion the same chip lights up softly once and fades instead, and nothing moves.
 _Avoid_: Bounce, wiggle, hint animation
 
 **Text size**:
