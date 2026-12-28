@@ -3,7 +3,7 @@ import type { Edition } from './edition/edition';
 import type { FeedNotices } from './feed/feed-notices';
 import type { GameMode } from './game/game-mode';
 import type { NotificationScheduling } from './notifications/notification-plan';
-import type { Backend, Clock, ContentReadPort, Random, Schedule } from './ports';
+import type { Backend, Clock, ContentReadPort, DueQuizPicksPort, Random, Schedule } from './ports';
 import type { StatisticsConsent } from './statistics/statistics-consent';
 import type { UserState } from './user-state/user-state';
 import type { Widget } from './widget/widget';
@@ -27,6 +27,11 @@ export interface CompositionDependencies {
    * («Улюблене»), which no Collection may take; without it, none.
    */
   reservedCollectionNames?: readonly string[];
+  /**
+   * Where the Due Quiz's picks not yet marked stay on this device; without it, as in tools and
+   * tests of other features, in memory for this composition.
+   */
+  dueQuizPicks?: DueQuizPicksPort;
   scheduling?: NotificationScheduling;
   schedule?: Schedule;
   gameModes?: readonly GameMode[];

@@ -25,6 +25,7 @@ import { openFlashcards } from './game/flashcards';
 import { openGame } from './game/game';
 import { seededRandomOf } from './game/seeded-random';
 import { openDueQuiz } from './due-quiz/due-quiz';
+import { createMemoryDueQuizPicks } from './due-quiz/held-picks';
 import { openChosenMix } from './mix/chosen-mix';
 import { createHiding } from './mix/hiding';
 import { openEligibility, setBeforeFollowed } from './mix/open-eligibility';
@@ -80,6 +81,7 @@ export async function openComposition({
   writeWidgetSnapshot,
   written,
   homeScreenWidgets,
+  dueQuizPicks = createMemoryDueQuizPicks(),
   ...ports
 }: CompositionDependencies): Promise<Composition> {
   const { userState, scheduling, schedule, stopped, close } = closable({
@@ -375,6 +377,8 @@ export async function openComposition({
       clock,
       seeded: seededRandomOf,
       analytics,
+      picks: dueQuizPicks,
+      reportError,
       // Asks its Words in the turns Search builds in, so a long due list never holds a frame.
       turns,
     }),

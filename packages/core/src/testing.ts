@@ -24,6 +24,7 @@ export {
   createFakeNotificationScheduler,
   type FakeNotificationScheduler,
 } from './fakes/fake-notification-scheduler';
+export { createMemoryDueQuizPicks } from './due-quiz/held-picks';
 export { createMemoryContentPort } from './fakes/memory-content';
 export { loadEdition } from './edition/edition';
 export { LATER_QUESTIONS } from './feed-notice';
