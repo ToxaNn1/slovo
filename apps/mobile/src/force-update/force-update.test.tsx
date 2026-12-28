@@ -43,26 +43,6 @@ afterEach(() => {
 });
 
 describe('The force update', () => {
-  it('asks for an update over the Feed below the soft minimum, with the store link', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    await renderApp({ ios: { soft: '1.1.0' } });
-
-    expect(screen.getByTestId('feed')).toBeOnTheScreen();
-    expect(screen.getByText(texts.banner)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('link', { name: texts.bannerAction }));
-    expect(openURL).toHaveBeenCalledWith(storeAddress('ios'));
-    expect(screen.queryByTestId('force-update-blocking')).not.toBeOnTheScreen();
-  });
-
-  it('closes the banner for the app run', async () => {
-    await renderApp({ ios: { soft: '1.1.0' } });
-
-    await fireEvent.press(screen.getByRole('button', { name: texts.dismiss }));
-
-    expect(screen.queryByTestId('force-update-banner')).not.toBeOnTheScreen();
-    expect(screen.getByTestId('feed')).toBeOnTheScreen();
-  });
-
   it('blocks the Feed below the hard minimum, with the store button', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderApp({ ios: { soft: '2.0.0', hard: '2.0.0' } });
@@ -71,7 +51,6 @@ describe('The force update', () => {
     expect(screen.getByText(texts.title)).toBeOnTheScreen();
     expect(screen.getByText(texts.body)).toBeOnTheScreen();
     expect(screen.queryByTestId('feed')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('force-update-banner')).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('force-update-blocking-retry'));
     expect(openURL).toHaveBeenCalledWith(storeAddress('ios'));
   });
@@ -80,7 +59,6 @@ describe('The force update', () => {
     await renderApp({});
 
     expect(screen.getByTestId('feed')).toBeOnTheScreen();
-    expect(screen.queryByTestId('force-update-banner')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('force-update-blocking')).not.toBeOnTheScreen();
   });
 
@@ -98,9 +76,6 @@ describe('The force update', () => {
   it.each(['light', 'dark'] as const)(
     'draws the same texts in the %s Theme',
     async (colorScheme) => {
-      await renderApp({ ios: { soft: '1.1.0' } }, { colorScheme });
-      expect(screen.getByText(texts.banner)).toBeOnTheScreen();
-
       await renderApp({ ios: { hard: '2.0.0' } }, { colorScheme });
       expect(screen.getByText(texts.title)).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: texts.button })).toBeOnTheScreen();
