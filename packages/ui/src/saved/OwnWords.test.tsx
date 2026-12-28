@@ -4,6 +4,7 @@ import {
   EditionProvider,
   OwnWordCard,
   OwnWordFeedCard,
+  OwnWordMenuSheet,
   OwnWordRow,
   OwnWordSheet,
   TokensProvider,
@@ -11,7 +12,7 @@ import {
   type OwnWordSaveRefusal,
 } from '@slovo/ui';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ComponentProps, ReactElement } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -19,7 +20,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
-  knowledge: { known: 'Know', unknown: "Don't know", review: 'Review' },
+  knowledge: {
+    known: 'Know',
+    unknown: "Don't know",
+    review: 'Review',
+    swipe: { menu: { close: 'Close' } },
+  },
   learning: {
     reviewDay: {
       today: 'today',
@@ -52,6 +58,7 @@ const strings = testStrings({
       },
       failed: 'Could not keep it.',
     },
+    screen: { edit: 'Edit', delete: 'Delete' },
   },
 });
 
@@ -225,27 +232,71 @@ describe('OwnWordSheet', () => {
 });
 
 describe('OwnWordCard', () => {
-  it('shows the word with the mark it has, and marks it', async () => {
-    const onMark = jest.fn();
-    const onEdit = jest.fn();
-    await render(
-      shell(
-        <OwnWordCard
-          word={word}
-          onMark={onMark}
-          actions={[{ label: 'Edit', onPress: onEdit, testID: 'edit' }]}
-        />,
-      ),
-    );
+  const card = (props: Partial<ComponentProps<typeof OwnWordCard>>) =>
+    shell(<OwnWordCard word={word} corner={null} onMark={jest.fn()} {...props} />);
 
-    expect(screen.getByRole('header', { name: 'nightstand' })).toBeOnTheScreen();
-    expect(screen.getByText('A small table by the bed.')).toBeOnTheScreen();
+  it('shows the word whole, with its Review day and the mark it has, and marks it', async () => {
+    const onMark = jest.fn();
+    const meaning = 'A small table by the bed. '.repeat(12).trim();
+    await render(card({ word: { ...word, meaning }, onMark }));
+
+    expect(screen.getByLabelText('My word')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Nightstand' })).toBeOnTheScreen();
+    expect(screen.getByText('Noun')).toBeOnTheScreen();
+    // The whole meaning, which scrolls inside the card rather than ends in «…».
+    expect(within(screen.getByTestId('own-word-scroll')).getByText(meaning)).not.toHaveProp(
+      'numberOfLines',
+      expect.anything(),
+    );
     expect(screen.getByLabelText('Review: tomorrow')).toBeOnTheScreen();
     expect(button("Don't know")).toBeSelected();
     await fireEvent.press(button('Know'));
     expect(onMark).toHaveBeenCalledWith('known');
+  });
+
+  it('has neither mark chosen again once a marked word comes due', async () => {
+    const due: OwnWord = { ...word, shown: 'review' };
+    const { rerender } = await render(card({ word: due }));
+    await fireEvent.press(button("Don't know"));
+    await rerender(card({ word }));
+    expect(button("Don't know")).toBeSelected();
+
+    await rerender(card({ word: due }));
+
+    expect(button("Don't know")).not.toBeSelected();
+    expect(button('Know')).not.toBeSelected();
+  });
+
+  it('has no Review day for a word that is Learned', async () => {
+    await render(card({ word: { ...word, daysUntilReview: undefined, shown: 'known' } }));
+
+    expect(screen.getByTestId('own-word-card')).toBeOnTheScreen();
+    expect(screen.queryByTestId('own-word-review')).not.toBeOnTheScreen();
+  });
+});
+
+describe('OwnWordMenuSheet', () => {
+  it('offers to change the word and to delete it', async () => {
+    const onEdit = jest.fn();
+    const onDelete = jest.fn();
+    await render(
+      shell(
+        <OwnWordMenuSheet
+          visible
+          word={word}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onClose={jest.fn()}
+        />,
+      ),
+    );
+
+    expect(screen.getByRole('header', { name: 'Nightstand' })).toBeOnTheScreen();
     await fireEvent.press(button('Edit'));
     expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onDelete).not.toHaveBeenCalled();
+    await fireEvent.press(button('Delete'));
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 });
 

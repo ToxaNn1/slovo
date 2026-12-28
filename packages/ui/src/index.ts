@@ -140,6 +140,7 @@ export { LearningRow } from './saved/Learning';
 export { OwnWordRow } from './saved/OwnWordRow';
 export { OwnWordSheet, type EditionWord, type OwnWordSaveRefusal } from './saved/OwnWordSheet';
 export { OwnWordCard } from './saved/OwnWordCard';
+export { OwnWordMenuSheet } from './saved/OwnWordMenuSheet';
 export { DueQuizCard, DueQuizSheet } from './saved/DueQuiz';
 export { CollectionButton } from './saved/CollectionButton';
 export {
