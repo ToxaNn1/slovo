@@ -20,7 +20,7 @@ export const feedRecords = {
   }),
   /**
    * How many times a Word Chip was opened on this device, up to 3, when the
-   * Chip hop turns rare; it counts no further (ADR 0246).
+   * Chip hop turns rare; it counts no further (ADR 0247).
    */
   wordChipsOpened: declareRecord('feed.wordChipsOpened', z.number().int().min(0).max(3), {
     sync: 'device-only',

@@ -10,7 +10,6 @@ const rested = {
   restedMs: 1000,
   busy: false,
   hoppedThisVisit: false,
-  reduceMotion: false,
   roll: 0.99,
 };
 
@@ -66,9 +65,5 @@ describe('chipHop', () => {
 
   it('never hops twice in one visit', () => {
     expect(chipHop({ ...rested, hoppedThisVisit: true })).toEqual({ kind: 'none' });
-  });
-
-  it('never hops with Reduce Motion', () => {
-    expect(chipHop({ ...rested, reduceMotion: true })).toEqual({ kind: 'none' });
   });
 });

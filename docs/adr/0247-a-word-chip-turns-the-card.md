@@ -1,5 +1,5 @@
 ---
-summary: Accepted 28.12.2026. Behind `wordChips`, a tap on a Word Chip (Category, part of speech, register label, Synonym) turns the Word's card to a Card back; a Synonym no longer opens its Word at once; one chip hops once a visit after 1 s of rest, on about one card in five after 3 opened chips; the count stays on the device.
+summary: Accepted 28.12.2026. Behind `wordChips`, a tap on a Word Chip (Category, part of speech, register label, Synonym) turns the Word's card to a Card back; a Synonym no longer opens its Word at once; one chip hops once a visit after 1 s of rest, on about one card in five after 3 opened chips; with Reduce Motion it glows instead; the count stays on the device.
 ---
 
 # A tap on a Word Chip turns the card
@@ -14,7 +14,7 @@ Status: **accepted** by the owner on 28.12.2026 (variant «В», «Картка 
 
 **Synonyms.** A Synonym chip turns the card too: the back shows the Word's meaning, and «Відкрити картку» opens it. Reading it there writes nothing and makes nothing Seen. For a Synonym SLOVO has no Word for, the back offers to write it down as an Own Word, while `ownWords` is on.
 
-**The Chip hop.** One chip hops once a visit of a card, after 1000 ms with no touch, scroll, Recording or sheet. The first kind present hops: dialectal, archaic, Category, Synonym; the part of speech, a bookish and a colloquial label never do. The kind that hopped last is passed over while another can hop. A touch during a hop ends it for the visit. After 3 opened chips a hop comes on about one card in five, drawn once a visit. With Reduce Motion nothing hops.
+**The Chip hop.** One chip hops once a visit of a card, after 1000 ms with no touch, scroll, Recording or sheet. The first kind present hops: dialectal, archaic, Category, Synonym; the part of speech, a bookish and a colloquial label never do. The kind that hopped last is passed over while another can hop. A touch during a hop ends it for the visit. After 3 opened chips a hop comes on about one card in five, drawn once a visit. With Reduce Motion the same chip, as often, lights up once at its edge and ground and fades instead: nothing moves, and the reader still learns that it answers a tap (owner, 28.12).
 
 **The count.** `feed.wordChipsOpened` counts opened chips up to 3 and stays on the device: it is a hint's state, as `feed.gesturesHintShown` is, and no other device needs it.
 
