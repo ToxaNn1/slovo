@@ -131,7 +131,7 @@ export function StreakFreezeCard({
         </View>
       </View>
       <View style={styles.tiles}>
-        {tile('streak', streak, count(words.streakDays, streak), colors.accent)}
+        {tile('streak', streak, count(words.streakDays, streak), colors.accentText)}
         {tile('saved', saved, count(words.saved, saved), colors.ink)}
       </View>
     </View>

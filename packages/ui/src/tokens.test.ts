@@ -178,7 +178,7 @@ describe('the UA Edition’s design tokens', () => {
       tabBar: 'rgba(255, 244, 230, 0.94)',
       accent: '#FF3B2F',
       accentEdge: '#C4271D',
-      onAccent: '#140C0A',
+      onAccent: '#FFFFFF',
     });
   });
 
@@ -197,7 +197,7 @@ describe('the UA Edition’s design tokens', () => {
       tabBar: 'rgba(20, 12, 10, 0.94)',
       accent: '#FF3B2F',
       accentEdge: '#C4271D',
-      onAccent: '#140C0A',
+      onAccent: '#FFFFFF',
     });
   });
 
