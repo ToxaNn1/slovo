@@ -23,8 +23,13 @@ async function renderSheet() {
         <ListPlaySheet
           visible
           choices={[
-            { key: 'flashcards', title: 'Flashcards', line: 'Known or not' },
-            { key: 'stress', title: 'Stress', line: 'Find the vowel' },
+            {
+              key: 'flashcards',
+              title: 'Flashcards',
+              line: 'Known or not',
+              sign: { drawing: 'cards' },
+            },
+            { key: 'stress', title: 'Stress', line: 'Find the vowel', sign: { letters: 'A?' } },
           ]}
           onChoose={onChoose}
           onCancel={onCancel}
@@ -45,6 +50,28 @@ describe('ListPlaySheet', () => {
         .getAllByRole('button', { name: /^(Flashcards|Stress|Cancel)/ })
         .map((row) => String(row.props['accessibilityLabel'])),
     ).toEqual(['Flashcards. Known or not', 'Stress. Find the vowel', 'Cancel']);
+  });
+
+  it('marks a choice with its letters, which VoiceOver never reads apart from the row', async () => {
+    await renderSheet();
+
+    expect(screen.getByTestId('list-play-stress-sign')).toHaveTextContent('A?');
+    expect(screen.getByTestId('list-play-stress').props['accessibilityLabel']).toBe(
+      'Stress. Find the vowel',
+    );
+    expect(screen.getByTestId('list-play-flashcards-sign')).toBeOnTheScreen();
+  });
+
+  it('fades the foot of the list only while it is longer than its room', async () => {
+    await renderSheet();
+    const list = screen.getByTestId('list-play-content');
+
+    await fireEvent(list, 'layout', { nativeEvent: { layout: { height: 460 } } });
+    await fireEvent(list, 'contentSizeChange', 343, 460);
+    expect(screen.queryByTestId('list-play-fade')).toBeNull();
+
+    await fireEvent(list, 'contentSizeChange', 343, 522);
+    expect(screen.getByTestId('list-play-fade')).toBeOnTheScreen();
   });
 
   it('asks for the choice tapped, and only cancels on the cancel button', async () => {
