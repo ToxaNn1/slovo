@@ -216,7 +216,7 @@ describe('FlashcardsPlay', () => {
     expect(onFlip).not.toHaveBeenCalled();
   });
 
-  it('answers the front known by its VoiceOver action, which offers no «Не знаю»', async () => {
+  it('answers the front known by its VoiceOver action, which offers no unknown', async () => {
     const { onAnswer } = await renderCard({ flipped: false });
 
     const front = screen.getByTestId('flashcards-front');
@@ -226,7 +226,7 @@ describe('FlashcardsPlay', () => {
     expect(onAnswer.mock.calls).toEqual([['known']]);
   });
 
-  it('takes no second tap on «Знаю» for the next card as it comes in', async () => {
+  it('takes no second tap on its known button for the next card as it comes in', async () => {
     const { onAnswer, show } = await renderCard({ flipped: false });
     await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
     await show({ flipped: false, turn: 1 });
@@ -240,7 +240,7 @@ describe('FlashcardsPlay', () => {
     expect(onAnswer).toHaveBeenCalledTimes(2);
   });
 
-  it('turns the card to its meaning by «Не знаю» on the front, and says so to VoiceOver', async () => {
+  it('turns the card to its meaning by unknown on the front, and says so to VoiceOver', async () => {
     const { onAnswer, onFlip } = await renderCard({ flipped: false });
 
     const unknown = screen.getByRole('button', { name: "Don't know" });
