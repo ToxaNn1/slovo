@@ -91,11 +91,11 @@ describe('CorrectionCategoryGrid', () => {
     expect(onOpen).toHaveBeenCalledWith('work');
   });
 
-  it('paints the first tile red and the others the sunken surface', async () => {
+  it('paints the first tile as a panel and the others the sunken surface', async () => {
     await renderGrid();
 
     expect(tiles.map(({ id }) => flat(`grid-${id}-face`).backgroundColor)).toEqual([
-      accent,
+      coreTokens.colors.light.panel,
       sunken,
       sunken,
     ]);

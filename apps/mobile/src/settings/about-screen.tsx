@@ -23,7 +23,7 @@ import { openLegalPage } from './legal-page';
 const strings = editionStrings.settings;
 
 /**
- * About: the Edition's name on the red shout panel, the app's version and the installed build
+ * About: the Edition's name on the shout panel, the app's version and the installed build
  * and the Update channel it listens to (ADR 0167), so a bug report names the code; what SLOVO is and where its words come from, and its privacy policy
  * and terms, which open in the browser.
  */

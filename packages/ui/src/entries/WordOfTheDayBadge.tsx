@@ -4,9 +4,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { badgePadding, space, roleTextSize, typeStyle } from '../tokens';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { EntryKicker } from './EntryKicker';
-import { useOnAccent } from './on-accent';
+import { useOnPanel } from './on-panel';
 import { DigitText } from '../primitives/DigitText';
 
 /**
@@ -19,8 +19,7 @@ export function WordOfTheDayBadge({ day: { month, day } }: { day: LocalDate }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
   const { strings, voice } = useEdition();
-  const keyInk = useSchemeColors('light').ink;
-  const onAccent = useOnAccent();
+  const onPanel = useOnPanel();
   const label = fill(strings.wordOfTheDay.badge, dateParts(strings.dates, { day, month }, 'full'));
   return (
     <View
@@ -29,17 +28,17 @@ export function WordOfTheDayBadge({ day: { month, day } }: { day: LocalDate }) {
       accessibilityLabel={label}
       {...voice}
       style={
-        onAccent
+        onPanel
           ? styles.kicker
-          : [styles.badge, { backgroundColor: colors.accent, borderRadius: radii.chip }]
+          : [styles.badge, { backgroundColor: colors.fill, borderRadius: radii.chip }]
       }
     >
       <DigitText
-        {...roleTextSize(onAccent ? 'heroKicker' : 'wordOfTheDayEyebrow')}
+        {...roleTextSize(onPanel ? 'heroKicker' : 'wordOfTheDayEyebrow')}
         style={
-          onAccent
-            ? [typeStyle('heroKicker', tokens), { color: keyInk }]
-            : [typeStyle('wordOfTheDayEyebrow', tokens), { color: colors.background }]
+          onPanel
+            ? [typeStyle('heroKicker', tokens), { color: colors.onPanel }]
+            : [typeStyle('wordOfTheDayEyebrow', tokens), { color: colors.onFill }]
         }
       >
         {label}

@@ -13,7 +13,7 @@ import Animated, {
 import Svg, { Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { motion, quizOption, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile } from './PressedTile';
@@ -65,7 +65,6 @@ export function QuizOption({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
   const scale = useSharedValue(1);
@@ -95,7 +94,7 @@ export function QuizOption({
   const optionMotion = useAnimatedStyle(() => ({
     transform: [{ translateX: shake.value }, { scale: scale.value }],
   }));
-  const ink = look === 'right' ? keyInk : look === 'wrong' ? colors.background : colors.ink;
+  const ink = look === 'right' ? colors.onFill : colors.ink;
   return (
     <View
       testID={`${testID}-place`}
@@ -104,7 +103,7 @@ export function QuizOption({
       <Animated.View testID={`${testID}-motion`} style={optionMotion}>
         <PressedTile
           testID={testID}
-          tone={look === 'right' ? 'accent' : look === 'wrong' ? 'none' : 'tile'}
+          tone={look === 'right' ? 'fill' : look === 'wrong' ? 'none' : 'tile'}
           radius={quizOption.radius}
           accessibilityLabel={accessibilityLabel}
           accessibilityState={{ selected: picked }}
@@ -114,9 +113,10 @@ export function QuizOption({
             styles.option,
             {
               minHeight,
-              borderColor: look === 'rest' || look === 'dimmed' ? colors.line : 'transparent',
+              borderColor:
+                look === 'wrong' ? colors.ink : look === 'right' ? 'transparent' : colors.line,
             },
-            look === 'wrong' && { backgroundColor: colors.ink },
+            look === 'wrong' && { backgroundColor: colors.surfaceSunken },
           ]}
         >
           <Text

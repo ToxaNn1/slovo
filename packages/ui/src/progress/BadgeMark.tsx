@@ -128,18 +128,23 @@ function Checker({
 
 /**
  * The ring, face, symbol and drop colours of an earned mark in each tone
- * (`XBadges`): the ink face takes the Theme's ink, so it turns cream in the
- * dark Theme; red and cream faces carry the light Theme's ink in both Themes.
+ * (`XBadges`): the red one is a filled face with its symbol in `onFill`, the ink one a
+ * panel with its symbol in the accent; a cream face carries the light Theme's ink in both Themes.
  */
 function toneColors(tone: BadgeTone, colors: ColorTokens, key: ColorTokens) {
   switch (tone) {
     case 'red':
-      return { ring: colors.accentEdge, face: colors.accent, symbol: key.ink, drop: key.ink };
+      return {
+        ring: colors.accent,
+        face: colors.fill,
+        symbol: colors.onFill,
+        drop: colors.accentEdge,
+      };
     case 'ink':
       return {
         ring: colors.accent,
-        face: colors.ink,
-        symbol: colors.accent,
+        face: colors.panel,
+        symbol: colors.panelAccent,
         drop: colors.accentEdge,
       };
     case 'cream':
@@ -166,8 +171,8 @@ export type BadgeMarkState =
  * inside (test ID `${testID}-face`) and its symbol, over a drop shadow (4 deep
  * above a side of 40, 2 at 40 and below), and while new the ink «НОВА» tag
  * turned over its corner. An earned `checker` Badge shows its red and ink
- * checker in place of the symbol, test ID `${testID}-checker`. `onRed` draws
- * an earned Badge for a red ground: cream in an ink ring over a deeper ink
+ * checker in place of the symbol, test ID `${testID}-checker`. `onPanel` draws
+ * an earned Badge for a panel: cream in an accent ring over a deeper
  * drop, its tag cream. The symbol carries the test ID `${testID}-symbol`, the
  * tag `${testID}-new`.
  */
@@ -177,7 +182,7 @@ export function BadgeMark({
   symbol,
   state,
   size,
-  onRed = false,
+  onPanel = false,
   testID,
 }: {
   shape: BadgeShape;
@@ -186,7 +191,7 @@ export function BadgeMark({
   state: BadgeMarkState;
   /** The side of the square the shape fills. */
   size: number;
-  onRed?: boolean;
+  onPanel?: boolean;
   testID?: string;
 }) {
   const tokens = useTokens();
@@ -235,13 +240,18 @@ export function BadgeMark({
       </View>
     );
   }
-  const depth = onRed
+  const depth = onPanel
     ? badgeStamp.drop
     : size > badgeMark.drop.over
       ? badgeMark.drop.large
       : badgeMark.drop.small;
-  const paint = onRed
-    ? { ring: keyInk, face: key.background, symbol: keyInk, drop: keyInk }
+  const paint = onPanel
+    ? {
+        ring: colors.panelAccent,
+        face: key.background,
+        symbol: keyInk,
+        drop: colors.accentEdge,
+      }
     : toneColors(tone, colors, key);
   return (
     <View testID={testID} style={[styles.mark, { width: size, height: size + depth }]}>
@@ -283,7 +293,7 @@ export function BadgeMark({
             style={[
               typeStyle('badgeNewTag', tokens),
               styles.tag,
-              onRed
+              onPanel
                 ? { backgroundColor: key.background, color: keyInk }
                 : { backgroundColor: colors.ink, color: colors.background },
             ]}

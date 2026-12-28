@@ -15,7 +15,7 @@ import { ease } from './round-motion';
 /** How far, in points from the right, the huge «ФІНІШ» flies in from, and in how long. */
 const FLY = { from: 480, duration: 450 };
 
-/** The turn of the huge «ФІНІШ» on the red panel, in degrees. */
+/** The turn of the huge «ФІНІШ» on the panel, in degrees. */
 const TURN = -6;
 
 /**

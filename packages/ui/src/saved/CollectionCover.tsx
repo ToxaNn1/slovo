@@ -25,7 +25,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useCompactLayout } from '../providers/FontSizeProvider';
 import { useTapped } from '../providers/TapsProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
   collectionCover,
@@ -66,21 +66,28 @@ interface CoverPaint {
 
 function useCoverPaint(fill: ReturnType<typeof collectionFillAt>): CoverPaint {
   const { colors, colorScheme } = useTokens();
-  // The design's black and cream on red are the light Theme's in both Themes.
-  const key = useSchemeColors('light');
   return {
-    accent: {
-      ground: colors.accent,
-      ink: key.ink,
-      shape: key.background,
-      tick: key.background,
+    panel: {
+      ground: colors.panel,
+      ink: colors.panelAccent,
+      shape: colors.onPanel,
+      tick: colors.panel,
     },
-    ink: {
-      ground: colors.ink,
-      ink: colors.background,
-      shape: colors.accent,
-      tick: colors.ink,
-    },
+    // The fills of the Collection's card: warm on light, where the panel is the ink itself.
+    ink:
+      colorScheme === 'light'
+        ? {
+            ground: colors.highlight,
+            ink: colors.ink,
+            shape: colors.accent,
+            tick: colors.highlight,
+          }
+        : {
+            ground: colors.ink,
+            ink: colors.background,
+            shape: colors.accent,
+            tick: colors.ink,
+          },
     sunken: {
       ground: colorScheme === 'light' ? colors.surfaceSunken : colors.tile,
       ink: colors.ink,

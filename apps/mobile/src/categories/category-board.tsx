@@ -134,7 +134,7 @@ function SubcategoryView({
 
 /**
  * A Category's screen (board 05.1), of the Words' or the Corrections' list:
- * the red hero with the Category's shape, «КАТЕГОРІЯ · N …», its name and
+ * the filled hero with the Category's shape, «КАТЕГОРІЯ · N …», its name and
  * description, «ЗНАЮ x З n» and «ДОДАТИ» / «У МІКСІ», its live Entries as
  * cards under it in the Language Pack's order. `place` is the Category's
  * place in its list, which picks its shape. An empty Category shows the hero
