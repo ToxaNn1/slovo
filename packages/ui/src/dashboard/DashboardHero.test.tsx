@@ -9,6 +9,7 @@ import {
 } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { testStrings } from '../test-strings';
 import { dashboard, fontScaleCap, typeRoles } from '../tokens';
 import { layOutRoom, measureLines } from '../primitives/text-fit.testing';
@@ -150,6 +151,12 @@ describe('DashboardHero', () => {
 
     expect(onToCard).toHaveBeenCalledTimes(1);
   });
+  it('writes the Definition in the ink of the word line, not in the cream of its card', async () => {
+    await renderHero(revealed);
+    const inkOf = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color;
+    expect(inkOf('A safe place for ships.')).toBe(inkOf('ha\u0301rbour \u00b7 n., f.'));
+  });
+
   it('shouts as it reveals, and the Lemma flies in letter by letter', async () => {
     const { play, show } = await renderHero(unrevealed);
 
