@@ -15,7 +15,11 @@ const tokens = { ...coreTokens, colors: { ...coreTokens.colors, light } };
 
 it.each([
   ['the small-text accent on a card', false, light.accentText],
-  ['the key ink on the red ground, where an accent would vanish', true, light.ink],
+  [
+    'the text colour of the red on the red ground, where an accent would vanish',
+    true,
+    light.onAccent,
+  ],
 ])('fills in %s while it plays', async (_, onAccent, fill) => {
   await render(
     <TokensProvider tokens={tokens} colorScheme="light">

@@ -56,9 +56,10 @@ interface CoverArt {
   readonly out: number;
 }
 
-/** The colours of a cover: its ground, its text and small shape, its big shape, and the tick on its check. */
+/** The colours of a cover: its ground, its text, its small shape and check, its big shape, and the tick on its check. */
 interface CoverPaint {
   readonly ground: string;
+  readonly text: string;
   readonly ink: string;
   readonly shape: string;
   readonly tick: string;
@@ -71,18 +72,21 @@ function useCoverPaint(fill: ReturnType<typeof collectionFillAt>): CoverPaint {
   return {
     accent: {
       ground: colors.accent,
+      text: colors.onAccent,
       ink: key.ink,
       shape: key.background,
       tick: key.background,
     },
     ink: {
       ground: colors.ink,
+      text: colors.background,
       ink: colors.background,
       shape: colors.accent,
       tick: colors.ink,
     },
     sunken: {
       ground: colorScheme === 'light' ? colors.surfaceSunken : colors.tile,
+      text: colors.ink,
       ink: colors.ink,
       shape: colors.accent,
       tick: colors.background,
@@ -258,12 +262,12 @@ export const CollectionCover = memo(function CollectionCover({
             text={name}
             typeRole={nameRole}
             onTextLayout={clear.onTextLayout}
-            style={[typeStyle(nameRole, tokens), { color: paint.ink }]}
+            style={[typeStyle(nameRole, tokens), { color: paint.text }]}
           />
           <Text
             {...roleTextSize('collectionCoverCount')}
             {...voice}
-            style={[typeStyle('collectionCoverCount', tokens), { color: paint.ink }]}
+            style={[typeStyle('collectionCoverCount', tokens), { color: paint.text }]}
           >
             {count}
           </Text>
@@ -421,7 +425,7 @@ export function CollectionCoverPreview({ name, refused }: { name: string; refuse
         <Text
           {...roleTextSize(role)}
           testID="collection-preview-name"
-          style={[typeAt(wordScale * fit.scale), { color: paint.ink }]}
+          style={[typeAt(wordScale * fit.scale), { color: paint.text }]}
         >
           {name}
         </Text>

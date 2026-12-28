@@ -10,6 +10,7 @@ Dark text on the bright accent passed 4.5:1 and still read badly. A first answer
 
 - **The grounds stay the accent**: the primary button, a chosen tile, a label, a right answer, the heroes, «Перевір себе», the top of an Entry's details.
 - **Text on the accent is `onAccent`**, and so is an icon or a mark beside it. It is white where white reaches 3:1 on the set's accent, else the set's ink: the dark looks of Вохра, Малахіт and Мальва keep the ink.
+- **The giant letter behind a title** is the accent's dark edge where the text is white, for white vanishes on cream; it stays cream under the sets that write in ink.
 - **What is not text keeps its colours**: an ink button on the accent with its cream label, rarity and progress bars, the Mascot, cream plates with ink text.
 - **The accent as a text colour** is for large text at 3:1 or more; small text takes `accentText` (ADR 0240).
 - **The widget and the Collection's web page follow the same rule** through the same role.
