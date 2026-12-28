@@ -11,7 +11,7 @@ import {
 
 import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import {
   busySpinnerDelay,
   buttonHeight,
@@ -28,18 +28,18 @@ import { Icon, type IconName } from './Icon';
 import { PressedTile, type TileTone } from './PressedTile';
 
 /**
- * The design's buttons, each a pressed tile: `primary` is the red with an
- * ink label (the main action, and a destructive one), `neutral` the cream
- * tile, `onAccent` the ink tile with a cream label for a red surface,
+ * The design's buttons, each a pressed tile: `primary` is the filled
+ * tile on its accent edge (the main action, and a destructive one), `neutral` the cream
+ * tile, `onPanel` the cream tile with an ink label for a large filled card,
  * `inverse` the Theme's ink tile with a label of the Theme's background, and
  * `ghost` a label with no tile.
  */
-export type ButtonVariant = 'primary' | 'neutral' | 'onAccent' | 'inverse' | 'ghost';
+export type ButtonVariant = 'primary' | 'neutral' | 'onPanel' | 'inverse' | 'ghost';
 
 const tones: Record<ButtonVariant, TileTone> = {
-  primary: 'accent',
+  primary: 'fill',
   neutral: 'tile',
-  onAccent: 'ink',
+  onPanel: 'panelButton',
   inverse: 'inverse',
   ghost: 'none',
 };
@@ -91,7 +91,7 @@ export function Button({
   testID,
 }: {
   variant?: ButtonVariant;
-  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card; `panel` the answer panel's; `share` the share sheet's; `covers` that of «До колекції», which stays red while disabled (board 14B). */
+  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card; `panel` the answer panel's; `share` the share sheet's; `covers` that of «До колекції», which stays filled while disabled (board 14B). */
   size?: keyof typeof buttonHeight;
   label: string;
   /** What VoiceOver reads, where it differs from the label. */
@@ -115,7 +115,6 @@ export function Button({
 }) {
   const tokens = useTokens();
   const sounds = useInterfaceSounds();
-  const keyColors = useSchemeColors('light');
   const { voice } = useEdition();
   const inSheet = useContext(InSheetContext);
   const { fontScale } = useWindowDimensions();
@@ -125,21 +124,21 @@ export function Button({
   const drop =
     Platform.OS === 'ios' ? tightLineDrop(labelRole) * Math.min(fontScale, fontScaleCap.number) : 0;
   const height = size === 'large' && inSheet ? buttonHeightInSheet : buttonHeight[size];
-  // A disabled primary button takes the neutral tile: dimmed, the red one left its
-  // label too faint on the cream (app pass 29.11).
+  // A disabled primary button takes the neutral tile: dimmed, a filled one
+  // still reads as one to press (app pass 29.11).
   const spinning = useLongWait(busy);
   const look = disabled && variant === 'primary' && size !== 'covers' ? 'neutral' : variant;
-  const flatRed = disabled && look === 'primary';
+  const flatFill = disabled && look === 'primary';
   const labelColor = {
-    primary: keyColors.ink,
+    primary: tokens.colors.onFill,
     neutral: tokens.colors.ink,
-    onAccent: keyColors.background,
+    onPanel: tokens.colors.onPanelButton,
     inverse: tokens.colors.background,
     ghost: tokens.colors.ink,
   }[look];
   return (
     <PressedTile
-      tone={flatRed ? 'none' : tones[look]}
+      tone={flatFill ? 'none' : tones[look]}
       radius={tokens.radii.button}
       onPress={(event) => {
         sounds.play('tap');
@@ -153,7 +152,7 @@ export function Button({
       faceStyle={[
         styles.face,
         { minHeight: height, paddingHorizontal: buttonSide[size] },
-        flatRed && { backgroundColor: tokens.colors.accent },
+        flatFill && { backgroundColor: tokens.colors.fill },
         look === 'neutral' && {
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: tokens.colors.line,

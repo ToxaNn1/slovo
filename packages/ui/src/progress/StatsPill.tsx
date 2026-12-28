@@ -70,7 +70,7 @@ export function StatsPill({
           testID="stats-pill-goal"
           style={[
             typeStyle('streak', tokens),
-            { color: goal.met ? colors.accent : colors.background },
+            { color: colors.background },
             !goal.met && styles.goalOpen,
           ]}
         >

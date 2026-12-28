@@ -282,11 +282,11 @@ function Bar({
   }, [lit, on, reduceMotion, rise]);
 
   const faceStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(lit.value, [0, 1], [colors.line, colors.accent]),
+    backgroundColor: interpolateColor(lit.value, [0, 1], [colors.line, colors.fill]),
     transform: [{ skewX: drawing.skew }, { scaleY: rise.value }],
   }));
   const numberStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(lit.value, [0, 1], [colors.muted, colors.onAccent]),
+    color: interpolateColor(lit.value, [0, 1], [colors.muted, colors.onFill]),
   }));
 
   return (

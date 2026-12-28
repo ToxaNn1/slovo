@@ -20,7 +20,7 @@ import { useDecor } from '../decor/DecorProvider';
 import { DecorView } from '../decor/DecorView';
 import { useMascotShown } from '../decor/MascotShown';
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
   mascotBleed,
@@ -42,7 +42,7 @@ type Paints = Readonly<Record<'body' | 'ink' | 'accent', string>>;
 
 /**
  * The Mascot in a state, drawn from the Edition's vector with its
- * design motion, and the Edition's short line for it under it. `onRed` draws
+ * design motion, and the Edition's short line for it under it. `onPanel` draws
  * the variant for a red ground; `width` sets a smaller figure, such as the
  * Round's. `plate` sets the line on an ink plate in the surface colour, for
  * a Mascot over any screen, as a celebration is; the figure on it is never
@@ -54,7 +54,7 @@ type Paints = Readonly<Record<'body' | 'ink' | 'accent', string>>;
 export function Mascot({
   state,
   line,
-  onRed = false,
+  onPanel = false,
   plate = false,
   width = mascotWidth,
   still = false,
@@ -67,7 +67,7 @@ export function Mascot({
   /** Draws the figure at rest, with no motion and no fade. */
   still?: boolean;
   testID?: string;
-} & ({ onRed?: boolean; plate?: false } | { plate: true; onRed?: false })) {
+} & ({ onPanel?: boolean; plate?: false } | { plate: true; onPanel?: false })) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
@@ -76,7 +76,7 @@ export function Mascot({
   return (
     <View testID={testID} pointerEvents="none" style={styles.mascot}>
       {mascot !== undefined && (
-        <Figure mascot={mascot} state={state} onRed={onRed} width={width} still={still} />
+        <Figure mascot={mascot} state={state} onPanel={onPanel} width={width} still={still} />
       )}
       {line !== undefined && (
         <View
@@ -94,7 +94,7 @@ export function Mascot({
             style={[
               typeStyle('sub', tokens),
               styles.line,
-              { color: plate ? colors.surface : onRed ? colors.onAccent : colors.muted },
+              { color: plate ? colors.surface : onPanel ? colors.onPanel : colors.muted },
             ]}
           >
             {line}
@@ -109,25 +109,26 @@ export function Mascot({
 function Figure({
   mascot,
   state,
-  onRed,
+  onPanel,
   width,
   still,
 }: {
   mascot: MascotFigure;
   state: MascotState;
-  onRed: boolean;
+  onPanel: boolean;
   width: number;
   still: boolean;
 }) {
   const { colors } = useTokens();
-  // The design's black on red is the light Theme's ink in both Themes, its cream the light background.
-  const key = useSchemeColors('light');
-  const inkOnRed = key.ink;
   const { mascotAccessory } = useDecor();
   const hatOff = state === 'hatOff';
   // The design's hat-off figure is muted on any ground, its eyes cream.
-  const paints: Paints = onRed
-    ? { body: hatOff ? colors.muted : key.background, ink: inkOnRed, accent: inkOnRed }
+  const paints: Paints = onPanel
+    ? {
+        body: hatOff ? colors.muted : colors.panelAccent,
+        ink: colors.onPanel,
+        accent: colors.panelAccent,
+      }
     : { body: hatOff ? colors.muted : colors.accent, ink: colors.ink, accent: colors.accent };
   const accessory = hatOff ? undefined : mascotAccessory;
   // An accessory worn instead of the hat is headwear: it drops as the hat does.

@@ -1,4 +1,4 @@
-import { EditionProvider, NarratorVoicePicker } from '@slovo/ui';
+import { EditionProvider, NarratorVoicePicker, TokensProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
@@ -31,7 +31,11 @@ const sample = {
 };
 
 function draw(props: Partial<ComponentProps<typeof NarratorVoicePicker>> = {}) {
-  return render(
+  return render(picker(props));
+}
+
+function picker(props: Partial<ComponentProps<typeof NarratorVoicePicker>> = {}) {
+  return (
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
       <NarratorVoicePicker
         voices={voices}
@@ -43,7 +47,7 @@ function draw(props: Partial<ComponentProps<typeof NarratorVoicePicker>> = {}) {
         testID="narrator-voice"
         {...props}
       />
-    </EditionProvider>,
+    </EditionProvider>
   );
 }
 
@@ -114,12 +118,20 @@ describe('NarratorVoicePicker', () => {
     expect(onToggle).toHaveBeenCalledTimes(2);
   });
 
-  it('lights the stressed syllable in cream, the others in the ink', async () => {
-    await draw();
+  it('lights the stressed syllable in the accent, the others in the text colour of the panel', async () => {
+    // A red of its own, as in the UA Edition: the base tokens' accent on a panel is its text's colour.
+    const light = { ...coreTokens.colors.light, panelAccent: '#E0301E' };
+    await render(
+      <TokensProvider
+        tokens={{ ...coreTokens, colors: { ...coreTokens.colors, light } }}
+        colorScheme="light"
+      >
+        {picker()}
+      </TokensProvider>,
+    );
 
-    const { ink, background } = coreTokens.colors.light;
-    expect(screen.getByText('af')).toHaveStyle({ color: background });
-    expect(screen.getByText('ter')).toHaveStyle({ color: ink });
-    expect(screen.getByText('glow')).toHaveStyle({ color: ink });
+    expect(screen.getByText('af')).toHaveStyle({ color: light.panelAccent });
+    expect(screen.getByText('ter')).toHaveStyle({ color: light.onPanel });
+    expect(screen.getByText('glow')).toHaveStyle({ color: light.onPanel });
   });
 });

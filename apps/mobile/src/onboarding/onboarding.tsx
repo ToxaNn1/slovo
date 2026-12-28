@@ -94,7 +94,7 @@ export function Onboarding() {
       : undefined;
   // The design draws the Mascot without a line, in each step's own state.
   const mascot = (
-    <MascotAs state={mascotState[step.kind]} onRed width={onboardingLayout.mascot.width} />
+    <MascotAs state={mascotState[step.kind]} onPanel width={onboardingLayout.mascot.width} />
   );
   let shown: ReactNode;
   if (step.kind === 'welcome') {
@@ -344,7 +344,7 @@ function VoiceStep({
       mascot={
         <MascotAs
           state={sample.playing ? 'shouts' : 'waits'}
-          onRed
+          onPanel
           width={onboardingLayout.mascot.width}
         />
       }
@@ -884,12 +884,12 @@ function DailyGoalStep({
       <View style={styles.goals}>
         {goals.map((goal) => {
           const selected = goal === picked;
-          const ink = selected ? colors.onAccent : colors.ink;
+          const ink = selected ? colors.onFill : colors.ink;
           return (
             <View key={goal} style={styles.goal}>
               <PressedTile
                 testID={`onboarding-daily-goal-${String(goal)}`}
-                tone={selected ? 'accent' : 'tile'}
+                tone={selected ? 'fill' : 'tile'}
                 radius={onboardingLayout.goalTile.radius}
                 accessibilityLabel={`${String(goal)} ${strings.dailyGoal.unit}`}
                 accessibilityState={{ selected }}

@@ -117,14 +117,17 @@ describe('the Active Days calendar', () => {
     );
   });
 
-  it('draws each day as a tile in its state: active red, today ink, missed plain, to come none', async () => {
+  it('draws each day as a tile in its state: active filled, today outlined in red, missed plain, to come none', async () => {
     await renderCalendar(weeks);
 
-    const { accent, ink, tile } = light;
+    const { fill, ink, muted, tile } = light;
     const face = (date: string) => screen.getByTestId(`stats-calendar-${date}-face`);
-    expect(face('2026-10-01')).toHaveStyle({ backgroundColor: accent });
-    expect(face('2026-10-28')).toHaveStyle({ backgroundColor: ink });
+    expect(face('2026-10-01')).toHaveStyle({ backgroundColor: fill });
+    expect(face('2026-10-28')).toHaveStyle({ backgroundColor: tile });
     expect(face('2026-10-02')).toHaveStyle({ backgroundColor: tile });
+    // Today and a missed day share the plain face; the number tells them apart beside the edge.
+    expect(within(face('2026-10-28')).getByText('28')).toHaveStyle({ color: ink });
+    expect(within(face('2026-10-02')).getByText('2')).toHaveStyle({ color: muted });
     expect(face('2026-11-01')).toHaveStyle({
       backgroundColor: 'transparent',
       borderStyle: 'dashed',

@@ -51,8 +51,8 @@ export function VocabularySizeCard({
         styles.card,
         {
           padding: compact ? card.compactPadding : card.padding,
-          backgroundColor: colors.accent,
-          shadowColor: colors.accentEdge,
+          backgroundColor: colors.panel,
+          shadowColor: colors.fillEdge,
           opacity: pressed ? pressedFade : 1,
         },
       ]}
@@ -61,7 +61,7 @@ export function VocabularySizeCard({
         {compact ? (
           <Text
             {...roleTextSize('hubCardLine')}
-            style={[typeStyle('hubCardLine', tokens), { color: colors.onAccent }]}
+            style={[typeStyle('hubCardLine', tokens), { color: colors.onPanel }]}
           >
             {title}
           </Text>
@@ -73,7 +73,7 @@ export function VocabularySizeCard({
             style={[
               typeStyle('vocabularySizeCardTitle', tokens),
               styles.slanted,
-              { color: colors.onAccent },
+              { color: colors.onPanel },
             ]}
           />
         )}
@@ -81,7 +81,7 @@ export function VocabularySizeCard({
           {...roleTextSize(compact ? 'vocabularySizeCardLast' : 'hubCardLine')}
           style={[
             typeStyle(compact ? 'vocabularySizeCardLast' : 'hubCardLine', tokens),
-            { color: colors.onAccent },
+            { color: colors.onPanel },
           ]}
         >
           {compact ? last : line}
@@ -92,15 +92,15 @@ export function VocabularySizeCard({
           styles.button,
           {
             minHeight: compact ? card.button.compactHeight : card.button.height,
-            backgroundColor: colors.ink,
-            shadowColor: colors.accentEdge,
+            backgroundColor: colors.panelButton,
+            shadowColor: colors.fillEdge,
             borderRadius: tokens.radii.button,
           },
         ]}
       >
         <DigitText
           {...roleTextSize('hubButton')}
-          style={[typeStyle('hubButton', tokens), { color: colors.background }]}
+          style={[typeStyle('hubButton', tokens), { color: colors.onPanelButton }]}
         >
           {action}
         </DigitText>

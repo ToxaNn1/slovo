@@ -12,7 +12,7 @@ import { coreTokens, entryCardFrame, typeRoles } from '../tokens';
 
 describe("an Entry card's kind plate (board XEntry2)", () => {
   it.each(['Proverb', 'Synonyms', 'Correction', 'Tip', 'Word of the day · 7.11'])(
-    'reads «%s» as written and sets it in dark capitals on a red plate slanted with them',
+    'reads «%s» as written and sets it in capitals on a filled plate slanted with them',
     async (label) => {
       await render(
         <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
@@ -23,14 +23,14 @@ describe("an Entry card's kind plate (board XEntry2)", () => {
       const plate = screen.getByTestId('kicker');
       expect(plate).toHaveProp('accessibilityLabel', label);
       expect(StyleSheet.flatten(plate.props['style'])).toMatchObject({
-        backgroundColor: coreTokens.colors.light.accent,
+        backgroundColor: coreTokens.colors.light.fill,
         marginLeft: entryCardFrame.kindPlate.inset,
         paddingVertical: entryCardFrame.kindPlate.paddingVertical,
         paddingHorizontal: entryCardFrame.kindPlate.paddingHorizontal,
         transform: [{ skewX: entryCardFrame.kindPlate.skew }],
       });
       expect(StyleSheet.flatten(screen.getByText(label).props['style'])).toMatchObject({
-        color: coreTokens.colors.light.onAccent,
+        color: coreTokens.colors.light.onFill,
         fontSize: typeRoles.cardKicker.size,
         fontWeight: typeRoles.cardKicker.weight,
         letterSpacing: typeRoles.cardKicker.letterSpacing,

@@ -16,7 +16,7 @@ import {
   wedges,
   roleTextSize,
 } from '../tokens';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 
 const TITLE_TRACKING = typeRoles.resultTitle.letterSpacing / typeRoles.resultTitle.size;
@@ -128,11 +128,10 @@ export function ResultPanel({
   const { colors } = tokens;
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
-  const keyInk = useSchemeColors('light').ink;
   const { top } = useSafeAreaInsets();
   return (
     <View style={[styles.panel, minHeight === undefined ? null : { minHeight, paddingTop: top }]}>
-      <PanelGround color={colors.accent} />
+      <PanelGround color={colors.panel} />
       {banner}
       <View
         testID={testID}
@@ -147,13 +146,13 @@ export function ResultPanel({
               text={title}
               typeRole="resultTitle"
               tracking={TITLE_TRACKING}
-              style={[typeStyle('resultTitle', tokens), { color: keyInk }]}
+              style={[typeStyle('resultTitle', tokens), { color: colors.onPanel }]}
             />
             {line === undefined ? null : (
               <Text
                 {...roleTextSize('resultLine')}
                 testID={lineTestID}
-                style={[typeStyle('resultLine', tokens), { color: keyInk }]}
+                style={[typeStyle('resultLine', tokens), { color: colors.onPanel }]}
               >
                 {line}
               </Text>

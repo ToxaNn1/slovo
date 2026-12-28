@@ -61,7 +61,7 @@ describe('CategoriesRail with a quiet Category', () => {
       expect(styleOf('dashboard-category-war-face').backgroundColor).toBe(light.ink);
       expect(styleOf('dashboard-category-war-name').color).toBe(light.background);
       expect(styleOf('dashboard-category-nature-face').backgroundColor).toBe(
-        editionTokens.colors[scheme].accent,
+        editionTokens.colors[scheme].panel,
       );
     },
   );

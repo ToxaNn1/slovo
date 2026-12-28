@@ -137,7 +137,7 @@ describe('History', () => {
     expect(screen.queryByText(editionStrings.history.days.today)).not.toBeOnTheScreen();
     expect(screen.queryByText(new RegExp(editionStrings.history.kinds.wordOfTheDay))).toBeNull();
     expect(screen.getByTestId('history-row-w_lahidnyi-day')).toHaveStyle({
-      backgroundColor: editionTokens.colors.light.accent,
+      backgroundColor: editionTokens.colors.light.fill,
     });
   });
 

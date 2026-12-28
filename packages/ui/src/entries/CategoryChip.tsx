@@ -2,24 +2,23 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { fill as fillIn, useEdition } from '../providers/EditionProvider';
 import { useWholeBlock } from '../primitives/WholeLines';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { space, typeStyle, withAlpha, wordCardControls, wordHero, roleTextSize } from '../tokens';
+import { useTokens } from '../providers/TokensProvider';
+import { space, typeStyle, wordCardControls, roleTextSize } from '../tokens';
 import { capitalised } from './capitalised';
-import { useOnAccent } from './on-accent';
+import { useOnPanel } from './on-panel';
 
 /**
  * The chip naming an Entry's Category on its card, filled where the chips of
  * the Correction Type and register are outlined. VoiceOver reads it as the
- * Category, in the Edition's language. On the red ground it is cream, see-through.
+ * Category, in the Edition's language. On a panel it is cream.
  * Clamped content shows it whole or not at all, never a sliver of its box.
  */
 export function CategoryChip({ testID, name }: { testID: string; name: string }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
   const { voice, strings } = useEdition();
-  const key = useSchemeColors('light');
-  const onAccent = useOnAccent();
-  const fill = onAccent ? withAlpha(key.background, wordHero.chipFill) : colors.surfaceSunken;
+  const onPanel = useOnPanel();
+  const fill = onPanel ? colors.panelButton : colors.surfaceSunken;
   const whole = useWholeBlock();
   return (
     <View
@@ -34,7 +33,10 @@ export function CategoryChip({ testID, name }: { testID: string; name: string })
         {...roleTextSize('categoryChip')}
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[typeStyle('categoryChip', tokens), { color: onAccent ? key.ink : colors.ink }]}
+        style={[
+          typeStyle('categoryChip', tokens),
+          { color: onPanel ? colors.onPanelButton : colors.ink },
+        ]}
       >
         {capitalised(name, voice.accessibilityLanguage)}
       </Text>

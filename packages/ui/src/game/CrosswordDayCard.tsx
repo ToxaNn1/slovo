@@ -2,7 +2,7 @@ import { sentences } from '@slovo/core';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import {
   crosswordDayCard,
   crosswordHubCard,
@@ -153,7 +153,6 @@ function HubBody({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   return (
     <>
@@ -161,10 +160,10 @@ function HubBody({
       <View testID={testID === undefined ? undefined : `${testID}-row`} style={styles.hubRow}>
         <View style={styles.hubTexts}>
           <View style={styles.hubLines}>
-            <View style={[styles.kicker, { backgroundColor: colors.accent }]}>
+            <View style={[styles.kicker, { backgroundColor: colors.fill }]}>
               <Text
                 {...roleTextSize('hubTag')}
-                style={[typeStyle('hubTag', tokens), { color: keyInk }]}
+                style={[typeStyle('hubTag', tokens), { color: colors.onFill }]}
               >
                 {kicker}
               </Text>
@@ -203,15 +202,15 @@ function HubBody({
             style={[
               styles.hubButton,
               {
-                backgroundColor: colors.accent,
-                shadowColor: colors.accentEdge,
+                backgroundColor: colors.fill,
+                shadowColor: colors.fillEdge,
                 borderRadius: tokens.radii.button,
               },
             ]}
           >
             <DigitText
               {...roleTextSize('hubButton')}
-              style={[typeStyle('hubButton', tokens), { color: keyInk }]}
+              style={[typeStyle('hubButton', tokens), { color: colors.onFill }]}
             >
               {state.action}
             </DigitText>
@@ -298,7 +297,7 @@ function SolvedBody({
             {...roleTextSize('crosswordCardMark')}
             text={state.mark}
             typeRole="crosswordCardMark"
-            style={[typeStyle('crosswordCardMark', tokens), { color: colors.accentText }]}
+            style={[typeStyle('crosswordCardMark', tokens), { color: colors.background }]}
           />
           {state.result === undefined ? null : (
             <Text

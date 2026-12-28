@@ -5,7 +5,7 @@ import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from '
 import { capitalised } from '../entries/capitalised';
 import { useGameFeedback } from '../game/useGameFeedback';
 import { fill, useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { TitledSheet } from '../primitives/TitledSheet';
@@ -24,14 +24,13 @@ import { DueQuizFade, DueQuizStack, layerStyle } from './DueQuizMotion';
 export function DueQuizCard({ count, onStart }: { count: number; onStart: () => void }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
-  const keyColors = useSchemeColors('light');
   const { strings, voice, count: countOf } = useEdition();
   const texts = strings.learning.dueQuiz;
   const line = countOf(texts.count, count);
   return (
     <View
       testID="due-quiz-card"
-      style={[styles.card, { borderRadius: radii.card, backgroundColor: colors.accent }]}
+      style={[styles.card, { borderRadius: radii.card, backgroundColor: colors.panel }]}
     >
       <View pointerEvents="none" style={styles.countPlace}>
         <DigitText
@@ -45,7 +44,7 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
               'dueQuizCount',
               String(count).length > 2 ? dueQuiz.count.longSize : dueQuiz.count.size,
             ),
-            { color: keyColors.background, opacity: dueQuiz.count.opacity },
+            { color: colors.panelAccent },
           ]}
         >
           {String(count)}
@@ -63,19 +62,19 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
           {...voice}
           text={texts.title}
           typeRole="dueQuizTitle"
-          style={[typeStyle('dueQuizTitle', tokens), { color: keyColors.ink }]}
+          style={[typeStyle('dueQuizTitle', tokens), { color: colors.onPanel }]}
         />
         <Text
           {...roleTextSize('dueQuizLine')}
           {...voice}
-          style={[typeStyle('dueQuizLine', tokens), { color: keyColors.ink }]}
+          style={[typeStyle('dueQuizLine', tokens), { color: colors.onPanel }]}
         >
           {line}
         </Text>
       </View>
       <View style={styles.start}>
         <Button
-          variant="onAccent"
+          variant="onPanel"
           size="medium"
           label={texts.start}
           onPress={onStart}

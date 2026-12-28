@@ -22,7 +22,7 @@ import {
   typeStyle,
   roleTextSize,
 } from '../tokens';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { ResultNumber, ResultPanel } from './ResultPanel';
 import { ToReviewLine } from './ToReviewLine';
@@ -86,7 +86,6 @@ export function GameEndPoster({
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice, form } = useEdition();
-  const keyInk = useSchemeColors('light').ink;
   const words = strings.game;
   // The Core says whether the Game was won on target; the win plays once, as the poster arrives.
   const won = gameEndOutcome(end);
@@ -191,11 +190,14 @@ export function GameEndPoster({
       {...(panelHeight === undefined ? {} : { minHeight: panelHeight })}
       overTitle={
         end.newBest ? (
-          <View testID="game-end-new-best" style={[styles.stamp, { borderColor: keyInk }]}>
+          <View
+            testID="game-end-new-best"
+            style={[styles.stamp, { borderColor: colors.panelAccent }]}
+          >
             <Text
               {...roleTextSize('eyebrow')}
               {...voice}
-              style={[typeStyle('eyebrow', tokens), { color: keyInk }]}
+              style={[typeStyle('eyebrow', tokens), { color: colors.onPanel }]}
             >
               {upper(finish.newBest)}
             </Text>
@@ -213,7 +215,7 @@ export function GameEndPoster({
               style={[
                 typeStyle('posterResultTitle', tokens),
                 { fontSize: finishSize, lineHeight: finishSize },
-                { color: keyInk },
+                { color: colors.onPanel },
               ]}
             >
               {upper(finish.title)}

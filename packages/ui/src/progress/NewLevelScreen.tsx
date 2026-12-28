@@ -16,7 +16,7 @@ import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Button } from '../primitives/Button';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { capitalMarkRoom, newLevelStamp, typeRoles, typeStyle, roleTextSize } from '../tokens';
 import { StampHalftone } from './StampHalftone';
@@ -31,7 +31,7 @@ const { land } = newLevelStamp;
 const landEase = bezierFn(land.easing);
 const LAND = { duration: land.duration, easing: Easing.linear, reduceMotion: ReduceMotion.Never };
 /**
- * A new Level on red, over the whole screen (board 10, p6): the small cream
+ * A new Level on the filled panel, over the whole screen (board 10, p6): the small cream
  * `kicker` turned in the top corner, the giant `level` stamped under it,
  * `title` and `line` under the number, the `mascot` drawn at the width it is
  * given and a button labelled `doneLabel` that closes it. Under Reduce Motion the number fades in at rest.
@@ -61,8 +61,6 @@ export function NewLevelScreen({
   const tokens = useTokens();
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
-  // Every red face carries the light Theme's ink and cream, in both Themes.
-  const key = useSchemeColors('light');
   const reduceMotion = useReduceMotion();
   const { height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
@@ -104,7 +102,7 @@ export function NewLevelScreen({
         style={[
           styles.ground,
           {
-            backgroundColor: tokens.colors.accent,
+            backgroundColor: tokens.colors.panel,
             paddingTop: Math.max(insets.top, gap(newLevelStamp.padding.top)),
             paddingBottom: Math.max(insets.bottom, gap(newLevelStamp.padding.bottom)),
           },
@@ -118,7 +116,7 @@ export function NewLevelScreen({
           style={[
             typeStyle('newLevelKicker', tokens),
             styles.kicker,
-            { top: gap(newLevelStamp.kicker.top), color: key.background },
+            { top: gap(newLevelStamp.kicker.top), color: tokens.colors.onPanel },
           ]}
         >
           {kicker}
@@ -137,7 +135,11 @@ export function NewLevelScreen({
           >
             <Text
               {...roleTextSize('newLevelNumber')}
-              style={[typeStyle('newLevelNumber', tokens), numberSize(fit), { color: key.ink }]}
+              style={[
+                typeStyle('newLevelNumber', tokens),
+                numberSize(fit),
+                { color: tokens.colors.panelAccent },
+              ]}
             >
               {String(level)}
             </Text>
@@ -151,7 +153,7 @@ export function NewLevelScreen({
               styles.title,
               {
                 marginTop: gap(newLevelStamp.titleTop) - capitalMarkRoom('newLevelTitle'),
-                color: key.ink,
+                color: tokens.colors.onPanel,
               },
             ]}
           >
@@ -164,7 +166,7 @@ export function NewLevelScreen({
             style={[
               typeStyle('newLevelLine', tokens),
               styles.line,
-              { marginTop: gap(newLevelStamp.lineTop), color: key.ink },
+              { marginTop: gap(newLevelStamp.lineTop), color: tokens.colors.onPanel },
             ]}
           >
             {line}
@@ -177,12 +179,7 @@ export function NewLevelScreen({
           )}
         </ScrollView>
         <View style={styles.done}>
-          <Button
-            variant="onAccent"
-            testID={`${testID}-done`}
-            label={doneLabel}
-            onPress={onClose}
-          />
+          <Button variant="onPanel" testID={`${testID}-done`} label={doneLabel} onPress={onClose} />
         </View>
       </View>
     </Modal>

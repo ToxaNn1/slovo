@@ -11,7 +11,7 @@ import {
   roleTextSize,
   oneLineBreakMode,
 } from '../tokens';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 
 /**
  * One place of the Word to type, in order: an apostrophe or a hyphen, which
@@ -67,7 +67,6 @@ export function TypedAnswer({
   const tokens = useTokens();
   const { colors, radii } = tokens;
   const { voice } = useEdition();
-  const keyInk = useSchemeColors('light').ink;
   const answered = judged !== undefined;
   const right = judged === 'right';
   const typed = value.trim() !== '';
@@ -86,8 +85,8 @@ export function TypedAnswer({
         style={[
           styles.box,
           {
-            backgroundColor: right ? colors.accent : colors.tile,
-            borderColor: right ? colors.accentEdge : colors.ink,
+            backgroundColor: right ? colors.fill : colors.tile,
+            borderColor: right ? colors.fillEdge : colors.ink,
             borderWidth: typedAnswerLayout.frame,
             borderRadius: radii.button,
           },
@@ -113,7 +112,7 @@ export function TypedAnswer({
           style={[
             typeStyle('typedAnswer', tokens),
             styles.input,
-            { color: right ? keyInk : colors.ink },
+            { color: right ? colors.onFill : colors.ink },
           ]}
         />
       </View>
