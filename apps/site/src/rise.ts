@@ -2,9 +2,9 @@
  * Parts of a page rise into place once, as the reader scrolls to them
  * (global.css `[data-rise]`):
  *
- * - on the landing, each section's parts below the first screen;
- * - on every page, the headings and words marked `data-appear` below the
- *   first screen. Those in view already rise in on load by CSS alone.
+ * - in a `<main data-rise-page>` (the landing, a Word's page) and its footer,
+ *   every block of text, card and picture on its own;
+ * - everywhere else, the headings and words marked `data-appear`.
  *
  * Only the parts below the first screen are hidden, and only by this script
  * with motion allowed, so nothing stays hidden without it. The client router
@@ -15,24 +15,60 @@ export function startRise() {
   document.addEventListener('astro:page-load', rise);
 }
 
+/** What rises whole. */
+const BLOCK = 'h1, h2, h3, p, li, figure, details, .glass, [data-appear]';
+/** What never rises: decoration, the sky's canvases and the tiles, which have a motion of their own. */
+const STILL =
+  '.pointer-events-none, [data-sky-layer], [data-tiles], [data-tiles-meaning], script, style, template';
+
+/**
+ * The parts of `element` that rise, each on its own. A card taller than half
+ * the screen comes in before its foot is seen, so the blocks in it rise too.
+ */
+function partsOf(element: Element): HTMLElement[] {
+  if (!(element instanceof HTMLElement) || element.matches(STILL)) return [];
+  const inside = () => [...element.children].flatMap(partsOf);
+  if (element.matches(BLOCK)) {
+    const tall = element.matches('.glass') && element.offsetHeight > innerHeight / 2;
+    return tall ? [element, ...inside()] : [element];
+  }
+  return element.querySelector(BLOCK) === null && element.localName !== 'astro-island'
+    ? [element]
+    : inside();
+}
+
 function rise() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window))
     return;
+  // A part rises once it is a sixth of the screen up, clear of Safari's
+  // floating bar. One the reader has flown past counts as reached, so nothing
+  // above is ever blank.
   const observer = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) continue;
-        observer.unobserve(entry.target);
-        entry.target.dataset['rise'] = 'shown';
-      }
+      const reached = entries.filter((entry) => entry.isIntersecting);
+      reached.forEach(({ target }, i) => {
+        if (!(target instanceof HTMLElement)) return;
+        observer.unobserve(target);
+        target.style.setProperty('--rise-i', String(Math.min(i, 3)));
+        target.dataset['rise'] = 'shown';
+      });
     },
-    { rootMargin: '0px 0px -8% 0px' },
+    { rootMargin: '1000000px 0px -16% 0px' },
   );
-  const below = (part: Element): part is HTMLElement =>
-    part instanceof HTMLElement && part.getBoundingClientRect().top >= innerHeight;
-  const hide = (part: HTMLElement, step: number) => {
+  const page = document.querySelector('main[data-rise-page]');
+  const roots =
+    page === null ? [] : [...page.children, ...document.querySelectorAll('body > footer')];
+  const parts = new Set([
+    // The landing's first section is its first screen, with a motion of its own.
+    ...roots.filter((root) => !root.matches('#top > :first-child')).flatMap(partsOf),
+    ...[...document.querySelectorAll<HTMLElement>('[data-appear]')].filter(
+      (word) => word.closest('main[data-rise-page]') === null,
+    ),
+  ]);
+  // Every place is read before any part is hidden, so the page is laid out once.
+  const below = [...parts].filter((part) => part.getBoundingClientRect().top >= innerHeight);
+  for (const part of below) {
     part.dataset['rise'] = 'hidden';
-    part.style.setProperty('--rise-i', String(step));
     part.addEventListener('transitionend', function settle(event) {
       if (
         event.target !== part ||
@@ -45,15 +81,7 @@ function rise() {
       part.style.removeProperty('--rise-i');
     });
     observer.observe(part);
-  };
-  if (document.querySelector('main#top') !== null)
-    for (const section of document.querySelectorAll('main > section:not(:first-child)'))
-      [...section.children].forEach((part, i) => {
-        if (below(part) && !part.matches('[data-sky-layer]')) hide(part, Math.min(i, 3));
-      });
-  // A heading inside a part that rises already rises with it.
-  for (const part of document.querySelectorAll('[data-appear]'))
-    if (below(part) && part.closest('[data-rise]') === null) hide(part, 0);
+  }
   document.addEventListener(
     'astro:before-swap',
     () => {

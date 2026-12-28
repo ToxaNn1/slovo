@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   grammarLine,
   lemmaParts,
-  longestRun,
   metaDescription,
   rarityBars,
   similarWords,
   synonymLinks,
+  widestRun,
 } from './word-page';
 
 const labels = {
@@ -34,10 +34,11 @@ const labels = {
 };
 
 describe('a Word page', () => {
-  it("counts the letters of the Lemma's longest unbroken run, which sets the heading's size", () => {
-    expect(longestRun('сонцестояння')).toBe(12);
-    expect(longestRun('бити байдики')).toBe(7);
-    expect(longestRun('жовто-блакитний')).toBe(9);
+  it("measures the Lemma's widest unbroken run, which sets the heading's size", () => {
+    expect(widestRun('око')).toBe(2.46);
+    expect(widestRun('бити байдики')).toBe(widestRun('байдики'));
+    expect(widestRun('жовто-блакитний')).toBe(widestRun('блакитний'));
+    expect(widestRun('жужмом')).toBeGreaterThan(widestRun('каракал'));
   });
 
   it('splits the Lemma so each stressed vowel carries its mark on its own', () => {
