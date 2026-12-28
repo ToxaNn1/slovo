@@ -9,6 +9,8 @@ import {
   type Word,
 } from '@slovo/contracts';
 
+import type { Composition } from './composition-interface';
+import type { DueQuestion } from './due-quiz/held-picks';
 import { loadEdition, switchedOn, type Edition } from './edition/edition';
 import type { CategoryKind } from './entries/entry-kinds';
 import type { PlayedRound, Round, RoundAnswer } from './game/game';
@@ -250,6 +252,16 @@ export function fakeClock(start = defaultStart, timeZone = 'Europe/Kyiv') {
  */
 export async function settle(): Promise<void> {
   for (let tick = 0; tick < 1_000; tick += 1) await Promise.resolve();
+}
+
+/** What the Due Quiz asks a list that opens now, once its questions have come. */
+export async function askedBy({
+  dueQuiz,
+}: Pick<Composition, 'dueQuiz'>): Promise<readonly DueQuestion[]> {
+  const leave = dueQuiz.subscribe(() => undefined);
+  await settle();
+  leave();
+  return dueQuiz.state.kind === 'asked' ? dueQuiz.state.questions : [];
 }
 
 /**

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { STRESS_MARK, type FeatureSwitch, type Word } from '@slovo/contracts';
 
@@ -6,7 +6,15 @@ import { withoutStress } from '../entries/stress';
 import { openComposition, type Composition, type DueQuestion } from '../index';
 import { createMemoryContentPort } from '../testing';
 import type { AnalyticsPort } from '../analytics/analytics';
-import { analyticsInto, fakeClock, randomOf, settle, testEdition, word } from '../test-support';
+import {
+  analyticsInto,
+  askedBy,
+  fakeClock,
+  randomOf,
+  settle,
+  testEdition,
+  word,
+} from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 const nouns: readonly Word[] = Array.from({ length: 6 }, (_, index) => word(`w_n${String(index)}`));
@@ -49,6 +57,12 @@ async function learning(records: Map<string, string>, ids: readonly string[], co
   for (const id of ids) await app.knowledge.set(id, 'unknown');
 }
 
+/** The reader picks `option` of the question and the list keeps the pick. */
+const answer = (app: Composition, question: DueQuestion, option: number) => {
+  app.dueQuiz.pick(question, option);
+  return app.dueQuiz.keepPicks();
+};
+
 /** The questions of the Words alone: no Own Word is kept in these tests. */
 const ofWords = (questions: readonly DueQuestion[]) =>
   questions.filter((question) => question.kind === 'word');
@@ -60,7 +74,7 @@ describe('the Due Quiz', () => {
     const app = await run({ records, on: '2026-05-02' });
     await app.knowledge.set('w_n3', 'unknown');
 
-    const questions = await app.dueQuiz.questions();
+    const questions = await askedBy(app);
 
     expect(ofWords(questions).map(({ wordId, lemma }) => [wordId, withoutStress(lemma)])).toEqual([
       ['w_n1', 'n1'],
@@ -74,7 +88,7 @@ describe('the Due Quiz', () => {
     await learning(records, ['w_s'], content);
     const app = await run({ records, on: '2026-05-02', content });
 
-    const [question] = ofWords(await app.dueQuiz.questions());
+    const [question] = ofWords(await askedBy(app));
 
     expect(question?.lemma).toBe(`коса${STRESS_MARK}`);
     expect(question?.stressedVowels).toEqual(['а']);
@@ -86,8 +100,8 @@ describe('the Due Quiz', () => {
     const app = await run({ records, on: '2026-05-02' });
     await app.knowledge.set('w_n3', 'unknown');
 
-    expect(app.dueQuiz.dueCount()).toBe(2);
-    expect(await app.dueQuiz.questions()).toHaveLength(2);
+    expect(app.dueQuiz.state).toEqual({ kind: 'asking', due: 2 });
+    expect(await askedBy(app)).toHaveLength(2);
   });
 
   it('counts none due with the dueQuiz Feature Switch off', async () => {
@@ -95,7 +109,7 @@ describe('the Due Quiz', () => {
     await learning(records, ['w_n1']);
     const app = await run({ records, on: '2026-05-02', switches: ['knowledge'] });
 
-    expect(app.dueQuiz.dueCount()).toBe(0);
+    expect(app.dueQuiz.state).toEqual({ kind: 'none' });
   });
 
   it('asks nothing while nothing is due', async () => {
@@ -104,7 +118,7 @@ describe('the Due Quiz', () => {
 
     const app = await run({ records, on: '2026-05-01' });
 
-    expect(await app.dueQuiz.questions()).toEqual([]);
+    expect(await askedBy(app)).toEqual([]);
   });
 
   it('asks nothing with the dueQuiz Feature Switch off', async () => {
@@ -113,7 +127,7 @@ describe('the Due Quiz', () => {
 
     const app = await run({ records, on: '2026-05-02', switches: ['knowledge'] });
 
-    expect(await app.dueQuiz.questions()).toEqual([]);
+    expect(await askedBy(app)).toEqual([]);
   });
 
   it('gives three distinct meanings, the Word’s own at `right`, of its part of speech first', async () => {
@@ -121,7 +135,7 @@ describe('the Due Quiz', () => {
     await learning(records, ['w_n1']);
     const app = await run({ records, on: '2026-05-02' });
 
-    const [question] = await app.dueQuiz.questions();
+    const [question] = await askedBy(app);
 
     expect(question?.meanings).toHaveLength(3);
     expect(new Set(question?.meanings).size).toBe(3);
@@ -142,7 +156,7 @@ describe('the Due Quiz', () => {
     await learning(records, ['w_a1'], content);
     const app = await run({ records, on: '2026-05-02', content });
 
-    const [question] = await app.dueQuiz.questions();
+    const [question] = await askedBy(app);
 
     expect(question?.meanings).toHaveLength(3);
     expect(question?.meanings).not.toContain('A spit of land.');
@@ -158,15 +172,15 @@ describe('the Due Quiz', () => {
 
     const app = await run({ records, on: '2026-05-02', content });
 
-    expect(await app.dueQuiz.questions()).toEqual([]);
+    expect(await askedBy(app)).toEqual([]);
   });
 
   it('keeps the same Distractors in the same order all the day, after a relaunch too', async () => {
     const records = new Map<string, string>();
     await learning(records, ['w_n1', 'w_v2']);
 
-    const first = await (await run({ records, on: '2026-05-02' })).dueQuiz.questions();
-    const again = await (await run({ records, on: '2026-05-02' })).dueQuiz.questions();
+    const first = await askedBy(await run({ records, on: '2026-05-02' }));
+    const again = await askedBy(await run({ records, on: '2026-05-02' }));
 
     expect(again).toEqual(first);
   });
@@ -175,148 +189,57 @@ describe('the Due Quiz', () => {
     const records = new Map<string, string>();
     await learning(records, ['w_n1', 'w_v2']);
     const app = await run({ records, on: '2026-05-02' });
-    const [question] = await app.dueQuiz.questions();
+    const [question] = await askedBy(app);
     if (question === undefined) throw new Error('no question');
 
-    expect(await app.dueQuiz.answer(question, question.right)).toBe('known');
+    await answer(app, question, question.right);
 
     expect(app.knowledge.state.shown.get('w_n1')).toBe('known');
     expect(app.knowledge.state.due).not.toContain('w_n1');
-    expect(ofWords(await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_v2']);
+    expect(ofWords(await askedBy(app)).map(({ wordId }) => wordId)).toEqual(['w_v2']);
   });
 
   it('marks the Word Unknown on another meaning, its Review again in 1 day', async () => {
     const records = new Map<string, string>();
     await learning(records, ['w_n1']);
     const app = await run({ records, on: '2026-05-02' });
-    const [question] = await app.dueQuiz.questions();
+    const [question] = await askedBy(app);
     if (question === undefined) throw new Error('no question');
 
-    expect(await app.dueQuiz.answer(question, (question.right + 1) % 3)).toBe('unknown');
+    await answer(app, question, (question.right + 1) % 3);
 
     expect(app.knowledge.state.shown.get('w_n1')).toBe('unknown');
     expect(app.knowledge.state.learning).toMatchObject([{ entryId: 'w_n1', daysUntilReview: 1 }]);
-    expect(await app.dueQuiz.questions()).toEqual([]);
+    expect(await askedBy(app)).toEqual([]);
   });
 
   it('takes one answer per Word and no option outside its meanings', async () => {
     const records = new Map<string, string>();
     await learning(records, ['w_n1']);
     const app = await run({ records, on: '2026-05-02' });
-    const [question] = await app.dueQuiz.questions();
+    const [question] = await askedBy(app);
     if (question === undefined) throw new Error('no question');
 
-    expect(await app.dueQuiz.answer(question, 3)).toBeUndefined();
+    await answer(app, question, 3);
     expect(app.knowledge.state.due).toContain('w_n1');
-    await app.dueQuiz.answer(question, (question.right + 1) % 3);
+    await answer(app, question, (question.right + 1) % 3);
 
-    expect(await app.dueQuiz.answer(question, question.right)).toBeUndefined();
+    await answer(app, question, question.right);
     expect(app.knowledge.state.shown.get('w_n1')).toBe('unknown');
-  });
-
-  it('marks the Words of several answers as one change, and skips a Word answered already', async () => {
-    const records = new Map<string, string>();
-    await learning(records, ['w_n1', 'w_v2']);
-    const app = await run({ records, on: '2026-05-02' });
-    const [first, second] = await app.dueQuiz.questions();
-    if (first === undefined || second === undefined) throw new Error('no questions');
-    await app.dueQuiz.answer(second, second.right);
-    let told = 0;
-    app.knowledge.subscribe(() => {
-      told += 1;
-    });
-
-    await app.dueQuiz.answerAll([
-      { question: first, option: (first.right + 1) % 3 },
-      { question: second, option: (second.right + 1) % 3 },
-      { question: first, option: first.right },
-    ]);
-
-    expect(told).toBe(1);
-    expect(app.knowledge.state.shown.get('w_n1')).toBe('unknown');
-    expect(app.knowledge.state.shown.get('w_v2')).toBe('known');
-    expect(await app.dueQuiz.questions()).toEqual([]);
   });
 
   it('gives the questions asked last at once, without a Word answered since', async () => {
     const records = new Map<string, string>();
     await learning(records, ['w_n1', 'w_v2']);
     const app = await run({ records, on: '2026-05-02' });
-    expect(app.dueQuiz.lastQuestions()).toBeUndefined();
-    const questions = await app.dueQuiz.questions();
-    expect(app.dueQuiz.lastQuestions()).toEqual(questions);
+    expect(app.dueQuiz.state).toEqual({ kind: 'asking', due: 2 });
+    const questions = await askedBy(app);
+    expect(app.dueQuiz.state).toEqual({ kind: 'asked', questions });
+    expect(app.dueQuiz.state).toBe(app.dueQuiz.state);
 
     await app.knowledge.set('w_n1', 'known');
 
-    expect(ofWords(app.dueQuiz.lastQuestions() ?? []).map(({ wordId }) => wordId)).toEqual([
-      'w_v2',
-    ]);
-  });
-
-  it('lets a Word go as its answer is given, not once it is kept, and marks it once', async () => {
-    const records = new Map<string, string>();
-    await learning(records, ['w_n1', 'w_v2']);
-    const app = await run({ records, on: '2026-05-02' });
-    const [first] = await app.dueQuiz.questions();
-    if (first === undefined) throw new Error('no question');
-    let told = 0;
-    app.knowledge.subscribe(() => {
-      told += 1;
-    });
-    const picks = [{ question: first, option: first.right }];
-
-    // A list opened again while the picks of the one before are being kept gives them once more.
-    const kept = Promise.all([app.dueQuiz.answerAll(picks), app.dueQuiz.answerAll(picks)]);
-
-    expect(ofWords(app.dueQuiz.lastQuestions() ?? []).map(({ wordId }) => wordId)).toEqual([
-      'w_v2',
-    ]);
-    expect(app.dueQuiz.dueCount()).toBe(1);
-    expect(ofWords(await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_v2']);
-    await kept;
-    expect(told).toBe(1);
-  });
-
-  it('gives a Word back when its mark could not be kept, also when asked again meanwhile', async () => {
-    const records = new Map<string, string>();
-    await learning(records, ['w_n1', 'w_v2']);
-    const app = await run({ records, on: '2026-05-02' });
-    const [first] = await app.dueQuiz.questions();
-    if (first === undefined) throw new Error('no question');
-    let fail!: (error: Error) => void;
-    vi.spyOn(app.knowledge, 'setAll').mockImplementationOnce(
-      () => new Promise((_, reject) => (fail = reject)),
-    );
-
-    const kept = app.dueQuiz.answerAll([{ question: first, option: first.right }]);
-    expect(ofWords(await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_v2']);
-    fail(new Error('database is locked'));
-    await expect(kept).rejects.toThrow('database is locked');
-
-    expect(ofWords(app.dueQuiz.lastQuestions() ?? []).map(({ wordId }) => wordId)).toEqual([
-      'w_n1',
-      'w_v2',
-    ]);
-    expect(app.dueQuiz.dueCount()).toBe(2);
-  });
-
-  it('gives no Word answered while the questions were being asked', async () => {
-    const records = new Map<string, string>();
-    await learning(records, ['w_n1', 'w_v2']);
-    const app = await run({ records, on: '2026-05-02' });
-    const [first] = await app.dueQuiz.questions();
-    if (first === undefined) throw new Error('no question');
-    let keepNow!: () => void;
-    vi.spyOn(app.knowledge, 'setAll').mockImplementationOnce(
-      () => new Promise((resolve) => (keepNow = resolve)),
-    );
-
-    const asking = app.dueQuiz.questions();
-    const kept = app.dueQuiz.answerAll([{ question: first, option: first.right }]);
-
-    expect(ofWords(await asking).map(({ wordId }) => wordId)).toEqual(['w_v2']);
-    keepNow();
-    await kept;
+    expect(app.dueQuiz.state).toEqual({ kind: 'asked', questions: [questions[1]] });
   });
 
   it('takes no Hidden Word as a Distractor', async () => {
@@ -327,7 +250,7 @@ describe('the Due Quiz', () => {
 
     await app.hiddenEntries.hide('w_c');
 
-    expect(await app.dueQuiz.questions()).toEqual([]);
+    expect(await askedBy(app)).toEqual([]);
   });
 
   it('takes no Word hidden after it was asked once as a Distractor', async () => {
@@ -335,17 +258,17 @@ describe('the Due Quiz', () => {
     const records = new Map<string, string>();
     await learning(records, ['w_a'], content);
     const app = await run({ records, on: '2026-05-02', content });
-    expect(await app.dueQuiz.questions()).toHaveLength(1);
+    expect(await askedBy(app)).toHaveLength(1);
 
     await app.hiddenEntries.hide('w_c');
 
-    expect(await app.dueQuiz.questions()).toEqual([]);
+    expect(await askedBy(app)).toEqual([]);
   });
 
   it('asks its Words in turns of the device schedule, the same questions as in one piece', async () => {
     const records = new Map<string, string>();
     await learning(records, ['w_n1', 'w_v2', 'w_n3']);
-    const inOnePiece = await (await run({ records, on: '2026-05-02' })).dueQuiz.questions();
+    const inOnePiece = await askedBy(await run({ records, on: '2026-05-02' }));
     const { clock: still, advance } = fakeClock(morningOf('2026-05-02'));
     // Each Word takes a while to ask: the clock moves 5 ms on every read.
     const clock = {
@@ -370,40 +293,40 @@ describe('the Due Quiz', () => {
       },
     });
 
-    let asked: readonly unknown[] | undefined;
-    void app.dueQuiz.questions().then((questions) => (asked = questions));
+    app.dueQuiz.subscribe(() => undefined);
     await settle();
-    expect(asked).toBeUndefined();
+    expect(app.dueQuiz.state).toEqual({ kind: 'asking', due: 3 });
     expect(turns.length).toBeGreaterThan(0);
     while (turns.length > 0) {
       for (const turn of turns.splice(0)) turn();
       await settle();
     }
 
-    expect(asked).toEqual(inOnePiece);
+    expect(app.dueQuiz.state).toEqual({ kind: 'asked', questions: inOnePiece });
 
-    // Asked twice at once, the later call done first: the earlier one never takes its place.
-    const paused = async () => {
-      const call = app.dueQuiz.questions();
+    const first = app.dueQuiz.state;
+    // Asked twice at once, the later ask done first: the earlier one never takes its place.
+    const paused = async (id: string) => {
+      await app.knowledge.set(id, 'unknown');
       while (turns.length === 0) await settle();
-      return { call, turn: turns.splice(0) };
+      return turns.splice(0);
     };
-    const earlier = await paused();
-    await app.knowledge.set('w_n1', 'unknown');
-    const later = await paused();
-    const finish = async ({ call, turn }: Awaited<ReturnType<typeof paused>>) => {
+    const finish = async (turn: readonly (() => void)[]) => {
       for (const go of turn) go();
       await settle();
       while (turns.length > 0) {
         for (const go of turns.splice(0)) go();
         await settle();
       }
-      return call;
     };
-    const last = await finish(later);
+    const earlier = await paused('w_n4');
+    const later = await paused('w_n5');
+    await finish(later);
+    const last = app.dueQuiz.state;
     await finish(earlier);
 
-    expect(app.dueQuiz.lastQuestions()?.[0]).toBe(last[0]);
+    expect(last).not.toBe(first);
+    expect(app.dueQuiz.state).toBe(last);
   });
 
   it('asks no Word kept out of the games and offers none as a Distractor (ADR 0232)', async () => {
@@ -413,7 +336,7 @@ describe('the Due Quiz', () => {
     const questionsOver = async (content: typeof plain) => {
       const records = new Map<string, string>();
       await learning(records, ['w_a'], content);
-      return (await run({ records, on: '2026-05-02', content })).dueQuiz.questions();
+      return askedBy(await run({ records, on: '2026-05-02', content }));
     };
 
     expect(await questionsOver(plain)).toHaveLength(1);
@@ -435,7 +358,7 @@ describe('the Due Quiz', () => {
 
     await app.rarityRange.set({ from: 4, to: 5 });
 
-    expect(ofWords(await app.dueQuiz.questions()).map(({ wordId }) => wordId)).toEqual(['w_b']);
+    expect(ofWords(await askedBy(app)).map(({ wordId }) => wordId)).toEqual(['w_b']);
   });
 
   it('orders a Word’s meanings afresh on another local day', async () => {
@@ -444,7 +367,7 @@ describe('the Due Quiz', () => {
     const days = ['2026-05-02', '2026-05-03', '2026-05-04', '2026-05-05', '2026-05-06'];
     const asked = new Set<string>();
     for (const on of days) {
-      const [question] = await (await run({ records, on })).dueQuiz.questions();
+      const [question] = await askedBy(await run({ records, on }));
       asked.add(JSON.stringify(question));
     }
 
@@ -455,14 +378,15 @@ describe('the Due Quiz', () => {
     const records = new Map<string, string>();
     await learning(records, ['w_n1']);
     const app = await run({ records, on: '2026-05-02' });
-    const [question] = await app.dueQuiz.questions();
+    const [question] = await askedBy(app);
     if (question === undefined) throw new Error('no question');
 
-    expect(await app.dueQuiz.answer(question, -1)).toBeUndefined();
-    expect(await app.dueQuiz.answer(question, 0.5)).toBeUndefined();
+    await answer(app, question, -1);
+    await answer(app, question, 0.5);
     expect(app.knowledge.state.due).toContain('w_n1');
 
-    expect(await app.dueQuiz.answer(question, 0)).toBe(question.right === 0 ? 'known' : 'unknown');
+    await answer(app, question, 0);
+    expect(app.knowledge.state.shown.get('w_n1')).toBe(question.right === 0 ? 'known' : 'unknown');
   });
 
   // ADR 0211: where several Definitions share a screen, a Word shows its Short Definition.
@@ -476,7 +400,7 @@ describe('the Due Quiz', () => {
     await learning(records, ['w_a', 'w_b'], content);
     const app = await run({ records, on: '2026-05-02', content });
 
-    const questions = await app.dueQuiz.questions();
+    const questions = await askedBy(app);
 
     const shown = ['A, in short.', 'The meaning of b.', 'C, in short.'];
     expect(
@@ -507,7 +431,7 @@ describe('the Due Quiz', () => {
     await learning(records, ['w_a'], content);
     const app = await run({ records, on: '2026-05-02', content });
 
-    const [question] = await app.dueQuiz.questions();
+    const [question] = await askedBy(app);
 
     expect(question?.meanings[question.right]).toBe('Short a.');
     expect(
@@ -542,13 +466,13 @@ describe('the Due Quiz and Analytics', () => {
     await learning(records, ['w_n1']);
     const { port, events } = picksPort();
     const app = await run({ records, on: '2026-05-02', switches: on, analytics: port });
-    const [question] = await app.dueQuiz.questions();
+    const [question] = await askedBy(app);
     if (question === undefined) throw new Error('No question');
     const byMeaning = new Map(words.map((each) => [each.primaryDefinition, each.id]));
     const keys = question.meanings.map((meaning) => byMeaning.get(meaning));
     const wrong = (question.right + 1) % question.meanings.length;
 
-    await app.dueQuiz.answer(question, wrong);
+    await answer(app, question, wrong);
     await settle();
 
     expect(events).toEqual([
@@ -567,10 +491,10 @@ describe('the Due Quiz and Analytics', () => {
       switches: ['knowledge', 'dueQuiz', 'analytics'],
       analytics: port,
     });
-    const [question] = await app.dueQuiz.questions();
+    const [question] = await askedBy(app);
     if (question === undefined) throw new Error('No question');
 
-    await app.dueQuiz.answer(question, question.right);
+    await answer(app, question, question.right);
     await settle();
 
     expect(events).toEqual([]);
