@@ -40,8 +40,8 @@ const kickerOf: Record<CategoryKind, typeof dashboard.categories> = {
 /** The shape pairs of the Category's grid, k1 or k2, whose big shape at its place is the hero's glyph. */
 const shapesOf = { word: categoryGrid.shapes, correction: correctionGrid.shapes } as const;
 
-/** Where a Category's screen lies: the Dashboard's stack, «Мій Мікс»'s or the Settings'. */
-type CategoryStack = '' | '/mix' | '/settings';
+/** Where a Category's screen lies: the Dashboard's stack, «Мій Мікс»'s, the Settings', or over the card whose Card back opened it. */
+type CategoryStack = '' | '/mix' | '/settings' | '/card';
 
 /**
  * The id the «Усі слова» tile and its screen take among a Category's

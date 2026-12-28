@@ -39,6 +39,8 @@ import { KickerRow, ReviewKickerRows } from './KickerRow';
 import { useOnPanel } from './on-panel';
 import { ReviewLabel } from './ReviewLabel';
 import { RevealDetail, useFlyingText } from './reveal';
+import { useWordChips } from './word-chips';
+import { WordChipTile, wordChipRow } from './WordChipTile';
 import { WordOfTheDayBadge, WordOfTheDayKicker } from './WordOfTheDayBadge';
 
 /**
@@ -427,35 +429,72 @@ export function WordHeadline({
       : fontFamilies.word;
   const grammar = (form: 'short' | 'full') => partOfSpeechText(strings, card, form);
   // The tabbed card keeps its Category chip in the grammar line, even under Self-check.
-  const category = tabbed ? card.categoryName : undefined;
+  // Its chips turn the card; the panel then names the Category too, as a chip.
+  const chips = useWordChips();
+  const category = tabbed || chips !== undefined ? card.categoryName : undefined;
+  const grammarRow = chips === undefined ? styles.grammar : wordChipRow;
   const pronunciation =
     Pronunciation === undefined ? null : <Pronunciation lemma={card.lemma} entryId={card.wordId} />;
   const grammarLine = (
     <>
-      <Text
-        {...roleTextSize('cardPartOfSpeech')}
-        testID="word-part-of-speech"
-        accessibilityLabel={grammar('full')}
-        {...voice}
-        // The card's head is capped at the largest text sizes, so the card keeps room for its definition.
-        style={[typeStyle('cardPartOfSpeech', tokens), { color: colors.muted }]}
-      >
-        {capitalised(grammar('short'), voice.accessibilityLanguage)}
-      </Text>
+      {chips !== undefined ? (
+        <WordChipTile
+          chip={{ kind: 'partOfSpeech' }}
+          chips={chips}
+          testID="word-part-of-speech"
+          text={capitalised(grammar('short'), voice.accessibilityLanguage)}
+          label={grammar('full')}
+        />
+      ) : (
+        <Text
+          {...roleTextSize('cardPartOfSpeech')}
+          testID="word-part-of-speech"
+          accessibilityLabel={grammar('full')}
+          {...voice}
+          // The card's head is capped at the largest text sizes, so the card keeps room for its definition.
+          style={[typeStyle('cardPartOfSpeech', tokens), { color: colors.muted }]}
+        >
+          {capitalised(grammar('short'), voice.accessibilityLanguage)}
+        </Text>
+      )}
       {!concealed &&
-        card.registers.map((register) => (
-          <LabelChip
-            key={register}
-            testID={`word-register-${register}`}
-            text={capitalised(
-              registerText(strings, register, card.region, 'short'),
-              voice.accessibilityLanguage,
-            )}
-            accessibilityLabel={registerText(strings, register, card.region, 'full')}
-            size="tight"
-          />
-        ))}
-      {category === undefined ? null : <CategoryChip testID="word-category" name={category} />}
+        card.registers.map((register) => {
+          const testID = `word-register-${register}`;
+          const text = capitalised(
+            registerText(strings, register, card.region, 'short'),
+            voice.accessibilityLanguage,
+          );
+          const label = registerText(strings, register, card.region, 'full');
+          return chips === undefined ? (
+            <LabelChip
+              key={register}
+              testID={testID}
+              text={text}
+              accessibilityLabel={label}
+              size="tight"
+            />
+          ) : (
+            <WordChipTile
+              key={register}
+              chip={{ kind: 'register', register }}
+              chips={chips}
+              testID={testID}
+              text={text}
+              label={label}
+            />
+          );
+        })}
+      {category === undefined ? null : chips === undefined ? (
+        <CategoryChip testID="word-category" name={category} />
+      ) : (
+        <WordChipTile
+          chip={{ kind: 'category' }}
+          chips={chips}
+          testID="word-category"
+          text={capitalised(category, voice.accessibilityLanguage)}
+          label={fill(strings.category, { category })}
+        />
+      )}
     </>
   );
   return (
@@ -488,11 +527,11 @@ export function WordHeadline({
         <RevealDetail step={0} testID="word-details">
           {tabbed ? (
             <View testID="word-grammar" style={styles.grammarRow}>
-              <View style={[styles.grammar, styles.grammarLine]}>{grammarLine}</View>
+              <View style={[grammarRow, styles.grammarLine]}>{grammarLine}</View>
               {pronunciation}
             </View>
           ) : (
-            <View testID="word-grammar" style={styles.grammar}>
+            <View testID="word-grammar" style={grammarRow}>
               {grammarLine}
             </View>
           )}

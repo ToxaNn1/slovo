@@ -262,6 +262,7 @@ describe("a Curated Collection's Feed", () => {
     await settle(() => fireEvent.press(page(1).getByTestId('word-tab-links')));
     screenSettled();
     await settle(() => fireEvent.press(page(1).getByTestId('word-synonyms-сумирний')));
+    await settle(() => fireEvent.press(page(1).getByTestId('word-chip-back-open')));
 
     expect(screen).toHavePathname('/search/w_sumyrnyi');
   });

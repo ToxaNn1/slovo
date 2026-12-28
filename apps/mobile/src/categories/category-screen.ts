@@ -61,12 +61,14 @@ export interface CategoryScreen {
  * Entries as cards, their «ЗНАЮ» following each Knowledge Mark, and its place in the
  * Mix through the Chosen Mix, as «Теми» changes it. With a `subcategory` of a
  * Category of Words it is that Subcategory's screen: its Words alone, and its
- * own place in the Mix (ADR 0239). Must sit under an `UndoToastProvider`.
+ * own place in the Mix (ADR 0239). `makeChange` makes each change of the Mix,
+ * for a caller that has more to do around it. Must sit under an `UndoToastProvider`.
  */
 export function useCategoryScreen(
   of: CategoryKind,
   category: Category,
   subcategory?: Subcategory,
+  makeChange: (change: () => Promise<void>) => Promise<void> = (change) => change(),
 ): CategoryScreen {
   const { chosenMix } = useComposition();
   const showToast = useUndoToast();
@@ -127,9 +129,11 @@ export function useCategoryScreen(
       // A choice that could not be kept goes back, and is logged.
       void keep(
         'the Mix',
-        subcategoryId === undefined
-          ? chosenMix.chooseCategory(of, category.id, want)
-          : chosenMix.chooseSubcategory(category.id, subcategoryId, want),
+        makeChange(() =>
+          subcategoryId === undefined
+            ? chosenMix.chooseCategory(of, category.id, want)
+            : chosenMix.chooseSubcategory(category.id, subcategoryId, want),
+        ),
       );
     },
     // The Entry route of Search opens the card through `entryCard`, with the way back named.

@@ -95,6 +95,51 @@ export const linkChip = {
   radius: 11,
 } as const;
 
+/**
+ * A Word Chip, a chip of a Word's card that turns it (ADR 0247): the height
+ * and padding of its face, the gap to its chevron or plus, how strong its line
+ * is and the dashed one of a Synonym SLOVO has no Word for, and the gaps
+ * between chips. A row of chips is 35 high with its edge, so half of `rowGap`
+ * above and below makes the 44-point touch target.
+ */
+export const wordChip = {
+  height: 32,
+  padding: { horizontal: 10, vertical: 6 },
+  inner: 6,
+  lineAlpha: 0.28,
+  dashed: 1.5,
+  plus: 11,
+  chevron: { width: 7, height: 10 },
+  gap: 8,
+  rowGap: 10,
+} as const;
+
+/**
+ * How one Word Chip shows that it answers a tap: the hop's rise in points, its
+ * way up in ms and the spring it lands on, or under Reduce Motion the glow of
+ * its edge and ground; how fast a touch stops it, and when it is over.
+ */
+export const wordChipSignal = {
+  hop: { rise: 6, up: 150, landing: { damping: 9, stiffness: 260, mass: 0.7 } },
+  glow: { in: 350, out: 750, ground: 0.18, edge: 2 },
+  stop: 80,
+  lasts: 1300,
+} as const;
+
+/** The turn of a Word's card to its Card back: its time, curve and how far off the eye stands. */
+export const cardTurn = {
+  duration: 350,
+  easing: [0.4, 0, 0.2, 1] as Easing,
+  perspective: 1400,
+} as const;
+
+/** The Card back: the Category's picture, its corner, and a row of its Words. */
+export const cardBack = {
+  picture: { width: 112, height: 96, radius: 14 },
+  wayBack: 14,
+  row: { minHeight: 56, paddingVertical: 8, gap: 2 },
+} as const;
+
 /** The gap between the big quote marks, the Example and its author's line in the tabbed Word card's «Приклад» (board p1). */
 export const exampleMark = { gap: 10 } as const;
 
@@ -296,6 +341,8 @@ export const entryTypeRoles = {
   textLink: role('ui', '700', 15, 15),
   /** The text under a section heading of a card: the Word History, the etymology. */
   sectionText: role('ui', '400', 15, 22),
+  /** A word that stands out in `sectionText`, as «цей» on a Card back. */
+  sectionTextStrong: role('ui', '700', 15, 22),
   /** A non-standard form a Word card links to a Correction, in italics. */
   oftenSaidForm: role('word', '400', 15, 19.3),
   /** A Synonym Row member's shade note, upright at the right end of its row (XEntry2 e8). */

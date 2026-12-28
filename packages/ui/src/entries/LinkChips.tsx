@@ -1,3 +1,5 @@
+import type { WordChip, WordChipsOnCard } from './word-chips';
+import { WordChipTile, wordChipRow } from './WordChipTile';
 import { withoutStress } from '@slovo/core';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +14,8 @@ import { linkChip, space, typeStyle, roleTextSize } from '../tokens';
 export interface LinkChipWord {
   readonly text: string;
   readonly onPress?: (() => void) | undefined;
+  /** The word as a Word Chip, which turns the card instead. */
+  readonly chip?: { readonly chip: WordChip; readonly chips: WordChipsOnCard } | undefined;
 }
 
 /**
@@ -35,8 +39,9 @@ export function LinkChips({
   byIndex?: boolean;
   asWritten?: boolean;
 }) {
+  const turns = words.some(({ chip }) => chip !== undefined);
   return (
-    <View style={styles.chips}>
+    <View style={turns ? wordChipRow : styles.chips}>
       {words.map((word, index) => (
         <LinkChip
           key={`${String(index)}-${word.text}`}
@@ -52,7 +57,7 @@ export function LinkChips({
 /** One chip, shown whole or not at all where its tab is clamped. */
 function LinkChip({
   testID,
-  word: { text, onPress },
+  word: { text, onPress, chip },
   asWritten,
 }: {
   testID: string;
@@ -72,6 +77,12 @@ function LinkChip({
       {asWritten ? text : capitalised(text, voice.accessibilityLanguage)}
     </Text>
   );
+  if (chip !== undefined)
+    return (
+      <View {...block} style={styles.wordChip}>
+        <WordChipTile {...chip} testID={testID} text={text} label={label} />
+      </View>
+    );
   if (onPress === undefined)
     return (
       <View
@@ -112,6 +123,7 @@ const CHIP_SLOP = { top: space[1], bottom: space[1], left: space[1], right: spac
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space[2] },
+  wordChip: { maxWidth: '100%' },
   chip: {
     paddingHorizontal: linkChip.padding.horizontal,
     paddingVertical: linkChip.padding.vertical,
