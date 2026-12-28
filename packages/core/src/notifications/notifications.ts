@@ -418,12 +418,10 @@ export async function openNotifications({
           scheduling,
         });
 
-  /** The schedule as the plan takes it. */
-  const planSchedule = () => planScheduleOf(state);
-  /** What the evening notifications of the last plan say. */
-  let eveningKey = '';
-  /** Whether the device has answered for its permission; `not-asked` in the state may only mean it hasn't yet. */
-  let permissionRead = false;
+  /** The schedule and the permission as the plan takes them. */
+  const planSettings = () => ({ schedule: planScheduleOf(state), permission: state.permission });
+  /** What the evening notifications of the last plan say; not known until the device has answered for its permission. */
+  let eveningKey: string | undefined;
   /** Whether the composition is turning to a new local day, whose own plan is about to be made. */
   let dayTurning = false;
   const ownWordsNow = () =>
@@ -441,20 +439,14 @@ export async function openNotifications({
    */
   async function plan(due: readonly DueTime[] = []): Promise<void> {
     const permission = await planner.permission();
-    permissionRead = true;
     if (permission !== state.permission) {
       state = { ...state, permission };
       subscribers.tell();
     }
     await takeMorningWord();
-    eveningKey = await planner.eveningKey(planSchedule());
+    eveningKey = await planner.eveningKey(planSettings());
     ownWordsKey = ownWordsNow();
-    await planner.plan({
-      schedule: planSchedule(),
-      sound: state.sound,
-      permission: state.permission,
-      due,
-    });
+    await planner.plan({ ...planSettings(), sound: state.sound, due });
     await planned.publish();
   }
 
@@ -657,9 +649,7 @@ export async function openNotifications({
   const replanEvening = () => {
     if (dayTurning) return;
     void following(async () => {
-      // Without the permission the plan is empty, whatever the evenings would say.
-      if (permissionRead && state.permission !== 'allowed') return;
-      if ((await planner.eveningKey(planSchedule())) !== eveningKey) await plan();
+      if ((await planner.eveningKey(planSettings())) !== eveningKey) await plan();
     });
   };
   // A turn that failed brings no plan of its own: the evenings follow again, from what the turn changed too.
@@ -705,7 +695,7 @@ export async function openNotifications({
       inTurn(async () => {
         // As a plan does, so a new day the composition hasn't turned to keeps its morning Word.
         await takeMorningWord();
-        return planner.nextMorning(planSchedule());
+        return planner.nextMorning(planScheduleOf(state));
       }),
     subscribe: subscribers.subscribe,
   };
