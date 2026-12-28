@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Category, Word } from '@slovo/contracts';
 
 import { openComposition, type Composition, type CurrentGame, type FeatureSwitch } from '../index';
+import type { ContentReadPort } from '../ports';
 import type { GameMode } from './game-mode';
 import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
 import { optionsOf, seededRandom, testEdition } from '../test-support';
@@ -74,14 +75,16 @@ async function run({
   off = [],
   records = new Map<string, string>(),
   gameModes = [lemmaMode, endless, timed],
+  content = createMemoryContentPort({ categories: [nature], words }),
 }: {
   off?: readonly FeatureSwitch[];
   records?: Map<string, string>;
   gameModes?: readonly GameMode[];
+  content?: ContentReadPort;
 } = {}): Promise<Composition> {
   const on: readonly FeatureSwitch[] = ['game', 'knowledge', 'xpLog', 'listGame'];
   return openComposition({
-    content: createMemoryContentPort({ categories: [nature], words }),
+    content,
     edition: testEdition({
       isFeatureEnabled: (feature) => on.includes(feature) && !off.includes(feature),
       userSettingDefaults: { mix: { categoryIds: ['nature'], kinds: { correction: false } } },
@@ -120,6 +123,28 @@ describe('a List Game', () => {
     expect(await app.game.listModes([...ids(4), 'w_out', 'nothing'])).toEqual([]);
   });
 
+  it('says at once whether any mode can start it, as the modes offered say', async () => {
+    const app = await run();
+    for (const id of [...ids(5), 'w_out']) await app.favorites.toggle(id);
+    await app.game.listModes(ids(5));
+
+    expect(app.game.canStartList(ids(5))).toBe(true);
+    expect(app.game.canStartList([...ids(4), 'w_out', 'nothing'])).toBe(false);
+    await app.hiddenEntries.hide('w00');
+    expect(app.game.canStartList(ids(5))).toBe(false);
+  });
+
+  it('is told of no mode at once while the Language Pack still reads, but of a list too short', async () => {
+    const content = createMemoryContentPort({ categories: [nature], words });
+    const app = await run({
+      content: { ...content, listWords: () => new Promise(() => undefined) },
+    });
+    for (const id of ids(5)) await app.favorites.toggle(id);
+
+    expect(app.game.canStartList(ids(5))).toBeUndefined();
+    expect(app.game.canStartList(ids(4))).toBe(false);
+  });
+
   it('counts what a list can ask with every live Entry at hand', async () => {
     const app = await run({ gameModes: [knowing] });
 
@@ -130,6 +155,7 @@ describe('a List Game', () => {
     const app = await run({ off: ['listGame'] });
 
     expect(await app.game.listModes(ids(10))).toEqual([]);
+    expect(app.game.canStartList(ids(10))).toBe(false);
     await app.game.startList('test-lemma', ids(10));
     expect(app.game.state.current).toBeUndefined();
   });
