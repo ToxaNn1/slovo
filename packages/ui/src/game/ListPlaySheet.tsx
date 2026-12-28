@@ -1,16 +1,26 @@
 import { useId } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
 import { useScrollMore } from '../primitives/ScrollMoreHint';
-import { WholeWordsText } from '../primitives/WholeWordsText';
+import { UnseenMeasure, useTextFit } from '../primitives/TextFit';
 import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
   listPlay,
   pressedFade,
+  roleAt,
   roleTextSize,
   roundShort,
   space,
@@ -171,6 +181,59 @@ function TitlePlate({ children, fontSize }: { children: string; fontSize: number
   );
 }
 
+/**
+ * A text kept whole on one line: measured first, and drawn at `fontSize` or
+ * just small enough for its place, never cut and never broken.
+ */
+function OneLine({
+  children,
+  typeRole,
+  fontSize,
+  style,
+  testID,
+}: {
+  children: string;
+  typeRole: TypeRole;
+  fontSize: number;
+  style: StyleProp<TextStyle>;
+  testID?: string;
+}) {
+  const tokens = useTokens();
+  const { fontScale } = useWindowDimensions();
+  // Measured anew at another size, text size or font, each of which changes its width.
+  const face = typeStyle(typeRole, tokens);
+  const { scale, onRoomLayout, onMeasureLayout } = useTextFit(
+    [children, fontSize, fontScale, face.fontFamily].join('|'),
+  );
+  const drawnAt = (ratio: number) => [
+    face,
+    roleAt(typeRole, tokens, fontSize * ratio),
+    { letterSpacing: (face.letterSpacing * fontSize * ratio) / typeRoles[typeRole].size },
+  ];
+  return (
+    <View onLayout={onRoomLayout}>
+      <Text
+        {...roleTextSize(typeRole)}
+        testID={testID}
+        numberOfLines={1}
+        style={[drawnAt(scale ?? 1), style, scale === undefined && styles.unsettled]}
+      >
+        {children}
+      </Text>
+      <UnseenMeasure>
+        <Text
+          {...roleTextSize(typeRole)}
+          testID={testID === undefined ? undefined : `${testID}-measure`}
+          onTextLayout={onMeasureLayout}
+          style={drawnAt(1)}
+        >
+          {children}
+        </Text>
+      </UnseenMeasure>
+    </View>
+  );
+}
+
 /** One choice of the playbill: its sign, its name over its one line, and the arrow. */
 function ChoiceRow({
   choice: { title, line, sign },
@@ -190,7 +253,6 @@ function ChoiceRow({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
-  const { size: nameRole, lineHeight: nameLine } = typeRoles.listPlayName;
   const { size: lineRole, lineHeight: lineLine } = typeRoles.listPlayLine;
   const lineSize = listPlay.line[size];
   return (
@@ -206,14 +268,9 @@ function ChoiceRow({
         <Sign sign={sign} size={size} testID={`${testID}-sign`} />
       </View>
       <View style={styles.texts}>
-        <WholeWordsText
-          {...roleTextSize('listPlayName')}
-          text={title}
-          typeRole="listPlayName"
-          size={{ fontSize: nameSize, lineHeight: (nameLine * nameSize) / nameRole }}
-          lines={1}
-          style={[typeStyle('listPlayName', tokens), { color: colors.ink }]}
-        />
+        <OneLine typeRole="listPlayName" fontSize={nameSize} style={{ color: colors.ink }}>
+          {title}
+        </OneLine>
         <Text
           {...roleTextSize('listPlayLine')}
           style={[
@@ -252,17 +309,15 @@ function Sign({ sign, size, testID }: { sign: ListPlaySign; size: RowSize; testI
   const tokens = useTokens();
   const { accent } = tokens.colors;
   if ('letters' in sign) {
-    const fontSize = listPlay.sign.letters[size];
     return (
-      <WholeWordsText
-        {...roleTextSize('listPlaySign')}
-        testID={testID}
-        text={sign.letters}
+      <OneLine
         typeRole="listPlaySign"
-        size={{ fontSize, lineHeight: fontSize }}
-        lines={1}
-        style={[typeStyle('listPlaySign', tokens), styles.letters, { color: accent }]}
-      />
+        fontSize={listPlay.sign.letters[size]}
+        style={[styles.letters, { color: accent }]}
+        testID={testID}
+      >
+        {sign.letters}
+      </OneLine>
     );
   }
   const { width, height } = listPlay.sign.drawing[size];
@@ -368,7 +423,13 @@ const styles = StyleSheet.create({
     transform: [{ rotate: listPlay.plate.turn }],
   },
   list: { flexShrink: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: listPlay.rowGap },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: listPlay.rowGap,
+    paddingVertical: listPlay.rowPadding,
+  },
+  unsettled: { opacity: 0 },
   pressed: { opacity: pressedFade },
   sign: { width: listPlay.sign.width, transform: [{ rotate: listPlay.sign.turn }] },
   letters: { textAlign: 'center' },

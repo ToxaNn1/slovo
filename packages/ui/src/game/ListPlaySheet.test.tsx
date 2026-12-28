@@ -1,6 +1,7 @@
 import { EditionProvider, ListPlaySheet } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet, type TextStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { testStrings } from '../test-strings';
@@ -60,6 +61,24 @@ describe('ListPlaySheet', () => {
       'Stress. Find the vowel',
     );
     expect(screen.getByTestId('list-play-flashcards-sign')).toBeOnTheScreen();
+  });
+
+  it('shrinks a sign too wide for its place just enough to stay whole', async () => {
+    await renderSheet();
+    const size = () =>
+      StyleSheet.flatten(screen.getByTestId('list-play-stress-sign').props['style'] as TextStyle)
+        .fontSize ?? 0;
+    const full = size();
+
+    await fireEvent(screen.getByTestId('list-play-stress-sign'), 'layout', {
+      nativeEvent: { layout: { width: 59 } },
+    });
+    await fireEvent(
+      screen.getByTestId('list-play-stress-sign-measure', { includeHiddenElements: true }),
+      'textLayout',
+      { nativeEvent: { lines: [{ width: 116 }] } },
+    );
+    expect(size()).toBeCloseTo(full / 2);
   });
 
   it('fades the foot of the list only while it is longer than its room', async () => {
