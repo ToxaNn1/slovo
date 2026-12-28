@@ -150,11 +150,13 @@ export {
   ColorSetSchema,
   ColorTokensSchema,
   EditionTokensSchema,
+  FontFilesSchema,
   WordFontSchema,
   type ColorRole,
   type ColorSet,
   type ColorTokens,
   type EditionTokens,
+  type FontFiles,
   type WordFont,
 } from './edition-tokens';
 export {

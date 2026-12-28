@@ -216,7 +216,10 @@ export function BadgeStamp({
         style={[
           typeStyle('screenTitle', tokens),
           styles.name,
-          { marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle'), color: key.ink },
+          {
+            marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle', tokens),
+            color: key.ink,
+          },
         ]}
       >
         {/* A one-letter word, «ПЕРЕМОГА У», never ends a line (QA 10.12). */}

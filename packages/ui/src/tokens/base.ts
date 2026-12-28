@@ -1,4 +1,10 @@
-import type { ColorTokens, EditionTokens, MascotState, TextSize } from '@slovo/contracts';
+import type {
+  ColorTokens,
+  EditionTokens,
+  FontFiles,
+  MascotState,
+  TextSize,
+} from '@slovo/contracts';
 
 import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
@@ -18,10 +24,10 @@ export type ColorScheme = 'light' | 'dark';
 
 export interface DesignTokens {
   readonly colors: Readonly<Record<ColorScheme, ColorTokens>>;
-  /** Font family names, or `undefined` for the platform's system font. */
-  readonly fontFamilies: { readonly word: string | undefined; readonly ui: string | undefined };
-  /** How an Entry's own headword is set where it is the display title: the Word Font in effect. */
-  readonly headword: Headword;
+  /** The families in effect: the Edition's own, or the faces of the reader's Word Font. */
+  readonly fontFamilies: FontFamilies;
+  /** The Edition's own families, for what keeps the brand's look in every Word Font. */
+  readonly brandFontFamilies: BrandFontFamilies;
   readonly radii: {
     readonly tile: number;
     readonly card: number;
@@ -32,28 +38,21 @@ export interface DesignTokens {
 }
 
 /**
- * The face of an Entry's own headword where it is drawn as the display title
- * (CONTEXT.md, Word Font): the Feed, the Entry's screen, the Word of the Day
- * hero, the preview and the Share Card.
+ * What draws one family: the name of an embedded one, which holds every
+ * weight, `undefined` for the platform's system font, or the files of a Word
+ * Font (CONTEXT.md, Word Font), each of which is a family of one weight.
  */
-export interface Headword {
-  /** The family it is set in; without one, the `word` family. */
-  readonly family: string | undefined;
-  /** The weight it is set in; without one, its type role's. */
-  readonly weight: '800' | '900' | undefined;
-  /** How much larger than its type role it is set. */
-  readonly sizeScale: number;
-  /** The share of its type role's tracking it keeps. */
-  readonly trackingScale: number;
+export type FontFamily = string | undefined | FontFiles;
+
+export interface FontFamilies {
+  readonly word: FontFamily;
+  readonly ui: FontFamily;
 }
 
-/** The headword as its type role sets it, in the `word` family. */
-export const roleHeadword: Headword = {
-  family: undefined,
-  weight: undefined,
-  sizeScale: 1,
-  trackingScale: 1,
-};
+export interface BrandFontFamilies {
+  readonly word: string | undefined;
+  readonly ui: string | undefined;
+}
 
 /**
  * The Core's neutral tokens, used for every group an Edition leaves out: greys
@@ -110,16 +109,17 @@ export const coreTokens: DesignTokens = {
     },
   },
   fontFamilies: { word: undefined, ui: undefined },
-  headword: roleHeadword,
+  brandFontFamilies: { word: undefined, ui: undefined },
   radii: { tile: 14, card: 22, chip: 11, button: 14, sheet: 22 },
 };
 
 /** The Edition's tokens over the Core's neutral ones, group by group. */
 export function designTokens(edition: EditionTokens): DesignTokens {
+  const families = edition.fontFamilies ?? coreTokens.brandFontFamilies;
   return {
     colors: edition.colors ?? coreTokens.colors,
-    fontFamilies: edition.fontFamilies ?? coreTokens.fontFamilies,
-    headword: roleHeadword,
+    fontFamilies: families,
+    brandFontFamilies: families,
     radii: edition.radii ?? coreTokens.radii,
   };
 }
@@ -134,19 +134,11 @@ export function appearanceTokens(
 ): DesignTokens {
   const tokens = designTokens(edition);
   const set = edition.colorSets?.find(({ id }) => id === choice.colorSet);
-  const font = edition.wordFonts?.slice(1).find(({ id }) => id === choice.wordFont);
+  const faces = edition.wordFonts?.find(({ id }) => id === choice.wordFont)?.faces;
   return {
     ...tokens,
     colors: set === undefined ? tokens.colors : { light: set.light, dark: set.dark },
-    headword:
-      font === undefined
-        ? tokens.headword
-        : {
-            family: font.family,
-            weight: font.weight,
-            sizeScale: font.sizeScale,
-            trackingScale: font.trackingScale,
-          },
+    fontFamilies: faces ?? tokens.fontFamilies,
   };
 }
 

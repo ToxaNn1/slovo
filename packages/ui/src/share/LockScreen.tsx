@@ -40,7 +40,7 @@ export function LockScreen({
       style={[
         styles.line,
         typeStyle(role, tokens),
-        roleAt(role, roleSize(role).fontSize * unit),
+        roleAt(role, tokens, roleSize(role).fontSize * unit),
         { letterSpacing: typeStyle(role, tokens).letterSpacing * unit, color: tokens.colors.ink },
       ]}
     >

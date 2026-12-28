@@ -163,7 +163,7 @@ A full palette of an Edition, with a light and a dark look, that the reader pick
 _Avoid_: Theme, accent colour, skin, palette on its own
 
 **Word Font**:
-The font an Entry's own headword is drawn in where it is the display title (the Entry, a Synonym Row, the Word of the Day, the share card), picked by the reader under «Шрифт слова» on «Кольори». Definitions, Examples, the interface and a Correction's two forms keep the Edition's fonts. The Edition's first one is the default. The UA Edition has three: Плакатний, Книжний and Простий.
+The font the whole app is drawn in, picked by the reader under «Шрифт» on «Кольори»: one face for the words and headings, one for the reading text. The widget, the app icon, the splash, the Share Cards and the wallpapers keep the Edition's own fonts. The Edition's first one is the default and is those fonts; it also draws for an id the Edition no longer has. The UA Edition has four: Плакатний, Книжний, Каліграфний and Зошитовий.
 _Avoid_: Typeface, app font, Text Size
 
 **Season**:

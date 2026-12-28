@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { BrandFonts } from '../providers/TokensProvider';
 import { Poster } from './Poster';
 import { PosterDefinition } from './ShareCard';
 
@@ -41,29 +41,29 @@ export function WallpaperCard({
   /** Runs once the card is drawn at its final size. */
   onSettled?: (() => void) | undefined;
 }) {
-  const { headword } = useTokens();
   const { strings } = useEdition();
   return (
-    <Poster
-      // Another Word is measured afresh.
-      key={`${lemma}|${definition}`}
-      testID="wallpaper-card"
-      label={label}
-      format="wallpaper"
-      width={width}
-      height={height}
-      chip={overline}
-      meta={grammar}
-      headline={lemma}
-      font={headword}
-      watermark={strings.splash.wordmark}
-      onSettled={onSettled}
-    >
-      {(text) => (
-        <View testID="wallpaper-card-meaning" style={{ opacity: meaningShown ? 1 : 0 }}>
-          <PosterDefinition value={definition} text={text} format="wallpaper" />
-        </View>
-      )}
-    </Poster>
+    <BrandFonts>
+      <Poster
+        // Another Word is measured afresh.
+        key={`${lemma}|${definition}`}
+        testID="wallpaper-card"
+        label={label}
+        format="wallpaper"
+        width={width}
+        height={height}
+        chip={overline}
+        meta={grammar}
+        headline={lemma}
+        watermark={strings.splash.wordmark}
+        onSettled={onSettled}
+      >
+        {(text) => (
+          <View testID="wallpaper-card-meaning" style={{ opacity: meaningShown ? 1 : 0 }}>
+            <PosterDefinition value={definition} text={text} format="wallpaper" />
+          </View>
+        )}
+      </Poster>
+    </BrandFonts>
   );
 }

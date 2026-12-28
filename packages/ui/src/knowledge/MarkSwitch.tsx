@@ -248,7 +248,7 @@ function Half({
             {...voice}
             style={[
               typeStyle('menuMark', tokens),
-              roleAt('menuMark', typeRoles.menuMark.size * (scale ?? 1)),
+              roleAt('menuMark', tokens, typeRoles.menuMark.size * (scale ?? 1)),
               styles.label,
               { color: colors.ink },
               scale === undefined && styles.hidden,

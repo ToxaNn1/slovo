@@ -300,7 +300,7 @@ const Cell = memo(function Cell({
             {...roleTextSize('crosswordCellLetter')}
             style={[
               typeStyle('crosswordCellLetter', tokens),
-              roleAt('crosswordCellLetter', letterSize),
+              roleAt('crosswordCellLetter', tokens, letterSize),
               { color: ink },
               cellLayout.letterDrop > 0 && { transform: [{ translateY: cellLayout.letterDrop }] },
             ]}
