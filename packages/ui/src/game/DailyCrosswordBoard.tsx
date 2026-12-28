@@ -114,7 +114,11 @@ export function DailyCrosswordBoard({
             testID={`${testID}-solved`}
             {...voice}
             {...roleTextSize('crosswordSolved')}
-            style={[typeStyle('crosswordSolved', tokens), styles.solved, { color: colors.correct }]}
+            style={[
+              typeStyle('crosswordSolved', tokens),
+              styles.solved,
+              { color: colors.accentText },
+            ]}
           >
             {texts.solved}
           </Text>

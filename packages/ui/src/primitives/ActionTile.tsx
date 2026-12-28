@@ -71,7 +71,7 @@ export function ActionIcon({ paths, look }: { paths: ActionIconPaths; look: Acti
   );
 }
 
-const tones: Record<ActionMark, TileTone> = { none: 'tile', favorite: 'accent', filed: 'inverse' };
+const tones: Record<ActionMark, TileTone> = { none: 'tile', favorite: 'fill', filed: 'inverse' };
 
 /**
  * One action of the action row (XActions): as a tile, a raised face with the
@@ -105,7 +105,7 @@ export function ActionTile({
   const { colors } = tokens;
   const { ink: keyInk } = useSchemeColors('light');
   const { voice } = useEdition();
-  const color = { none: colors.ink, favorite: keyInk, filed: colors.background }[mark];
+  const color = { none: colors.ink, favorite: colors.onFill, filed: colors.background }[mark];
   // A corner tile is a bare Pressable, so it tells its tap itself, as a PressedTile does.
   const cornerPress = useTapped(testID, onPress);
   const common = {

@@ -46,7 +46,7 @@ import {
  * itself. The plate grows into place once the page is on screen, and stands
  * still under Reduce Motion. The Mascot gives its room up to a long text
  * first, and one too long for the page scrolls above the button. The card keeps its cream and
- * ink in both Themes.
+ * ink in both Themes; its button follows the Theme, over a dark edge the red ground does not hide.
  */
 export function CommunityWordCard({
   row,
@@ -156,7 +156,7 @@ export function CommunityWordCard({
         />
       </View>
       <Button
-        variant="onAccent"
+        variant="inverse"
         label={row.kind === 'word' ? openWord : openEntry}
         testID="community-word-button"
         onPress={onOpen}

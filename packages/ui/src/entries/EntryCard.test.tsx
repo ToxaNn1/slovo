@@ -1078,7 +1078,7 @@ describe('the corner of an Entry card', () => {
     },
   );
 
-  it('sets both on one row of the closed red card of the Word of the Day too, in its key ink', async () => {
+  it('sets both on one row of the closed panel of the Word of the Day too, outlined in its accent', async () => {
     await render(
       inEdition(
         <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
@@ -1097,7 +1097,7 @@ describe('the corner of an Entry card', () => {
     const row = within(within(screen.getByTestId('word-hero')).getByTestId('word-review-row-tags'));
     expect(row.getByTestId('word-of-the-day-badge')).toBeOnTheScreen();
     expect(row.getByTestId('review-label')).toHaveStyle({
-      borderColor: coreTokens.colors.light.ink,
+      borderColor: coreTokens.colors.light.panelAccent,
     });
   });
 

@@ -410,7 +410,7 @@ function NoticePage({
           goal={card.goal}
           words={card.words.map(({ lemma }) => lemma)}
           streak={card.streak}
-          mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
+          mascot={(width) => <MascotAs state="celebrates" ground="panel" width={width} />}
         />,
       );
     case 'communityWord':
@@ -420,7 +420,7 @@ function NoticePage({
         <CommunityWordCard
           row={card.row}
           adds={card.adds}
-          mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
+          mascot={(width) => <MascotAs state="celebrates" ground="accent" width={width} />}
           onOpen={() => {
             openEntryScreen(card.row.entryId, `/entry/${card.row.entryId}`);
           }}

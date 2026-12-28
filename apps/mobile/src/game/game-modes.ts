@@ -171,7 +171,7 @@ export type GameHubRow =
 
 /**
  * A group of the mode screen: its title in the Edition's texts, none for the
- * leading rows, the red tag beside it, for the new games alone, and its rows.
+ * leading rows, the filled tag beside it, for the new games alone, and its rows.
  */
 export interface GameHubGroupRows {
   readonly group: 'new' | (typeof GAME_HUB_GROUPS)[number];

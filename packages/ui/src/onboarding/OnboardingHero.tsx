@@ -95,7 +95,7 @@ export function OnboardingHeroGround({
       <Defs>
         <HalftoneDots id="onboarding-top-dots" />
       </Defs>
-      <AnimatedPath animatedProps={cut} fill={colors.accent} />
+      <AnimatedPath animatedProps={cut} fill={colors.panel} />
       <AnimatedPath animatedProps={cut} fill="url(#onboarding-top-dots)" />
     </Svg>
   );

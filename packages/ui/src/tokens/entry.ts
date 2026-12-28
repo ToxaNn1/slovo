@@ -184,11 +184,10 @@ export const wordHero = {
   letter: { closed: { right: -30, top: -40 } },
   shoutWidth: 220,
   mascot: 120,
-  chipFill: 0.7,
 } as const;
 
 /**
- * The red panel on top of Entry details (XActions a4): where the giant letter
+ * The panel on top of Entry details (XActions a4): where the giant letter
  * overhangs the top right corner, how far down the right edge the slanted
  * bottom starts (as `wedges.panel` cuts it, so the letter stops there too),
  * the room the slant takes under the text, the gap over the kicker, and the
@@ -281,7 +280,7 @@ export const actionButtonSize = 52;
 export const badgePadding = { horizontal: 10, vertical: 6 } as const;
 
 /**
- * The size an Entry of another kind starts at in Entry details' red panel at
+ * The size an Entry of another kind starts at in Entry details' panel at
  * M, a step of `titleScale` well under the main card's: it grows
  * with the in-app text size, steps down to fit two lines, and at the
  * smallest step takes the lines it needs, so a long Idiom is read whole.
@@ -401,6 +400,6 @@ export const entryTypeRoles = {
   linkChip: role('ui', '700', 15, 15),
   /** The giant letter behind the card of the Word of the Day: the Lemma's first, or «?» while it is closed. */
   giantLetter: role('word', '900', 360, 360),
-  /** The giant letter behind the red panel on top of Entry details. */
+  /** The giant letter behind the panel on top of Entry details. */
   panelLetter: role('word', '900', 420, 420),
 } as const satisfies Record<string, TypeRoleSpec>;

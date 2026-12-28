@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { PressedTile } from './PressedTile';
 import { WholeWordsText } from './WholeWordsText';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { answerOption, roundLayout, space, typeStyle, roleTextSize } from '../tokens';
 
 /** One answer of `AnswerTiles`. */
@@ -15,7 +15,7 @@ export interface AnswerTile {
 
 /**
  * A question's answers on the tiles of a Game's options (board 07, owner
- * 16.11): a cream tile per answer, the picked one red. VoiceOver reads each
+ * 16.11): a cream tile per answer, the picked one filled. VoiceOver reads each
  * tile as a button with its selected state.
  */
 export function AnswerTiles({
@@ -28,7 +28,6 @@ export function AnswerTiles({
   onPick: (id: string) => void;
 }) {
   const tokens = useTokens();
-  const keyInk = useSchemeColors('light').ink;
   return (
     <View style={styles.tiles}>
       {options.map(({ id, label, testID }) => {
@@ -37,7 +36,7 @@ export function AnswerTiles({
           <PressedTile
             key={id}
             testID={testID}
-            tone={on ? 'accent' : 'tile'}
+            tone={on ? 'fill' : 'tile'}
             radius={answerOption.radius}
             accessibilityLabel={label}
             accessibilityState={{ selected: on }}
@@ -52,7 +51,7 @@ export function AnswerTiles({
               typeRole="roundOptionSentence"
               style={[
                 typeStyle('roundOptionSentence', tokens),
-                { color: on ? keyInk : tokens.colors.ink },
+                { color: on ? tokens.colors.onFill : tokens.colors.ink },
               ]}
             />
           </PressedTile>

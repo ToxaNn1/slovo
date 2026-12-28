@@ -17,7 +17,7 @@ import type { SheetPlace } from './use-bottom-sheet-slide';
 import { Wedge } from './Wedge';
 
 /** The colour role a sheet is drawn on. */
-export type SheetTone = 'surface' | 'surfaceSunken' | 'ink' | 'accent';
+export type SheetTone = 'surface' | 'surfaceSunken' | 'ink' | 'panel';
 
 /**
  * The top of a sheet: the slant of most sheets, or the round top with a
@@ -98,8 +98,8 @@ export function BottomSheetPanel({
       ) : null}
       {tone === 'ink' ? (
         <InvertedTokens>{children}</InvertedTokens>
-      ) : tone === 'accent' ? (
-        <SchemeTokens colorScheme="light">{children}</SchemeTokens>
+      ) : tone === 'panel' ? (
+        <SchemeTokens colorScheme="dark">{children}</SchemeTokens>
       ) : (
         children
       )}

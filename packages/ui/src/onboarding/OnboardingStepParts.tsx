@@ -32,18 +32,13 @@ import {
   typeRoles,
   typeStyle,
 } from '../tokens';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import type { OnboardingStepArtPlace } from './OnboardingStepLayout';
 
 const { shout: shoutAt, dot, side } = onboardingLayout;
 
 type AnimatedViewStyle = StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>;
-
-/** The design's black on red is the light Theme's ink in both Themes. */
-function useInkOnRed() {
-  return useSchemeColors('light').ink;
-}
 
 /**
  * The step's dots over its content, which say its number to VoiceOver; an
@@ -165,7 +160,7 @@ export function OnboardingStepArt({
   onShoutHeight: (height: number) => void;
 }) {
   const { fontFamilies } = useTokens();
-  const inkOnRed = useInkOnRed();
+  const onPanel = useTokens().colors.onPanel;
   const mascotShown = useMascotShown();
   const clearOfMascot = useShoutBesideMascot(at, mascot);
   return (
@@ -192,7 +187,7 @@ export function OnboardingStepArt({
           typeRole="stepShout"
           testID="onboarding-shout-word"
           accessible={false}
-          style={[typeStyle('stepShout', { fontFamilies }), { color: inkOnRed }]}
+          style={[typeStyle('stepShout', { fontFamilies }), { color: onPanel }]}
         />
       </Animated.View>
       {mascotShown && mascot !== undefined && (
@@ -215,7 +210,7 @@ export function OnboardingStepSkipRow({
   onExit: (() => void) | undefined;
 }) {
   const { fontFamilies } = useTokens();
-  const inkOnRed = useInkOnRed();
+  const onPanel = useTokens().colors.onPanel;
   const { voice, strings } = useEdition();
   const { onboarding } = strings;
   return (
@@ -233,7 +228,7 @@ export function OnboardingStepSkipRow({
           {/* Lighter than «Пропустити»: it leaves every step after it. */}
           <Text
             {...roleTextSize('onboardingMeta')}
-            style={[typeStyle('onboardingMeta', { fontFamilies }), { color: inkOnRed }]}
+            style={[typeStyle('onboardingMeta', { fontFamilies }), { color: onPanel }]}
           >
             {onboarding.exit}
           </Text>
@@ -250,7 +245,7 @@ export function OnboardingStepSkipRow({
       >
         <Text
           {...roleTextSize('quietAction')}
-          style={[typeStyle('quietAction', { fontFamilies }), { color: inkOnRed }]}
+          style={[typeStyle('quietAction', { fontFamilies }), { color: onPanel }]}
         >
           {onboarding.skip}
         </Text>

@@ -690,7 +690,10 @@ function PlateFace({
         >
           <Text
             {...roleTextSize('toastAction')}
-            style={[typeStyle('toastAction', tokens), { color: key.accent }]}
+            style={[
+              typeStyle('toastAction', tokens),
+              { color: dark ? tokens.colors.accentText : key.accent },
+            ]}
           >
             {action.label}
           </Text>
@@ -717,7 +720,6 @@ function UndoButton({
   onLift,
 }: UndoToastContent & { onPress: () => void; onHold: () => void; onLift: () => void }) {
   const tokens = useTokens();
-  const key = useSchemeColors('light');
   const { voice } = useEdition();
   return (
     <Pressable
@@ -735,7 +737,7 @@ function UndoButton({
       style={({ pressed }) => [
         styles.undo,
         {
-          backgroundColor: tokens.colors.accent,
+          backgroundColor: tokens.colors.background,
           borderRadius: tokens.radii.chip,
           opacity: pressed ? pressedFade : 1,
         },
@@ -743,7 +745,7 @@ function UndoButton({
     >
       <Text
         {...roleTextSize('toastAction')}
-        style={[typeStyle('toastAction', tokens), { color: key.ink }]}
+        style={[typeStyle('toastAction', tokens), { color: tokens.colors.ink }]}
       >
         {undoLabel}
       </Text>

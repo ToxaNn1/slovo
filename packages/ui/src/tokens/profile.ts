@@ -567,7 +567,8 @@ export const freezeCard = {
   gap: 14,
   chip: { height: 30, paddingX: 10, radius: 9 },
   strip: { gap: 6 },
-  day: { radius: 9 },
+  /** An Active Day's accent outline is `border` wide. */
+  day: { radius: 9, border: 2 },
   /** The card's line under its title, a little faded. */
   textOpacity: 0.8,
   tiles: { gap: 12, padding: 16, radius: 20, inside: 8 },
@@ -660,7 +661,7 @@ export const badgeSheet = {
 export const dueQuiz = {
   card: { padding: 18, paddingLeft: 20, gap: 14, textGap: 6 },
   /** The count's room from the right edge, its drop to the card's middle, the text's room kept clear of it, its size, and its size at three digits. */
-  count: { right: 14, drop: 46, room: 150, size: 112, longSize: 80, opacity: 0.85 },
+  count: { right: 14, drop: 46, room: 150, size: 112, longSize: 80 },
   segment: { width: 26, height: 6, gap: 4, skew: '-20deg' },
   optionHeight: 54,
   /**

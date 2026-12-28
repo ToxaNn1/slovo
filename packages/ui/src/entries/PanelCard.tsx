@@ -9,19 +9,19 @@ import {
 } from 'react-native';
 
 import { HalftoneGround } from '../primitives/HalftoneGround';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { typeStyle, type TypeRole, type Wedge } from '../tokens';
-import { OnAccentProvider } from './on-accent';
+import { OnPanelProvider } from './on-panel';
 
 /**
- * The design's red ground under its halftone raster, with a giant cream
+ * A large filled card (`panel`) under its halftone raster, with a giant accent
  * letter overhanging its top right corner, behind the content. Cut to
  * `points` when given; the letter then stops where the cut starts on the
  * right edge (`letterStopsAt`, a fraction of the height); `letterOpacity` fades it. Everything in it
- * knows it sits on red (`useOnAccent`). VoiceOver skips the ground and the
+ * knows it sits on the panel (`useOnPanel`). VoiceOver skips the ground and the
  * letter.
  */
-export function AccentGround({
+export function PanelCard({
   id,
   letter,
   letterRole,
@@ -49,7 +49,6 @@ export function AccentGround({
   children: ReactNode;
 }) {
   const tokens = useTokens();
-  const cream = useSchemeColors('light').background;
   const [size, setSize] = useState<{ width: number; height: number }>();
   const measure = ({ nativeEvent }: LayoutChangeEvent) => {
     const { width, height } = nativeEvent.layout;
@@ -71,7 +70,12 @@ export function AccentGround({
               style={[
                 typeStyle(letterRole, tokens),
                 styles.letter,
-                { color: cream, opacity: letterOpacity, right: letterAt.right, top: letterAt.top },
+                {
+                  color: tokens.colors.panelAccent,
+                  opacity: letterOpacity,
+                  right: letterAt.right,
+                  top: letterAt.top,
+                },
               ]}
             >
               {letter}
@@ -79,7 +83,7 @@ export function AccentGround({
           </View>
         </>
       )}
-      <OnAccentProvider value>{children}</OnAccentProvider>
+      <OnPanelProvider value>{children}</OnPanelProvider>
     </View>
   );
 }
