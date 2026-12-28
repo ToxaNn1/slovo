@@ -910,7 +910,8 @@ export const ownWordDrawing = {
  * The sheet «Де показувати» (boards QdA of 28.12.2026), on a phone and on a
  * compact one: the title plate on its accent edge, the Mascot beside it, the
  * rows and the button. `sideOut` brings the sheet's sides nearer the edges,
- * `foot` is the room under the button past the sheet's own.
+ * `foot` is the room under the button past the sheet's own, and `rowsBottom`
+ * the room under the last row, which scrolls with the rows.
  */
 export const ownWordPlaces = {
   plate: { paddingVertical: 11, paddingHorizontal: 15, edge: 5, turn: -4 },
@@ -928,6 +929,7 @@ export const ownWordPlaces = {
     textGap: 8,
     button: 56,
     foot: 6,
+    rowsBottom: 0,
   },
   compact: {
     top: 4,
@@ -938,6 +940,7 @@ export const ownWordPlaces = {
     textGap: 5,
     button: 50,
     foot: 4,
+    rowsBottom: 24,
   },
 } as const;
 
@@ -964,7 +967,9 @@ export const placeSwitch = {
  */
 export const placePicture = {
   radius: 14,
-  own: { edge: 3, dash: 2, padding: 7 },
+  /** How strong the ink of the picture's ground is over the dark Theme's sheet. */
+  darkGroundAlpha: 0.16,
+  own: { edge: 3, dash: 2, paddingLeft: 7, paddingRight: 3 },
   block: { left: 8, right: 8, radius: 6 },
   bar: { left: 15, height: 5, thinHeight: 4, radius: 3 },
   regular: {
