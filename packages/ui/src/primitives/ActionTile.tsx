@@ -71,6 +71,12 @@ export function ActionIcon({ paths, look }: { paths: ActionIconPaths; look: Acti
   );
 }
 
+/** The design's heart on a 24-point grid. */
+export const HEART_ICON: ActionIconPaths = {
+  outline:
+    'M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z',
+};
+
 const tones: Record<ActionMark, TileTone> = { none: 'tile', favorite: 'fill', filed: 'inverse' };
 
 /**

@@ -9,16 +9,10 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import { ActionIcon, ActionTile } from '../primitives/ActionTile';
+import { ActionIcon, ActionTile, HEART_ICON } from '../primitives/ActionTile';
 import { useEdition } from '../providers/EditionProvider';
 import { useHaptics } from '../providers/HapticsProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-
-/** The design's heart on a 24-point grid. */
-const HEART_ICON = {
-  outline:
-    'M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z',
-};
 
 /**
  * The pop, 300 ms in all (the audit's H1): a critically damped
