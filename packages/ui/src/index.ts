@@ -5,6 +5,7 @@
 export { DeleteAccountButton } from './account/DeleteAccountButton';
 export { ResendButton } from './account/ResendButton';
 export { BackLink } from './primitives/BackLink';
+export { EdgeSwipeBack } from './primitives/EdgeSwipeBack';
 export { FeedError } from './feed/FeedStates';
 export { FeedLoading } from './feed/FeedLoading';
 export { TornThread } from './feed/TornThread';

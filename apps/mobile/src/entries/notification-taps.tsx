@@ -13,9 +13,9 @@ import { widgetEntryLinks } from './widget-entry-links';
  * the widget or the Feed, a Correction opened over one, or the Entry the
  * reader left with «Назад»), the new Entry takes the place of the whole
  * stack, so one «Назад» returns to where the reader was before it, the Feed
- * (`useReplaceOpenEntry`). An Own Word's notification opens its screen over
- * Saved. Hands the kind of each tapped notification to
- * `onOpened`, for Analytics. Draws nothing.
+ * (`useReplaceOpenEntry`). An Own Word's link opens its screen beside
+ * the tabs, over the screen the reader is on. Hands the kind of each tapped
+ * notification to `onOpened`, for Analytics. Draws nothing.
  */
 export function NotificationTaps({
   onTap = onDeviceNotificationTap,
@@ -35,9 +35,9 @@ export function NotificationTaps({
   const replaceOpenEntry = useReplaceOpenEntry();
   const router = useRouter();
   const open = useEffectEvent((link: string) => {
-    // An Own Word is no Entry: its screen is in Saved, not on the stack of links.
+    // An Own Word is no Entry: its screen lies beside the tabs, not on the stack of links.
     if (link.startsWith('/entry/')) replaceOpenEntry(link);
-    else router.push(link, { withAnchor: true });
+    else router.push(link);
   });
   const opened = useEffectEvent((kind: NotificationKind) => {
     onOpened(kind);
