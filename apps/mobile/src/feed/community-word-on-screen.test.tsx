@@ -179,7 +179,9 @@ describe('the Community Word on the Feed', () => {
     const { notice } = await onCommunityWord();
 
     expect(within(notice).getByText('Слово тижня спільноти')).toBeOnTheScreen();
-    expect(within(notice).getByText('до Улюбленого додали 12 читачів')).toBeOnTheScreen();
+    expect(
+      within(notice).getByLabelText('Слово тижня спільноти. Зберегли 12 читачів'),
+    ).toBeOnTheScreen();
     expect(within(notice).getByText('зважати на')).toBeOnTheScreen();
     expect(within(notice).getByText('замість «приймати до уваги»')).toBeOnTheScreen();
   });

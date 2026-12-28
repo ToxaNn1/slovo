@@ -24,9 +24,8 @@ export type NoticeTone = 'surface' | 'sunken' | 'accent';
  * The frame of a Feed Notice's card, from the design: a rounded card in the
  * middle of the page, with the Mascot in a state at its top, if it has one,
  * then a title and a line of muted text, what the notice shows of its own
- * and a button, if it has them. The title is an eyebrow over what the notice
- * shows when it names the card rather than says something, and has the
- * notification mark before it on the notification ask. VoiceOver reads the
+ * and a button, if it has them. The title has the notification mark before
+ * it on the notification ask. VoiceOver reads the
  * title and the text as one element, a sentence each, which turns the page
  * as a swipe would.
  */
@@ -56,8 +55,8 @@ export function FeedNoticeCard({
   tone?: NoticeTone;
   /** The Mascot's state at the top of the card, if the card has the Mascot. */
   mascot?: MascotState | undefined;
-  /** `eyebrow` names the card over what it shows; `marked` puts the notification mark before it. */
-  titleKind?: 'title' | 'eyebrow' | 'marked';
+  /** `marked` puts the notification mark before the title. */
+  titleKind?: 'title' | 'marked';
   /** The gap between the card's parts, when the notice's design gives another. */
   gap?: number;
   /** The room inside the card's edge, when the notice takes a tighter one (a short window). */
@@ -101,9 +100,8 @@ export function FeedNoticeCard({
   const titleText = title !== undefined && (
     <Text
       style={[
-        titleKind === 'eyebrow'
-          ? [typeStyle('eyebrow', tokens), { color: colors.accentText }]
-          : [typeStyle('noticeTitle', tokens), { color: ink }],
+        typeStyle('noticeTitle', tokens),
+        { color: ink },
         titleKind === 'marked' && styles.markedTitle,
       ]}
     >

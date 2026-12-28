@@ -339,8 +339,9 @@ const CENTRED: FeedPageLayout = { style: 'centred', under: 'row' };
  * there takes a page of its own, where it scrolls inside its card only as the
  * last resort (owner 28.12). A later question of the questionnaire is in the
  * Word card's frame, edge to edge and the same height (owner 15.11, 16.11,
- * 23.11). «Ціль дня виконано!» fills its page as Yesterday does; every other
- * Notice sits in the middle of its page.
+ * 23.11). «Ціль дня виконано!» fills its page as Yesterday does, and the
+ * Community Word stands in the Word card's frame; every other Notice sits in
+ * the middle of its page.
  */
 function NoticePage({
   card,
@@ -415,10 +416,11 @@ function NoticePage({
     case 'communityWord':
       // A tap opens the Entry over the Feed, which, as from every Feed Notice, makes nothing Seen.
       return page(
-        CENTRED,
+        { style: 'hero', under: 'row' },
         <CommunityWordCard
           row={card.row}
           adds={card.adds}
+          mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
           onOpen={() => {
             openEntryScreen(card.row.entryId, `/entry/${card.row.entryId}`);
           }}
