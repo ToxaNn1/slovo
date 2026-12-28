@@ -5,11 +5,13 @@ import type { MascotState } from '@slovo/contracts';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   AccessibilityInfo,
+  Platform,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
   type HostInstance,
+  type ScrollViewProps,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -19,6 +21,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { ScrollViewMarker } from 'react-native-screens/experimental';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -69,6 +72,28 @@ export function GuideBar({ n, from, total }: { n: number; from: number; total: n
   );
 }
 
+const NO_EDGE_EFFECTS = {
+  top: 'hidden',
+  bottom: 'hidden',
+  left: 'hidden',
+  right: 'hidden',
+} as const;
+
+/**
+ * The bubble's scroll, without the blur iOS lays over content at the screen's edges. iOS places
+ * that blur while the bubble still grows from nothing, takes the bubble for the screen's top,
+ * and leaves the grown bubble's text blurred.
+ */
+function BubbleScroll(props: ScrollViewProps) {
+  const scroll = <ScrollView alwaysBounceVertical={false} style={styles.scroll} {...props} />;
+  if (Platform.OS !== 'ios') return scroll;
+  return (
+    <ScrollViewMarker scrollEdgeEffects={NO_EDGE_EFFECTS} style={styles.marker}>
+      {scroll}
+    </ScrollViewMarker>
+  );
+}
+
 /**
  * What the Mascot says, in an outlined bubble with a tail down to it. Mounted anew for each
  * line, it grows out of its tail, or fades in under Reduce Motion. A line too long for the
@@ -114,16 +139,14 @@ export function GuideBubble({
       style={[styles.bubble, { transformOrigin: [tip, '100%', 0] }, style]}
     >
       <View style={[styles.box, { borderColor: colors.ink, backgroundColor: colors.surface }]}>
-        <ScrollView
-          alwaysBounceVertical={false}
-          style={styles.scroll}
+        <BubbleScroll
           contentContainerStyle={{
             paddingVertical: at(bubble.paddingVertical),
             paddingHorizontal: at(bubble.paddingHorizontal),
           }}
         >
           {children}
-        </ScrollView>
+        </BubbleScroll>
       </View>
       {mascotShown && (
         <Svg
@@ -133,15 +156,17 @@ export function GuideBubble({
           accessible={false}
           style={[styles.tail, { right: tailRight }]}
         >
+          {/* Opens the bubble's outline over the tail. */}
+          <Path d="M4 0H36V1.75L34 27L4 1.75Z" fill={colors.surface} />
+          {/* Its round ends lie in the middle of that outline, so the two lines meet as one. */}
           <Path
-            d="M2 0L34 27L36 0"
-            fill={colors.surface}
+            d="M4 1.75L34 27L36 1.75"
+            fill="none"
             stroke={colors.ink}
             strokeWidth={bubble.border}
+            strokeLinecap="round"
             strokeLinejoin="round"
           />
-          {/* Opens the bubble's outline over the tail. */}
-          <Path d="M4 0H35" stroke={colors.surface} strokeWidth={tail.seam} />
         </Svg>
       )}
     </Animated.View>
@@ -189,6 +214,7 @@ const styles = StyleSheet.create({
     borderRadius: bubble.radius,
     overflow: 'hidden',
   },
+  marker: { flexShrink: 1 },
   scroll: { flexGrow: 0 },
   tail: { position: 'absolute', bottom: -tail.drop },
   mascot: { alignSelf: 'flex-end' },
