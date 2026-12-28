@@ -21,7 +21,7 @@ import { PressedTile, type TileTone } from '../primitives/PressedTile';
 import { bezier, REDUCED_FADE } from '../primitives/timing';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { motion, pairsGridLayout, space, typeStyle, roleTextSize } from '../tokens';
 import { useAnswerMotion } from './useAnswerMotion';
@@ -40,8 +40,8 @@ const SHRINK = {
 /** The face of a cell in each look. */
 const TONES: Record<Look, TileTone> = {
   rest: 'tile',
-  selected: 'ink',
-  right: 'accent',
+  selected: 'fill',
+  right: 'fill',
   wrong: 'none',
 };
 
@@ -83,10 +83,9 @@ export function PairsGrid({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { strings } = useEdition();
   const [selected, setSelected] = useState<number>();
-  // A cell of a found pair stays red while it leaves; one of a missed pair keeps its look too: its
+  // A cell of a found pair stays filled while it leaves; one of a missed pair keeps its look too: its
   // Word was the wrong choice, its own Definition was never tapped.
   const lookOf = (
     { state }: GridCell<unknown>,
@@ -100,7 +99,9 @@ export function PairsGrid({
     return on ? 'selected' : 'rest';
   };
   const textColor = (look: Look): string =>
-    ({ rest: colors.ink, selected: colors.background, right: keyInk, wrong: colors.muted })[look];
+    ({ rest: colors.ink, selected: colors.onFill, right: colors.onFill, wrong: colors.muted })[
+      look
+    ];
   /** What VoiceOver reads after a judged cell, as a pick Round's options say right and chosen. */
   const labelOf = (text: string, look: Look): string =>
     look === 'right'

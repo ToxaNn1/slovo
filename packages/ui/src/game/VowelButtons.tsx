@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { PressedTile } from '../primitives/PressedTile';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
@@ -191,14 +191,13 @@ function Vowel({
 }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   const motion = useAnswerMotion(fill, VOWEL_DROP);
   return (
     <Animated.View testID={`${testID}-motion`} style={motion} {...voice}>
       <PressedTile
         testID={testID}
-        tone={fill === 'right' ? 'accent' : fill === 'wrong' ? 'none' : 'tile'}
+        tone={fill === 'right' ? 'fill' : fill === 'wrong' ? 'none' : 'tile'}
         radius={radii.tile}
         accessibilityLabel={label}
         inert={disabled}
@@ -217,7 +216,8 @@ function Vowel({
             roleAt('vowelCell', cell.fontSize),
             styles.letter,
             {
-              color: fill === 'right' ? keyInk : fill === 'wrong' ? colors.muted : colors.ink,
+              color:
+                fill === 'right' ? colors.onFill : fill === 'wrong' ? colors.muted : colors.ink,
             },
           ]}
         >

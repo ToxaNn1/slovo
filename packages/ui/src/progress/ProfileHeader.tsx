@@ -46,12 +46,12 @@ export function ProfileHeader({
       style={[styles.header, { backgroundColor: colors.surfaceSunken }]}
     >
       {reader?.kind === 'named' && (
-        <View testID="profile-avatar" style={[styles.avatar, { backgroundColor: colors.accent }]}>
+        <View testID="profile-avatar" style={[styles.avatar, { backgroundColor: colors.fill }]}>
           <Text
             {...roleTextSize('profileAvatarLetter')}
             testID="profile-avatar-letter"
             {...voice}
-            style={[typeStyle('profileAvatarLetter', tokens), { color: colors.onAccent }]}
+            style={[typeStyle('profileAvatarLetter', tokens), { color: colors.onFill }]}
           >
             {firstLetterOf(reader.name)}
           </Text>

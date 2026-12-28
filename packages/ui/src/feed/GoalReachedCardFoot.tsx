@@ -8,7 +8,7 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import {
   flameIcon,
   goalReachedCard as card,
@@ -41,7 +41,7 @@ export function GoalReachedCardFoot({
   const { strings, count } = useEdition();
   const mascotShown = useMascotShown();
   const tokens = useTokens();
-  const { background: cream } = useSchemeColors('light');
+  const { onPanel, panelAccent } = tokens.colors;
   const { streak: streakLabel } = strings.feedNotices.goalReached;
   const { inPager } = useFeedPage();
   const mascotStyle = useMascotEntrance(clock);
@@ -62,18 +62,18 @@ export function GoalReachedCardFoot({
                 viewBox={`0 0 ${String(flameIcon.width)} ${String(flameIcon.height)}`}
                 accessible={false}
               >
-                <Path d={flameIcon.path} fill={cream} />
+                <Path d={flameIcon.path} fill={panelAccent} />
               </Svg>
               <DigitText
                 {...roleTextSize('goalReachedStreak')}
-                style={[typeStyle('goalReachedStreak', tokens), { color: cream }]}
+                style={[typeStyle('goalReachedStreak', tokens), { color: onPanel }]}
               >
                 {streak}
               </DigitText>
             </View>
             <Text
               {...roleTextSize('goalReachedCaption')}
-              style={[typeStyle('goalReachedCaption', tokens), styles.right, { color: cream }]}
+              style={[typeStyle('goalReachedCaption', tokens), styles.right, { color: onPanel }]}
             >
               {count(streakLabel, streak)}
             </Text>
@@ -90,7 +90,7 @@ export function GoalReachedCardFoot({
 function NextButton({ style }: { style: ReturnType<typeof useRise> }) {
   const { strings } = useEdition();
   const tokens = useTokens();
-  const { background: cream, ink } = useSchemeColors('light');
+  const { panelButton, onPanelButton, fillEdge } = tokens.colors;
   const { next } = strings.feedNotices.goalReached;
   const { turnToNext } = useFeedPage();
   return (
@@ -103,13 +103,13 @@ function NextButton({ style }: { style: ReturnType<typeof useRise> }) {
         style={({ pressed }) => [
           styles.button,
           {
-            backgroundColor: ink,
+            backgroundColor: panelButton,
             boxShadow: [
               {
                 offsetX: 0,
                 offsetY: pressed ? 1 : card.button.shadow,
                 blurRadius: 0,
-                color: card.button.shadowColor,
+                color: fillEdge,
               },
             ],
             transform: [{ translateY: pressed ? card.button.shadow - 1 : 0 }],
@@ -118,7 +118,7 @@ function NextButton({ style }: { style: ReturnType<typeof useRise> }) {
       >
         <Text
           {...roleTextSize('goalReachedButton')}
-          style={[typeStyle('goalReachedButton', tokens), labelLevel, { color: cream }]}
+          style={[typeStyle('goalReachedButton', tokens), labelLevel, { color: onPanelButton }]}
         >
           {next}
         </Text>
@@ -128,7 +128,7 @@ function NextButton({ style }: { style: ReturnType<typeof useRise> }) {
           viewBox="0 0 14 18"
           accessible={false}
         >
-          <Polygon points="7,0 14,7 10,7 10,18 4,18 4,7 0,7" fill={cream} />
+          <Polygon points="7,0 14,7 10,7 10,18 4,18 4,7 0,7" fill={onPanelButton} />
         </Svg>
       </Pressable>
     </Animated.View>

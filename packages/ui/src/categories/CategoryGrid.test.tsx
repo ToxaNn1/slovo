@@ -182,7 +182,7 @@ describe('CategoryGrid with a quiet Category', () => {
       const colors = editionTokens.colors[scheme];
       expect(groundOf('war')).toBe(colors.surfaceSunken);
       expect(nameColor('war')).toBe(colors[name]);
-      expect(groundOf('nature')).toBe(colors.accent);
+      expect(groundOf('nature')).toBe(colors.panel);
     },
   );
 });

@@ -162,10 +162,10 @@ export function EntryScreen({
             onWordHistoryShown={onWordHistoryShown}
           />
         )}
-        {/* Scrolled, the content passes under a red band behind the status bar. */}
+        {/* Scrolled, the content passes under a band of the panel behind the status bar. */}
         <View
           pointerEvents="none"
-          style={[styles.statusBand, { height: top, backgroundColor: colors.accent }]}
+          style={[styles.statusBand, { height: top, backgroundColor: colors.panel }]}
         />
       </View>
     </UndoToastProvider>

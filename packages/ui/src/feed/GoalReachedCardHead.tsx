@@ -7,8 +7,8 @@ import Animated, { type SharedValue } from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { goalReachedCard as card, typeStyle, roleTextSize } from '../tokens';
+import { useTokens } from '../providers/TokensProvider';
+import { goalReachedCard as card, typeStyle, roleTextSize, withAlpha } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { PLATES, useRise, useTitleEntrance, useWordEntrance } from './use-goal-reached-entrance';
 
@@ -33,7 +33,7 @@ export function GoalReachedCardHead({
 }) {
   const { strings, count, voice } = useEdition();
   const tokens = useTokens();
-  const { background: cream, ink } = useSchemeColors('light');
+  const { onPanel, panelButton, onPanelButton } = tokens.colors;
   const { label, plate, title, message, collected, more } = strings.feedNotices.goalReached;
   const titleStyle = useTitleEntrance(clock);
   const topStyle = useRise(clock, enter.cascade.top);
@@ -53,14 +53,14 @@ export function GoalReachedCardHead({
       <Animated.View testID="goal-reached-top" style={[styles.top, topStyle]}>
         <Text
           {...roleTextSize('goalReachedLabel')}
-          style={[typeStyle('goalReachedLabel', tokens), { color: ink }]}
+          style={[typeStyle('goalReachedLabel', tokens), { color: onPanel }]}
         >
           {label}
         </Text>
-        <View style={[styles.plate, { backgroundColor: ink }]}>
+        <View style={[styles.plate, { backgroundColor: panelButton }]}>
           <DigitText
             {...roleTextSize('goalReachedPlate')}
-            style={[typeStyle('goalReachedPlate', tokens), { color: cream }]}
+            style={[typeStyle('goalReachedPlate', tokens), { color: onPanelButton }]}
           >
             {count(plate, goal)}
           </DigitText>
@@ -72,7 +72,7 @@ export function GoalReachedCardHead({
           accessibilityRole="header"
           numberOfLines={2}
           adjustsFontSizeToFit
-          style={[typeStyle('goalReachedTitle', tokens), { color: ink }]}
+          style={[typeStyle('goalReachedTitle', tokens), { color: onPanel }]}
         >
           {title}
         </Text>
@@ -80,7 +80,7 @@ export function GoalReachedCardHead({
       <Animated.View style={[styles.text, messageStyle]}>
         <Text
           {...roleTextSize('goalReachedText')}
-          style={[typeStyle('goalReachedText', tokens), { color: ink }]}
+          style={[typeStyle('goalReachedText', tokens), { color: onPanel }]}
         >
           {message}
         </Text>
@@ -90,7 +90,7 @@ export function GoalReachedCardHead({
           <Animated.View style={captionStyle}>
             <Text
               {...roleTextSize('goalReachedCaption')}
-              style={[typeStyle('goalReachedCaption', tokens), { color: ink }]}
+              style={[typeStyle('goalReachedCaption', tokens), { color: onPanel }]}
             >
               {collected}
             </Text>
@@ -98,11 +98,19 @@ export function GoalReachedCardHead({
           {plates.map(({ text, word }, index) => {
             const last = index === plates.length - 1;
             return (
-              <WordPlate key={text} index={index} clock={clock} ground={last ? ink : cream}>
+              <WordPlate
+                key={text}
+                index={index}
+                clock={clock}
+                ground={last ? withAlpha(onPanel, card.word.moreAlpha) : panelButton}
+              >
                 <Text
                   {...roleTextSize('goalReachedWord')}
                   {...(word ? voice : {})}
-                  style={[typeStyle('goalReachedWord', tokens), { color: last ? cream : ink }]}
+                  style={[
+                    typeStyle('goalReachedWord', tokens),
+                    { color: last ? onPanel : onPanelButton },
+                  ]}
                 >
                   {text}
                 </Text>

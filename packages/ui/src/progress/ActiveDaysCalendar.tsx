@@ -9,8 +9,8 @@ import { dayDate, dayLabel } from './day-label';
 import { Frost } from './Frost';
 
 /**
- * One day of the grid as a tile over its edge: an Active Day red, today in
- * ink over a red edge, a missed day plain, a frozen day cream under frost, a
+ * One day of the grid as a tile over its edge: an Active Day filled over the
+ * accent edge, today plain over the accent edge, a missed day plain, a frozen day cream under frost, a
  * Break day sunken, pressed into its place with the edge inside its top, and
  * a day to come no tile, only a dashed outline (board 10). With `onPress` it
  * is a button whose tile presses down onto its edge. The Break card's strip
@@ -28,13 +28,12 @@ export function CalendarDayTile({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  // The number on red is the ink of the light Theme in both Themes, as on every red face.
   const key = useSchemeColors('light');
   const keyInk = key.ink;
   const { strings, voice } = useEdition();
   const look = {
-    active: { face: colors.accent, edge: colors.accentEdge, number: keyInk },
-    today: { face: colors.ink, edge: colors.accent, number: colors.background },
+    active: { face: colors.fill, edge: colors.fillEdge, number: colors.onFill },
+    today: { face: colors.tile, edge: colors.accent, number: colors.ink },
     missed: { face: colors.tile, edge: colors.tileEdge, number: colors.muted },
     // Cream is the same in both Themes, so its number is the light Theme's ink.
     frozen: { face: key.background, edge: colors.tileEdge, number: keyInk },

@@ -1073,7 +1073,8 @@ export const railScreen = {
     gap: 8,
     icon: 14,
     edge: 3,
-    edgeAlpha: 0.35,
+    /** The outline of the button once it is on. */
+    border: 2,
     /** The tick's pop once the button turns on, the board's `slPop .35s`, in ms. */
     popDuration: 350,
   },
@@ -1309,7 +1310,7 @@ export const goalReachedCard = {
   width: 382,
   radius: 28,
   padding: { top: 26, horizontal: 22, bottom: 22 },
-  band: { height: 300, outside: 40, below: 60, turn: '-9deg' },
+  band: { height: 300, outside: 40, below: 60, turn: '-9deg', alpha: 0.1 },
   titleGap: 22,
   textGap: 14,
   wordsGap: 22,
@@ -1321,6 +1322,8 @@ export const goalReachedCard = {
     /** Each plate's turn, in degrees. */
     turns: [-3, 2, -1.5],
     steps: [0, 14, 4],
+    /** How much cream the «+ ще …» plate takes. */
+    moreAlpha: 0.16,
     /**
      * The plate's cut corners, its outline as shares of its width and height,
      * clockwise from the top left. The cut also hides the design's shadow.
@@ -1342,7 +1345,6 @@ export const goalReachedCard = {
     height: 60,
     radius: 16,
     shadow: 5,
-    shadowColor: 'rgba(20, 12, 10, 0.45)',
     gap: 10,
     arrow: { width: 14, height: 18 },
   },

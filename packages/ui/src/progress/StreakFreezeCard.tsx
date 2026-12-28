@@ -7,25 +7,32 @@ import { freezeCard, typeStyle, roleTextSize } from '../tokens';
 import { Frost } from './Frost';
 import { dayLabel } from './day-label';
 
+/** A day's face, its number's colour and its outline. */
+interface DayLook {
+  face: string;
+  number: string;
+  border: string;
+}
+
 /**
- * One day of the strip, a square: an Active Day red, a frozen day cream under
- * the calendar's frost. Today is no different from any other day: red once
+ * One day of the strip, a square: an Active Day in an accent outline, a frozen day cream under
+ * the calendar's frost. Today is no different from any other day: outlined once
  * active, a plain tile until then.
  */
 function Day({ day }: { day: CalendarDay }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  // Red and cream look the same in both Themes, so their number is the light Theme's ink.
+  // Cream looks the same in both Themes, so its number is the light Theme's ink.
   const key = useSchemeColors('light');
   const { strings, voice } = useEdition();
-  const active = { face: colors.accent, number: key.ink };
-  const plain = { face: colors.tile, number: colors.muted };
+  const active: DayLook = { face: colors.fill, number: colors.onFill, border: colors.fillEdge };
+  const plain: DayLook = { face: colors.tile, number: colors.muted, border: colors.line };
   const look = {
     active,
     today: day.state === 'today' && day.active ? active : { ...plain, number: colors.ink },
     missed: plain,
-    frozen: { face: key.background, number: key.ink },
-    break: { face: colors.surfaceSunken, number: colors.muted },
+    frozen: { face: key.background, number: key.ink, border: 'transparent' },
+    break: { face: colors.surfaceSunken, number: colors.muted, border: 'transparent' },
     future: plain,
   }[day.state];
   return (
@@ -34,7 +41,7 @@ function Day({ day }: { day: CalendarDay }) {
       accessible
       accessibilityLabel={dayLabel(strings, day)}
       {...voice}
-      style={[styles.day, { backgroundColor: look.face }]}
+      style={[styles.day, { backgroundColor: look.face, borderColor: look.border }]}
     >
       {day.state === 'frozen' && <Frost />}
       <Text
@@ -69,8 +76,6 @@ export function StreakFreezeCard({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  // The chip is cream in both Themes (owner's decision 7), so its text is the light Theme's ink.
-  const key = useSchemeColors('light');
   const { strings, voice, count } = useEdition();
   const words = strings.settings.profile.freezeCard;
   const tile = (name: string, number: number, caption: string, color: string) => (
@@ -97,21 +102,21 @@ export function StreakFreezeCard({
   );
   return (
     <View testID={testID} style={styles.block}>
-      <View style={[styles.card, { backgroundColor: colors.ink }]}>
+      <View style={[styles.card, { backgroundColor: colors.panel }]}>
         <View style={styles.head}>
           <Text
             {...roleTextSize('freezeTitle')}
             accessibilityRole="header"
             {...voice}
-            style={[typeStyle('freezeTitle', tokens), styles.title, { color: colors.background }]}
+            style={[typeStyle('freezeTitle', tokens), styles.title, { color: colors.onPanel }]}
           >
             {words.title}
           </Text>
-          <View style={[styles.chip, { backgroundColor: key.background }]}>
+          <View style={[styles.chip, { backgroundColor: colors.panelButton }]}>
             <Text
               {...roleTextSize('freezeChip')}
               {...voice}
-              style={[typeStyle('freezeChip', tokens), { color: key.ink }]}
+              style={[typeStyle('freezeChip', tokens), { color: colors.onPanelButton }]}
             >
               {fill(words.held, { count: String(held) })}
             </Text>
@@ -120,7 +125,7 @@ export function StreakFreezeCard({
         <Text
           {...roleTextSize('freezeText')}
           {...voice}
-          style={[typeStyle('freezeText', tokens), styles.text, { color: colors.background }]}
+          style={[typeStyle('freezeText', tokens), styles.text, { color: colors.onPanel }]}
         >
           {words.explanation}
         </Text>
@@ -131,7 +136,7 @@ export function StreakFreezeCard({
         </View>
       </View>
       <View style={styles.tiles}>
-        {tile('streak', streak, count(words.streakDays, streak), colors.accent)}
+        {tile('streak', streak, count(words.streakDays, streak), colors.accentText)}
         {tile('saved', saved, count(words.saved, saved), colors.ink)}
       </View>
     </View>
@@ -160,6 +165,7 @@ const styles = StyleSheet.create({
     flex: 1,
     aspectRatio: 1,
     borderRadius: freezeCard.day.radius,
+    borderWidth: freezeCard.day.border,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',

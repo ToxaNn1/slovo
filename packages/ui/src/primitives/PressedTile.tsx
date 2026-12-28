@@ -20,15 +20,8 @@ import Animated, {
 import { useEdition } from '../providers/EditionProvider';
 import { useTapped } from '../providers/TapsProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import {
-  actionTile,
-  disabledOpacity,
-  motion,
-  offsetShadow,
-  pressedFade,
-  withAlpha,
-} from '../tokens';
+import { useTokens } from '../providers/TokensProvider';
+import { actionTile, disabledOpacity, motion, offsetShadow, pressedFade } from '../tokens';
 
 /**
  * A press's timings, built once rather than on every press (27.11 pass):
@@ -46,12 +39,12 @@ const FADE = {
 };
 
 /**
- * What a tile's face is: the cream `tile` with its `tileEdge`, the red
- * `accent` with its `accentEdge`, the ink of both Themes for a tile on red,
+ * What a tile's face is: the cream `tile` with its `tileEdge`, the filled
+ * `fill` on its accent `fillEdge`, the `panelButton` of a tile on a panel,
  * the Theme's own `inverse` ink on a dark edge, as a filed tile of the
  * action row, or `none`, a face with no fill and no edge.
  */
-export type TileTone = 'tile' | 'accent' | 'ink' | 'inverse' | 'none';
+export type TileTone = 'tile' | 'fill' | 'panelButton' | 'inverse' | 'none';
 
 /**
  * The pressed tile, the design's base of every button and letter tile: a
@@ -107,15 +100,14 @@ export function PressedTile({
 }) {
   const { colors, radii } = useTokens();
   const { voice } = useEdition();
-  const keyInk = useSchemeColors('light').ink;
   const reduceMotion = useReduceMotion();
   const tap = useTapped(testID, onPress);
   const pressed = useSharedValue(0);
   const sinks = tone !== 'none' && !reduceMotion;
   const look = {
     tile: { face: colors.tile, edge: colors.tileEdge },
-    accent: { face: colors.accent, edge: colors.accentEdge },
-    ink: { face: keyInk, edge: withAlpha(keyInk, 0.45) },
+    fill: { face: colors.fill, edge: colors.fillEdge },
+    panelButton: { face: colors.panelButton, edge: colors.fillEdge },
     inverse: { face: colors.ink, edge: actionTile.inverseEdge },
     none: { face: 'transparent', edge: 'transparent' },
   }[tone];

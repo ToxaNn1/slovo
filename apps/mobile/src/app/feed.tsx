@@ -409,7 +409,7 @@ function NoticePage({
           goal={card.goal}
           words={card.words.map(({ lemma }) => lemma)}
           streak={card.streak}
-          mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
+          mascot={(width) => <MascotAs state="celebrates" onPanel width={width} />}
         />,
       );
     case 'communityWord':

@@ -117,7 +117,10 @@ export function CrosswordSolvedPoster({
                     <View
                       key={c}
                       testID={`crossword-solved-${open ? 'open' : 'block'}-${String(r)}-${String(c)}`}
-                      style={[styles.cell, { backgroundColor: open ? colors.accent : colors.ink }]}
+                      style={[
+                        styles.cell,
+                        { backgroundColor: open ? colors.panelAccent : colors.onPanel },
+                      ]}
                     />
                   ))}
                 </View>

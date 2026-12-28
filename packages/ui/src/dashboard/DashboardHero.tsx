@@ -17,7 +17,7 @@ import {
   type TextStyle,
 } from 'react-native';
 
-import { AccentGround } from '../entries/AccentGround';
+import { PanelCard } from '../entries/PanelCard';
 import { Mascot } from '../primitives/Mascot';
 import { PressedTile } from '../primitives/PressedTile';
 import { Wedge } from '../primitives/Wedge';
@@ -48,7 +48,7 @@ const RARITY_BARS = [1, 2, 3, 4, 5] as const;
 const LEMMA_GAP = card.top - place.lemma.top - roleSize('dashboardLemma').lineHeight;
 
 /**
- * The Word of the Day hero of the Dashboard, on the red ground
+ * The Word of the Day hero of the Dashboard, on the panel
  * whose bottom falls to the left. Unrevealed, it shouts «Лови слово!» under a
  * giant «?» with «Розкрий слово» and the waiting Mascot; revealed, it shows
  * the Lemma in capitals over a cream card of its Stress and part of speech,
@@ -107,7 +107,7 @@ function HeroOfTheDay({
     />
   );
   return (
-    <AccentGround
+    <PanelCard
       id="dashboard-hero"
       testID="dashboard-hero"
       letter={revealed ? '' : '?'}
@@ -134,7 +134,7 @@ function HeroOfTheDay({
       {sparks && <HeroSparks />}
       {mascotShown && (
         <View style={styles.mascot}>
-          <Mascot state={mascot} onRed width={place.mascot.width} />
+          <Mascot state={mascot} onPanel width={place.mascot.width} />
         </View>
       )}
       {revealed ? (
@@ -157,7 +157,7 @@ function HeroOfTheDay({
           />
         </View>
       )}
-    </AccentGround>
+    </PanelCard>
   );
 }
 
@@ -186,7 +186,7 @@ function RevealedWord({
   const rarity = fill(strings.dashboard.rarity, { rarity: String(hero.rarity) });
   const rarityLabel = fill(strings.dashboard.rarityLabel, { rarity: String(hero.rarity) });
   const lemma = withoutStress(hero.lemmaWithStress);
-  const lemmaStyle = [typeStyle('dashboardLemma', tokens), { color: keyInk }];
+  const lemmaStyle = [typeStyle('dashboardLemma', tokens), { color: tokens.colors.onPanel }];
   // Once its letters have landed, the flying Lemma gives way to the Lemma under it, which
   // VoiceOver reads: iOS skips a view drawn see-through (app pass 06.12).
   const [landed, setLanded] = useState(false);
@@ -322,7 +322,7 @@ function RevealedWord({
         {flies && (
           <FlyingLemma
             text={lemma.toLocaleUpperCase(voice.accessibilityLanguage)}
-            style={[headwordStyle('dashboardLemma', tokens), { color: keyInk }]}
+            style={[headwordStyle('dashboardLemma', tokens), { color: tokens.colors.onPanel }]}
           />
         )}
       </View>
@@ -388,7 +388,7 @@ function Kicker({ hero }: { hero: WordOfTheDayHero }) {
 }
 
 /**
- * A text of the hero in the key ink, at its place on the red ground. The hero
+ * A text of the hero in `onPanel`, at its place on the panel. The hero
  * keeps its height, so its roles hold its text to the number cap, or, on its
  * fixed board, to its size.
  */
@@ -403,14 +403,13 @@ function HeroText({
   children: string;
 } & Pick<TextProps, 'numberOfLines' | 'adjustsFontSizeToFit' | 'minimumFontScale'>) {
   const tokens = useTokens();
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   return (
     <Text
       {...voice}
       {...fit}
       {...roleTextSize(role)}
-      style={[typeStyle(role, tokens), style, { color: keyInk }]}
+      style={[typeStyle(role, tokens), style, { color: tokens.colors.onPanel }]}
     >
       {children}
     </Text>
@@ -434,12 +433,11 @@ function HeroButton({
   onPress: () => void;
 }) {
   const tokens = useTokens();
-  const cream = useSchemeColors('light').background;
   const sounds = useInterfaceSounds();
   const { voice } = useEdition();
   return (
     <PressedTile
-      tone="ink"
+      tone="panelButton"
       radius={place.button.radius}
       accessibilityLabel={label}
       onPress={() => {
@@ -454,7 +452,7 @@ function HeroButton({
         {...roleTextSize(role)}
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[typeStyle(role, tokens), { color: cream }]}
+        style={[typeStyle(role, tokens), { color: tokens.colors.onPanelButton }]}
       >
         {label}
       </Text>
