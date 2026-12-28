@@ -66,8 +66,11 @@ describe('ListPlaySheet', () => {
   it('shrinks a sign too wide for its place just enough to stay whole', async () => {
     await renderSheet();
     const size = () =>
-      StyleSheet.flatten(screen.getByTestId('list-play-stress-sign').props['style'] as TextStyle)
-        .fontSize ?? 0;
+      Number(
+        StyleSheet.flatten<TextStyle>(
+          screen.getByTestId('list-play-stress-sign').props['style'] as TextStyle,
+        )?.fontSize,
+      );
     const full = size();
 
     await fireEvent(screen.getByTestId('list-play-stress-sign'), 'layout', {
