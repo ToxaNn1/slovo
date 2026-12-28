@@ -84,16 +84,13 @@ describe("the widget extension's Edition files", () => {
     expect(fixed('muteAuto')).toEqual(twoColors(muted, darkMuted));
     expect(fixed('borderAuto')).toEqual(twoColors(nearBlack, darkLine));
     expect(fixed('edgeAuto')).toEqual(twoColors(tileEdge, darkTileEdge));
-    // The sticker and «Далі →»: ink with cream text, or cream with ink text, never the red.
-    expect(fixed('fillAuto')).toEqual(twoColors(nearBlack, cream));
-    expect(fixed('onFillAuto')).toEqual(twoColors(cream, nearBlack));
   });
 
   it.each(['Auto', 'Light', 'Dark', 'Parchment', 'Blue'])(
-    'keeps the red accent, the ink ▶ on it and the cream S of the mark on %s',
+    'keeps the red accent, the white on it and the cream S of the mark on %s',
     (name) => {
       expect(fixed(`accent${name}`)).toEqual(oneColor(red));
-      expect(fixed(`onAccent${name}`)).toEqual(oneColor(nearBlack));
+      expect(fixed(`onAccent${name}`)).toEqual(oneColor(['1.000', '1.000', '1.000']));
       expect(fixed(`markLetter${name}`)).toEqual(oneColor(cream));
     },
   );
@@ -107,7 +104,6 @@ describe("the widget extension's Edition files", () => {
       expect(fixed(`background${name}`)).toEqual(oneColor(background));
       expect(fixed(`ink${name}`)).toEqual(oneColor(ink));
       expect(fixed(`border${name}`)).toEqual(oneColor(border));
-      expect(fixed(`fill${name}`)).toEqual(oneColor(ink));
     },
   );
 
@@ -124,8 +120,6 @@ describe("the widget extension's Edition files", () => {
       expect(fixed(`inkSecondary${name}`)).toEqual(oneColor([...ink, '0.720']));
       expect(fixed(`mute${name}`)).toEqual(oneColor([...ink, '0.560']));
       expect(fixed(`edge${name}`)).toEqual(oneColor([...ink, '0.320']));
-      expect(fixed(`fill${name}`)).toEqual(oneColor(ink));
-      expect(fixed(`onFill${name}`)).toEqual(oneColor(background));
     },
   );
 

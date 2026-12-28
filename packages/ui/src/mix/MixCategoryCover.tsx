@@ -93,7 +93,7 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   const mark =
     tone === 'red'
       ? { box: light.ink, tick: light.background }
-      : { box: colors.accent, tick: light.ink };
+      : { box: colors.accent, tick: colors.onAccent };
   const nameRole = size === 'two' ? 'mixCoverName' : 'mixCoverNameSmall';
   const nameType = typeStyle(nameRole, tokens);
   const toggleId = `${testID}-toggle`;

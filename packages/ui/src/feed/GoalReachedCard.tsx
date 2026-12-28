@@ -6,8 +6,8 @@ import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
 
-import { useTokens } from '../providers/TokensProvider';
-import { goalReachedCard as card, withAlpha } from '../tokens';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { goalReachedCard as card } from '../tokens';
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { GoalReachedCardFoot } from './GoalReachedCardFoot';
 import { GoalReachedCardHead } from './GoalReachedCardHead';
@@ -40,7 +40,7 @@ export function GoalReachedCard({
   mascot: (width: number) => ReactNode;
 }) {
   const tokens = useTokens();
-  const { panelButton: cream, onPanel } = tokens.colors;
+  const { accentEdge, background: cream } = useSchemeColors('light');
   const { size, height, box, drawn, corners, onPageLayout, onHeadLayout, onFootLayout } =
     useGoalReachedFit({ fitContent: words.length === 0 });
   const { clock, shown, still } = useEntranceClock();
@@ -55,13 +55,7 @@ export function GoalReachedCard({
               <HalftoneGround id="goal-reached" width={size.width} height={size.height} />
             )}
             <View testID="goal-reached-layout" style={[styles.layer, styles.padded, drawn]}>
-              <Animated.View
-                style={[
-                  styles.band,
-                  { backgroundColor: withAlpha(onPanel, card.band.alpha) },
-                  bandStyle,
-                ]}
-              />
+              <Animated.View style={[styles.band, { backgroundColor: accentEdge }, bandStyle]} />
               <GoalReachedCardHead
                 goal={goal}
                 words={words}

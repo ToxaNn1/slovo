@@ -37,9 +37,8 @@ export interface WidgetEdition {
  * The widget's colours, from the design's boards (`XWidgets`, variant c, and
  * `XOut` o2): the tile and the empty tile, the ink, the second line, the muted
  * text (an empty overline, the date, the example), the tile's border and the
- * dashed edge of an empty widget, the red of the bar, the hard shadow and the
- * play square with its ▶, the fill of the sticker and «Далі →» with the text
- * on it, never the red (ADR 0248), the S of the SLOVO mark, and
+ * dashed edge of an empty widget, the red of the sticker, the bar, the hard
+ * shadow and the play square with the ink on it, the S of the SLOVO mark, and
  * the Widget Quiz's right answer with the ink on it.
  */
 const WIDGET_COLORS = [
@@ -52,8 +51,6 @@ const WIDGET_COLORS = [
   'edge',
   'accent',
   'onAccent',
-  'fill',
-  'onFill',
   'markLetter',
   'correct',
   'onCorrect',
@@ -95,8 +92,8 @@ function withOpacity(color: string, opacity: number): string {
  * muted colour, the ink (or, dark, the line colour) as the border. Світлий
  * and Темний take one of those appearances in both. Пергамент and Синій
  * take the Edition's widget palette: its background and its text colour, the
- * second line, the muted text and the edge fainter, and fills its sticker with
- * that text colour. Every «Тло» keeps the red accent with the ▶ on it and the mark's S in the light Theme's
+ * second line, the muted text and the edge fainter. Every «Тло» keeps the red
+ * accent with the on-accent ink on it and the mark's S in the light Theme's
  * cream, as the boards draw them on both themes.
  */
 function widgetBackgrounds({ config, tokens }: WidgetEdition): Record<string, Appearances> {
@@ -107,8 +104,8 @@ function widgetBackgrounds({ config, tokens }: WidgetEdition): Record<string, Ap
     onAccent: light.onAccent,
     markLetter: light.background,
     // The Widget Quiz's right answer takes the palette's own colour.
-    correct: quizCorrect?.background ?? light.fill,
-    onCorrect: quizCorrect?.text ?? light.onFill,
+    correct: quizCorrect?.background ?? light.correct,
+    onCorrect: quizCorrect?.text ?? light.onAccent,
   };
   const lightTheme: WidgetColors = {
     background: light.surface,
@@ -118,8 +115,6 @@ function widgetBackgrounds({ config, tokens }: WidgetEdition): Record<string, Ap
     mute: light.muted,
     border: light.ink,
     edge: light.tileEdge,
-    fill: light.fill,
-    onFill: light.onFill,
     ...red,
   };
   const darkTheme: WidgetColors = {
@@ -130,8 +125,6 @@ function widgetBackgrounds({ config, tokens }: WidgetEdition): Record<string, Ap
     mute: dark.muted,
     border: dark.line,
     edge: dark.tileEdge,
-    fill: dark.fill,
-    onFill: dark.onFill,
     ...red,
   };
   const fromPalette = ({ background, text }: { background: string; text: string }) => ({
@@ -142,8 +135,6 @@ function widgetBackgrounds({ config, tokens }: WidgetEdition): Record<string, Ap
     mute: withOpacity(text, PALETTE_OPACITY.mute),
     border: text,
     edge: withOpacity(text, PALETTE_OPACITY.edge),
-    fill: text,
-    onFill: background,
     ...red,
   });
   return {

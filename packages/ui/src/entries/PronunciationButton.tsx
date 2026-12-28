@@ -23,8 +23,8 @@ import {
   withAlpha,
   roleTextSize,
 } from '../tokens';
-import { useTokens } from '../providers/TokensProvider';
-import { useOnPanel } from './on-panel';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useOnAccent } from './on-accent';
 
 /**
  * What the button shows: ready, the Lemma being spoken, or disabled because
@@ -70,14 +70,10 @@ export function PronunciationButton({
   onDismissMessage,
 }: PronunciationButtonProps) {
   const tokens = useTokens();
-  const onPanel = useOnPanel();
-  const colors = onPanel
-    ? {
-        ...tokens.colors,
-        accentText: tokens.colors.onPanel,
-        ink: tokens.colors.onPanel,
-        surface: tokens.colors.panel,
-      }
+  const key = useSchemeColors('light');
+  const onAccent = useOnAccent();
+  const colors = onAccent
+    ? { ...tokens.colors, accentText: key.ink, ink: key.ink, surface: key.background }
     : tokens.colors;
   const { strings: editionStrings, voice } = useEdition();
   const strings = editionStrings.wordCard.pronunciation;

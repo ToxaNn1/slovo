@@ -123,6 +123,7 @@ export function VocabularySizeList({
               testID={`${testID}-word-${item.key}`}
               label={item.text}
               on={tapped.has(item.key)}
+              feature
               onPress={() => {
                 onToggle(item.key);
               }}

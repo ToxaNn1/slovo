@@ -94,7 +94,8 @@ export function QuizOption({
   const optionMotion = useAnimatedStyle(() => ({
     transform: [{ translateX: shake.value }, { scale: scale.value }],
   }));
-  const ink = look === 'right' ? colors.onFill : colors.ink;
+  const ink =
+    look === 'right' ? colors.onAccent : look === 'wrong' ? colors.background : colors.ink;
   return (
     <View
       testID={`${testID}-place`}
@@ -103,7 +104,7 @@ export function QuizOption({
       <Animated.View testID={`${testID}-motion`} style={optionMotion}>
         <PressedTile
           testID={testID}
-          tone={look === 'right' ? 'fill' : look === 'wrong' ? 'none' : 'tile'}
+          tone={look === 'right' ? 'accent' : look === 'wrong' ? 'none' : 'tile'}
           radius={quizOption.radius}
           accessibilityLabel={accessibilityLabel}
           accessibilityState={{ selected: picked }}
@@ -113,10 +114,9 @@ export function QuizOption({
             styles.option,
             {
               minHeight,
-              borderColor:
-                look === 'wrong' ? colors.ink : look === 'right' ? 'transparent' : colors.line,
+              borderColor: look === 'rest' || look === 'dimmed' ? colors.line : 'transparent',
             },
-            look === 'wrong' && { backgroundColor: colors.surfaceSunken },
+            look === 'wrong' && { backgroundColor: colors.ink },
           ]}
         >
           <Text

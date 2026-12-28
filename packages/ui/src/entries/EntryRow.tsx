@@ -178,14 +178,14 @@ export function ListRow({
       <View style={dayBelow ? styles.linesAbove : styles.lines}>{lines}</View>
       <View
         testID={`${testID}-day`}
-        style={[styles.day, { backgroundColor: day.today ? colors.fill : colors.surfaceSunken }]}
+        style={[styles.day, { backgroundColor: day.today ? colors.accent : colors.surfaceSunken }]}
       >
         <Text
           {...roleTextSize('rowTrailing')}
           style={[
             dayStyle,
             scaled({ fontSize: dayStyle.fontSize, lineHeight: dayStyle.lineHeight }, listFactor),
-            { color: day.today ? colors.onFill : colors.ink },
+            { color: day.today ? colors.onAccent : colors.ink },
           ]}
         >
           {day.label}

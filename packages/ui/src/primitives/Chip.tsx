@@ -28,7 +28,7 @@ const PRESS = { duration: motion.press.duration, easing: Easing.bezier(...motion
 /**
  * A chip that turns a choice on and off: a Category of the Mix, «Усі», a tab
  * of the Saved screen with its count. On is filled ink, off is the sunken
- * fill. The fill eases from
+ * fill; a `feature` chip fills with the accent while on. The fill eases from
  * one colour to the other, and it shrinks a little while pressed; under Reduce
  * Motion it does neither. A disabled chip is
  * dimmed and reads its hint to VoiceOver. VoiceOver reads the chip by its
@@ -42,6 +42,7 @@ export function Chip({
   onPress,
   disabled = false,
   accessibilityHint,
+  feature = false,
   testID,
 }: {
   label: string;
@@ -52,6 +53,7 @@ export function Chip({
   onPress: () => void;
   disabled?: boolean;
   accessibilityHint?: string;
+  feature?: boolean;
   testID?: string;
 }) {
   const tokens = useTokens();
@@ -61,8 +63,8 @@ export function Chip({
   const scale = useSharedValue(1);
   const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
-  const fill = on ? colors.fill : colors.surfaceSunken;
-  const ink = on ? colors.onFill : colors.ink;
+  const fill = on ? (feature ? colors.accent : colors.ink) : colors.surfaceSunken;
+  const ink = on ? (feature ? colors.onAccent : colors.background) : colors.ink;
   const text = { color: ink };
 
   return (

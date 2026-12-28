@@ -214,7 +214,7 @@ export function MascotCelebrations() {
           title={levelTitle(next.reached)}
           line={edition.mascot.newLevel}
           doneLabel={newLevelStrings.done}
-          mascot={(width) => <MascotAs state={stateAt.newLevel} ground="panel" width={width} />}
+          mascot={(width) => <MascotAs state={stateAt.newLevel} ground="accent" width={width} />}
           onClose={() => {
             setReached(undefined);
           }}
@@ -235,7 +235,7 @@ export function MascotCelebrations() {
           line={stampStrings.line}
           ribbon={stampStrings.ribbon}
           doneLabel={stampStrings.done}
-          mascot={(width) => <MascotAs state="celebrates" ground="panel" width={width} />}
+          mascot={(width) => <MascotAs state="celebrates" ground="accent" width={width} />}
           isNew
           onClose={() => {
             stampClosed(badge);

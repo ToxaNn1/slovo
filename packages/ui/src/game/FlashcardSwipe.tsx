@@ -217,8 +217,8 @@ export function MarkTag({
         {
           paddingVertical,
           paddingHorizontal,
-          backgroundColor: known ? colors.fill : colors.surfaceSunken,
-          color: known ? colors.onFill : colors.ink,
+          backgroundColor: known ? colors.accent : colors.ink,
+          color: known ? colors.onAccent : colors.background,
           transform: [{ rotate: `${String(known ? -turn : turn)}deg` }],
         },
       ]}

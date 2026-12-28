@@ -11,7 +11,7 @@ import { HalftoneDots } from '../primitives/HalftoneDots';
 import { useCascade, type Cascade } from '../primitives/useCascade';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   disabledOpacity,
   gameHub,
@@ -114,16 +114,16 @@ export function GameHubBand({
   );
 }
 
-/** A filled slanted tag of the hub, such as «нове» or «Щодня нове». */
+/** A red slanted tag of the hub, such as «нове» or «Щодня нове». */
 export function HubTag({ text }: { text: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();
   return (
-    <View style={[styles.tag, { backgroundColor: tokens.colors.fill }]}>
+    <View style={[styles.tag, { backgroundColor: tokens.colors.accent }]}>
       <Text
         {...roleTextSize('hubTag')}
         {...voice}
-        style={[typeStyle('hubTag', tokens), { color: tokens.colors.onFill }]}
+        style={[typeStyle('hubTag', tokens), { color: tokens.colors.onAccent }]}
       >
         {text}
       </Text>
@@ -181,10 +181,10 @@ export function GameHubMode({
   // locked apart, and a locked mode's tile only fades.
   const node = chosen
     ? {
-        backgroundColor: colors.fill,
-        borderColor: colors.fill,
-        shadowColor: colors.fillEdge,
-        ink: colors.onFill,
+        backgroundColor: colors.accent,
+        borderColor: colors.accent,
+        shadowColor: colors.accentEdge,
+        ink: colors.onAccent,
         depth: gameHub.node.depth,
       }
     : {
@@ -292,11 +292,15 @@ function ChosenCard({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
+  const light = useSchemeColors('light');
   const { voice } = useEdition();
   const dots = `${testID ?? 'hub'}-dots`;
   return (
     <View
-      style={[styles.card, { backgroundColor: colors.panel, borderBottomColor: colors.fillEdge }]}
+      style={[
+        styles.card,
+        { backgroundColor: colors.accent, borderBottomColor: colors.accentEdge },
+      ]}
     >
       <Svg style={StyleSheet.absoluteFill} accessible={false}>
         <Defs>
@@ -312,7 +316,7 @@ function ChosenCard({
             typeStyle('hubCardName', tokens),
             styles.slanted,
             styles.cardName,
-            { color: colors.onPanel },
+            { color: colors.onAccent },
           ]}
         >
           {title}
@@ -327,12 +331,12 @@ function ChosenCard({
             onPress={rules.onOpen}
             style={({ pressed }) => [
               styles.rules,
-              { borderColor: colors.onPanel, opacity: pressed ? pressedFade : 1 },
+              { borderColor: colors.onAccent, opacity: pressed ? pressedFade : 1 },
             ]}
           >
             <Text
               {...roleTextSize('hubButton')}
-              style={[typeStyle('hubButton', tokens), styles.rulesMark, { color: colors.onPanel }]}
+              style={[typeStyle('hubButton', tokens), styles.rulesMark, { color: colors.onAccent }]}
             >
               i
             </Text>
@@ -342,14 +346,14 @@ function ChosenCard({
       <Text
         {...roleTextSize('hubCardLine')}
         {...voice}
-        style={[typeStyle('hubCardLine', tokens), { color: colors.onPanel }]}
+        style={[typeStyle('hubCardLine', tokens), { color: colors.onAccent }]}
       >
         {line}
       </Text>
       {note !== undefined && (
         <DigitText
           {...roleTextSize('hubModeNote')}
-          style={[typeStyle('hubModeNote', tokens), { color: colors.onPanel }]}
+          style={[typeStyle('hubModeNote', tokens), { color: colors.onAccent }]}
         >
           {note}
         </DigitText>
@@ -362,12 +366,12 @@ function ChosenCard({
         onPress={onPlay}
         style={({ pressed }) => [
           styles.play,
-          { backgroundColor: colors.panelButton, opacity: pressed ? pressedFade : 1 },
+          { backgroundColor: light.ink, opacity: pressed ? pressedFade : 1 },
         ]}
       >
         <Text
           {...roleTextSize('hubButton')}
-          style={[typeStyle('hubButton', tokens), { color: colors.onPanelButton }]}
+          style={[typeStyle('hubButton', tokens), { color: light.background }]}
         >
           {play}
         </Text>

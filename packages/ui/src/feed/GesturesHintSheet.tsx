@@ -79,7 +79,7 @@ export function GesturesHintSheet({
           ))}
         </SheetScrollView>
         <Button
-          variant="primary"
+          variant="onAccent"
           label={texts.dismiss}
           onPress={onDismiss}
           testID={`${testID}-dismiss`}
@@ -119,7 +119,7 @@ function Row({
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: colors.highlight, borderRadius: radii.tile },
+          { backgroundColor: colors.accent, borderRadius: radii.tile },
           light,
         ]}
       />

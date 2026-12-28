@@ -288,7 +288,7 @@ export function LetterWheel({
                 styles.chip,
                 {
                   borderRadius: radii.tile,
-                  backgroundColor: missed ? colors.surfaceSunken : colors.fill,
+                  backgroundColor: missed ? colors.ink : colors.accent,
                 },
               ]}
             >
@@ -297,7 +297,7 @@ export function LetterWheel({
                 {...voice}
                 style={[
                   typeStyle('crosswordPathLetter', tokens),
-                  { color: missed ? colors.ink : colors.onFill },
+                  { color: missed ? colors.background : colors.onAccent },
                   chipLetterLevel,
                 ]}
               >
@@ -385,9 +385,9 @@ export function LetterWheel({
                 if (centre === undefined) return null;
                 const traced = trace.includes(index);
                 // As buttons the tiles take the app's trace; under the finger each stays cream
-                // and its filled twin over it shows as the drag reaches it, on the UI thread.
-                const filled = accessibleMode && traced;
-                const face = (tone: 'tile' | 'fill', id: string | undefined) => (
+                // and its red twin over it shows as the drag reaches it, on the UI thread.
+                const red = accessibleMode && traced;
+                const face = (tone: 'tile' | 'accent', id: string | undefined) => (
                   <PressedTile
                     testID={id}
                     tone={tone}
@@ -406,7 +406,7 @@ export function LetterWheel({
                       {...voice}
                       style={[
                         typeStyle('crosswordLetter', tokens),
-                        { color: tone === 'fill' ? colors.onFill : colors.ink },
+                        { color: tone === 'accent' ? colors.onAccent : colors.ink },
                       ]}
                     >
                       {letter}
@@ -418,14 +418,14 @@ export function LetterWheel({
                     key={index}
                     style={[styles.tile, { left: centre.x - tile / 2, top: centre.y - tile / 2 }]}
                   >
-                    {face(filled ? 'fill' : 'tile', `${testID}-tile-${String(index)}`)}
+                    {face(red ? 'accent' : 'tile', `${testID}-tile-${String(index)}`)}
                     {!accessibleMode && (
                       <TracedTile
                         index={index}
                         live={live}
                         testID={`${testID}-tile-${String(index)}-traced`}
                       >
-                        {face('fill', undefined)}
+                        {face('accent', undefined)}
                       </TracedTile>
                     )}
                   </View>

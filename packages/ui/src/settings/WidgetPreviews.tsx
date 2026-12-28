@@ -218,13 +218,13 @@ function QuizWidget({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string 
         },
       ]}
     >
-      <View style={[styles.sticker, { backgroundColor: colors.fill }]}>
+      <View style={[styles.sticker, { backgroundColor: colors.accent }]}>
         <Text
           {...roleTextSize('widgetMode')}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
-          style={[typeStyle('widgetMode', tokens), { color: colors.onFill }]}
+          style={[typeStyle('widgetMode', tokens), { color: colors.onAccent }]}
         >
           {quiz.sticker}
         </Text>

@@ -420,12 +420,12 @@ function GuideButton({
   const { text } = useGuideSize();
   const { fontScale } = useWindowDimensions();
   const sounds = useInterfaceSounds();
-  const color = quiet ? tokens.colors.ink : tokens.colors.onFill;
+  const color = quiet ? tokens.colors.ink : tokens.colors.onAccent;
   const role = quiet ? 'wallpaperGuideQuiet' : 'buttonLabelPanel';
   return (
     <PressedTile
       testID={testID}
-      tone={quiet ? 'tile' : 'fill'}
+      tone={quiet ? 'tile' : 'accent'}
       radius={wallpaperGuide.button.radius}
       accessibilityLabel={label}
       onPress={() => {

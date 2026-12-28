@@ -40,8 +40,8 @@ const SHRINK = {
 /** The face of a cell in each look. */
 const TONES: Record<Look, TileTone> = {
   rest: 'tile',
-  selected: 'fill',
-  right: 'fill',
+  selected: 'ink',
+  right: 'accent',
   wrong: 'none',
 };
 
@@ -85,7 +85,7 @@ export function PairsGrid({
   const { colors } = tokens;
   const { strings } = useEdition();
   const [selected, setSelected] = useState<number>();
-  // A cell of a found pair stays filled while it leaves; one of a missed pair keeps its look too: its
+  // A cell of a found pair stays red while it leaves; one of a missed pair keeps its look too: its
   // Word was the wrong choice, its own Definition was never tapped.
   const lookOf = (
     { state }: GridCell<unknown>,
@@ -99,9 +99,12 @@ export function PairsGrid({
     return on ? 'selected' : 'rest';
   };
   const textColor = (look: Look): string =>
-    ({ rest: colors.ink, selected: colors.onFill, right: colors.onFill, wrong: colors.muted })[
-      look
-    ];
+    ({
+      rest: colors.ink,
+      selected: colors.background,
+      right: colors.onAccent,
+      wrong: colors.muted,
+    })[look];
   /** What VoiceOver reads after a judged cell, as a pick Round's options say right and chosen. */
   const labelOf = (text: string, look: Look): string =>
     look === 'right'

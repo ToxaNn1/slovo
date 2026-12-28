@@ -8,7 +8,7 @@ import ReanimatedSwipeable, {
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { space, swipeActionWidth, typeStyle, roleTextSize } from '../tokens';
+import { onFill, space, swipeActionWidth, typeStyle, roleTextSize } from '../tokens';
 
 /** An action a row offers behind a swipe to the left, and to VoiceOver as a custom action. */
 export interface RowAction {
@@ -18,7 +18,7 @@ export interface RowAction {
   readonly label: string;
   /** What VoiceOver reads for it, such as «Видалити «шпаркий»». */
   readonly accessibilityLabel: string;
-  /** Destructive actions sit on the filled ground, the others on the muted one. */
+  /** Destructive actions sit on the destructive colour, the others on the muted one. */
   readonly tone: 'destructive' | 'muted';
   readonly onPress: () => void;
 }
@@ -102,7 +102,8 @@ export function SwipeableRow({
               style={[
                 styles.action,
                 {
-                  backgroundColor: action.tone === 'destructive' ? colors.fill : colors.muted,
+                  backgroundColor:
+                    action.tone === 'destructive' ? colors.destructive : colors.muted,
                 },
               ]}
             >
@@ -114,7 +115,8 @@ export function SwipeableRow({
                   typeStyle('swipeAction', tokens),
                   styles.actionLabel,
                   {
-                    color: action.tone === 'destructive' ? colors.onFill : colors.background,
+                    // White on the destructive fill, as the design draws it.
+                    color: action.tone === 'destructive' ? onFill : colors.background,
                   },
                 ]}
               >

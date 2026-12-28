@@ -23,8 +23,8 @@ export function CalendarStripDay({ day }: { day: CalendarDay }) {
   const key = useSchemeColors('light');
   const { strings, voice } = useEdition();
   const look = {
-    active: { face: colors.fill, edge: colors.fillEdge, number: colors.onFill },
-    today: { face: colors.tile, edge: colors.accent, number: colors.ink },
+    active: { face: colors.accent, edge: colors.accentEdge, number: colors.onAccent },
+    today: { face: colors.ink, edge: colors.accent, number: colors.background },
     missed: { face: colors.tile, edge: colors.tileEdge, number: colors.muted },
     // Cream is the same in both Themes, so its number is the light Theme's ink.
     frozen: { face: key.background, edge: colors.tileEdge, number: key.ink },
@@ -86,7 +86,7 @@ function useDayLooks() {
     missed: { face: colors.tile, edge: colors.tileEdge, on: colors.muted, glyph: undefined },
     frozen: { face: raised, edge: colors.tileEdge, on: colors.ink, glyph: 'snow' },
     break: { face: raised, edge: colors.tileEdge, on: colors.ink, glyph: 'pause' },
-    today: { face: colors.fill, edge: colors.fillEdge, on: colors.onFill, glyph: undefined },
+    today: { face: colors.ink, edge: colors.accent, on: colors.background, glyph: undefined },
     future: { face: 'transparent', edge: undefined, on: colors.muted, glyph: undefined },
   } as const satisfies Record<
     CalendarDay['state'],

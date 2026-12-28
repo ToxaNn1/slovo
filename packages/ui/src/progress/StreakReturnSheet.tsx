@@ -45,11 +45,11 @@ export function StreakReturnSheet({
           accessible
           accessibilityLabel={[String(streak), streakWords, words.until].join(', ')}
           {...voice}
-          style={[styles.streak, stacked && styles.stacked, { backgroundColor: colors.panel }]}
+          style={[styles.streak, stacked && styles.stacked, { backgroundColor: colors.ink }]}
         >
           <Text
             {...roleTextSize('statsStreak')}
-            style={[typeStyle('statsStreak', tokens), { color: colors.panelAccent }]}
+            style={[typeStyle('statsStreak', tokens), { color: colors.accent }]}
           >
             {streak}
           </Text>
@@ -58,12 +58,12 @@ export function StreakReturnSheet({
               {...roleTextSize('statsStreakLabel')}
               text={streakWords}
               typeRole="statsStreakLabel"
-              style={[typeStyle('statsStreakLabel', tokens), { color: colors.onPanel }]}
+              style={[typeStyle('statsStreakLabel', tokens), { color: colors.background }]}
             />
             <Text
               {...roleTextSize('statsNote')}
               {...voice}
-              style={[typeStyle('statsNote', tokens), styles.until, { color: colors.onPanel }]}
+              style={[typeStyle('statsNote', tokens), styles.until, { color: colors.background }]}
             >
               {words.until}
             </Text>

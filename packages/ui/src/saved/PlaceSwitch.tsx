@@ -65,17 +65,17 @@ export function PlaceSwitch({ value, testID }: { value: boolean; testID?: string
       style={[
         styles.track,
         value
-          ? { backgroundColor: colors.fill, boxShadow: `${ring} ${colors.fillEdge}` }
+          ? { backgroundColor: colors.ink, boxShadow: `${ring} ${colors.accent}` }
           : { boxShadow: `inset ${ring} ${colors.muted}` },
       ]}
     >
       <Animated.View
-        style={[styles.knob, { backgroundColor: value ? colors.onFill : colors.muted }, knob]}
+        style={[styles.knob, { backgroundColor: value ? colors.background : colors.muted }, knob]}
       >
         <Svg width={placeSwitch.mark} height={placeSwitch.mark} viewBox="0 0 24 24">
           <Path
             d={value ? TICK : CROSS}
-            stroke={value ? colors.fill : colors.surface}
+            stroke={value ? colors.ink : colors.surface}
             strokeWidth={placeSwitch.markStroke}
             strokeLinecap="round"
             strokeLinejoin="round"

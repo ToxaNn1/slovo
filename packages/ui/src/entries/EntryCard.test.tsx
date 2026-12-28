@@ -1102,7 +1102,7 @@ describe('the corner of an Entry card', () => {
     expect(screen.getByTestId('word-lemma').children).toEqual(['He\u0301ro']);
   });
 
-  it('sets both on one row of the closed panel of the Word of the Day too, outlined in its accent', async () => {
+  it('sets both on one row of the closed panel of the Word of the Day too, outlined in the text colour of the red', async () => {
     await render(
       inEdition(
         <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
@@ -1121,7 +1121,7 @@ describe('the corner of an Entry card', () => {
     const row = within(within(screen.getByTestId('word-hero')).getByTestId('word-review-row-tags'));
     expect(row.getByTestId('word-of-the-day-badge')).toBeOnTheScreen();
     expect(row.getByTestId('review-label')).toHaveStyle({
-      borderColor: coreTokens.colors.light.panelAccent,
+      borderColor: coreTokens.colors.light.onAccent,
     });
   });
 

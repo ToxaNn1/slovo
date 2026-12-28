@@ -17,7 +17,7 @@ import { useSafeAreaFrame } from 'react-native-safe-area-context';
 import { Icon } from '../primitives/Icon';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { onboardingVoiceLayout as layout, typeStyle, withAlpha, roleTextSize } from '../tokens';
 
@@ -57,6 +57,8 @@ export function OnboardingVoiceList({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
+  // The mark's plate on the chosen row is the light Theme's ink in both Themes.
+  const light = useSchemeColors('light');
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
   const moving = playing && !reduceMotion;
@@ -79,20 +81,20 @@ export function OnboardingVoiceList({
           {voices.map((option, index) => {
             const on = option.id === chosen;
             const reading = on && playing;
-            const ink = on ? colors.onFill : colors.ink;
+            const ink = on ? colors.onAccent : colors.ink;
             const markFill = silent
               ? on
-                ? withAlpha(colors.onFill, layout.silent.fill)
+                ? withAlpha(light.ink, layout.silent.fill)
                 : colors.silhouette
               : on
-                ? colors.onFill
+                ? light.ink
                 : colors.ink;
             const markGlyph = silent
               ? on
-                ? withAlpha(colors.onFill, layout.silent.glyph)
+                ? withAlpha(light.ink, layout.silent.glyph)
                 : colors.muted
               : on
-                ? colors.fill
+                ? colors.accent
                 : colors.background;
             return (
               <Pressable
@@ -108,7 +110,7 @@ export function OnboardingVoiceList({
                 }}
                 style={({ pressed }) => [
                   styles.row,
-                  { minHeight: rowHeight, backgroundColor: on ? colors.fill : undefined },
+                  { minHeight: rowHeight, backgroundColor: on ? colors.accent : undefined },
                   index > 0 && { borderTopColor: colors.line, ...styles.rowLine },
                   pressed && styles.pressed,
                 ]}

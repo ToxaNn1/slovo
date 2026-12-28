@@ -152,12 +152,12 @@ function Half({
           style={[
             styles.fill,
             known ? styles.fillKnown : styles.fillUnknown,
-            { backgroundColor: known ? colors.fillEdge : colors.tileEdge },
+            { backgroundColor: known ? colors.accentEdge : colors.tileEdge },
             fill,
           ]}
         >
           <Animated.View
-            style={[styles.face, { backgroundColor: known ? colors.fill : colors.tile }, face]}
+            style={[styles.face, { backgroundColor: known ? colors.accent : colors.tile }, face]}
           >
             {!known && (
               <Animated.View
@@ -168,7 +168,7 @@ function Half({
         </Animated.View>
         <Animated.View style={[styles.words, words]}>
           <Animated.View style={rest}>
-            <Label mark={mark} label={label} color={known ? colors.onFill : colors.ink} />
+            <Label mark={mark} label={label} color={known ? colors.onAccent : colors.ink} />
           </Animated.View>
           {!known && (
             <Animated.View style={[styles.lead, lead]}>

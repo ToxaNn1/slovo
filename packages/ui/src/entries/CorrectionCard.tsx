@@ -15,8 +15,8 @@ import {
   withAlpha,
   roleTextSize,
 } from '../tokens';
-import { useTokens } from '../providers/TokensProvider';
-import { useOnPanel } from './on-panel';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useOnAccent } from './on-accent';
 import { useFeedPage } from '../primitives/FeedPage';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { CategoryChip } from './CategoryChip';
@@ -309,7 +309,7 @@ export function NonStandardForm({
 /**
  * A Correction's non-standard form, struck, with its Correction Type, which
  * Self-check (`concealed`) leaves out: the head of its card, or of Entry
- * details' panel, where it takes `onPanel` with an accent bar.
+ * details' red panel, where it takes the key ink with a cream bar.
  */
 export function CorrectionStruckForm({
   card,
@@ -349,8 +349,10 @@ function StruckForm({
   correctionType: string | undefined;
 }) {
   const tokens = useTokens();
-  const colors = useOnPanel()
-    ? { muted: tokens.colors.onPanel, accent: tokens.colors.panelAccent }
+  // On the red panel the form takes `onAccent`, struck with a bar in the key ink of both Themes.
+  const key = useSchemeColors('light');
+  const colors = useOnAccent()
+    ? { muted: tokens.colors.onAccent, accent: key.ink }
     : { muted: tokens.colors.muted, accent: tokens.colors.accent };
   const { strings, voice } = useEdition();
   const { nonStandard, correctionType: typeLabel } = strings.correctionCard;

@@ -83,8 +83,8 @@ struct WidgetPalette {
     }
   }
 
-  /// A text on the filled sticker: the word font at 800, tracked 1, in the
-  /// text colour of the fill, slanted as the board's `skewX(-8deg)`; with `pin`, the
+  /// A text on the red sticker: the word font at 800, tracked 1, in the
+  /// on-accent colour, slanted as the board's `skewX(-8deg)`; with `pin`, the
   /// Pinned Word's pin before it; with `narrow`, the small widget's, whose
   /// words shrink to stay whole.
   func sticker(_ text: String, size: CGFloat, pin: Bool = false, narrow: Bool = false) -> some View
@@ -107,10 +107,10 @@ struct WidgetPalette {
           .minimumScaleFactor(0.7)
       }
     }
-    .foregroundStyle(color("onFill"))
+    .foregroundStyle(color("onAccent"))
     .padding(.horizontal, size - 1)
     .padding(.vertical, 5)
-    .background(color("fill"))
+    .background(color("accent"))
     .transformEffect(skew(8))
     // The skew moves the bottom left; the board's 2 points keep it in.
     .padding(.leading, 4)

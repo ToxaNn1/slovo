@@ -403,7 +403,7 @@ function NamingStep({
   );
 }
 
-/** Why the name was not kept, after a filled slanted «!». */
+/** Why the name was not kept, after a red slanted «!». */
 function Refusal({ text }: { text: string }) {
   const tokens = useTokens();
   const { colors } = tokens;
@@ -413,11 +413,11 @@ function Refusal({ text }: { text: string }) {
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.refusalMark, { backgroundColor: colors.fill }]}
+        style={[styles.refusalMark, { backgroundColor: colors.accent }]}
       >
         <Text
           {...roleTextSize('collectionRefusalMark')}
-          style={[typeStyle('collectionRefusalMark', tokens), { color: colors.onFill }]}
+          style={[typeStyle('collectionRefusalMark', tokens), { color: colors.onAccent }]}
         >
           !
         </Text>

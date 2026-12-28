@@ -131,7 +131,7 @@ export function ResultPanel({
   const { top } = useSafeAreaInsets();
   return (
     <View style={[styles.panel, minHeight === undefined ? null : { minHeight, paddingTop: top }]}>
-      <PanelGround color={colors.panel} />
+      <PanelGround color={colors.accent} />
       {banner}
       <View
         testID={testID}
@@ -146,13 +146,13 @@ export function ResultPanel({
               text={title}
               typeRole="resultTitle"
               tracking={TITLE_TRACKING}
-              style={[typeStyle('resultTitle', tokens), { color: colors.onPanel }]}
+              style={[typeStyle('resultTitle', tokens), { color: colors.onAccent }]}
             />
             {line === undefined ? null : (
               <Text
                 {...roleTextSize('resultLine')}
                 testID={lineTestID}
-                style={[typeStyle('resultLine', tokens), { color: colors.onPanel }]}
+                style={[typeStyle('resultLine', tokens), { color: colors.onAccent }]}
               >
                 {line}
               </Text>

@@ -7,9 +7,9 @@ import { Icon } from '../primitives/Icon';
 import { PressedTile } from '../primitives/PressedTile';
 import { useEdition } from '../providers/EditionProvider';
 import { useLemmaSize } from '../providers/FontSizeProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { entryPanel, iconButton, space, swipeStampLayout, wedges, wordCardSide } from '../tokens';
-import { PanelCard } from './PanelCard';
+import { AccentGround } from './AccentGround';
 import { CardGroundContext } from './CardTabs';
 import { useCardFeatures } from './card-features';
 import { SwipeMarks, type EntrySwipe } from './SwipeMarks';
@@ -77,7 +77,7 @@ export function EntryDetails({
           onOpenWord={onOpenWord}
           backRoom={{ top: topInset + space[2], bottom: drop + space[2] }}
         >
-          <PanelCard
+          <AccentGround
             id="entry-panel"
             testID="entry-panel"
             letter={firstLetter(headlineOf(card))}
@@ -99,7 +99,7 @@ export function EntryDetails({
             <View style={styles.panelText}>
               <EntryCardHead look="panel" card={card} lemmaSize={lemmaSize} />
             </View>
-          </PanelCard>
+          </AccentGround>
           {card.kind !== 'word' ? (
             <View testID="entry-body" style={[styles.body, styles.tabbed]}>
               {bodyDrawn && (
@@ -207,21 +207,22 @@ function Swiped({
   );
 }
 
-/** The cream tile with the ink chevron that goes back, in the panel's top left corner. */
+/** The ink tile with the cream chevron that goes back, in the panel's top left corner. */
 function BackTile({ label, onPress }: { label: string; onPress: () => void }) {
-  const { colors, radii } = useTokens();
+  const { radii } = useTokens();
+  const cream = useSchemeColors('light').background;
   const { voice } = useEdition();
   return (
     <View style={styles.backTile} {...voice}>
       <PressedTile
-        tone="panelButton"
+        tone="ink"
         radius={radii.tile}
         testID="entry-screen-back"
         accessibilityLabel={label}
         onPress={onPress}
         faceStyle={styles.backFace}
       >
-        <Icon name="back" size={iconButton.icon} color={colors.onPanelButton} />
+        <Icon name="back" size={iconButton.icon} color={cream} />
       </PressedTile>
     </View>
   );

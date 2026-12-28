@@ -197,7 +197,7 @@ function Vowel({
     <Animated.View testID={`${testID}-motion`} style={motion} {...voice}>
       <PressedTile
         testID={testID}
-        tone={fill === 'right' ? 'fill' : fill === 'wrong' ? 'none' : 'tile'}
+        tone={fill === 'right' ? 'accent' : fill === 'wrong' ? 'none' : 'tile'}
         radius={radii.tile}
         accessibilityLabel={label}
         inert={disabled}
@@ -217,7 +217,7 @@ function Vowel({
             styles.letter,
             {
               color:
-                fill === 'right' ? colors.onFill : fill === 'wrong' ? colors.muted : colors.ink,
+                fill === 'right' ? colors.onAccent : fill === 'wrong' ? colors.muted : colors.ink,
             },
           ]}
         >

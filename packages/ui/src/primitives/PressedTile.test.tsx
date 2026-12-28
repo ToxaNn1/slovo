@@ -26,7 +26,7 @@ const pressables: [string, Draw][] = [
       </PressedTile>
     ),
   ],
-  ...(['primary', 'neutral', 'onPanel', 'ghost'] as const).map(
+  ...(['primary', 'neutral', 'onAccent', 'ghost'] as const).map(
     (variant) =>
       [
         `Button ${variant}`,

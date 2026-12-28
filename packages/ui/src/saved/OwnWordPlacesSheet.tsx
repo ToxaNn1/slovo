@@ -105,7 +105,7 @@ export function OwnWordPlacesSheet({
         </SheetScrollView>
         <View style={{ marginBottom: layout.foot }}>
           <PressedTile
-            tone="fill"
+            tone="accent"
             radius={ownWordPlaces.button.radius}
             accessibilityLabel={texts.done}
             onPress={() => {
@@ -118,7 +118,7 @@ export function OwnWordPlacesSheet({
             <Text
               {...roleTextSize('buttonLabel')}
               {...voice}
-              style={[typeStyle('buttonLabel', tokens), { color: colors.onFill }]}
+              style={[typeStyle('buttonLabel', tokens), { color: colors.onAccent }]}
             >
               {texts.done}
             </Text>
@@ -140,7 +140,7 @@ function TitlePlate({ title }: { title: string }) {
     <View
       style={[
         styles.plate,
-        { backgroundColor: colors.fill, boxShadow: `${edge}px ${edge}px 0 ${colors.fillEdge}` },
+        { backgroundColor: colors.ink, boxShadow: `${edge}px ${edge}px 0 ${colors.accent}` },
       ]}
     >
       <Text
@@ -150,7 +150,7 @@ function TitlePlate({ title }: { title: string }) {
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={TITLE_LEAST}
-        style={[typeStyle(role, tokens), { color: colors.onFill }]}
+        style={[typeStyle(role, tokens), { color: colors.background }]}
       >
         {title}
       </Text>

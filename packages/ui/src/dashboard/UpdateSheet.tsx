@@ -6,7 +6,7 @@ import { Mascot } from '../primitives/Mascot';
 import { SheetTitle } from '../primitives/SheetParts';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useTextScale } from '../text-scale';
 import {
   roleTextSize,
@@ -36,6 +36,9 @@ export function UpdateSheet({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
+  const light = useSchemeColors('light');
+  // The news stand on ink: the light Theme's own, or the raised tile where the ground is dark.
+  const plate = tokens.colorScheme === 'light' ? light.ink : colors.tile;
   const { strings, voice } = useEdition();
   const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   const { sheet, button } = strings.forceUpdate;
@@ -48,22 +51,22 @@ export function UpdateSheet({
           accessible
           accessibilityLabel={[sheet.news, sheet.waiting].join(', ')}
           {...voice}
-          style={[styles.news, stacked && styles.stacked, { backgroundColor: colors.panel }]}
+          style={[styles.news, stacked && styles.stacked, { backgroundColor: plate }]}
         >
           <View style={styles.mascot}>
-            <Mascot state="happy" ground="panel" width={updateSheetMascot} />
+            <Mascot state="happy" ground="ink" width={updateSheetMascot} />
           </View>
           <View style={stacked ? styles.wordsStacked : styles.words}>
             <WholeWordsText
               {...roleTextSize('statsStreakLabel')}
               text={sheet.news}
               typeRole="statsStreakLabel"
-              style={[typeStyle('statsStreakLabel', tokens), { color: colors.onPanel }]}
+              style={[typeStyle('statsStreakLabel', tokens), { color: light.background }]}
             />
             <Text
               {...roleTextSize('statsNote')}
               {...voice}
-              style={[typeStyle('statsNote', tokens), styles.waiting, { color: colors.onPanel }]}
+              style={[typeStyle('statsNote', tokens), styles.waiting, { color: light.background }]}
             >
               {sheet.waiting}
             </Text>

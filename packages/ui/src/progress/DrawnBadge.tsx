@@ -25,11 +25,11 @@ function mixed(base: string, over: string, share: number): string {
 
 /**
  * The colours of a card in one Colour Set. On a dark ground the outline is
- * cream, every shadow the accent, and an ink card the panel's lighter ink.
+ * cream, every shadow the accent, and an ink card the tile's lighter ink.
  */
 function lookOf(isDark: boolean, light: ColorTokens, dark: ColorTokens, face: BadgePaint) {
   const own = isDark ? dark : light;
-  const ink = isDark && face === 'ink' ? dark.panel : light.ink;
+  const ink = isDark && face === 'ink' ? dark.tile : light.ink;
   const { mix } = badgeDrawn;
   return {
     paint: { paper: light.tile, sand: light.highlight, accent: own.accent, ink },
@@ -93,19 +93,19 @@ export function DrawnBadge({
   drawing,
   state,
   size,
-  onPanel,
+  onRed,
   testID,
 }: {
   outline: string;
   drawing: BadgeDrawing;
   state: BadgeMarkState;
   size: number;
-  onPanel: boolean;
+  onRed: boolean;
   testID: string | undefined;
 }) {
   const { colorScheme } = useTokens();
   const look = lookOf(
-    onPanel || colorScheme === 'dark',
+    onRed || colorScheme === 'dark',
     useSchemeColors('light'),
     useSchemeColors('dark'),
     drawing.face,

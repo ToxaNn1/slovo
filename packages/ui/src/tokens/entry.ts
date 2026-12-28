@@ -184,6 +184,7 @@ export const wordHero = {
   letter: { closed: { right: -30, top: -40 } },
   shoutWidth: 220,
   mascot: 120,
+  chipFill: 0.7,
 } as const;
 
 /**

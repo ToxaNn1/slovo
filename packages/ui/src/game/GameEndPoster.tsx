@@ -190,14 +190,11 @@ export function GameEndPoster({
       {...(panelHeight === undefined ? {} : { minHeight: panelHeight })}
       overTitle={
         end.newBest ? (
-          <View
-            testID="game-end-new-best"
-            style={[styles.stamp, { borderColor: colors.panelAccent }]}
-          >
+          <View testID="game-end-new-best" style={[styles.stamp, { borderColor: colors.onAccent }]}>
             <Text
               {...roleTextSize('eyebrow')}
               {...voice}
-              style={[typeStyle('eyebrow', tokens), { color: colors.onPanel }]}
+              style={[typeStyle('eyebrow', tokens), { color: colors.onAccent }]}
             >
               {upper(finish.newBest)}
             </Text>
@@ -215,7 +212,7 @@ export function GameEndPoster({
               style={[
                 typeStyle('posterResultTitle', tokens),
                 { fontSize: finishSize, lineHeight: finishSize },
-                { color: colors.onPanel },
+                { color: colors.onAccent },
               ]}
             >
               {upper(finish.title)}

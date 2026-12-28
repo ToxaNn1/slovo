@@ -38,7 +38,7 @@ const { land } = newLevelStamp;
 const landEase = bezierFn(land.easing);
 const LAND = { duration: land.duration, easing: Easing.linear, reduceMotion: ReduceMotion.Never };
 /**
- * A new Level on the filled panel, over the whole screen (board 10, p6): the small cream
+ * A new Level on red, over the whole screen (board 10, p6): the small cream
  * `kicker` turned in the top corner, the giant `level` stamped under it,
  * `title` and `line` under the number, the `mascot` drawn at the width it is
  * given and a button labelled `doneLabel` that closes it. Under Reduce Motion the number fades in at rest.
@@ -109,7 +109,7 @@ export function NewLevelScreen({
         style={[
           styles.ground,
           {
-            backgroundColor: tokens.colors.panel,
+            backgroundColor: tokens.colors.accent,
             paddingTop: Math.max(insets.top, gap(newLevelStamp.padding.top)),
             paddingBottom: Math.max(insets.bottom, gap(newLevelStamp.padding.bottom)),
           },
@@ -123,7 +123,7 @@ export function NewLevelScreen({
           style={[
             typeStyle('newLevelKicker', tokens),
             styles.kicker,
-            { top: gap(newLevelStamp.kicker.top), color: tokens.colors.onPanel },
+            { top: gap(newLevelStamp.kicker.top), color: tokens.colors.onAccent },
           ]}
         >
           {kicker}
@@ -145,7 +145,7 @@ export function NewLevelScreen({
               style={[
                 typeStyle('newLevelNumber', tokens),
                 numberSize(fit, tokens),
-                { color: tokens.colors.panelAccent },
+                { color: tokens.colors.onAccent },
               ]}
             >
               {String(level)}
@@ -160,7 +160,7 @@ export function NewLevelScreen({
               styles.title,
               {
                 marginTop: gap(newLevelStamp.titleTop) - capitalMarkRoom('newLevelTitle', tokens),
-                color: tokens.colors.onPanel,
+                color: tokens.colors.onAccent,
               },
             ]}
           >
@@ -173,7 +173,7 @@ export function NewLevelScreen({
             style={[
               typeStyle('newLevelLine', tokens),
               styles.line,
-              { marginTop: gap(newLevelStamp.lineTop), color: tokens.colors.onPanel },
+              { marginTop: gap(newLevelStamp.lineTop), color: tokens.colors.onAccent },
             ]}
           >
             {line}
@@ -186,7 +186,12 @@ export function NewLevelScreen({
           )}
         </ScrollView>
         <View style={styles.done}>
-          <Button variant="onPanel" testID={`${testID}-done`} label={doneLabel} onPress={onClose} />
+          <Button
+            variant="onAccent"
+            testID={`${testID}-done`}
+            label={doneLabel}
+            onPress={onClose}
+          />
         </View>
       </View>
     </Modal>

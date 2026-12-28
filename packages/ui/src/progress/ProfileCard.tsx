@@ -88,7 +88,7 @@ export function ProfileCard({
         {level !== undefined && (
           <View style={styles.head}>
             <View style={styles.chipRoom}>
-              <View style={[styles.chip, { backgroundColor: colors.fill }]}>
+              <View style={[styles.chip, { backgroundColor: colors.ink }]}>
                 <Text
                   {...roleTextSize('profileLevelChip')}
                   {...voice}
@@ -96,7 +96,7 @@ export function ProfileCard({
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.45}
-                  style={[typeStyle('profileLevelChip', tokens), { color: colors.onFill }]}
+                  style={[typeStyle('profileLevelChip', tokens), { color: colors.background }]}
                 >
                   {level.chip}
                 </Text>

@@ -36,7 +36,7 @@ import { CategoryChip } from './CategoryChip';
 import { CorrectionStruckForm } from './CorrectionCard';
 import { CardKicker, EntryKicker } from './EntryKicker';
 import { KickerRow, ReviewKickerRows } from './KickerRow';
-import { useOnPanel } from './on-panel';
+import { useOnAccent } from './on-accent';
 import { ReviewLabel } from './ReviewLabel';
 import { RevealDetail, useFlyingText } from './reveal';
 import { useWordChips } from './word-chips';
@@ -335,12 +335,13 @@ function InPanel({ card, lemmaSize }: Extract<EntryCardHeadProps, { look: 'panel
 
 /**
  * The headline of an Entry of another kind in Entry details' panel: its
- * expression, dominant or title in the key ink at `panelHeadline`'s size, on
+ * expression, dominant or title in `onAccent` at `panelHeadline`'s size, on
  * at most two lines, or a Correction's struck form; under it, the name of its
  * kind where a Word names its part of speech.
  */
 function PanelHeadline({ card }: { card: OtherKindCard }) {
   const tokens = useTokens();
+  const { onAccent } = tokens.colors;
   const fontSize = panelHeadline.size * useTitleFactor();
   const { strings, voice } = useEdition();
   const kind = plateOf(card, strings).label;
@@ -361,7 +362,7 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
           accessibilityRole="header"
           accessibilityLabel={titleOf(card, strings, false).heading}
           {...voice}
-          style={[typeStyle('panelHeroWord', tokens), { color: tokens.colors.onPanel }]}
+          style={[typeStyle('panelHeroWord', tokens), { color: onAccent }]}
         />
       )}
       <Text
@@ -371,7 +372,7 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
         accessibilityElementsHidden={card.kind !== 'correction'}
         importantForAccessibility={card.kind === 'correction' ? 'auto' : 'no-hide-descendants'}
         {...voice}
-        style={[typeStyle('partOfSpeech', tokens), { color: tokens.colors.onPanel }]}
+        style={[typeStyle('partOfSpeech', tokens), { color: onAccent }]}
       >
         {capitalised(kind, voice.accessibilityLanguage)}
       </Text>
@@ -383,9 +384,8 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
  * The Word's headline: the Lemma with its falling Stress, part of speech and
  * register chips, and the Pronunciation button beside them; on the tabbed
  * card (`tabbed`) the Category chip ends the grammar line and the button
- * sits at its right end (board p1). Off a panel the stressed letter is red over a red rule under the Lemma (board
- * p1); on it (`useOnPanel`) it takes `onPanel` whole, as
- * the panel's giant letter behind it is in the accent, and no rule.
+ * sits at its right end (board p1). Off the red ground the stressed letter is red over a red rule under the Lemma (board
+ * p1); on it (`useOnAccent`) it takes `onAccent` whole, and no rule.
  */
 export function WordHeadline({
   card,
@@ -406,9 +406,9 @@ export function WordHeadline({
   const tokens = useTokens();
   const { fontFamilies } = tokens;
   const { stressFalls, wordOfTheDayFont } = useCardFeatures();
-  const onPanel = useOnPanel();
-  const colors = onPanel
-    ? { ink: tokens.colors.onPanel, muted: tokens.colors.onPanel }
+  const onAccent = useOnAccent();
+  const colors = onAccent
+    ? { ink: tokens.colors.onAccent, muted: tokens.colors.onAccent }
     : tokens.colors;
   const edition = useEdition();
   const { voice, Pronunciation } = edition;
@@ -516,14 +516,14 @@ export function WordHeadline({
           {...turnActions}
           lines={2}
           stressed={
-            onPanel ? undefined : { mark: STRESS_MARK, style: { color: tokens.colors.accent } }
+            onAccent ? undefined : { mark: STRESS_MARK, style: { color: tokens.colors.accent } }
           }
           style={[
             typeStyle('heroWord', { fontFamilies: { ...fontFamilies, word: lemmaFont } }),
             { color: colors.ink },
           ]}
         />
-        {!onPanel && <TitleRule testID="word-rule" />}
+        {!onAccent && <TitleRule testID="word-rule" />}
         <RevealDetail step={0} testID="word-details">
           {tabbed ? (
             <View testID="word-grammar" style={styles.grammarRow}>

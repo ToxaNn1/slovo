@@ -141,12 +141,12 @@ export function StatsSheet({
             style={[
               styles.streakRow,
               stacked && styles.streakStacked,
-              { backgroundColor: colors.panel },
+              { backgroundColor: colors.ink },
             ]}
           >
             <Text
               {...roleTextSize('statsStreak')}
-              style={[typeStyle('statsStreak', tokens), { color: colors.panelAccent }]}
+              style={[typeStyle('statsStreak', tokens), { color: colors.accent }]}
             >
               {stats.streak}
             </Text>
@@ -156,14 +156,14 @@ export function StatsSheet({
                 {...roleTextSize('statsStreakLabel')}
                 text={streak}
                 typeRole="statsStreakLabel"
-                style={[typeStyle('statsStreakLabel', tokens), { color: colors.onPanel }]}
+                style={[typeStyle('statsStreakLabel', tokens), { color: colors.background }]}
               />
               <Text
                 {...roleTextSize('statsNote')}
                 style={[
                   typeStyle('statsNote', tokens),
                   styles.bestStreak,
-                  { color: colors.onPanel },
+                  { color: colors.background },
                 ]}
               >
                 {bestStreak}

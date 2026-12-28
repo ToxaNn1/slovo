@@ -170,14 +170,16 @@ export function VerdictTitle({
   );
 }
 
-/** «Далі →» under an answered Round. */
+/** «Далі →» under an answered Round, on the accent for a right answer, on the ink for a wrong one. */
 export function NextButton({
   label,
+  right,
   onPress,
   size = 'large',
   style = styles.next,
 }: {
   label: string;
+  right: boolean;
   onPress: () => void;
   /** The button's height: a lower one beside the answer banner's text. */
   size?: ComponentProps<typeof Button>['size'];
@@ -186,7 +188,13 @@ export function NextButton({
 }) {
   return (
     <View style={style}>
-      <Button testID="game-next" label={label} size={size} onPress={onPress} />
+      <Button
+        testID="game-next"
+        label={label}
+        size={size}
+        variant={right ? 'onAccent' : 'primary'}
+        onPress={onPress}
+      />
     </View>
   );
 }
