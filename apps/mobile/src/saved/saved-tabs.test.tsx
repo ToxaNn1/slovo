@@ -268,7 +268,7 @@ describe('the Saved tab', () => {
     const place = (name: string) => screen.getByRole('switch', { name });
     for (const name of ['Стрічка', 'Ігри', 'Віджет', 'Сповіщення'])
       expect(place(name)).not.toBeChecked();
-    const nowhere = 'Твої слова поки ніде не з’являться.';
+    const nowhere = 'Твої слова поки ніде не зʼявляться.';
     expect(screen.getByText(nowhere)).toBeOnTheScreen();
     const pictured = () => screen.queryAllByText('Накастлик', { includeHiddenElements: true });
     expect(pictured()).toEqual([]);

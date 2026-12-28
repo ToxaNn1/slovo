@@ -705,7 +705,7 @@ export const profileTypeRoles = {
   /** The title plate of «Де показувати», and on a compact phone (boards QdA). */
   placesTitle: withTextSize('number', role('word', '900', 19, 21, 0, 'uppercase')),
   placesTitleCompact: withTextSize('number', role('word', '900', 17, 19, 0, 'uppercase')),
-  /** «Твої слова поки ніде не з’являться.» under it (boards QdA). */
+  /** «Твої слова поки ніде не зʼявляться.» under it (boards QdA). */
   placesNone: role('ui', '600', 15, 20.25),
   /** A place's name in its row, and on a compact phone (boards QdA). */
   placeName: role('word', '800', 16, 17.6),
