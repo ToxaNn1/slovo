@@ -246,9 +246,10 @@ function QuizWidget({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string 
               <View key={option} style={[styles.option, { borderColor: colors.ink }]}>
                 <Text
                   {...roleTextSize('widgetLine')}
-                  numberOfLines={2}
+                  // As on the widget: a Word stays whole, it scales down rather than wraps.
+                  numberOfLines={1}
                   adjustsFontSizeToFit
-                  minimumFontScale={0.7}
+                  minimumFontScale={0.5}
                   style={[
                     typeStyle('widgetLine', tokens),
                     styles.optionText,
