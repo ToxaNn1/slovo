@@ -175,6 +175,31 @@ describe('«Грати» on a list', () => {
     expect(composition.flashcards.state).toBeUndefined();
   });
 
+  it('goes from card to card by «Знаю» alone, with no flip, to the end screen', async () => {
+    await openFavorites(5);
+    seeGameRules('flashcards');
+    await play('flashcards');
+    const flips = jest.spyOn(composition.flashcards, 'flip');
+
+    for (let card = 1; card <= 5; card += 1) {
+      expect(screen.getByText(`Картки · ${String(card)}/5`)).toBeTruthy();
+      await act(async () => {
+        await fireEvent.press(screen.getByTestId('flashcards-answer-known'));
+      });
+      // The card still flying off takes no tap, and turns not the one under it.
+      expect(screen.queryByText(/The meaning of/)).toBeNull();
+      await fireEvent.press(screen.getByTestId('flashcards-front'));
+      await settle();
+      // The next card is drawn as the step above ends, and comes to rest after it.
+      await settle();
+    }
+
+    expect(flips).not.toHaveBeenCalled();
+    expect(screen.getByTestId('flashcards-known').props['accessibilityLabel']).toBe('Знаю: 5');
+    expect(screen.getByTestId('flashcards-unknown').props['accessibilityLabel']).toBe('Не знаю: 0');
+    expect(screen.queryByTestId('flashcards-again')).toBeNull();
+  });
+
   it('ends Flashcards on what was known and unknown, and deals the unknown again', async () => {
     const app = await openFavorites(5);
     await play('flashcards');

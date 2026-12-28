@@ -179,11 +179,21 @@ describe('FlashcardsPlay', () => {
     expect(left.onAnswer.mock.calls).toEqual([['unknown']]);
   });
 
-  it('takes no swipe before the card is flipped', async () => {
-    const { onAnswer } = await renderCard({ flipped: false });
+  it('answers the front known by a swipe right, with no flip', async () => {
+    const { onAnswer, onFlip } = await renderCard({ flipped: false });
     await swipe(200);
+    expect(onAnswer.mock.calls).toEqual([['known']]);
+    expect(onFlip).not.toHaveBeenCalled();
+  });
+
+  it('turns the front to its meaning by a swipe left, and answers nothing', async () => {
+    const { onAnswer, onFlip } = await renderCard({ flipped: false });
     await swipe(-200);
+    expect(onFlip).toHaveBeenCalledTimes(1);
     expect(onAnswer).not.toHaveBeenCalled();
+    // The card is back in its place, ready for its answer.
+    await swipe(200);
+    expect(onAnswer.mock.calls).toEqual([['known']]);
   });
 
   it('answers a flipped card by its buttons, once', async () => {
@@ -195,12 +205,47 @@ describe('FlashcardsPlay', () => {
     expect(onFlip).not.toHaveBeenCalled();
   });
 
-  it('turns the card to its meaning by a button on the front, and says so to VoiceOver', async () => {
+  it('answers the front known by its button, once, with no flip', async () => {
     const { onAnswer, onFlip } = await renderCard({ flipped: false });
 
     const known = screen.getByRole('button', { name: 'Know' });
-    expect(known).toHaveProp('accessibilityHint', 'Shows the meaning');
+    expect(known.props['accessibilityHint']).toBeUndefined();
     await fireEvent.press(known);
+    await fireEvent.press(known);
+    expect(onAnswer.mock.calls).toEqual([['known']]);
+    expect(onFlip).not.toHaveBeenCalled();
+  });
+
+  it('answers the front known by its VoiceOver action, which offers no «Не знаю»', async () => {
+    const { onAnswer } = await renderCard({ flipped: false });
+
+    const front = screen.getByTestId('flashcards-front');
+    const actions = front.props['accessibilityActions'] as { name: string }[];
+    expect(actions.map(({ name }) => name)).toEqual(['activate', 'flip', 'known']);
+    await fireEvent(front, 'accessibilityAction', { nativeEvent: { actionName: 'known' } });
+    expect(onAnswer.mock.calls).toEqual([['known']]);
+  });
+
+  it('takes no second tap on «Знаю» for the next card as it comes in', async () => {
+    const { onAnswer, show } = await renderCard({ flipped: false });
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    await show({ flipped: false, turn: 1 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(400);
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    expect(onAnswer).toHaveBeenCalledTimes(2);
+  });
+
+  it('turns the card to its meaning by «Не знаю» on the front, and says so to VoiceOver', async () => {
+    const { onAnswer, onFlip } = await renderCard({ flipped: false });
+
+    const unknown = screen.getByRole('button', { name: "Don't know" });
+    expect(unknown).toHaveProp('accessibilityHint', 'Shows the meaning');
+    await fireEvent.press(unknown);
     expect(onFlip).toHaveBeenCalledTimes(1);
     expect(onAnswer).not.toHaveBeenCalled();
   });
@@ -208,7 +253,7 @@ describe('FlashcardsPlay', () => {
   it('takes no answer from a second tap on a button until the card has turned over', async () => {
     const { onAnswer, show } = await renderCard({ flipped: false });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    await fireEvent.press(screen.getByRole('button', { name: "Don't know" }));
     await show({ flipped: true, turn: 0 });
     await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
     expect(onAnswer).not.toHaveBeenCalled();
@@ -226,7 +271,7 @@ describe('FlashcardsPlay', () => {
     const { show } = await renderCard({ flipped: false });
     expect(said).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+    await fireEvent.press(screen.getByRole('button', { name: "Don't know" }));
     expect(said).toHaveBeenLastCalledWith('Open and honest.', { queue: true });
 
     await show({ flipped: false, turn: 1 });
