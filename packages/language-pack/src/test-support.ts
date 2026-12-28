@@ -5,6 +5,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 import { FeatureSwitchStateSchema, featureSwitchStates } from '@slovo/contracts';
 import type { ContentSnapshot } from '@slovo/contracts/api';
+import { STRESS_MARK } from '@slovo/core';
 import { loadEdition } from '@slovo/core/testing';
 import { afterAll } from 'vitest';
 import { z } from 'zod';
@@ -87,41 +88,148 @@ export function buildUkrainianPack(outFile: string): BuildResult {
   });
 }
 
+/** Which letters of a `fontWith` font don't hold the Stress mark over them. */
+interface StressFaults {
+  /** Letters with no anchor for the mark, so it lands beside them. */
+  readonly unanchored?: string;
+  /** Letters whose anchor sets the mark past their edge. */
+  readonly misplaced?: string;
+}
+
 /**
  * A font file with a glyph for each of the given characters and no other:
- * the smallest TrueType file a character map can be read from, a `cmap`
- * table alone with one format 4 subtable. Characters outside the Basic
- * Multilingual Plane are not supported.
+ * the smallest TrueType file the Edition check reads, with a character map
+ * (`cmap`, one format 4 subtable), an empty outline with bounds per glyph
+ * (`head`, `loca`, `glyf`) and one `mark` lookup (`GPOS`) that sets the Stress
+ * mark over every other glyph but the faulty ones. Characters outside the
+ * Basic Multilingual Plane are not supported.
  */
-export function fontWith(characters: string): Buffer {
+export function fontWith(characters: string, faults: StressFaults = {}): Buffer {
   const codes = [...new Set(Array.from(characters, (character) => character.charCodeAt(0)))].sort(
     (a, b) => a - b,
   );
-  // One segment per character, mapping it to glyph 1, 2, … in turn, and the closing segment.
+  return fontFile({
+    GPOS: markTable(codes, faults),
+    cmap: characterMapTable(codes),
+    ...outlineTables(codes),
+  });
+}
+
+/** The code of the Stress mark, and where the anchors of a `fontWith` font stand. */
+const STRESS_CODE = STRESS_MARK.charCodeAt(0);
+const LETTER = { left: 100, right: 500, anchor: 300, anchorPastEdge: 700 };
+const MARK = { left: -300, right: -100, anchor: -200 };
+
+const uint16s = (...values: readonly number[]) => {
+  const bytes = Buffer.alloc(2 * values.length);
+  values.forEach((value, index) => bytes.writeUInt16BE(value & 0xffff, 2 * index));
+  return bytes;
+};
+
+/** A font file of these tables, given in the order of their tags. */
+function fontFile(tables: Readonly<Record<string, Buffer>>): Buffer {
+  const entries = Object.entries(tables);
+  const header = Buffer.alloc(12 + 16 * entries.length);
+  header.writeUInt32BE(0x00010000, 0);
+  header.writeUInt16BE(entries.length, 4);
+  let offset = header.length;
+  const padded = entries.map(([tag, table], index) => {
+    const record = 12 + 16 * index;
+    header.write(tag, record, 'latin1');
+    header.writeUInt32BE(offset, record + 8);
+    header.writeUInt32BE(table.length, record + 12);
+    const bytes = Buffer.concat([table, Buffer.alloc(-table.length & 3)]);
+    offset += bytes.length;
+    return bytes;
+  });
+  return Buffer.concat([header, ...padded]);
+}
+
+/** One segment per character, mapping it to glyph 1, 2, … in turn, and the closing segment. */
+function characterMapTable(codes: readonly number[]): Buffer {
   const segments = [
-    ...codes.map((code, index) => ({ code, delta: (index + 1 - code) & 0xffff })),
+    ...codes.map((code, index) => ({ code, delta: index + 1 - code })),
     { code: 0xffff, delta: 1 },
   ];
+  const ends = segments.map(({ code }) => code);
+  const deltas = segments.map(({ delta }) => delta);
   const count = segments.length;
-  const subtable = Buffer.alloc(16 + 8 * count);
-  subtable.writeUInt16BE(4, 0);
-  subtable.writeUInt16BE(subtable.length, 2);
-  subtable.writeUInt16BE(2 * count, 6);
-  segments.forEach(({ code, delta }, index) => {
-    subtable.writeUInt16BE(code, 14 + 2 * index);
-    subtable.writeUInt16BE(code, 16 + 2 * count + 2 * index);
-    subtable.writeUInt16BE(delta, 16 + 4 * count + 2 * index);
+  return uint16s(
+    0,
+    1,
+    3,
+    1,
+    0,
+    12,
+    4,
+    16 + 8 * count,
+    0,
+    2 * count,
+    0,
+    0,
+    0,
+    ...ends,
+    0,
+    ...ends,
+    ...deltas,
+    ...segments.map(() => 0),
+  );
+}
+
+/** Each glyph's bounds, with no contour, after the empty glyph 0. */
+function outlineTables(codes: readonly number[]) {
+  const head = Buffer.alloc(54);
+  head.writeUInt16BE(1000, 18);
+  head.writeInt16BE(1, 50);
+  const glyphs = codes.map((code) => {
+    const { left, right } = code === STRESS_CODE ? MARK : LETTER;
+    return uint16s(0, left, 0, right, 700, 0);
   });
-  const cmap = Buffer.alloc(12);
-  cmap.writeUInt16BE(1, 2);
-  cmap.writeUInt16BE(3, 4);
-  cmap.writeUInt16BE(1, 6);
-  cmap.writeUInt32BE(12, 8);
-  const header = Buffer.alloc(28);
-  header.writeUInt32BE(0x00010000, 0);
-  header.writeUInt16BE(1, 4);
-  header.write('cmap', 12, 'latin1');
-  header.writeUInt32BE(28, 20);
-  header.writeUInt32BE(cmap.length + subtable.length, 24);
-  return Buffer.concat([header, cmap, subtable]);
+  const loca = Buffer.alloc(4 * (codes.length + 2));
+  glyphs.forEach((glyph, index) => {
+    loca.writeUInt32BE(glyph.length * (index + 1), 4 * (index + 2));
+  });
+  return { glyf: Buffer.concat(glyphs), head, loca };
+}
+
+/** One `mark` feature with one mark-to-base lookup of the Stress mark. */
+function markTable(codes: readonly number[], faults: StressFaults): Buffer {
+  const glyphOf = (code: number) => codes.indexOf(code) + 1;
+  const isIn = (letters: string | undefined, code: number) =>
+    letters?.includes(String.fromCharCode(code)) === true;
+  const marks = codes.filter((code) => code === STRESS_CODE);
+  const bases = codes.filter((code) => code !== STRESS_CODE && !isIn(faults.unanchored, code));
+  const markCoverage = uint16s(1, marks.length, ...marks.map(glyphOf));
+  const baseCoverage = uint16s(1, bases.length, ...bases.map(glyphOf));
+  const anchorsAt = 2 + 2 * bases.length;
+  const markArray = uint16s(
+    marks.length,
+    ...marks.flatMap(() => [0, 2 + 4 * marks.length]),
+    1,
+    MARK.anchor,
+    700,
+  );
+  const baseArray = uint16s(
+    bases.length,
+    ...bases.map((_, index) => anchorsAt + 6 * index),
+    ...bases.flatMap((code) => [
+      1,
+      isIn(faults.misplaced, code) ? LETTER.anchorPastEdge : LETTER.anchor,
+      700,
+    ]),
+  );
+  const markArrayAt = 12 + markCoverage.length + baseCoverage.length;
+  return Buffer.concat([
+    // The header, no script, the feature list and the lookup list.
+    uint16s(1, 0, 10, 12, 26, 0),
+    uint16s(1),
+    Buffer.from('mark', 'latin1'),
+    uint16s(8, 0, 1, 0),
+    uint16s(1, 4, 4, 0, 1, 8),
+    uint16s(1, 12, 12 + markCoverage.length, 1, markArrayAt, markArrayAt + markArray.length),
+    markCoverage,
+    baseCoverage,
+    markArray,
+    baseArray,
+  ]);
 }

@@ -14,7 +14,7 @@ import Animated, {
 
 import { useEdition } from '../providers/EditionProvider';
 import { guideStep, space, typeStyle, widgetDrawing, withAlpha, roleTextSize } from '../tokens';
-import { InvertedTokens, useTokens } from '../providers/TokensProvider';
+import { BrandFonts, InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { Icon, type IconName } from '../primitives/Icon';
 
@@ -80,25 +80,7 @@ export type SampleWidgetSize = 'small' | 'medium' | 'large' | 'lockScreen';
 /** How far the Word shrinks to fit before it would wrap, the widget's `minimumScaleFactor`. */
 const WIDGET_LEMMA_MIN_SCALE = 0.4;
 
-/**
- * A widget of the drawing, in the look of the widget (XWidgets `c`, the
- * Settings board): the mode's name on a red sticker, the Word over a red bar
- * and, on the medium and the large one, the short line, on the tile outlined
- * in ink over a hard red shadow. With `buttons`, the medium one stacks ▶,
- * the heart and share on its right and the large one sets them in a row at
- * its foot (`${testID}-buttons`); with `pin`, the sticker carries a pin, as
- * the Pinned Word's «МОЄ СЛОВО».
- */
-export function SampleWidget({
-  size,
-  mode,
-  lemma,
-  definition,
-  buttons = false,
-  pin = false,
-  testID,
-  style,
-}: {
+interface SampleWidgetProps {
   size: SampleWidgetSize;
   mode: string;
   lemma: string;
@@ -110,7 +92,36 @@ export function SampleWidget({
   testID?: string;
   /** Where the drawing places the widget, over its size. */
   style?: StyleProp<ViewStyle>;
-}) {
+}
+
+/**
+ * A widget of the drawing, in the look of the widget (XWidgets `c`, the
+ * Settings board): the mode's name on a red sticker, the Word over a red bar
+ * and, on the medium and the large one, the short line, on the tile outlined
+ * in ink over a hard red shadow. With `buttons`, the medium one stacks ▶,
+ * the heart and share on its right and the large one sets them in a row at
+ * its foot (`${testID}-buttons`); with `pin`, the sticker carries a pin, as
+ * the Pinned Word's «МОЄ СЛОВО».
+ */
+export function SampleWidget(props: SampleWidgetProps) {
+  // The widget keeps the Edition's own families in every Word Font, so its picture does too.
+  return (
+    <BrandFonts>
+      <SampleWidgetFace {...props} />
+    </BrandFonts>
+  );
+}
+
+function SampleWidgetFace({
+  size,
+  mode,
+  lemma,
+  definition,
+  buttons = false,
+  pin = false,
+  testID,
+  style,
+}: SampleWidgetProps) {
   const tokens = useTokens();
   const { colors, colorScheme } = tokens;
   const wide = size === 'medium' || size === 'large';

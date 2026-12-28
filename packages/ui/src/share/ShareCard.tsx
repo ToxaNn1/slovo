@@ -7,13 +7,12 @@ import { capitalised } from '../entries/capitalised';
 import { WeekDots } from '../primitives/WeekDots';
 import { BadgeMark } from '../progress/BadgeMark';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { BrandFonts, useTokens } from '../providers/TokensProvider';
 import {
   badgeShareMark,
   poster,
   posterFormats,
   roleAt,
-  roleHeadword,
   roleTextSize,
   typeStyle,
   type ShareCardFormat,
@@ -49,7 +48,7 @@ export interface ShareCardProps {
  * its title and the week's numbers in tiles; a milestone's its headline, with
  * its title beside the chip, and the Badge or the Level's name under the band.
  * Its type keeps the board's proportions whatever the reader's text size, and
- * no text is cut. `onSettled` runs once the card is drawn at its final size,
+ * no text is cut. It keeps the Edition's own families in every Word Font. `onSettled` runs once the card is drawn at its final size,
  * so it can be shown only then.
  */
 export function ShareCard({
@@ -64,29 +63,29 @@ export function ShareCard({
   width: number;
   onSettled?: (() => void) | undefined;
 }) {
-  const { headword } = useTokens();
   const { strings } = useEdition();
   const { meta, headline } = headOf(body, strings.share.standard);
   return (
-    <Poster
-      // A new Entry, week or format is measured afresh.
-      key={`${shows}-${format}`}
-      testID="share-card"
-      label={label}
-      format={format}
-      width={width}
-      height={(SHARE_CARD[format].height * width) / SHARE_CARD[format].width}
-      chip={overline}
-      meta={meta}
-      headline={headline}
-      font={inWordFont(body) ? headword : roleHeadword}
-      watermark={watermark}
-      onSettled={onSettled}
-    >
-      {hasText(body, badge)
-        ? (text) => <Blocks body={body} badge={badge} text={text} format={format} />
-        : undefined}
-    </Poster>
+    <BrandFonts>
+      <Poster
+        // A new Entry, week or format is measured afresh.
+        key={`${shows}-${format}`}
+        testID="share-card"
+        label={label}
+        format={format}
+        width={width}
+        height={(SHARE_CARD[format].height * width) / SHARE_CARD[format].width}
+        chip={overline}
+        meta={meta}
+        headline={headline}
+        watermark={watermark}
+        onSettled={onSettled}
+      >
+        {hasText(body, badge)
+          ? (text) => <Blocks body={body} badge={badge} text={text} format={format} />
+          : undefined}
+      </Poster>
+    </BrandFonts>
   );
 }
 
@@ -110,11 +109,6 @@ function headOf(
     case 'milestone':
       return { meta: body.title, headline: body.headline };
   }
-}
-
-/** Whether the headline is a headword, set in the reader's Word Font; a Correction shows a form. */
-function inWordFont({ kind }: ShareCardBody): boolean {
-  return kind === 'word' || kind === 'idiom' || kind === 'synonymRow' || kind === 'tip';
 }
 
 /** Whether anything stands under the band: a Streak's card has its headline alone. */
@@ -218,7 +212,7 @@ export function PosterDefinition({
       {...roleTextSize('posterText')}
       style={[
         typeStyle('posterText', tokens),
-        roleAt('posterText', text(posterFormats[format].type.text)),
+        roleAt('posterText', tokens, text(posterFormats[format].type.text)),
         { color: tokens.colors.ink },
       ]}
     >
@@ -241,7 +235,7 @@ function Label({
       {...(oneLine && { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 })}
       style={[
         typeStyle('posterLabel', tokens),
-        roleAt('posterLabel', text(posterFormats[format].type.label)),
+        roleAt('posterLabel', tokens, text(posterFormats[format].type.label)),
         { color: tokens.colors.muted },
       ]}
     >
@@ -273,7 +267,7 @@ function Form({ value, size, struck = false }: { value: string; size: number; st
       {...roleTextSize('posterForm')}
       style={[
         typeStyle('posterForm', tokens),
-        roleAt('posterForm', size),
+        roleAt('posterForm', tokens, size),
         { color: colors.ink },
         struck && [styles.struck, { textDecorationColor: colors.accent }],
       ]}
@@ -292,7 +286,7 @@ function WeekNumbers({
   const { colors } = tokens;
   const { text, format } = props;
   const { type, statBasis } = posterFormats[format];
-  const stat = roleAt('posterStat', text(type.stat));
+  const stat = roleAt('posterStat', tokens, text(type.stat));
   return (
     <View style={[styles.stats, { gap: text(poster.stat.gap) }]}>
       {numbers.map((number) => (

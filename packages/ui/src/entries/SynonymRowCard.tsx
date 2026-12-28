@@ -103,6 +103,7 @@ function SynonymRowContent({
   const { firstIndex, members } = page;
   const memberSize = roleAt(
     'synonymMember',
+    tokens,
     (sizes.definition.fontSize * typeRoles.synonymMember.size) / typeRoles.definition.size,
   );
   return (

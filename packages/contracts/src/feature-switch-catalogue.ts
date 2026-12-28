@@ -886,10 +886,10 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Читач обирає набір кольорів, яким малюється застосунок.',
     group: 'look',
   },
-  /** «Шрифт слова»: the reader's choice of the Word Font the headword is drawn in; off, the Edition's first font, today's look (CONTEXT.md, Word Font). */
+  /** «Шрифт»: the reader's choice of the Word Font every text of the app is drawn in; off, the Edition's first font, today's look (CONTEXT.md, Word Font). */
   wordFonts: {
-    name: 'Шрифт слова',
-    line: 'Читач обирає шрифт, яким написане саме слово на картці.',
+    name: 'Шрифт',
+    line: 'Читач обирає шрифт, яким написаний увесь застосунок.',
     group: 'look',
   },
   /** «Менше руху»: the Settings switch that turns every animation into its calmer variant, as the system's Reduce Motion does. */

@@ -1,4 +1,5 @@
-import { EditionProvider, WidgetPreviews } from '@slovo/ui';
+import type { FontFiles } from '@slovo/contracts';
+import { coreTokens, EditionProvider, TokensProvider, WidgetPreviews } from '@slovo/ui';
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { testStrings } from '../test-strings';
@@ -125,6 +126,43 @@ describe('WidgetPreviews', () => {
     for (const option of ['one', 'two', 'three', 'four']) {
       expect(quiz).toHaveTextContent(new RegExp(option));
     }
+  });
+
+  it('draws the widgets in the Edition’s own families in a Word Font, and the switcher in the font', async () => {
+    const file = (family: string): FontFiles => ({
+      files: [{ weight: '700', family }],
+      trackingScale: 1,
+    });
+    const tokens = {
+      ...coreTokens,
+      fontFamilies: { word: file('Book'), ui: file('BookText') },
+      brandFontFamilies: { word: 'Brand', ui: 'BrandText' },
+    };
+    await render(
+      <TokensProvider tokens={tokens} colorScheme="light">
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <WidgetPreviews
+            testID="previews"
+            accessibilityLabel="Widgets"
+            names={NAMES}
+            lockScreen
+            mode="ALL WORDS"
+            lemma="lemma"
+            definition="a short line"
+            quiz={{
+              title: 'Quiz',
+              sticker: 'WHICH WORD?',
+              definition: 'a riddle',
+              options: ['one', 'two', 'three', 'four'],
+            }}
+          />
+        </EditionProvider>
+      </TokensProvider>,
+    );
+
+    expect(screen.getByText('lemma', HIDDEN)).toHaveStyle({ fontFamily: 'Brand' });
+    expect(screen.getByText('a riddle', HIDDEN)).toHaveStyle({ fontFamily: 'BrandText' });
+    expect(screen.getByText(NAMES.small)).toHaveStyle({ fontFamily: 'BookText' });
   });
 
   it('draws no Widget Quiz while it is off', async () => {
