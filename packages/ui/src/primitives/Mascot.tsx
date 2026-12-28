@@ -40,13 +40,17 @@ import { useFeedPage } from './FeedPage';
 /** The colour of each paint role of the Mascot's vector. */
 type Paints = Readonly<Record<'body' | 'ink' | 'accent', string>>;
 
+/** What the Mascot stands on. */
+export type MascotGround = 'screen' | 'panel' | 'accent';
+
 /**
  * The Mascot in a state, drawn from the Edition's vector with its
- * design motion, and the Edition's short line for it under it. `onPanel` draws
- * the variant for a red ground; `width` sets a smaller figure, such as the
+ * design motion, and the Edition's short line for it under it. `ground` is what
+ * it stands on: the screen, a panel, or the accent, where the figure is cream
+ * and takes no line, as no text stands on the accent (ADR 0246); `width` sets a smaller figure, such as the
  * Round's. `plate` sets the line on an ink plate in the surface colour, for
- * a Mascot over any screen, as a celebration is; the figure on it is never
- * the red variant. `still` draws the figure whole and unmoving, for a
+ * a Mascot over any screen, as a celebration is; the figure on it is the
+ * screen's. `still` draws the figure whole and unmoving, for a
  * picture captured at any moment. It is silent and takes no touch, so it never
  * stands in the reader's way. An Edition without a vector shows the line alone;
  * while the Mascot is off (`useMascotShown`) nothing shows, line and all.
@@ -54,20 +58,23 @@ type Paints = Readonly<Record<'body' | 'ink' | 'accent', string>>;
 export function Mascot({
   state,
   line,
-  onPanel = false,
+  ground = 'screen',
   plate = false,
   width = mascotWidth,
   still = false,
   testID = `mascot-${state}`,
 }: {
   state: MascotState;
-  line?: string;
   /** The figure's width in points; the Mascot's own by default. */
   width?: number;
   /** Draws the figure at rest, with no motion and no fade. */
   still?: boolean;
   testID?: string;
-} & ({ onPanel?: boolean; plate?: false } | { plate: true; onPanel?: false })) {
+} & (
+  | { line?: string; ground?: Exclude<MascotGround, 'accent'>; plate?: false }
+  | { line?: string; ground?: 'screen'; plate: true }
+  | { line?: undefined; ground?: MascotGround; plate?: false }
+)) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
@@ -76,7 +83,7 @@ export function Mascot({
   return (
     <View testID={testID} pointerEvents="none" style={styles.mascot}>
       {mascot !== undefined && (
-        <Figure mascot={mascot} state={state} onPanel={onPanel} width={width} still={still} />
+        <Figure mascot={mascot} state={state} ground={ground} width={width} still={still} />
       )}
       {line !== undefined && (
         <View
@@ -94,7 +101,9 @@ export function Mascot({
             style={[
               typeStyle('sub', tokens),
               styles.line,
-              { color: plate ? colors.surface : onPanel ? colors.onPanel : colors.muted },
+              {
+                color: plate ? colors.surface : ground === 'panel' ? colors.onPanel : colors.muted,
+              },
             ]}
           >
             {line}
@@ -109,13 +118,13 @@ export function Mascot({
 function Figure({
   mascot,
   state,
-  onPanel,
+  ground,
   width,
   still,
 }: {
   mascot: MascotFigure;
   state: MascotState;
-  onPanel: boolean;
+  ground: MascotGround;
   width: number;
   still: boolean;
 }) {
@@ -123,13 +132,12 @@ function Figure({
   const { mascotAccessory } = useDecor();
   const hatOff = state === 'hatOff';
   // The design's hat-off figure is muted on any ground, its eyes cream.
-  const paints: Paints = onPanel
-    ? {
-        body: hatOff ? colors.muted : colors.panelAccent,
-        ink: colors.onPanel,
-        accent: colors.panelAccent,
-      }
-    : { body: hatOff ? colors.muted : colors.accent, ink: colors.ink, accent: colors.accent };
+  const onGround: Paints = {
+    screen: { body: colors.accent, ink: colors.ink, accent: colors.accent },
+    panel: { body: colors.panelAccent, ink: colors.onPanel, accent: colors.panelAccent },
+    accent: { body: colors.panelButton, ink: colors.onPanelButton, accent: colors.onPanelButton },
+  }[ground];
+  const paints: Paints = hatOff ? { ...onGround, body: colors.muted } : onGround;
   const accessory = hatOff ? undefined : mascotAccessory;
   // An accessory worn instead of the hat is headwear: it drops as the hat does.
   const onHead = accessory?.replacesHat === true;

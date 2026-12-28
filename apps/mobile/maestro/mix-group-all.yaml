@@ -9,10 +9,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
     when:
       visible:
         id: mix-group-${GROUP}
-        text: '.* · усі'
+        text: 'Вибрати всі.*'
     commands:
       - tapOn:
           id: mix-group-${GROUP}
 - assertVisible:
     id: mix-group-${GROUP}
-    text: '.* · зняти'
+    text: 'Зняти всі.*'

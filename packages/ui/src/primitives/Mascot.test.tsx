@@ -63,16 +63,16 @@ async function renderMascot(
   state: MascotState,
   {
     decor = withMascot,
-    onPanel = false,
+    ground = 'screen',
     shown = true,
     still = false,
-  }: { decor?: Decor; onPanel?: boolean; shown?: boolean; still?: boolean } = {},
+  }: { decor?: Decor; ground?: 'screen' | 'panel'; shown?: boolean; still?: boolean } = {},
 ) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
       <DecorProvider decor={decor}>
         <MascotShownProvider shown={shown}>
-          <Mascot state={state} line="A line" onPanel={onPanel} still={still} />
+          <Mascot state={state} line="A line" ground={ground} still={still} />
         </MascotShownProvider>
       </DecorProvider>
     </EditionProvider>,
@@ -171,9 +171,22 @@ describe('Mascot', () => {
     expect(drawn('body')?.[0]?.fill).toBe(argb(light.accent));
     expect(drawn('eyes')?.[0]?.fill).toBe(argb(light.ink));
 
-    await renderMascot('waits', { onPanel: true });
+    await renderMascot('waits', { ground: 'panel' });
     expect(drawn('body')?.[0]?.fill).toBe(argb(light.panelAccent));
     expect(drawn('hat')?.[0]?.fill).toBe(argb(light.onPanel));
+  });
+
+  it('paints the figure cream with dark marks on the accent, where a red one would melt', async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <DecorProvider decor={withMascot}>
+          <Mascot state="waits" ground="accent" />
+        </DecorProvider>
+      </EditionProvider>,
+    );
+
+    expect(drawn('body')?.[0]?.fill).toBe(argb(light.panelButton));
+    expect(drawn('hat')?.[0]?.fill).toBe(argb(light.onPanelButton));
   });
 
   it('takes the hat off in the hat-off state: on the ground, no shine, no accessory, muted', async () => {
@@ -198,7 +211,7 @@ describe('Mascot', () => {
   });
 
   it('stays muted with its hat off on a panel too, as the design draws it on any ground', async () => {
-    await renderMascot('hatOff', { onPanel: true });
+    await renderMascot('hatOff', { ground: 'panel' });
 
     expect(drawn('body')?.[0]?.fill).toBe(argb(light.muted));
   });

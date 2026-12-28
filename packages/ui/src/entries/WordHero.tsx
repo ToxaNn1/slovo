@@ -88,7 +88,7 @@ export function WordHero({
       <View style={styles.spacer} />
       {/* Without the Mascot the button keeps its place at the right. */}
       <View style={[styles.closedFoot, !mascotShown && styles.footWithoutMascot]}>
-        <Mascot state="shouts" onPanel width={wordHero.mascot} />
+        <Mascot state="shouts" ground="panel" width={wordHero.mascot} />
         <Button
           variant="onPanel"
           testID="word-reveal"

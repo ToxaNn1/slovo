@@ -96,7 +96,9 @@ function Deal({
         onAgain={() => {
           flashcards.again();
         }}
-        mascot={<MascotAs state={deck.unknown.length === 0 ? 'celebrates' : 'happy'} onPanel />}
+        mascot={
+          <MascotAs state={deck.unknown.length === 0 ? 'celebrates' : 'happy'} ground="panel" />
+        }
       />
     );
   }

@@ -41,6 +41,7 @@ import {
   undoToast,
   wedges,
   roleTextSize,
+  typeRoles,
 } from '../tokens';
 import { systemSchedule } from '../providers/system-schedule';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -684,7 +685,7 @@ function PlateFace({
             action.onPress();
             onAction();
           }}
-          hitSlop={space[3]}
+          hitSlop={(minTouchTarget - typeRoles.toastAction.lineHeight) / 2}
           style={({ pressed }) => ({ opacity: pressed ? pressedFade : 1 })}
         >
           <Text

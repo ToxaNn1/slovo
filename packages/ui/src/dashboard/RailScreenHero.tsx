@@ -161,7 +161,7 @@ export function RailScreenHero({
           {/* The Mascot stands where the board has it beside the bar, and moves down with it. */}
           {mascotShown && (
             <View style={styles.mascot}>
-              <Mascot state={mascot} onPanel width={place.mascot.width} />
+              <Mascot state={mascot} ground="panel" width={place.mascot.width} />
             </View>
           )}
         </View>

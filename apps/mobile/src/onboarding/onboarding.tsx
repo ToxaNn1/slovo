@@ -94,7 +94,7 @@ export function Onboarding() {
       : undefined;
   // The design draws the Mascot without a line, in each step's own state.
   const mascot = (
-    <MascotAs state={mascotState[step.kind]} onPanel width={onboardingLayout.mascot.width} />
+    <MascotAs state={mascotState[step.kind]} ground="panel" width={onboardingLayout.mascot.width} />
   );
   let shown: ReactNode;
   if (step.kind === 'welcome') {
@@ -344,7 +344,7 @@ function VoiceStep({
       mascot={
         <MascotAs
           state={sample.playing ? 'shouts' : 'waits'}
-          onPanel
+          ground="panel"
           width={onboardingLayout.mascot.width}
         />
       }

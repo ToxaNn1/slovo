@@ -1293,9 +1293,17 @@
       "back": "← Типи"
     },
     "group": {
-      "toggle": "{selected} з {total} · {action}",
-      "all": "усі",
-      "none": "зняти"
+      "all": "Вибрати всі",
+      "none": "Зняти всі",
+      "label": "{action}: {group}"
+    },
+    "words": "Слова",
+    "wordsLabel": "Слова: {category}",
+    "removed": {
+      "one": "Прибрано: {category}",
+      "many": "Прибрано тем: {count}",
+      "keepingLast": "Прибрано тем: {count}. Одна лишається завжди.",
+      "undo": "Скасувати"
     },
     "count": "{selected} з {total}",
     "countLabel": {
@@ -1357,24 +1365,24 @@
     "title": "Статистика",
     "close": "Закрити",
     "pillLabel": {
-      "one": "Статистика: серія {count} день",
-      "few": "Статистика: серія {count} дні",
-      "many": "Статистика: серія {count} днів",
-      "other": "Статистика: серія {count} дня"
+      "one": "Серія: {count} день",
+      "few": "Серія: {count} дні",
+      "many": "Серія: {count} днів",
+      "other": "Серія: {count} дня"
     },
     "pillLabelWithoutStreak": "Статистика",
     "goal": {
       "day": {
-        "one": "Ціль дня: {seen} з {count} нового слова",
-        "few": "Ціль дня: {seen} з {count} нових слів",
-        "many": "Ціль дня: {seen} з {count} нових слів",
-        "other": "Ціль дня: {seen} з {count} нового слова"
+        "one": "Сьогодні: {seen} з {count} слова",
+        "few": "Сьогодні: {seen} з {count} слів",
+        "many": "Сьогодні: {seen} з {count} слів",
+        "other": "Сьогодні: {seen} з {count} слова"
       },
       "week": {
-        "one": "Ціль тижня: {seen} з {count} нового слова",
-        "few": "Ціль тижня: {seen} з {count} нових слів",
-        "many": "Ціль тижня: {seen} з {count} нових слів",
-        "other": "Ціль тижня: {seen} з {count} нового слова"
+        "one": "Цього тижня: {seen} з {count} слова",
+        "few": "Цього тижня: {seen} з {count} слів",
+        "many": "Цього тижня: {seen} з {count} слів",
+        "other": "Цього тижня: {seen} з {count} слова"
       },
       "dayMet": "Ціль дня виконано",
       "weekMet": "Ціль тижня виконано"
@@ -1910,11 +1918,14 @@
     "communityWord": {
       "title": "Слово тижня спільноти",
       "added": {
-        "one": "до Улюбленого додав {count} читач",
-        "few": "до Улюбленого додали {count} читачі",
-        "many": "до Улюбленого додали {count} читачів",
-        "other": "до Улюбленого додали {count} читача"
-      }
+        "one": "Зберіг {count} читач",
+        "few": "Зберегли {count} читачі",
+        "many": "Зберегли {count} читачів",
+        "other": "Зберегли {count} читача"
+      },
+      "chosen": "Вибір читачів",
+      "openWord": "Відкрити слово",
+      "openEntry": "Відкрити картку"
     }
   },
   "dashboard": {
