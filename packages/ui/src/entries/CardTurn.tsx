@@ -1,7 +1,7 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, {
   Easing,
@@ -61,16 +61,18 @@ function TurningCard({
   useEffect(() => {
     at.value = onScreen ? withTiming(turned ? 1 : 0, TURN) : 0;
   }, [at, onScreen, turned]);
+  // Read as the timer ends, so a render of the card meanwhile never starts the wait again.
+  const turnedBack = useEffectEvent(onTurnedBack);
   useEffect(() => {
     if (turned || drawn === undefined) return;
     const timer = setTimeout(() => {
       setDrawn(undefined);
-      onTurnedBack();
+      turnedBack();
     }, cardTurn.duration);
     return () => {
       clearTimeout(timer);
     };
-  }, [turned, drawn, onTurnedBack]);
+  }, [turned, drawn]);
 
   const front = useAnimatedStyle(() =>
     reduceMotion

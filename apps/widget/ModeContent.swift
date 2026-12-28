@@ -50,7 +50,7 @@ struct ModeContent {
     buttons = snapshot?.buttons ?? false
     // Category mode and «Нове слово» come together; while it is off, today's cadence.
     cadence = snapshot?.categories == nil ? .fiveMinutes : frequency
-    favorites = Set(snapshot?.favorites ?? [])
+    favorites = snapshot?.filledHearts ?? []
     self.wishes = WidgetWishes.latest(wishes)
     let category = mode == .category ? snapshot?.category(categoryId) : nil
     // A Category the snapshot holds no more, or Category mode off: Усі слова.

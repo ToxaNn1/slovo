@@ -357,6 +357,22 @@ describe('The Pinned Word', () => {
     expect(snapshot.entries.filter(({ id }) => id === 'w_cat1x0')).toHaveLength(1);
   });
 
+  it('says of a Favorite outside the Mix that its heart is filled, and only of a Favorite', async () => {
+    const large = largePack(2, () => 3);
+    const app = await runLarge({ ...large, categories: large.categories.slice(0, 1) }, [
+      'widgetPin',
+    ]);
+    await app.widget.pin('w_cat1x0');
+    expect((await snapshotOf(app)).pinned).not.toHaveProperty('favorite');
+
+    await app.favorites.add('w_cat1x0');
+
+    const snapshot = await snapshotOf(app);
+    expect(snapshot.pinned?.favorite).toBe(true);
+    // Else the Favorites mode would show a Word that is out of the Mix.
+    expect(snapshot.favorites).toEqual([]);
+  });
+
   it('leaves the snapshot while it is hidden, and never pins an Entry the Language Pack lacks', async () => {
     const app = await run();
     await app.widget.pin('w_nature0');

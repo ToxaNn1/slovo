@@ -189,9 +189,17 @@ export const WidgetSnapshotSchema = z
     /**
      * The Pinned Word: the Entry every home-screen widget shows until the
      * instant `until`, in ISO 8601. None while the Pinned Word is off, after
-     * `until` or when the Entry is no longer Eligible. Optional, so the format stays.
+     * `until` or once the Entry is hidden or retired. It may be out of the Mix,
+     * which `favorites` leaves out, so `favorite` says whether its heart is
+     * filled. Optional, so the format stays.
      */
-    pinned: z.strictObject({ entryId: z.string().min(1), until: z.iso.datetime() }).optional(),
+    pinned: z
+      .strictObject({
+        entryId: z.string().min(1),
+        until: z.iso.datetime(),
+        favorite: z.literal(true).optional(),
+      })
+      .optional(),
   })
   .superRefine((snapshot, context) => {
     const ids = snapshot.entries.map(({ id }) => id);

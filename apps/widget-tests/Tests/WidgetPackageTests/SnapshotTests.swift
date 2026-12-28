@@ -120,6 +120,22 @@ struct SnapshotTests {
     #expect(snapshot.pinnedEntry(at: Date(timeIntervalSince1970: 0)) == nil)
   }
 
+  @Test("the heart of a Pinned Word outside the Mix is filled when it is a Favorite")
+  func pinnedFavorite() throws {
+    var json = try #require(
+      JSONSerialization.jsonObject(with: data(newExample)) as? [String: Any])
+    json["favorites"] = ["w_1chxjr"]
+    json["pinned"] = ["entryId": "w_0pdu2p", "until": "2099-01-01T00:00:00Z"]
+    let plain = try JSONDecoder().decode(
+      WidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(plain.filledHearts == ["w_1chxjr"])
+    json["pinned"] = ["entryId": "w_0pdu2p", "until": "2099-01-01T00:00:00Z", "favorite": true]
+    let favorite = try JSONDecoder().decode(
+      WidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(favorite.filledHearts == ["w_1chxjr", "w_0pdu2p"])
+    #expect(favorite.favorites == ["w_1chxjr"])
+  }
+
   @Test("an Own Word is told from the Entries by its id")
   func ownWord() throws {
     var json = try #require(

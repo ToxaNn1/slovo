@@ -333,7 +333,13 @@ export function createWidget({
         ...(quiz === undefined ? {} : { quiz }),
         ...(keptPin === undefined
           ? {}
-          : { pinned: { entryId: keptPin.entryId, until: keptPin.until.toISOString() } }),
+          : {
+              pinned: {
+                entryId: keptPin.entryId,
+                until: keptPin.until.toISOString(),
+                ...(favorites.has(keptPin.entryId) ? { favorite: true } : {}),
+              },
+            }),
       };
     },
     opened,

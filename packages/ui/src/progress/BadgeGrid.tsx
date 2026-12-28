@@ -7,7 +7,8 @@ import { useTokens } from '../providers/TokensProvider';
 import { shortWordsHeld } from '../primitives/unwidowed';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { badgeGrid, badgeNewTag, typeStyle, roleTextSize } from '../tokens';
-import { BadgeMark, type BadgeMarkState } from './BadgeMark';
+import type { BadgeMarkState } from './badge-mark-state';
+import { BadgeMark } from './BadgeMark';
 
 /** What the grid shows of one Badge: earned and maybe new, or not yet, with its progress. */
 export type BadgeGridItem = {
