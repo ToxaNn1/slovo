@@ -58,6 +58,7 @@ export default [
       'src/entries/CardTabs.tsx',
       'src/entries/SwipeMarks.tsx',
       'src/entries/reveal.tsx',
+      'src/feed/CommunityWordCard.tsx',
       'src/feed/FeedLoading.tsx',
       'src/feed/GesturesHintSheet.tsx',
       'src/feed/GoalReachedCard.tsx',

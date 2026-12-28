@@ -538,7 +538,7 @@ _Avoid_: Level test, vocabulary quiz, word count
 _Avoid_: Weekly report, digest, summary
 
 **Community Word**:
-«Слово тижня спільноти»: a Feed Notice on a local Monday right after the Weekly Recap, showing the Entry readers most added to Favorites in the last ISO week (the lower id on a tie) as a mini Entry card with «додали {n} читачів». There is none when nobody added anything or the Entry is Hidden or Retired for the reader. A tap opens the Entry.
+«Слово тижня спільноти»: a Feed Notice on a local Monday right after the Weekly Recap, showing the Entry readers most added to Favorites in the last ISO week (the lower id on a tie) on a red card with the Mascot, with «Зберегли {n} читачів», or «Вибір читачів» while fewer than 10 readers added it. There is none when nobody added anything or the Entry is Hidden or Retired for the reader. A tap opens the Entry.
 _Avoid_: Word of the week, top word, trending word, Word of the Day
 
 **Community Counters**:

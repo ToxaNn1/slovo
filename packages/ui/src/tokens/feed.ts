@@ -38,23 +38,56 @@ export const feedHeader = {
 } as const;
 
 /**
- * The Streak pill in the Feed's header: its height and corner radius, its
- * padding (the left side carries the mark, so it is tighter), the gap after
- * the mark and the mark's box.
+ * The Stats pill in the Feed's and the Dashboard's header, one pill cut on a
+ * slant (owner, 28.12): its height and corner radius, the padding of the
+ * Streak's part and of the goal's, each wider at the cut, and of the flame
+ * alone, the gap after a mark, the marks' boxes, the cut (how far it leans
+ * from the pill's top to its foot, the same as an angle, and the gap it
+ * leaves) and the height of the strip that fills with the goal.
  */
-export const streakPill = {
-  height: 32,
+export const statsPill = {
+  height: 34,
   radius: 10,
-  padding: { left: 8, right: 11 },
+  streak: { left: 9, right: 11, cut: 15 },
+  goal: { right: 10, cut: 14 },
   gap: 5,
-  mark: { width: 16, height: 18 },
+  mark: { width: 14, height: 16 },
+  check: { width: 13, height: 11 },
+  cut: { lean: 9, skew: '-14.8deg', gap: 4 },
+  progress: 4,
+} as const;
+
+/**
+ * The Community Word's card (owner, 28.12): its padding and the least gap
+ * between its parts; the rays behind them, `count` from `centre` in a box
+ * cut to the card, in the deep red at `opacity`; the ink plate of its name;
+ * the cream plate of the Entry, turned a little, which grows into place from
+ * `from` of its size; the ink note under it, over the plate's foot; the
+ * Mascot, as wide as the room left under them lets it be, and none under
+ * `least`; and how many readers must have saved the Entry for their number to
+ * be told.
+ */
+export const communityWordCard = {
+  padding: { top: 20, horizontal: 16, bottom: 16 },
+  gap: 14,
+  rays: {
+    count: 14,
+    box: { width: 369, height: 644 },
+    centre: { x: 184.5, y: 270 },
+    reach: 1200,
+    opacity: 0.42,
+  },
+  title: { maxWidth: 264, padding: { vertical: 12, horizontal: 22 } },
+  plate: { padding: { top: 26, horizontal: 20, bottom: 28 }, gap: 12, turn: '-2deg', from: 0.86 },
+  note: { padding: { vertical: 10, horizontal: 16 }, gap: 8, star: 14, over: 10, turn: '1.5deg' },
+  mascot: { width: 190, least: 84 },
+  countFrom: 10,
 } as const;
 
 /**
  * The card of a Feed Notice, from the design: its corner radius, padding
  * and the gap between its parts; the notification mark's box, corner radius
- * and wedge; the gap between the Community Word's Word and its Definition;
- * and the Weekly Recap's grid of numbers, three to a row, each number and
+ * and wedge; and the Weekly Recap's grid of numbers, three to a row, each number and
  * label kept clear of its tile's edges and the goal days as seven dots
  * `weekDot` across (owner, 07.12).
  */
@@ -62,7 +95,6 @@ export const noticeCard = {
   radius: 24,
   padding: 20,
   gap: 14,
-  wordGap: 10,
   mark: { box: 40, radius: 11, wedge: { width: 12, height: 18 } },
   recap: {
     columns: 3,
@@ -1400,8 +1432,14 @@ export const feedTypeRoles = {
   yesterdayLemma: withTextSize('number', role('word', '800', 26, 26)),
   /** «Влучно!» or «Майже. Наступне вийде.» under the options of Yesterday's quiz (board f5). */
   yesterdayVerdict: role('word', '800', 15, 15),
+  /** The name of the Community Word card on its ink plate. */
+  communityTitle: withTextSize('number', role('word', '900', 17, 22, -0.3)),
+  /** The Word on the Community Word card's plate. */
+  communityWord: withTextSize('number', role('word', '900', 40, 44, -0.8)),
   /** The Definition under the Word of the Community Word card. */
-  communityDefinition: role('ui', '500', 15, 20.6),
+  communityDefinition: role('ui', '500', 17, 23.5),
+  /** How many readers saved the Community Word. */
+  communityNote: role('ui', '700', 15, 18),
   /** The title of the end-of-Cycle card. */
   endOfCycleTitle: withTextSize('number', role('word', '900', 26, 29)),
   /** «Денна ціль» over the goal-reached card. */

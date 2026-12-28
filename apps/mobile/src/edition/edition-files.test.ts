@@ -460,13 +460,22 @@ describe('the 0.8.14 strings', () => {
   });
 
   it.each([
-    [1, 'до Улюбленого додав 1 читач'],
-    [2, 'до Улюбленого додали 2 читачі'],
-    [5, 'до Улюбленого додали 5 читачів'],
-    [12, 'до Улюбленого додали 12 читачів'],
-    [21, 'до Улюбленого додав 21 читач'],
+    [1, 'Зберіг 1 читач'],
+    [2, 'Зберегли 2 читачі'],
+    [5, 'Зберегли 5 читачів'],
+    [12, 'Зберегли 12 читачів'],
+    [21, 'Зберіг 21 читач'],
   ])('the Ukrainian Community Word of %i readers reads «%s»', (count, text) => {
     expect(countText(parsed.feedNotices.communityWord.added, count)).toBe(text);
+  });
+
+  it('the UA Edition reads the Stats pill as the owner asked', () => {
+    const { pillLabel, goal } = parsed.stats;
+    const day = fill(goal.day[pluralRules.select(350)] ?? goal.day.other, {
+      seen: '0',
+      count: '350',
+    });
+    expect(`${countText(pillLabel, 2)}. ${day}`).toBe('Серія: 2 дні. Сьогодні: 0 з 350 слів');
   });
 
   it.each(['mistakeReport'])('every Edition needs %s', (key) => {
@@ -2123,6 +2132,12 @@ const colorSets = editions
   );
 
 describe('WCAG AA contrast of every colour set', () => {
+  it.each(colorSets)('keeps the cream on the deep accent of %s at 4.5:1 or more', (_, set) => {
+    // The Stats pill draws both from the light look, in both Themes.
+    const { accentEdge, background } = set.light;
+    expect(contrast(parseColor(background), parseColor(accentEdge))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(colorSets)('keeps every text of %s at 4.5:1 or more in both Themes', (_, set) => {
     for (const scheme of ['light', 'dark'] as const) {
       const colors = set[scheme];

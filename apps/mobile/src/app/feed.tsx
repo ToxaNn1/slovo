@@ -330,7 +330,7 @@ const CENTRED: FeedPageLayout = { style: 'centred', under: 'row' };
  * its card. Yesterday on its own page, and a later question of the
  * questionnaire, are in the Word card's frame, edge to edge and the same
  * height (owner 15.11, 16.11, 23.11, 30.11).
- * «Ціль дня виконано!» has the goal frame; every other Notice sits in the
+ * The Community Word has that frame too, and «Ціль дня виконано!» the goal frame; every other Notice sits in the
  * middle of its page.
  */
 function NoticePage({
@@ -402,10 +402,11 @@ function NoticePage({
     case 'communityWord':
       // A tap opens the Entry over the Feed, which, as from every Feed Notice, makes nothing Seen.
       return page(
-        CENTRED,
+        { style: 'hero', under: 'row' },
         <CommunityWordCard
           row={card.row}
           adds={card.adds}
+          mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
           onOpen={() => {
             openEntryScreen(card.row.entryId, `/entry/${card.row.entryId}`);
           }}

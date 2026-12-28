@@ -27,7 +27,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
           file: ../dismiss-dev-menu.yaml
 - tapOn:
     id: stats-pill
-    text: 'Статистика: серія 0 днів'
+    text: 'Серія: 0 днів'
 - assertVisible:
     id: stats-streak
     text: 'Статистика, 0, днів поспіль, найкраща серія — 0'

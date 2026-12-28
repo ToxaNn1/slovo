@@ -87,6 +87,17 @@ export function useSchemeColors(colorScheme: ColorScheme): ColorTokens {
   return useContext(DesignTokensContext).colors[colorScheme];
 }
 
+/**
+ * The deep accent and the cream text and marks that read on it at 4.5:1 or
+ * more in every Colour Set, the same in both Themes: on the bright accent the
+ * owner could not read a text (28.12). The dark look's own edge is too light
+ * for the cream in Вохра, so both come from the light look.
+ */
+export function useDeepAccent(): { readonly ground: string; readonly text: string } {
+  const { accentEdge, background } = useSchemeColors('light');
+  return { ground: accentEdge, text: background };
+}
+
 /** The design tokens in effect; the Core's light tokens outside a provider. */
 export function useTokens(): Tokens {
   return useContext(TokensContext);
