@@ -92,6 +92,15 @@ export const StatsStringsSchema = z.strictObject({
     months: z.array(TextSchema).length(12),
     /** The short weekday names over the grid, Monday first. */
     weekdays: z.array(TextSchema).length(7),
+    /** What each look of a day means, under the Profile's calendar. */
+    legend: z.strictObject({
+      active: TextSchema,
+      missed: TextSchema,
+      frozen: TextSchema,
+      break: TextSchema,
+      today: TextSchema,
+      future: TextSchema,
+    }),
     /** What VoiceOver reads after the month control: how to change the month. */
     hint: TextSchema,
     /**
