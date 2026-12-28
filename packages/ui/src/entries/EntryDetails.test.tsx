@@ -15,7 +15,7 @@ import { Pressable, Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { testStrings } from '../test-strings';
-import { space } from '../tokens';
+import { coreTokens, space } from '../tokens';
 
 const strings = testStrings({
   wordCard: { tabSource: 'Source', example: '{text}', exampleAuthor: '— {author}' },
@@ -109,6 +109,21 @@ describe('Entry details of a kind other than a Word (owner 15.11)', () => {
       expect(within(body).getByText(meaning)).toBeOnTheScreen();
     },
   );
+});
+
+describe('the giant letter of the red panel', () => {
+  it('stands in the dark edge of the accent, for the white title runs over it', async () => {
+    await renderDetails(idiom);
+    await fireEvent(screen.getByTestId('entry-panel'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 240 } },
+    });
+
+    const { accentEdge, onAccent } = coreTokens.colors.light;
+    expect(screen.getByTestId('entry-panel-title')).toHaveStyle({ color: onAccent });
+    expect(screen.getByTestId('entry-panel-letter', { includeHiddenElements: true })).toHaveStyle({
+      color: accentEdge,
+    });
+  });
 });
 
 describe('the undo toast over Entry details', () => {

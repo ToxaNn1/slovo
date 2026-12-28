@@ -107,6 +107,16 @@ describe('CollectionSheet', () => {
     expect(screen.queryByLabelText('Collection name')).not.toBeOnTheScreen();
   });
 
+  it('writes on the red cover in the text colour of the red', async () => {
+    await render(sheet());
+
+    const { accent, onAccent } = coreTokens.colors.light;
+    expect(screen.getByRole('checkbox', { name: 'Essays, 1 word' })).toHaveStyle({
+      backgroundColor: accent,
+    });
+    expect(screen.getByText('Essays')).toHaveStyle({ color: onAccent });
+  });
+
   it('files the Entry in an unchecked Collection and takes it out of a checked one', async () => {
     const onToggle = jest.fn();
     await render(sheet({ onToggle }));
