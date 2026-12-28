@@ -47,6 +47,9 @@ async function openOver(
     visit,
     // One for the app run, so a pick made before a reopen is marked once after it.
     dueQuizPicks: deviceDueQuizPicks,
+    reportDueQuizError: (error) => {
+      logError('Could not ask the Due Quiz', error);
+    },
     // A write through it, also once a reopen replaced it, is read again in the composition open by then.
     written,
     scheduling: {

@@ -137,6 +137,35 @@ describe('the Due Quiz hook', () => {
     expect(next.composition.knowledge.isKnown('w_one')).toBe(true);
   });
 
+  it('logs marks that could not be kept and marks them at the next settle', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { composition, hook } = await renderOverComposition(() => useDueQuiz(), {
+      knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
+    });
+    await settled(() => undefined);
+    const [question] = hook.result.current.questions;
+    if (question === undefined) throw new Error('no question');
+    jest
+      .spyOn(composition.knowledge, 'setAll')
+      .mockRejectedValueOnce(new Error('database is locked'));
+
+    await settled(() => {
+      hook.result.current.answer(question, question.right);
+      hook.result.current.settle();
+    });
+    expect(logged).toHaveBeenCalledWith(
+      'Could not mark the Words from the Due Quiz',
+      expect.objectContaining({ message: 'database is locked' }),
+    );
+    logged.mockRestore();
+    expect(composition.knowledge.isKnown('w_one')).toBe(false);
+
+    await settled(() => {
+      hook.result.current.settle();
+    });
+    expect(composition.knowledge.isKnown('w_one')).toBe(true);
+  });
+
   it('settles the picks held when the list goes away', async () => {
     const { composition, hook } = await renderOverComposition(() => useDueQuiz(), {
       knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },

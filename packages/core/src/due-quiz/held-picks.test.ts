@@ -36,7 +36,7 @@ async function run({
   picks = createMemoryDueQuizPicks(),
   on = '2026-05-02',
   sent = [],
-  reportError,
+  reportDueQuizError,
   content = createMemoryContentPort({ words }),
 }: {
   records: Map<string, string>;
@@ -44,7 +44,7 @@ async function run({
   on?: string;
   /** The Entry id of each `pickAnswered` sent. */
   sent?: unknown[];
-  reportError?: (error: unknown) => void;
+  reportDueQuizError?: (error: unknown) => void;
   content?: ReturnType<typeof createMemoryContentPort>;
 }): Promise<Composition> {
   const analytics: AnalyticsPort = {
@@ -61,7 +61,7 @@ async function run({
     random: randomOf(0.25),
     dueQuizPicks: picks,
     analytics: analyticsInto(analytics),
-    ...(reportError === undefined ? {} : { reportError }),
+    ...(reportDueQuizError === undefined ? {} : { reportDueQuizError }),
   });
 }
 
@@ -345,6 +345,28 @@ describe('the picks the Due Quiz holds', () => {
     expect(sent).toEqual(['w_a']);
   });
 
+  it('lets only the Words marked go when the marks fail partway', async () => {
+    const sent: unknown[] = [];
+    const app = await run({ records: await due(['w_a', 'w_b']), sent });
+    const [first, second] = await questionsOf(app);
+    app.dueQuiz.pick(first, wrongOf(first));
+    app.dueQuiz.pick(second, second.right);
+    vi.spyOn(app.knowledge, 'setAll').mockImplementationOnce(async () => {
+      await app.knowledge.set('w_a', 'unknown');
+      throw locked();
+    });
+
+    await expect(app.dueQuiz.keepPicks()).rejects.toThrow('database is locked');
+    await settle();
+    expect(sent).toEqual(['w_a']);
+    expect(shownIds(app)).toEqual(['w_b']);
+
+    await app.dueQuiz.keepPicks();
+    await settle();
+    expect(markOf(app, 'w_b')).toBe('known');
+    expect(sent).toEqual(['w_a', 'w_b']);
+  });
+
   it('marks an Own Word though the Words picked with it fail', async () => {
     const app = await run({ records: await due(['w_a'], true) });
     for (const question of await questionsOf(app)) app.dueQuiz.pick(question, question.right);
@@ -388,7 +410,7 @@ describe('the Due Quiz as a list listens to it', () => {
     const errors: unknown[] = [];
     const app = await run({
       records,
-      reportError: (error) => errors.push(error),
+      reportDueQuizError: (error) => errors.push(error),
       content: {
         ...content,
         listWords: () => (failing ? Promise.reject(locked()) : content.listWords()),

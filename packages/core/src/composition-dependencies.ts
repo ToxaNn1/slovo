@@ -64,6 +64,8 @@ export interface CompositionDependencies {
    * crash reports take.
    */
   reportError?: (error: unknown) => void;
+  /** Where the error of a Due Quiz whose questions could not be asked goes; without it, to `reportError`. */
+  reportDueQuizError?: (error: unknown) => void;
   /**
    * Writes the Widget Snapshot of the widget for the device, which
    * `changedOutside` calls after a read that changed something; without it,
