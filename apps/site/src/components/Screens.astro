@@ -1,17 +1,17 @@
 ---
 import card from '../assets/screens/card.webp';
+import crossword from '../assets/screens/crossword.webp';
 import feed from '../assets/screens/feed.webp';
 import games from '../assets/screens/games.webp';
-import themes from '../assets/screens/themes.webp';
 import Phone from './Phone.astro';
 import Sky from './Sky.astro';
 
-/** Screenshots of the released app, taken in the light Theme on an iPhone 17. */
+/** Screenshots of the released app, taken in the light Theme with the live Feature Switches. */
 const screens = [
   { label: 'Стрічка', screen: feed, float: '0.6' },
   { label: 'Картка слова', screen: card, float: '1', lowered: true },
   { label: 'Ігри', screen: games, float: '0.8' },
-  { label: 'Теми', screen: themes, float: '1.2', lowered: true },
+  { label: 'Кросворд', screen: crossword, float: '1.2', lowered: true },
 ];
 ---
 
