@@ -1,5 +1,12 @@
 import type { ProgressState } from '@slovo/core';
-import { EditionProvider, StatsPill, StatsSheet, StreakReturnSheet } from '@slovo/ui';
+import {
+  EditionProvider,
+  StatsPill,
+  StatsSheet,
+  StreakReturnSheet,
+  TokensProvider,
+} from '@slovo/ui';
+import { coreTokens } from '@slovo/ui/tokens';
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -127,6 +134,59 @@ describe('StatsPill with a goal', () => {
     expect(screen.queryByText('12')).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Stats. Goal: 3 of 10' }));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the looks of the StatsPill', () => {
+  const tokens = coreTokens;
+  const { accentEdge, background } = tokens.colors.light;
+  const goal = { seen: 142, goal: 350, met: false, label: 'Today: 142 of 350' };
+  const draw = (pill: ReactNode, colorScheme: 'light' | 'dark' = 'light') =>
+    renderInEdition(
+      <TokensProvider tokens={tokens} colorScheme={colorScheme}>
+        {pill}
+      </TokensProvider>,
+    );
+
+  it.each(['light', 'dark'] as const)(
+    'sets the Streak and a goal met in cream on the deep accent in the %s Theme',
+    async (scheme) => {
+      await draw(
+        <StatsPill streak={128} goal={{ ...goal, met: true }} onPress={() => undefined} />,
+        scheme,
+      );
+
+      expect(screen.getByTestId('stats-pill-streak-ground')).toHaveStyle({
+        backgroundColor: accentEdge,
+      });
+      expect(screen.getByText('128')).toHaveStyle({ color: background });
+      // Met, the goal stands alone beside a check.
+      expect(screen.getByText('350')).toHaveStyle({ color: background });
+      expect(screen.getByTestId('stats-pill-met')).toBeOnTheScreen();
+      expect(screen.queryByTestId('stats-pill-progress')).toBeNull();
+    },
+  );
+
+  it.each([
+    [0, '0%'],
+    [175, '50%'],
+  ])('fills the strip with the goal: %i of 350', async (seen, width) => {
+    await draw(<StatsPill streak={2} goal={{ ...goal, seen }} onPress={() => undefined} />);
+
+    expect(screen.getByTestId('stats-pill-progress')).toHaveStyle({ width });
+  });
+
+  it('is quiet on a Streak of 0, but not while the Streak is hidden, which would tell it', async () => {
+    await draw(<StatsPill streak={0} onPress={() => undefined} />);
+    expect(screen.getByTestId('stats-pill-streak-ground')).toHaveStyle({
+      backgroundColor: tokens.colors.light.surfaceSunken,
+    });
+
+    await screen.unmount();
+    await draw(<StatsPill streak={0} hideStreak onPress={() => undefined} />);
+    expect(screen.getByTestId('stats-pill-streak-ground')).toHaveStyle({
+      backgroundColor: accentEdge,
+    });
   });
 });
 

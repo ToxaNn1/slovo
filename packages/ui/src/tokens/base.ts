@@ -194,8 +194,6 @@ export const baseTypeRoles = {
   noticeText: role('ui', '400', 15, 22),
   /** The label under a number of the Weekly Recap. */
   recapLabel: role('ui', '500', 12, 14),
-  /** The Word of the Community Word card. */
-  communityWord: withTextSize('number', role('word', '900', 26, 26, -0.5)),
   /** The title of a group of Game Modes, after its red mark. */
   groupTitle: role('word', '800', 12, 12, 1.5, 'uppercase'),
   /** The glyph on a Game Mode's tile. */
@@ -311,6 +309,19 @@ export const wedges = {
     [0.333, 0.96],
     [0.125, 0.54],
     [0.375, 0.38],
+  ],
+  /** The plates of the Community Word card, cut unevenly: its name's, the Entry's and the readers'. */
+  communityTitle: [
+    [0, 0.08],
+    [1, 0],
+    [0.97, 1],
+    [0.03, 0.92],
+  ],
+  communityPlate: [
+    [0, 0.03],
+    [1, 0],
+    [0.985, 1],
+    [0.015, 0.96],
   ],
   /** The two chevrons under the end-of-Cycle card, which point down to swipe on. */
   swipeOn: [
