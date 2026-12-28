@@ -9,14 +9,14 @@ export const StatsStringsSchema = z.strictObject({
   title: TextSchema,
   /** What VoiceOver reads for the sheet's close button, e.g. «Закрити». */
   close: TextSchema,
-  /** What VoiceOver reads for the Stats pill, e.g. «Статистика: серія 12 днів». Takes `{count}`, the Streak. */
+  /** What VoiceOver reads for the Stats pill, e.g. «Серія: 12 днів». Takes `{count}`, the Streak. */
   pillLabel: PluralSchema,
   /** What VoiceOver reads for the Stats pill while the reader hides the Streak, e.g. «Статистика». */
   pillLabelWithoutStreak: TextSchema,
   /**
    * What VoiceOver reads for the goal beside the Streak on the Stats pill (ADR 0244):
-   * today's Daily Goal, e.g. «Ціль дня: 3 з 10 нових слів», and this week's Weekly
-   * Goal, e.g. «Ціль тижня: 12 з 50 нових слів». Each takes `{seen}`, the Words
+   * today's Daily Goal, e.g. «Сьогодні: 3 з 10 слів», and this week's Weekly
+   * Goal, e.g. «Цього тижня: 12 з 50 слів». Each takes `{seen}`, the Words
    * Seen, and `{count}`, the goal; the `met` forms are read once it is reached.
    */
   goal: z.strictObject({

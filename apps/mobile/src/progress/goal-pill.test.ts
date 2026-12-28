@@ -9,7 +9,7 @@ describe('the goal beside the Streak', () => {
   it('is today’s Daily Goal, read in words', () => {
     expect(
       goalPillOf({ dailyGoal: { goal: 10, seen: 3, met: false }, weeklyGoal: null }, strings, 'uk'),
-    ).toEqual({ seen: 3, goal: 10, met: false, label: 'Ціль дня: 3 з 10 нових слів' });
+    ).toEqual({ seen: 3, goal: 10, met: false, label: 'Сьогодні: 3 з 10 слів' });
   });
 
   it('is this week’s Weekly Goal while one is in force', () => {
@@ -19,7 +19,7 @@ describe('the goal beside the Streak', () => {
         strings,
         'uk',
       ),
-    ).toEqual({ seen: 12, goal: 50, met: false, label: 'Ціль тижня: 12 з 50 нових слів' });
+    ).toEqual({ seen: 12, goal: 50, met: false, label: 'Цього тижня: 12 з 50 слів' });
   });
 
   it('stops at the goal once met, and says so', () => {
