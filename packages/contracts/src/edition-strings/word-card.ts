@@ -78,4 +78,60 @@ export const WordCardStringsSchema = z.strictObject({
   illustration: templateOf('lemma'),
   /** Self-check: the button that reveals a hidden Word card's meaning, e.g. "Показати значення". */
   reveal: TextSchema,
+  /** The Word Chips and the Card back each one turns the card to (ADR 0246). */
+  chips: z.strictObject({
+    /** What VoiceOver says a tap on a Word Chip does, e.g. "Перевертає картку". */
+    hint: TextSchema,
+    /** The VoiceOver label of the Card back's way back to the front, e.g. "Назад до слова {word}". */
+    back: templateOf('word'),
+    /** What the chip is, in the corner of its Card back. */
+    kinds: z.strictObject({
+      category: TextSchema,
+      partOfSpeech: TextSchema,
+      /** The same chip on a noun, which carries its gender too. */
+      partOfSpeechWithGender: TextSchema,
+      register: TextSchema,
+      synonym: TextSchema,
+    }),
+    /** The Card back of the Category; its Mix button takes the texts of `dashboard.category`. */
+    category: z.strictObject({
+      /** How many Words the Category holds and how many are Known. Takes `{count}`, the `dashboard.categories.count` phrase, and `{known}`. */
+      count: templateOf('count', 'known'),
+      /** The Word's Subcategory, e.g. "Підкатегорія: {name}". */
+      subcategory: templateOf('name'),
+      /** The button that opens the Category's screen, e.g. "Слова теми". */
+      words: TextSchema,
+    }),
+    /** The Card back of the part of speech. */
+    partOfSpeech: z.strictObject({
+      /** The noun's gender as a sentence, e.g. "{gender}."; takes the full gender label with a capital. */
+      gender: templateOf('gender'),
+      /** How the noun is said with a demonstrative, e.g. "Кажемо: {demonstrative} {word}." */
+      say: templateOf('demonstrative', 'word'),
+      /** The demonstrative of every gender, e.g. "цей", "ця". */
+      demonstratives: z.record(GenderSchema, TextSchema),
+      /** The heading over Words of the same part of speech and gender, e.g. "Ще такі в темі «{category}»". */
+      more: templateOf('category'),
+    }),
+    /** The Card back of a register label. */
+    register: z.strictObject({
+      /** Its title, by register, e.g. "Діалектне слово". */
+      titles: z.record(RegisterSchema, TextSchema),
+      /** Where a dialect Word is said, e.g. "Де кажуть: {region}." */
+      region: templateOf('region'),
+      /** The heading over Words with the same register label, e.g. "Ще такі слова". */
+      more: TextSchema,
+      /** The heading over Words of the same region, e.g. "Ще слова звідти". */
+      moreFromRegion: TextSchema,
+    }),
+    /** The Card back of a Synonym. */
+    synonym: z.strictObject({
+      /** The button that opens the Synonym's Word, e.g. "Відкрити картку". */
+      open: TextSchema,
+      /** What it says of a Synonym SLOVO has no Word for. */
+      absent: TextSchema,
+      /** The button that writes such a Synonym down as an Own Word, e.g. "Додати в мої слова". */
+      addToOwnWords: TextSchema,
+    }),
+  }),
 });

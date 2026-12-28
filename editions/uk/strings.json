@@ -657,7 +657,51 @@
     "synonymRow": "У синонімічному ряду: {dominant}",
     "synonymRowHint": "Відкриває синонімічний ряд",
     "illustration": "Ілюстрація до слова {lemma}",
-    "reveal": "Розкрити значення"
+    "reveal": "Розкрити значення",
+    "chips": {
+      "hint": "Перевертає картку",
+      "back": "Назад до слова {word}",
+      "kinds": {
+        "category": "Категорія",
+        "partOfSpeech": "Частина мови",
+        "partOfSpeechWithGender": "Частина мови і рід",
+        "register": "Позначка",
+        "synonym": "Синонім"
+      },
+      "category": {
+        "count": "{count}, з них {known} ти знаєш",
+        "subcategory": "Підкатегорія: {name}",
+        "words": "Слова теми"
+      },
+      "partOfSpeech": {
+        "gender": "{gender}.",
+        "say": "Кажемо: {demonstrative} {word}.",
+        "demonstratives": {
+          "masculine": "цей",
+          "feminine": "ця",
+          "neuter": "це",
+          "common": "цей і ця",
+          "plural-only": "ці"
+        },
+        "more": "Ще такі в темі «{category}»"
+      },
+      "register": {
+        "titles": {
+          "archaic": "Застаріле слово",
+          "dialectal": "Діалектне слово",
+          "bookish": "Книжне слово",
+          "colloquial": "Розмовне слово"
+        },
+        "region": "Де кажуть: {region}.",
+        "more": "Ще такі слова",
+        "moreFromRegion": "Ще слова звідти"
+      },
+      "synonym": {
+        "open": "Відкрити картку",
+        "absent": "Цього слова в SLOVO ще немає. Можеш записати його собі зі своїм значенням.",
+        "addToOwnWords": "Додати в мої слова"
+      }
+    }
   },
   "correctionCard": {
     "title": "Виправлення",
