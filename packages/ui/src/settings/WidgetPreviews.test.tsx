@@ -19,6 +19,7 @@ async function renderPreviews(
     <EditionProvider edition={{ locale: 'en' }} strings={strings}>
       <WidgetPreviews
         testID="previews"
+        title="Rare word"
         accessibilityLabel="Widgets"
         names={NAMES}
         lockScreen={lockScreen}
@@ -100,6 +101,15 @@ describe('WidgetPreviews', () => {
     });
     expect(screen.getByTestId('previews-widget-medium', HIDDEN)).toHaveTextContent(/MY WORD/);
     expect(screen.getByTestId('previews-widget-medium', HIDDEN)).toHaveTextContent(/pinned/);
+    expect(screen.getByTestId('previews-widget-medium-pin', HIDDEN)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('previews-large'));
+    expect(screen.getByTestId('previews-widget-large-pin', HIDDEN)).toBeOnTheScreen();
+
+    // The small widget has no room for the pin beside the words.
+    await fireEvent.press(screen.getByTestId('previews-small'));
+    expect(screen.getByTestId('previews-widget-small', HIDDEN)).toHaveTextContent(/MY WORD/);
+    expect(screen.queryByTestId('previews-widget-small-pin', HIDDEN)).toBeNull();
 
     await fireEvent.press(screen.getByTestId('previews-lockScreen'));
     expect(screen.getByTestId('previews-widget-lockScreen', HIDDEN)).toHaveTextContent(/ALL WORDS/);
@@ -115,16 +125,24 @@ describe('WidgetPreviews', () => {
         sticker: 'WHICH WORD?',
         definition: 'a riddle',
         options: ['one', 'two', 'three', 'four'],
+        hint: 'only its background',
       },
     });
 
-    expect(screen.getByText('Quiz')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Quiz' })).toBeOnTheScreen();
+    expect(screen.getByTestId('previews-quiz-hint')).toHaveTextContent('only its background');
     const quiz = screen.getByTestId('previews-quiz', HIDDEN);
     expect(quiz).toHaveTextContent(/WHICH WORD\?/);
     expect(quiz).toHaveTextContent(/a riddle/);
     for (const option of ['one', 'two', 'three', 'four']) {
       expect(quiz).toHaveTextContent(new RegExp(option));
     }
+  });
+
+  it('names the Word widget and says under it how to change it', async () => {
+    await renderPreviews(false, undefined, { hint: 'hold it' });
+    expect(screen.getByRole('header', { name: 'Rare word' })).toBeOnTheScreen();
+    expect(screen.getByTestId('previews-hint')).toHaveTextContent('hold it');
   });
 
   it('draws no Widget Quiz while it is off', async () => {

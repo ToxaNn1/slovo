@@ -2,7 +2,6 @@ import type { WidgetSnapshot } from '@slovo/contracts';
 import type { Composition } from '@slovo/core';
 import {
   BackHeader,
-  roleTextSize,
   space,
   typeStyle,
   useEdition,
@@ -52,6 +51,7 @@ function quizOf(snapshot: WidgetSnapshot | undefined) {
       sticker: quizSticker,
       definition: question.definition,
       options: question.options,
+      hint: strings.quizHint,
     }
   );
 }
@@ -64,8 +64,9 @@ function quizOf(snapshot: WidgetSnapshot | undefined) {
  * are the lock screen's while it is picked (QA 10.12). With the widget
  * previews off, the home-screen steps alone. The previews draw the widget's
  * buttons, the Pinned Word and the Widget Quiz while the snapshot carries
- * them, and with Category mode a line says the widget itself chooses the
- * Category and the frequency.
+ * them. Under each preview a line says what the widget itself chooses: the
+ * Word's, with Category mode, its Category, frequency and «Тло», or on the lock
+ * screen the first two; the quiz's, its «Тло» alone.
  */
 export default function WidgetsScreen() {
   const tokens = useTokens();
@@ -80,6 +81,11 @@ export default function WidgetsScreen() {
   const lockScreen = snapshot?.lockScreenWidget === true;
   // The lock-screen preview goes with its widget, and its steps with it.
   const steps = previewsOn && lockScreen && lockScreenPicked ? guide.lockScreenSteps : guide.steps;
+  const wordHint = inEffect.isFeatureEnabled('widgetCategoryMode')
+    ? lockScreen && lockScreenPicked
+      ? strings.lockScreenHint
+      : strings.editHint
+    : undefined;
   return (
     <SafeAreaView
       testID="widget-guide"
@@ -114,6 +120,8 @@ export default function WidgetsScreen() {
         {previewsOn && (
           <WidgetPreviews
             testID="widget-previews"
+            title={strings.word}
+            hint={wordHint}
             accessibilityLabel={strings.title}
             names={strings.previews}
             lockScreen={lockScreen}
@@ -127,16 +135,6 @@ export default function WidgetsScreen() {
             quiz={quizOf(snapshot)}
           />
         )}
-        {inEffect.isFeatureEnabled('widgetCategoryMode') && (
-          <Text
-            {...roleTextSize('sub')}
-            {...voice}
-            testID="widget-edit-hint"
-            style={[typeStyle('sub', tokens), styles.hint, { color: colors.muted }]}
-          >
-            {strings.editHint}
-          </Text>
-        )}
         <WidgetGuideSteps testID="widget-guide" steps={steps} />
       </ScrollView>
     </SafeAreaView>
@@ -149,5 +147,4 @@ const styles = StyleSheet.create({
   bar: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[2] },
   content: { paddingHorizontal: space[5], paddingBottom: space[8] },
   header: { paddingBottom: space[4] },
-  hint: { paddingTop: space[4] },
 });
