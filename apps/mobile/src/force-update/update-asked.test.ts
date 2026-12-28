@@ -1,7 +1,10 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { AppStore } from '../edition/active-edition';
 import { keepUpdateAsked, updateAskDue } from './update-asked';
+
+// The device's own store needs a native module; each test brings its own.
+vi.mock('../edition/device-app-store', () => ({ deviceAppStore: undefined }));
 
 function memoryStore(): AppStore {
   const kept = new Map<string, string>();
