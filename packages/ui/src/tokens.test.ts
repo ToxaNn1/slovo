@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
 
-import { EditionTokensSchema } from '@slovo/contracts';
+import { EditionTokensSchema, type FontFiles } from '@slovo/contracts';
 import {
   appearanceTokens,
+  capitalMarkRoom,
   categoryTile,
   coreTokens,
   curatedGridBox,
   designTokens,
+  digitFace,
   fontScaleCap,
   roleTextSize,
   textSizeSteps,
@@ -89,16 +91,63 @@ describe('appearanceTokens', () => {
     );
   });
 
-  it('sets the headword alone in the chosen Word Font', () => {
+  it('sets the whole app in the chosen Word Font, and keeps the Edition’s own families for the brand', () => {
     const tokens = appearanceTokens(edition, { wordFont: 'book' });
+    const face = (name: TypeRole) => {
+      const { fontFamily, fontWeight } = typeStyle(name, tokens);
+      return [fontFamily, fontWeight];
+    };
 
-    expect(tokens.headword).toEqual({
-      family: 'Literata-ExtraBold',
-      weight: '800',
-      sizeScale: 1.12,
-      trackingScale: 0.33,
+    expect(face('heroWord')).toEqual(['LiterataWord-ExtraBold', '800']);
+    expect(face('definition')).toEqual(['LiterataText-Regular', '400']);
+    expect(face('soonTag')).toEqual(['LiterataText-SemiBold', '600']);
+    expect(tokens.brandFontFamilies).toEqual(designTokens(edition).fontFamilies);
+  });
+});
+
+describe('a Word Font', () => {
+  const text: FontFiles = {
+    files: [
+      { weight: '600', family: 'Semi' },
+      { weight: '400', family: 'Regular' },
+    ],
+    trackingScale: 0.5,
+  };
+  const title: FontFiles = { files: [{ weight: '800', family: 'Title' }], trackingScale: 0.25 };
+  const tokens = { fontFamilies: { word: title, ui: text } };
+
+  it('draws a weight in the nearest file, the lighter of two as near, and states that file’s weight', () => {
+    // The Definition asks for 500, between the two; the «soon» tag for 700.
+    expect(typeRoles.definition.weight).toBe('500');
+    expect(typeStyle('definition', tokens)).toMatchObject({
+      fontFamily: 'Regular',
+      fontWeight: '400',
     });
-    expect(tokens.fontFamilies).toEqual(designTokens(edition).fontFamilies);
+    expect(typeStyle('soonTag', tokens)).toMatchObject({ fontFamily: 'Semi', fontWeight: '600' });
+  });
+
+  it('keeps its own share of each role’s tracking, and the role’s size', () => {
+    expect(typeStyle('heroWord', tokens)).toMatchObject({
+      fontFamily: 'Title',
+      fontSize: 44,
+      lineHeight: 46,
+      letterSpacing: -1.3 * 0.25,
+    });
+    expect(typeStyle('soonTag', tokens).letterSpacing).toBe(0.75);
+  });
+
+  it('gets room for its taller marks without moving the line', () => {
+    // The tallest mark rises 1.4 em and the deepest letter falls 0.302: 1.702 × 44 − 46 = 28.89.
+    expect(capitalMarkRoom('heroWord', tokens)).toBe(29);
+    expect(typeStyle('heroWord', tokens)).toMatchObject({ paddingTop: 29, marginTop: -29 });
+    expect(capitalMarkRoom('definition', tokens)).toBe(0);
+  });
+
+  it('draws its own digits, where the Edition’s word family takes the UI family’s', () => {
+    const brand = { fontFamilies: { word: 'Word', ui: 'Text' } };
+
+    expect(digitFace(brand, typeStyle('heroWord', brand))).toMatchObject({ fontFamily: 'Text' });
+    expect(digitFace(tokens, typeStyle('heroWord', tokens))).toBeUndefined();
   });
 });
 
@@ -221,14 +270,14 @@ describe('the Core’s shape, type and motion roles', () => {
   it('gives a word role drawn at another size room for its capital marks at that size', () => {
     // The poster's watermark, 32 points on a 32-point line, drawn at thirty
     // times the size: Ї needs 1.255 × 960 = 1204.8 points of line.
-    expect(roleAt('posterWatermark', 960)).toEqual({
+    expect(roleAt('posterWatermark', coreTokens, 960)).toEqual({
       fontSize: 960,
       lineHeight: 960,
       paddingTop: 245,
       marginTop: -245,
     });
     // A role outside the word family needs no room at any size.
-    expect(roleAt('definition', 57)).toEqual({ fontSize: 57, lineHeight: 81 });
+    expect(roleAt('definition', coreTokens, 57)).toEqual({ fontSize: 57, lineHeight: 81 });
   });
 
   it('keeps the button label’s 15-point line on the board', () => {

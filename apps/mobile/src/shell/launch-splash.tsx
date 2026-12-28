@@ -1,4 +1,4 @@
-import { SplashOverlay } from '@slovo/ui';
+import { BrandFonts, SplashOverlay } from '@slovo/ui';
 import * as SplashScreen from 'expo-splash-screen';
 import { useState } from 'react';
 
@@ -18,17 +18,19 @@ export function LaunchSplash({ onShown }: { onShown: () => void }) {
   const [done, setDone] = useState(false);
   if (done) return null;
   return (
-    <SplashOverlay
-      wordmark={editionStrings.splash.wordmark}
-      tagline={editionStrings.splash.tagline}
-      onShown={() => {
-        void SplashScreen.hideAsync();
-        onShown();
-      }}
-      onDone={() => {
-        setDone(true);
-        setSplashPlaying(false);
-      }}
-    />
+    <BrandFonts>
+      <SplashOverlay
+        wordmark={editionStrings.splash.wordmark}
+        tagline={editionStrings.splash.tagline}
+        onShown={() => {
+          void SplashScreen.hideAsync();
+          onShown();
+        }}
+        onDone={() => {
+          setDone(true);
+          setSplashPlaying(false);
+        }}
+      />
+    </BrandFonts>
   );
 }

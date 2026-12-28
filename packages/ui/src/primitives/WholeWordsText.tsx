@@ -18,9 +18,9 @@ import { FlyingText, type FlyingTextOf } from './FlyingText';
 import { useTokens } from '../providers/TokensProvider';
 import {
   capitalMarkRoom,
-  headwordFace,
   roleSize,
   titleScale,
+  trackingScale,
   typeRoles,
   type TypeRole,
 } from '../tokens';
@@ -57,9 +57,9 @@ const LINES_SHRINK = 0.5;
 export function WholeWordsText({
   text: raw,
   typeRole,
-  size: roleDrawn = roleSize(typeRole),
+  size = roleSize(typeRole),
   tracking: roleTracking = typeRoles[typeRole].letterSpacing / typeRoles[typeRole].size,
-  style: roleStyle,
+  style,
   highlight,
   falling,
   stressed,
@@ -70,7 +70,6 @@ export function WholeWordsText({
   leastScale,
   sharedWords,
   hyphenBreaks = false,
-  headword = false,
   ...given
 }: Omit<TextProps, 'children' | 'style' | 'ellipsizeMode'> & {
   text: string;
@@ -79,11 +78,6 @@ export function WholeWordsText({
    * name does, rather than shrink to fit whole on one line (QA 10.12). A Lemma keeps it whole.
    */
   hyphenBreaks?: boolean | undefined;
-  /**
-   * Whether the text is an Entry's own headword drawn as the display title: it is set, sized,
-   * tracked and measured in the Word Font in effect.
-   */
-  headword?: boolean | undefined;
   /** The most lines a phrase takes, a stepped one above its smallest step; a single word takes one. */
   lines?: number | undefined;
   /**
@@ -108,7 +102,7 @@ export function WholeWordsText({
   typeRole: TypeRole;
   /** The size to start from, the largest it is drawn at: the role's own unless given. */
   size?: TextSize | undefined;
-  /** The letter spacing as a share of the font size: the role's own unless given. */
+  /** The letter spacing as a share of the font size, the role's own unless given; a Word Font keeps its share of it. */
   tracking?: number | undefined;
   /** Everything but the size and letter spacing: colour, font and weight. */
   style: StyleProp<TextStyle>;
@@ -131,16 +125,10 @@ export function WholeWordsText({
   )) {
   // A one-letter word is held to the next one, so «Людина і / тіло» never leaves it at a line's end (QA 10.12).
   const text = shortWordsHeld(raw);
-  const { headword: wordFont } = useTokens();
-  const titleFactor = useTitleFactor();
-  const scaleUp = headword ? wordFont.sizeScale : 1;
-  const factor = titleFactor * scaleUp;
-  const size = {
-    fontSize: roleDrawn.fontSize * scaleUp,
-    lineHeight: roleDrawn.lineHeight * scaleUp,
-  };
-  const tracking = roleTracking * (headword ? wordFont.trackingScale : 1);
-  const style = headword ? [roleStyle, headwordFace(wordFont)] : roleStyle;
+  const tokens = useTokens();
+  const family = tokens.fontFamilies[typeRoles[typeRole].family];
+  const factor = useTitleFactor();
+  const tracking = roleTracking * trackingScale(typeRole, tokens);
   // A compound may break after its hyphen, as iOS breaks it: each part counts as a word.
   const words = hyphenBreaks
     ? text.split(' ').flatMap((word) => word.replace(/-(?=\p{L})/gu, '-\n').split('\n'))
@@ -160,7 +148,7 @@ export function WholeWordsText({
   const fitKey = [
     text,
     size.fontSize,
-    headword ? (wordFont.family ?? '') : '',
+    typeof family === 'object' ? family.files[0]?.family : family,
     lines ?? '',
     measured.join(' '),
   ].join('|');
@@ -249,7 +237,7 @@ export function WholeWordsText({
   };
   const sized = (at: number) => {
     const drawn = { fontSize: size.fontSize * at, lineHeight: size.lineHeight * at };
-    const room = capitalMarkRoom(typeRole, drawn);
+    const room = capitalMarkRoom(typeRole, tokens, drawn);
     return {
       ...drawn,
       letterSpacing: drawn.fontSize * tracking,

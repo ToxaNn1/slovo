@@ -182,10 +182,16 @@ export const SettingsStringsSchema = z.strictObject({
       large: TextSchema,
       lockScreen: TextSchema,
     }),
+    /** The heading over the Word widget's preview, the name it has in the widget gallery, e.g. «Рідкісне слово». */
+    word: TextSchema,
     /** The heading over the Widget Quiz's preview, the name it has in the widget gallery, e.g. «Вікторина «Яке це слово?»». */
     quiz: TextSchema,
-    /** How to choose the widget's Word Category and how often a new Word comes, under the previews. */
+    /** Under the Word widget's preview: how to choose its Word Category, how often a new Word comes and its «Тло». */
     editHint: TextSchema,
+    /** The same under its lock-screen preview, which has no «Тло». */
+    lockScreenHint: TextSchema,
+    /** Under the Widget Quiz's preview: how to change its «Тло», all it lets the reader choose. */
+    quizHint: TextSchema,
   }),
   /**
    * The daily wallpaper guide «Шпалери» (board 16 Б): what comes out of it, the steps of the

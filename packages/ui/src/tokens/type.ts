@@ -6,7 +6,7 @@
  * scales a role itself.
  */
 
-import { baseTypeRoles, textSizeSteps, type DesignTokens, type Headword } from './base';
+import { baseTypeRoles, textSizeSteps, type DesignTokens, type FontFamily } from './base';
 import { chromeTypeRoles } from './chrome';
 import { feedTypeRoles } from './feed';
 import { entryTypeRoles } from './entry';
@@ -15,7 +15,7 @@ import { profileTypeRoles } from './profile';
 import { onboardingTypeRoles } from './onboarding';
 import { settingsTypeRoles } from './settings';
 import { shareTypeRoles } from './share';
-import { fontScaleCap } from './type-role';
+import { fontScaleCap, type TypeRoleSpec } from './type-role';
 
 export const typeRoles = {
   ...baseTypeRoles,
@@ -38,6 +38,12 @@ export type TypeRole = keyof typeof typeRoles;
  */
 const WORD_CAPITAL_MARK_TOP = 1.01;
 const WORD_DESCENT = 0.245;
+/**
+ * The same two for the files of a Word Font, whichever is chosen: the highest
+ * is the Stress mark over a capital «Ї», the deepest the «р» of `PlaypenSansWord-ExtraBold`.
+ */
+const FILES_CAPITAL_MARK_TOP = 1.4;
+const FILES_DESCENT = 0.302;
 /** The word family's ascent in em (Unbounded's hhea and typo ascender, 995 of 1000). */
 const WORD_ASCENT = 0.995;
 
@@ -47,7 +53,8 @@ const WORD_ASCENT = 0.995;
  * font; iOS lays it from the line's foot, keeping the whole descent there, so
  * the glyphs ride half the difference high: «ВИПРАВЛЕННЯ» sat a point and a
  * third over the middle of the corner tiles beside it. A text that must sit
- * level with something beside it moves down by this much on iOS.
+ * level with something beside it moves down by this much on iOS. The files of a
+ * Word Font are made with Unbounded's line box, so it holds in every one.
  */
 export function tightLineDrop(name: TypeRole): number {
   const { family, size, lineHeight } = typeRoles[name];
@@ -70,20 +77,29 @@ export interface DrawnSize {
  * «МОВНИЙ» showed «МОВНИИ». Any word role can start with a capital, so each
  * one set tighter than the font gets the room, capitalised or not.
  */
-export function capitalMarkRoom(name: TypeRole, drawn: DrawnSize = roleSize(name)): number {
+export function capitalMarkRoom(
+  name: TypeRole,
+  tokens: Pick<DesignTokens, 'fontFamilies'>,
+  drawn: DrawnSize = roleSize(name),
+): number {
   if (typeRoles[name].family !== 'word') return 0;
-  return Math.max(
-    0,
-    Math.ceil((WORD_CAPITAL_MARK_TOP + WORD_DESCENT) * drawn.fontSize - drawn.lineHeight),
-  );
+  const box =
+    typeof tokens.fontFamilies.word === 'object'
+      ? FILES_CAPITAL_MARK_TOP + FILES_DESCENT
+      : WORD_CAPITAL_MARK_TOP + WORD_DESCENT;
+  return Math.max(0, Math.ceil(box * drawn.fontSize - drawn.lineHeight));
 }
 
 /**
  * The top padding that holds a word role's capital marks, drawn at `drawn`,
  * and the top margin that pulls the line back to where the board sets it.
  */
-export function capitalMarkStyle(name: TypeRole, drawn: DrawnSize = roleSize(name)) {
-  const room = capitalMarkRoom(name, drawn);
+export function capitalMarkStyle(
+  name: TypeRole,
+  tokens: Pick<DesignTokens, 'fontFamilies'>,
+  drawn: DrawnSize = roleSize(name),
+) {
+  const room = capitalMarkRoom(name, tokens, drawn);
   return room > 0 ? { paddingTop: room, marginTop: -room } : {};
 }
 
@@ -92,10 +108,36 @@ export function capitalMarkStyle(name: TypeRole, drawn: DrawnSize = roleSize(nam
  * line height keeps its share of the size, and the capital marks get the
  * room they need at that size.
  */
-export function roleAt(name: TypeRole, fontSize: number) {
+export function roleAt(
+  name: TypeRole,
+  tokens: Pick<DesignTokens, 'fontFamilies'>,
+  fontSize: number,
+) {
   const { size, lineHeight } = typeRoles[name];
   const drawn = { fontSize, lineHeight: (lineHeight * fontSize) / size };
-  return { ...drawn, ...capitalMarkStyle(name, drawn) };
+  return { ...drawn, ...capitalMarkStyle(name, tokens, drawn) };
+}
+
+/**
+ * The face a family draws a weight in. A loaded file is one weight, so a Word
+ * Font takes the file nearest to the weight asked, the lighter of two as near,
+ * and states that file's own weight.
+ */
+function faceOf(family: FontFamily, weight: TypeRoleSpec['weight']) {
+  if (typeof family !== 'object') return { fontFamily: family, fontWeight: weight };
+  const away = (file: { readonly weight: string }) =>
+    Math.abs(Number(file.weight) - Number(weight));
+  const file = family.files.reduce((best, next) => {
+    const nearer = away(next) - away(best) || Number(next.weight) - Number(best.weight);
+    return nearer < 0 ? next : best;
+  });
+  return { fontFamily: file.family, fontWeight: file.weight };
+}
+
+/** The share of its tracking a type role keeps in the font in effect. */
+export function trackingScale(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamilies'>): number {
+  const family = tokens.fontFamilies[typeRoles[name].family];
+  return typeof family === 'object' ? family.trackingScale : 1;
 }
 
 /**
@@ -107,47 +149,12 @@ export function roleAt(name: TypeRole, fontSize: number) {
 export function typeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamilies'>) {
   const { family, size, weight, lineHeight, letterSpacing, textTransform } = typeRoles[name];
   return {
-    fontFamily: tokens.fontFamilies[family],
+    ...faceOf(tokens.fontFamilies[family], weight),
     fontSize: size,
-    fontWeight: weight,
     lineHeight,
-    letterSpacing,
+    letterSpacing: letterSpacing * trackingScale(name, tokens),
     textTransform,
-    ...capitalMarkStyle(name),
-  };
-}
-
-/** The family and weight a Word Font lays over a type role's style; nothing for the default font. */
-export function headwordFace({ family, weight }: Headword) {
-  return {
-    ...(family === undefined ? {} : { fontFamily: family }),
-    ...(weight === undefined ? {} : { fontWeight: weight }),
-  };
-}
-
-/**
- * The text style of a type role set as an Entry's own headword where it is
- * the display title (CONTEXT.md, Word Font): the role's style in the Word
- * Font in effect, scaled and tracked as that font asks. In the default font
- * it is the role's own style.
- */
-export function headwordStyle(
-  name: TypeRole,
-  tokens: Pick<DesignTokens, 'fontFamilies' | 'headword'>,
-) {
-  const { family, size, weight, lineHeight, letterSpacing, textTransform } = typeRoles[name];
-  const { headword } = tokens;
-  const drawn = {
-    fontSize: size * headword.sizeScale,
-    lineHeight: lineHeight * headword.sizeScale,
-  };
-  return {
-    fontFamily: headword.family ?? tokens.fontFamilies[family],
-    ...drawn,
-    fontWeight: headword.weight ?? weight,
-    letterSpacing: letterSpacing * headword.trackingScale,
-    textTransform,
-    ...capitalMarkStyle(name, drawn),
+    ...capitalMarkStyle(name, tokens),
   };
 }
 
@@ -178,15 +185,15 @@ export const digitFaceScale = 786 / 724;
  * The face of the digits inside text set in the word family: the UI family,
  * whose «0» is a narrow oval, where the word family's «0» reads as the letter
  * «О» (owner's answer of 29.11). At `fontSize` it is drawn
- * `digitFaceScale` times larger. Empty when both slots name one family, or
- * the text is not in the word family.
+ * `digitFaceScale` times larger. Empty when both slots name one family, the
+ * text is not in the word family, or a Word Font draws it: its own «0» is narrow.
  */
 export function digitFace(
   tokens: Pick<DesignTokens, 'fontFamilies'>,
   around: { readonly fontFamily?: string | undefined; readonly fontSize?: number | undefined },
 ) {
   const { word, ui } = tokens.fontFamilies;
-  if (ui === undefined || word === ui || around.fontFamily !== word) return undefined;
+  if (typeof ui !== 'string' || word === ui || around.fontFamily !== word) return undefined;
   return {
     fontFamily: ui,
     ...(around.fontSize === undefined ? {} : { fontSize: around.fontSize * digitFaceScale }),

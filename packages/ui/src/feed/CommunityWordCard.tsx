@@ -189,7 +189,6 @@ function EntryPlate({ row, onOpen }: { row: EntryRowModel; onOpen: () => void })
         {...roleTextSize('communityWord')}
         text={row.title}
         typeRole="communityWord"
-        headword
         stepped
         lines={4}
         style={[typeStyle('communityWord', tokens), styles.centred, { color: ink }]}

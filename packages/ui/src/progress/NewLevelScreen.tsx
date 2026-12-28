@@ -16,9 +16,16 @@ import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Button } from '../primitives/Button';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens, type Tokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { capitalMarkRoom, newLevelStamp, typeRoles, typeStyle, roleTextSize } from '../tokens';
+import {
+  capitalMarkRoom,
+  newLevelStamp,
+  trackingScale,
+  typeRoles,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { StampHalftone } from './StampHalftone';
 import { bezierFn, REDUCED_FADE } from '../primitives/timing';
 
@@ -137,7 +144,11 @@ export function NewLevelScreen({
           >
             <Text
               {...roleTextSize('newLevelNumber')}
-              style={[typeStyle('newLevelNumber', tokens), numberSize(fit), { color: key.ink }]}
+              style={[
+                typeStyle('newLevelNumber', tokens),
+                numberSize(fit, tokens),
+                { color: key.ink },
+              ]}
             >
               {String(level)}
             </Text>
@@ -150,7 +161,7 @@ export function NewLevelScreen({
               typeStyle('newLevelTitle', tokens),
               styles.title,
               {
-                marginTop: gap(newLevelStamp.titleTop) - capitalMarkRoom('newLevelTitle'),
+                marginTop: gap(newLevelStamp.titleTop) - capitalMarkRoom('newLevelTitle', tokens),
                 color: key.ink,
               },
             ]}
@@ -190,13 +201,13 @@ export function NewLevelScreen({
 }
 
 /** The number's type role drawn `fit` of its size, its capital mark kept in room. */
-function numberSize(fit: number) {
+function numberSize(fit: number, tokens: Tokens) {
   const { size, lineHeight, letterSpacing } = typeRoles.newLevelNumber;
   const drawn = { fontSize: Math.round(size * fit), lineHeight: Math.round(lineHeight * fit) };
-  const room = capitalMarkRoom('newLevelNumber', drawn);
+  const room = capitalMarkRoom('newLevelNumber', tokens, drawn);
   return {
     ...drawn,
-    letterSpacing: letterSpacing * fit,
+    letterSpacing: letterSpacing * trackingScale('newLevelNumber', tokens) * fit,
     paddingTop: room,
     marginTop: -room,
   };

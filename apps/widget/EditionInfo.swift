@@ -53,12 +53,17 @@ enum EditionInfo {
 
   /// The Edition's word font at `size`, in the upright face nearest `weight`.
   static func wordFont(size: CGFloat, weight: UIFont.Weight) -> Font {
+    Font(wordUIFont(size: size, weight: weight))
+  }
+
+  /// The face `wordFont` draws with, to measure a text in.
+  static func wordUIFont(size: CGFloat, weight: UIFont.Weight) -> UIFont {
     font(family: wordFontFamily, size: size, weight: weight)
   }
 
   /// The Edition's label font at `size`, in the upright face nearest `weight`.
   static func uiFont(size: CGFloat, weight: UIFont.Weight) -> Font {
-    font(family: uiFontFamily, size: size, weight: weight)
+    Font(font(family: uiFontFamily, size: size, weight: weight))
   }
 
   private static func value(_ key: String) -> String? {
@@ -67,7 +72,7 @@ enum EditionInfo {
 
   /// A face of a bundled family, picked by weight as React Native picks it in
   /// the app, so the widget's type matches the app's.
-  private static func font(family: String?, size: CGFloat, weight: UIFont.Weight) -> Font {
+  private static func font(family: String?, size: CGFloat, weight: UIFont.Weight) -> UIFont {
     let upright =
       family.map { UIFont.fontNames(forFamilyName: $0) }?
       .compactMap { UIFont(name: $0, size: size) }
@@ -75,7 +80,7 @@ enum EditionInfo {
     let nearest = upright.min {
       abs(weightOf($0) - weight.rawValue) < abs(weightOf($1) - weight.rawValue)
     }
-    return Font(nearest ?? UIFont.systemFont(ofSize: size, weight: weight))
+    return nearest ?? UIFont.systemFont(ofSize: size, weight: weight)
   }
 
   private static func weightOf(_ font: UIFont) -> CGFloat {
