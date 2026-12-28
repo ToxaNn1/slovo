@@ -1,5 +1,12 @@
 import type { Composition } from '@slovo/core';
-import { Button, ListPlaySheet, space, useUndoToast, type ListPlayChoice } from '@slovo/ui';
+import {
+  Button,
+  ListPlaySheet,
+  space,
+  useUndoToast,
+  type ListPlayChoice,
+  type ListPlaySign,
+} from '@slovo/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -68,6 +75,12 @@ function useListModes(entryIds: readonly string[]): readonly string[] | undefine
   return state.status === 'ready' && state.value.of === entryIds ? state.value.modes : undefined;
 }
 
+/** The signs of the sheet that are drawn; any other mode's is its letters from the Edition. */
+const DRAWN_SIGNS: Readonly<Record<string, ListPlaySign>> = {
+  synonyms: { drawing: 'bars' },
+  'idiom-meaning': { drawing: 'quotes' },
+};
+
 /** The rows of the sheet: Flashcards first, then the Game Modes in their order on the hub. */
 function choicesOf(cards: boolean, modes: readonly string[]): readonly ListPlayChoice[] {
   return [
@@ -77,12 +90,14 @@ function choicesOf(cards: boolean, modes: readonly string[]): readonly ListPlayC
             key: FLASHCARDS_ROW,
             title: strings.flashcards.title,
             line: strings.flashcards.oneLiner,
+            sign: { drawing: 'cards' } as const,
           },
         ]
       : []),
     ...modes.map((modeId) => {
-      const { title, oneLiner } = gameModeStrings(strings.modes, modeId);
-      return { key: modeId, title, line: oneLiner };
+      const { title, oneLiner, glyph, listSign } = gameModeStrings(strings.modes, modeId);
+      const sign = DRAWN_SIGNS[modeId] ?? { letters: listSign ?? glyph };
+      return { key: modeId, title, line: oneLiner, sign };
     }),
   ];
 }

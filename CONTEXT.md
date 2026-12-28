@@ -405,7 +405,7 @@ A group of Badges an Edition declares, with a name, a description, a shape and a
 _Avoid_: Badge category, Badge group, tier
 
 **Badge families overview**:
-The head of the Badges screen: a card for each Badge family with its mark, name, how many Badges it holds, its description and its shape («ФОРМА · Шестикутник»), above a card for each Badge with its mark, name, condition and status, «Отримано» or «Ще ні · N%»; the date and the exact progress show in the Badge sheet. Its own Feature Switch, `badgeFamiliesOverview`, needs `badges`.
+The head of the Badges screen: a card for each Badge family with its mark, name, how many Badges it holds, its description and its shape («ФОРМА · Шестикутник»), above every Badge with its mark, name and status: the day it was earned, «12 з 30» for the next one of a count, or «Закрита»; the condition and the exact progress show in the Badge sheet. The UA Edition ships it off. Its own Feature Switch, `badgeFamiliesOverview`, needs `badges`.
 _Avoid_: families screen, family list
 
 **Profile**:
@@ -645,7 +645,7 @@ The quiz on a home-screen widget: a Word's Short Definition, or else its primary
 _Avoid_: Widget game, Due Quiz, Quick Question
 
 **Pinned Word**:
-The one Entry, of any kind, the reader pinned from its card («Закріпити на віджеті»): every home-screen widget but the Widget Quiz and the Daily Goal shows it under «МОЄ СЛОВО» for 24 hours, or until they unpin it or pin another. It is kept on the device and shown only while it is an Eligible Entry.
+The one Entry, of any kind, the reader pinned from its card («Закріпити на віджеті»): every home-screen widget but the Widget Quiz and the Daily Goal shows it under «МОЄ СЛОВО» for 24 hours, or until they unpin it or pin another. It is kept on the device and shown whatever the Mix and the Rarity Range, unless the reader hid it or it is retired.
 _Avoid_: Pinned Entry, sticky word, Word of the Day
 
 **Widget Wish**:

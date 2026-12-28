@@ -2,6 +2,9 @@ import {
   fill,
   pluralCount,
   pluralForm,
+  type Badge,
+  type BadgeFamily,
+  type BadgeShape,
   type EditionStrings,
   type MixPlace,
   type Plural,
@@ -25,6 +28,8 @@ export interface EditionPresentation {
   readonly count: (forms: Plural, count: number) => string;
   /** The plural form for a count, its `{count}` unfilled, for a number drawn apart from its words. */
   readonly form: (forms: Plural, count: number) => string;
+  /** The id of the Edition's Badge with this symbol in a family of this shape, which names its drawing. */
+  readonly badgeIdOf: (shape: BadgeShape, symbol: string) => string | undefined;
   /** The Pronunciation button for a Lemma; a Word card has none without it. */
   readonly Pronunciation: ComponentType<{ lemma: string; entryId: string }> | undefined;
   /**
@@ -37,6 +42,12 @@ export interface EditionPresentation {
 
 /** No Illustrations, for an Edition that brings none. */
 const noIllustration = (_wordId: string): ImageSourcePropType | undefined => undefined;
+
+/** No Badges, for an Edition given without them. */
+const noBadges: { readonly badges: readonly Badge[]; readonly families: readonly BadgeFamily[] } = {
+  badges: [],
+  families: [],
+};
 
 const EditionContext = createContext<EditionPresentation | undefined>(undefined);
 
@@ -54,7 +65,7 @@ export function EditionProvider({
   useIllustration = noIllustration,
   children,
 }: {
-  edition: Pick<Edition, 'locale'>;
+  edition: Pick<Edition, 'locale'> & Partial<Pick<Edition, 'badges' | 'badgeFamilies'>>;
   strings: EditionStrings;
   /** Where the Mix is; the tab «Теми» unless the shell says otherwise. */
   mixPlace?: MixPlace;
@@ -62,6 +73,7 @@ export function EditionProvider({
   useIllustration?: (wordId: string) => ImageSourcePropType | undefined;
   children: ReactNode;
 }) {
+  const { badges = noBadges.badges, badgeFamilies = noBadges.families } = edition;
   const value = useMemo(
     (): EditionPresentation => ({
       strings,
@@ -69,10 +81,16 @@ export function EditionProvider({
       voice: { accessibilityLanguage: edition.locale },
       count: pluralCount(edition.locale),
       form: pluralForm(edition.locale),
+      badgeIdOf: (shape, symbol) =>
+        badges.find(
+          (badge) =>
+            badge.symbol === symbol &&
+            badgeFamilies.some(({ id, shape: drawn }) => id === badge.family && drawn === shape),
+        )?.id,
       Pronunciation: pronunciation,
       useIllustration,
     }),
-    [edition.locale, strings, mixPlace, pronunciation, useIllustration],
+    [edition.locale, badges, badgeFamilies, strings, mixPlace, pronunciation, useIllustration],
   );
   return <EditionContext value={value}>{children}</EditionContext>;
 }
