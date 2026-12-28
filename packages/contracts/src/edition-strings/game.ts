@@ -43,7 +43,7 @@ export const GameStringsSchema = z.strictObject({
   title: TextSchema,
   /** The XP earned in all, beside the mode screen's title, e.g. «45 XP». Takes `{count}`. */
   xp: templateOf('count'),
-  /** The titles of the Games hub's five groups of mode cards. */
+  /** The titles of the Games hub's groups of mode cards. */
   groups: z.strictObject({
     /** The modes that ask about sound, e.g. «Звук». */
     sound: TextSchema,

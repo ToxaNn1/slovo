@@ -39,7 +39,7 @@ const words = [...ids(30).map((id) => word(id)), word('w_out', true)];
 /** A Game Mode that asks for a Word's Lemma, its other options taken from every eligible Word. */
 const lemmaMode: GameMode = {
   id: 'test-lemma',
-  group: 'new',
+  group: 'letters',
   entryKind: 'word',
   isOn: () => true,
   buildRound: ({ answer, eligible }) => {

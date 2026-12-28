@@ -32,9 +32,10 @@ export type GameEdition = Pick<Edition, 'isFeatureEnabled'> &
 
 /**
  * The groups of the mode screen, in the board's order: the leading row,
- * which stands above all the others with no title, then the board's five.
+ * which stands above the others with no title, then the board's four. Which
+ * modes are new, and so stand above them all for a while, the shell says.
  */
-export const GAME_HUB_GROUPS = ['lead', 'sound', 'meaning', 'letters', 'speed', 'new'] as const;
+export const GAME_HUB_GROUPS = ['lead', 'sound', 'meaning', 'letters', 'speed'] as const;
 
 /** The board's group of the mode screen a Game Mode's card stands in. */
 export type GameHubGroup = (typeof GAME_HUB_GROUPS)[number];

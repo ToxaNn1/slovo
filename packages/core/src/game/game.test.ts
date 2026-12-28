@@ -493,7 +493,7 @@ describe('the Game Modes on offer', () => {
   const groupsOf = (app: Composition) =>
     app.game.state.modes.map(({ modeId, group }) => [modeId, group]);
 
-  it('puts «Вгадай слово» in the leading row and every other mode in the board’s five groups', async () => {
+  it('puts «Вгадай слово» and «Виживання» in the leading rows and every other mode in one of the board’s four groups', async () => {
     const app = await run({
       marksStress: true,
       on: ['rarityCeiling', 'knowledge', 'corrections', 'idioms', ...everyMode],
@@ -504,17 +504,17 @@ describe('the Game Modes on offer', () => {
       ['correction', 'meaning'],
       ['stress', 'sound'],
       ['pairs', 'meaning'],
+      ['idiom-meaning', 'meaning'],
       ['anagram', 'letters'],
-      ['by-letters', 'new'],
-      ['type-word', 'new'],
-      ['origin', 'new'],
-      ['anglicism', 'new'],
+      ['by-letters', 'letters'],
+      ['type-word', 'meaning'],
+      ['origin', 'meaning'],
+      ['anglicism', 'meaning'],
       ['word-definition', 'meaning'],
       ['synonyms', 'meaning'],
       ['fill-gap', 'meaning'],
-      ['idiom-meaning', 'meaning'],
-      ['build-idiom', 'new'],
-      ['survival', 'new'],
+      ['build-idiom', 'meaning'],
+      ['survival', 'lead'],
       ['timed', 'speed'],
     ]);
   });
@@ -2162,7 +2162,7 @@ describe('the Best result per mode', () => {
         canStart: true,
         best: { result: 12, of: 15 },
       },
-      { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: true },
+      { modeId: 'test-lemma', entryKind: 'word', group: 'letters', canStart: true },
     ]);
 
     await app.game.start('test-lemma');
@@ -2175,7 +2175,7 @@ describe('the Best result per mode', () => {
     expect(app.game.state.modes[1]).toEqual({
       modeId: 'test-lemma',
       entryKind: 'word',
-      group: 'new',
+      group: 'letters',
       canStart: true,
       best: { result: 2 },
     });
@@ -2252,7 +2252,12 @@ describe('the Best result per mode', () => {
 
   describe('after a Progress reset', () => {
     const on = ['rarityCeiling', 'knowledge', 'xpLog', 'progressReset'] as const;
-    const lemmaOffer = { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: true };
+    const lemmaOffer = {
+      modeId: 'test-lemma',
+      entryKind: 'word',
+      group: 'letters',
+      canStart: true,
+    };
 
     it('is none for every mode on offer until a Game after it, which keeps its own', async () => {
       const records = new Map<string, string>();
@@ -2411,7 +2416,7 @@ describe('the pick Rounds and Analytics', () => {
 /** A Game Mode that asks for a Word's Lemma among three made-up ones, the answer always first. */
 const lemmaMode: GameMode = {
   id: 'test-lemma',
-  group: 'new',
+  group: 'letters',
   entryKind: 'word',
   isOn: () => true,
   buildRound: ({ answer }) => {
@@ -2433,7 +2438,7 @@ describe('the Game Mode Extension Point', () => {
     const app = await run({ gameModes: [lemmaMode] });
     expect(app.game.state.modes).toEqual([
       { modeId: 'guess-word', entryKind: 'word', group: 'lead', canStart: true },
-      { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: true },
+      { modeId: 'test-lemma', entryKind: 'word', group: 'letters', canStart: true },
     ]);
 
     await app.game.start('test-lemma');
@@ -2490,7 +2495,7 @@ describe('the Game Mode Extension Point', () => {
       {
         modeId: 'test-lemma',
         entryKind: 'word',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'too-few-entries',
       },
@@ -2513,7 +2518,7 @@ describe('the Game Mode Extension Point', () => {
       {
         modeId: 'test-correction',
         entryKind: 'correction',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'corrections-out-of-mix',
       },
@@ -2546,8 +2551,8 @@ describe('the Game Mode Extension Point', () => {
   it('suggests «Наголос» first, then «Пари», then the first mode that can start', () => {
     const offer = (modeId: string, canStart = true): GameModeOffer =>
       canStart
-        ? { modeId, entryKind: 'word', group: 'new', canStart }
-        : { modeId, entryKind: 'word', group: 'new', canStart, refusal: 'too-few-entries' };
+        ? { modeId, entryKind: 'word', group: 'letters', canStart }
+        : { modeId, entryKind: 'word', group: 'letters', canStart, refusal: 'too-few-entries' };
     const suggested = (offers: readonly GameModeOffer[], at: number) => {
       const stuck = offers[at];
       if (stuck === undefined) throw new Error('no such offer');
@@ -2578,8 +2583,8 @@ describe('the Game Mode Extension Point', () => {
   it('suggests a mode on offer in an Edition with other modes', () => {
     const offer = (modeId: string, canStart: boolean): GameModeOffer =>
       canStart
-        ? { modeId, entryKind: 'word', group: 'new', canStart }
-        : { modeId, entryKind: 'word', group: 'new', canStart, refusal: 'too-few-entries' };
+        ? { modeId, entryKind: 'word', group: 'letters', canStart }
+        : { modeId, entryKind: 'word', group: 'letters', canStart, refusal: 'too-few-entries' };
     const [riddle, rhyme, tale] = [
       offer('riddle', false),
       offer('rhyme', false),
@@ -2609,7 +2614,7 @@ describe('the Game Mode Extension Point', () => {
       {
         modeId: 'test-lemma',
         entryKind: 'word',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'too-few-entries',
       },
@@ -2653,7 +2658,7 @@ describe('the Lives and the Round limit a Game Mode sets', () => {
         canStart: false,
         refusal: 'too-few-entries',
       },
-      { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: true },
+      { modeId: 'test-lemma', entryKind: 'word', group: 'letters', canStart: true },
     ]);
 
     await app.game.start('test-lemma');
@@ -2724,7 +2729,13 @@ describe('whether a Game Mode can start', () => {
 
     expect(app.game.state.modes).toEqual([
       { modeId: 'guess-word', entryKind: 'word', group: 'lead', canStart: false, planning: true },
-      { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: false, planning: true },
+      {
+        modeId: 'test-lemma',
+        entryKind: 'word',
+        group: 'letters',
+        canStart: false,
+        planning: true,
+      },
     ]);
     const start = app.game.start('guess-word');
     release();
@@ -2735,7 +2746,7 @@ describe('whether a Game Mode can start', () => {
       {
         modeId: 'test-lemma',
         entryKind: 'word',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'too-few-entries',
       },
@@ -2753,7 +2764,7 @@ describe('whether a Game Mode can start', () => {
       offer: {
         modeId: 'test-noun',
         entryKind: 'word',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'too-few-entries',
       },
@@ -2763,7 +2774,7 @@ describe('whether a Game Mode can start', () => {
 
   it('offers what a start then does, after a hide, a restore and a Mix change', async () => {
     const app = await run({ gameModes: [nounMode] });
-    const canStart = { modeId: 'test-noun', entryKind: 'word', group: 'new', canStart: true };
+    const canStart = { modeId: 'test-noun', entryKind: 'word', group: 'letters', canStart: true };
     const refused = { ...canStart, canStart: false, refusal: 'too-few-entries' };
     // Without Speech, the Mix holds 17 nouns among 20 Words.
     await app.mix.takeOut('speech');
@@ -3032,7 +3043,7 @@ describe('weak Rounds and reshuffled repeats in every Game Mode', () => {
    */
   const pairsMode: GameMode = {
     id: 'test-pairs',
-    group: 'new',
+    group: 'letters',
     entryKind: 'word',
     isOn: () => true,
     buildRound: ({ answer, next, upTo }) => {
@@ -3158,7 +3169,7 @@ describe('weak Rounds and reshuffled repeats in every Game Mode', () => {
     expect(app.game.state.modes.find(({ modeId }) => modeId === endlessMode.id)).toEqual({
       modeId: endlessMode.id,
       entryKind: 'word',
-      group: 'new',
+      group: 'letters',
       canStart: false,
       refusal: 'too-few-entries',
     });

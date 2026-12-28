@@ -20,7 +20,7 @@ const originOf = (entry: AskableEntry, edition: GameEdition) =>
  */
 export const originMode: GameMode = {
   id: 'origin',
-  group: 'new',
+  group: 'meaning',
   presentation: { head: 'ink', card: 'word' },
   entryKind: 'word',
   roundLimit: 8,
