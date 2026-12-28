@@ -572,6 +572,8 @@ export const listPlay = {
   top: 4,
   plate: { vertical: 11, horizontal: 15, edge: 5, turn: '-4deg' },
   rowGap: 12,
+  /** Keeps a row whose line wraps off its neighbours; a plain one stays at its least height. */
+  rowPadding: 3,
   textGap: 5,
   line: { row: 15, bigRow: 16 },
   sign: {
