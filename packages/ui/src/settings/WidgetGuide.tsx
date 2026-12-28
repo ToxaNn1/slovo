@@ -16,7 +16,8 @@ import { useEdition } from '../providers/EditionProvider';
 import { guideStep, space, typeStyle, widgetDrawing, withAlpha, roleTextSize } from '../tokens';
 import { WidgetLook, InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
-import { Icon, type IconName } from '../primitives/Icon';
+import { ActionIcon, HEART_ICON } from '../primitives/ActionTile';
+import { Icon } from '../primitives/Icon';
 
 /** One numbered step of a guide: its number in a square, what to do and, when it has one, a hint under it. */
 function GuideStep({
@@ -216,7 +217,7 @@ function SampleWidgetFace({
 }
 
 /** The sound, heart and share buttons the widget draws, in this order. */
-const SAMPLE_BUTTONS: readonly IconName[] = ['play', 'favorite', 'share'];
+const SAMPLE_BUTTONS = ['play', 'heart', 'share'] as const;
 
 /** The widget's buttons, outlined squares in a row, or in a column on the medium widget's right. */
 function SampleButtons({ column, testID }: { column: boolean; testID?: string | undefined }) {
@@ -233,11 +234,23 @@ function SampleButtons({ column, testID }: { column: boolean; testID?: string | 
               : { borderColor: colors.ink },
           ]}
         >
-          <Icon
-            name={name}
-            color={name === 'play' ? colors.onAccent : colors.ink}
-            size={widgetDrawing.button.icon}
-          />
+          {name === 'heart' ? (
+            <ActionIcon
+              paths={HEART_ICON}
+              look={{
+                size: widgetDrawing.button.heart,
+                color: colors.ink,
+                innerColor: colors.ink,
+                filled: false,
+              }}
+            />
+          ) : (
+            <Icon
+              name={name}
+              color={name === 'play' ? colors.onAccent : colors.ink}
+              size={widgetDrawing.button.icon}
+            />
+          )}
         </View>
       ))}
     </View>
