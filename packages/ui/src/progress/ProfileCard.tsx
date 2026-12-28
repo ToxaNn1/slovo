@@ -7,7 +7,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { pressedFade, profileCard, profileScreen, roleTextSize, typeStyle } from '../tokens';
 import { EmphasisedText } from './EmphasisedText';
-import { useProfileCompact } from './raised';
+import { useProfileCompact, useRaised } from './raised';
 import { SlantedSegments } from './SlantedBar';
 
 /** The Level on the Profile's card: its label, how far the next one is, and the line that says it. */
@@ -178,14 +178,17 @@ function Reader({ reader, first }: { reader: ProfileCardReader; first: boolean }
 /**
  * The giant Streak, its words and the Best Streak's tile on one line. A long
  * Streak or a narrow phone takes a smaller number, so «поспіль» beside it
- * stays whole and readable.
+ * stays whole and readable; where both leave it no room, the words go under
+ * the number.
  */
 function Streak({ streak }: { streak: ProfileCardStreak }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
   const compact = useProfileCompact();
+  const raised = useRaised();
   const long = streak.days >= 100;
+  const stacked = (compact && long) || streak.days >= 1000;
   const role =
     compact && long
       ? 'profileStreakSmall'
@@ -194,31 +197,33 @@ function Streak({ streak }: { streak: ProfileCardStreak }) {
         : 'profileStreak';
   return (
     <View style={styles.streak}>
-      {/* VoiceOver reads the number and its words as one, «12 днів поспіль»; the words beside it stay silent. */}
-      <Text
-        testID="profile-streak"
-        {...voice}
-        accessibilityLabel={`${String(streak.days)} ${streak.words}`}
-        {...roleTextSize(role)}
-        style={[typeStyle(role, tokens), { color: colors.accent }]}
-      >
-        {String(streak.days)}
-      </Text>
-      {/* All the room between the number and the tile, whatever its words take: a room as wide as
-          its words would narrow as they shrink to fit it, and they would shrink on without end. */}
-      <View
-        style={styles.streakWords}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <WholeWordsText
+      <View style={stacked ? styles.stacked : styles.beside}>
+        {/* VoiceOver reads the number and its words as one, «12 днів поспіль»; the words beside it stay silent. */}
+        <Text
+          testID="profile-streak"
           {...voice}
-          testID="profile-streak-words"
-          {...roleTextSize('profileStreakLabel')}
-          text={streak.words.replace(' ', '\n')}
-          typeRole="profileStreakLabel"
-          style={[typeStyle('profileStreakLabel', tokens), { color: colors.ink }]}
-        />
+          accessibilityLabel={`${String(streak.days)} ${streak.words}`}
+          {...roleTextSize(role)}
+          style={[typeStyle(role, tokens), { color: colors.accent }]}
+        >
+          {String(streak.days)}
+        </Text>
+        {/* All the room between the number and the tile, whatever its words take: a room as wide as
+          its words would narrow as they shrink to fit it, and they would shrink on without end. */}
+        <View
+          style={!stacked && styles.streakWords}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <WholeWordsText
+            {...voice}
+            testID="profile-streak-words"
+            {...roleTextSize('profileStreakLabel')}
+            text={stacked ? streak.words : streak.words.replace(' ', '\n')}
+            typeRole="profileStreakLabel"
+            style={[typeStyle('profileStreakLabel', tokens), { color: colors.ink }]}
+          />
+        </View>
       </View>
       <View
         testID="profile-best-streak"
@@ -228,7 +233,7 @@ function Streak({ streak }: { streak: ProfileCardStreak }) {
         style={[
           styles.record,
           {
-            backgroundColor: tokens.colorScheme === 'light' ? colors.surfaceSunken : colors.tile,
+            backgroundColor: raised,
             boxShadow: `0 ${String(profileCard.record.edge)}px 0 ${colors.tileEdge}`,
           },
         ]}
@@ -307,6 +312,8 @@ const styles = StyleSheet.create({
     borderTopWidth: profileScreen.rule,
   },
   streak: { flexDirection: 'row', alignItems: 'center', gap: profileCard.streakGap },
+  beside: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: profileCard.streakGap },
+  stacked: { flex: 1, gap: profileCard.stackedGap },
   streakWords: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   record: {
     flexShrink: 0,

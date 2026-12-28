@@ -314,7 +314,7 @@ describe('the Profile', () => {
     expect(ahead.getAllByRole('button')).toHaveLength(3);
     for (const { name } of edition.badges.slice(1, 4)) {
       expect(ahead.getByRole('button', { name })).toHaveProp('accessibilityValue', {
-        text: strings.badgeShelf.closed,
+        text: editionStrings.settings.badges.cardLocked,
       });
     }
   });
@@ -335,7 +335,7 @@ describe('the Profile', () => {
     expect(screen.getByTestId('profile-streak')).toBeOnTheScreen();
   });
 
-  it('shows the Badges earned with their date and count, the nearest one next, then those as far as they have come', async () => {
+  it('shows the Badges earned with their date and count, the nearest one next, and the harder ones of its count closed', async () => {
     const xpOn = (date: string) => ({ ...xpToday, date, at: `${date}T05:00:00.000Z` });
     await renderScreen({
       seed: {
@@ -349,10 +349,10 @@ describe('the Profile', () => {
     const earned = within(screen.getByTestId('profile-badges'));
     expect(earned.getAllByRole('button')).toHaveLength(1);
     expect(earned.getByTestId('badge-streak-3-note')).toHaveTextContent('13 жовтня');
-    // 3 of 7 days is the nearest, and 3 of 30 the next after it.
+    // 3 of 7 days is the nearest; the month waits for the week, as on the Badges screen.
     expect(screen.getByTestId('profile-next-badge-name')).toHaveTextContent('Тиждень поспіль');
     expect(screen.getByTestId('profile-next-badge-note')).toHaveTextContent('3 з 7 днів');
-    expect(screen.getByTestId('badge-streak-30-note')).toHaveTextContent('3 з 30');
+    expect(screen.getByTestId('badge-streak-30-note')).toHaveTextContent('Закрита');
   });
 
   it('opens the Badges screen at «Усі відзнаки»', async () => {

@@ -338,7 +338,8 @@ const styles = StyleSheet.create({
   legend: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingTop: calendarDay.legend.top - calendarDay.edge,
+    // The last week's edge and the calendar's own gap are part of the board's room over the legend.
+    paddingTop: calendarDay.legend.top - calendarDay.edge - space[2],
   },
   legendColumn: { gap: calendarDay.legend.gap },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: calendarDay.legend.textGap },

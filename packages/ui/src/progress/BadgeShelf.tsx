@@ -11,6 +11,9 @@ import { BadgeMark } from './BadgeMark';
 import { useProfileCompact } from './raised';
 import { SlantedBar } from './SlantedBar';
 
+/** «10 підтверджених» with its number on a line of its own, as the board: held to its long word, it would shrink the name. */
+const numberOnItsLine = (name: string) => name.replace(/^(\d+) /, '$1\n');
+
 /** The mark of a Badge in its family's shape and tone. */
 function Mark({
   badge,
@@ -190,7 +193,7 @@ export function BadgeShelf<B extends BadgeGridItem>({
                       {...roleTextSize('shelfName')}
                       {...voice}
                       testID={`badge-${badge.id}-name`}
-                      text={badge.name}
+                      text={numberOnItsLine(badge.name)}
                       typeRole="shelfName"
                       style={[
                         typeStyle('shelfName', tokens),

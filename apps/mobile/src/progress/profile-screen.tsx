@@ -3,7 +3,6 @@ import {
   READER_NAME_AT_MOST,
   readerNameLength,
   type Account,
-  type BadgeState,
   type CalendarWeek,
   type LevelState,
   type ProgressState,
@@ -52,7 +51,7 @@ import { useWordOfTheDayOn } from '../saved/word-of-the-day-archive';
 import { useShell } from '../shell-value';
 import { useShown } from '../shown-in-effect';
 import { useOpenScreen } from '../use-open-screen';
-import { useBadgeOpening, useBadgeStatus } from './badge-opening';
+import { listedBadges, useBadgeOpening, useBadgeStatus, type ListedBadge } from './badge-opening';
 import { dayText } from './day-text';
 import { useEditionInEffect } from '../edition/remote-switches';
 
@@ -303,12 +302,14 @@ function cardLevelOf({ level, name, progress, toNext }: LevelState): ProfileCard
 }
 
 /** A Badge not earned yet. */
-type BadgeAhead = BadgeState & { readonly earned: false };
+type BadgeAhead = ListedBadge & { readonly earned: false };
 
-const wayOf = ({ progress: { current, target } }: BadgeAhead) => Math.min(1, current / target);
+/** How much of its way a Badge has come, 0 to 1; none while it waits for an easier one, as its mark is locked. */
+const wayOf = ({ waits, progress: { current, target } }: BadgeAhead) =>
+  waits ? 0 : Math.min(1, current / target);
 
 /** The Badges not earned, the nearest to earned first; those as near keep the Edition's order. */
-function badgesAhead(badges: readonly BadgeState[]): readonly BadgeAhead[] {
+function badgesAhead(badges: readonly ListedBadge[]): readonly BadgeAhead[] {
   return badges
     .filter((badge): badge is BadgeAhead => !badge.earned)
     .sort((one, other) => wayOf(other) - wayOf(one));
@@ -322,21 +323,21 @@ function BadgesTab() {
   const { level } = useSubscribed(composition.xpLog, ({ state }) => state);
   const confirmed = useSubscribed(composition.knowledge, ({ state }) => state.confirmed);
   const modes = useSubscribed(composition.game, ({ state }) => state.modes);
-  const { onPress, opening } = useBadgeOpening();
-  const { progressOf } = useBadgeStatus();
+  const { onPress: open, opening } = useBadgeOpening();
+  const { progressOf, statusOf } = useBadgeStatus();
   const shown = useShown();
   const inEffect = useEditionInEffect();
-  const earned = badges.filter((badge) => badge.earned);
-  const [next, ...ahead] = badgesAhead(badges);
+  const listed = listedBadges(badges);
+  const earned = listed.filter((badge) => badge.earned);
+  const [next, ...ahead] = badgesAhead(listed);
   const families = edition.badgeFamilies;
   const words = strings.badgeShelf;
   /** Under a Badge ahead: how far it has come, or that it is closed; no count while the reader hides them. */
-  const aheadNote = (badge: BadgeAhead) => {
-    const { current, target } = badge.progress;
-    if (current === 0) return words.closed;
-    return shown.badgeCounts
-      ? fill(words.progress, { current: String(current), target: String(target) })
-      : undefined;
+  const aheadNote = (badge: BadgeAhead) =>
+    shown.badgeCounts || wayOf(badge) === 0 ? statusOf(badge) : undefined;
+  const onPress = (badge: ListedBadge) => {
+    // The sheet draws the Badge's own progress, whichever comes first in the list.
+    open(badges.find(({ id }) => id === badge.id) ?? badge);
   };
   return (
     <View>
@@ -363,7 +364,7 @@ function BadgesTab() {
           }
           badges={earned}
           families={families}
-          noteOf={(badge) => dayText(badge.date)}
+          noteOf={statusOf}
           onPress={onPress}
         />
       )}

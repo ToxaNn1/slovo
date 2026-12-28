@@ -90,6 +90,14 @@ describe('ProfileCard', () => {
     await renderCard({ streak: { ...streak, days: 365 } });
 
     expect(sizeOfStreak()).toBeLessThan(short);
+    // Words beside it stand on two lines; under a Streak of four digits they take one.
+    const words = () => screen.getByTestId('profile-streak-words', { includeHiddenElements: true });
+    const raw = { normalizer: (text: string) => text };
+    expect(words()).toHaveTextContent('days\nrunning', raw);
+    await screen.unmount();
+
+    await renderCard({ streak: { ...streak, days: 1000 } });
+    expect(words()).toHaveTextContent('days running', raw);
   });
 
   it('draws only the parts it is given, and no card with none', async () => {
