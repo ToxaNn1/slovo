@@ -633,7 +633,7 @@ The quiz on a home-screen widget: a Word's Short Definition, or else its primary
 _Avoid_: Widget game, Due Quiz, Quick Question
 
 **Pinned Word**:
-The one Entry, of any kind, the reader pinned from its card («Закріпити на віджеті»): every home-screen widget but the Widget Quiz and the Daily Goal shows it under «МОЄ СЛОВО» for 24 hours, or until they unpin it or pin another. It is kept on the device and shown only while it is an Eligible Entry.
+The one Entry, of any kind, the reader pinned from its card («Закріпити на віджеті»): every home-screen widget but the Widget Quiz and the Daily Goal shows it under «МОЄ СЛОВО» for 24 hours, or until they unpin it or pin another. It is kept on the device and shown whatever the Mix and the Rarity Range, unless the reader hid it or it is retired.
 _Avoid_: Pinned Entry, sticky word, Word of the Day
 
 **Widget Wish**:
