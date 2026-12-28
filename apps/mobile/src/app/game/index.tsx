@@ -33,13 +33,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { editionStrings } from '@/edition/edition';
 import { useOpenScreen } from '@/use-open-screen';
 import { useDailyCrosswordCard } from '@/game/daily-crossword';
-import { FLASHCARDS_ROW, useFlashcardsOffer } from '@/game/flashcards';
+import { useFlashcardsOffer } from '@/game/flashcards';
 import { useGameActions, useGameState } from '@/game/game';
 import { GamePlay } from '@/game/game-play';
 import {
   chosenGameMode,
+  gameHubGroups,
   gameHubMode,
-  gameModeGroups,
   gameModeStrings,
   gameModeToast,
   gameRules,
@@ -47,6 +47,7 @@ import {
 } from '@/game/game-modes';
 import { gameRulesSeen, seeGameRules } from '@/game/game-rules-seen';
 import { keepGameMode, keptGameMode } from '@/game/kept-game-mode';
+import { FLASHCARDS_ROW } from '@/game/new-games';
 import { useXpLogState } from '@/progress/xp-log';
 import { useShown } from '@/shown-in-effect';
 import { useEditionInEffect } from '@/edition/remote-switches';
@@ -112,8 +113,9 @@ function Game() {
  * chosen. Behind `gameModeToast`, «Грати» on a mode that
  * can't start shows a toast instead. A mode with rules shows them before its
  * first Game on the device, once; after that its chosen card's «i» opens them,
- * and their one button starts a Game. Flashcards, while on in effect, close the
- * first band as a row like a mode's, and open on their own screen.
+ * and their one button starts a Game. The new games
+ * (`NEW_GAMES`) stand in the first band. Flashcards, while on in effect, are a
+ * row like a mode's, and open on their own screen.
  */
 function ModeScreen({
   modes,
@@ -221,52 +223,56 @@ function ModeScreen({
           </View>
         )}
         <View style={styles.bands}>
-          {gameModeGroups(modes, strings).map(({ group, title, offers }, index) => (
-            <GameHubBand
-              key={group}
-              index={index}
-              title={title}
-              tag={group === 'new' ? strings.hubRow.newTag : undefined}
-            >
-              {offers.map((offer) => (
-                <HubModeRow
-                  key={offer.modeId}
-                  offer={offer}
-                  chosen={offer.modeId === chosen}
-                  revealed={offer.modeId === chosen && offer.modeId === picked}
-                  onReveal={reveal}
-                  mixPlace={mixPlace}
-                  cascadeIndex={place++}
-                  onPick={pick}
-                  onPlay={play}
-                  onRules={openRules}
-                />
-              ))}
-              {index === 0 && flashcards !== undefined && (
-                <HubRow
-                  id={FLASHCARDS_ROW}
-                  row={{
-                    glyph: strings.flashcards.glyph,
-                    title: strings.flashcards.title,
-                    line: strings.flashcards.oneLiner,
-                    note: flashcards.canStart ? undefined : strings.flashcards.tooFew,
-                    mark: flashcards.canStart ? 'fresh' : 'locked',
-                  }}
-                  chosen={flashcardsChosen}
-                  revealed={flashcardsChosen && picked === FLASHCARDS_ROW}
-                  onReveal={reveal}
-                  cascadeIndex={place++}
-                  onPick={pick}
-                  onPlay={() => {
-                    void flashcards.start().then((started) => {
-                      if (started) openScreen('/game/flashcards');
-                      else showToast({ message: strings.flashcards.tooFew, brief: true });
-                    });
-                  }}
-                />
-              )}
-            </GameHubBand>
-          ))}
+          {gameHubGroups(modes, strings, { flashcards: flashcards !== undefined }).map(
+            ({ group, title, tag, rows }, index) => (
+              <GameHubBand key={group} index={index} title={title} tag={tag}>
+                {rows.map((row) => {
+                  if (row.kind === 'mode') {
+                    const { id, offer } = row;
+                    return (
+                      <HubModeRow
+                        key={id}
+                        offer={offer}
+                        chosen={id === chosen}
+                        revealed={id === chosen && id === picked}
+                        onReveal={reveal}
+                        mixPlace={mixPlace}
+                        cascadeIndex={place++}
+                        onPick={pick}
+                        onPlay={play}
+                        onRules={openRules}
+                      />
+                    );
+                  }
+                  if (flashcards === undefined) return null;
+                  return (
+                    <HubRow
+                      key={row.id}
+                      id={row.id}
+                      row={{
+                        glyph: strings.flashcards.glyph,
+                        title: strings.flashcards.title,
+                        line: strings.flashcards.oneLiner,
+                        note: flashcards.canStart ? undefined : strings.flashcards.tooFew,
+                        mark: flashcards.canStart ? 'fresh' : 'locked',
+                      }}
+                      chosen={flashcardsChosen}
+                      revealed={flashcardsChosen && picked === FLASHCARDS_ROW}
+                      onReveal={reveal}
+                      cascadeIndex={place++}
+                      onPick={pick}
+                      onPlay={() => {
+                        void flashcards.start().then((started) => {
+                          if (started) openScreen('/game/flashcards');
+                          else showToast({ message: strings.flashcards.tooFew, brief: true });
+                        });
+                      }}
+                    />
+                  );
+                })}
+              </GameHubBand>
+            ),
+          )}
         </View>
       </ScrollView>
       <GameRulesSheet

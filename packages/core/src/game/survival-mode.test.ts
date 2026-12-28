@@ -127,7 +127,7 @@ describe('«Виживання» on offer', () => {
     expect(survivalOffer(app)).toEqual({
       modeId: 'survival',
       entryKind: 'correction',
-      group: 'new',
+      group: 'lead',
       canStart: true,
     });
   });
@@ -153,7 +153,7 @@ describe('«Виживання» on offer', () => {
     expect(survivalOffer(app)).toEqual({
       modeId: 'survival',
       entryKind: 'correction',
-      group: 'new',
+      group: 'lead',
       canStart: false,
       refusal: 'too-few-entries',
     });
@@ -169,7 +169,7 @@ describe('«Виживання» on offer', () => {
     expect(survivalOffer(app)).toEqual({
       modeId: 'survival',
       entryKind: 'correction',
-      group: 'new',
+      group: 'lead',
       canStart: false,
       refusal: 'corrections-out-of-mix',
     });
@@ -269,7 +269,7 @@ describe('a Game of «Виживання»', () => {
     expect(survivalOffer(app)).toEqual({
       modeId: 'survival',
       entryKind: 'correction',
-      group: 'new',
+      group: 'lead',
       best: { result: 17 },
       canStart: true,
     });

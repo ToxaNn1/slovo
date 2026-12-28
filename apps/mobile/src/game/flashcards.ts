@@ -7,9 +7,6 @@ import { useEditionInEffect } from '../edition/remote-switches';
 import { keep } from '../keep';
 import { useSubscribed, type OpeningState, type Source } from '../opening';
 
-/** What the hub keeps when the reader picks Flashcards, beside the ids of the Game Modes. */
-export const FLASHCARDS_ROW = 'flashcards';
-
 const canStart = ({ flashcards }: Composition) => flashcards.canStart();
 
 /** What decides which Entries can be asked: the hidden ones and the Mix. */

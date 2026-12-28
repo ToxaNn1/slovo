@@ -13,13 +13,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useComposition } from '@/composition';
 import { editionStrings } from '@/edition/edition';
-import {
-  FLASHCARDS_ROW,
-  useDealtCards,
-  useFlashcardsDeck,
-  useFlashcardsPlay,
-} from '@/game/flashcards';
+import { useDealtCards, useFlashcardsDeck, useFlashcardsPlay } from '@/game/flashcards';
 import { gameRulesSeen, seeGameRules } from '@/game/game-rules-seen';
+import { FLASHCARDS_ROW } from '@/game/new-games';
 import { usePlayScreen } from '@/game/play-screen';
 import { MascotAs } from '@/mascot-as';
 import { ReadFailed } from '@/read-failed';

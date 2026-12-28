@@ -168,7 +168,7 @@ describe('«Англіцизми» on offer', () => {
     expect(anglicismOffer(app)).toEqual({
       modeId: 'anglicism',
       entryKind: 'correction',
-      group: 'new',
+      group: 'meaning',
       canStart: true,
     });
   });
@@ -192,7 +192,7 @@ describe('«Англіцизми» on offer', () => {
     expect(anglicismOffer(app)).toEqual({
       modeId: 'anglicism',
       entryKind: 'correction',
-      group: 'new',
+      group: 'meaning',
       canStart: false,
       refusal: 'too-few-entries',
     });
@@ -211,7 +211,7 @@ describe('«Англіцизми» on offer', () => {
     expect(anglicismOffer(app)).toEqual({
       modeId: 'anglicism',
       entryKind: 'correction',
-      group: 'new',
+      group: 'meaning',
       canStart: false,
       refusal: 'corrections-out-of-mix',
     });

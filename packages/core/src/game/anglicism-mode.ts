@@ -69,7 +69,7 @@ function asSentences(round: RoundContent, answer: Correction): RoundContent {
  */
 export const anglicismMode: GameMode = {
   id: 'anglicism',
-  group: 'new',
+  group: 'meaning',
   presentation: { questionFace: 'text', card: 'redMark' },
   entryKind: 'correction',
   isOn: (edition) => edition.isFeatureEnabled('gameAnglicism'),
