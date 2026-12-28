@@ -9,7 +9,7 @@ import {
 } from '@slovo/ui';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { testStrings } from '../test-strings';
-import { coverArtOf } from '../mix/category-cover-art';
+import { coverArtOf } from './category-cover-art';
 import { typeRoles } from '../tokens';
 
 const tiles: GridTile[] = [

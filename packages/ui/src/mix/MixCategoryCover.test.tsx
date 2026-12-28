@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ComponentProps } from 'react';
 import { testStrings } from '../test-strings';
-import { categoryCoverArt, coverArtOf, fallbackCoverArt } from './category-cover-art';
+import { categoryCoverArt, coverArtOf, fallbackCoverArt } from '../categories/category-cover-art';
 
 const { light } = coreTokens.colors;
 

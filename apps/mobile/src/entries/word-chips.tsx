@@ -1,5 +1,9 @@
-import type { TrackedUserState, WordChipKind } from '@slovo/core';
-import { createWordChipsOpened, type AnyEntryCard } from '@slovo/core';
+import {
+  createWordChipsOpened,
+  type AnyEntryCard,
+  type TrackedUserState,
+  type WordChipKind,
+} from '@slovo/core';
 import type { WordChipsSlot } from '@slovo/ui';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';

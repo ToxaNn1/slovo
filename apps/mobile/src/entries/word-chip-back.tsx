@@ -8,7 +8,13 @@ import {
   type Composition,
   type WordCardModel,
 } from '@slovo/core';
-import { useEdition, WordChipBack, type CardBackCalls, type WordChip } from '@slovo/ui';
+import {
+  CategoryPicture,
+  useEdition,
+  WordChipBack,
+  type CardBackCalls,
+  type WordChip,
+} from '@slovo/ui';
 import { useCallback, type ComponentProps } from 'react';
 
 import { isQuiet, useBlockCategories, useSubcategories } from '../categories/categories';
@@ -96,7 +102,7 @@ function BareCategoryBack(props: CardBackProps) {
       {...props}
       kind={strings.kinds.category}
       title={card.categoryName ?? strings.kinds.category}
-      categoryId={card.categoryId}
+      picture={<CategoryPicture categoryId={card.categoryId} idPrefix="word-chip-back" />}
       texts={[]}
       words={wordsOf(words, props, 'category')}
     />
@@ -136,7 +142,7 @@ function FullCategoryBack({ category, ...props }: CardBackProps & { category: Ca
       {...props}
       kind={strings.kinds.category}
       title={category.displayName}
-      categoryId={category.id}
+      picture={<CategoryPicture categoryId={category.id} idPrefix="word-chip-back" />}
       texts={texts}
       words={wordsOf(words, props, 'category')}
       buttons={[
