@@ -302,8 +302,11 @@ export interface NotificationPlanner {
   /** Asks the reader for permission to notify when they haven't been asked yet, and reports it. */
   askPermission(): Promise<NotificationPermission>;
   plan(settings: PlanSettings): Promise<void>;
-  /** What the evening notifications of a plan made now would say: a change of it calls for a new plan. */
-  eveningKey(schedule: PlanSchedule): Promise<string>;
+  /**
+   * What the evening notifications of a plan made now would say: a change of
+   * it calls for a new plan. Empty while the device doesn't let the app notify.
+   */
+  eveningKey(settings: Pick<PlanSettings, 'schedule' | 'permission'>): Promise<string>;
   /** Whether a notification is planned with the Word. */
   isReserved(wordId: string): Promise<boolean>;
   /**
@@ -656,20 +659,6 @@ export function createNotificationPlanner({
   }
 
   /**
-   * Whether the evening slots stay silent: while the reader hides the
-   * counters («Без лічильників»), since every evening message is a nudge by
-   * a counter or by a day not Active yet.
-   */
-  async function eveningSilent(): Promise<boolean> {
-    return !(await readCountersShown({ edition, userState })).eveningNotifications;
-  }
-
-  /** Whether the Streak warning may be sent: not while the reader hides the Streak (ADR 0244). */
-  async function streakWarningShown(): Promise<boolean> {
-    return (await readCountersShown({ edition, userState })).streakWarning;
-  }
-
-  /**
    * The evening message of a local date, projected with no XP earned from now
    * on: the Streak warning while the Streak is 7 or more, the day is below an
    * Active Day's XP and no freeze is held; else, on a day with a Daily Goal, the
@@ -708,6 +697,23 @@ export function createNotificationPlanner({
     // The Active Days, not the XP log's: with the XP log off, opening the app makes one.
     if (activeDays.days.has(date)) return undefined;
     return date === todayKey(clock) && wordsToday.count() > 0 ? undefined : 'noWordToday';
+  }
+
+  /**
+   * The evening slots with something to say, each with its message. All stay
+   * silent while the reader hides the counters («Без лічильників»), since every
+   * evening message is a nudge by a counter or by a day not Active yet; the
+   * Streak warning alone while they hide the Streak (ADR 0244).
+   */
+  async function eveningMessages(
+    evenings: readonly Slot[],
+  ): Promise<{ slot: Slot; message: EveningMessage }[]> {
+    const shown = await readCountersShown({ edition, userState });
+    if (!shown.eveningNotifications) return [];
+    return evenings.flatMap((slot) => {
+      const message = eveningMessageOf(dateKeyOf(slot.date), shown.streakWarning);
+      return message === undefined ? [] : [{ slot, message }];
+    });
   }
 
   function soundOf(on: boolean): PlannedSound {
@@ -807,11 +813,7 @@ export function createNotificationPlanner({
         sound: soundOf(sound),
       });
     }
-    const silent = await eveningSilent();
-    const streakWarning = await streakWarningShown();
-    for (const slot of silent ? [] : evenings) {
-      const message = eveningMessageOf(dateKeyOf(slot.date), streakWarning);
-      if (message === undefined) continue;
+    for (const { slot, message } of await eveningMessages(evenings)) {
       notifications.push({
         kind: 'evening',
         editionId: edition.id,
@@ -842,16 +844,10 @@ export function createNotificationPlanner({
     permission: () => scheduler.permission(),
     askPermission: () => scheduler.askPermission(),
     plan,
-    eveningKey: async (schedule) => {
-      if (!notificationsOn() || (await eveningSilent())) return '';
-      const streakWarning = await streakWarningShown();
-      return slotsOf(schedule)
-        .evenings.flatMap((slot) => {
-          const date = dateKeyOf(slot.date);
-          const message = eveningMessageOf(date, streakWarning);
-          return message === undefined ? [] : [`${date} ${message}`];
-        })
-        .join();
+    eveningKey: async ({ schedule, permission }) => {
+      if (permission !== 'allowed' || !notificationsOn()) return '';
+      const messages = await eveningMessages(slotsOf(schedule).evenings);
+      return messages.map(({ slot, message }) => `${dateKeyOf(slot.date)} ${message}`).join();
     },
     isReserved: (wordId) => reservedWords.isReserved(wordId),
     nextMorning,
