@@ -2284,6 +2284,7 @@
       },
       "word-definition": {
         "glyph": "А→Д",
+        "listSign": "Аа",
         "title": "Значення слова",
         "description": "Слово є. Що воно означає?",
         "oneLiner": "Слово є. Що воно означає?",
