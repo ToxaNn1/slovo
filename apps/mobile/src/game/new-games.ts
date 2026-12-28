@@ -3,7 +3,7 @@ export const FLASHCARDS_ROW = 'flashcards';
 
 /**
  * The games that are new to the reader: they stand at the top of the Games tab
- * under «Нове» with its red tag, in this order. A game taken off the list goes
+ * under «Нове» with its filled tag, in this order. A game taken off the list goes
  * back to its own group by itself; an empty list leaves «Нове» out.
  *
  * Each is a Game Mode's id, or `FLASHCARDS_ROW`. Now: what came after 1.0.1.

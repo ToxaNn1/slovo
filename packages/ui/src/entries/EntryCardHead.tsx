@@ -48,7 +48,7 @@ import { WordOfTheDayBadge, WordOfTheDayKicker } from './WordOfTheDayBadge';
  * title VoiceOver reads as a header and turns the page from, at its step of
  * the cards' one title scale, and the slanted red rule under it; a
  * Correction's struck form, a Word's Lemma with its grammar line. In Entry
- * details' red panel (`look="panel"`) the same Entry is headed in the key ink
+ * details' panel (`look="panel"`) the same Entry is headed in the key ink
  * at `panelHeadline`'s size, as a Word's Lemma and part of speech stand there
  * (owner 15.11), with the name of its kind under it. The kind's body follows
  * the head and draws only its tabs.
@@ -314,7 +314,7 @@ export function TitleRule({ testID }: { testID: string }) {
   );
 }
 
-/** The head in Entry details' red panel. */
+/** The head in Entry details' panel. */
 function InPanel({ card, lemmaSize }: Extract<EntryCardHeadProps, { look: 'panel' }>) {
   if (card.kind === 'word')
     return (
@@ -333,7 +333,7 @@ function InPanel({ card, lemmaSize }: Extract<EntryCardHeadProps, { look: 'panel
 }
 
 /**
- * The headline of an Entry of another kind in Entry details' red panel: its
+ * The headline of an Entry of another kind in Entry details' panel: its
  * expression, dominant or title in the key ink at `panelHeadline`'s size, on
  * at most two lines, or a Correction's struck form; under it, the name of its
  * kind where a Word names its part of speech.

@@ -96,7 +96,7 @@ export const vocabularySizeLayout = {
 } as const;
 
 /**
- * The Game's result, from the design: the red panel's height, how far its
+ * The Game's result, from the design: the panel's height, how far its
  * title sits over the slant; the gaps between the number tiles and inside
  * one, a tile's corner.
  */
@@ -696,7 +696,7 @@ export const gameTypeRoles = {
   reviewMark: role('word', '900', 15, 15),
   /** A Round's Lemma in the Game Review; the line leaves room for the stress mark over «і». */
   reviewWord: role('ui', '700', 15, 21),
-  /** The title on the red panel of the Game's result. */
+  /** The title on the panel of the Game's result. */
   resultTitle: role('word', '900', 44, 41.8, -1.5),
   /** `resultTitle` whose text grows up to the number cap with the phone's text size. */
   posterResultTitle: withTextSize('number', role('word', '900', 44, 41.8, -1.5)),

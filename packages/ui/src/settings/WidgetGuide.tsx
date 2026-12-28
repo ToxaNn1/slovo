@@ -82,7 +82,7 @@ const WIDGET_LEMMA_MIN_SCALE = 0.4;
 
 /**
  * A widget of the drawing, in the look of the widget (XWidgets `c`, the
- * Settings board): the mode's name on a red sticker, the Word over a red bar
+ * Settings board): the mode's name on a filled sticker, the Word over a red bar
  * and, on the medium and the large one, the short line, on the tile outlined
  * in ink over a hard red shadow. With `buttons`, the medium one stacks ▶,
  * the heart and share on its right and the large one sets them in a row at

@@ -59,7 +59,7 @@ export function GamesTitle({ children }: { children: string }) {
  * A group of Game Modes on the hub (board «Таймлайн + клини»): a band whose
  * top is cut by a slant, over the band above it, on the surface or the sunken
  * ground by turns, with the timeline's line running down through the nodes of
- * its rows. Its title, if it has one, stands after the line with a red tag
+ * its rows. Its title, if it has one, stands after the line with a filled tag
  * beside it («нове») when given.
  */
 export function GameHubBand({

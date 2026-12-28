@@ -22,7 +22,7 @@ import { WordTabs } from './WordTabs';
 import { firstLetter } from './WordHero';
 
 /**
- * Entry details (XActions a4): the red panel on top, cut by a slanted bottom
+ * Entry details (XActions a4): the panel on top, cut by a slanted bottom
  * edge, under the halftone raster, with the ink back tile. A Word's panel
  * carries the giant first letter of its Lemma, the Word of the Day's kicker
  * when it is one, the Lemma, part of speech and the Pronunciation button.
