@@ -261,7 +261,7 @@ const FeedPage = memo(function FeedPage({
         <OwnWordFeedCard
           word={card.word}
           onOpen={() => {
-            openScreen(`/saved/own-words/${card.word.ownWordId}`, { withAnchor: true });
+            openScreen(`/own-word/${card.word.ownWordId}`);
           }}
         />
       </FeedPageFrame>

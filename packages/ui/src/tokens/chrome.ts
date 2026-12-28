@@ -51,6 +51,13 @@ export const scrollToTopButton = {
  */
 export const scrollToTopRoom = scrollToTopButton.bottom + scrollToTopButton.side + space[3];
 
+/**
+ * The back swipe of a screen beside the tabs: it starts within `edge` points of
+ * the left edge, is told from a scroll or a tap after `slack`, and goes back
+ * once let go past `distance` points or faster than `velocity` points a second.
+ */
+export const edgeSwipe = { edge: 24, slack: 10, distance: 80, velocity: 500 } as const;
+
 /** The padding of a label chip, by density. */
 export const labelChipPadding = {
   tight: { horizontal: 7, vertical: 3 },

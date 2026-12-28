@@ -45,6 +45,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/saved/learning/[entryId]': 'Вчу › Запис',
   '/saved/own-words': 'Мої слова',
   '/saved/own-words/[ownWordId]': 'Моє слово',
+  '/own-word/[ownWordId]': 'Моє слово зі Стрічки, сповіщення чи віджета',
   '/saved/collections': 'Колекції',
   '/saved/collections/[collectionId]': 'Колекція',
   '/saved/collections/[collectionId]/[entryId]': 'Колекція › Запис',

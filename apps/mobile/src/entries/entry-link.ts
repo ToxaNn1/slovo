@@ -106,9 +106,7 @@ function outsidePath(route: Route, widgetLinkKey: string | undefined): string | 
  */
 function ownWordPath(route: Route): string | undefined {
   const id = parseLink(normalPath(route.path))?.entryId;
-  return id !== undefined && isOwnWordId(id)
-    ? `/saved/own-words/${encodeURIComponent(id)}`
-    : undefined;
+  return id !== undefined && isOwnWordId(id) ? `/own-word/${encodeURIComponent(id)}` : undefined;
 }
 
 /** The App Intent a link's route is, by its path and mark (`APP_INTENT_ROUTES`), or none. */
@@ -147,7 +145,7 @@ export interface WidgetEntries {
  * in effect, goes to `widgetEntries` in place of Expo Router, which would push
  * its Entry over the open one; the link that launches the app opens as it
  * came, over a stack that holds nothing yet. A link to an Own Word opens its
- * screen, over Saved while the app runs. An App
+ * screen. An App
  * Intent's link opens its route without its mark: «Слово дня» the Feed,
  * landing on today's Word of the Day card, and «Відкрити гру» the Game; with
  * `appIntents` off in effect, or unknown, both open the app's start, the Feed

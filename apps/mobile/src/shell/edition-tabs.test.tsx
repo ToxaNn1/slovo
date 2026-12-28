@@ -64,6 +64,7 @@ async function renderTabs(
       'search/_layout': () => <ScreenStack />,
       'search/index': () => <Text>Search</Text>,
       'search/[entryId]': () => <Text>Entry from Search</Text>,
+      'own-word/[ownWordId]': () => <Text>Own Word</Text>,
       'correction-type/[type]': () => <Text>Correction Type</Text>,
       'curated-collection-feed/[collectionId]': () => <Text>Curated Collection Feed</Text>,
       'category-feed/[categoryId]': () => <Text>Category Feed</Text>,
@@ -235,6 +236,7 @@ describe('the tab bar', () => {
     ['/entry/w_one', 'Entry'],
     ['/search', 'Search'],
     ['/correction-type/surzhyk', 'Correction Type'],
+    ['/own-word/own-abc', 'Own Word'],
     ['/curated-collection/cc_one', 'Curated Collection'],
     ['/curated-collections', 'Curated Collections'],
     ['/curated-collection-feed/cc_one', 'Curated Collection Feed'],
@@ -254,6 +256,7 @@ describe('the tab bar', () => {
 
   it.each([
     ['/correction-type/surzhyk', 'Correction Type'],
+    ['/own-word/own-abc', 'Own Word'],
     ['/curated-collection/cc_one', 'Curated Collection'],
     ['/curated-collections', 'Curated Collections'],
     ['/curated-collection-feed/cc_one', 'Curated Collection Feed'],

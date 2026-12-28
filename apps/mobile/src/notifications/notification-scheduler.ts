@@ -176,9 +176,7 @@ function linkOf(data: Record<string, unknown>): string | undefined {
   const wordId = wordOf(data);
   if (wordId !== undefined) return linkTo(wordId, 'notification');
   const ownWordId = data['ownWordId'];
-  return typeof ownWordId === 'string'
-    ? `/saved/own-words/${encodeURIComponent(ownWordId)}`
-    : undefined;
+  return typeof ownWordId === 'string' ? `/own-word/${encodeURIComponent(ownWordId)}` : undefined;
 }
 
 const notificationKinds: readonly NotificationKind[] = ['word', 'ownWord', 'evening', 'farewell'];

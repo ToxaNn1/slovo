@@ -104,6 +104,7 @@ export default [
       'src/progress/LevelCard.tsx',
       'src/primitives/BottomSheet.tsx',
       'src/primitives/Chip.tsx',
+      'src/primitives/EdgeSwipeBack.tsx',
       'src/primitives/FallingMarks.tsx',
       'src/primitives/FlyingText.tsx',
       'src/primitives/Mascot.tsx',

@@ -2,6 +2,7 @@ import type { OwnWord } from '@slovo/core';
 import {
   BackLink,
   CollectionSheet,
+  EdgeSwipeBack,
   EmptyState,
   OwnWordCard,
   space,
@@ -9,7 +10,7 @@ import {
   useTokens,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -22,8 +23,11 @@ import { useOwnWordScreen } from '@/saved/own-words';
 
 const { ownWords: strings, collections: collectionStrings, favorites } = editionStrings;
 
-/** The stacks an Own Word opens in, with the route its Entries open on. */
-const entriesOf = { saved: '/saved/learning', search: '/search' } as const;
+/**
+ * Where an Own Word opens, with the route its Entries open on: `link` is the
+ * screen beside the tabs, from the Feed, a notification or the widget.
+ */
+const entriesOf = { link: '/entry', saved: '/saved/learning', search: '/search' } as const;
 
 /**
  * An Own Word's screen: the word, «Не знаю» and «Знаю», then «До колекції»,
@@ -48,12 +52,14 @@ export function OwnWordScreen({
   const form = useOwnWordForm(
     (entryId) => `${entriesOf[stack]}/${entryId}?back=${encodeURIComponent(strings.one)}`,
   );
-  const leave = () => {
+  const leave = useCallback(() => {
     if (router.canGoBack()) router.back();
+    // A word a link opened at launch has nothing under it.
+    else if (stack === 'link') router.navigate('/feed');
     else router.replace('/saved');
-  };
+  }, [router, stack]);
 
-  return (
+  const screen = (
     <SafeAreaView
       testID="own-word-screen"
       edges={['top']}
@@ -138,6 +144,13 @@ export function OwnWordScreen({
         />
       )}
     </SafeAreaView>
+  );
+  // On a stack the native swipe goes back; beside the tabs there is none.
+  if (stack !== 'link') return screen;
+  return (
+    <EdgeSwipeBack testID="own-word-edge-swipe" onBack={leave}>
+      {screen}
+    </EdgeSwipeBack>
   );
 }
 

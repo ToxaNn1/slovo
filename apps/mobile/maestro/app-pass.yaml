@@ -396,6 +396,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - runFlow:
     file: app-pass/open.yaml
     env:
+      ROUTE: '/own-word/[ownWordId]'
+      LINK_PATH: 'own-word/own-none'
+      SCREEN: own-word-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
       ROUTE: '/search/own-words/[ownWordId]'
       LINK_PATH: 'search/own-words/own-none'
       SCREEN: own-word-screen
