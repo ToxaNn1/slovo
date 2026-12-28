@@ -116,10 +116,10 @@ export function EntryScreen({
   return (
     <UndoToastProvider>
       <View testID="entry-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
-        {/* The status bar sits on the red panel in both Themes: dark text over it in the dark
+        {/* The status bar sits on the dark panel in both Themes: light text over it in the light
             Theme too. The stack asks iOS again each time the screen comes back in view, over
             the Theme-in-effect style every other screen sets (QA 10.12). */}
-        <Stack.Screen options={{ statusBarStyle: 'dark' }} />
+        <Stack.Screen options={{ statusBarStyle: 'light' }} />
         {reading.status === 'failed' && (
           <ReadFailed
             back={{ testID: 'entry-back', label: back }}

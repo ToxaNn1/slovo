@@ -3,6 +3,7 @@ import {
   READER_NAME_AT_MOST,
   readerNameLength,
   type Account,
+  type CalendarDay,
   type CalendarWeek,
   type LevelState,
   type ProgressState,
@@ -75,6 +76,21 @@ function calendarOf(progress: {
   const weeks = progress.calendar();
   calendars.set(progress.state, weeks);
   return weeks;
+}
+
+/** The last 7 days of each Progress state, read once per state for the same reason. */
+const lastWeeks = new WeakMap<ProgressState, readonly CalendarDay[]>();
+
+/** The last 7 days as of Progress's state, as `calendarOf` reads the calendar. */
+function lastWeekOf(progress: {
+  readonly state: ProgressState;
+  lastWeek(): readonly CalendarDay[];
+}): readonly CalendarDay[] {
+  const kept = lastWeeks.get(progress.state);
+  if (kept !== undefined) return kept;
+  const days = progress.lastWeek();
+  lastWeeks.set(progress.state, days);
+  return days;
 }
 
 /** The Profile's tabs under its card. */
@@ -513,6 +529,7 @@ function StreakTab() {
 function Freezes() {
   const composition = useComposition();
   const progress = useSubscribed(composition.progress, ({ state }) => state);
+  const lastWeek = useSubscribed(composition.progress, lastWeekOf);
   const [open, setOpen] = useState(false);
   const words = strings.freezeCard;
   const close = () => {
@@ -539,7 +556,7 @@ function Freezes() {
           held={progress.freezesHeld}
           streak={progress.streak}
           saved={progress.freezesUsed}
-          days={composition.progress.lastWeek()}
+          days={lastWeek}
         />
       </TitledSheet>
     </>

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTextScale } from '../text-scale';
 import { calendarDay, space, typeStyle, roleTextSize } from '../tokens';
 import { dayDate, dayLabel } from './day-label';
 import { DayGlyph, type DayGlyphName } from './DayGlyph';
@@ -154,13 +155,19 @@ function CalendarDayTile({
   );
 }
 
-/** What each look of a day means, three to a line, or two on a narrow phone, in even columns. */
+/**
+ * What each look of a day means, three to a line, or two on a narrow phone or
+ * at a larger text size, in even columns.
+ */
 function Legend() {
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const looks = useDayLooks();
   const compact = useProfileCompact();
+  const scale = useTextScale();
+  // Three words of a larger text run off even the widest phone.
+  const narrow = compact || scale > 1;
   const words = strings.stats.calendar.legend;
   const marks = [
     ['active', 'check'],
@@ -170,7 +177,7 @@ function Legend() {
     ['today', 'check'],
     ['future', undefined],
   ] as const;
-  const columns = compact ? 2 : 3;
+  const columns = narrow ? 2 : 3;
   return (
     <View testID="stats-calendar-legend" style={styles.legend}>
       {Array.from({ length: columns }, (_, column) => (
