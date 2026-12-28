@@ -17,7 +17,7 @@ const staysInPlace = (character: string, comparison: TextComparison): boolean =>
  */
 export const byLettersMode: GameMode = {
   id: 'by-letters',
-  group: 'new',
+  group: 'letters',
   presentation: { questionFace: 'text' },
   entryKind: 'word',
   isOn: (edition) => edition.isFeatureEnabled('gameByLetters'),

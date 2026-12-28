@@ -164,7 +164,7 @@ describe('«За літерами» on offer', () => {
     expect(byLettersOffer(app)).toEqual({
       modeId: 'by-letters',
       entryKind: 'word',
-      group: 'new',
+      group: 'letters',
       canStart: true,
     });
   });
@@ -183,7 +183,7 @@ describe('«За літерами» on offer', () => {
     expect(byLettersOffer(app)).toEqual({
       modeId: 'by-letters',
       entryKind: 'word',
-      group: 'new',
+      group: 'letters',
       canStart: false,
       refusal: 'too-few-entries',
     });

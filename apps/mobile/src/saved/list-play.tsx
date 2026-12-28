@@ -5,7 +5,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { useCompositionRead } from '@/composition';
 import { editionStrings } from '@/edition/edition';
-import { eligibility, FLASHCARDS_ROW, useStartFlashcards } from '@/game/flashcards';
+import { eligibility, useStartFlashcards } from '@/game/flashcards';
+import { FLASHCARDS_ROW } from '@/game/new-games';
 import { useGameActions } from '@/game/game';
 import { gameModeStrings } from '@/game/game-modes';
 import { useOpenScreen } from '@/use-open-screen';

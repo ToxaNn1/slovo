@@ -57,60 +57,61 @@ describe('the Game screen', () => {
     });
   });
 
-  it("leads with «Вгадай слово» above every group, with no group title, then lists the modes on offer under the board's five groups, in the board's order", async () => {
+  it("opens with the new games under «Нове», then lists the old ones: the leading rows with no group title, then the board's groups in the board's order", async () => {
     await renderScreen();
 
     expect(shape()).toEqual([
       'Ігри',
-      'game-mode-guess-word',
+      'Нове',
+      'game-mode-word-definition',
+      'game-mode-synonyms',
+      'game-mode-fill-gap',
       'game-mode-flashcards',
+      'game-mode-guess-word',
+      'game-mode-survival',
       'Звук',
       'game-mode-stress',
       'Значення',
       'game-mode-correction',
       'game-mode-pairs',
-      'game-mode-word-definition',
-      'game-mode-synonyms',
-      'game-mode-fill-gap',
       'game-mode-idiom-meaning',
-      'Букви',
-      'game-mode-anagram',
-      'Швидкість',
-      'game-mode-timed',
-      'Нове',
-      'game-mode-by-letters',
       'game-mode-type-word',
       'game-mode-origin',
       'game-mode-anglicism',
       'game-mode-build-idiom',
-      'game-mode-survival',
+      'Букви',
+      'game-mode-anagram',
+      'game-mode-by-letters',
+      'Швидкість',
+      'game-mode-timed',
     ]);
+    expect(screen.getAllByText('нове')).toHaveLength(1);
   });
 
-  it('leaves out a switched-off mode and its group', async () => {
+  it('leaves out the switched-off modes', async () => {
     await open({ switchedOff: ['corrections'] });
     await renderScreen();
 
     expect(shape()).toEqual([
       'Ігри',
-      'game-mode-guess-word',
+      'Нове',
+      'game-mode-word-definition',
+      'game-mode-synonyms',
+      'game-mode-fill-gap',
       'game-mode-flashcards',
+      'game-mode-guess-word',
       'Звук',
       'game-mode-stress',
       'Значення',
       'game-mode-pairs',
-      'game-mode-word-definition',
-      'game-mode-synonyms',
-      'game-mode-fill-gap',
       'game-mode-idiom-meaning',
-      'Букви',
-      'game-mode-anagram',
-      'Швидкість',
-      'game-mode-timed',
-      'Нове',
-      'game-mode-by-letters',
       'game-mode-origin',
       'game-mode-build-idiom',
+      'Букви',
+      'game-mode-anagram',
+      'game-mode-by-letters',
+      'Швидкість',
+      'game-mode-timed',
     ]);
   });
 

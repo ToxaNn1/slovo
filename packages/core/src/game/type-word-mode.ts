@@ -15,7 +15,7 @@ import type { GameMode } from './game-mode';
  */
 export const typeWordMode: GameMode = {
   id: 'type-word',
-  group: 'new',
+  group: 'meaning',
   presentation: { head: 'ink', card: 'instead' },
   entryKind: 'correction',
   isOn: (edition) => edition.isFeatureEnabled('gameTypeWord'),
