@@ -6,7 +6,7 @@ import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { badgeDrawn } from '../tokens';
 import { badgeDots, badgeRays, type BadgeDrawing, type BadgePaint } from './badge-drawings';
-import type { BadgeMarkState } from './BadgeMark';
+import type { BadgeMarkState } from './badge-mark-state';
 
 /** Two `#RRGGBB` colours mixed, `share` of it `over`; with another kind of colour, `base` as it is. */
 function mixed(base: string, over: string, share: number): string {
