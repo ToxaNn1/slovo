@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CardGroundContext } from './CardTabs';
+import { CardTurn } from './CardTurn';
 import { CardPage, type EntryCardPage } from './CardPage';
 import { CorrectionCardBody } from './CorrectionCard';
 import { IdiomCardBody } from './IdiomCard';
@@ -21,6 +22,8 @@ import { compactCardPadding, entryCardFrame, wordHero } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { WordTabs } from './WordTabs';
 import { WordHero } from './WordHero';
+import { WordChipStage } from './WordChipStage';
+import type { WordChipsSlot } from './word-chips';
 
 export interface EntryCardProps {
   /** The card of a Word, a Correction, an Idiom, a Synonym Row or a Tip, as the Core built it. */
@@ -58,6 +61,8 @@ export interface EntryCardProps {
 export interface EntryCardSlots {
   corner: ReactNode;
   swipe: EntrySwipe | undefined;
+  /** A Word's chips that turn its card, while `wordChips` is on; else they are plain labels. */
+  chips?: WordChipsSlot | undefined;
 }
 
 /**
@@ -82,18 +87,22 @@ export function EntryCard({
 }: EntryCardProps) {
   const { concealed, reveal } = useSelfCheck(useCardFeatures().selfCheck);
   const framed = fixedFrame(card, concealed);
+  // The red card of the closed Word of the Day keeps its plain labels.
+  const chips = framed ? slots?.chips : undefined;
   const face = (
-    <EntryCardFace
-      card={card}
-      onOpenCorrection={onOpenCorrection}
-      onOpenWord={onOpenWord}
-      onOpenSynonymRow={onOpenSynonymRow}
-      onWordHistoryShown={onWordHistoryShown}
-      slots={slots}
-      kicker={kicker}
-      concealed={concealed}
-      reveal={reveal}
-    />
+    <CardTurn fill={framed} onOpenWord={onOpenWord}>
+      <EntryCardFace
+        card={card}
+        onOpenCorrection={onOpenCorrection}
+        onOpenWord={onOpenWord}
+        onOpenSynonymRow={onOpenSynonymRow}
+        onWordHistoryShown={onWordHistoryShown}
+        slots={slots}
+        kicker={kicker}
+        concealed={concealed}
+        reveal={reveal}
+      />
+    </CardTurn>
   );
   const entry =
     slots?.swipe === undefined ? (
@@ -108,10 +117,15 @@ export function EntryCard({
         {face}
       </SwipeMarks>
     );
-  if (page === undefined) return entry;
+  const staged = (
+    <WordChipStage card={card} chips={chips}>
+      {entry}
+    </WordChipStage>
+  );
+  if (page === undefined) return staged;
   return (
     <CardPage page={page} framed={framed}>
-      {entry}
+      {staged}
     </CardPage>
   );
 }

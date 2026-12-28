@@ -1,3 +1,5 @@
+import { CardTurn } from './CardTurn';
+import { WordChipStage } from './WordChipStage';
 import { startTransition, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -68,51 +70,61 @@ export function EntryDetails({
   // so the screen's push starts on the panel alone and the body joins it a frame or two in.
   const bodyDrawn = useAfterFirstFrame();
   const body = (
-    <Swiped swipe={swipe} correction={card.kind === 'correction'} fill>
-      <AccentGround
-        id="entry-panel"
-        testID="entry-panel"
-        letter={firstLetter(headlineOf(card))}
-        letterRole="panelLetter"
-        letterAt={entryPanel.letter}
-        points={wedges.panel}
-        letterStopsAt={entryPanel.cutAt}
-        style={[styles.panel, { paddingTop: topInset + space[3] }]}
-      >
-        <BackTile label={back} onPress={onBack} />
-        {slots !== undefined && (
-          <View
-            style={[styles.corner, { top: topInset + space[3] }]}
-            testID={`${card.kind}-corner`}
+    <WordChipStage card={card} chips={slots?.chips}>
+      <Swiped swipe={swipe} correction={card.kind === 'correction'} fill>
+        <CardTurn
+          fill
+          onOpenWord={onOpenWord}
+          backRoom={{ top: topInset + space[2], bottom: drop + space[2] }}
+        >
+          <AccentGround
+            id="entry-panel"
+            testID="entry-panel"
+            letter={firstLetter(headlineOf(card))}
+            letterRole="panelLetter"
+            letterAt={entryPanel.letter}
+            points={wedges.panel}
+            letterStopsAt={entryPanel.cutAt}
+            style={[styles.panel, { paddingTop: topInset + space[3] }]}
           >
-            {slots.corner}
-          </View>
-        )}
-        <View style={styles.panelText}>
-          <EntryCardHead look="panel" card={card} lemmaSize={lemmaSize} />
-        </View>
-      </AccentGround>
-      {card.kind !== 'word' ? (
-        <View testID="entry-body" style={[styles.body, styles.tabbed]}>
-          {bodyDrawn && <OtherKindBody key={card.entryId} card={card} onOpenWord={onOpenWord} />}
-        </View>
-      ) : (
-        <View testID="word-card" style={[styles.body, styles.tabbed]}>
-          {bodyDrawn && (
-            <WordTabs
-              // Another Entry opens on its first tab, not on the one picked on the last.
-              key={card.entryId}
-              card={card.model}
-              onOpenCorrection={onOpenCorrection}
-              onOpenWord={onOpenWord}
-              onOpenSynonymRow={onOpenSynonymRow}
-              onHistoryShown={onWordHistoryShown}
-              sources={sourceTab ? card.model.sourceNames : undefined}
-            />
+            <BackTile label={back} onPress={onBack} />
+            {slots !== undefined && (
+              <View
+                style={[styles.corner, { top: topInset + space[3] }]}
+                testID={`${card.kind}-corner`}
+              >
+                {slots.corner}
+              </View>
+            )}
+            <View style={styles.panelText}>
+              <EntryCardHead look="panel" card={card} lemmaSize={lemmaSize} />
+            </View>
+          </AccentGround>
+          {card.kind !== 'word' ? (
+            <View testID="entry-body" style={[styles.body, styles.tabbed]}>
+              {bodyDrawn && (
+                <OtherKindBody key={card.entryId} card={card} onOpenWord={onOpenWord} />
+              )}
+            </View>
+          ) : (
+            <View testID="word-card" style={[styles.body, styles.tabbed]}>
+              {bodyDrawn && (
+                <WordTabs
+                  // Another Entry opens on its first tab, not on the one picked on the last.
+                  key={card.entryId}
+                  card={card.model}
+                  onOpenCorrection={onOpenCorrection}
+                  onOpenWord={onOpenWord}
+                  onOpenSynonymRow={onOpenSynonymRow}
+                  onHistoryShown={onWordHistoryShown}
+                  sources={sourceTab ? card.model.sourceNames : undefined}
+                />
+              )}
+            </View>
           )}
-        </View>
-      )}
-    </Swiped>
+        </CardTurn>
+      </Swiped>
+    </WordChipStage>
   );
   // No card lies under the tabs here: a clamped tab's last line fades into the screen's background.
   return (

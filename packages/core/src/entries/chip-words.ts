@@ -15,7 +15,8 @@ export type ChipWordsLike =
 const WORDS_ON_A_BACK = 3;
 
 /** What of a Word decides whether it is like another. */
-type Traits = Pick<Word, 'partOfSpeech' | 'registers'> & {
+type Traits = Pick<Word, 'partOfSpeech'> & {
+  readonly registers: readonly Register[];
   readonly gender?: Word['gender'] | undefined;
   readonly region?: string | undefined;
 };
