@@ -57,12 +57,15 @@ describe('ProfileCard', () => {
     expect(screen.getByTestId('profile-best-streak')).toHaveAccessibleName('best 21 days');
     const segments = screen.getByTestId('profile-level-bar').children;
     expect(segments).toHaveLength(10);
-    const filled = segments.map(
-      (segment) =>
-        typeof segment !== 'string' &&
-        Reflect.get(StyleSheet.flatten(segment.props['style'] as object), 'backgroundColor') ===
-          accent,
-    );
+    const filled = segments.map((segment) => {
+      const style: unknown =
+        typeof segment === 'string' ? undefined : StyleSheet.flatten(segment.props['style']);
+      return (
+        typeof style === 'object' &&
+        style !== null &&
+        Reflect.get(style, 'backgroundColor') === accent
+      );
+    });
     expect(filled).toEqual([...Array<boolean>(7).fill(true), false, false, false]);
   });
 
