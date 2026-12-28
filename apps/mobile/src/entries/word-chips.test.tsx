@@ -214,7 +214,7 @@ const listed = (card: Card) =>
 
 const inMix = () => composition.mix.state.hiddenCategories.every(({ id }) => id !== 'arts-culture');
 
-describe.each(Object.entries(places))('a Word Chip in %s', (place, show) => {
+describe.each(Object.entries(places))('a Word Chip in %s', (_, show) => {
   it('turns to the Category, its counts, its Words and its screen', async () => {
     await open();
     await composition.knowledge.set('w_lira', 'known');
@@ -233,7 +233,7 @@ describe.each(Object.entries(places))('a Word Chip in %s', (place, show) => {
     expect(within(screen.getByTestId('category-hero')).getByText('Мистецтво')).toBeTruthy();
   });
 
-  it('takes the Category out of the Mix from its back', async () => {
+  it('takes the Category out of the Mix from its back, which stays up, and puts it back', async () => {
     await open();
     const card = await show();
     await press(card, 'word-category');
@@ -243,8 +243,6 @@ describe.each(Object.entries(places))('a Word Chip in %s', (place, show) => {
     await press(card, 'word-chip-back-mix');
 
     expect(inMix()).toBe(false);
-    // The Feed follows the Mix, so there the card goes with its Category; elsewhere it stays.
-    if (place === 'the Feed') return;
     expect(card.getByText('ДОДАТИ')).toBeTruthy();
     await press(card, 'word-chip-back-mix');
     expect(inMix()).toBe(true);

@@ -290,7 +290,7 @@ A chip on a Word's card that answers a tap: its Category, part of speech with ge
 _Avoid_: Badge (a progress milestone), tag, label button
 
 **Card back**:
-The other side of a Word's card, which a Word Chip turns it to: what the chip means and up to 3 more Words like this one from the same Category, or a Synonym's meaning. While it shows, the card takes no Knowledge Mark; «‹ {слово}» turns it back to the front, on the tab it was left at.
+The other side of a Word's card, which a Word Chip turns it to: what the chip means and up to 3 more Words like this one from the same Category, or a Synonym's meaning. While it shows, the card takes no Knowledge Mark; a Category taken out of the Mix from it leaves the card in the Feed until the reader moves to another card; «‹ {слово}» turns it back to the front, on the tab it was left at.
 _Avoid_: Popup, flip side, sheet
 
 **Chip hop**:
