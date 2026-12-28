@@ -799,7 +799,7 @@ export const profileTypeRoles = {
   /** The line of a Badge's toast. */
   badgeToastLine: role('ui', '500', 15, 19.6),
   /** The Badges screen's title (`Uall`). */
-  badgesTitle: withTextSize('number', role('word', '900', 26, 28.6, -0.52)),
+  badgesTitle: withTextSize('number', role('word', '900', 26, 28.6, -0.52, 'uppercase')),
   /** How many Badges are earned, beside the Badges screen's title. */
   badgesEarned: withTextSize('number', role('word', '900', 20, 24)),
   /** The words after that count, and a family's count on the Badges screen. */
