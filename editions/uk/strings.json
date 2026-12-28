@@ -328,8 +328,8 @@
           "other": "Рівень {current} з {count}"
         }
       },
-      "cardEarned": "Отримано",
-      "cardNotYet": "Ще ні · {percent}%",
+      "cardLocked": "Закрита",
+      "cardProgress": "{current} з {target}",
       "families": {
         "count": {
           "one": "{count} відзнака",
@@ -850,6 +850,8 @@
     "places": {
       "title": "Де показувати",
       "done": "Готово",
+      "noneShown": "Твої слова поки ніде не зʼявляться.",
+      "sampleWord": "Твоє слово",
       "feed": {
         "label": "Стрічка",
         "line": "Одна картка з твоїм словом приблизно на десять інших."
@@ -2312,6 +2314,7 @@
       },
       "word-definition": {
         "glyph": "А→Д",
+        "listSign": "Аа",
         "title": "Значення слова",
         "description": "Слово є. Що воно означає?",
         "oneLiner": "Слово є. Що воно означає?",

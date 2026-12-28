@@ -534,8 +534,66 @@ export const typedAnswerLayout = {
   frame: 2.5,
 } as const;
 
+/**
+ * «Грати зі списку» (boards QgC, variant В): a playbill of large names, each
+ * after its accent sign, with no frame. `tall` is a phone, `short` a window
+ * under `roundShort.below` (iPhone SE): the plate's size, the sheet's side and
+ * what stays under the cancel button past the panel's own room, the gap
+ * between the plate, the list and the button, the list's padding, the button's
+ * height, and a row's least height and name. Up to `bigUpTo` choices stand in
+ * the bigger rows. A `tall` list grows to `listMax`, which cuts a row through
+ * to say that more lies below. Seven rows show whole in both.
+ */
+export const listPlay = {
+  tall: {
+    title: 20,
+    side: 20,
+    under: 6,
+    gap: 14,
+    listTop: 8,
+    listMax: 534,
+    cancelHeight: 54,
+    row: { height: 68, name: 22, listBottom: 24 },
+    bigRow: { height: 104, name: 26, listBottom: 24 },
+  },
+  short: {
+    title: 18,
+    side: 16,
+    under: 4,
+    gap: 10,
+    listTop: 4,
+    listMax: undefined,
+    cancelHeight: 48,
+    row: { height: 62, name: 20, listBottom: 22 },
+    bigRow: { height: 92, name: 26, listBottom: 28 },
+  },
+  bigUpTo: 4,
+  /** From the panel's own room above its content to the boards' 42 over the plate. */
+  top: 4,
+  plate: { vertical: 11, horizontal: 15, edge: 5, turn: '-4deg' },
+  rowGap: 12,
+  /** Keeps a row whose line wraps off its neighbours; a plain one stays at its least height. */
+  rowPadding: 3,
+  textGap: 5,
+  line: { row: 15, bigRow: 16 },
+  sign: {
+    width: 58,
+    turn: '-6deg',
+    letters: { row: 33, bigRow: 43 },
+    drawing: { row: { width: 42, height: 34 }, bigRow: { width: 55, height: 44 } },
+  },
+  chevron: { size: 18, stroke: 3.4 },
+  fade: 28,
+  cancel: { radius: 16, border: 2.5 },
+} as const;
+
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const gameTypeRoles = {
+  /** The plate over «Грати зі списку», a name of a game in it, its one line and the letters of its sign. */
+  listPlayTitle: withTextSize('number', role('word', '900', 20, 22, 0, 'uppercase')),
+  listPlayName: withTextSize('number', role('word', '900', 22, 23.1, -0.4)),
+  listPlayLine: role('ui', '500', 15, 18),
+  listPlaySign: withTextSize('still', role('word', '900', 33, 33, -1.32)),
   /** The tap to flip, at the foot of a Flashcard's front (board 07 А). */
   flashcardsFlip: role('ui', '600', 15, 19.5),
   /** A Flashcards button's label. */

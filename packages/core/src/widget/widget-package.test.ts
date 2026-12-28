@@ -343,7 +343,21 @@ describe('The Pinned Word', () => {
     expect(() => serializeWidgetSnapshot(snapshot)).not.toThrow();
   });
 
-  it('leaves the snapshot while it is not Eligible, and never pins an Entry the Language Pack lacks', async () => {
+  it('shows an Entry outside the Mix, which no Widget Mode draws', async () => {
+    const large = largePack(2, () => 3);
+    const app = await runLarge({ ...large, categories: large.categories.slice(0, 1) }, [
+      'widgetPin',
+    ]);
+
+    await app.widget.pin('w_cat1x0');
+
+    const snapshot = await snapshotOf(app);
+    expect(snapshot.pinned?.entryId).toBe('w_cat1x0');
+    expect(snapshot.allEntries).not.toContain('w_cat1x0');
+    expect(snapshot.entries.filter(({ id }) => id === 'w_cat1x0')).toHaveLength(1);
+  });
+
+  it('leaves the snapshot while it is hidden, and never pins an Entry the Language Pack lacks', async () => {
     const app = await run();
     await app.widget.pin('w_nature0');
     await app.hide({ kind: 'entry', entryId: 'w_nature0' });

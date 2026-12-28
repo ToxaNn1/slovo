@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { badgeToast, typeStyle, roleTextSize } from '../tokens';
 import { BadgeMark } from './BadgeMark';
 import { REDUCED_FADE } from '../primitives/timing';
@@ -64,14 +64,17 @@ export function BadgeToast({
         faded,
       ]}
     >
-      <BadgeMark
-        testID={`${testID}-mark`}
-        shape={shape}
-        tone={tone}
-        symbol={symbol}
-        state={{ kind: 'earned', isNew: false }}
-        size={badgeToast.markSide}
-      />
+      {/* The toast lies on the Theme's ink, so its mark takes the other look. */}
+      <InvertedTokens>
+        <BadgeMark
+          testID={`${testID}-mark`}
+          shape={shape}
+          tone={tone}
+          symbol={symbol}
+          state={{ kind: 'earned', isNew: false }}
+          size={badgeToast.markSide}
+        />
+      </InvertedTokens>
       <View style={styles.texts}>
         <Text
           {...roleTextSize('badgeToastName')}

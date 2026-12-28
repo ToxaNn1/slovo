@@ -31,17 +31,20 @@ let played: InterfaceSound[] = [];
  */
 async function renderScreen({
   switchedOff,
+  switchedOn,
   xpLog,
   reduceMotion = false,
 }: {
   switchedOff?: FeatureSwitch;
+  switchedOn?: FeatureSwitch;
   xpLog?: UserStateFact<'xpLog'>;
   reduceMotion?: boolean;
 } = {}) {
   played = [];
   const remoteSwitches = switchedTo({
     ...edition,
-    isFeatureEnabled: (feature) => feature !== switchedOff && edition.isFeatureEnabled(feature),
+    isFeatureEnabled: (feature) =>
+      feature === switchedOn || (feature !== switchedOff && edition.isFeatureEnabled(feature)),
   });
   const composition = await testShell({
     remoteSwitches,
@@ -90,8 +93,8 @@ const nameOf = (id: string) => edition.badges.find((badge) => badge.id === id)?.
 const strings = editionStrings.settings.badges;
 
 describe('the Badges screen', () => {
-  it('heads the screen with the six Badge families, each with its count, description and shape', async () => {
-    await renderScreen();
+  it('heads the screen with the six Badge families while their Feature Switch is on', async () => {
+    await renderScreen({ switchedOn: 'badgeFamiliesOverview' });
 
     const overview = screen.getByTestId('badge-families');
     const heads = within(overview).getAllByRole('header');
@@ -114,14 +117,15 @@ describe('the Badges screen', () => {
     expect(beforeCards).toEqual(expect.arrayContaining(heads));
   });
 
-  it('leaves the families out with their Feature Switch off', async () => {
-    await renderScreen({ switchedOff: 'badgeFamiliesOverview' });
+  // Board Uall shows no overview; the Edition ships its switch off.
+  it('leaves the families out as the Edition ships', async () => {
+    await renderScreen();
 
     expect(screen.queryByTestId('badge-families')).not.toBeOnTheScreen();
     for (const { name } of edition.badges) expect(screen.getByLabelText(name)).toBeOnTheScreen();
   });
 
-  it("shows a card for each of the 21 Badges by family with its name and status, the unearned ones by their condition's share", async () => {
+  it('shows each of the 21 Badges by family with its name, all locked at the start', async () => {
     await renderScreen();
 
     expect(screen.getByText(strings.title)).toBeOnTheScreen();
@@ -143,34 +147,45 @@ describe('the Badges screen', () => {
       expect(screen.getByLabelText(name)).toBeOnTheScreen();
       expect(screen.getByTestId(`badge-${id}-name`)).toHaveTextContent(name);
     }
-    expect(screen.getByTestId('badge-streak-3-status')).toHaveTextContent('Ще ні · 0%');
+    expect(screen.getByTestId('badge-streak-3-status')).toHaveTextContent('Закрита');
     expect(screen.getByTestId('badge-streak-3-status')).toBeVisible();
-    expect(screen.getByTestId('badge-win-stress-status')).toHaveTextContent('Ще ні · 0%');
+    expect(screen.getByTestId('badge-win-stress-status')).toHaveTextContent('Закрита');
   });
 
-  it('rounds a share down: six of the seven Daily Crosswords in a row read 85%', async () => {
+  it('counts a Badge in progress: six of the seven Daily Crosswords in a row', async () => {
     await renderScreen({ xpLog: sixCrosswords });
 
-    expect(screen.getByTestId('badge-crossword-7-status')).toHaveTextContent('Ще ні · 85%');
+    expect(screen.getByTestId('badge-crossword-7-status')).toHaveTextContent('6 з 7');
     expect(screen.getByTestId('badge-crossword-7')).toHaveAccessibilityValue({
-      text: 'Ще ні · 85%',
+      text: '6 з 7',
     });
   });
 
-  it("writes each Badge's condition under its mark in the Edition's words", async () => {
-    await renderScreen();
+  // Board Uall: one Streak of a day is 1 of 3, not 1 of 7, of 30, of 100 and of a year at once.
+  it('shows the progress of the next Badge of a count alone and keeps the harder ones locked', async () => {
+    const composition = await renderScreen();
+    await earnWinWords(composition);
 
+    expect(screen.getByTestId('badge-streak-3-status')).toHaveTextContent('1 з 3');
+    expect(screen.getByTestId('badge-streak-3-mark-progress')).toBeOnTheScreen();
+    for (const id of ['streak-7', 'streak-30', 'streak-100', 'streak-365']) {
+      expect(screen.getByTestId(`badge-${id}-status`)).toHaveTextContent('Закрита');
+      expect(screen.getByTestId(`badge-${id}-mark-locked`)).toBeOnTheScreen();
+    }
+
+    // The sheet still tells how far the locked one has come.
+    await fireEvent.press(screen.getByTestId('badge-streak-7'));
+    expect(screen.getByTestId('badge-sheet-condition')).toHaveTextContent('7 днів поспіль');
+    expect(screen.getByTestId('badge-sheet-status')).toHaveTextContent('Ще ні · 1 з 7 днів');
+  });
+
+  it('draws every Badge of the Edition, none left with its symbol alone', async () => {
+    await renderScreen();
     for (const { id } of edition.badges)
-      expect(screen.getByTestId(`badge-${id}-condition`)).toBeVisible();
-    expect(screen.getByTestId('badge-streak-7-condition')).toHaveTextContent('7 днів поспіль');
-    expect(screen.getByTestId('badge-confirmed-50-condition')).toHaveTextContent('50 слів «Знаю»');
-    expect(screen.getByTestId('badge-win-corrections-condition')).toHaveTextContent(
-      'Виграй гру з виправлень',
-    );
-    expect(screen.getByTestId('badge-level-10-condition')).toHaveTextContent('Досягни рівня 10');
-    expect(screen.getByTestId('badge-true-stress-condition')).toHaveTextContent(
-      '10 наголосів поспіль без помилок',
-    );
+      expect(
+        screen.queryByTestId(`badge-${id}-mark-locked`) ??
+          screen.queryByTestId(`badge-${id}-mark-progress`),
+      ).toBeOnTheScreen();
   });
 
   it("says the day a Badge was earned in the Edition's words and, with the sheet off, stamps it at a tap", async () => {
@@ -183,10 +198,10 @@ describe('the Badges screen', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(screen.getByTestId('badge-win-words')).toHaveAccessibilityValue({ text: 'Отримано' });
-    expect(screen.getByTestId('badge-win-words-status')).toHaveTextContent('Отримано');
-    expect(screen.getByTestId('badge-win-words-mark-symbol')).toHaveTextContent('Сл');
-    expect(screen.getByTestId('badge-win-stress-status')).toHaveTextContent('Ще ні · 0%');
+    expect(screen.getByTestId('badge-win-words')).toHaveAccessibilityValue({ text: '13 жовтня' });
+    expect(screen.getByTestId('badge-win-words-status')).toHaveTextContent('13 жовтня');
+    expect(screen.getByTestId('badge-win-words-mark-drawing')).toBeOnTheScreen();
+    expect(screen.getByTestId('badge-win-stress-status')).toHaveTextContent('Закрита');
     expect(screen.getByTestId('badges-count')).toHaveTextContent(
       `1 з ${String(edition.badges.length)}`,
     );
@@ -301,7 +316,7 @@ describe('the Badges screen', () => {
     expect(name).toHaveTextContent(nameOf('win-words'));
     expect(screen.getByTestId('badge-sheet-condition')).toHaveTextContent('Виграй гру зі словами');
     expect(screen.getByTestId('badge-sheet-status')).toHaveTextContent('Отримано 13 жовтня');
-    expect(screen.getByTestId('badge-sheet-mark-symbol')).toHaveTextContent('Сл');
+    expect(screen.getByTestId('badge-sheet-mark-drawing')).toBeOnTheScreen();
     expect(played).toEqual([]);
     expect(screen.queryByText(/не твоя/)).toBeNull();
     expect(screen.queryByText(editionStrings.settings.profile.badgeStamp.line)).toBeNull();
@@ -348,7 +363,7 @@ describe('the Badges screen', () => {
     expect(screen.queryByTestId('badge-stamp-mark-new')).toBeNull();
   });
 
-  it('shows no symbol on a Badge in progress, nor on one not started', async () => {
+  it('draws no Badge in progress as earned, nor one not started', async () => {
     const composition = await renderScreen();
     await act(async () => {
       composition.xpLog
@@ -356,47 +371,24 @@ describe('the Badges screen', () => {
         .commit();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(screen.getByTestId('badge-streak-3')).toHaveAccessibilityValue({ text: 'Ще ні · 33%' });
+    expect(screen.getByTestId('badge-streak-3')).toHaveAccessibilityValue({ text: '1 з 3' });
     expect(screen.getByTestId('badge-streak-3')).toHaveAccessibleName('Три дні поспіль');
-    expect(screen.queryByTestId('badge-streak-3-mark-symbol')).toBeNull();
+    expect(screen.queryByTestId('badge-streak-3-mark-drawing')).toBeNull();
     expect(screen.queryByTestId('badge-streak-3-mark-new')).toBeNull();
-    expect(screen.getByTestId('badge-win-stress-status')).toHaveTextContent('Ще ні · 0%');
+    expect(screen.getByTestId('badge-win-stress-status')).toHaveTextContent('Закрита');
   });
 
-  it('draws no checker on a «Кросворд» Badge before it is earned, nor after one Daily Crossword', async () => {
-    const composition = await renderScreen();
-    expect(screen.queryByTestId('badge-crossword-7-mark-checker')).toBeNull();
-
-    await act(async () => {
-      composition.xpLog.award({ source: 'daily-crossword', date: '2026-10-13' }).commit();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-
-    expect(screen.getByTestId('badge-crossword-7')).toHaveAccessibilityValue({
-      text: 'Ще ні · 14%',
-    });
-    expect(screen.queryByTestId('badge-crossword-7-mark-checker')).toBeNull();
-    expect(screen.queryByTestId('badge-crossword-7-mark-symbol')).toBeNull();
-  });
-
-  it('draws an earned «Кросворд» Badge as the checker under its name, and other families with their symbol', async () => {
+  it('draws the «Кросворд» Badge in progress after one Daily Crossword and earned after seven', async () => {
     const composition = await renderScreen({ xpLog: sixCrosswords });
-    expect(screen.queryByTestId('badge-crossword-7-mark-checker')).toBeNull();
+    expect(screen.getByTestId('badge-crossword-7-mark-progress')).toBeOnTheScreen();
+    expect(screen.queryByTestId('badge-crossword-7-mark-drawing')).toBeNull();
 
     await act(async () => {
       composition.xpLog.award({ source: 'daily-crossword', date: '2026-10-13' }).commit();
-      composition.xpLog
-        .award({ source: 'game-finished', mode: 'guess-word', right: 10, played: 10, won: true })
-        .commit();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    const crossword = screen.getByRole('button', { name: nameOf('crossword-7') });
-    expect(within(crossword).getByTestId('badge-crossword-7-mark-checker')).toBeOnTheScreen();
-    expect(within(crossword).queryByTestId('badge-crossword-7-mark-symbol')).toBeNull();
-    const words = screen.getByRole('button', { name: nameOf('win-words') });
-    expect(within(words).getByTestId('badge-win-words-mark-symbol')).toHaveTextContent('Сл');
-    expect(within(words).queryByTestId('badge-win-words-mark-checker')).toBeNull();
+    expect(screen.getByTestId('badge-crossword-7-mark-drawing')).toBeOnTheScreen();
   });
 });
 
