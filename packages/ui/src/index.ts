@@ -86,7 +86,7 @@ export { CrosswordSolvedPoster } from './game/CrosswordSolvedPoster';
 export { GameEndPoster } from './game/GameEndPoster';
 export { FlashcardsGuide } from './game/FlashcardsGuide';
 export { FlashcardsEnd, FlashcardsPlay } from './game/Flashcards';
-export { ListPlaySheet, type ListPlayChoice } from './game/ListPlaySheet';
+export { ListPlaySheet, type ListPlayChoice, type ListPlaySign } from './game/ListPlaySheet';
 export { AnswerCard } from './game/AnswerCard';
 export { GameReview } from './game/GameReview';
 export { GameRound } from './game/GameRound';
