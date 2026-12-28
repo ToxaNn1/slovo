@@ -143,6 +143,8 @@ export const badgeShelf = {
  */
 export const badgeStamp = {
   markSide: 120,
+  /** The name's line: a Word Font's capital «Д» hangs under its line and never touches the next one. */
+  nameLine: 32,
   /** The mark flies in from this scale and turn. */
   from: { scale: 2.6, turn: -26 },
   /** The scale of the mark at the blow. */
@@ -726,8 +728,11 @@ export const badgeSheet = {
  */
 export const dueQuiz = {
   card: { padding: 18, paddingLeft: 20, gap: 14, textGap: 6 },
-  /** The count's room from the right edge, its drop to the card's middle, the text's room kept clear of it, its size, and its size at three digits. */
-  count: { right: 14, drop: 46, room: 150, size: 112, longSize: 80 },
+  /**
+   * The count's room from the right edge, its drop to the card's middle, the room the text keeps
+   * clear of one digit and of more, its size, and its size at three digits.
+   */
+  count: { right: 14, drop: 46, room: 150, wideRoom: 172, size: 112, longSize: 74 },
   segment: { width: 26, height: 6, gap: 4, skew: '-20deg' },
   optionHeight: 54,
   /**
@@ -784,7 +789,7 @@ export const profileTypeRoles = {
   placePictureClock: withTextSize('still', role('ui', '700', 22, 22)),
   placePictureClockCompact: withTextSize('still', role('ui', '700', 18, 18)),
   /** The Due Quiz card's big count behind its text (board 09, screen 73). */
-  dueQuizCount: withTextSize('number', role('word', '900', 140, 140)),
+  dueQuizCount: withTextSize('still', role('word', '900', 140, 140)),
   /** The Due Quiz card's title, «Перевір себе» (board 09). */
   dueQuizTitle: role('word', '900', 19, 20.9),
   /** The Due Quiz card's line, «2 слова на сьогодні» (board 09). */

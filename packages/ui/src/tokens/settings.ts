@@ -94,7 +94,8 @@ export const colorSetDrawing = {
   previewHeadwordLine: 38,
   barWidth: 90,
   barHeight: 5,
-  definitionLines: 2,
+  /** Room for the sample Definition whole at the largest text size. */
+  definitionLines: 4,
   tilesGap: 12,
   tileHeight: 92,
   tileHeightCompact: 78,

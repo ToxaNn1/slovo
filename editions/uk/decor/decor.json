@@ -447,7 +447,7 @@
       },
       {
         "path": "M47.4 17.45 a3.2 3.2 0 1 0 6.4 0 a3.2 3.2 0 1 0 -6.4 0 Z",
-        "fill": "#FF3B2F"
+        "fill": "accent"
       }
     ],
     "hatOnGround": [
@@ -477,7 +477,7 @@
     "confetti": [
       {
         "path": "M12 14 L22 9 L20 21 Z",
-        "fill": "#FF3B2F"
+        "fill": "accent"
       },
       {
         "path": "M70 -2 L78 2 L70 8 Z",
@@ -493,7 +493,7 @@
       },
       {
         "path": "M96 112 L106 108 L104 118 Z",
-        "fill": "#FF3B2F"
+        "fill": "accent"
       }
     ],
     "sleepMarks": [

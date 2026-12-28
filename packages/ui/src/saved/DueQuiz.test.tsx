@@ -121,6 +121,18 @@ describe('DueQuizCard', () => {
 
     expect(screen.getByTestId('due-quiz-start-face')).toHaveStyle({ minHeight: 48 });
   });
+
+  it('keeps the text clear of a count of two digits, which stays its size at larger text', async () => {
+    await renderInEdition(<DueQuizCard count={22} onStart={jest.fn()} />);
+
+    expect(screen.getByTestId('due-quiz-card')).toHaveStyle({
+      paddingRight: dueQuiz.count.wideRoom,
+    });
+    expect(screen.getByText('22', { includeHiddenElements: true })).toHaveProp(
+      'allowFontScaling',
+      false,
+    );
+  });
 });
 
 /** How long a new Word's meanings, or «Next» once it shows, take no tap, in milliseconds. */

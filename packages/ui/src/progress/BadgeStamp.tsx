@@ -334,6 +334,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dotted',
   },
   name: {
+    lineHeight: badgeStamp.nameLine,
     textAlign: 'center',
     textTransform: 'uppercase',
   },
