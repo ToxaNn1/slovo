@@ -11,11 +11,12 @@ import {
   useTokens,
 } from '@slovo/ui';
 import type { DashboardBlock } from '@slovo/core';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useRef } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useTonesOf } from '@/categories/categories';
 import { useDashboardScreen } from '@/dashboard/dashboard';
+import { useTopOnReturn } from '@/dashboard/top-on-return';
 import { useEditionInEffect } from '@/edition/remote-switches';
 import { edition, editionStrings } from '@/edition/edition';
 import { todayText } from '@/feed/today-text';
@@ -27,7 +28,7 @@ import { StreakReturnOffer } from '@/progress/streak-return';
  * The home behind «Стрічка», the Dashboard, which opens the Feed:
  * the header, as the Feed's,
  * over the blocks of the local day, in display order, each with the board's
- * room above it. A Mood's reply comes as a toast.
+ * room above it. A Mood's reply comes as a toast. Every return to it shows it from its top.
  */
 export default function HomeScreen() {
   // On the fifth Active Day in a row the app may ask for an App Store rating (seo-004).
@@ -55,9 +56,10 @@ function DashboardBlocks() {
     openCategory,
     openCorrectionCategories,
   } = useDashboardScreen();
-  const tonesOf = useTonesOf('quietRail');
   const typeGrid = useEditionInEffect().isFeatureEnabled('correctionTypeGrid');
   const { colors } = useTokens();
+  const list = useRef<ScrollViewInstance>(null);
+  useTopOnReturn(list);
   const inEffect = useEditionInEffect();
   return (
     <SafeAreaView
@@ -66,6 +68,8 @@ function DashboardBlocks() {
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <ScrollView
+        ref={list}
+        testID="dashboard-blocks"
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.content}
@@ -121,7 +125,6 @@ function DashboardBlocks() {
         return (
           <CategoriesRail
             tiles={block.categories.map(({ id, displayName }) => ({ id, name: displayName }))}
-            toneAt={tonesOf(block.categories)}
             onOpenAll={openCategories}
             onOpen={openCategory}
           />

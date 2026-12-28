@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { capitalised } from '../entries/capitalised';
 import { WordHeadline } from '../entries/EntryCardHead';
 import { ExampleText, WordDefinition } from '../entries/WordCard';
+import { useFeedPage } from '../primitives/FeedPage';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -41,12 +42,13 @@ import { useShortRound } from './round-short';
  * Lemma with its Stress over the red slanted rule and «Торкнись, щоб
  * перевернути»; a tap turns it in 3D (a fade under Reduce Motion) to its back:
  * the Word's headline with its Pronunciation button, its Definition and first
- * Example, scrolling inside the card when long. The back is answered by a side
+ * Example, scrolling inside the card when long. A card is answered by a side
  * swipe or by the two slanted buttons under it, right «Знаю», left «Не знаю»,
- * with no undo toast. On the front the buttons turn the card, as an answer
- * comes only after its meaning; until the turn ends they take no tap, so a
- * double one answers nothing. VoiceOver flips the front by its action and
- * answers the back by the buttons or by the marks' actions on its Lemma. A
+ * with no undo toast. «Знаю» answers on either side; «Не знаю» on the front
+ * turns the card to its meaning first (owner 28.12). While a side turns or the
+ * next card comes in the buttons take no tap, so a double one answers nothing
+ * more. VoiceOver flips the front by its action and answers by the buttons or
+ * by the marks' actions on the Lemma. A
  * button keeps VoiceOver's focus, so what it brought, the meaning or the next
  * card, is said over it.
  */
@@ -82,23 +84,27 @@ export function FlashcardsPlay({
   const { foot, overIndicator } = flashcard.answers;
   const { side } = useShortRound() ? flashcard.short : flashcard.regular;
   const reduceMotion = useReduceMotion();
-  /** Whether the card has turned over to its meaning, and can be answered by a button. */
-  const turned = useRef(flipped);
+  /** The side on show, and whether it has come to rest, so a button may act on it. */
+  const face = useRef({ turn, flipped, rested: true });
   useEffect(() => {
-    if (!flipped) {
-      turned.current = false;
-      return;
-    }
-    const turnedOver = setTimeout(
+    const { current } = face;
+    if (current.rested && current.turn === turn && current.flipped === flipped) return;
+    face.current = { turn, flipped, rested: false };
+    const atRest = setTimeout(
       () => {
-        turned.current = true;
+        face.current.rested = true;
       },
       reduceMotion ? flashcard.fadeMs : flashcard.flipMs,
     );
     return () => {
-      clearTimeout(turnedOver);
+      clearTimeout(atRest);
     };
-  }, [flipped, reduceMotion]);
+  }, [turn, flipped, reduceMotion]);
+  /** «Не знаю» on the front: its button keeps VoiceOver's focus, so the meaning is said over it. */
+  const turnOver = () => {
+    onFlip();
+    AccessibilityInfo.announceForAccessibilityWithOptions(card.primaryDefinition, { queue: true });
+  };
   const cardLabel = `${fill(texts.progressLabel, progress)}. ${stressLabel(strings.wordCard, card.lemma, card.stressedVowels)}`;
   const saidTurn = useRef(turn);
   useEffect(() => {
@@ -135,6 +141,7 @@ export function FlashcardsPlay({
           lean={lean}
           flipped={flipped}
           fadesIn={turn > 0}
+          onTurn={turnOver}
           onAnswer={onAnswer}
         >
           <FlipCard card={card} flipped={flipped} onFlip={onFlip} />
@@ -145,14 +152,9 @@ export function FlashcardsPlay({
       >
         <FlashcardsAnswers
           lean={lean}
-          hint={flipped ? undefined : texts.flipHint}
+          unknownHint={flipped ? undefined : texts.flipHint}
           onAnswer={(mark) => {
-            if (!flipped) {
-              onFlip();
-              AccessibilityInfo.announceForAccessibilityWithOptions(card.primaryDefinition, {
-                queue: true,
-              });
-            } else if (turned.current) shown.current?.answer(mark);
+            if (face.current.rested) shown.current?.answer(mark);
           }}
         />
       </View>
@@ -262,22 +264,29 @@ function useCardLemma(side: 'front' | 'back') {
   return { fontSize: fontSize * share, lineHeight: lineHeight * share };
 }
 
-/** The front: the Lemma with its Stress in the middle over the red rule, and the tap to flip. */
+/** The front: the Lemma with its Stress in the middle over the red rule, the tap to flip and VoiceOver's «Знаю». */
 function Front({ card, onFlip }: { card: WordCardModel; onFlip: () => void }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice } = useEdition();
   const lemmaSize = useCardLemma('front');
   const texts = strings.game.flashcards;
+  const { turnActions } = useFeedPage();
   return (
     <Pressable
       testID="flashcards-front"
       accessibilityRole="button"
       accessibilityLabel={stressLabel(strings.wordCard, card.lemma, card.stressedVowels)}
       accessibilityHint={texts.flipHint}
-      accessibilityActions={[{ name: 'activate' }, { name: 'flip', label: texts.flipAction }]}
-      onAccessibilityAction={({ nativeEvent }) => {
-        if (nativeEvent.actionName === 'activate' || nativeEvent.actionName === 'flip') onFlip();
+      accessibilityActions={[
+        { name: 'activate' },
+        { name: 'flip', label: texts.flipAction },
+        ...(turnActions.accessibilityActions ?? []),
+      ]}
+      onAccessibilityAction={(event) => {
+        const { actionName } = event.nativeEvent;
+        if (actionName === 'activate' || actionName === 'flip') onFlip();
+        else turnActions.onAccessibilityAction?.(event);
       }}
       {...voice}
       onPress={onFlip}

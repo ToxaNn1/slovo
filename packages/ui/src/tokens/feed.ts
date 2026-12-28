@@ -381,12 +381,10 @@ export const previousWordRow = {
  * A tile of the Categories rail (Curated Collections): its box, corner
  * radius and padding, the gap between tiles, the two shapes of its
  * pictogram (a big one at the top right, a small one under it), the gap
- * over its count and its count's opacity, and the opacity of a quiet
- * tile's big shape on the rail. A shape is a polygon or a
+ * over its count and its count's opacity. A shape is a polygon or a
  * `circle`; the tiles take the shapes in turn.
  */
 export const categoryTile = {
-  quietShapeAlpha: 0.16,
   width: 124,
   height: 156,
   radius: 18,
@@ -646,7 +644,7 @@ export const categoryGrid = {
    */
   titleTail: 4,
   gap: 8,
-  height: 112,
+  height: 132,
   radius: 16,
   tilePadding: 10,
   big: { side: 58, right: -4, top: -2 },
@@ -1208,7 +1206,19 @@ export const quietScreen = {
   fade: { duration: 600, stagger: 120 },
 } as const;
 
-/** The box of a tile on the Dashboard's Categories rail. */
+/**
+ * A Category's tile with its picture, on the Dashboard's Categories rail and
+ * in k1: each one's height, the line over the name and the room around it, as
+ * on a small cover of «Мої Теми».
+ */
+export const categoryCover = {
+  rail: { width: categoryTile.width, height: categoryTile.height, radius: categoryTile.radius },
+  grid: { height: 136, radius: categoryGrid.radius },
+  rule: 2,
+  name: { x: 10, top: 9, bottom: 11 },
+} as const;
+
+/** The box of a tile on the Dashboard's Curated Collections rail. */
 export const categoryRailBox = {
   width: categoryTile.width,
   height: categoryTile.height,
@@ -1220,10 +1230,12 @@ export const categoryRailBox = {
 } as const;
 
 /**
- * The box of a k1 grid tile (board 05.2), for the Categories and the
- * Collections in their style; its width is the column's.
+ * The box of a Curated Collection's or a Subcategory's grid tile, in the style
+ * of board 05.2; its width is the column's, and it has room for the count
+ * line, so a three-line name and its count stay under the
+ * pictogram on a narrow column (QA 10.12, iPhone SE).
  */
-export const categoryGridBox = {
+export const curatedGridBox = {
   height: categoryGrid.height,
   radius: categoryGrid.radius,
   padding: categoryGrid.tilePadding,
@@ -1231,13 +1243,6 @@ export const categoryGridBox = {
   small: categoryGrid.small,
   name: 'gridTileName',
 } as const;
-
-/**
- * The box of a Curated Collection's grid tile: the k1 tile, taller by the
- * count line it adds, so a three-line name and its count stay under the
- * pictogram on a narrow column (QA 10.12, iPhone SE).
- */
-export const curatedGridBox = { ...categoryGridBox, height: 132 } as const;
 
 /**
  * The box of a k2 grid tile (board 05.2): the k1 tile's corners and padding,
