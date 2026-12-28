@@ -14,7 +14,7 @@ import { entryReadAhead, forgetEntryAhead, useOpenEntry } from '../entry-ahead';
 import { useEntrySlots, type AskedToShare } from './entry-actions';
 
 /**
- * The Entry screen a list opens: Entry details, the red panel with the back
+ * The Entry screen a list opens: Entry details, the panel with the back
  * tile to the screen before, named `back`, over the Entry and its action row. It shows the Entry by id
  * whether or not the list still holds it, so it stays open when a tap on the
  * heart takes the Entry out, until the reader goes back. A Correction a Word
@@ -162,10 +162,10 @@ export function EntryScreen({
             onWordHistoryShown={onWordHistoryShown}
           />
         )}
-        {/* Scrolled, the content passes under a red band behind the status bar. */}
+        {/* Scrolled, the content passes under a band of the panel behind the status bar. */}
         <View
           pointerEvents="none"
-          style={[styles.statusBand, { height: top, backgroundColor: colors.accent }]}
+          style={[styles.statusBand, { height: top, backgroundColor: colors.panel }]}
         />
       </View>
     </UndoToastProvider>

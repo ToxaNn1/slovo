@@ -96,10 +96,10 @@ describe('EntryRow', () => {
     );
   });
 
-  it('draws today’s chip in the accent colour and any other day’s sunken', async () => {
+  it('draws today’s chip filled and any other day’s sunken', async () => {
     await renderRow({ day: { label: 'today', today: true } });
     expect(screen.getByTestId('entry-row-w1-day')).toHaveStyle({ backgroundColor: '#161616' });
-    expect(screen.getByText('today')).toHaveStyle({ color: '#FFFFFF' });
+    expect(screen.getByText('today')).toHaveStyle({ color: '#F4F4F2' });
 
     await renderRow({ day: { label: '30 Oct', today: false } });
     expect(screen.getByTestId('entry-row-w1-day')).toHaveStyle({ backgroundColor: '#EFEFEC' });

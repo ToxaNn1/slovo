@@ -46,7 +46,8 @@ const familyName = (family: string) => family.replace(/[^\p{L}\p{N} -]/gu, '');
 
 /** The custom properties of one colour scheme, the Edition's colours the page wears. */
 function colorProperties(colors: ColorTokens): string {
-  const { background, surface, ink, muted, accent, accentText, onAccent, tileEdge, line } = colors;
+  const { background, surface, ink, muted, accent, accentText, fill, onFill, tileEdge, line } =
+    colors;
   return Object.entries({
     background,
     surface,
@@ -54,7 +55,8 @@ function colorProperties(colors: ColorTokens): string {
     muted,
     accent,
     accentText,
-    onAccent,
+    fill,
+    onFill,
     tileEdge,
     line,
   })
@@ -102,7 +104,7 @@ function styleOf(edition: Edition): string {
     .entry { background: var(--surface, transparent); border: 1px solid var(--line, currentColor); border-radius: 18px; padding: 16px 18px; }
     dt { font-family: ${word}; font-weight: 800; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
     dd { margin: 6px 0 0; color: var(--muted, inherit); }
-    .open { display: inline-block; margin-top: 36px; padding: 16px 28px; border-radius: 16px; background: var(--accent, LinkText); color: var(--onAccent, Canvas); font-weight: 700; text-decoration: none; }
+    .open { display: inline-block; margin-top: 36px; padding: 16px 28px; border-radius: 16px; background: var(--fill, LinkText); color: var(--onFill, Canvas); font-weight: 700; text-decoration: none; }
     .open + .note { margin-top: 16px; }`;
 }
 

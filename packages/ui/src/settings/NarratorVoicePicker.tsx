@@ -18,7 +18,7 @@ import { HalftoneGround } from '../primitives/HalftoneGround';
 import { Icon } from '../primitives/Icon';
 import { PressedTile } from '../primitives/PressedTile';
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { narratorVoiceDrawing as drawing, typeStyle, roleTextSize } from '../tokens';
 
@@ -51,7 +51,6 @@ export function NarratorVoicePicker({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const light = useSchemeColors('light');
   const { strings, voice } = useEdition();
   const reduceMotion = useReduceMotion();
   const texts = strings.settings.narratorVoice;
@@ -66,12 +65,12 @@ export function NarratorVoicePicker({
   const rows = pairs(voices);
   return (
     <View testID={testID}>
-      <View style={[styles.scene, { backgroundColor: colors.accent }]}>
+      <View style={[styles.scene, { backgroundColor: colors.panel }]}>
         <Halftone />
         <Text
           {...roleTextSize('voiceLabel')}
           {...voice}
-          style={[typeStyle('voiceLabel', tokens), { color: light.ink }]}
+          style={[typeStyle('voiceLabel', tokens), { color: colors.onPanel }]}
         >
           {fill(texts.reading, {
             name: (reading?.name ?? '').toLocaleUpperCase(voice.accessibilityLanguage),
@@ -90,21 +89,21 @@ export function NarratorVoicePicker({
               text={syllable}
               index={index}
               moving={moving}
-              color={index === sample.stressed ? light.background : light.ink}
-              lit={light.background}
+              color={index === sample.stressed ? colors.panelAccent : colors.onPanel}
+              lit={colors.panelAccent}
             />
           ))}
         </View>
         <Text
           {...roleTextSize('voiceCaption')}
           {...voice}
-          style={[typeStyle('voiceCaption', tokens), { color: light.ink }]}
+          style={[typeStyle('voiceCaption', tokens), { color: colors.onPanel }]}
         >
           {sample.caption}
         </Text>
         <View style={styles.player}>
           <PressedTile
-            tone="ink"
+            tone="panelButton"
             radius={drawing.playRadius}
             onPress={onToggle}
             accessibilityLabel={playing ? texts.pause : texts.play}
@@ -114,7 +113,7 @@ export function NarratorVoicePicker({
           >
             <Icon
               name={playing ? 'pause' : 'play'}
-              color={light.background}
+              color={colors.onPanelButton}
               size={drawing.playIcon}
             />
           </PressedTile>
@@ -126,7 +125,13 @@ export function NarratorVoicePicker({
           >
             {Array.from({ length: drawing.bars }, (_, index) => (
               // The bars are a fixed drawing; their order never changes.
-              <Bar key={index} index={index} shares={shares} moving={moving} color={light.ink} />
+              <Bar
+                key={index}
+                index={index}
+                shares={shares}
+                moving={moving}
+                color={colors.onPanel}
+              />
             ))}
           </View>
         </View>

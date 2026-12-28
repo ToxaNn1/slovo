@@ -17,7 +17,7 @@ import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import {
   entryCardFrame,
@@ -36,7 +36,7 @@ import { CategoryChip } from './CategoryChip';
 import { CorrectionStruckForm } from './CorrectionCard';
 import { CardKicker, EntryKicker } from './EntryKicker';
 import { KickerRow, ReviewKickerRows } from './KickerRow';
-import { useOnAccent } from './on-accent';
+import { useOnPanel } from './on-panel';
 import { ReviewLabel } from './ReviewLabel';
 import { RevealDetail, useFlyingText } from './reveal';
 import { WordOfTheDayBadge, WordOfTheDayKicker } from './WordOfTheDayBadge';
@@ -48,7 +48,7 @@ import { WordOfTheDayBadge, WordOfTheDayKicker } from './WordOfTheDayBadge';
  * title VoiceOver reads as a header and turns the page from, at its step of
  * the cards' one title scale, and the slanted red rule under it; a
  * Correction's struck form, a Word's Lemma with its grammar line. In Entry
- * details' red panel (`look="panel"`) the same Entry is headed in the key ink
+ * details' panel (`look="panel"`) the same Entry is headed in the key ink
  * at `panelHeadline`'s size, as a Word's Lemma and part of speech stand there
  * (owner 15.11), with the name of its kind under it. The kind's body follows
  * the head and draws only its tabs.
@@ -313,7 +313,7 @@ export function TitleRule({ testID }: { testID: string }) {
   );
 }
 
-/** The head in Entry details' red panel. */
+/** The head in Entry details' panel. */
 function InPanel({ card, lemmaSize }: Extract<EntryCardHeadProps, { look: 'panel' }>) {
   if (card.kind === 'word')
     return (
@@ -332,14 +332,13 @@ function InPanel({ card, lemmaSize }: Extract<EntryCardHeadProps, { look: 'panel
 }
 
 /**
- * The headline of an Entry of another kind in Entry details' red panel: its
+ * The headline of an Entry of another kind in Entry details' panel: its
  * expression, dominant or title in the key ink at `panelHeadline`'s size, on
  * at most two lines, or a Correction's struck form; under it, the name of its
  * kind where a Word names its part of speech.
  */
 function PanelHeadline({ card }: { card: OtherKindCard }) {
   const tokens = useTokens();
-  const keyInk = useSchemeColors('light').ink;
   const fontSize = panelHeadline.size * useTitleFactor();
   const { strings, voice } = useEdition();
   const kind = plateOf(card, strings).label;
@@ -360,7 +359,7 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
           accessibilityRole="header"
           accessibilityLabel={titleOf(card, strings, false).heading}
           {...voice}
-          style={[typeStyle('panelHeroWord', tokens), { color: keyInk }]}
+          style={[typeStyle('panelHeroWord', tokens), { color: tokens.colors.onPanel }]}
         />
       )}
       <Text
@@ -370,7 +369,7 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
         accessibilityElementsHidden={card.kind !== 'correction'}
         importantForAccessibility={card.kind === 'correction' ? 'auto' : 'no-hide-descendants'}
         {...voice}
-        style={[typeStyle('partOfSpeech', tokens), { color: keyInk }]}
+        style={[typeStyle('partOfSpeech', tokens), { color: tokens.colors.onPanel }]}
       >
         {capitalised(kind, voice.accessibilityLanguage)}
       </Text>
@@ -382,8 +381,8 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
  * The Word's headline: the Lemma with its falling Stress, part of speech and
  * register chips, and the Pronunciation button beside them; on the tabbed
  * card (`tabbed`) the Category chip ends the grammar line and the button
- * sits at its right end (board p1). Off the red ground the stressed letter is red over a red rule under the Lemma (board
- * p1); on it (`useOnAccent`) it is set in the key ink of both Themes.
+ * sits at its right end (board p1). Off a panel the stressed letter is red over a red rule under the Lemma (board
+ * p1); on it (`useOnPanel`) it takes `onPanel` with the stressed letter in the accent, and no rule.
  */
 export function WordHeadline({
   card,
@@ -404,9 +403,10 @@ export function WordHeadline({
   const tokens = useTokens();
   const { fontFamilies } = tokens;
   const { stressFalls, wordOfTheDayFont } = useCardFeatures();
-  const keyInk = useSchemeColors('light').ink;
-  const onAccent = useOnAccent();
-  const colors = onAccent ? { ink: keyInk, muted: keyInk } : tokens.colors;
+  const onPanel = useOnPanel();
+  const colors = onPanel
+    ? { ink: tokens.colors.onPanel, muted: tokens.colors.onPanel }
+    : tokens.colors;
   const edition = useEdition();
   const { voice, Pronunciation } = edition;
   const strings = edition.strings.wordCard;
@@ -475,15 +475,16 @@ export function WordHeadline({
           {...voice}
           {...turnActions}
           lines={2}
-          stressed={
-            onAccent ? undefined : { mark: STRESS_MARK, style: { color: tokens.colors.accent } }
-          }
+          stressed={{
+            mark: STRESS_MARK,
+            style: { color: onPanel ? tokens.colors.panelAccent : tokens.colors.accent },
+          }}
           style={[
             typeStyle('heroWord', { fontFamilies: { ...fontFamilies, word: lemmaFont } }),
             { color: colors.ink },
           ]}
         />
-        {!onAccent && <TitleRule testID="word-rule" />}
+        {!onPanel && <TitleRule testID="word-rule" />}
         <RevealDetail step={0} testID="word-details">
           {tabbed ? (
             <View testID="word-grammar" style={styles.grammarRow}>

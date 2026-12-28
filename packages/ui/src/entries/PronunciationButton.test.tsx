@@ -3,7 +3,7 @@ import { expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 
 import { testStrings } from '../test-strings';
-import { OnAccentProvider } from './on-accent';
+import { OnPanelProvider } from './on-panel';
 
 const light = {
   ...coreTokens.colors.light,
@@ -15,17 +15,17 @@ const tokens = { ...coreTokens, colors: { ...coreTokens.colors, light } };
 
 it.each([
   ['the small-text accent on a card', false, light.accentText],
-  ['the key ink on the red ground, where an accent would vanish', true, light.ink],
-])('fills in %s while it plays', async (_, onAccent, fill) => {
+  ['the text colour of a panel, where the small-text accent reads too faint', true, light.onPanel],
+])('fills in %s while it plays', async (_, onPanel, fill) => {
   await render(
     <TokensProvider tokens={tokens} colorScheme="light">
       <EditionProvider
         edition={{ locale: 'en' }}
         strings={testStrings({ wordCard: { pronunciation: { label: 'Listen', stop: 'Stop' } } })}
       >
-        <OnAccentProvider value={onAccent}>
+        <OnPanelProvider value={onPanel}>
           <PronunciationButton state="playing" onPress={jest.fn()} onDismissMessage={jest.fn()} />
-        </OnAccentProvider>
+        </OnPanelProvider>
       </EditionProvider>
     </TokensProvider>,
   );

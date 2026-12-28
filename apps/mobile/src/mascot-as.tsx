@@ -1,24 +1,24 @@
 import type { MascotState } from '@slovo/contracts';
-import { Mascot } from '@slovo/ui';
+import { Mascot, type MascotGround } from '@slovo/ui';
 
 /**
  * The Mascot in `state` with no line; nothing while its Feature Switch is off
- * in effect (`DecorInEffect`). `onRed` draws it for a red ground; `width` sets
- * a smaller figure.
+ * in effect (`DecorInEffect`). `ground` is what it stands on,
+ * the screen by default; `width` sets a smaller figure.
  */
 export function MascotAs({
   state,
-  onRed = false,
+  ground = 'screen',
   width,
 }: {
   state: MascotState;
-  onRed?: boolean;
+  ground?: MascotGround;
   width?: number;
 }) {
   return (
     <Mascot
       state={state}
-      onRed={onRed}
+      ground={ground}
       testID={`mascot-${state}`}
       {...(width === undefined ? {} : { width })}
     />

@@ -17,7 +17,7 @@ import { useSafeAreaFrame } from 'react-native-safe-area-context';
 import { Icon } from '../primitives/Icon';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { onboardingVoiceLayout as layout, typeStyle, withAlpha, roleTextSize } from '../tokens';
 
@@ -58,7 +58,6 @@ export function OnboardingVoiceList({
   const tokens = useTokens();
   const { colors } = tokens;
   // The design's black on red is the light Theme's ink in both Themes.
-  const light = useSchemeColors('light');
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
   const moving = playing && !reduceMotion;
@@ -81,20 +80,20 @@ export function OnboardingVoiceList({
           {voices.map((option, index) => {
             const on = option.id === chosen;
             const reading = on && playing;
-            const ink = on ? light.ink : colors.ink;
+            const ink = on ? colors.onFill : colors.ink;
             const markFill = silent
               ? on
-                ? withAlpha(light.ink, layout.silent.fill)
+                ? withAlpha(colors.onFill, layout.silent.fill)
                 : colors.silhouette
               : on
-                ? light.ink
+                ? colors.onFill
                 : colors.ink;
             const markGlyph = silent
               ? on
-                ? withAlpha(light.ink, layout.silent.glyph)
+                ? withAlpha(colors.onFill, layout.silent.glyph)
                 : colors.muted
               : on
-                ? colors.accent
+                ? colors.fill
                 : colors.background;
             return (
               <Pressable
@@ -110,7 +109,7 @@ export function OnboardingVoiceList({
                 }}
                 style={({ pressed }) => [
                   styles.row,
-                  { minHeight: rowHeight, backgroundColor: on ? colors.accent : undefined },
+                  { minHeight: rowHeight, backgroundColor: on ? colors.fill : undefined },
                   index > 0 && { borderTopColor: colors.line, ...styles.rowLine },
                   pressed && styles.pressed,
                 ]}
@@ -137,7 +136,7 @@ export function OnboardingVoiceList({
                           index={at}
                           moving={moving}
                           color={ink}
-                          lit={light.background}
+                          lit={ink}
                         />
                       ))}
                       {rest}

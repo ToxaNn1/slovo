@@ -19,7 +19,7 @@ import { useCascade, type Cascade } from '../primitives/useCascade';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { motion, railScreen as place, typeStyle, roleTextSize } from '../tokens';
 
 /** The cards rise in one after another, the first a moment after the screen opens. */
@@ -31,9 +31,9 @@ const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
  * One Correction on its type's screen, a cream card as the board
  * draws it: the type's chip, «Так часто кажуть» over the non-standard form
  * struck through in red, and under it the ink «Відповідь» until it is
- * worked through; then the red block «Українською краще» with the standard
+ * worked through; then the filled block «Українською краще» with the standard
  * form, the main one first, and the explanation in its place. The cards rise
- * in one after another by `index` and the red block pops in as it shows;
+ * in one after another by `index` and the filled block pops in as it shows;
  * under Reduce Motion each only fades in.
  */
 export function CorrectionTypeRow({
@@ -51,7 +51,6 @@ export function CorrectionTypeRow({
   const shown = useCascade(index, cascade);
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { strings, voice } = useEdition();
   const { id, correctionType, nonStandardForm, standardEquivalents, explanation } = correction;
   const [main, ...others] = standardEquivalents;
@@ -93,7 +92,7 @@ export function CorrectionTypeRow({
             <Text
               {...roleTextSize('railLabel')}
               {...voice}
-              style={[typeStyle('railLabel', tokens), { color: keyInk }]}
+              style={[typeStyle('railLabel', tokens), { color: colors.onPanel }]}
             >
               {card.standard}
             </Text>
@@ -101,7 +100,7 @@ export function CorrectionTypeRow({
               {...roleTextSize('railStandard')}
               {...voice}
               accessibilityLabel={withoutStress(main)}
-              style={[typeStyle('railStandard', tokens), { color: keyInk }]}
+              style={[typeStyle('railStandard', tokens), { color: colors.onPanel }]}
             >
               {main}
             </Text>
@@ -109,7 +108,7 @@ export function CorrectionTypeRow({
               <Text
                 {...roleTextSize('railNote')}
                 {...voice}
-                style={[typeStyle('railNote', tokens), { color: keyInk }]}
+                style={[typeStyle('railNote', tokens), { color: colors.onPanel }]}
               >
                 {fill(card.otherEquivalents, { equivalents: others.join(', ') })}
               </Text>
@@ -117,7 +116,7 @@ export function CorrectionTypeRow({
             <Text
               {...roleTextSize('railNote')}
               {...voice}
-              style={[typeStyle('railNote', tokens), { color: keyInk }]}
+              style={[typeStyle('railNote', tokens), { color: colors.onPanel }]}
             >
               {explanation}
             </Text>
@@ -182,9 +181,9 @@ function Revealed({ testID, children }: { testID: string; children: ReactNode })
     <Animated.View testID={testID} style={[styles.revealed, drawn]}>
       <View pointerEvents="none" style={styles.backdrop}>
         <View style={styles.slant}>
-          <Wedge points={place.revealed.topCut} color={colors.accent} width="100%" height="100%" />
+          <Wedge points={place.revealed.topCut} color={colors.panel} width="100%" height="100%" />
         </View>
-        <View style={[styles.ground, { backgroundColor: colors.accent }]} />
+        <View style={[styles.ground, { backgroundColor: colors.panel }]} />
       </View>
       {children}
     </Animated.View>

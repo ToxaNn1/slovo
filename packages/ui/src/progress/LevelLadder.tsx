@@ -75,10 +75,10 @@ export function LevelLadder({
     >
       {rungs.map((rung, index) => {
         const current = rung.state === 'current';
-        const text = current ? colors.onAccent : colors.ink;
+        const text = current ? colors.onFill : colors.ink;
         const face = {
-          passed: { ring: colors.accent, fill: colors.ink, number: colors.accent },
-          current: { ring: colors.onAccent, fill: colors.background, number: colors.ink },
+          passed: { ring: colors.accent, fill: colors.ink, number: colors.background },
+          current: { ring: colors.accent, fill: colors.background, number: colors.ink },
           ahead: { ring: colors.silhouette, fill: colors.silhouette, number: colors.muted },
         }[rung.state];
         return (
@@ -92,8 +92,8 @@ export function LevelLadder({
             style={[
               styles.card,
               {
-                backgroundColor: current ? colors.accent : colors.tile,
-                borderColor: current ? colors.accent : colors.tileEdge,
+                backgroundColor: current ? colors.fill : colors.tile,
+                borderColor: current ? colors.fillEdge : colors.tileEdge,
               },
             ]}
           >

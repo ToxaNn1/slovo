@@ -41,7 +41,7 @@ const haptics: Haptics = {
 
 async function renderFeed(
   {
-    mascot = (width) => <Mascot state="celebrates" onRed width={width} />,
+    mascot = (width) => <Mascot state="celebrates" ground="panel" width={width} />,
     ...props
   }: {
     goal: number;
@@ -175,7 +175,7 @@ describe('the goal-reached card', () => {
 
   it('draws the Mascot it is given, at the card’s width for it, and none when it is given none', async () => {
     const mascot = jest.fn((width: number) => (
-      <Mascot state="celebrates" onRed width={width} testID="given-mascot" />
+      <Mascot state="celebrates" ground="panel" width={width} testID="given-mascot" />
     ));
     await renderFeed({ goal: 1, words: ['dawn'], streak: 1, mascot });
     expect(screen.getByTestId('given-mascot')).toBeTruthy();

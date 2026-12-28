@@ -19,7 +19,7 @@ import { useNameSubmit } from '../primitives/useNameSubmit';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useCompactLayout } from '../providers/FontSizeProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import {
   collectionCover,
   collectionSheet,
@@ -403,22 +403,21 @@ function NamingStep({
   );
 }
 
-/** Why the name was not kept, after a red slanted «!». */
+/** Why the name was not kept, after a filled slanted «!». */
 function Refusal({ text }: { text: string }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const { ink: keyInk } = useSchemeColors('light');
   const { voice } = useEdition();
   return (
     <View style={styles.refusal}>
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.refusalMark, { backgroundColor: colors.accent }]}
+        style={[styles.refusalMark, { backgroundColor: colors.fill }]}
       >
         <Text
           {...roleTextSize('collectionRefusalMark')}
-          style={[typeStyle('collectionRefusalMark', tokens), { color: keyInk }]}
+          style={[typeStyle('collectionRefusalMark', tokens), { color: colors.onFill }]}
         >
           !
         </Text>

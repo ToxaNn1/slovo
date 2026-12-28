@@ -23,7 +23,7 @@ import Animated, {
 
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { PressedTile } from '../primitives/PressedTile';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import {
@@ -243,7 +243,6 @@ function AnswerOption({
   const tokens = useTokens();
   const short = useShortRound();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { strings, voice } = useEdition();
   const { optionStamp } = useRoundLook();
   const { dimmedOpacity, drop } = optionStamp ? answerOptionStamp : answerOption;
@@ -291,7 +290,7 @@ function AnswerOption({
     <Animated.View testID={`${testID}-motion`} style={optionMotion} {...voice}>
       <PressedTile
         testID={testID}
-        tone={look === 'right' ? 'accent' : look === 'wrong' ? 'none' : 'tile'}
+        tone={look === 'right' ? 'fill' : look === 'wrong' ? 'none' : 'tile'}
         radius={answerOption.radius}
         accessibilityLabel={[
           stressLabel(strings.wordCard, option.text, option.stressedVowels),
@@ -323,13 +322,16 @@ function AnswerOption({
                     range: option.highlight,
                     style: {
                       textDecorationLine: 'underline',
-                      textDecorationColor: look === 'right' ? keyInk : colors.accent,
+                      textDecorationColor: look === 'right' ? colors.onFill : colors.accent,
                     },
                   }
             }
             style={[
               typeStyle(tier, tokens),
-              { color: look === 'right' ? keyInk : look === 'wrong' ? colors.muted : colors.ink },
+              {
+                color:
+                  look === 'right' ? colors.onFill : look === 'wrong' ? colors.muted : colors.ink,
+              },
               optionStamp &&
                 look === 'wrong' && {
                   textDecorationLine: 'line-through',
@@ -339,13 +341,13 @@ function AnswerOption({
           />
         </View>
         {optionStamp && look === 'right' && (
-          <View testID={`${testID}-stamp`} style={[styles.stamp, { borderColor: keyInk }]}>
+          <View testID={`${testID}-stamp`} style={[styles.stamp, { borderColor: colors.onFill }]}>
             <Svg
               width={answerOptionStamp.stamp.mark}
               height={answerOptionStamp.stamp.mark}
               viewBox="0 0 14 14"
             >
-              <RightMarkPath color={keyInk} />
+              <RightMarkPath color={colors.onFill} />
             </Svg>
           </View>
         )}

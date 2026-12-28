@@ -259,7 +259,7 @@ const Cell = memo(function Cell({
     });
   }, [cell.letter, cell.solved, reduceMotion, fall]);
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const ink = cell.solved ? colors.onAccent : colors.ink;
+  const ink = cell.solved ? colors.onFill : colors.ink;
   const { fontScale } = useWindowDimensions();
   const border = cell.current ? crosswordLayout.ring : 0;
   const digits = cell.number === undefined ? 0 : String(cell.number).length;
@@ -277,7 +277,7 @@ const Cell = memo(function Cell({
     <Animated.View style={popStyle}>
       <PressedTile
         testID={testID}
-        tone={cell.solved ? 'accent' : 'tile'}
+        tone={cell.solved ? 'fill' : 'tile'}
         radius={radius}
         {...slop}
         accessibilityLabel={cell.label}
@@ -288,9 +288,11 @@ const Cell = memo(function Cell({
         faceStyle={[
           styles.cell,
           { width: side, height: side },
-          cell.solved && { backgroundColor: colors.correct },
           !cell.solved && cell.current && { backgroundColor: colors.highlight },
-          cell.current && { borderWidth: border, borderColor: colors.ink },
+          cell.current && {
+            borderWidth: border,
+            borderColor: cell.solved ? colors.fillEdge : colors.ink,
+          },
         ]}
       >
         {/* The number goes last, over the letter, so nothing covers it. */}
@@ -488,10 +490,10 @@ function ClueBarFace({
   // The clue bar is the key ink plate in both Themes, as board 08 draws it.
   const plate = useSchemeColors('light');
   const chip = (
-    <View style={[styles.clueNumber, { backgroundColor: colors.accent }]}>
+    <View style={[styles.clueNumber, { backgroundColor: colors.panelButton }]}>
       <Text
         {...roleTextSize('crosswordClueBadge')}
-        style={[typeStyle('crosswordClueBadge', tokens), { color: colors.onAccent }]}
+        style={[typeStyle('crosswordClueBadge', tokens), { color: colors.onPanelButton }]}
       >
         {number}
       </Text>

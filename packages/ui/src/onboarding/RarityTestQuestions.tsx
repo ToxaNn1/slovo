@@ -285,7 +285,7 @@ function RarityTestOutcome({ result }: { result: RarityTestResult }) {
         {...roleTextSize('rarityTestNumber')}
         accessibilityElementsHidden
         importantForAccessibility="no"
-        style={[typeStyle('rarityTestNumber', tokens), styles.number, { color: colors.accent }]}
+        style={[typeStyle('rarityTestNumber', tokens), styles.number, { color: colors.accentText }]}
       >
         {String(result.top)}
       </DigitText>

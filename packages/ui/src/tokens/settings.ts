@@ -21,7 +21,7 @@ export const settingsRowDrawing = {
 } as const;
 
 /**
- * The About screen's red panel (design `SlovoApp`, `subAbout`): its height,
+ * The About screen's panel (design `SlovoApp`, `subAbout`): its height,
  * corner and padding, where the giant letter sits off its top right, and the
  * wedge before the app's name with the gap after it.
  */
@@ -60,7 +60,7 @@ export const widgetDrawing = {
   /** The ink outline round a widget and its hard red shadow down and to the right (XWidgets `c`: 2 and 4). */
   border: 2,
   shadow: 4,
-  /** The red sticker of the mode's name: its padding, slant and the inset that keeps the slant inside. */
+  /** The filled sticker of the mode's name: its padding, slant and the inset that keeps the slant inside. */
   sticker: { paddingVertical: 4, paddingHorizontal: 7, skew: '-8deg', inset: 2 },
   /** The red bar under the Lemma: its size, slant and inset. */
   bar: { width: 40, height: 4, skew: '-24deg', inset: 2 },
@@ -358,7 +358,7 @@ export const settingsTypeRoles = {
   guideNumber: withTextSize('still', role('ui', '700', 15, 15)),
   /** The title of a step of the widget guide. */
   guideTitle: withTextSize('number', role('ui', '700', 19, 22.4)),
-  /** The mode's name on the red sticker of a drawn widget (XWidgets and the Settings board: 8, tracked 1). */
+  /** The mode's name on the filled sticker of a drawn widget (XWidgets and the Settings board: 8, tracked 1). */
   widgetMode: withTextSize('still', role('word', '800', 8, 10, 1, 'uppercase')),
   /** The Lemma on a drawn small or lock-screen widget (the Settings board: 18). */
   widgetSmallLemma: withTextSize('still', role('word', '900', 18, 18)),
@@ -395,9 +395,9 @@ export const settingsTypeRoles = {
   hiddenKind: role('ui', '500', 12, 12),
   /** A reminder's time on its Settings row. */
   reminderTime: role('word', '500', 19, 22.5),
-  /** The giant letter behind the About screen's red panel. */
+  /** The giant letter behind the About screen's panel. */
   aboutGiant: withTextSize('still', role('word', '900', 220, 220)),
-  /** The app's name on the About screen's red panel. */
+  /** The app's name on the About screen's panel. */
   aboutName: withTextSize('number', role('word', '900', 26, 26, -1)),
   /** What SLOVO is, on the About screen's card. */
   aboutDescription: role('word', '500', 19, 25.9),
