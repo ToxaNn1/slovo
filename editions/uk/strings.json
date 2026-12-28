@@ -306,8 +306,8 @@
           "other": "Рівень {current} з {count}"
         }
       },
-      "cardEarned": "Отримано",
-      "cardNotYet": "Ще ні · {percent}%",
+      "cardLocked": "Закрита",
+      "cardProgress": "{current} з {target}",
       "families": {
         "count": {
           "one": "{count} відзнака",

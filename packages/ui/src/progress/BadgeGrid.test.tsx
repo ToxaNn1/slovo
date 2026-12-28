@@ -3,6 +3,7 @@ import { BadgeGrid, type BadgeGridItem, EditionProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { testStrings } from '../test-strings';
+import { markStateOf } from './BadgeGrid';
 
 const levelFive: BadgeGridItem = {
   id: 'level-5',
@@ -96,7 +97,7 @@ describe('BadgeGrid', () => {
     expect(onPress).toHaveBeenCalledWith(levelFive);
   });
 
-  it('draws a card for each Badge on the Badges screen with its name, condition and status', async () => {
+  it('writes the name and status of each Badge under its mark on the Badges screen', async () => {
     await render(
       <EditionProvider edition={{ locale: 'en' }} strings={strings}>
         <BadgeGrid
@@ -104,14 +105,12 @@ describe('BadgeGrid', () => {
           badges={badges}
           size="screen"
           statusOf={(badge) => (badge.earned ? 'Earned' : 'Not yet')}
-          conditionOf={(badge) => `Condition of ${badge.id}`}
           onPress={() => undefined}
         />
       </EditionProvider>,
     );
     for (const { id, name } of badges) {
       expect(screen.getByTestId(`badge-${id}-name`)).toHaveTextContent(name);
-      expect(screen.getByTestId(`badge-${id}-condition`)).toHaveTextContent(`Condition of ${id}`);
     }
     expect(screen.getByTestId('badge-streak-3-status')).toHaveTextContent('Earned');
     expect(screen.getByTestId('badge-level-5-status')).toHaveTextContent('Not yet');
@@ -126,7 +125,6 @@ describe('BadgeGrid', () => {
           badges={[victory]}
           size="screen"
           statusOf={() => 'Not yet'}
-          conditionOf={() => 'Condition'}
           onPress={() => undefined}
         />
       </EditionProvider>,
@@ -141,5 +139,11 @@ describe('BadgeGrid', () => {
     await draw(() => undefined);
     expect(screen.getByTestId('badge-streak-3-mark-symbol')).toHaveTextContent('3');
     expect(screen.queryByTestId('badge-streak-3-name')).toBeNull();
+  });
+
+  it('keeps a Badge that waits for an easier one locked, however far its count has come', () => {
+    const started = { ...levelFive, progress: { current: 2, target: 5 } } as const;
+    expect(markStateOf(started)).toEqual({ kind: 'progress', fraction: 0.4 });
+    expect(markStateOf({ ...started, waits: true })).toEqual({ kind: 'locked' });
   });
 });
