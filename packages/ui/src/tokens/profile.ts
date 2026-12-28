@@ -42,58 +42,93 @@ export const collectionMarks = [
 ] as const satisfies readonly Wedge[];
 
 /**
- * The spacing of the Profile's blocks above the reader's name (`SlovoApp`
- * profile): the head's bottom (its top is `tabTitleTop`), how far the cards reach past the 20
- * of the rest (a card stands 16 from the edge), the Streak's top, the lift of
- * the words beside it, the calendar's top, the Badges' top and the gap from
- * their heading to the first family.
+ * The Profile (`docs/design/export/2026-12-28`, `Uphone`, `Ufull`, `Userie`):
+ * the head's bottom (its top is `tabTitleTop`), the slant of its bars, the
+ * room over the tabs, under them and over the last buttons, and the gaps of
+ * a tab's blocks. Under `compactBelow` wide, a phone narrower than the
+ * board's, the big number, the Badges' marks and the calendar's legend take
+ * their compact sizes.
  */
 export const profileScreen = {
-  headBottom: 16,
-  cardOutdent: 4,
-  streakTop: 24,
-  streakWordsLift: 4,
-  calendarTop: 16,
-  badgesTop: 28,
-  badgesGap: 14,
-  /**
-   * The Best Streak's tile at the Streak's far end (owner, 16.11): a key like
-   * a calendar day's, its face this far around the number and «рекорд», its
-   * corner, the edge under it and the gap from the number to the word.
-   */
-  record: { padX: 16, padY: 8, radius: 14, edge: 4, gap: 2 },
+  headBottom: 6,
+  compactBelow: 428,
+  barSkew: '-28deg',
+  tabsTop: 28,
+  tabTop: 24,
+  gap: 22,
+  footTop: 34,
+  footGap: 12,
+  /** An edge or a rule drawn as a line this wide. */
+  rule: 2,
 } as const;
 
-/** The Profile's Level card, from the design: a tile card with a red wedge and the XP ring. */
-/** The Profile's header (board 11, t8): the avatar, the reader's name and the Level. */
-export const profileHeader = {
-  padding: 16,
-  radius: 20,
-  gap: 14,
-  /** The square avatar with the name's first letter, or the neutral mark. */
-  avatar: { side: 58, radius: 16, mark: 28 },
-  /** Between the name and the Level under it. */
-  lines: 5,
-};
-
-export const levelCard = {
+/**
+ * The Profile's card: the Mascot looking out over its top edge, its outline
+ * and hard accent shadow, the Level's slanted label and the share button,
+ * the reader's name over a slanted bar, the Level's segments, and under a
+ * rule the Streak with the Best Streak's tile.
+ */
+export const profileCard = {
+  /** The card's top under the head, where the Mascot stands; without the Mascot the head's own room. */
+  top: 56,
+  mascot: { width: 104, right: 96, top: -13 },
+  border: 2.5,
+  radius: 30,
   padding: 20,
-  radius: 24,
-  gap: 18,
-  /** The ring's box, its radius and its stroke. */
-  ring: { box: 124, radius: 54, stroke: 12, track: 'rgba(127, 127, 127, 0.3)' },
-  /** The red wedge in the bottom right corner, past the card's edges, low enough to stay clear of the words (app pass 05.12). */
-  wedge: { side: 120, right: -30, bottom: -75, opacity: 0.95 },
-  /** The opacity of the lines under the XP line, such as «Знавець: ще 292 XP». */
-  quietOpacity: 0.8,
-  /** The wedge's slant: from 40% along the top to the bottom left corner. */
-  wedgeShape: [
-    [0.4, 0],
-    [1, 0],
-    [1, 1],
-    [0, 1],
-  ],
-  linesGap: 6,
+  shadow: 8,
+  headGap: 12,
+  chip: { paddingX: 14, paddingY: 10, inset: 4, skew: '-10deg' },
+  share: { width: 50, height: 46, radius: 12, skew: '-6deg', icon: 22 },
+  nameTop: 20,
+  bar: { width: 160, height: 9, top: 12, inset: 4 },
+  segments: { count: 10, height: 12, gap: 5, top: 22, inset: 4 },
+  leftTop: 12,
+  streakTop: 20,
+  streakGap: 14,
+  record: { padX: 12, padY: 13, radius: 16, gap: 7, edge: 5 },
+} as const;
+
+/** The Profile's two tabs: their height, and the slanted accent bar over the rule under the open one. */
+export const profileTabs = { height: 52, bar: { height: 8, inset: '14%', bottom: -5 } } as const;
+
+/**
+ * The Profile's plain cards: a tile over its edge, its corner, and the
+ * progress bar; the next Badge's card, the freeze row and the goal's card
+ * with their paddings and gaps.
+ */
+export const profileCards = {
+  radius: 20,
+  bar: 12,
+  next: {
+    paddingX: 18,
+    paddingTop: 16,
+    paddingBottom: 18,
+    gap: 16,
+    lines: 10,
+    mark: 108,
+    compactMark: 88,
+  },
+  freeze: {
+    paddingX: 18,
+    paddingY: 14,
+    gap: 14,
+    icon: { width: 44, height: 40, radius: 12, glyph: 22 },
+  },
+  goal: { padding: 18, gap: 14, headGap: 8 },
+} as const;
+
+/** The Badges on the Profile: three to a row, each mark over its name and its date or progress. */
+export const badgeShelf = {
+  columns: 3,
+  gap: 12,
+  rowGap: 24,
+  mark: 100,
+  compactMark: 84,
+  nameTop: 9,
+  noteTop: 6,
+  headTop: 32,
+  headBottom: 18,
+  allTop: 30,
 } as const;
 
 /**
@@ -524,19 +559,32 @@ export const collectionSheet = {
 } as const;
 
 /**
- * A day of the Active Days calendar: a tile of this height and corner on a
- * grid with this gap, over a hard edge this deep, a day to come outlined by a
- * dashed line this wide.
+ * A day of the Active Days calendar: a tile of this height and corner over a
+ * hard edge this deep, `gap` apart in a week and `rowGap` between weeks, a
+ * day to come outlined by a dashed line this wide, and the mark on it. The
+ * `legend` under it draws the same tiles small.
  */
 export const calendarDay = {
-  height: 42,
-  radius: 11,
+  height: 46,
+  radius: 14,
   gap: 7,
+  rowGap: 9,
   edge: 4,
   futureBorder: 2,
+  glyph: 20,
+  legend: {
+    width: 26,
+    height: 24,
+    radius: 7,
+    edge: 2,
+    glyph: 13,
+    textGap: 8,
+    gap: 12,
+    top: 20,
+  },
   /** A square day of the Break card's strip (`XSaved` p1): its corner and its edge. */
   square: { radius: 9, edge: 3 },
-  /** The frost over a frozen day: diagonal stripes this wide, this far apart, in this ink. */
+  /** The frost over a frozen day of a strip: diagonal stripes this wide, this far apart, in this ink. */
   frost: { stripe: 2, step: 7, color: 'rgba(20, 12, 10, 0.25)' },
 } as const;
 
@@ -798,12 +846,6 @@ export const profileTypeRoles = {
   badgeSheetName: withTextSize('number', role('word', '900', 26, 28.6)),
   /** The name and the count over a Badge family's row of marks on the Profile (`SlovoApp` profile). */
   badgeFamily: withTextSize('number', role('ui', '600', 12, 12)),
-  /** The first letter of the reader's name in the Profile header's avatar. */
-  profileAvatarLetter: withTextSize('fixed', role('word', '900', 26, 26)),
-  /** The reader's name, or the invitation to add one, in the Profile header. */
-  profileName: role('word', '800', 19, 23.2),
-  /** «Рівень N — назва» under the name in the Profile header. */
-  profileHeaderLevel: role('ui', '500', 15, 18.5),
   /** A line of the Profile with no card of its own, such as all XP while the Levels are off. */
   profileText: role('ui', '400', 15, 22),
   /** The turned cream word in the corner of the new Level screen, «РІВЕНЬ» (board 10). */
@@ -814,30 +856,45 @@ export const profileTypeRoles = {
   newLevelTitle: withTextSize('number', role('word', '900', 26, 28.6)),
   /** The line under the title of the new Level screen. */
   newLevelLine: role('ui', '600', 15, 21),
-  /** The Level's number in the ring of the Profile's Level card. */
-  levelNumber: withTextSize('fixed', role('word', '900', 44, 44)),
-  /** The word under the Level's number in its ring. */
-  levelLabel: withTextSize('fixed', role('word', '700', 12, 12, 1.5, 'uppercase')),
-  /** The Level's name on the Profile's Level card. */
-  levelName: withTextSize('number', role('word', '900', 19, 20.8)),
-  /** The XP towards the next Level on the Profile's Level card. */
-  levelXp: role('ui', '600', 15, 19.3),
   /** The first Level of a range in the wedge of a card in the Profile's Levels row. */
   ladderNumber: withTextSize('fixed', role('word', '900', 26, 26)),
   /** A Level name on a card in the Profile's Levels row. */
   ladderName: withTextSize('number', role('word', '900', 15, 17.1)),
   /** A range of Levels on a card in the Profile's Levels row, such as «Рівні 5–9». */
   ladderCaption: withTextSize('number', role('ui', '600', 12, 14)),
-  /** The Profile's giant red Streak, set solid as on `SlovoApp` profile (60/.9). */
-  profileStreak: withTextSize('fixed', role('word', '900', 60, 54, -2)),
-  /** The Best Streak's number in its tile beside the giant Streak: `screenTitle` that keeps its size, so the tile keeps its box. */
-  profileRecordNumber: withTextSize('fixed', role('word', '900', 26, 26, -1, 'uppercase')),
-  /** «РЕКОРД» under the Best Streak's number: `eyebrow` that keeps its size inside the tile. */
-  profileRecordLabel: withTextSize('fixed', role('word', '700', 12, 14.2, 2, 'uppercase')),
-  /** «Відзнаки» over the Profile's Badges (`SlovoApp` profile). */
-  profileBadgesHeading: role('word', '800', 15, 15),
+  /** The Level on the Profile card's slanted label, «РІВЕНЬ 7 · ЧИТАЧ». */
+  profileLevelChip: withTextSize('fixed', role('word', '900', 15, 15, 0.6, 'uppercase')),
+  /** The reader's name on the Profile's card, and the invitation to add one in its place. */
+  profileName: withTextSize('fixed', role('word', '900', 57, 60, -1.1)),
+  profileInvitation: withTextSize('fixed', role('word', '900', 26, 29, -0.5)),
+  /** The XP left to the next Level on the Profile's card, and its amount. */
+  profileLevelLeft: role('ui', '500', 17, 22),
+  profileLevelLeftXp: role('ui', '700', 17, 22),
+  /** The Profile's giant red Streak, set solid: by its digits and the phone's width. */
+  profileStreak: withTextSize('fixed', role('word', '900', 76, 66, -3.8)),
+  profileStreakMedium: withTextSize('fixed', role('word', '900', 56, 50, -2.8)),
+  profileStreakSmall: withTextSize('fixed', role('word', '900', 40, 36, -2)),
   /** The words beside the Profile's giant Streak. */
-  profileStreakLabel: withTextSize('number', role('word', '800', 15, 16.9)),
+  profileStreakLabel: withTextSize('fixed', role('word', '900', 18, 20.2)),
+  /** The Best Streak's number in its tile, and the word under it, which keep the tile's box. */
+  profileRecordNumber: withTextSize('fixed', role('word', '900', 21, 21)),
+  profileRecordLabel: withTextSize('fixed', role('word', '800', 10.5, 11.6, 0.5, 'uppercase')),
+  /** A tab of the Profile, and the open one. */
+  profileTab: withTextSize('number', role('ui', '500', 17, 20)),
+  profileTabOpen: withTextSize('number', role('ui', '700', 17, 20)),
+  /** The next Badge's card: the label over it, its name and its progress. */
+  nextBadgeLabel: withTextSize('number', role('word', '800', 12, 13.2, 1.2, 'uppercase')),
+  nextBadgeName: withTextSize('number', role('word', '900', 20, 22.4)),
+  /** A muted note on the Profile's cards: a Badge's progress, the freezes held, the goal's Words. */
+  profileNote: role('ui', '500', 16, 19.2),
+  /** A heading over the Profile's Badges, «Зібрано». */
+  shelfHeading: withTextSize('number', role('word', '900', 21, 23.1)),
+  /** A Badge's name under its mark on the Profile, and its date or progress. */
+  shelfName: withTextSize('number', role('ui', '600', 15, 18.3)),
+  shelfNote: withTextSize('number', role('ui', '500', 14, 15.4)),
+  /** The name of the Profile's freeze row and of its goal's card, and the goal's Words seen. */
+  profileCardTitle: role('ui', '700', 17, 20.4),
+  goalSeen: role('word', '900', 18, 19.2),
   /** The paused Streak's ghost number in the corner of the Profile's Break card (p1). */
   breakGhost: withTextSize('fixed', role('word', '900', 170, 170)),
   /** «ПЕРЕРВА» on the Break card. */
@@ -861,9 +918,11 @@ export const profileTypeRoles = {
   /** The caption under a tile's big number, declined by it. */
   freezeCaption: role('ui', '500', 15, 18.5),
   /** A weekday's letters over a column of the Active Days calendar. */
-  calendarWeekday: withTextSize('number', role('ui', '700', 12, 14.2)),
+  calendarWeekday: withTextSize('number', role('ui', '500', 14, 14)),
   /** A day's number on its tile of the Active Days calendar. */
-  calendarDay: withTextSize('number', role('word', '800', 15, 18.5)),
+  calendarDay: withTextSize('number', role('word', '800', 14, 17)),
+  /** What a day's look means, under the calendar. */
+  calendarLegend: withTextSize('number', role('ui', '500', 14, 17)),
 } as const satisfies Record<string, TypeRoleSpec>;
 
 /**
