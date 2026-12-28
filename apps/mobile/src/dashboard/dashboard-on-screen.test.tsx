@@ -9,6 +9,7 @@ import {
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { Linking } from 'react-native';
 
 import HomeScreen from '../app/(home)/index';
 import CategoriesScreen from '../app/(home)/categories';
@@ -22,6 +23,8 @@ import EntryFromSearchScreen from '../app/search/[entryId]';
 import PreviousWordScreen from '../app/(home)/word/[entryId]';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
+import { deviceAppStore } from '../edition/device-app-store';
+import { storeAddress } from '../force-update/store-link';
 import { openOnce, type Opening } from '../opening';
 import { screenSettled } from '../use-open-screen';
 import { setSplashPlaying } from '../shell/splash-over';
@@ -32,6 +35,11 @@ const clock = { now: () => new Date('2026-10-28T09:00:00Z'), timeZone: () => 'Eu
 
 // The app in the foreground, where the Feed gets its next card ready.
 jest.mock('../foreground/in-foreground', () => ({ useInForeground: () => true }));
+
+// A build with a version, which a test run has none of.
+jest.mock('../device/device-facts', () => ({
+  deviceFacts: { appVersion: '1.0.0', platform: 'ios', updateChannel: undefined, deviceModel: '' },
+}));
 
 function word(id: string, lemma: string): Word {
   return {
@@ -188,10 +196,13 @@ async function settle(action: () => unknown = () => undefined) {
   });
 }
 
-const shell = (compositionOpening: Opening<Composition> = opened(composition)) =>
+const shell = (
+  compositionOpening: Opening<Composition> = opened(composition),
+  minimums: Parameters<typeof switchedTo>[1] = {},
+) =>
   testShell({
     userState: opened(userState),
-    remoteSwitches: switchedTo(editionInEffect),
+    remoteSwitches: switchedTo(editionInEffect, minimums),
     composition: compositionOpening,
   });
 
@@ -352,6 +363,79 @@ describe('the sheet «Повернути серію?»', () => {
 
     expect(screen.getByTestId('feed')).toBeTruthy();
     expect(screen.queryByTestId('streak-return')).toBeNull();
+  });
+});
+
+describe('the sheet «Є нова версія!»', () => {
+  const texts = editionStrings.forceUpdate;
+  /** The app on a build below the soft minimum. */
+  const openOld = () => openApp(shell(undefined, { ios: { soft: '1.1.0' } }));
+
+  beforeEach(() => {
+    // Never asked on this device.
+    deviceAppStore.set('forceUpdate.askedAt', '');
+  });
+
+  afterEach(() => {
+    setSplashPlaying(false);
+    jest.restoreAllMocks();
+  });
+
+  it('opens the store and closes', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await open();
+    await openOld();
+
+    expect(screen.getByText(texts.sheet.text)).toBeTruthy();
+    await settle(() => fireEvent.press(screen.getByTestId('force-update-store')));
+    await settle(); // The sheet slides away.
+
+    expect(openURL).toHaveBeenCalledWith(storeAddress('ios'));
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+  });
+
+  it('closes from «Пізніше» and stays quiet on the next launch', async () => {
+    await open();
+    await openOld();
+    await settle(() => fireEvent.press(screen.getByText(texts.sheet.later)));
+    await settle(); // The sheet slides away.
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+
+    await screen.unmount();
+    await openOld();
+    expect(screen.getByTestId('dashboard')).toBeTruthy();
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+  });
+
+  it('stays away on a build at the minimum', async () => {
+    await open();
+    await openApp(shell(undefined, { ios: { soft: '1.0.0' } }));
+
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+  });
+
+  it('waits for the launch splash to go', async () => {
+    setSplashPlaying(true);
+    await open();
+    await openOld();
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+
+    await settle(() => {
+      setSplashPlaying(false);
+    });
+    expect(screen.getByTestId('force-update-sheet')).toBeTruthy();
+  });
+
+  it('lets the Streak return go first', async () => {
+    await open({ activeDays: ['2026-10-24', '2026-10-25', '2026-10-26'] });
+    await openOld();
+    expect(screen.getByTestId('streak-return')).toBeTruthy();
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+
+    await settle(() => fireEvent.press(screen.getByTestId('streak-return-new')));
+    await settle(); // The sheet slides away.
+    expect(screen.queryByTestId('streak-return')).toBeNull();
+    expect(screen.getByTestId('force-update-sheet')).toBeTruthy();
   });
 });
 

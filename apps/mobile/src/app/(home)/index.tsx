@@ -19,6 +19,7 @@ import { useDashboardScreen } from '@/dashboard/dashboard';
 import { useTopOnReturn } from '@/dashboard/top-on-return';
 import { useEditionInEffect } from '@/edition/remote-switches';
 import { edition, editionStrings } from '@/edition/edition';
+import { UpdateOffer } from '@/force-update/update-offer';
 import { todayText } from '@/feed/today-text';
 import { StatsPillAndSheet } from '@/progress/progress';
 import { useStoreReviewOnStreak } from '@/progress/store-review';
@@ -88,6 +89,7 @@ function DashboardBlocks() {
         ))}
       </ScrollView>
       <StreakReturnOffer />
+      <UpdateOffer />
     </SafeAreaView>
   );
 

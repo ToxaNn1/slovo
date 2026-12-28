@@ -7,7 +7,7 @@ const minimums = { ios: { soft: '1.4.0', hard: '1.2.0' } };
 
 describe('forceUpdateOf', () => {
   it('asks for an update below the soft minimum', () => {
-    expect(forceUpdateOf(minimums, ios('1.3.9'))).toBe('banner');
+    expect(forceUpdateOf(minimums, ios('1.3.9'))).toBe('sheet');
   });
 
   it('blocks below the hard minimum', () => {

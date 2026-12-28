@@ -771,6 +771,9 @@ export const statsSheetLayout = {
   linesCard: { radius: 20, padding: 16, gap: 8 },
 } as const;
 
+/** The Mascot's width on the ink card of the sheet «Є нова версія!». */
+export const updateSheetMascot = 88;
+
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const profileTypeRoles = {
   /** The title plate of «Де показувати», and on a compact phone (boards QdA). */

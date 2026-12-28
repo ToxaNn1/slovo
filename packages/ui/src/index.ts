@@ -209,6 +209,7 @@ export { SearchLabel } from './search/SearchLabel';
 export { SearchSuggestions } from './search/SearchSuggestions';
 export { StatsPill, type StatsPillGoal } from './progress/StatsPill';
 export { StreakReturnSheet } from './progress/StreakReturnSheet';
+export { UpdateSheet } from './dashboard/UpdateSheet';
 export { XpPill } from './progress/XpPill';
 export { FeedHeader } from './feed/FeedHeader';
 export { FeedHeaderBar } from './feed/FeedHeaderBar';

@@ -143,7 +143,7 @@ _Avoid_: Device id, user id, anonymous id (the old ADR 0068 wording), installati
 _Avoid_: Device code, user code, install code
 
 **Force update**:
-A soft and a hard minimum app version per Edition and platform set in the Owner admin and carried in the Rules answer; below the soft minimum the app shows a banner, below the hard one a blocking screen (ADR 0089).
+A soft and a hard minimum app version per Edition and platform set in the Owner admin and carried in the Rules answer; below the soft minimum the app shows a sheet over the Dashboard, at most once in three days, below the hard one a blocking screen (ADR 0089).
 _Avoid_: Forced upgrade, min version flag
 
 **Kill switch**:
