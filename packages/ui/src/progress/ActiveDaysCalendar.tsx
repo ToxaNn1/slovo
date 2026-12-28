@@ -6,49 +6,45 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { calendarDay, space, typeStyle, roleTextSize } from '../tokens';
 import { dayDate, dayLabel } from './day-label';
+import { DayGlyph, type DayGlyphName } from './DayGlyph';
 import { Frost } from './Frost';
+import { useProfileCompact, useRaised } from './raised';
 
 /**
- * One day of the grid as a tile over its edge: an Active Day filled over the
- * accent edge, today plain over the accent edge, a missed day plain, a frozen day cream under frost, a
- * Break day sunken, pressed into its place with the edge inside its top, and
- * a day to come no tile, only a dashed outline (board 10). With `onPress` it
- * is a button whose tile presses down onto its edge. The Break card's strip
- * draws its days with it too, `square` as `XSaved` p1: square tiles with a
- * smaller corner and edge and the strip's plain numbers.
+ * One day of the Break card's strip (`XSaved` p1) as a square tile over its
+ * edge: an Active Day filled over the accent edge, today plain over the
+ * accent edge, a missed day plain, a frozen day cream under frost, a Break
+ * day sunken with the edge inside its top, and a day to come a dashed outline.
  */
-export function CalendarDayTile({
-  day,
-  onPress,
-  square = false,
-}: {
-  day: CalendarDay;
-  onPress: (() => void) | undefined;
-  square?: boolean;
-}) {
+export function CalendarStripDay({ day }: { day: CalendarDay }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const key = useSchemeColors('light');
-  const keyInk = key.ink;
   const { strings, voice } = useEdition();
   const look = {
     active: { face: colors.fill, edge: colors.fillEdge, number: colors.onFill },
     today: { face: colors.tile, edge: colors.accent, number: colors.ink },
     missed: { face: colors.tile, edge: colors.tileEdge, number: colors.muted },
     // Cream is the same in both Themes, so its number is the light Theme's ink.
-    frozen: { face: key.background, edge: colors.tileEdge, number: keyInk },
+    frozen: { face: key.background, edge: colors.tileEdge, number: key.ink },
     // Pressed in: no edge under it, the edge drawn inside its top instead.
     break: { face: colors.surfaceSunken, edge: undefined, number: colors.ink },
     future: { face: 'transparent', edge: undefined, number: colors.muted },
   }[day.state];
-  const tile = (pressed: boolean) => (
-    <>
+  return (
+    <View
+      testID={`stats-calendar-${day.date}`}
+      accessible
+      accessibilityLabel={dayLabel(strings, day)}
+      {...voice}
+      style={styles.squareCell}
+    >
       {look.edge !== undefined && (
         <View
           style={[
             styles.tile,
-            styles.edge,
-            square && [styles.squareTile, styles.squareEdge],
+            styles.squareTile,
+            styles.squareEdge,
             { backgroundColor: look.edge },
           ]}
         />
@@ -57,23 +53,88 @@ export function CalendarDayTile({
         testID={`stats-calendar-${day.date}-face`}
         style={[
           styles.tile,
-          square && styles.squareTile,
+          styles.squareTile,
           { backgroundColor: look.face },
           day.state === 'future' && [styles.future, { borderColor: colors.line }],
-          day.state === 'break' && [
-            square ? styles.squareSunken : [styles.pressed, styles.sunken],
-            { borderTopColor: colors.tileEdge },
-          ],
-          pressed && styles.pressed,
+          day.state === 'break' && [styles.squareSunken, { borderTopColor: colors.tileEdge }],
         ]}
       >
         {day.state === 'frozen' && <Frost />}
         <Text
-          {...roleTextSize(square ? 'freezeDay' : 'calendarDay')}
-          style={[typeStyle(square ? 'freezeDay' : 'calendarDay', tokens), { color: look.number }]}
+          {...roleTextSize('freezeDay')}
+          style={[typeStyle('freezeDay', tokens), { color: look.number }]}
         >
           {day.day}
         </Text>
+      </View>
+    </View>
+  );
+}
+
+/** The ground, the edge under it, the colour on it and the mark of a day in each state (`Userie`). */
+function useDayLooks() {
+  const { colors } = useTokens();
+  const raised = useRaised();
+  return {
+    active: {
+      face: colors.accent,
+      edge: colors.accentEdge,
+      on: colors.onAccent,
+      glyph: 'check',
+    },
+    missed: { face: colors.tile, edge: colors.tileEdge, on: colors.muted, glyph: undefined },
+    frozen: { face: raised, edge: colors.tileEdge, on: colors.ink, glyph: 'snow' },
+    break: { face: raised, edge: colors.tileEdge, on: colors.ink, glyph: 'pause' },
+    today: { face: colors.fill, edge: colors.fillEdge, on: colors.onFill, glyph: undefined },
+    future: { face: 'transparent', edge: undefined, on: colors.muted, glyph: undefined },
+  } as const satisfies Record<
+    CalendarDay['state'],
+    { face: string; edge: string | undefined; on: string; glyph: DayGlyphName | undefined }
+  >;
+}
+
+/**
+ * One day of the grid (`Userie`): an Active Day the accent under a check, a
+ * missed day plain with its number, a frozen day and a Break day quiet under
+ * their marks, today filled, its check once it is an Active Day, and a day to
+ * come only a dashed outline. With `onPress` it is a button whose tile
+ * presses down onto its edge.
+ */
+function CalendarDayTile({
+  day,
+  onPress,
+}: {
+  day: CalendarDay;
+  onPress: (() => void) | undefined;
+}) {
+  const tokens = useTokens();
+  const { strings, voice } = useEdition();
+  const look = useDayLooks()[day.state];
+  const glyph = day.state === 'today' && day.active ? 'check' : look.glyph;
+  const tile = (pressed: boolean) => (
+    <>
+      {look.edge !== undefined && (
+        <View style={[styles.tile, styles.edge, { backgroundColor: look.edge }]} />
+      )}
+      <View
+        testID={`stats-calendar-${day.date}-face`}
+        style={[
+          styles.tile,
+          { backgroundColor: look.face },
+          day.state === 'future' && [styles.future, { borderColor: tokens.colors.muted }],
+          pressed && styles.pressed,
+        ]}
+      >
+        {glyph === undefined ? (
+          <Text
+            {...roleTextSize('calendarDay')}
+            style={[typeStyle('calendarDay', tokens), { color: look.on }]}
+          >
+            {day.day}
+          </Text>
+        ) : (
+          <DayGlyph name={glyph} size={calendarDay.glyph} color={look.on} />
+        )}
       </View>
     </>
   );
@@ -82,7 +143,7 @@ export function CalendarDayTile({
     accessible: true,
     accessibilityLabel: dayLabel(strings, day),
     ...voice,
-    style: square ? styles.squareCell : styles.cell,
+    style: styles.cell,
   };
   return onPress === undefined ? (
     <View {...shared}>{tile(false)}</View>
@@ -93,6 +154,62 @@ export function CalendarDayTile({
   );
 }
 
+/** What each look of a day means, three to a line, or two on a narrow phone, in even columns. */
+function Legend() {
+  const tokens = useTokens();
+  const { colors } = tokens;
+  const { strings, voice } = useEdition();
+  const looks = useDayLooks();
+  const compact = useProfileCompact();
+  const words = strings.stats.calendar.legend;
+  const marks = [
+    ['active', 'check'],
+    ['missed', 'dash'],
+    ['frozen', 'snow'],
+    ['break', 'pause'],
+    ['today', 'check'],
+    ['future', undefined],
+  ] as const;
+  const columns = compact ? 2 : 3;
+  return (
+    <View testID="stats-calendar-legend" style={styles.legend}>
+      {Array.from({ length: columns }, (_, column) => (
+        <View key={column} style={styles.legendColumn}>
+          {marks
+            .filter((_mark, index) => index % columns === column)
+            .map(([state, glyph]) => {
+              const { face, edge, on } = looks[state];
+              return (
+                <View key={state} style={styles.legendRow}>
+                  <View
+                    style={[
+                      styles.legendTile,
+                      { backgroundColor: face },
+                      edge === undefined
+                        ? [styles.future, { borderColor: colors.muted }]
+                        : { boxShadow: `0 ${String(calendarDay.legend.edge)}px 0 ${edge}` },
+                    ]}
+                  >
+                    {glyph !== undefined && (
+                      <DayGlyph name={glyph} size={calendarDay.legend.glyph} color={on} />
+                    )}
+                  </View>
+                  <Text
+                    {...roleTextSize('calendarLegend')}
+                    {...voice}
+                    style={[typeStyle('calendarLegend', tokens), { color: colors.ink }]}
+                  >
+                    {words[state]}
+                  </Text>
+                </View>
+              );
+            })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /**
  * The Active Days calendar: the 35 days ending with the current week, five
  * rows Monday first under the weekday names, across months. Each
@@ -100,19 +217,22 @@ export function CalendarDayTile({
  * text to the caller to show in a toast (board `SlovoApp` profile): an Active
  * Day, a day missed and a day to come by the board's texts, today with its
  * Word `todayWord` once kept, and a Break day, a frozen day and today before
- * its Word by their date and state. With no weeks, as with its Feature Switch
+ * its Word by their date and state. A `legend` under it says what each look
+ * of a day means. With no weeks, as with its Feature Switch
  * off, it draws nothing.
  */
 export function ActiveDaysCalendar({
   weeks,
   onDayText,
   todayWord,
+  legend = false,
 }: {
   weeks: readonly CalendarWeek[];
   /** Shows the text of the day tapped; without it the days are not buttons. */
   onDayText?: ((text: string) => void) | undefined;
   /** The Lemma of today's Word of the Day, once the archive keeps it. */
   todayWord?: string | undefined;
+  legend?: boolean;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
@@ -182,6 +302,7 @@ export function ActiveDaysCalendar({
           </View>
         ))}
       </View>
+      {legend && <Legend />}
     </View>
   );
 }
@@ -189,7 +310,7 @@ export function ActiveDaysCalendar({
 const styles = StyleSheet.create({
   calendar: { gap: space[2] },
   // A week steps by its tile and the board's gap: the tile's edge sinks into that gap.
-  weeks: { gap: calendarDay.gap - calendarDay.edge },
+  weeks: { gap: calendarDay.rowGap - calendarDay.edge },
   week: { flexDirection: 'row', gap: calendarDay.gap },
   weekday: {
     flex: 1,
@@ -213,6 +334,20 @@ const styles = StyleSheet.create({
   squareEdge: { top: calendarDay.square.edge },
   squareSunken: { borderTopWidth: calendarDay.square.edge, overflow: 'hidden' },
   pressed: { top: calendarDay.edge },
-  sunken: { borderTopWidth: calendarDay.edge, overflow: 'hidden' },
   future: { borderWidth: calendarDay.futureBorder, borderStyle: 'dashed' },
+  legend: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    // The last week's edge and the calendar's own gap are part of the board's room over the legend.
+    paddingTop: calendarDay.legend.top - calendarDay.edge - space[2],
+  },
+  legendColumn: { gap: calendarDay.legend.gap },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: calendarDay.legend.textGap },
+  legendTile: {
+    width: calendarDay.legend.width,
+    height: calendarDay.legend.height,
+    borderRadius: calendarDay.legend.radius,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

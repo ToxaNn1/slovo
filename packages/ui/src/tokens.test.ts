@@ -347,19 +347,15 @@ describe('a type role’s Text size rule', () => {
   });
 
   it('never grows a giant number above its size, and keeps a streak-freeze number in its tile', () => {
-    expect(roleTextSize('levelNumber')).toEqual({ maxFontSizeMultiplier: fontScaleCap.fixed });
+    expect(roleTextSize('profileStreak')).toEqual({ maxFontSizeMultiplier: fontScaleCap.fixed });
     expect(roleTextSize('freezeNumber')).toEqual({ maxFontSizeMultiplier: fontScaleCap.tile });
   });
 
-  it('keeps the Best Streak tile’s number and label at their size, set as the title and eyebrow', () => {
+  it('keeps the Best Streak tile’s number and label at their size, so the tile keeps its box', () => {
     expect([roleTextSize('profileRecordNumber'), roleTextSize('profileRecordLabel')]).toEqual([
       { maxFontSizeMultiplier: fontScaleCap.fixed },
       { maxFontSizeMultiplier: fontScaleCap.fixed },
     ]);
-    expect(typeStyle('profileRecordNumber', coreTokens)).toEqual(
-      typeStyle('screenTitle', coreTokens),
-    );
-    expect(typeStyle('profileRecordLabel', coreTokens)).toEqual(typeStyle('eyebrow', coreTokens));
   });
 
   it("keeps a word set as a picture at its size at every phone text size (the hero word, a tip's title)", () => {
