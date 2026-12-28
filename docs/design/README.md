@@ -33,26 +33,34 @@ The 2026-11-12 export replaced the older boards `SLOVO.dc.html`, `SLOVO New Scre
 
 The design sets its colours as CSS variables on `[data-slovo]`; `data-th` picks the Theme. Edition tokens carry the values (`editions/<edition>/tokens.json`); the Core names the roles (`packages/contracts/src/edition-tokens.ts`).
 
-| CSS variable | Role (new, or kept)      | Light                   | Dark                    | Used for                                         |
-| ------------ | ------------------------ | ----------------------- | ----------------------- | ------------------------------------------------ |
-| `--bg`       | `background`             | `#FFF4E6`               | `#140C0A`               | The screen.                                      |
-| `--ink`      | `ink`                    | `#140C0A`               | `#FFF4E6`               | Text.                                            |
-| `--sf`       | `surface`                | `#FFFBF5`               | `#221714`               | Settings cards, sheets.                          |
-| `--sf2`      | `surfaceSunken`          | `#F5E4CF`               | `#2E201B`               | Icon buttons, search, stat cards, chips.         |
-| `--tile`     | `tile` (new)             | `#FFFBF5`               | `#33241F`               | The face of a tile or button.                    |
-| `--edge`     | `tileEdge` (new)         | `#DCC2A6`               | `#050302`               | The 3D edge of a tile.                           |
-| `--r`        | `accent`                 | `#FF3B2F`               | `#FF3B2F`               | Wedges, the main button, success.                |
-| none         | `accentText` (new)       | `#C4271D`               | `#FF5247`               | Small red text, at 4.5:1 on every ground.        |
-| `--re`       | `accentEdge` (new)       | `#C4271D`               | `#C4271D`               | The red's edge and pressed shadow.               |
-| `--c`        | `onAccent` (new)         | `#FFF4E6`               | `#FFF4E6`               | Cream on red.                                    |
-| `--hl`       | `highlight` (new)        | `#F2D3AE`               | `#5A3C33`               | The crossword word, the selected letter.         |
-| `--mute`     | `muted`                  | `#6B5D55`               | `#BDAE9F`               | Secondary text.                                  |
-| `--line`     | `line`                   | `rgba(20,12,10,.13)`    | `rgba(255,244,230,.13)` | Hairlines.                                       |
-| `--sil`      | `silhouette` (new)       | `rgba(20,12,10,.14)`    | `rgba(255,244,230,.10)` | The off track, the locked Badge, the empty tile. |
-| `--bar`      | `tabBar` (new)           | `rgba(255,244,230,.94)` | `rgba(20,12,10,.94)`    | The tab bar (blur 14).                           |
-| `--k`        | (the ink in both Themes) | `#140C0A`               | `#140C0A`               | Black on red, the stamp and record borders.      |
+| CSS variable | Role (new, or kept)      | Light                   | Dark                    | Used for                                          |
+| ------------ | ------------------------ | ----------------------- | ----------------------- | ------------------------------------------------- |
+| `--bg`       | `background`             | `#FFF4E6`               | `#140C0A`               | The screen.                                       |
+| `--ink`      | `ink`                    | `#140C0A`               | `#FFF4E6`               | Text.                                             |
+| `--sf`       | `surface`                | `#FFFBF5`               | `#221714`               | Settings cards, sheets.                           |
+| `--sf2`      | `surfaceSunken`          | `#F5E4CF`               | `#2E201B`               | Icon buttons, search, stat cards, chips.          |
+| `--tile`     | `tile` (new)             | `#FFFBF5`               | `#33241F`               | The face of a tile or button.                     |
+| `--edge`     | `tileEdge` (new)         | `#DCC2A6`               | `#050302`               | The 3D edge of a tile.                            |
+| `--r`        | `accent`                 | `#FF3B2F`               | `#FF3B2F`               | Lines, marks, icons, edges, progress; no text.    |
+| none         | `accentText` (new)       | `#C4271D`               | `#FF5247`               | Small red text, at 4.5:1 on every ground.         |
+| `--re`       | `accentEdge` (new)       | `#C4271D`               | `#C4271D`               | The red's edge and pressed shadow.                |
+| none         | `onAccent` (new)         | `#140C0A`               | `#140C0A`               | Marks and icons on red, never text.               |
+| none         | `fill` (new)             | `#140C0A`               | `#FFF4E6`               | The main button, a chosen tile, a label.          |
+| `--c`        | `onFill` (new)           | `#FFF4E6`               | `#140C0A`               | Text on `fill`.                                   |
+| `--r`        | `fillEdge` (new)         | `#FF3B2F`               | `#FF3B2F`               | The edge under a filled tile or a panel's button. |
+| none         | `panel` (new)            | `#140C0A`               | `#33241F`               | A large filled card: a hero, «Перевір себе».      |
+| none         | `onPanel` (new)          | `#FFF4E6`               | `#FFF4E6`               | Text on `panel`.                                  |
+| `--r`        | `panelAccent` (new)      | `#FF3B2F`               | `#FF3B2F`               | A large number or mark on `panel`.                |
+| none         | `panelButton` (new)      | `#FFF4E6`               | `#FFF4E6`               | A button on `panel`.                              |
+| none         | `onPanelButton` (new)    | `#140C0A`               | `#140C0A`               | The label of a button on `panel`.                 |
+| `--hl`       | `highlight` (new)        | `#F2D3AE`               | `#5A3C33`               | The crossword word, the selected letter.          |
+| `--mute`     | `muted`                  | `#6B5D55`               | `#BDAE9F`               | Secondary text.                                   |
+| `--line`     | `line`                   | `rgba(20,12,10,.13)`    | `rgba(255,244,230,.13)` | Hairlines.                                        |
+| `--sil`      | `silhouette` (new)       | `rgba(20,12,10,.14)`    | `rgba(255,244,230,.10)` | The off track, the locked Badge, the empty tile.  |
+| `--bar`      | `tabBar` (new)           | `rgba(255,244,230,.94)` | `rgba(20,12,10,.94)`    | The tab bar (blur 14).                            |
+| `--k`        | (the ink in both Themes) | `#140C0A`               | `#140C0A`               | The stamp and record borders.                     |
 
-`correct`, `heart` and `destructive` are the red (`accent`); `wrong` is the ink with a slash. `decor` stays. `inkSecondary`, `track` and `inactiveTab` are removed. Radii: `tile` 12–14, `button` 16, `card` 18, `chip` 10, `sheet` 24. Fonts: **Unbounded** 400/600/800/900 (the word, shout, headings, buttons) and **Onest** 400/500/600/700 (reading and meta). The Core owns shapes, type roles, offset shadows (rest 5 px, pressed 1 px and 4 px down), the halftone raster, the wedge `clip-path` lists and the motion keyframes, which the boards define in `SlovoApp.dc.html` (`slScr`, `slCasc`, `slPop`, `slFly`, `slStamp`, `slToast`, `slSheet`, `slRm` and the rest). Under Reduce Motion every animation is `slRm`, one 0.3 s fade.
+No text stands on the red (ADR 0246). `correct`, `heart` and `destructive` are the red (`accent`); `wrong` is the ink with a slash. `decor` stays. `inkSecondary`, `track` and `inactiveTab` are removed. Radii: `tile` 12–14, `button` 16, `card` 18, `chip` 10, `sheet` 24. Fonts: **Unbounded** 400/600/800/900 (the word, shout, headings, buttons) and **Onest** 400/500/600/700 (reading and meta). The Core owns shapes, type roles, offset shadows (rest 5 px, pressed 1 px and 4 px down), the halftone raster, the wedge `clip-path` lists and the motion keyframes, which the boards define in `SlovoApp.dc.html` (`slScr`, `slCasc`, `slPop`, `slFly`, `slStamp`, `slToast`, `slSheet`, `slRm` and the rest). Under Reduce Motion every animation is `slRm`, one 0.3 s fade.
 
 ## Do not port
 
