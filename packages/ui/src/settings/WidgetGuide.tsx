@@ -14,7 +14,7 @@ import Animated, {
 
 import { useEdition } from '../providers/EditionProvider';
 import { guideStep, space, typeStyle, widgetDrawing, withAlpha, roleTextSize } from '../tokens';
-import { BrandFonts, InvertedTokens, useTokens } from '../providers/TokensProvider';
+import { WidgetLook, InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { Icon, type IconName } from '../primitives/Icon';
 
@@ -104,11 +104,11 @@ interface SampleWidgetProps {
  * the large one carries a pin (`${testID}-pin`), as the Pinned Word's «МОЄ СЛОВО».
  */
 export function SampleWidget(props: SampleWidgetProps) {
-  // The widget keeps the Edition's own families in every Word Font, so its picture does too.
+  // The widget keeps the Edition's own look in every Word Font and Colour Set, so its picture does too.
   return (
-    <BrandFonts>
+    <WidgetLook>
       <SampleWidgetFace {...props} />
-    </BrandFonts>
+    </WidgetLook>
   );
 }
 

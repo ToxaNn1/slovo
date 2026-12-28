@@ -28,6 +28,8 @@ export interface DesignTokens {
   readonly fontFamilies: FontFamilies;
   /** The Edition's own families, for what keeps the brand's look in every Word Font. */
   readonly brandFontFamilies: BrandFontFamilies;
+  /** The Edition's own colours, whichever Colour Set the reader chose. */
+  readonly brandColors: DesignTokens['colors'];
   readonly radii: {
     readonly tile: number;
     readonly card: number;
@@ -55,75 +57,79 @@ export interface BrandFontFamilies {
 }
 
 /**
- * The Core's neutral tokens, used for every group an Edition leaves out: greys
- * alone. A right answer and the heart take the accent, a wrong answer the ink,
- * and a destructive action a grey that carries white text in both Themes.
+ * The Core's neutral colours, for an Edition that gives none: greys alone. A
+ * right answer and the heart take the accent, a wrong answer the ink, and a
+ * destructive action a grey that carries white text in both Themes.
  */
-export const coreTokens: DesignTokens = {
-  colors: {
-    light: {
-      background: '#F4F4F2',
-      surface: '#FFFFFF',
-      ink: '#161616',
-      muted: '#6A6A6A',
-      tagline: '#6A6A6A',
-      accent: '#161616',
-      accentText: '#161616',
-      decor: '#D6D6D2',
-      surfaceSunken: '#EFEFEC',
-      line: 'rgba(0, 0, 0, 0.1)',
-      correct: '#161616',
-      wrong: '#161616',
-      heart: '#161616',
-      destructive: '#6A6A6A',
-      tile: '#FFFFFF',
-      tileEdge: '#D6D6D2',
-      accentEdge: '#000000',
-      onAccent: '#FFFFFF',
-      fill: '#161616',
-      onFill: '#F4F4F2',
-      fillEdge: '#6A6A6A',
-      panel: '#161616',
-      onPanel: '#F4F4F2',
-      panelAccent: '#F4F4F2',
-      panelButton: '#F4F4F2',
-      onPanelButton: '#161616',
-      highlight: '#E8E8E5',
-      silhouette: 'rgba(0, 0, 0, 0.14)',
-      tabBar: 'rgba(244, 244, 242, 0.94)',
-    },
-    dark: {
-      background: '#111111',
-      surface: '#1C1C1C',
-      ink: '#F2F2F0',
-      muted: '#9C9C9C',
-      tagline: '#9C9C9C',
-      accent: '#F2F2F0',
-      accentText: '#F2F2F0',
-      decor: '#3A3A3A',
-      surfaceSunken: '#262626',
-      line: 'rgba(255, 255, 255, 0.12)',
-      correct: '#F2F2F0',
-      wrong: '#F2F2F0',
-      heart: '#F2F2F0',
-      destructive: '#6A6A6A',
-      tile: '#262626',
-      tileEdge: '#000000',
-      accentEdge: '#9C9C9C',
-      onAccent: '#111111',
-      fill: '#F2F2F0',
-      onFill: '#111111',
-      fillEdge: '#9C9C9C',
-      panel: '#262626',
-      onPanel: '#F2F2F0',
-      panelAccent: '#F2F2F0',
-      panelButton: '#F2F2F0',
-      onPanelButton: '#161616',
-      highlight: '#3A3A3A',
-      silhouette: 'rgba(255, 255, 255, 0.1)',
-      tabBar: 'rgba(17, 17, 17, 0.94)',
-    },
+const coreColors: DesignTokens['colors'] = {
+  light: {
+    background: '#F4F4F2',
+    surface: '#FFFFFF',
+    ink: '#161616',
+    muted: '#6A6A6A',
+    tagline: '#6A6A6A',
+    accent: '#161616',
+    accentText: '#161616',
+    decor: '#D6D6D2',
+    surfaceSunken: '#EFEFEC',
+    line: 'rgba(0, 0, 0, 0.1)',
+    correct: '#161616',
+    wrong: '#161616',
+    heart: '#161616',
+    destructive: '#6A6A6A',
+    tile: '#FFFFFF',
+    tileEdge: '#D6D6D2',
+    accentEdge: '#000000',
+    onAccent: '#FFFFFF',
+    fill: '#161616',
+    onFill: '#F4F4F2',
+    fillEdge: '#6A6A6A',
+    panel: '#161616',
+    onPanel: '#F4F4F2',
+    panelAccent: '#F4F4F2',
+    panelButton: '#F4F4F2',
+    onPanelButton: '#161616',
+    highlight: '#E8E8E5',
+    silhouette: 'rgba(0, 0, 0, 0.14)',
+    tabBar: 'rgba(244, 244, 242, 0.94)',
   },
+  dark: {
+    background: '#111111',
+    surface: '#1C1C1C',
+    ink: '#F2F2F0',
+    muted: '#9C9C9C',
+    tagline: '#9C9C9C',
+    accent: '#F2F2F0',
+    accentText: '#F2F2F0',
+    decor: '#3A3A3A',
+    surfaceSunken: '#262626',
+    line: 'rgba(255, 255, 255, 0.12)',
+    correct: '#F2F2F0',
+    wrong: '#F2F2F0',
+    heart: '#F2F2F0',
+    destructive: '#6A6A6A',
+    tile: '#262626',
+    tileEdge: '#000000',
+    accentEdge: '#9C9C9C',
+    onAccent: '#111111',
+    fill: '#F2F2F0',
+    onFill: '#111111',
+    fillEdge: '#9C9C9C',
+    panel: '#262626',
+    onPanel: '#F2F2F0',
+    panelAccent: '#F2F2F0',
+    panelButton: '#F2F2F0',
+    onPanelButton: '#161616',
+    highlight: '#3A3A3A',
+    silhouette: 'rgba(255, 255, 255, 0.1)',
+    tabBar: 'rgba(17, 17, 17, 0.94)',
+  },
+};
+
+/** The Core's neutral tokens, used for every group an Edition leaves out. */
+export const coreTokens: DesignTokens = {
+  colors: coreColors,
+  brandColors: coreColors,
   fontFamilies: { word: undefined, ui: undefined },
   brandFontFamilies: { word: undefined, ui: undefined },
   radii: { tile: 14, card: 22, chip: 11, button: 14, sheet: 22 },
@@ -132,8 +138,10 @@ export const coreTokens: DesignTokens = {
 /** The Edition's tokens over the Core's neutral ones, group by group. */
 export function designTokens(edition: EditionTokens): DesignTokens {
   const families = edition.fontFamilies ?? coreTokens.brandFontFamilies;
+  const colors = edition.colors ?? coreTokens.colors;
   return {
-    colors: edition.colors ?? coreTokens.colors,
+    colors,
+    brandColors: colors,
     fontFamilies: families,
     brandFontFamilies: families,
     radii: edition.radii ?? coreTokens.radii,
