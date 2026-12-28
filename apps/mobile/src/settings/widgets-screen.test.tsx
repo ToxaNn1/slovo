@@ -142,6 +142,12 @@ describe('Settings › Віджети › the widget package', () => {
   it('says how to choose the Category and the frequency on the widget while Category mode is on', async () => {
     await renderWidgets({ widgetCategoryMode: true });
     expect(screen.getByText(strings.editHint)).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: preview(strings.previews.lockScreen) }),
+    );
+    expect(screen.getByText(strings.lockScreenHint)).toBeOnTheScreen();
+    expect(screen.queryByText(strings.editHint)).toBeNull();
   });
 
   it('says nothing of the Category while Category mode is off', async () => {
