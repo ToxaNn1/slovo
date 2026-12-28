@@ -22,7 +22,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { logError } from '../diagnostics/log';
 import { editionStrings } from '../edition/edition';
 import { useSendFeedback } from '../feedback/feedback-send';
-import { reviewAddress } from '../force-update/store-link';
+import { reviewAddress } from '../edition/store-link';
 import { useSubscribed } from '../opening';
 import { useShell } from '../shell-value';
 

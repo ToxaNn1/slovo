@@ -7,7 +7,7 @@ import { editionAtLaunch as edition } from '../edition/edition-at-launch';
 import { switchedTo, testShell } from '../shell/test-support';
 import { renderApp as renderInApp } from '../shell/test-app';
 import { ForceUpdateGate } from './force-update';
-import { storeAddress } from './store-link';
+import { storeAddress } from '../edition/store-link';
 
 /** The notch and the home indicator of an iPhone with Face ID. */
 const insets = { top: 47, left: 0, right: 0, bottom: 34 };

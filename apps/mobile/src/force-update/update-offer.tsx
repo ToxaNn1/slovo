@@ -10,7 +10,7 @@ import { useSubscribed } from '../opening';
 import { useSplashOver } from '../shell/splash-over';
 import { useShown } from '../shown-in-effect';
 import { useForceUpdate } from './force-update';
-import { openStore } from './store-link';
+import { openStore } from '../edition/store-link';
 import { keepUpdateAsked, updateAskDue } from './update-asked';
 
 /**
