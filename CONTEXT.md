@@ -393,7 +393,7 @@ A group of Badges an Edition declares, with a name, a description, a shape and a
 _Avoid_: Badge category, Badge group, tier
 
 **Badge families overview**:
-The head of the Badges screen: a card for each Badge family with its mark, name, how many Badges it holds, its description and its shape («ФОРМА · Шестикутник»), above a card for each Badge with its mark, name, condition and status, «Отримано» or «Ще ні · N%»; the date and the exact progress show in the Badge sheet. Its own Feature Switch, `badgeFamiliesOverview`, needs `badges`.
+The head of the Badges screen: a card for each Badge family with its mark, name, how many Badges it holds, its description and its shape («ФОРМА · Шестикутник»), above every Badge with its mark, name and status: the day it was earned, «12 з 30» for the next one of a count, or «Закрита»; the condition and the exact progress show in the Badge sheet. The UA Edition ships it off. Its own Feature Switch, `badgeFamiliesOverview`, needs `badges`.
 _Avoid_: families screen, family list
 
 **Profile**:
