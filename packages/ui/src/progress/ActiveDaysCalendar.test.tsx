@@ -8,6 +8,7 @@ import {
 } from '@slovo/ui';
 import { describe, expect, it } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
@@ -179,6 +180,24 @@ describe('the Active Days calendar', () => {
     for (const word of ['Active', 'Missed', 'Frozen', 'Break', 'Today', 'To come'])
       expect(legend.getByText(word)).toBeOnTheScreen();
   });
+
+  it.each([
+    [440, 1, 3],
+    [440, 1.2, 2],
+    [375, 1, 2],
+  ])(
+    'draws the legend of a %s pt wide phone at a text size of %s in %s columns, so no word leaves the screen',
+    async (width, fontScale, columns) => {
+      const window = Dimensions.get('window');
+      Dimensions.set({ window: { ...window, width, fontScale } });
+      try {
+        await renderCalendar(weeks, true);
+        expect(screen.getByTestId('stats-calendar-legend').children).toHaveLength(columns);
+      } finally {
+        Dimensions.set({ window });
+      }
+    },
+  );
 
   it('is left out with no weeks, as with its Feature Switch off', async () => {
     await renderCalendar(weeks);

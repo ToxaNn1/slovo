@@ -57,7 +57,6 @@ export function OnboardingVoiceList({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  // The design's black on red is the light Theme's ink in both Themes.
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
   const moving = playing && !reduceMotion;
@@ -135,7 +134,7 @@ export function OnboardingVoiceList({
                           text={at === 0 ? syllable : `-${syllable}`}
                           index={at}
                           moving={moving}
-                          color={ink}
+                          color={moving ? withAlpha(ink, layout.silent.glyph) : ink}
                           lit={ink}
                         />
                       ))}

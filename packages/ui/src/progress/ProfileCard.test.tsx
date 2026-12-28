@@ -2,7 +2,7 @@ import { coreTokens, EditionProvider, ProfileCard } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { testStrings } from '../test-strings';
 
 const { accent } = coreTokens.colors.light;
@@ -98,6 +98,23 @@ describe('ProfileCard', () => {
 
     await renderCard({ streak: { ...streak, days: 1000 } });
     expect(words()).toHaveTextContent('days running', raw);
+  });
+
+  it('puts the words of a two-digit Streak under it on a narrow phone, where they would shrink beside it', async () => {
+    const window = Dimensions.get('window');
+    const words = () => screen.getByTestId('profile-streak-words', { includeHiddenElements: true });
+    const raw = { normalizer: (text: string) => text };
+    Dimensions.set({ window: { ...window, width: 375 } });
+    try {
+      await renderCard({ streak: { ...streak, days: 9 } });
+      expect(words()).toHaveTextContent('days\nrunning', raw);
+      await screen.unmount();
+
+      await renderCard({ streak: { ...streak, days: 12 } });
+      expect(words()).toHaveTextContent('days running', raw);
+    } finally {
+      Dimensions.set({ window });
+    }
   });
 
   it('draws only the parts it is given, and no card with none', async () => {

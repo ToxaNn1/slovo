@@ -95,7 +95,7 @@ export function ProfileCard({
                   testID="profile-level"
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  minimumFontScale={0.6}
+                  minimumFontScale={0.45}
                   style={[typeStyle('profileLevelChip', tokens), { color: colors.onFill }]}
                 >
                   {level.chip}
@@ -178,17 +178,17 @@ function Reader({ reader, first }: { reader: ProfileCardReader; first: boolean }
 /**
  * The giant Streak, its words and the Best Streak's tile on one line. A long
  * Streak or a narrow phone takes a smaller number, so «поспіль» beside it
- * stays whole and readable; where both leave it no room, the words go under
- * the number.
+ * stays whole and readable; where that leaves it no room, as from two digits
+ * on a narrow phone, the words go under the number.
  */
 function Streak({ streak }: { streak: ProfileCardStreak }) {
   const tokens = useTokens();
-  const { colors } = tokens;
+  const { colors, colorScheme } = tokens;
   const { voice } = useEdition();
   const compact = useProfileCompact();
   const raised = useRaised();
   const long = streak.days >= 100;
-  const stacked = (compact && long) || streak.days >= 1000;
+  const stacked = (compact && streak.days >= 10) || streak.days >= 1000;
   const role =
     compact && long
       ? 'profileStreakSmall'
@@ -246,7 +246,11 @@ function Streak({ streak }: { streak: ProfileCardStreak }) {
         </Text>
         <Text
           {...roleTextSize('profileRecordLabel')}
-          style={[typeStyle('profileRecordLabel', tokens), { color: colors.muted }]}
+          // On the dark Theme's raised tile the muted ink is too faint for words this small.
+          style={[
+            typeStyle('profileRecordLabel', tokens),
+            { color: colorScheme === 'light' ? colors.muted : colors.ink },
+          ]}
         >
           {streak.bestWord}
         </Text>
