@@ -83,8 +83,8 @@ struct WidgetPalette {
     }
   }
 
-  /// A text on the red sticker: the word font at 800, tracked 1, in the
-  /// on-accent ink, slanted as the board's `skewX(-8deg)`; with `pin`, the
+  /// A text on the filled sticker: the word font at 800, tracked 1, in the
+  /// text colour of the fill, slanted as the board's `skewX(-8deg)`; with `pin`, the
   /// Pinned Word's pin before it.
   func sticker(_ text: String, size: CGFloat, pin: Bool = false) -> some View {
     HStack(spacing: size / 2) {
@@ -101,10 +101,10 @@ struct WidgetPalette {
         .lineLimit(2)
         .minimumScaleFactor(0.7)
     }
-    .foregroundStyle(color("onAccent"))
+    .foregroundStyle(color("onFill"))
     .padding(.horizontal, size - 1)
     .padding(.vertical, 5)
-    .background(color("accent"))
+    .background(color("fill"))
     .transformEffect(skew(8))
     // The skew moves the bottom left; the board's 2 points keep it in.
     .padding(.leading, 4)

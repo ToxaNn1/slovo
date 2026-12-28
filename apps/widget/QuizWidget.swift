@@ -192,7 +192,7 @@ struct QuizView: View {
       } else if index == WidgetQuiz.nextCell(of: question, chosen: moment.chosen) {
         Button(intent: NextQuestion(after: place(of: question), large: large)) {
           tile(
-            ModeContent.text("quizNext"), ink: color("onAccent"), fill: color("accent"),
+            ModeContent.text("quizNext"), ink: color("onFill"), fill: color("fill"),
             border: .clear)
         }
         .buttonStyle(.plain)
@@ -209,7 +209,7 @@ struct QuizView: View {
   }
 
   /// An option as a rounded square: outlined in the ink before a tap; after it
-  /// the Word green and a wrong tap outlined red and struck.
+  /// the Word green and a wrong tap outlined and struck in red.
   private func option(_ index: Int, of question: WidgetQuizQuestion) -> some View {
     let answer = WidgetQuiz.answer(index, of: question, chosen: moment.chosen)
     return tile(
@@ -224,7 +224,7 @@ struct QuizView: View {
     let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
     return Text(text)
       .font(EditionInfo.wordFont(size: large ? 18 : 14, weight: .heavy))
-      .strikethrough(struck)
+      .strikethrough(struck, color: color("accent"))
       .foregroundStyle(ink)
       // A Word stays whole: it scales down rather than wraps.
       .lineLimit(1)
@@ -240,7 +240,7 @@ struct QuizView: View {
     switch answer {
     case .open: color("ink")
     case .right: color("onCorrect")
-    case .wrong: color("accent")
+    case .wrong: color("ink")
     }
   }
 
