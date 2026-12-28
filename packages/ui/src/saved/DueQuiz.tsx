@@ -27,10 +27,18 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
   const { strings, voice, count: countOf } = useEdition();
   const texts = strings.learning.dueQuiz;
   const line = countOf(texts.count, count);
+  const digits = String(count).length;
   return (
     <View
       testID="due-quiz-card"
-      style={[styles.card, { borderRadius: radii.card, backgroundColor: colors.panel }]}
+      style={[
+        styles.card,
+        {
+          borderRadius: radii.card,
+          backgroundColor: colors.panel,
+          paddingRight: digits > 1 ? dueQuiz.count.wideRoom : dueQuiz.count.room,
+        },
+      ]}
     >
       <View pointerEvents="none" style={styles.countPlace}>
         <DigitText
@@ -43,7 +51,7 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
             roleAt(
               'dueQuizCount',
               tokens,
-              String(count).length > 2 ? dueQuiz.count.longSize : dueQuiz.count.size,
+              digits > 2 ? dueQuiz.count.longSize : dueQuiz.count.size,
             ),
             { color: colors.panelAccent },
           ]}
@@ -366,7 +374,6 @@ const styles = StyleSheet.create({
     gap: dueQuiz.card.gap,
     padding: dueQuiz.card.padding,
     paddingLeft: dueQuiz.card.paddingLeft,
-    paddingRight: dueQuiz.count.room,
     overflow: 'hidden',
   },
   // The count stands at the card's right, centred on its height, clear of the text and the button.
