@@ -281,7 +281,7 @@ export const wallpaperGuide = {
     paddingVertical: [20, 26],
     paddingHorizontal: [16, 22],
     gap: 14,
-    tail: { width: 46, height: 30, right: [96, 124], drop: 27, tip: 34, seam: 5 },
+    tail: { width: 46, height: 30, right: [96, 124], drop: 27, tip: 34 },
     grow: 220,
     fade: 150,
   },
