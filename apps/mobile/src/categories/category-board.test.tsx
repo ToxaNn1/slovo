@@ -601,7 +601,7 @@ describe("the Category's Feed", () => {
     expect(cardAt(0).kicker).toHaveTextContent('Категорія\u00a0· Емоції\u00a0· 1\u00a0з\u00a03');
   });
 
-  it('opens the Word of a Synonym over the list (owner 27.12)', async () => {
+  it('opens the Word of a Synonym over the list from its Card back (owner 27.12, 28.12)', async () => {
     await open();
     await renderCategory('emotions-character');
     await settle(() => fireEvent.press(screen.getByTestId('category-entry-w_sumyrnyi')));
@@ -612,6 +612,7 @@ describe("the Category's Feed", () => {
     screenSettled();
 
     await settle(() => fireEvent.press(page.getByTestId('word-synonyms-бір')));
+    await settle(() => fireEvent.press(page.getByTestId('word-chip-back-open')));
 
     expect(screen).toHavePathname('/search/w_bir');
   });

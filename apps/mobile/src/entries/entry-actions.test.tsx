@@ -212,7 +212,8 @@ async function swipeBy(distance: number) {
       { state: State.END, translationX: distance, velocityX: 0 },
     ]);
   });
-  await settle();
+  // The router's test renderer fakes the timers the card's motion runs on.
+  await act(() => jest.advanceTimersByTimeAsync(500));
 }
 
 /** The card of the Entry, as the Entry screen a list opens draws it, with its action row. */
@@ -220,9 +221,13 @@ async function renderCard(entryId: string): Promise<AnyEntryCard> {
   const card = await composition.entryCard(entryId);
   if (card === undefined) throw new Error(`No card for ${entryId}`);
   await renderApp(
-    <UndoToastProvider>
-      <SwipedCard card={card} />
-    </UndoToastProvider>,
+    {
+      index: () => (
+        <UndoToastProvider>
+          <SwipedCard card={card} />
+        </UndoToastProvider>
+      ),
+    },
     { shell: shell() },
   );
   return card;
@@ -484,9 +489,13 @@ async function renderSlotted(
   if (found === undefined) throw new Error(`No card for ${entryId}`);
   const card = found.kind === 'word' && !asWordOfTheDay ? ordinaryWordCard(found) : found;
   await renderApp(
-    <UndoToastProvider>
-      <SlottedCard card={card} selfCheck={selfCheck} />
-    </UndoToastProvider>,
+    {
+      index: () => (
+        <UndoToastProvider>
+          <SlottedCard card={card} selfCheck={selfCheck} />
+        </UndoToastProvider>
+      ),
+    },
     { shell: shell() },
   );
   return card;
