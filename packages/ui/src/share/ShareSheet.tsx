@@ -1,7 +1,7 @@
 'use no memo';
 // Reanimated or gesture code: the React Compiler skips this module.
 
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   PixelRatio,
@@ -37,6 +37,7 @@ import {
   withAlpha,
   type ShareCardFormat,
 } from '../tokens';
+import { CardPicture, outOfVoiceOver } from './CardPicture';
 import { LockScreen, type LockScreenTexts } from './LockScreen';
 import { SHARE_CARD, ShareCard, type ShareCardProps } from './ShareCard';
 import { type ScreenSize, WallpaperCard } from './WallpaperCard';
@@ -173,9 +174,6 @@ function ShareSheetContent({
   const wallpaper = body.kind === 'word' ? photos?.wallpaper : undefined;
   const [lockScreenTexts] = useState(() => wallpaper?.lockScreen());
   const { width, height } = useWindowDimensions();
-  const captured = useRef<HostInstance>(null);
-  const sharing = useRef(false);
-  const savingNow = useRef(false);
   // Each failure shows a toast of its own.
   const [failures, setFailures] = useState(0);
   const [format, setFormat] = useState<ShareSheetFormat>(
@@ -191,17 +189,6 @@ function ShareSheetContent({
   const [shownFormat, setShownFormat] = useState<ShareSheetFormat>();
   /** Whether the card the image is drawn from is on: once the sheet has slid in. */
   const [copyOn, setCopyOn] = useState(false);
-  /** The format the image's card has settled in. */
-  const [copySettled, setCopySettled] = useState<ShareSheetFormat>();
-  /**
-   * The format being captured while a share or a save is under way: the image's card stays
-   * in it, so a format picked meanwhile never changes the picture taken.
-   */
-  const [capturing, setCapturing] = useState<{ format: ShareSheetFormat; picks: number }>();
-  /** How many times a format was picked: each pick mounts the image's card afresh, once it is free. */
-  const [picks, setPicks] = useState(0);
-  const captureFormat = capturing?.format ?? format;
-  const captureKey = `${captureFormat}-${String(capturing?.picks ?? picks)}`;
   /** The button tapped, «Поділитися» or the one that saves, until it is over. */
   const [asked, setAsked] = useState<'share' | 'save'>();
   /** The height the title and the buttons leave the preview. */
@@ -247,59 +234,35 @@ function ShareSheetContent({
       ? undefined
       : outcomeText(outcome, format);
 
-  const save = useEffectEvent(async () => {
-    if (savingNow.current || captured.current === null || photos === undefined) return;
-    savingNow.current = true;
-    const at = format;
-    setCapturing({ format: at, picks });
+  const save = async (view: HostInstance, at: ShareSheetFormat) => {
+    if (photos === undefined) return;
     let came: PhotosSaveOutcome;
     try {
-      came = await photos.onSave(captured.current, at);
+      came = await photos.onSave(view, at);
     } catch {
       came = 'failed';
-    } finally {
-      savingNow.current = false;
-      setCapturing(undefined);
     }
-    setAsked((was) => (was === 'save' ? undefined : was));
+    setAsked(undefined);
     setSaved({ format: at, outcome: came });
     AccessibilityInfo.announceForAccessibility(outcomeText(came, at));
-  });
+  };
 
-  const share = useEffectEvent(async () => {
-    if (sharing.current || captured.current === null) return;
-    sharing.current = true;
-    const at = format;
-    setCapturing({ format: at, picks });
+  const share = async (view: HostInstance, at: ShareSheetFormat) => {
     let came: ShareSheetOutcome;
     try {
-      came = await onShare(captured.current, at);
+      came = await onShare(view, at);
     } catch {
       // A share that throws is one that failed: the button takes the next tap.
       came = 'failed';
-    } finally {
-      sharing.current = false;
-      setCapturing(undefined);
     }
-    setAsked((was) => (was === 'share' ? undefined : was));
+    setAsked(undefined);
     if (came === 'failed') setFailures((count) => count + 1);
     else onClose();
-  });
-  // Ready once the image's card has settled in the format picked now, never in one picked before.
-  const ready = copyOn && capturing === undefined && copySettled === format;
-  useEffect(() => {
-    if (!ready) return;
-    if (asked === 'share') void share();
-    if (asked === 'save') void save();
-  }, [asked, ready]);
+  };
 
   const pick = (chosen: ShareSheetFormat) => {
     setFormat(chosen);
     setSaved(undefined);
-    // The image's card settles anew in the format picked, even one it settled in before:
-    // a tap waiting for it then takes the card of that format once it fits.
-    setCopySettled(undefined);
-    setPicks((count) => count + 1);
     onFormatChange(chosen);
   };
 
@@ -505,40 +468,23 @@ function ShareSheetContent({
           onPress={photos.onOpenSettings}
         />
       )}
-      {/* The card the image is drawn from: at the image's size, off screen, out of VoiceOver's way. */}
       {copyOn && (
-        <View
-          ref={captured}
-          testID="share-capture"
-          collapsable={false}
-          pointerEvents="none"
-          {...outOfVoiceOver}
-          style={styles.offScreen}
-        >
-          {/* Keyed by each pick, so a format picked mounts and settles afresh once no capture holds it. */}
-          <View key={captureKey}>
-            {cardIn(
-              captureFormat,
+        <CardPicture
+          format={format}
+          draw={(each, onSettled) =>
+            cardIn(
+              each,
               // The wallpaper at the screen's points: captured at its scale, the picture has the screen's pixels.
-              captureFormat === 'wallpaper'
-                ? sizeOf(captureFormat).width
-                : shareImage[captureFormat].width / PixelRatio.get(),
-              () => {
-                setCopySettled(captureFormat);
-              },
-            )}
-          </View>
-        </View>
+              each === 'wallpaper' ? sizeOf(each).width : shareImage[each].width / PixelRatio.get(),
+              onSettled,
+            )
+          }
+          take={asked && { share, save }[asked]}
+        />
       )}
     </View>
   );
 }
-
-/** What hides a drawing from VoiceOver. */
-const outOfVoiceOver = {
-  accessibilityElementsHidden: true,
-  importantForAccessibility: 'no-hide-descendants',
-} as const;
 
 /**
  * The preview's frame, `frame` big: it takes the shape of another format in
@@ -680,11 +626,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   note: { textAlign: 'center' },
-  // Left of the screen: the card is never wider than its image in pixels.
-  offScreen: {
-    position: 'absolute',
-    top: 0,
-    left: -Math.max(shareImage.story.width, shareImage.square.width),
-  },
   toast: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });
