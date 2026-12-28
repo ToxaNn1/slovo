@@ -702,6 +702,21 @@ export const statsSheetLayout = {
 
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const profileTypeRoles = {
+  /** The title plate of «Де показувати», and on a compact phone (boards QdA). */
+  placesTitle: withTextSize('number', role('word', '900', 19, 21, 0, 'uppercase')),
+  placesTitleCompact: withTextSize('number', role('word', '900', 17, 19, 0, 'uppercase')),
+  /** «Твої слова поки ніде не з’являться.» under it (boards QdA). */
+  placesNone: role('ui', '600', 15, 20.25),
+  /** A place's name in its row, and on a compact phone (boards QdA). */
+  placeName: role('word', '800', 16, 17.6),
+  placeNameCompact: role('word', '800', 15, 16.5),
+  /** What turning the place on does, and on a compact phone (boards QdA). */
+  placeLine: role('ui', '500', 15, 20.25),
+  placeLineCompact: role('ui', '500', 14, 18.9),
+  /** The reader's word in a place's picture, and the clock of the locked phone (boards QdA). */
+  placePictureWord: withTextSize('still', role('word', '800', 10, 12)),
+  placePictureClock: withTextSize('still', role('ui', '700', 22, 22)),
+  placePictureClockCompact: withTextSize('still', role('ui', '700', 18, 18)),
   /** The Due Quiz card's big count behind its text (board 09, screen 73). */
   dueQuizCount: withTextSize('number', role('word', '900', 140, 140)),
   /** The Due Quiz card's title, «Перевір себе» (board 09). */
@@ -889,4 +904,121 @@ export const ownWordDrawing = {
   footTop: 14,
   marksTop: 18,
   addBottom: 14,
+} as const;
+
+/**
+ * The sheet «Де показувати» (boards QdA of 28.12.2026), on a phone and on a
+ * compact one: the title plate on its accent edge, the Mascot beside it, the
+ * rows and the button. `sideOut` brings the sheet's sides nearer the edges,
+ * `foot` is the room under the button past the sheet's own.
+ */
+export const ownWordPlaces = {
+  plate: { paddingVertical: 11, paddingHorizontal: 15, edge: 5, turn: -4 },
+  row: { line: 2, gap: 14, headGap: 6 },
+  /** How strong the ink of the line over a row and of a picture's text bars is. */
+  lineAlpha: { light: 0.16, dark: 0.2 },
+  barAlpha: { light: 0.2, dark: 0.24 },
+  button: { radius: 16 },
+  regular: {
+    top: 4,
+    sideOut: 0,
+    gap: 16,
+    mascot: 68,
+    rowPadding: 14,
+    textGap: 8,
+    button: 56,
+    foot: 6,
+  },
+  compact: {
+    top: 4,
+    sideOut: 4,
+    gap: 12,
+    mascot: 60,
+    rowPadding: 10,
+    textGap: 5,
+    button: 50,
+    foot: 4,
+  },
+} as const;
+
+/** The switch of a row of «Де показувати»: a slanted track in a ring, with a tick or a cross on its knob. */
+export const placeSwitch = {
+  width: 58,
+  height: 34,
+  radius: 12,
+  ring: 2.5,
+  slant: -8,
+  inset: 5,
+  knob: 24,
+  knobRadius: 8,
+  mark: 16,
+  markStroke: 4,
+} as const;
+
+/**
+ * The pictures of «Де показувати», in points from each picture's top left:
+ * the word's own tile (`own`) with its accent edge or, while the place is off,
+ * its dashed border; the Feed's cards, cut by the picture's edge, with their
+ * text bars; the icons under a widget; the tiles around a word of «Пари»; and
+ * the clock and the home bar of a locked phone.
+ */
+export const placePicture = {
+  radius: 14,
+  own: { edge: 3, dash: 2, padding: 7 },
+  block: { left: 8, right: 8, radius: 6 },
+  bar: { left: 15, height: 5, thinHeight: 4, radius: 3 },
+  regular: {
+    width: 112,
+    height: 108,
+    feed: {
+      own: { left: 5, right: 8, top: 35, height: 39, borderRadius: 7 },
+      blockHeight: 26,
+      blockTops: [-11, 88],
+      barWidth: 45,
+      thinBarWidth: 31,
+    },
+    games: {
+      own: { left: 6, right: 8, top: 39, height: 30, borderRadius: 7 },
+      tile: { width: 46, height: 24 },
+      tileLefts: [8, 58],
+      tileTops: [8, 77],
+    },
+    widget: {
+      own: { left: 7, right: 9, top: 8, height: 57, borderRadius: 12 },
+      icon: { top: 71, width: 29, height: 29, borderRadius: 8 },
+      iconLefts: [8, 41, 74],
+    },
+    notifications: {
+      own: { left: 6, right: 8, top: 48, height: 30, borderRadius: 9 },
+      clockTop: 11,
+      homeBar: { left: 34, top: 98, width: 45 },
+    },
+  },
+  compact: {
+    width: 100,
+    height: 92,
+    feed: {
+      own: { left: 5, right: 8, top: 29, height: 33, borderRadius: 7 },
+      blockHeight: 22,
+      blockTops: [-10, 75],
+      barWidth: 40,
+      thinBarWidth: 28,
+    },
+    games: {
+      own: { left: 6, right: 8, top: 33, height: 26, borderRadius: 7 },
+      tile: { width: 40, height: 19 },
+      tileLefts: [8, 52],
+      tileTops: [8, 65],
+    },
+    widget: {
+      own: { left: 7, right: 9, top: 8, height: 45, borderRadius: 12 },
+      icon: { top: 59, width: 25, height: 25, borderRadius: 7 },
+      iconLefts: [8, 37, 66],
+    },
+    notifications: {
+      own: { left: 6, right: 8, top: 40, height: 26, borderRadius: 9 },
+      clockTop: 9,
+      homeBar: { left: 30, top: 82, width: 40 },
+    },
+  },
 } as const;

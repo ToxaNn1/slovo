@@ -137,6 +137,7 @@ export { TabBarButton } from './primitives/TabBarButton';
 export { LabelChip } from './primitives/LabelChip';
 export { GoogleSignInButton } from './primitives/GoogleSignInButton';
 export { LearningRow } from './saved/Learning';
+export { OwnWordPlacesSheet, type OwnWordPlaceRow } from './saved/OwnWordPlacesSheet';
 export { OwnWordRow } from './saved/OwnWordRow';
 export { OwnWordSheet, type EditionWord, type OwnWordSaveRefusal } from './saved/OwnWordSheet';
 export { OwnWordCard } from './saved/OwnWordCard';
