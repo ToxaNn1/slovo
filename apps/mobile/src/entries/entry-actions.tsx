@@ -5,8 +5,6 @@ import {
   type KnowledgeMark,
 } from '@slovo/core';
 import {
-  CollectionButton,
-  CollectionSheet,
   CornerActions,
   DislikeButton,
   EntryMenuSheet,
@@ -20,10 +18,9 @@ import {
 } from '@slovo/ui';
 import { useState, type ReactNode } from 'react';
 
-import { refusalText } from '../saved/collection-refusal';
 import { deviceClock } from '../device/device-clock';
 import { edition, editionStrings } from '../edition/edition';
-import { useEntryCollections } from '../saved/collections';
+import { useCollectionAction } from '../saved/collection-action';
 import { useComposition } from '../composition';
 import { useFavorite } from '../saved/favorites';
 import { useKnowledgeMark } from '../knowledge/marks';
@@ -370,48 +367,6 @@ function useMistakeReportAction(entryId: string): OpenedAction | undefined {
         onSend={({ type, comment }) => {
           close();
           send({ entryId, type, comment });
-        }}
-      />
-    ),
-  };
-}
-
-/**
- * The «До колекції» button of an Entry's corner, filled once the Entry is
- * in a Collection, and the sheet it opens.
- */
-function useCollectionAction(entryId: string): {
-  button: ReactNode;
-  sheet: ReactNode;
-} {
-  const [open, setOpen] = useState(false);
-  const filing = useEntryCollections(entryId);
-  const filedNames = filing.collections
-    .filter(({ id }) => filing.isFiled(id))
-    .map(({ name }) => name);
-  return {
-    button: (
-      <CollectionButton
-        filed={filedNames.length > 0}
-        onPress={() => {
-          setOpen(true);
-        }}
-      />
-    ),
-    sheet: (
-      <CollectionSheet
-        visible={open}
-        collections={filing.collections}
-        isFiled={filing.isFiled}
-        onToggle={filing.setFiled}
-        onClose={() => {
-          setOpen(false);
-        }}
-        onCreate={async (name) => {
-          const result = await filing.create(name);
-          return result.ok
-            ? undefined
-            : refusalText(editionStrings.collections.sheet.refusal, result.reason);
         }}
       />
     ),
