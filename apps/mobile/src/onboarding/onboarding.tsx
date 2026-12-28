@@ -50,13 +50,18 @@ import { TimePickerSheet, timePickerAvailable } from '../notifications/time-pick
 
 const { onboarding: strings } = editionStrings;
 
+/** Whether the onboarding is open over the app. */
+export function useOnboardingOpen(): boolean {
+  const { onboarding } = useComposition();
+  return useSubscribed(onboarding, (module) => module.state.status !== 'finished');
+}
+
 /**
  * The app under the onboarding: VoiceOver skips it while the onboarding is
  * open, as the onboarding's own modal hides only its siblings (app pass 07.12).
  */
 export function BehindOnboarding({ children }: { children: ReactNode }) {
-  const { onboarding } = useComposition();
-  const open = useSubscribed(onboarding, (module) => module.state.status !== 'finished');
+  const open = useOnboardingOpen();
   return (
     <View
       style={StyleSheet.absoluteFill}

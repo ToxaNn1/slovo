@@ -3,12 +3,14 @@ import type { Word } from '@slovo/contracts';
 import { openComposition, type Composition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { Slot } from 'expo-router';
+import type { ComponentType } from 'react';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import HomeScreen from '../app/(home)/index';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
+import { ScreenStack } from '../entries/screen-stack';
 import { screenSettled } from '../use-open-screen';
 import { Onboarding } from './onboarding';
 
@@ -46,7 +48,7 @@ function word(id: string, lemma: string): Word {
 let composition: Composition;
 
 /** The app of a new reader on 2026-11-04 in Kyiv: the home, with the Onboarding over it as the root layout draws it. */
-async function openApp() {
+async function openApp(Screens: ComponentType = Slot) {
   const shipped = loadEdition(activeEditionFiles.config);
   const userState = await seedUserState({}, { clock });
   composition = await openComposition({
@@ -72,7 +74,7 @@ async function openApp() {
     {
       _layout: () => (
         <>
-          <Slot />
+          <Screens />
           <Onboarding />
         </>
       ),
@@ -189,5 +191,21 @@ describe('the whole onboarding flow', () => {
     for (const shout of shouts) expect(screen.queryByText(shout)).toBeNull();
     expect(screen.queryByTestId('onboarding-notification-time')).toBeNull();
     expect(screen.getByTestId('dashboard')).toBeTruthy();
+  });
+
+  // Pass of 28.12: the clock and the battery were black on the black panel in the light Theme.
+  it('keeps the status bar light over its dark panel, and gives it back to the light Theme after', async () => {
+    await openApp(ScreenStack);
+    const statusBars = () => [
+      ...new Set(
+        screen.container
+          .queryAll((node) => typeof node.props['statusBarStyle'] === 'string')
+          .map((node) => node.props['statusBarStyle'] as string),
+      ),
+    ];
+    expect(statusBars()).toEqual(['light']);
+
+    await settle(() => composition.onboarding.finish());
+    expect(statusBars()).toEqual(['dark']);
   });
 });
