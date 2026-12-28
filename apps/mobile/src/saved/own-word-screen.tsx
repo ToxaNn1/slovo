@@ -1,10 +1,11 @@
 import type { OwnWord } from '@slovo/core';
 import {
   BackLink,
-  CollectionSheet,
+  CornerActions,
   EdgeSwipeBack,
   EmptyState,
   OwnWordCard,
+  OwnWordMenuSheet,
   space,
   useHaptics,
   useTokens,
@@ -16,12 +17,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
 import { MascotAs } from '@/mascot-as';
-import { refusalText } from '@/saved/collection-refusal';
-import { useEntryCollections } from '@/saved/collections';
+import { useCollectionAction } from '@/saved/collection-action';
 import { useOwnWordForm } from '@/saved/own-word-form';
-import { useOwnWordScreen } from '@/saved/own-words';
+import { useOwnWordScreen, type OwnWordScreenModel } from '@/saved/own-words';
 
-const { ownWords: strings, collections: collectionStrings, favorites } = editionStrings;
+const { ownWords: strings } = editionStrings;
 
 /**
  * Where an Own Word opens, with the route its Entries open on: `link` is the
@@ -30,9 +30,10 @@ const { ownWords: strings, collections: collectionStrings, favorites } = edition
 const entriesOf = { link: '/entry', saved: '/saved/learning', search: '/search' } as const;
 
 /**
- * An Own Word's screen: the word, «Не знаю» and «Знаю», then «До колекції»,
- * «Змінити» and «Видалити». A deleted word leaves «Повернути» in its place, so
- * nothing asks before it goes; a word the reader has not says so over «Назад».
+ * An Own Word's screen: its card with «До колекції» and «⋯» in the corner,
+ * «Не знаю» and «Знаю» under it. «⋯» holds «Змінити» and «Видалити». A deleted
+ * word leaves «Повернути» in its place, so nothing asks before it goes; a word
+ * the reader has not says so over «Назад».
  */
 export function OwnWordScreen({
   ownWordId,
@@ -48,7 +49,6 @@ export function OwnWordScreen({
   const router = useRouter();
   const haptics = useHaptics();
   const model = useOwnWordScreen(ownWordId);
-  const [filing, setFiling] = useState(false);
   const form = useOwnWordForm(
     (entryId) => `${entriesOf[stack]}/${entryId}?back=${encodeURIComponent(strings.one)}`,
   );
@@ -62,87 +62,48 @@ export function OwnWordScreen({
   const screen = (
     <SafeAreaView
       testID="own-word-screen"
-      edges={['top']}
+      edges={['top', 'bottom']}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <View style={styles.bar}>
         <BackLink testID="own-word-back" label={back} onPress={leave} />
       </View>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-        accessibilityLabel={strings.one}
-      >
-        {model.state === 'word' && (
-          <OwnWordCard
-            word={model.word}
-            onMark={(mark) => {
-              haptics.selection();
-              model.mark(mark);
-            }}
-            actions={[
-              {
-                testID: 'own-word-to-collection',
-                label: favorites.select.toCollection,
+      {model.state === 'word' ? (
+        <ShownWord model={model} onEdit={form.edit} />
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+          accessibilityLabel={strings.one}
+        >
+          {model.state === 'deleted' && (
+            <EmptyState
+              testID="own-word-deleted"
+              mascot={(width) => <MascotAs state="waits" width={width} />}
+              title={strings.screen.deleted.title}
+              message={strings.screen.deleted.message}
+              action={{
+                testID: 'own-word-undo',
+                label: strings.screen.deleted.undo,
                 onPress: () => {
-                  setFiling(true);
+                  haptics.selection();
+                  model.undo();
                 },
-              },
-              {
-                testID: 'own-word-edit',
-                label: strings.screen.edit,
-                onPress: () => {
-                  form.edit(model.word);
-                },
-              },
-              {
-                testID: 'own-word-delete',
-                label: strings.screen.delete,
-                onPress: () => {
-                  haptics.impactMedium();
-                  setFiling(false);
-                  model.remove();
-                },
-              },
-            ]}
-          />
-        )}
-        {model.state === 'deleted' && (
-          <EmptyState
-            testID="own-word-deleted"
-            mascot={(width) => <MascotAs state="waits" width={width} />}
-            title={strings.screen.deleted.title}
-            message={strings.screen.deleted.message}
-            action={{
-              testID: 'own-word-undo',
-              label: strings.screen.deleted.undo,
-              onPress: () => {
-                haptics.selection();
-                model.undo();
-              },
-            }}
-          />
-        )}
-        {model.state === 'gone' && (
-          <EmptyState
-            testID="own-word-gone"
-            mascot={(width) => <MascotAs state="sleeps" width={width} />}
-            title={strings.screen.gone.title}
-            message={strings.screen.gone.message}
-            action={{ testID: 'own-word-gone-back', label: editionStrings.back, onPress: leave }}
-          />
-        )}
-      </ScrollView>
-      {form.sheet}
-      {model.state === 'word' && (
-        <FilingSheet
-          word={model.word}
-          visible={filing}
-          onClose={() => {
-            setFiling(false);
-          }}
-        />
+              }}
+            />
+          )}
+          {model.state === 'gone' && (
+            <EmptyState
+              testID="own-word-gone"
+              mascot={(width) => <MascotAs state="sleeps" width={width} />}
+              title={strings.screen.gone.title}
+              message={strings.screen.gone.message}
+              action={{ testID: 'own-word-gone-back', label: editionStrings.back, onPress: leave }}
+            />
+          )}
+        </ScrollView>
       )}
+      {form.sheet}
     </SafeAreaView>
   );
   // On a stack the native swipe goes back; beside the tabs there is none.
@@ -154,29 +115,66 @@ export function OwnWordScreen({
   );
 }
 
-/** The «До колекції» sheet, as an Entry's own. */
-function FilingSheet({
-  word: { ownWordId },
-  visible,
-  onClose,
+/**
+ * The card of a word the reader has, with its corner: the «До колекції» sheet
+ * and the «⋯» menu. The form of «Змінити» opens, and «Видалити» deletes, once
+ * the menu has slid away, as one modal at a time is presented.
+ */
+function ShownWord({
+  model: { word, mark, remove },
+  onEdit,
 }: {
-  word: OwnWord;
-  visible: boolean;
-  onClose: () => void;
+  model: Extract<OwnWordScreenModel, { state: 'word' }>;
+  onEdit: (word: OwnWord) => void;
 }) {
-  const filing = useEntryCollections(ownWordId);
+  const haptics = useHaptics();
+  const collection = useCollectionAction(word.ownWordId, 'own-word-to-collection');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [chosen, setChosen] = useState<'edit' | 'delete'>();
+  const choose = (action: 'edit' | 'delete') => {
+    setChosen(action);
+    setMenuOpen(false);
+  };
   return (
-    <CollectionSheet
-      visible={visible}
-      collections={filing.collections}
-      isFiled={filing.isFiled}
-      onToggle={filing.setFiled}
-      onCreate={async (name) => {
-        const result = await filing.create(name);
-        return result.ok ? undefined : refusalText(collectionStrings.sheet.refusal, result.reason);
-      }}
-      onClose={onClose}
-    />
+    <>
+      <OwnWordCard
+        word={word}
+        onMark={(next) => {
+          haptics.selection();
+          mark(next);
+        }}
+        corner={
+          <CornerActions
+            testID="own-word-corner"
+            collection={collection.button}
+            onMore={() => {
+              setChosen(undefined);
+              setMenuOpen(true);
+            }}
+          />
+        }
+      />
+      <OwnWordMenuSheet
+        visible={menuOpen}
+        word={word}
+        onEdit={() => {
+          choose('edit');
+        }}
+        onDelete={() => {
+          haptics.impactMedium();
+          choose('delete');
+        }}
+        onClose={() => {
+          setMenuOpen(false);
+        }}
+        onDismissed={() => {
+          setChosen(undefined);
+          if (chosen === 'edit') onEdit(word);
+          if (chosen === 'delete') remove();
+        }}
+      />
+      {collection.sheet}
+    </>
   );
 }
 

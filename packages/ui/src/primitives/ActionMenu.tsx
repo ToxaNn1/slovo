@@ -17,6 +17,10 @@ export const actionMenuIcons = {
   pin: ['M9 3h6l-1 7 3 4H7l3-4z', 'M12 14v7'],
   /** A cross, for taking a Knowledge Mark off. */
   clear: ['M6 6l12 12M18 6 6 18'],
+  /** A pencil, for changing an Own Word. */
+  edit: ['M4 20l1-5L16 4l4 4L9 19z', 'M13.5 6.5l4 4'],
+  /** A bin, for deleting an Own Word. */
+  delete: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 14h10l1-14'],
 } as const;
 
 /** The name of an action menu row's icon. */
@@ -27,6 +31,8 @@ export interface ActionMenuRow {
   readonly key: string;
   readonly label: string;
   readonly icon?: ActionMenuIcon | undefined;
+  /** A `destructive` row, such as «Видалити», is drawn in the accent's text colour, any other in ink. */
+  readonly tone?: 'destructive' | undefined;
   /** Why the row can't be chosen; it is dimmed and takes no tap while there is one. */
   readonly disabledHint?: string | undefined;
   readonly onPress: () => void;
@@ -102,8 +108,9 @@ export function ActionMenuGroup({
   };
   return (
     <View style={[styles.group, { backgroundColor: fill }]}>
-      {rows.map(({ key, label, icon, disabledHint, onPress }, index) => {
+      {rows.map(({ key, label, icon, tone, disabledHint, onPress }, index) => {
         const disabled = disabledHint !== undefined;
+        const color = tone === 'destructive' ? colors.accentText : colors.ink;
         return (
           <Fragment key={key}>
             {index > 0 && <View style={{ height, backgroundColor: colors.line }} />}
@@ -129,7 +136,7 @@ export function ActionMenuGroup({
                   height={actionMenu.row.icon}
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke={colors.ink}
+                  stroke={color}
                   strokeWidth={2.2}
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -143,7 +150,7 @@ export function ActionMenuGroup({
                 <Text
                   {...roleTextSize(role)}
                   {...voice}
-                  style={[typeStyle(role, tokens), { color: colors.ink }]}
+                  style={[typeStyle(role, tokens), { color }]}
                 >
                   {label}
                 </Text>
