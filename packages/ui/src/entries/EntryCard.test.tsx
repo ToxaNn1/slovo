@@ -1078,6 +1078,30 @@ describe('the corner of an Entry card', () => {
     },
   );
 
+  it('keeps the stressed letter off the accent on the panel, whose giant letter behind it is in it', async () => {
+    await render(
+      inEdition(
+        <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
+          <EntryCard
+            card={{
+              ...wordWithEverything,
+              model: {
+                ...wordWithEverything.model,
+                lemma: 'he\u0301ro',
+                stressedVowels: ['e'],
+              },
+              wordOfTheDay: { year: 2026, month: 12, day: 28 },
+            }}
+            slots={{ corner: cornerMarks, swipe: undefined }}
+          />
+        </CardFeaturesProvider>,
+      ),
+    );
+
+    // One run of text: a letter in a colour of its own would be a text inside it.
+    expect(screen.getByTestId('word-lemma').children).toEqual(['He\u0301ro']);
+  });
+
   it('sets both on one row of the closed panel of the Word of the Day too, outlined in its accent', async () => {
     await render(
       inEdition(
