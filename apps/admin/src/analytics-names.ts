@@ -60,6 +60,8 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/daily-goal': 'Ціль дня',
   '/settings/hidden': 'Приховані записи',
   '/settings/mix': 'Мої Теми',
+  '/card/category/[categoryId]': 'Картка › Категорія',
+  '/card/category/[categoryId]/[subcategoryId]': 'Картка › Категорія › Підкатегорія',
   '/settings/category/[categoryId]': 'Мої Теми › Категорія',
   '/settings/category/[categoryId]/[subcategoryId]': 'Мої Теми › Категорія › Підкатегорія',
   '/settings/narrator-voice': 'Голос диктора',

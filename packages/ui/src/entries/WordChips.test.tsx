@@ -101,13 +101,14 @@ interface Shown {
   readonly on?: boolean;
   readonly look?: 'card' | 'details';
   readonly card?: typeof word;
+  readonly mark?: KnowledgeMark;
 }
 
 function slotsOf({ held = false, roll = () => 0.9, ownWords = true, on = true, ...shown }: Shown) {
   const opened = 'opened' in shown ? shown.opened : 0;
   const slots: EntryCardSlots = {
     corner: undefined,
-    swipe: { mark: undefined, onMark, onUndo: jest.fn() },
+    swipe: { mark: shown.mark, onMark, onUndo: jest.fn() },
     chips: on
       ? {
           renderBack: (chip, calls) => (
@@ -355,6 +356,19 @@ describe("the turn of a Word's card", () => {
     expect(onMark.mock.calls).toEqual([['known']]);
   });
 
+  it('shows its stamp only once it is front up again', async () => {
+    await show({ mark: 'known' });
+    expect(screen.getByTestId('swipe-stamp', hidden)).toBeTruthy();
+    await turn('word-category');
+    expect(screen.queryByTestId('swipe-stamp', hidden)).toBeNull();
+
+    await press('word-chip-back-front');
+    await pass(300);
+    expect(screen.queryByTestId('swipe-stamp', hidden)).toBeNull();
+    await pass(100);
+    expect(screen.getByTestId('swipe-stamp', hidden)).toBeTruthy();
+  });
+
   it('is front up again after its page left the screen', async () => {
     const { become } = await show();
     await turn('word-category');
@@ -452,6 +466,8 @@ describe('which labels are Word Chips', () => {
 
 describe('the Chip hop', () => {
   const card = () => screen.getByTestId('card-turn', hidden);
+  /** A touch event with so many fingers left on the screen. */
+  const touches = (left: number) => ({ nativeEvent: { touches: Array(left).fill({}) } });
 
   it('hops one chip after a second of rest, once a visit', async () => {
     const { become } = await show();
@@ -464,8 +480,8 @@ describe('the Chip hop', () => {
 
     await pass(3000);
     expect(signalled()).toEqual([]);
-    await fireEvent(card(), 'touchStart');
-    await fireEvent(card(), 'touchEnd');
+    await fireEvent(card(), 'touchStart', touches(1));
+    await fireEvent(card(), 'touchEnd', touches(0));
     await pass(1100);
     expect(signalled()).toEqual([]);
 
@@ -479,11 +495,13 @@ describe('the Chip hop', () => {
   it('waits for its second of rest while a touch lasts', async () => {
     await show();
     await pass(500);
-    await fireEvent(card(), 'touchStart');
+    await fireEvent(card(), 'touchStart', touches(1));
+    // One finger of two is lifted.
+    await fireEvent(card(), 'touchEnd', touches(1));
     await pass(3000);
     expect(signalled()).toEqual([]);
 
-    await fireEvent(card(), 'touchEnd');
+    await fireEvent(card(), 'touchEnd', touches(0));
     await pass(900);
     expect(signalled()).toEqual([]);
     await pass(200);
@@ -524,15 +542,27 @@ describe('the Chip hop', () => {
     expect(signalled()).toEqual(['word-register-dialectal']);
   });
 
+  it('rests again once a text that was scrolling is gone', async () => {
+    await show();
+    await turn('word-category');
+    await fireEvent(screen.getByTestId('word-chip-back-scroll'), 'momentumScrollBegin', {
+      nativeEvent: {},
+    });
+    await turn('word-chip-back-front');
+    await pass(1100);
+
+    expect(signalled()).toEqual(['word-register-dialectal']);
+  });
+
   it('stops at a touch and does not come again in the visit', async () => {
     await show();
     await pass(1100);
     expect(signalled()).toEqual(['word-register-dialectal']);
 
-    await fireEvent(card(), 'touchStart');
+    await fireEvent(card(), 'touchStart', touches(1));
     await pass(120);
     expect(signalOf('word-register-dialectal')).toEqual(AT_REST);
-    await fireEvent(card(), 'touchEnd');
+    await fireEvent(card(), 'touchEnd', touches(0));
     await pass(1100);
     expect(signalled()).toEqual([]);
   });

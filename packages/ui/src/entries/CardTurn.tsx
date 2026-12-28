@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { useContext, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -100,8 +100,9 @@ function TurningCard({
     'worklet';
     return turning?.value ?? false;
   });
-  const lift = () => {
-    holdRest('touch', false);
+  // One finger of two lifted leaves the card touched.
+  const lift = ({ nativeEvent }: GestureResponderEvent) => {
+    if (nativeEvent.touches.length === 0) holdRest('touch', false);
   };
   return (
     <View

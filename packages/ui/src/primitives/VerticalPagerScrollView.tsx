@@ -82,6 +82,13 @@ export function PagerScrollView(props: PagerScrollViewProps) {
   const pager = useContext(PagerContext);
   const { onScrolledTo } = props;
   const holdRest = useHoldRest();
+  // Unmounted in the middle of a scroll, it never tells its end.
+  useEffect(
+    () => () => {
+      holdRest('scroll', false);
+    },
+    [holdRest],
+  );
   return pager === undefined ? (
     <ScrollView
       showsVerticalScrollIndicator={false}
