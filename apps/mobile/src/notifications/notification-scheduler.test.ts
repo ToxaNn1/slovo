@@ -418,7 +418,7 @@ describe('a tap on a notification', () => {
     onNotificationTap(notifications, 'uk', open, opened);
     tap(tapOn({ editionId: 'uk', kind: 'ownWord', ownWordId: 'own-abc' }));
 
-    expect(open.mock.calls).toEqual([['/saved/own-words/own-abc']]);
+    expect(open.mock.calls).toEqual([['/own-word/own-abc']]);
     expect(opened.mock.calls).toEqual([['ownWord']]);
   });
 

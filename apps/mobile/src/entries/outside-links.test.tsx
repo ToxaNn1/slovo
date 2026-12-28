@@ -126,7 +126,7 @@ async function renderApp({
       'saved/history/[entryId]': HistoryEntryScreen,
       'saved/learning/[entryId]': LearningEntryScreen,
       'saved/words-of-the-day/[entryId]': WordOfTheDayEntryScreen,
-      'saved/own-words/[ownWordId]': () => <Text>Own Word</Text>,
+      'own-word/[ownWordId]': () => <Text>Own Word</Text>,
       'search/[entryId]': SearchEntryScreen,
       '(home)/word/[entryId]': DashboardEntryScreen,
       // The recipient sheet needs the composition; its own test draws it.
@@ -260,7 +260,7 @@ describe('a link from outside the app', () => {
     const app = await renderApp();
     await app.open(`slovo://entry/own-abc?from=widget&key=${WIDGET_LINK_KEY}&play=1&edition=uk`);
 
-    expect(app.pathname()).toBe('/saved/own-words/own-abc');
+    expect(app.pathname()).toBe('/own-word/own-abc');
     expect(screen.getByText('Own Word')).toBeTruthy();
   });
 

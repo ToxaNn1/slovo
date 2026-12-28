@@ -127,6 +127,7 @@ async function renderApp(
             <Tabs.Screen name="index" />
             <Tabs.Screen name="entry" options={noTabButton} />
             <Tabs.Screen name="saved" />
+            <Tabs.Screen name="own-word/[ownWordId]" options={noTabButton} />
           </Tabs>
         </>
       ),
@@ -135,7 +136,7 @@ async function renderApp(
       'entry/[entryId]': EntryScreenStandIn,
       'saved/_layout': { default: SavedLayout, unstable_settings },
       'saved/index': FeedStandIn,
-      'saved/own-words/[ownWordId]': FeedStandIn,
+      'own-word/[ownWordId]': FeedStandIn,
     },
     { initialUrl: '/', nativeIntent },
   );
@@ -231,33 +232,33 @@ describe('a tapped notification opens its Entry', () => {
 });
 
 describe('the widget’s Own Word', () => {
-  it('opens its screen over Saved, so the way back is Saved', async () => {
+  it('opens its screen over the one the reader is on, so the way back is that one', async () => {
     const app = await renderApp(fakeNotificationTaps());
 
     await app.openFromWidget('own-abc');
-    expect(app.pathname()).toBe('/saved/own-words/own-abc');
+    expect(app.pathname()).toBe('/own-word/own-abc');
     expect(app.entryStack()).toEqual([]);
 
     await settle(() => {
       router.back();
     });
-    expect(app.pathname()).toBe('/saved');
+    expect(app.pathname()).toBe('/');
   });
 });
 
 describe('a tapped notification of an Own Word', () => {
-  it('opens its screen over Saved, so the way back is Saved', async () => {
+  it('opens its screen over the one the reader is on, so the way back is that one', async () => {
     const taps = fakeNotificationTaps();
     const app = await renderApp(taps);
 
-    await taps.tap('/saved/own-words/own-abc');
-    expect(app.pathname()).toBe('/saved/own-words/own-abc');
+    await taps.tap('/own-word/own-abc');
+    expect(app.pathname()).toBe('/own-word/own-abc');
     expect(app.entryStack()).toEqual([]);
 
     await settle(() => {
       router.back();
     });
-    expect(app.pathname()).toBe('/saved');
+    expect(app.pathname()).toBe('/');
   });
 });
 

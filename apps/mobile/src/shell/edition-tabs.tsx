@@ -472,6 +472,8 @@ function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
           />
           {/* An Entry opened from a link, such as a notification's; no tab leads to it. */}
           <Tabs.Screen name="entry" options={offTabs} />
+          {/* An Own Word opened from the Feed, a notification or the widget; no tab leads to it. */}
+          <Tabs.Screen name="own-word/[ownWordId]" options={offTabs} />
           {/* The recipient sheet of a Collection Link opened from outside; no tab leads to it. */}
           <Tabs.Screen name="c/[linkId]" options={offTabs} />
           {/* The Feed, from the Dashboard. */}
