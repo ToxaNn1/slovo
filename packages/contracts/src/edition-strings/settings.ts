@@ -263,10 +263,10 @@ export const SettingsStringsSchema = z.strictObject({
       rightAnswers: pluralOf('current'),
       level: pluralOf('current'),
     }),
-    /** A card's status on the Badges screen, earned, e.g. «Отримано»; the date shows in the sheet. */
-    cardEarned: TextSchema,
-    /** A card's status while not earned, e.g. «Ще ні · 77%». Takes `{percent}`, how far its condition has come. */
-    cardNotYet: templateOf('percent'),
+    /** The status on the Badges screen of a Badge not started, or waiting for an easier one, e.g. «Закрита». */
+    cardLocked: TextSchema,
+    /** The status on the Badges screen of a Badge in progress, e.g. «12 з 30». */
+    cardProgress: templateOf('current', 'target'),
     /** The Badge families overview heading the Badges screen. */
     families: z.strictObject({
       /** How many Badges a family holds, e.g. «5 відзнак». */
