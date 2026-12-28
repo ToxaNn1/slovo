@@ -1,5 +1,5 @@
 import type { EntryRowModel } from '@slovo/core';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Pressable,
@@ -9,7 +9,6 @@ import {
   type HostInstance,
 } from 'react-native';
 
-import { CategoryPicture } from '../categories/CategoryPicture';
 import { Button } from '../primitives/Button';
 import { useFeedPage } from '../primitives/FeedPage';
 import { Icon, type IconName } from '../primitives/Icon';
@@ -63,7 +62,7 @@ export function WordChipBack({
   word,
   kind,
   title,
-  categoryId,
+  picture,
   texts,
   words,
   buttons = [],
@@ -74,8 +73,8 @@ export function WordChipBack({
   /** What the chip is, in the corner, e.g. «Категорія». */
   kind: string;
   title: string;
-  /** The Category whose picture stands beside the first text. */
-  categoryId?: string;
+  /** The Category's picture, which stands beside the first text. */
+  picture?: ReactNode;
   texts: readonly CardBackText[];
   /** Up to 3 Words like the card's, with the heading over them. */
   words?:
@@ -154,12 +153,12 @@ export function WordChipBack({
             />
             <TitleRule testID="word-chip-back-rule" />
           </View>
-          {categoryId === undefined ? (
+          {picture === undefined ? (
             first !== undefined && <BackText {...first} />
           ) : (
             <View style={stacked ? styles.pictureOver : styles.pictureBeside}>
               <View style={[styles.picture, { backgroundColor: colors.surfaceSunken }]}>
-                <CategoryPicture categoryId={categoryId} idPrefix="word-chip-back" />
+                {picture}
               </View>
               {first !== undefined && (
                 <View style={stacked ? undefined : styles.beside}>

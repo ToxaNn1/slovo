@@ -8,5 +8,5 @@ import { useSegmentParam } from '@/route-params';
 export default function SubcategoryOfCardRoute() {
   const categoryId = useSegmentParam('categoryId');
   const subcategoryId = useSegmentParam('subcategoryId');
-  return <SubcategoryRoute key={`${categoryId ?? ''}/${subcategoryId ?? ''}`} />;
+  return <SubcategoryRoute key={`${categoryId}/${subcategoryId}`} />;
 }
