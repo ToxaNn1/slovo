@@ -1,10 +1,11 @@
 import type { OwnWordPlace } from '@slovo/core';
-import { NavigationRow, SettingsGroup, SwitchRow, TitledSheet } from '@slovo/ui';
+import { NavigationRow, OwnWordPlacesSheet, SettingsGroup } from '@slovo/ui';
 import { useState } from 'react';
 
 import { editionStrings } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
-import { useOwnWordPlaces } from '@/saved/own-words';
+import { useNotificationsState } from '@/notifications/notifications';
+import { useOwnWordList, useOwnWordPlaces } from '@/saved/own-words';
 
 const { places: strings } = editionStrings.ownWords;
 
@@ -18,12 +19,16 @@ const PLACES = [
 
 /**
  * The row «Де показувати» and its sheet: a switch for each place that may show
- * Own Words besides Review, Collections and Search, with one line of what it
- * does. A switch takes effect at once; «Готово» only closes the sheet. «Ігри»
- * stands there only while «Пари», the one Game Mode that asks Own Words, is on.
+ * Own Words besides Review, Collections and Search, with a picture of the
+ * reader's newest word there and one line of what it does. A switch takes
+ * effect at once; «Готово» only closes the sheet. «Ігри» stands there only
+ * while «Пари», the one Game Mode that asks Own Words, is on.
  */
 export function OwnWordPlacesRow() {
   const { places, setPlace } = useOwnWordPlaces();
+  const [newest] = useOwnWordList();
+  // An Own Word comes in place of the day's first Word notification.
+  const { first } = useNotificationsState().schedule;
   const pairs = useEditionInEffect().isFeatureEnabled('gamePairs');
   const [visible, setVisible] = useState(false);
   return (
@@ -37,30 +42,21 @@ export function OwnWordPlacesRow() {
           }}
         />
       </SettingsGroup>
-      <TitledSheet
+      <OwnWordPlacesSheet
         visible={visible}
-        title={strings.title}
-        cancelLabel={strings.done}
+        places={PLACES.filter((place) => place !== 'games' || pairs).map((place) => ({
+          place,
+          shown: places[place],
+          ...strings[place],
+        }))}
+        word={newest?.text ?? strings.sampleWord}
+        clock={first.replace(/^0/, '')}
+        texts={strings}
+        onChange={setPlace}
         onClose={() => {
           setVisible(false);
         }}
-        testID="own-words-places-sheet"
-      >
-        <SettingsGroup>
-          {PLACES.filter((place) => place !== 'games' || pairs).map((place) => (
-            <SwitchRow
-              key={place}
-              testID={`own-words-place-${place}`}
-              label={strings[place].label}
-              subtitle={strings[place].line}
-              value={places[place]}
-              onChange={(shown) => {
-                setPlace(place, shown);
-              }}
-            />
-          ))}
-        </SettingsGroup>
-      </TitledSheet>
+      />
     </>
   );
 }

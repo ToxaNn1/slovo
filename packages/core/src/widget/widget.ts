@@ -63,7 +63,8 @@ export interface Widget {
    * only while its Feature Switch is on: that the buttons are on; the Word
    * Categories of Category mode, for which the draw gives every Word Category
    * its share; the stock of the Widget Quiz; and the Pinned Word, while it is
-   * pinned and Eligible.
+   * pinned, whatever the Mix and the Rarity Range, unless it is hidden or
+   * retired.
    */
   snapshot(strings: EditionStrings['notificationBody']): Promise<WidgetSnapshot | undefined>;
   /**
@@ -281,7 +282,17 @@ export function createWidget({
         : undefined;
       const allEntries = [...(byCategory?.allEntries ?? drawn(ids, seed, limit)), ...drawnOwn];
       const pin = await pinned();
-      const keptPin = pin !== undefined && eligibleIds.has(pin.entryId) ? pin : undefined;
+      // The reader chose it by hand, so the Mix and the Rarity Range don't take it away.
+      const pinnedEntry = pin === undefined ? undefined : await entries.getChosen(pin.entryId);
+      const pinnedShown =
+        pinnedEntry === undefined || eligibleIds.has(pinnedEntry.id)
+          ? []
+          : [
+              isRowOrTip(pinnedEntry)
+                ? widgetRowOrTip(pinnedEntry, strings)
+                : widgetEntry(pinnedEntry),
+            ];
+      const keptPin = pinnedEntry === undefined ? undefined : pin;
       const keptFavorites = onlyEligible(favorites.list);
       const keptCollections = collections.list.map(({ id, name }) => ({
         id,
@@ -309,7 +320,7 @@ export function createWidget({
         editionId: edition.id,
         writtenAt: clock.now().toISOString(),
         onboardingFinished: onboarding.state.status === 'finished',
-        entries: [...eligible, ...own].filter(({ id }) => shownIds.has(id)),
+        entries: [...eligible, ...pinnedShown, ...own].filter(({ id }) => shownIds.has(id)),
         allEntries,
         favorites: keptFavorites,
         collections: keptCollections,

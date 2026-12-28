@@ -126,6 +126,7 @@ export default [
       'src/saved/CollectionCover.tsx',
       'src/saved/DueQuizMotion.tsx',
       'src/saved/FavoriteButton.tsx',
+      'src/saved/PlaceSwitch.tsx',
       'src/search/RecentQueries.tsx',
       'src/settings/NarratorVoicePicker.tsx',
       'src/settings/RarityRangePicker.tsx',
