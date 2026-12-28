@@ -110,6 +110,19 @@ export interface UserStatePort {
 }
 
 /**
+ * Keeps the reader's picks in the Due Quiz that are not yet marked, as one
+ * text, on this device only: apart from the user state, so they never sync.
+ * Read and written at once, so a pick outlives an app killed right after it.
+ * It never throws: what the device can't keep lasts the app run. One port for
+ * the app run, which each composition opens over.
+ */
+export interface DueQuizPicksPort {
+  /** The text set last, if any. */
+  get(): string | undefined;
+  set(picks: string): void;
+}
+
+/**
  * The source of the current time and the device's time zone, injected so
  * behaviour stays testable. Local calendar days follow the time zone.
  */
