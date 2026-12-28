@@ -60,6 +60,10 @@ export const OwnWordsStringsSchema = z.strictObject({
   places: z.strictObject({
     title: TextSchema,
     done: TextSchema,
+    /** Under the title while every place is off. */
+    noneShown: TextSchema,
+    /** What the places' pictures show in place of a word while the reader has none. */
+    sampleWord: TextSchema,
     feed: PlaceTextSchema,
     games: PlaceTextSchema,
     widget: PlaceTextSchema,
