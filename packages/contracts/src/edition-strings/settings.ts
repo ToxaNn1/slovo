@@ -313,15 +313,19 @@ export const SettingsStringsSchema = z.strictObject({
       /** Takes `{max}`. */
       tooLong: templateOf('max'),
     }),
-    /** The word under the Level's number in its ring, e.g. «Рівень». */
-    levelLabel: TextSchema,
-    /** The word under the XP in the ring before the first Level, e.g. «XP». */
-    xpLabel: TextSchema,
+    /** The Level on the card's slanted label, e.g. «Рівень 7 · Читач». Takes `{level}` and `{name}`. */
+    levelChip: templateOf('level', 'name'),
     /**
      * The line under the Active Days calendar while today waits for its Daily Goal, by the goal's
      * plural form: `{seen}` Words Seen today of `{count}`, e.g. «Сьогодні зарахується, коли виконаєш ціль: 3 з 10 слів».
      */
     todayPending: pluralOf('seen'),
+    /** The goal's card: its title by the goal's length and the Words seen, e.g. «142 з 350 слів». */
+    goal: z.strictObject({
+      day: TextSchema,
+      week: TextSchema,
+      words: pluralOf('seen'),
+    }),
     /** The XP towards the next Level, e.g. «40 з 120 XP до наступного рівня». */
     toNext: templateOf('progress', 'toNext'),
     /** All XP ever earned, e.g. «Усього XP: 860». */
@@ -330,8 +334,23 @@ export const SettingsStringsSchema = z.strictObject({
     confirmed: TextSchema,
     /** The confirmed Entries of one rarity, e.g. «Рідкість 3: 14». */
     confirmedOfRarity: templateOf('rarity', 'count'),
-    /** The heading over the Badges. */
-    badges: TextSchema,
+    /** The two tabs under the card: the Badges, and the calendar with the Streak's cards. */
+    tabs: z.strictObject({ badges: TextSchema, streak: TextSchema }),
+    /** The Badges' tab. */
+    badgeShelf: z.strictObject({
+      /** The label over the name of the Badge nearest to earned, e.g. «Наступна». */
+      next: TextSchema,
+      /** The heading over the Badges earned. */
+      earned: TextSchema,
+      /** The heading over a few Badges not earned yet. */
+      ahead: TextSchema,
+      /** How far a Badge not earned has come, under its name, e.g. «3 з 7». */
+      progress: templateOf('current', 'target'),
+      /** Under the name of a Badge not started. */
+      closed: TextSchema,
+      /** The button that opens the Badges screen. */
+      all: TextSchema,
+    }),
     /** The heading over each Game Mode's Best result. */
     gameBest: TextSchema,
     /** A Game Mode with no finished Game yet. */
@@ -342,11 +361,11 @@ export const SettingsStringsSchema = z.strictObject({
     shareMessage: templateOf('level', 'name'),
     /** The Level card's title, e.g. «7 · Читач». Takes `{level}` and `{name}`, the Level's Edition name. */
     level: templateOf('level', 'name'),
-    /** The Level card's XP into the Level, e.g. «40 / 120 XP». */
-    levelProgress: templateOf('progress', 'toNext'),
-    /** The Level card's XP still to go, e.g. «ще 80 XP до 8-го рівня». Takes `{left}` and `{next}`, the next Level. */
-    levelLeft: templateOf('left', 'next'),
-    /** The word under the Best Streak's number in its tile beside the Streak, e.g. «рекорд». */
+    /** The XP still to go, e.g. «Ще 320 XP до рівня 8». Takes `{xp}`, which is `levelLeftXp`, and `{next}`, the next Level. */
+    levelLeft: templateOf('xp', 'next'),
+    /** The amount in `levelLeft`, set bold, e.g. «320 XP». */
+    levelLeftXp: templateOf('left'),
+    /** The word under the Best Streak's number in its tile beside the Streak, e.g. «Найдовша». */
     record: TextSchema,
     /** The Best Streak beside the Streak as VoiceOver reads its tile, e.g. «найдовша 12 днів». */
     bestStreak: PluralSchema,
@@ -362,8 +381,6 @@ export const SettingsStringsSchema = z.strictObject({
       current: TextSchema,
       /** A name still ahead, e.g. «ПОПЕРЕДУ». */
       ahead: TextSchema,
-      /** The XP to the next name's first Level, e.g. «ДО ЗНАВЦЯ 340 XP». Takes `{name}` and `{xp}`. */
-      toNext: templateOf('name', 'xp'),
     }),
     /** The new Level screen (p6); the Mascot says the Edition's `newLevel` line. */
     newLevel: z.strictObject({
@@ -385,8 +402,14 @@ export const SettingsStringsSchema = z.strictObject({
       /** The first day the next Break may start, e.g. «Наступну перерву можна почати з 12 грудня.» */
       next: templateOf('date'),
     }),
-    /** The Streak freeze card (p2). */
+    /** The Streak freeze card (p2), in the sheet its row opens. */
     freezeCard: z.strictObject({
+      /** The row's name, e.g. «Заморозка». */
+      row: TextSchema,
+      /** The freezes held, at the row's end, e.g. «1 в запасі». */
+      rowHeld: templateOf('count'),
+      /** The sheet's close button. */
+      close: TextSchema,
       title: TextSchema,
       /** The chip of the freezes held, e.g. «2 У ЗАПАСІ». */
       held: templateOf('count'),

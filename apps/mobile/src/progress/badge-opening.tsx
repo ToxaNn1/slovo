@@ -63,6 +63,8 @@ export function useBadgeStatus() {
       const progress = progressOf(badge);
       return progress === undefined ? strings.notYet : fill(strings.sheet.notYet, { progress });
     },
+    /** How far a Badge not earned has come, «12 з 30 днів»; none for a condition of one first time. */
+    progressOf,
   };
 
   function progressOf(badge: BadgeState & { earned: false }) {
