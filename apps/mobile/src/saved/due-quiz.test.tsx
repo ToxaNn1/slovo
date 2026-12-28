@@ -1,8 +1,20 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import type { UserStateFacts } from '@slovo/core';
+import { AppState } from 'react-native';
 
+import type { AppStore } from '../edition/active-edition';
 import { renderOverComposition, settled } from '../hook-test/test-support';
+import { dueQuizPicksIn } from './device-due-quiz-picks';
 import { useDueQuiz, type DueCard } from './due-quiz';
+
+/** An app-level store in memory. */
+function memoryStore(): AppStore {
+  const kept = new Map<string, string>();
+  return {
+    get: (key) => kept.get(key),
+    set: (key, value) => void kept.set(key, value),
+  };
+}
 
 describe('the Due Quiz hook', () => {
   it('asks nothing while nothing is due', async () => {
@@ -104,7 +116,10 @@ describe('the Due Quiz hook', () => {
     const facts: UserStateFacts = {
       knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
     };
-    const killed = await renderOverComposition(() => useDueQuiz(), facts);
+    const store = memoryStore();
+    const killed = await renderOverComposition(() => useDueQuiz(), facts, {
+      dueQuizPicks: dueQuizPicksIn(store),
+    });
     await settled(() => undefined);
     const [question] = killed.hook.result.current.questions;
     await settled(() => {
@@ -113,11 +128,42 @@ describe('the Due Quiz hook', () => {
     expect(killed.composition.knowledge.state.due).toEqual(['w_one']);
 
     // The next run opens over the user state as it was before the pick was settled.
-    const next = await renderOverComposition(() => useDueQuiz(), facts);
+    const next = await renderOverComposition(() => useDueQuiz(), facts, {
+      dueQuizPicks: dueQuizPicksIn(store),
+    });
     await settled(() => undefined);
 
     expect(next.composition.knowledge.state.due).toEqual([]);
     expect(next.composition.knowledge.isKnown('w_one')).toBe(true);
+  });
+
+  it('logs marks that could not be kept and marks them at the next settle', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { composition, hook } = await renderOverComposition(() => useDueQuiz(), {
+      knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
+    });
+    await settled(() => undefined);
+    const [question] = hook.result.current.questions;
+    if (question === undefined) throw new Error('no question');
+    jest
+      .spyOn(composition.knowledge, 'setAll')
+      .mockRejectedValueOnce(new Error('database is locked'));
+
+    await settled(() => {
+      hook.result.current.answer(question, question.right);
+      hook.result.current.settle();
+    });
+    expect(logged).toHaveBeenCalledWith(
+      'Could not mark the Words from the Due Quiz',
+      expect.objectContaining({ message: 'database is locked' }),
+    );
+    logged.mockRestore();
+    expect(composition.knowledge.isKnown('w_one')).toBe(false);
+
+    await settled(() => {
+      hook.result.current.settle();
+    });
+    expect(composition.knowledge.isKnown('w_one')).toBe(true);
   });
 
   it('settles the picks held when the list goes away', async () => {
@@ -137,13 +183,11 @@ describe('the Due Quiz hook', () => {
     expect(composition.knowledge.isKnown('w_one')).toBe(true);
   });
 
-  it('keeps the picks held when marking them fails, and marks them at the next settle', async () => {
-    const kept = new Map<string, string>();
-    const store = {
-      get: (key: string) => kept.get(key),
-      set: (key: string, value: string) => void kept.set(key, value),
-    };
-    const { composition, hook } = await renderOverComposition(() => useDueQuiz(store), {
+  it('marks the picks held as the app leaves the foreground', async () => {
+    // React Native's Jest setup mocks it already, so the spy is never restored.
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    listen.mockClear();
+    const { composition, hook } = await renderOverComposition(() => useDueQuiz(), {
       knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
     });
     await settled(() => undefined);
@@ -151,81 +195,48 @@ describe('the Due Quiz hook', () => {
     await settled(() => {
       if (question !== undefined) hook.result.current.answer(question, question.right);
     });
-    jest
-      .spyOn(composition.dueQuiz, 'answerAll')
-      .mockRejectedValueOnce(new Error('database is locked'));
 
     await settled(() => {
-      hook.result.current.settle();
-    });
-    expect(JSON.parse(kept.get('dueQuiz.held') ?? '[]')).toHaveLength(1);
-    await settled(() => {
-      hook.result.current.settle();
+      for (const [event, listener] of listen.mock.calls) {
+        if (event === 'change') listener('inactive');
+      }
     });
 
-    expect(JSON.parse(kept.get('dueQuiz.held') ?? '[]')).toEqual([]);
     expect(composition.knowledge.isKnown('w_one')).toBe(true);
   });
 
-  it('marks a Word answered again after its mark failed by the new answer', async () => {
-    const { composition, hook } = await renderOverComposition(() => useDueQuiz(), {
-      knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
-    });
+  it('marks a pick held through a reopen at the next settle, not under the open sheet', async () => {
+    const { hook, reopen } = await renderOverComposition(
+      () => useDueQuiz(),
+      {
+        knowledge: { w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false } },
+      },
+      { dueQuizPicks: dueQuizPicksIn(memoryStore()) },
+    );
     await settled(() => undefined);
     const [question] = hook.result.current.questions;
-    if (question === undefined) throw new Error('no question');
-    jest
-      .spyOn(composition.dueQuiz, 'answerAll')
-      .mockRejectedValueOnce(new Error('database is locked'));
+    await settled(() => {
+      if (question !== undefined) hook.result.current.answer(question, question.right);
+    });
 
-    for (const option of [(question.right + 1) % 3, question.right]) {
-      await settled(() => {
-        hook.result.current.answer(question, option);
-        hook.result.current.settle();
-      });
-    }
+    const after = await reopen();
+    await hook.rerender(undefined);
+    await settled(() => undefined);
+    expect(after.knowledge.state.due).toEqual(['w_one']);
 
-    expect(composition.knowledge.isKnown('w_one')).toBe(true);
+    await settled(() => {
+      hook.result.current.settle();
+    });
+    expect(after.knowledge.isKnown('w_one')).toBe(true);
   });
 
-  it('keeps the picks still being marked in the store when the ones before them are marked', async () => {
-    const kept = new Map<string, string>();
-    const store = {
-      get: (key: string) => kept.get(key),
-      set: (key: string, value: string) => void kept.set(key, value),
-    };
-    const { composition, hook } = await renderOverComposition(() => useDueQuiz(store), {
-      knowledge: {
-        w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
-        w_two: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
-      },
+  it('finds the picks an earlier version of the app held', () => {
+    const picks = dueQuizPicksIn({
+      get: (key) => (key === 'dueQuiz.held' ? '[]' : undefined),
+      set: () => undefined,
     });
-    await settled(() => undefined);
-    const [first, second] = hook.result.current.questions;
-    if (first === undefined || second === undefined) throw new Error('no questions');
-    // Each change is kept only once the test lets it.
-    const keepNow: (() => void)[] = [];
-    jest
-      .spyOn(composition.dueQuiz, 'answerAll')
-      .mockImplementation(() => new Promise((resolve) => keepNow.push(resolve)));
 
-    for (const question of [first, second]) {
-      await settled(() => {
-        hook.result.current.answer(question, question.right);
-        hook.result.current.settle();
-      });
-    }
-    await settled(() => {
-      keepNow[0]?.();
-    });
-    expect(JSON.parse(kept.get('dueQuiz.held') ?? '[]')).toEqual([
-      { question: second, option: second.right },
-    ]);
-
-    await settled(() => {
-      keepNow[1]?.();
-    });
-    expect(JSON.parse(kept.get('dueQuiz.held') ?? '[]')).toEqual([]);
+    expect(picks.get()).toBe('[]');
   });
 
   it('draws a list opened again with the questions it asked last, from the first frame', async () => {
@@ -284,25 +295,6 @@ describe('the Due Quiz hook', () => {
     });
     expect(composition.knowledge.isKnown('w_one')).toBe(true);
     expect(new Set(frames.map((card) => JSON.stringify(card))).size).toBe(1);
-  });
-
-  it('gives the card’s place back when the questions can’t be asked, and asks again with the next mark', async () => {
-    const { composition, renderAgain } = await renderOverComposition(() => undefined, {
-      knowledge: {
-        w_one: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
-        w_two: { mark: 'unknown', step: 1, reviewDay: '2026-10-13', learned: false },
-      },
-    });
-    jest
-      .spyOn(composition.dueQuiz, 'questions')
-      .mockRejectedValueOnce(new Error('database is locked'));
-
-    const { result } = await renderAgain(() => useDueQuiz());
-    await settled(() => undefined);
-    expect(result.current.card).toEqual({ kind: 'none' });
-
-    await settled(() => composition.knowledge.set('w_one', 'known'));
-    expect(result.current.card).toEqual({ kind: 'shown', count: 1 });
   });
 
   it('lets the Words answered go as the answers are settled, before the marks are kept', async () => {

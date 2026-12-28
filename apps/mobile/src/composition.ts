@@ -15,6 +15,7 @@ import { activeEditionFiles, editionStrings } from './edition/edition';
 import type { LaunchPack } from './content-update/launch-pack';
 import { gameModeStrings } from './game/game-modes';
 import { openOnce, useOpened, type Opening, type OpeningState, type Source } from './opening';
+import { deviceDueQuizPicks } from './saved/device-due-quiz-picks';
 import { useShell, type DevicePorts } from './shell-value';
 
 /** What the composition opens over. */
@@ -44,6 +45,11 @@ async function openOver(
     homeScreenWidgets: Platform.OS === 'ios',
     // The app run's Visit, so a reopen in the foreground still ends the Visit begun before it.
     visit,
+    // One for the app run, so a pick made before a reopen is marked once after it.
+    dueQuizPicks: deviceDueQuizPicks,
+    reportDueQuizError: (error) => {
+      logError('Could not ask the Due Quiz', error);
+    },
     // A write through it, also once a reopen replaced it, is read again in the composition open by then.
     written,
     scheduling: {
