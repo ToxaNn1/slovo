@@ -19,7 +19,7 @@ import { useCallback, type ComponentProps } from 'react';
 
 import { isQuiet, useBlockCategories, useSubcategories } from '../categories/categories';
 import { subcategoryIdOf, useCategoryScreen } from '../categories/category-screen';
-import { useCompositionRead } from '../composition';
+import { useComposition, useCompositionRead } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { useOwnWordForm } from '../saved/own-word-form';
@@ -112,7 +112,11 @@ function BareCategoryBack(props: CardBackProps) {
 /** The Category: its picture, description, counts, some Words, its screen and its place in the Mix. */
 function FullCategoryBack({ category, ...props }: CardBackProps & { category: Category }) {
   const { card } = props;
-  const { cards, share, toggleMix } = useCategoryScreen('word', category);
+  const { feed } = useComposition();
+  // In the Feed the card stays with its back up, though its Category leaves the Mix.
+  const { cards, share, toggleMix } = useCategoryScreen('word', category, undefined, (change) =>
+    feed.holdCard(card.wordId, change),
+  );
   const words = useCategoryWords(card);
   const subcategories = useSubcategories(category);
   const knowledge = useEditionInEffect().isFeatureEnabled('knowledge');

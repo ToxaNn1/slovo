@@ -131,6 +131,14 @@ export interface Feed {
    */
   restoreWeeklyRecap(): Promise<boolean>;
   /**
+   * Makes the `change` of the Mix the reader asked for from the card of the
+   * Entry, holding that card when it is the one on screen here: it stays,
+   * though its Category leaves the Mix, until the reader is on another card
+   * or the Entry is Hidden; the cards ahead follow the Mix at once. It is
+   * held no more once it is eligible again. Resolves, or rejects, as `change`.
+   */
+  holdCard(entryId: string, change: () => Promise<void>): Promise<void>;
+  /**
    * Makes today's Word of the Day Seen through the Feed's own Seen, as a
    * dwell on its card would: History, the archive and the Seen subscribers.
    * Nothing when today has none chosen or it is Seen already.
@@ -338,6 +346,7 @@ export async function openFeed({
   });
   const links = createEntryCardLinks({ entries, cycle, knowledge, cards });
   const eligible = createFeedEligibility({
+    entries,
     cycle,
     wordOfTheDay,
     day,
@@ -385,6 +394,7 @@ export async function openFeed({
   dayTurned.subscribe(async (turned) => {
     await day.turn(turned);
     await screen.followDayTurn();
+    await eligible.leaveHeld();
   });
   opened.subscribe(({ entryId, activeDay }) =>
     feedSeen.inTurnTelling(() => feedSeen.markOpened(entryId, activeDay)),
@@ -407,6 +417,7 @@ export async function openFeed({
         shown,
         position === undefined || openingLinked ? undefined : linkOpening(),
       ]);
+      await eligible.leaveHeld();
     },
     next,
     openLinkedCorrection: (position, correctionId) =>
@@ -420,6 +431,7 @@ export async function openFeed({
     foldWeeklyRecap: (position) => eligible.refold(() => session.cards[position], true),
     restoreWeeklyRecap: () => eligible.refold(noticeCards.lastFolded, false),
     wordOfTheDay: () => inTurn(() => day.choose()),
+    holdCard: eligible.holdCard,
     seeWordOfTheDay: () => {
       const chosen = wordOfTheDay.chosen();
       return chosen === undefined
