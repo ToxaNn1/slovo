@@ -2,6 +2,8 @@ import { fill, inMixPlace, type EditionStrings, type MixPlace } from '@slovo/con
 import { GAME_HUB_GROUPS, insteadOf, type GameModeOffer, type OfferedBest } from '@slovo/core';
 import type { GameHubMark, GameRule } from '@slovo/ui';
 
+import { FLASHCARDS_ROW, NEW_GAMES } from './new-games';
+
 /** The Edition's texts of the Game. */
 type GameStrings = EditionStrings['game'];
 
@@ -162,29 +164,57 @@ export function bestText({ result, of }: OfferedBest, texts: GameStrings['modeBe
   return of === undefined ? fill(texts.count, { n }) : fill(texts.outOf, { n, total: String(of) });
 }
 
+/** A row of the mode screen: a Game Mode on offer, or Flashcards. */
+export type GameHubRow =
+  | { readonly kind: 'mode'; readonly id: string; readonly offer: GameModeOffer }
+  | { readonly kind: 'flashcards'; readonly id: typeof FLASHCARDS_ROW };
+
 /**
  * A group of the mode screen: its title in the Edition's texts, none for the
- * leading row, and its modes on offer.
+ * leading rows, the red tag beside it, for the new games alone, and its rows.
  */
-export interface GameModeGroup {
-  readonly group: (typeof GAME_HUB_GROUPS)[number];
+export interface GameHubGroupRows {
+  readonly group: 'new' | (typeof GAME_HUB_GROUPS)[number];
   readonly title: string | undefined;
-  readonly offers: readonly GameModeOffer[];
+  readonly tag: string | undefined;
+  readonly rows: readonly GameHubRow[];
 }
 
 /**
- * The modes on offer in the mode screen's groups, each under the group its
- * offer names: the leading row first, with no title, then the board's five in
- * the board's order, and the modes in the order they register; a group with no
- * mode on offer is left out.
+ * The mode screen's groups: the new games first, in the order of `newGames`,
+ * then the rest, each mode under the group its offer names: the leading rows
+ * with no title, closed by Flashcards, then the board's four in the board's
+ * order. The modes of a group keep the order they register in; a group with no
+ * row is left out.
  */
-export function gameModeGroups(
+export function gameHubGroups(
   offers: readonly GameModeOffer[],
   strings: GameStrings,
-): GameModeGroup[] {
-  return GAME_HUB_GROUPS.map((group) => ({
-    group,
-    title: group === 'lead' ? undefined : strings.groups[group],
-    offers: offers.filter((offer) => offer.group === group),
-  })).filter(({ offers: inGroup }) => inGroup.length > 0);
+  {
+    flashcards,
+    newGames = NEW_GAMES,
+  }: { readonly flashcards: boolean; readonly newGames?: readonly string[] },
+): GameHubGroupRows[] {
+  const modeRow = (offer: GameModeOffer): GameHubRow => ({ kind: 'mode', id: offer.modeId, offer });
+  const flashcardsRow: readonly GameHubRow[] = flashcards
+    ? [{ kind: 'flashcards', id: FLASHCARDS_ROW }]
+    : [];
+  const all = [...offers.map(modeRow), ...flashcardsRow];
+  const old = all.filter(({ id }) => !newGames.includes(id));
+  const groupOf = (row: GameHubRow) => (row.kind === 'mode' ? row.offer.group : 'lead');
+  const groups: GameHubGroupRows[] = [
+    {
+      group: 'new',
+      title: strings.groups.new,
+      tag: strings.hubRow.newTag,
+      rows: newGames.flatMap((game) => all.filter(({ id }) => id === game)),
+    },
+    ...GAME_HUB_GROUPS.map((group) => ({
+      group,
+      title: group === 'lead' ? undefined : strings.groups[group],
+      tag: undefined,
+      rows: old.filter((row) => groupOf(row) === group),
+    })),
+  ];
+  return groups.filter(({ rows }) => rows.length > 0);
 }
