@@ -10,6 +10,7 @@ import {
   ReduceMotionProvider,
   RouteProvider,
   TokensProvider,
+  type DesignTokens,
 } from '@slovo/ui';
 import { DarkTheme, DefaultTheme, ThemeProvider, usePathname } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
@@ -62,7 +63,6 @@ export function AppProviders({
   );
 }
 
-/** The tokens, the navigation theme and the haptics in the colour scheme and Vibration the reader chose. */
 /**
  * The Edition's strings and voice with the shell's Pronunciation and
  * Illustrations. Above the screens no text names where the Mix is, so
@@ -88,15 +88,25 @@ function ShellEditionProvider({
   );
 }
 
+/**
+ * The app in the reader's Colour Set and Word Font, which repaint every screen
+ * at once. At launch nothing is drawn while the chosen font loads: the native
+ * splash stays over it until `LaunchSplash` is drawn.
+ */
 function ThemedProviders({ children }: { children: ReactNode }) {
+  const tokens = useAppearanceTokens();
+  if (tokens === undefined) return null;
+  return <ThemeInEffect tokens={tokens}>{children}</ThemeInEffect>;
+}
+
+/** The tokens, the navigation theme and the haptics in the colour scheme and Vibration the reader chose. */
+function ThemeInEffect({ tokens, children }: { tokens: DesignTokens; children: ReactNode }) {
   const colorScheme = useColorSchemeInEffect();
   const { vibration } = useSettings().current;
   const haptics = useMemo(
     () => createHaptics({ engine: hapticEngine, vibration: () => vibration }),
     [vibration],
   );
-  // The reader's Colour Set and Word Font repaint every screen at once.
-  const tokens = useAppearanceTokens();
   const colors = tokens.colors[colorScheme];
 
   // Screen backgrounds and the tab bar follow the tokens too.

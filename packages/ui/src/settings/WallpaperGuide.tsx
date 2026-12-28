@@ -20,7 +20,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useCompactLayout } from '../providers/FontSizeProvider';
 import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { BrandFonts, useTokens } from '../providers/TokensProvider';
 import type { ScreenSize } from '../share/WallpaperCard';
 import {
   fontScaleCap,
@@ -234,28 +234,9 @@ function Intro({
       >
         {wallpaper({ width, height: width * at(intro.aspect), meaningShown: !covers })}
         {clockTop - lift >= top && (
-          <View style={[styles.clock, { top: clockTop }]}>
-            <Text
-              {...roleTextSize('wallpaperGuideDay')}
-              style={[
-                typeStyle('wallpaperGuideDay', tokens),
-                roleAt('wallpaperGuideDay', width * wallpaperGuide.clock.day),
-                { color: colors.ink },
-              ]}
-            >
-              {clock.day}
-            </Text>
-            <Text
-              {...roleTextSize('wallpaperGuideTime')}
-              style={[
-                typeStyle('wallpaperGuideTime', tokens),
-                roleAt('wallpaperGuideTime', width * wallpaperGuide.clock.time),
-                { color: colors.ink },
-              ]}
-            >
-              {clock.time}
-            </Text>
-          </View>
+          <BrandFonts>
+            <GuideClock clock={clock} width={width} />
+          </BrandFonts>
         )}
       </View>
       <View style={[styles.introBack, { top: top + wallpaperGuide.top, left: at(side) }]}>
@@ -302,6 +283,36 @@ function Intro({
           </View>
         </ScrollView>
       </View>
+    </View>
+  );
+}
+
+/** The picture's clock of a lock screen `width` wide, in the brand's font as the wallpaper under it. */
+function GuideClock({ clock, width }: { clock: LockScreenClock; width: number }) {
+  const tokens = useTokens();
+  const { colors } = tokens;
+  return (
+    <View style={[styles.clock, { top: width * wallpaperGuide.clock.top }]}>
+      <Text
+        {...roleTextSize('wallpaperGuideDay')}
+        style={[
+          typeStyle('wallpaperGuideDay', tokens),
+          roleAt('wallpaperGuideDay', tokens, width * wallpaperGuide.clock.day),
+          { color: colors.ink },
+        ]}
+      >
+        {clock.day}
+      </Text>
+      <Text
+        {...roleTextSize('wallpaperGuideTime')}
+        style={[
+          typeStyle('wallpaperGuideTime', tokens),
+          roleAt('wallpaperGuideTime', tokens, width * wallpaperGuide.clock.time),
+          { color: colors.ink },
+        ]}
+      >
+        {clock.time}
+      </Text>
     </View>
   );
 }

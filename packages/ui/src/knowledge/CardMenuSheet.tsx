@@ -41,6 +41,8 @@ export function CardMenuSheet({
   const { strings, voice } = useEdition();
   const tokens = useTokens();
   const { colors, colorScheme } = tokens;
+  // The scroll starts higher by the room of the heading's capital marks, so its edge cuts none.
+  const headingRoom = capitalMarkRoom('entryMenuHeading', tokens);
   const compact = useCompactLayout();
   return (
     <BottomSheet
@@ -53,8 +55,11 @@ export function CardMenuSheet({
       <View style={[styles.menu, compact && styles.compactMenu]}>
         <SheetScrollView
           testID={`${testID}-scroll`}
-          style={styles.scroll}
-          contentContainerStyle={styles.blocks}
+          style={{ marginTop: 0 - headingRoom }}
+          contentContainerStyle={{
+            gap: entryMenu.gap,
+            paddingTop: entryMenu.headingTop + headingRoom,
+          }}
         >
           <WholeWordsText
             {...roleTextSize('entryMenuHeading')}
@@ -94,12 +99,7 @@ export function CardMenuSheet({
   );
 }
 
-const headingRoom = capitalMarkRoom('entryMenuHeading');
-
 const styles = StyleSheet.create({
   menu: { flexShrink: 1, gap: entryMenu.gap },
   compactMenu: { marginHorizontal: 0 - entryMenu.compactOut },
-  // The scroll starts higher by the room of the heading's capital marks, so its edge cuts none.
-  scroll: { marginTop: 0 - headingRoom },
-  blocks: { gap: entryMenu.gap, paddingTop: entryMenu.headingTop + headingRoom },
 });

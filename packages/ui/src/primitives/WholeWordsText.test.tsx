@@ -1,3 +1,4 @@
+import type { FontFiles } from '@slovo/contracts';
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
@@ -33,34 +34,29 @@ async function countLines(testID: string, count: number) {
 }
 
 describe('WholeWordsText', () => {
-  it('draws and measures a headword in the Word Font in effect, scaled and tracked as it asks', async () => {
-    const book = { family: 'Book', weight: '800', sizeScale: 1.5, trackingScale: 0.5 } as const;
+  it('draws and measures in the Word Font in effect, tracked as it asks', async () => {
+    const book: FontFiles = { files: [{ weight: '800', family: 'Book' }], trackingScale: 0.5 };
+    const tokens = { ...coreTokens, fontFamilies: { word: book, ui: undefined } };
     await render(
-      <TokensProvider tokens={{ ...coreTokens, headword: book }} colorScheme="light">
+      <TokensProvider tokens={tokens} colorScheme="light">
         <WholeWordsText
           testID="word"
           text="Hedgehog"
           typeRole="heroWord"
-          headword
           stepped
-          style={typeStyle('heroWord', coreTokens)}
-        />
-        <WholeWordsText
-          testID="label"
-          text="Label"
-          typeRole="heroWord"
-          style={typeStyle('heroWord', coreTokens)}
+          style={typeStyle('heroWord', tokens)}
         />
       </TokensProvider>,
     );
-    const inBook = { fontFamily: 'Book', fontWeight: '800', fontSize: 66 } as const;
+    // The role tracks its 44 points by -1.3, of which this font keeps half.
+    const inBook: TextStyle = {
+      fontFamily: 'Book',
+      fontWeight: '800',
+      fontSize: 44,
+      letterSpacing: -0.65,
+    };
     expect(screen.getByTestId('word')).toHaveStyle(inBook);
     expect(screen.getByTestId('word-words', { includeHiddenElements: true })).toHaveStyle(inBook);
-    expect(screen.getByTestId('label')).toHaveStyle({ fontSize: 44, fontWeight: '900' });
-    await layOut('word', 300);
-    // 320 of the line's 300: the next lower step of the scale is 40, half as large again.
-    await measureWords('word', 320);
-    expect(screen.getByTestId('word')).toHaveStyle({ fontSize: 60 });
   });
 
   it('holds a one-letter word to the word after it, so it never ends a line (QA 10.12)', async () => {

@@ -27,7 +27,6 @@ import { useMascotShown } from '../decor/MascotShown';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
-  headwordStyle,
   dashboard,
   roleSize,
   space,
@@ -306,7 +305,6 @@ function RevealedWord({
           <WholeWordsText
             {...roleTextSize('dashboardLemma')}
             testID="dashboard-hero-lemma"
-            headword
             {...voice}
             text={lemma}
             typeRole="dashboardLemma"
@@ -322,7 +320,7 @@ function RevealedWord({
         {flies && (
           <FlyingLemma
             text={lemma.toLocaleUpperCase(voice.accessibilityLanguage)}
-            style={[headwordStyle('dashboardLemma', tokens), { color: keyInk }]}
+            style={[typeStyle('dashboardLemma', tokens), { color: keyInk }]}
           />
         )}
       </View>

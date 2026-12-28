@@ -284,14 +284,13 @@ export {
   STACK_AT_FONT_SCALE,
   tightLineDrop,
   typeStyle,
-  headwordStyle,
   roleTextSize,
   type ColorScheme,
   type DesignTokens,
   type ShareCardFormat,
 } from './tokens';
 export { textScale, useTextScale } from './text-scale';
-export { TokensProvider, useTokens } from './providers/TokensProvider';
+export { BrandFonts, TokensProvider, useTokens } from './providers/TokensProvider';
 export { ReduceMotionProvider } from './providers/ReduceMotionProvider';
 export { OverScreen, OverScreenProvider } from './providers/OverScreenProvider';
 export { RouteProvider, useRouteOnScreen } from './providers/RouteProvider';
