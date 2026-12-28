@@ -1,6 +1,6 @@
 import type { Composition } from '@slovo/core';
 import { Button, ListPlaySheet, space, useUndoToast, type ListPlayChoice } from '@slovo/ui';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useComposition, useCompositionRead } from '@/composition';
@@ -26,29 +26,32 @@ function startOf({ game, flashcards }: Composition, entryIds: readonly string[])
   return { cards, any: cards || game.canStartList(entryIds) };
 }
 
-/** What can start from the list, told at the first render and again as eligibility changes. */
+/** What can start from the list, worked out at once and again as eligibility changes. */
+function listStart(composition: Composition, entryIds: readonly string[]) {
+  let start = startOf(composition, entryIds);
+  return {
+    get start() {
+      return start;
+    },
+    subscribe(listener: () => void) {
+      const tellAgain = () => {
+        const now = startOf(composition, entryIds);
+        if (now.cards === start.cards && now.any === start.any) return;
+        start = now;
+        listener();
+      };
+      const stop = eligibility(composition).subscribe(tellAgain);
+      // A change made between the render and now, or while the screen did not listen.
+      tellAgain();
+      return stop;
+    },
+  };
+}
+
+/** What can start from the list, told at the first render and kept up to date. */
 function useListStart(entryIds: readonly string[]): ListStart {
   const composition = useComposition();
-  const source = useMemo(() => {
-    let start = startOf(composition, entryIds);
-    return {
-      get start() {
-        return start;
-      },
-      subscribe(listener: () => void) {
-        const tellAgain = () => {
-          const now = startOf(composition, entryIds);
-          if (now.cards === start.cards && now.any === start.any) return;
-          start = now;
-          listener();
-        };
-        const stop = eligibility(composition).subscribe(tellAgain);
-        // A change made between the render and now, or while the screen did not listen.
-        tellAgain();
-        return stop;
-      },
-    };
-  }, [composition, entryIds]);
+  const source = useMemo(() => listStart(composition, entryIds), [composition, entryIds]);
   return useSubscribed(source, ({ start }) => start);
 }
 
@@ -111,14 +114,10 @@ export function ListPlay({ entryIds: given }: { entryIds: readonly string[] }) {
     if (started) openScreen(cards ? '/saved/flashcards' : '/saved/play');
     else showToast({ message: strings.flashcards.tooFew, brief: true });
   };
-  // Nothing to choose after all, as when the read failed: the tap is answered in words.
-  const nothing = open && choices?.length === 0;
-  useEffect(() => {
-    if (!nothing) return;
-    setOpen(false);
-    showToast({ message: strings.flashcards.tooFew, brief: true });
-  }, [nothing, showToast]);
-  if (!(any ?? (choices !== undefined && choices.length > 0))) return null;
+  // Nothing to choose after all, as when the read failed: the tap waits no longer.
+  const nothing = choices?.length === 0;
+  if (open && nothing) setOpen(false);
+  if (!(any ?? (choices !== undefined && !nothing))) return null;
   return (
     <View style={styles.play}>
       <Button
@@ -128,11 +127,12 @@ export function ListPlay({ entryIds: given }: { entryIds: readonly string[] }) {
         accessibilityHint={strings.listPlay.hint}
         onPress={() => {
           chosen.current = undefined;
-          setOpen(true);
+          if (nothing) showToast({ message: strings.flashcards.tooFew, brief: true });
+          else setOpen(true);
         }}
       />
       <ListPlaySheet
-        visible={open && choices !== undefined && choices.length > 0}
+        visible={open && choices !== undefined}
         choices={choices ?? []}
         onChoose={(key) => {
           chosen.current = key;

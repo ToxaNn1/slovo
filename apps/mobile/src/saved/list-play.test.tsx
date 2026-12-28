@@ -97,8 +97,9 @@ async function openList(initialUrl: string, settled: boolean) {
 
 /** The views on screen in their order, each by its type and `testID`, with the texts. */
 function drawn(node: ReturnType<typeof screen.toJSON> | string): string {
-  if (node === null || typeof node === 'string') return node ?? '';
-  const children = (node.children ?? []).map(drawn).join(',');
+  if (node === null) return '';
+  if (typeof node === 'string') return node;
+  const children = node.children.map(drawn).join(',');
   return `${node.type}#${String(node.props['testID'])}[${children}]`;
 }
 

@@ -132,7 +132,8 @@ async function open(
       subscribe: () => () => undefined,
     },
     comparison: testComparison,
-    entries: { eligibleOfKind },
+    // No list is kept here, so nothing is told of one at once.
+    entries: { eligibleOfKind, eligibleOfKindNow: () => undefined, eligibleAmong: () => [] },
     history: {
       list: met.map((entry, index) => ({
         entryId: entry.id,
