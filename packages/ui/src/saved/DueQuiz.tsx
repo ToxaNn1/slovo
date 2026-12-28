@@ -42,6 +42,7 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
             typeStyle('dueQuizCount', tokens),
             roleAt(
               'dueQuizCount',
+              tokens,
               String(count).length > 2 ? dueQuiz.count.longSize : dueQuiz.count.size,
             ),
             { color: colors.panelAccent },

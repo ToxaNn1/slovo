@@ -1,7 +1,7 @@
 import type { Word } from '@slovo/contracts';
 
 import type { Entries } from '../entries/entries';
-import { eligibleInGames } from '../entries/in-games';
+import { eligibleInGames, ofGames } from '../entries/in-games';
 import type { GameEdition } from './game-mode';
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { Knowledge } from '../knowledge/knowledge';
@@ -16,8 +16,8 @@ export const FLASHCARDS_CARDS = 15;
 export const FLASHCARDS_MIN = 5;
 
 /**
- * A deal of Flashcards: Words shown one card at a time, flipped to their
- * meaning, then answered «Знаю» or «Не знаю». `at` is the card on show while
+ * A deal of Flashcards: Words shown one card at a time, answered «Знаю» on
+ * either side, or «Не знаю» once flipped to their meaning. `at` is the card on show while
  * it plays; once every card is answered it is over, with the Words known and
  * unknown in the order they were answered.
  */
@@ -25,7 +25,7 @@ export interface FlashcardsDeck {
   readonly status: 'playing' | 'over';
   readonly cards: readonly Word[];
   readonly at: number;
-  /** Whether the card on show is turned to its meaning; only then it takes an answer. */
+  /** Whether the card on show is turned to its meaning; only then it takes «Не знаю». */
   readonly flipped: boolean;
   readonly known: readonly Word[];
   readonly unknown: readonly Word[];
@@ -42,11 +42,16 @@ export interface Flashcards {
   /** Calls `listener` after each change of `state`. Returns the call that stops it. */
   subscribe(listener: () => void): () => void;
   /**
-   * Whether a deal can start: of the list's Eligible Words, or with no list,
-   * of every Eligible Word; at least 5. Never with the `flashcards` Feature
-   * Switch off.
+   * Whether a deal of every Eligible Word can start: at least 5. Never with
+   * the `flashcards` Feature Switch off.
    */
-  canStart(list?: readonly string[]): Promise<boolean>;
+  canStart(): Promise<boolean>;
+  /**
+   * Whether a deal can start of the Eligible Words of a list the user keeps
+   * (Favorites, a Collection, History), as `canStart` says it of every one,
+   * told at once: their Entries are read already.
+   */
+  canStartOf(list: readonly string[]): boolean;
   /**
    * Deals up to 15 cards, shuffled: the list's Eligible Words, or with no
    * list, those of History when it holds 15, else of every Eligible Word.
@@ -56,8 +61,9 @@ export interface Flashcards {
   /** Turns the card on show to its meaning. */
   flip(): void;
   /**
-   * Answers the card on show, once it is flipped: writes its Knowledge Mark
-   * and turns to the next card, or ends the deal after the last.
+   * Answers the card on show: writes its Knowledge Mark and turns to the next
+   * card, or ends the deal after the last. «Не знаю» needs the card flipped
+   * first, as its meaning is what that reader came for.
    */
   answer(mark: KnowledgeMark): Promise<void>;
   /** Deals again the Words of the deal that was over and unknown; nothing at none. */
@@ -74,7 +80,7 @@ export function openFlashcards({
   random,
 }: {
   edition: Pick<GameEdition, 'isFeatureEnabled'>;
-  entries: Pick<Entries, 'eligibleOfKind'>;
+  entries: Pick<Entries, 'eligibleOfKind' | 'eligibleAmong'>;
   history: Pick<History, 'list'>;
   knowledge: Pick<Knowledge, 'set'>;
   random: Random;
@@ -114,8 +120,13 @@ export function openFlashcards({
       return state;
     },
     subscribe: subscribers.subscribe,
-    async canStart(list) {
-      return (await words(list)).length >= FLASHCARDS_MIN;
+    async canStart() {
+      return (await words(undefined)).length >= FLASHCARDS_MIN;
+    },
+    canStartOf(list) {
+      if (!edition.isFeatureEnabled('flashcards')) return false;
+      const asked = ofGames(entries.eligibleAmong([...new Set(list)]));
+      return asked.filter(({ kind }) => kind === 'word').length >= FLASHCARDS_MIN;
     },
     start: (list) =>
       inTurn(async () => {
@@ -129,7 +140,8 @@ export function openFlashcards({
     answer: (mark) =>
       inTurn(async () => {
         const deck = state;
-        if (deck?.status !== 'playing' || !deck.flipped) return;
+        if (deck?.status !== 'playing') return;
+        if (mark === 'unknown' && !deck.flipped) return;
         const card = deck.cards[deck.at];
         if (card === undefined) return;
         await knowledge.set(card.id, mark);

@@ -53,7 +53,7 @@ export const ColorTokensSchema = z.strictObject({
   tileEdge: ColorSchema,
   /** The red's edge and its pressed shadow. */
   accentEdge: ColorSchema,
-  /** Marks and icons on the accent; never text, which sits on `fill` or `panel` (ADR 0246). */
+  /** Marks and icons on the accent; never text, which sits on `fill` or `panel` (ADR 0247). */
   onAccent: ColorSchema,
   /** A filled tile with text: the primary button, the chosen tile, a label, a right answer. */
   fill: ColorSchema,
@@ -102,21 +102,32 @@ export const ColorSetSchema = z.strictObject({
 
 export type ColorSet = z.infer<typeof ColorSetSchema>;
 
+/** The files that draw one of the app's two families in a Word Font, a file per weight. */
+export const FontFilesSchema = z.strictObject({
+  files: z
+    .array(
+      z.strictObject({
+        weight: z.enum(['400', '500', '600', '700', '800', '900']),
+        /** The file's name in `assets/word-fonts` without the extension, the family the app loads it under. */
+        family: z.string().min(1),
+      }),
+    )
+    .min(1),
+  /** The share of the type role's tracking it keeps, for a face that needs less. */
+  trackingScale: z.number().min(0).max(1),
+});
+
+export type FontFiles = z.infer<typeof FontFilesSchema>;
+
 /**
- * One Word Font (CONTEXT.md, Word Font): the face an Entry's own headword is
- * drawn in where it is the display title. Only the headword takes it.
+ * One Word Font (CONTEXT.md, Word Font): the faces every text of the app is
+ * drawn in, one for each of the Edition's families.
  */
 export const WordFontSchema = z.strictObject({
   /** The font's id, kept as the reader's choice; its name is in the Edition strings. */
   id: z.string().regex(/^[a-z][a-zA-Z0-9]*$/),
-  /** The family name the app loads the font under. */
-  family: z.string().min(1),
-  /** The weight it is set in; without it, the weight of the headword's type role. */
-  weight: z.enum(['800', '900']).optional(),
-  /** How much larger than the type role it is set, for a face whose letters are smaller. */
-  sizeScale: z.number().min(0.8).max(1.3),
-  /** The share of the type role's tracking it keeps, for a face that needs less. */
-  trackingScale: z.number().min(0).max(1),
+  /** What draws the `word` and the `ui` family; left out by the default font alone, which is `fontFamilies`. */
+  faces: z.strictObject({ word: FontFilesSchema, ui: FontFilesSchema }).optional(),
 });
 
 export type WordFont = z.infer<typeof WordFontSchema>;
@@ -140,7 +151,7 @@ export const EditionTokensSchema = z
     colorSets: z.array(ColorSetSchema).min(1).optional(),
     /**
      * The Word Fonts on «Кольори», in their order. The first is the default and
-     * is the `word` family as it is; an id the reader kept that is not here
+     * is `fontFamilies` as it is; an id the reader kept that is not here
      * draws the default.
      */
     wordFonts: z.array(WordFontSchema).min(1).optional(),
@@ -156,7 +167,7 @@ export const EditionTokensSchema = z
       })
       .optional(),
   })
-  .superRefine(({ colors, colorSets, fontFamilies, wordFonts }, context) => {
+  .superRefine(({ colors, colorSets, wordFonts }, context) => {
     if (wordFonts !== undefined) {
       const fontIds = wordFonts.map(({ id }) => id);
       if (new Set(fontIds).size !== fontIds.length)
@@ -165,19 +176,17 @@ export const EditionTokensSchema = z
           path: ['wordFonts'],
           message: 'Two Word Fonts share an id',
         });
-      const [poster] = wordFonts;
-      if (
-        poster !== undefined &&
-        (poster.family !== fontFamilies?.word ||
-          poster.weight !== undefined ||
-          poster.sizeScale !== 1 ||
-          poster.trackingScale !== 1)
-      )
+      wordFonts.forEach(({ faces }, index) => {
+        if ((faces === undefined) === (index === 0)) return;
         context.addIssue({
           code: 'custom',
-          path: ['wordFonts', 0],
-          message: 'The first Word Font is the default and must be the `word` family as it is',
+          path: ['wordFonts', index],
+          message:
+            index === 0
+              ? 'The first Word Font is the default and must be `fontFamilies` as they are'
+              : 'A Word Font besides the default must name its faces',
         });
+      });
     }
     if (colorSets === undefined) return;
     const ids = colorSets.map(({ id }) => id);

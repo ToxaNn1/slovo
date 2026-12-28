@@ -47,7 +47,7 @@ export type MascotGround = 'screen' | 'panel' | 'accent';
  * The Mascot in a state, drawn from the Edition's vector with its
  * design motion, and the Edition's short line for it under it. `ground` is what
  * it stands on: the screen, a panel, or the accent, where the figure is cream
- * and takes no line, as no text stands on the accent (ADR 0246); `width` sets a smaller figure, such as the
+ * and takes no line, as no text stands on the accent (ADR 0247); `width` sets a smaller figure, such as the
  * Round's. `plate` sets the line on an ink plate in the surface colour, for
  * a Mascot over any screen, as a celebration is; the figure on it is the
  * screen's. `still` draws the figure whole and unmoving, for a

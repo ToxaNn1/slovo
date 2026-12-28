@@ -39,7 +39,7 @@ export interface WidgetEdition {
  * text (an empty overline, the date, the example), the tile's border and the
  * dashed edge of an empty widget, the red of the bar, the hard shadow and the
  * play square with its ▶, the fill of the sticker and «Далі →» with the text
- * on it, never the red (ADR 0246), the S of the SLOVO mark, and
+ * on it, never the red (ADR 0247), the S of the SLOVO mark, and
  * the Widget Quiz's right answer with the ink on it.
  */
 const WIDGET_COLORS = [

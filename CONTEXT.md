@@ -163,7 +163,7 @@ A full palette of an Edition, with a light and a dark look, that the reader pick
 _Avoid_: Theme, accent colour, skin, palette on its own
 
 **Word Font**:
-The font an Entry's own headword is drawn in where it is the display title (the Entry, a Synonym Row, the Word of the Day, the share card), picked by the reader under «Шрифт слова» on «Кольори». Definitions, Examples, the interface and a Correction's two forms keep the Edition's fonts. The Edition's first one is the default. The UA Edition has three: Плакатний, Книжний and Простий.
+The font the whole app is drawn in, picked by the reader under «Шрифт» on «Кольори»: one face for the words and headings, one for the reading text. The widget, the app icon, the splash, the Share Cards and the wallpapers keep the Edition's own fonts. The Edition's first one is the default and is those fonts; it also draws for an id the Edition no longer has. The UA Edition has four: Плакатний, Книжний, Каліграфний and Зошитовий.
 _Avoid_: Typeface, app font, Text Size
 
 **Season**:
@@ -693,7 +693,7 @@ A Game started by «Грати» on a Collection, Favorites or History: it asks 
 _Avoid_: Custom game, list quiz
 
 **Flashcards**:
-«Картки»: a deal of up to 15 Eligible Words, shuffled, each shown with its Lemma, flipped by a tap to its meaning and answered by the Feed's swipe, right «Знаю», left «Не знаю», or by the button of the same name under it, which writes the same Knowledge Mark as a Feed swipe at once; leaving midway keeps the answers. From the Games hub it deals from History when History holds 15 Eligible Words, else from all; from a list's «Грати», that list's Words. Needs 5. Its end shows the Words known and unknown and deals the unknown again. A guide of three steps shows over the first deal on the device, once. Not a Game: no Lives, no Best result, no Game XP. Behind the `flashcards` Feature Switch.
+«Картки»: a deal of up to 15 Eligible Words, shuffled, each shown with its Lemma, flipped by a tap to its meaning and answered by the Feed's swipe, right «Знаю», left «Не знаю», or by the button of the same name under it. «Знаю» needs no flip, while «Не знаю» on the front flips the card first; an answer writes the same Knowledge Mark as a Feed swipe at once; leaving midway keeps the answers. From the Games hub it deals from History when History holds 15 Eligible Words, else from all; from a list's «Грати», that list's Words. Needs 5. Its end shows the Words known and unknown and deals the unknown again. A guide of three steps shows over the first deal on the device, once. Not a Game: no Lives, no Best result, no Game XP. Behind the `flashcards` Feature Switch.
 _Avoid_: Cards game, flip cards, deck
 
 **Daily Crossword**:

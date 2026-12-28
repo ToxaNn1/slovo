@@ -315,7 +315,10 @@ describe('An onboarding step', () => {
     await fireEvent(screen.getByTestId('onboarding-shout'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 151 / 2 } },
     });
-    const room = capitalMarkRoom('stepShout', { fontSize: 168 / 2, lineHeight: 151 / 2 });
+    const room = capitalMarkRoom('stepShout', coreTokens, {
+      fontSize: 168 / 2,
+      lineHeight: 151 / 2,
+    });
     const { scale, highest } = shoutOnScreen();
     expect(room).toBeGreaterThan(0);
     expect(highest - scale * room).toBeGreaterThan(on.insets.top + 44 - 0.01);

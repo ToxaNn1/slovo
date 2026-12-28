@@ -38,12 +38,12 @@ const arrows = {
  */
 export function FlashcardsAnswers({
   lean,
-  hint,
+  unknownHint,
   onAnswer,
 }: {
   lean: SharedValue<number>;
-  /** What VoiceOver says a button does where it is not the answer yet, on the card's front. */
-  hint?: string | undefined;
+  /** What VoiceOver says «Не знаю» does where it is not the answer yet, on the card's front. */
+  unknownHint?: string | undefined;
   onAnswer: ((mark: KnowledgeMark) => void) | undefined;
 }) {
   /** The row's width as laid out, which the cut's travel is a share of. */
@@ -66,7 +66,7 @@ export function FlashcardsAnswers({
           mark={mark}
           lean={lean}
           width={width}
-          hint={hint}
+          hint={mark === 'unknown' ? unknownHint : undefined}
           onPress={() => onAnswer?.(mark)}
         />
       ))}

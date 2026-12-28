@@ -161,6 +161,21 @@ describe('the Saved tab', () => {
     expect(screen.getByTestId('list-play-button')).toBeOnTheScreen();
   });
 
+  it('has «Грати» of the tab shown alone, before the Game Modes of either list are read', async () => {
+    jest.spyOn(composition.game, 'listModes').mockReturnValue(new Promise(() => undefined));
+    for (const id of ['w_one', 'w_two', 'w_three', 'w_four', 'w_five'])
+      await composition.favorites.toggle(id);
+    await openApp('/saved?list=favorites');
+    expect(screen.getByTestId('list-play-button')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('saved-history'));
+    expect(screen.getByTestId('history-empty')).toBeOnTheScreen();
+    expect(screen.queryByTestId('list-play-button')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('saved-favorites'));
+    expect(screen.getByTestId('list-play-button')).toBeOnTheScreen();
+  });
+
   it('opens on the list its `list` parameter names', async () => {
     await openApp('/saved?list=collections');
 

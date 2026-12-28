@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
+  CategoryCoverGrid,
   CategoryGrid,
   HeroTiles,
   coreTokens,
@@ -14,6 +15,7 @@ import { categoryGrid, typeRoles } from '@slovo/ui/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
+import { coverArtOf } from '../mix/category-cover-art';
 import { testStrings } from '../test-strings';
 
 const tiles: GridTile[] = [
@@ -149,42 +151,34 @@ describe('CategoryGrid', () => {
   });
 });
 
-describe('CategoryGrid with a quiet Category', () => {
-  const nameColor = (id: string) =>
-    (StyleSheet.flatten(screen.getByTestId(`grid-${id}-name`).props['style']) as { color?: string })
-      .color;
+describe('CategoryCoverGrid', () => {
+  it('draws each Category’s own picture over its name, a tap opening it', async () => {
+    const onOpen = jest.fn();
+    await render(
+      <TokensProvider tokens={editionTokens} colorScheme="dark">
+        <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+          <CategoryCoverGrid
+            testID="grid"
+            title="Categories"
+            count="2"
+            tiles={[
+              { id: 'military', name: 'Military affairs' },
+              { id: 'technology', name: 'Technology' },
+            ]}
+            onOpen={onOpen}
+          />
+        </EditionProvider>
+      </TokensProvider>,
+    );
 
-  it.each([
-    ['light', 'muted'],
-    // QA 10.12: muted on the dark sunken ground read too faint; the shapes keep it quiet.
-    ['dark', 'ink'],
-  ] as const)(
-    'mutes the quiet tile in the %s theme: the sunken ground, the name in %s',
-    async (scheme, name) => {
-      await render(
-        <TokensProvider tokens={editionTokens} colorScheme={scheme}>
-          <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
-            <CategoryGrid
-              testID="grid"
-              title="Categories"
-              count="4"
-              tiles={tiles}
-              columns={3}
-              box={box}
-              shapes={categoryGrid.shapes}
-              toneAt={(index) => (index === 3 ? 'quietGrid' : 'red')}
-              onOpen={() => undefined}
-            />
-          </EditionProvider>
-        </TokensProvider>,
-      );
-
-      const colors = editionTokens.colors[scheme];
-      expect(groundOf('war')).toBe(colors.surfaceSunken);
-      expect(nameColor('war')).toBe(colors[name]);
-      expect(groundOf('nature')).toBe(colors.panel);
-    },
-  );
+    for (const id of ['military', 'technology'])
+      expect(
+        screen.getAllByTestId(new RegExp(`^grid-${id}-art-\\d+$`), { includeHiddenElements: true }),
+      ).toHaveLength(coverArtOf(id).length);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Technology' }));
+    expect(onOpen).toHaveBeenCalledWith('technology');
+  });
 });
 
 describe('CategoryGrid with a hyphenated name', () => {

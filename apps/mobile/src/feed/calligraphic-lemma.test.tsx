@@ -24,7 +24,7 @@ const { config } = activeEditionFiles;
 const CALLIGRAPHIC = 'Script';
 
 /** The Word font every other Lemma is set in. */
-const WORD_FONT = editionTokens.fontFamilies.word;
+const WORD_FONT = editionTokens.brandFontFamilies.word;
 
 jest.mock('expo-constants', () => ({
   __esModule: true,
@@ -163,7 +163,7 @@ describe('the calligraphic Lemma', () => {
     }
     // The rest of the card keeps its role's font: the Definition reads in the UI font.
     const [first] = screen.getAllByTestId('word-definition', { includeHiddenElements: true });
-    expect(first).toHaveStyle({ fontFamily: editionTokens.fontFamilies.ui });
+    expect(first).toHaveStyle({ fontFamily: editionTokens.brandFontFamilies.ui });
   });
 
   it('keeps what VoiceOver reads for the Lemma', async () => {

@@ -8,7 +8,6 @@ import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
-  headwordFace,
   poster,
   posterFormats,
   roleAt,
@@ -17,7 +16,6 @@ import {
   splashMotion,
   tightLineDrop,
   typeStyle,
-  type Headword,
   type PosterFormat,
   type TypeRole,
 } from '../tokens';
@@ -48,7 +46,6 @@ export function Poster({
   chip,
   meta,
   headline,
-  font,
   watermark,
   children,
   onSettled,
@@ -62,8 +59,6 @@ export function Poster({
   chip: string | undefined;
   meta: string | undefined;
   headline: string;
-  /** The font the headline is set in. */
-  font: Headword;
   watermark: string;
   /** Draws the text under the band, given a size of the board in this card's points; undefined for none. */
   children: ((text: (size: number) => number) => ReactNode) | undefined;
@@ -86,15 +81,12 @@ export function Poster({
   const widths = (event: TextLayoutEvent) => event.nativeEvent.lines.map((each) => each.width);
 
   const { fontSize: roleFont, lineHeight: roleLine } = roleSize('posterHeadline');
-  const drawnUnit = unit * font.sizeScale;
-  const measuredAt = roleFont * drawnUnit;
+  const measuredAt = roleFont * unit;
   const face = (size: number) => [
     typeStyle('posterHeadline', tokens),
-    headwordFace(font),
     {
-      ...roleAt('posterHeadline', size),
-      letterSpacing:
-        (typeStyle('posterHeadline', tokens).letterSpacing * font.trackingScale * size) / roleFont,
+      ...roleAt('posterHeadline', tokens, size),
+      letterSpacing: (typeStyle('posterHeadline', tokens).letterSpacing * size) / roleFont,
     },
   ];
 
@@ -117,7 +109,7 @@ export function Poster({
             space: words.length < 2 ? 0 : (line - total) / (words.length - 1) / measuredAt,
           },
           room: { width: width - 2 * side, height: room },
-          unit: drawnUnit,
+          unit: unit,
           wordSize: layout.wordSize,
           lineHeight: roleLine / roleFont,
         });
@@ -130,7 +122,7 @@ export function Poster({
   const settled = fitted !== undefined && textSettled;
   const seen = useSettled(settled, onSettled);
 
-  const size = fitted?.size ?? Math.min(...poster.phraseSizes) * drawnUnit;
+  const size = fitted?.size ?? Math.min(...poster.phraseSizes) * unit;
   const lineCount = fitted?.lines.length ?? 1;
   const headlineHeight = (lineCount * size * roleLine) / roleFont;
   const bandHeight = headlineHeight + 2 * poster.band.padding * unit;
@@ -182,7 +174,7 @@ export function Poster({
                 {...roleTextSize('posterChip')}
                 style={[
                   typeStyle('posterChip', tokens),
-                  roleAt('posterChip', chipSize),
+                  roleAt('posterChip', tokens, chipSize),
                   dropAt('posterChip', chipSize),
                   {
                     letterSpacing: typeStyle('posterChip', tokens).letterSpacing * unit,
@@ -200,7 +192,7 @@ export function Poster({
               style={[
                 styles.meta,
                 typeStyle('posterMeta', tokens),
-                roleAt('posterMeta', roleSize('posterMeta').fontSize * unit),
+                roleAt('posterMeta', tokens, roleSize('posterMeta').fontSize * unit),
                 { color: colors.muted },
               ]}
             >
@@ -296,7 +288,7 @@ export function Poster({
             {...roleTextSize('posterWatermark')}
             style={[
               typeStyle('posterWatermark', tokens),
-              roleAt('posterWatermark', layout.mark.watermark * unit),
+              roleAt('posterWatermark', tokens, layout.mark.watermark * unit),
               dropAt('posterWatermark', layout.mark.watermark * unit),
               {
                 letterSpacing:

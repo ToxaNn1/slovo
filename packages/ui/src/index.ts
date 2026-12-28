@@ -228,7 +228,13 @@ export {
 } from './categories/CuratedCollectionsRail';
 export { RailScreenHero } from './dashboard/RailScreenHero';
 export { CategoriesRail } from './categories/CategoriesRail';
-export { CategoryGrid, GridTitle, HeroTiles, type GridTile } from './categories/CategoryGrid';
+export {
+  CategoryCoverGrid,
+  CategoryGrid,
+  GridTitle,
+  HeroTiles,
+  type GridTile,
+} from './categories/CategoryGrid';
 export { CorrectionTypeGrid } from './categories/CorrectionTypeGrid';
 export { CorrectionCategoryGrid } from './categories/CorrectionCategoryGrid';
 export {
@@ -252,7 +258,6 @@ export type { MoodDays } from './progress/mood-line';
 export { systemSchedule } from './providers/system-schedule';
 export {
   categoryGrid,
-  categoryGridBox,
   correctionGrid,
   categoryTile,
   collectionCard,
@@ -284,14 +289,13 @@ export {
   STACK_AT_FONT_SCALE,
   tightLineDrop,
   typeStyle,
-  headwordStyle,
   roleTextSize,
   type ColorScheme,
   type DesignTokens,
   type ShareCardFormat,
 } from './tokens';
 export { textScale, useTextScale } from './text-scale';
-export { TokensProvider, useTokens } from './providers/TokensProvider';
+export { BrandFonts, TokensProvider, useTokens } from './providers/TokensProvider';
 export { ReduceMotionProvider } from './providers/ReduceMotionProvider';
 export { OverScreen, OverScreenProvider } from './providers/OverScreenProvider';
 export { RouteProvider, useRouteOnScreen } from './providers/RouteProvider';

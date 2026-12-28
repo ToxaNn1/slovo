@@ -84,7 +84,7 @@ export function VowelButtons({
   const cell = cellOf(room, Array.from(text).length, vowels.length);
   const letterStyle = [
     typeStyle('vowelCell', tokens),
-    roleAt('vowelCell', cell.fontSize),
+    roleAt('vowelCell', tokens, cell.fontSize),
     styles.letter,
     { width: cell.plain, color: colors.muted },
   ];
@@ -213,7 +213,7 @@ function Vowel({
           {...roleTextSize('vowelCell')}
           style={[
             typeStyle('vowelCell', tokens),
-            roleAt('vowelCell', cell.fontSize),
+            roleAt('vowelCell', tokens, cell.fontSize),
             styles.letter,
             {
               color:

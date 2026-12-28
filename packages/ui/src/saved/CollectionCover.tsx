@@ -397,7 +397,7 @@ export function CollectionCoverPreview({ name, refused }: { name: string; refuse
   // not hidden for a frame at each letter typed, as a `WholeWordsText` would be.
   const { scale: wordScale = 1, onRoomLayout, onMeasureLayout } = useTextFit('preview');
   const type = typeStyle(role, tokens);
-  const typeAt = (scale: number) => [type, roleAt(role, typeRoles[role].size * scale)];
+  const typeAt = (scale: number) => [type, roleAt(role, tokens, typeRoles[role].size * scale)];
   return (
     <View
       testID="collection-preview"

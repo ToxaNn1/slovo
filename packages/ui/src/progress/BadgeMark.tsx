@@ -275,7 +275,7 @@ export function BadgeMark({
             adjustsFontSizeToFit
             style={[
               typeStyle('badgeSymbol', tokens),
-              { color: paint.symbol, ...roleAt('badgeSymbol', symbolSize) },
+              { color: paint.symbol, ...roleAt('badgeSymbol', tokens, symbolSize) },
             ]}
           >
             {symbol}

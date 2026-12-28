@@ -40,7 +40,7 @@ const noTurn = () => {
   'worklet';
 };
 
-/** Answers the card as a swipe to the mark's side would. */
+/** Answers the card as a swipe to the mark's side would; «Не знаю» on the front turns it over. */
 export interface FlashcardSwipeHandle {
   readonly answer: (mark: KnowledgeMark) => void;
 }
@@ -49,7 +49,8 @@ export interface FlashcardSwipeHandle {
  * One Flashcard that goes aside to its answer, right «Знаю» and left «Не
  * знаю», by the Feed's swipe or by a button through its handle: it follows the
  * finger, tilts up to 4° and takes the mark's tag as it nears the threshold,
- * then flies off. It tells `lean`, from -1 to 1, where it heads, and brings it
+ * then flies off. On its front only «Знаю» is an answer: «Не знаю» turns it to
+ * its meaning, and a swipe that way brings it back to its place. It tells `lean`, from -1 to 1, where it heads, and brings it
  * back to rest as it comes in. Under Reduce Motion it stays in place and fades
  * in after the card before it.
  */
@@ -58,6 +59,7 @@ export function FlashcardSwipe({
   lean,
   flipped,
   fadesIn,
+  onTurn,
   onAnswer,
   children,
 }: {
@@ -66,6 +68,8 @@ export function FlashcardSwipe({
   flipped: boolean;
   /** Whether another card stood here before, which this one fades in after under Reduce Motion. */
   fadesIn: boolean;
+  /** «Не знаю» on the front: shows the meaning. */
+  onTurn: () => void;
   onAnswer: (mark: KnowledgeMark) => void;
   children: ReactNode;
 }) {
@@ -81,17 +85,22 @@ export function FlashcardSwipe({
   const release = useCallback(
     (mark: KnowledgeMark) => {
       if (answered.current) return;
+      if (mark === 'unknown' && !flipped) {
+        haptics.selection();
+        onTurn();
+        return;
+      }
       answered.current = true;
       haptics.selection();
       drag.value = withTiming((mark === 'known' ? 1 : -1) * markDistance.value, FADE);
       onAnswer(mark);
     },
-    [drag, haptics, markDistance, onAnswer],
+    [drag, flipped, haptics, markDistance, onAnswer, onTurn],
   );
   const answer = useCallback(
     (mark: KnowledgeMark) => {
       if (answered.current) return;
-      if (!reduceMotion) {
+      if (!reduceMotion && (mark === 'known' || flipped)) {
         flying.value = true;
         const side = mark === 'known' ? 1 : -1;
         offset.value = withTiming(
@@ -101,18 +110,19 @@ export function FlashcardSwipe({
       }
       release(mark);
     },
-    [flying, offset, reduceMotion, release],
+    [flipped, flying, offset, reduceMotion, release],
   );
   useImperativeHandle(ref, () => ({ answer }), [answer]);
 
   const marking = useMemo(() => ({ release, showToastAfterTurn: () => undefined }), [release]);
   const pan = useSwipeMarksPan({
-    concealed: !flipped,
+    concealed: false,
     reduceMotion,
     turnToNextOnUI: noTurn,
     card,
     marking,
     longestFly: flashcard.flyMs,
+    springsBack: flipped ? undefined : 'unknown',
   });
 
   const { most, pointsPerDegree } = flashcard.tilt;
@@ -147,7 +157,7 @@ export function FlashcardSwipe({
             { name: 'known', label: texts.known },
             { name: 'unknown', label: texts.unknown },
           ]
-        : [],
+        : [{ name: 'known', label: texts.known }],
     [flipped, texts],
   );
   const onAction = useCallback(

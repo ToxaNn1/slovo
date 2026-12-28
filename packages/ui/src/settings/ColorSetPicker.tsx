@@ -2,13 +2,11 @@ import type { ColorTokens } from '@slovo/contracts';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
-import { SegmentedControl } from '../primitives/SegmentedControl';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
   colorSetDrawing as drawing,
   compactWidth,
-  headwordStyle,
   roleTextSize,
   space,
   typeStyle,
@@ -32,7 +30,7 @@ export interface WordFontOption {
  * The «Кольори» screen's body (CONTEXT.md, Colour Set, Word Font): a preview
  * card of the sample Word in the look in effect, then the Colour Sets two to
  * a row, each tile in its own set's colours of the Theme in effect, then the
- * Word Font choice. The app repaints as soon as the caller applies a choice,
+ * Word Fonts two to a row. The app repaints as soon as the caller applies a choice,
  * with no motion. Without sets the tiles are left out, and with fewer than
  * two fonts the font choice.
  */
@@ -56,7 +54,7 @@ export function ColorSetPicker({
   fonts: readonly WordFontOption[];
   /** The id of the font in effect. */
   chosenFont: string;
-  /** The label over the font choice, «Шрифт слова». */
+  /** The label over the font choice, «Шрифт». */
   fontLabel: string;
   onChooseFont: (id: string) => void;
   testID?: string | undefined;
@@ -94,7 +92,7 @@ export function ColorSetPicker({
               numberOfLines={1}
               adjustsFontSizeToFit
               style={[
-                headwordStyle('colorSample', tokens),
+                typeStyle('colorSample', tokens),
                 { color: colors.ink, lineHeight: drawing.previewHeadwordLine },
               ]}
             >
@@ -144,16 +142,24 @@ export function ColorSetPicker({
           >
             {fontLabel}
           </Text>
-          <SegmentedControl
-            accessibilityLabel={fontLabel}
-            segments={fonts.map(({ id, name }) => ({
-              value: id,
-              label: name,
-              ...(testID === undefined ? {} : { testID: `${testID}-font-${id}` }),
-            }))}
-            selected={chosenFont}
-            onSelect={onChooseFont}
-          />
+          <View style={styles.tiles}>
+            {pairs(fonts).map((row) => (
+              <View key={row.map(({ id }) => id).join(' ')} style={styles.row}>
+                {row.map(({ id, name }) => (
+                  <FontTile
+                    key={id}
+                    name={name}
+                    on={id === chosenFont}
+                    onPress={() => {
+                      if (id !== chosenFont) onChooseFont(id);
+                    }}
+                    testID={testID === undefined ? undefined : `${testID}-font-${id}`}
+                  />
+                ))}
+                {row.length === 1 && <View style={styles.cell} />}
+              </View>
+            ))}
+          </View>
         </View>
       )}
     </View>
@@ -240,7 +246,51 @@ function SetTile({
   );
 }
 
-/** The sets two to a row, in their order. */
+/** One Word Font's tile: its name, filled in ink when chosen. */
+function FontTile({
+  name,
+  on,
+  onPress,
+  testID,
+}: {
+  name: string;
+  on: boolean;
+  onPress: () => void;
+  testID: string | undefined;
+}) {
+  const tokens = useTokens();
+  const { colors } = tokens;
+  const { voice } = useEdition();
+  return (
+    <View style={styles.cell}>
+      <Pressable
+        testID={testID}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        accessibilityState={{ selected: on }}
+        {...voice}
+        style={({ pressed }) => [
+          styles.fontTile,
+          { backgroundColor: on ? colors.ink : colors.surfaceSunken },
+          pressed && styles.pressed,
+        ]}
+      >
+        <Text
+          {...roleTextSize('rowLabel')}
+          {...voice}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[typeStyle('rowLabel', tokens), { color: on ? colors.background : colors.ink }]}
+        >
+          {name}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** The options two to a row, in their order. */
 function pairs<T>(items: readonly T[]): readonly (readonly T[])[] {
   return Array.from({ length: Math.ceil(items.length / 2) }, (_, row) =>
     items.slice(row * 2, row * 2 + 2),
@@ -294,4 +344,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fonts: { gap: space[3] },
+  fontTile: {
+    minHeight: drawing.fontTileHeight,
+    borderRadius: drawing.tileRadius,
+    padding: drawing.tilePadding,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

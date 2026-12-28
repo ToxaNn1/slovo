@@ -2090,8 +2090,31 @@ describe('the Word of the Day font', () => {
     ]);
   });
 
+  it('refuses a font that has no place for the Stress mark on some vowels, naming each', () => {
+    const font = fontWith(everyCharacter, { unanchored: 'аЄб' });
+
+    expect(errorsOf(withFont('Script.ttf', font))).toEqual([
+      expect.objectContaining({
+        file: 'edition.json',
+        field: 'wordOfTheDayFont',
+        message: 'assets/fonts/Script.ttf sets the Stress mark (U+0301) off а, Є',
+      }),
+    ]);
+  });
+
+  it('refuses a font that sets the Stress mark past the edge of a vowel', () => {
+    const font = fontWith(everyCharacter, { misplaced: 'оЮ' });
+
+    expect(errorsOf(withFont('Script.ttf', font))).toEqual([
+      expect.objectContaining({
+        message: 'assets/fonts/Script.ttf sets the Stress mark (U+0301) off о, Ю',
+      }),
+    ]);
+  });
+
   it('asks no Stress mark of an Edition that does not mark Stress', () => {
-    const editionDir = withFont('Script.ttf', fontWith(everyCharacter.replace(stressMark, '')));
+    const font = fontWith(everyCharacter.replace(stressMark, ''), { unanchored: 'а' });
+    const editionDir = withFont('Script.ttf', font);
     editJson(editionDir, 'edition.json', (config) => ({
       ...config,
       languageTraits: { ...(config['languageTraits'] as Json), stress: { marked: false } },
@@ -2176,62 +2199,102 @@ describe('the fonts of the word and UI families', () => {
     ]);
   });
 
-  it('refuses a Word Font with no file, or whose file lacks a letter of the alphabet', () => {
+  it('asks no place for the Stress mark of the UI family, which sets no Lemma', () => {
+    const editionDir = withFamilies({
+      'Display-Regular.ttf': fontWith(everyCharacter, { misplaced: 'а' }),
+      'Sans-Regular.ttf': fontWith(everyCharacter, { misplaced: 'а' }),
+    });
+
+    expect(familyErrorsOf(editionDir)).toEqual([
+      expect.objectContaining({
+        field: 'fontFamilies.word',
+        message: 'assets/fonts/Display-Regular.ttf sets the Stress mark (U+0301) off а',
+      }),
+    ]);
+  });
+
+  /** A copy of the valid fixture with one Word Font besides the default, drawn by these files. */
+  function withWordFont(
+    faces: Readonly<Record<'word' | 'ui', readonly string[]>>,
+    files: Readonly<Record<string, Buffer>>,
+  ): string {
     const editionDir = withFamilies({
       'Display-Regular.ttf': fontWith(everyCharacter),
       'Sans-Regular.ttf': fontWith(everyCharacter),
     });
     mkdirSync(join(editionDir, 'assets/word-fonts'));
-    writeFileSync(
-      join(editionDir, 'assets/word-fonts/Book-Bold.ttf'),
-      fontWith(everyCharacter.replace('ї', '')),
-    );
-    const wordFont = { sizeScale: 1, trackingScale: 1 };
-    writeFileSync(
-      join(editionDir, 'tokens.json'),
-      JSON.stringify({
-        fontFamilies: { word: 'Display', ui: 'Sans' },
-        wordFonts: [
-          { ...wordFont, id: 'poster', family: 'Display' },
-          { ...wordFont, id: 'book', family: 'Book-Bold' },
-          { ...wordFont, id: 'plain', family: 'Plain-Bold' },
-        ],
-      }),
+    for (const [name, font] of Object.entries(files)) {
+      writeFileSync(join(editionDir, 'assets/word-fonts', name), font);
+    }
+    const face = (families: readonly string[]) => ({
+      files: families.map((family, index) => ({ weight: index === 0 ? '400' : '700', family })),
+      trackingScale: 1,
+    });
+    editJson(editionDir, 'tokens.json', (tokens) => ({
+      ...tokens,
+      wordFonts: [
+        { id: 'poster' },
+        { id: 'book', faces: { word: face(faces.word), ui: face(faces.ui) } },
+      ],
+    }));
+    return editionDir;
+  }
+
+  it('checks every file of both faces of a Word Font', () => {
+    const editionDir = withWordFont(
+      { word: ['Book-Bold', 'Book-Black'], ui: ['BookText-Regular', 'BookText-Bold'] },
+      {
+        'Book-Bold.ttf': fontWith(everyCharacter),
+        'Book-Black.ttf': fontWith(everyCharacter.replace('ї', '')),
+        'BookText-Regular.ttf': fontWith(everyCharacter, { misplaced: 'у' }),
+      },
     );
 
     expect(familyErrorsOf(editionDir)).toEqual([
       expect.objectContaining({
-        field: 'wordFonts.1.family',
-        message: 'assets/word-fonts/Book-Bold.ttf has no glyph for ї',
+        field: 'wordFonts.1.faces.word',
+        message: 'assets/word-fonts/Book-Black.ttf has no glyph for ї',
       }),
       expect.objectContaining({
-        field: 'wordFonts.2.family',
-        message: 'No font file Plain-Bold.ttf in assets/word-fonts/',
+        field: 'wordFonts.1.faces.ui',
+        message: 'assets/word-fonts/BookText-Regular.ttf sets the Stress mark (U+0301) off у',
+      }),
+      expect.objectContaining({
+        field: 'wordFonts.1.faces.ui',
+        message: 'No font file BookText-Bold.ttf in assets/word-fonts/',
       }),
     ]);
   });
 
-  it('passes the UA Edition: Unbounded and Onest set its alphabet', () => {
-    const ukFonts = fileURLToPath(new URL('../../../editions/uk/assets/fonts', import.meta.url));
-    const files = Object.fromEntries(
-      [
-        'Unbounded-Regular',
-        'Unbounded-SemiBold',
-        'Unbounded-ExtraBold',
-        'Unbounded-Black',
-        'Onest-Regular',
-        'Onest-Medium',
-        'Onest-SemiBold',
-        'Onest-Bold',
-      ].map((name) => [`${name}.ttf`, readFileSync(join(ukFonts, `${name}.ttf`))]),
+  it('refuses Onest as a Word Font: it has no place for the Stress mark on а, о, у, є and і', () => {
+    const onest = readFileSync(
+      fileURLToPath(new URL('../../../editions/uk/assets/fonts/Onest-Bold.ttf', import.meta.url)),
     );
-    const editionDir = withFamilies(files);
-    writeFileSync(
-      join(editionDir, 'tokens.json'),
-      JSON.stringify({ fontFamilies: { word: 'Unbounded', ui: 'Onest' } }),
+    const editionDir = withWordFont(
+      { word: ['Onest-Bold'], ui: ['Onest-Bold'] },
+      { 'Onest-Bold.ttf': onest },
     );
+    const message =
+      'assets/word-fonts/Onest-Bold.ttf sets the Stress mark (U+0301) off а, А, є, Є, і, о, О, у';
 
-    expect(familyErrorsOf(editionDir)).toEqual([]);
+    expect(familyErrorsOf(editionDir)).toEqual([
+      expect.objectContaining({ field: 'wordFonts.1.faces.word', message }),
+      expect.objectContaining({ field: 'wordFonts.1.faces.ui', message }),
+    ]);
+  });
+
+  it('passes the UA Edition with the files of its families and of every Word Font', () => {
+    const uk = fileURLToPath(new URL('../../../editions/uk', import.meta.url));
+    const editionDir = copyFixture('valid');
+    for (const path of ['assets/fonts', 'assets/word-fonts', 'tokens.json']) {
+      cpSync(join(uk, path), join(editionDir, path), { recursive: true });
+    }
+    editJson(editionDir, 'edition.json', (config) => ({
+      ...config,
+      wordOfTheDayFont: readJson(join(uk, 'edition.json'))['wordOfTheDayFont'],
+    }));
+
+    expect(check(editionDir)).toEqual([]);
   });
 });
 

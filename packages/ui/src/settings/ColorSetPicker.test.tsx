@@ -86,9 +86,12 @@ describe('ColorSetPicker', () => {
     await draw({ onChooseFont });
 
     expect(screen.getByText('Word font')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('colors-font-book'));
+    expect(screen.getByRole('button', { name: 'Poster' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Book' })).not.toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'Poster' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Book' }));
 
-    expect(onChooseFont).toHaveBeenCalledWith('book');
+    expect(onChooseFont.mock.calls).toEqual([['book']]);
   });
 
   it('leaves out the font choice with one font, and the tiles without sets', async () => {

@@ -215,7 +215,7 @@ export function BadgeStamp({
           typeStyle('screenTitle', tokens),
           styles.name,
           {
-            marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle'),
+            marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle', tokens),
             color: tokens.colors.onPanel,
           },
         ]}

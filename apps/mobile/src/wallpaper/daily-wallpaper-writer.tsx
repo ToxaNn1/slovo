@@ -85,23 +85,16 @@ interface Drawing {
  * Writes the daily wallpaper into the App Group for the App Intent
  * «Шпалери зі словом дня»: a few seconds after the composition opens and
  * after each return to the foreground, and again once a coming day's Word
- * changes, such as one Seen in the Feed, or the Theme or the Word Font does. It
+ * changes, such as one Seen in the Feed, or the Theme does. It
  * draws, of the days the Core knows (`composition.dailyWallpaper`), each whose
  * picture would change as the share sheet's wallpaper, at this phone's screen in the current Theme, off screen,
  * one day at a time, and captures it. Draws nothing on screen.
  */
 export function DailyWallpaperWriter() {
   const composition = useComposition();
-  const { colors, headword } = useTokens();
+  const { colors } = useTokens();
   // What the picture takes from the app rather than from its Word.
-  const look = [
-    DRAWING,
-    colors.background,
-    colors.ink,
-    colors.muted,
-    colors.accent,
-    headword.family,
-  ].join();
+  const look = [DRAWING, colors.background, colors.ink, colors.muted, colors.accent].join();
   const [drawing, setDrawing] = useState<Drawing | undefined>(undefined);
   const view = useRef<HostInstance>(null);
 
