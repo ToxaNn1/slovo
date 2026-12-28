@@ -14,12 +14,13 @@ export interface WidgetPreviewPinned {
   readonly definition: string;
 }
 
-/** The Widget Quiz the previews draw under the switcher: its title, sticker, question and four options. */
+/** The Widget Quiz the previews draw under the switcher: its title, sticker, question, four options and the hint under it. */
 export interface WidgetPreviewQuiz {
   readonly title: string;
   readonly sticker: string;
   readonly definition: string;
   readonly options: readonly [string, string, string, string];
+  readonly hint: string;
 }
 
 /** How wide each preview is drawn, the board's 120, 250, 250 and 160 points. */
@@ -43,11 +44,14 @@ const FIRST: SampleWidgetSize = 'medium';
  * heart and share buttons; with `pinned` the home-screen widgets draw the
  * Pinned Word under its sticker, the lock screen's keeps the mode; with
  * `quiz` the Widget Quiz is drawn under the switcher (`${testID}-quiz`).
- * The drawing is a picture, so VoiceOver skips it. The
+ * Each widget has a `title` over it and a `hint` under it: how to change it on the
+ * home screen (`${testID}-hint`, `${testID}-quiz-hint`). The drawing is a picture, so VoiceOver skips it. The
  * `testID` names each segment (`${testID}-small`) and the widget drawn
  * (`${testID}-widget-small`).
  */
 export function WidgetPreviews({
+  title,
+  hint,
   accessibilityLabel,
   names,
   lockScreen,
@@ -60,6 +64,10 @@ export function WidgetPreviews({
   onPick,
   testID,
 }: {
+  /** The heading over the Word's widget, e.g. «Рідкісне слово». */
+  title: string;
+  /** How to change the widget drawn, under the switcher. */
+  hint?: string | undefined;
   /** What VoiceOver calls the switcher before the preview's name, e.g. «Віджети». */
   accessibilityLabel: string;
   names: Readonly<Record<SampleWidgetSize, string>>;
@@ -88,37 +96,76 @@ export function WidgetPreviews({
       ? { mode, lemma, definition, pin: false }
       : { mode: pinned.sticker, lemma: pinned.lemma, definition: pinned.definition, pin: true };
   return (
-    <View style={styles.previews}>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.stage, { backgroundColor: colors.surfaceSunken, borderRadius: radii.sheet }]}
-      >
-        <View style={[styles.place, { width: WIDTHS[size] }]}>
-          <SampleWidget
-            testID={`${testID}-widget-${size}`}
-            size={size}
-            {...word}
-            buttons={buttons}
-            style={styles.fill}
-          />
+    <View style={styles.widgets}>
+      <View style={styles.previews}>
+        <PreviewTitle>{title}</PreviewTitle>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[
+            styles.stage,
+            { backgroundColor: colors.surfaceSunken, borderRadius: radii.sheet },
+          ]}
+        >
+          <View style={[styles.place, { width: WIDTHS[size] }]}>
+            <SampleWidget
+              testID={`${testID}-widget-${size}`}
+              size={size}
+              {...word}
+              buttons={buttons}
+              style={styles.fill}
+            />
+          </View>
         </View>
+        <SegmentedControl
+          accessibilityLabel={accessibilityLabel}
+          segments={sizes.map((value) => ({
+            value,
+            label: names[value],
+            testID: `${testID}-${value}`,
+          }))}
+          selected={size}
+          onSelect={(picked) => {
+            setShown(picked);
+            onPick?.(picked);
+          }}
+        />
+        {hint !== undefined && <PreviewHint testID={`${testID}-hint`}>{hint}</PreviewHint>}
       </View>
-      <SegmentedControl
-        accessibilityLabel={accessibilityLabel}
-        segments={sizes.map((value) => ({
-          value,
-          label: names[value],
-          testID: `${testID}-${value}`,
-        }))}
-        selected={size}
-        onSelect={(picked) => {
-          setShown(picked);
-          onPick?.(picked);
-        }}
-      />
       {quiz !== undefined && <QuizPreview quiz={quiz} testID={`${testID}-quiz`} />}
     </View>
+  );
+}
+
+/** The heading over a widget's preview: the widget's name. */
+function PreviewTitle({ children }: { children: string }) {
+  const tokens = useTokens();
+  const { voice } = useEdition();
+  return (
+    <Text
+      {...roleTextSize('sub')}
+      {...voice}
+      accessibilityRole="header"
+      style={[typeStyle('sub', tokens), { color: tokens.colors.muted }]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** The hint under a widget's preview: what the reader changes on the widget itself. */
+function PreviewHint({ children, testID }: { children: string; testID: string }) {
+  const tokens = useTokens();
+  const { voice } = useEdition();
+  return (
+    <Text
+      {...roleTextSize('sub')}
+      {...voice}
+      testID={testID}
+      style={[typeStyle('sub', tokens), { color: tokens.colors.muted }]}
+    >
+      {children}
+    </Text>
   );
 }
 
@@ -130,17 +177,9 @@ export function WidgetPreviews({
 function QuizPreview({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
-  const { voice } = useEdition();
   return (
     <View style={styles.previews}>
-      <Text
-        {...roleTextSize('sub')}
-        {...voice}
-        accessibilityRole="header"
-        style={[typeStyle('sub', tokens), { color: colors.muted }]}
-      >
-        {quiz.title}
-      </Text>
+      <PreviewTitle>{quiz.title}</PreviewTitle>
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -150,6 +189,7 @@ function QuizPreview({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string
           <QuizWidget quiz={quiz} testID={testID} />
         </BrandFonts>
       </View>
+      <PreviewHint testID={`${testID}-hint`}>{quiz.hint}</PreviewHint>
     </View>
   );
 }
@@ -227,6 +267,8 @@ function QuizWidget({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string 
 }
 
 const styles = StyleSheet.create({
+  /** Further apart than a widget and its own title and hint, so each hint reads with its widget. */
+  widgets: { gap: space[6] },
   previews: { gap: space[3] },
   // As tall as the tallest preview, «Великий» (square at its width, with its shadow), so the
   // switcher under it stays put whichever is picked (app pass 07.12, B-22).
