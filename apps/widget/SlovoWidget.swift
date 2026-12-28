@@ -85,21 +85,27 @@ struct WidgetPalette {
 
   /// A text on the red sticker: the word font at 800, tracked 1, in the
   /// on-accent ink, slanted as the board's `skewX(-8deg)`; with `pin`, the
-  /// Pinned Word's pin before it.
-  func sticker(_ text: String, size: CGFloat, pin: Bool = false) -> some View {
+  /// Pinned Word's pin before it; with `narrow`, the small widget's, whose
+  /// words shrink to stay whole.
+  func sticker(_ text: String, size: CGFloat, pin: Bool = false, narrow: Bool = false) -> some View
+  {
     HStack(spacing: size / 2) {
       if pin {
         Image(systemName: "pin.fill")
           .font(.system(size: size, weight: .heavy))
           .accessibilityHidden(true)
       }
-      Text(text)
-        .font(EditionInfo.wordFont(size: size, weight: .heavy))
-        .tracking(1)
-        // In capitals, as the app's overline type draws it, a Collection's name too.
-        .textCase(.uppercase)
-        .lineLimit(2)
-        .minimumScaleFactor(0.7)
+      if narrow {
+        WholeWords(text: text, size: size, tracking: 1, lines: 3)
+      } else {
+        Text(text)
+          .font(EditionInfo.wordFont(size: size, weight: .heavy))
+          .tracking(1)
+          // In capitals, as the app's overline type draws it, a Collection's name too.
+          .textCase(.uppercase)
+          .lineLimit(2)
+          .minimumScaleFactor(0.7)
+      }
     }
     .foregroundStyle(color("onAccent"))
     .padding(.horizontal, size - 1)
@@ -111,6 +117,55 @@ struct WidgetPalette {
   }
 }
 
+/// An overline of the small widget: it shrinks, down to half its size, until
+/// its longest word fits the width, so it wraps only between words. SwiftUI
+/// alone breaks a long word before it shrinks it.
+struct WholeWords: View {
+  let text: String
+  let size: CGFloat
+  let tracking: CGFloat
+  let lines: Int
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      line(size)
+      line(size * 0.875)
+      line(size * 0.75)
+      line(size * 0.625)
+      line(size * 0.5)
+      // A word too long even so ends in «…» on its one line.
+      label(size * 0.5).lineLimit(1)
+    }
+  }
+
+  /// The text at `size`, which fits only where its longest word does.
+  private func line(_ size: CGFloat) -> some View {
+    let width = longestWord(size)
+    return label(size)
+      .lineLimit(lines)
+      .minimumScaleFactor(0.7)
+      .frame(minWidth: width, idealWidth: width, alignment: .leading)
+  }
+
+  private func label(_ size: CGFloat) -> some View {
+    Text(text)
+      .font(EditionInfo.wordFont(size: size, weight: .heavy))
+      .tracking(tracking)
+      .textCase(.uppercase)
+  }
+
+  /// The width of the longest word at `size`, a hyphen ending a word as it does a line.
+  private func longestWord(_ size: CGFloat) -> CGFloat {
+    let font = EditionInfo.wordUIFont(size: size, weight: .heavy)
+    let words = text.uppercased().replacingOccurrences(of: "-", with: "- ")
+      .components(separatedBy: .whitespacesAndNewlines)
+    let widths = words.map { word in
+      (word as NSString).size(withAttributes: [.font: font, .kern: tracking]).width
+    }
+    return (widths.max() ?? 0).rounded(.up) + 1
+  }
+}
+
 /// One moment of a home-screen widget, from the design's boards (`XWidgets`,
 /// variant c, and `XOut` o2): a tile with an ink border and a hard red
 /// shadow, the Widget Mode's name as a red sticker over the headline and its
@@ -118,9 +173,9 @@ struct WidgetPalette {
 /// large one the date or the Streak, the example and the waiting Mascot. With
 /// the buttons on, the medium one stacks ▶, the heart and share on its right
 /// and the large one sets them in a row at its foot, in the Mascot's place. The Pinned Word takes
-/// the sticker «МОЄ СЛОВО» with a pin. An empty or broken mode, and the
-/// medium widget of Усі слова once the Word of the Day is Seen, draw a plain
-/// tile with a dashed edge instead.
+/// the sticker «МОЄ СЛОВО», with a pin on the medium and the large one. An
+/// empty or broken mode, and the medium widget of Усі слова once the Word of
+/// the Day is Seen, draw a plain tile with a dashed edge instead.
 struct EntryView: View {
   @Environment(\.widgetFamily) private var family
   @Environment(\.widgetRenderingMode) private var renderingMode
@@ -228,9 +283,10 @@ struct EntryView: View {
 
   private func small(_ entry: WidgetEntry) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack(alignment: .top, spacing: 6) {
-        sticker(size: 8)
-        Spacer(minLength: 0)
+      HStack(alignment: .top, spacing: 0) {
+        // No pin: beside the mark the narrowest widget has room for the words alone.
+        palette.sticker(stickerText, size: 8, narrow: true)
+        Spacer(minLength: 6)
         SlovoMark(wedge: color("accent"), letter: color("markLetter")).frame(width: 18, height: 18)
       }
       Spacer(minLength: 8)
@@ -347,7 +403,12 @@ struct EntryView: View {
 
   private var emptyState: some View {
     VStack(alignment: .leading, spacing: 0) {
-      plainOverline(size: family == .systemSmall ? 8 : 9)
+      if family == .systemSmall {
+        WholeWords(text: moment.overline, size: 8, tracking: 1.2, lines: 2)
+          .foregroundStyle(color("mute"))
+      } else {
+        plainOverline(size: 9)
+      }
       Spacer(minLength: 8)
       Text(moment.emptyState ?? "")
         .font(EditionInfo.uiFont(size: 13, weight: .semibold))
@@ -372,7 +433,8 @@ struct EntryView: View {
     .frame(maxHeight: .infinity)
   }
 
-  /// The Widget Mode's name, or the Pinned Word's «МОЄ СЛОВО» with a pin, on the red sticker.
+  /// The Widget Mode's name, or the Pinned Word's «МОЄ СЛОВО» with a pin, on
+  /// the red sticker of the medium and the large widget.
   private func sticker(size: CGFloat) -> some View {
     palette.sticker(stickerText, size: size, pin: moment.pinnedEntry != nil)
   }
