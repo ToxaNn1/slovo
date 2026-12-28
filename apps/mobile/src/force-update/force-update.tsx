@@ -7,7 +7,7 @@ import { editionStrings } from '../edition/edition';
 import { Opened } from '../opened';
 import { useOpened, useSubscribed } from '../opening';
 import { useShell } from '../shell-value';
-import { openStore } from './store-link';
+import { openStore } from '../edition/store-link';
 
 /**
  * What the force-update minimums of the kept switches answer ask of this

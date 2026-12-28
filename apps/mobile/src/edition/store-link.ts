@@ -2,7 +2,7 @@ import type { Platform } from '@slovo/contracts';
 import { Linking } from 'react-native';
 
 import { logError } from '../diagnostics/log';
-import { appStore } from '../edition/edition';
+import { appStore } from './edition';
 
 /**
  * The address of the app's page in the store of `platform`: on iOS by its App

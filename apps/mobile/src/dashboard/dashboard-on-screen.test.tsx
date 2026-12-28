@@ -24,7 +24,7 @@ import PreviousWordScreen from '../app/(home)/word/[entryId]';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { deviceAppStore } from '../edition/device-app-store';
-import { storeAddress } from '../force-update/store-link';
+import { storeAddress } from '../edition/store-link';
 import { openOnce, type Opening } from '../opening';
 import { screenSettled } from '../use-open-screen';
 import { setSplashPlaying } from '../shell/splash-over';
