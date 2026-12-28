@@ -104,6 +104,12 @@
       scroll-padding-top: 66px;
     }
   }
+  /* The lines of a heading are even, so its last word never stands alone. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
   body {
     font-size: 17px;
     line-height: 1.55;
