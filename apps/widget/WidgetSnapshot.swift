@@ -62,6 +62,12 @@ struct WidgetSnapshot: Decodable {
     return categories?.first { $0.id == id }
   }
 
+  /// The Entries whose heart is filled: the Favorites, and the Pinned Word when it is one outside the Mix.
+  var filledHearts: Set<String> {
+    guard let pinned, pinned.favorite == true else { return Set(favorites) }
+    return Set(favorites + [pinned.entryId])
+  }
+
   /// The Pinned Word and the instant it stops showing, while it shows at
   /// `date`; nil without one, once `until` has passed, or when its Entry is
   /// not among the entries.
@@ -101,6 +107,8 @@ struct WidgetQuizQuestion: Decodable, Hashable {
 struct WidgetPin: Decodable, Hashable {
   let entryId: String
   let until: String
+  /// Whether it is a Favorite: the snapshot's Favorites leave out one outside the Mix.
+  let favorite: Bool?
 }
 
 /// The ISO 8601 instants the snapshot and the wishes carry.
