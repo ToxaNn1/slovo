@@ -49,7 +49,7 @@ export function CrosswordSolvedPoster({
   onShare: (() => void) | undefined;
   /** Opens the Games hub. */
   onToGames: () => void;
-  /** The Mascot celebrating, drawn for the red panel; none without it. */
+  /** The Mascot celebrating, drawn for the panel; none without it. */
   mascot?: ReactNode;
 }) {
   const tokens = useTokens();

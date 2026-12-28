@@ -31,12 +31,12 @@ import { FlyIn } from './FlyIn';
 import { useCountUp } from './useCountUp';
 import { useOutcomeFeedback } from './useGameFeedback';
 
-/** The huge «ФІНІШ» on the red panel (board 06): the result title's face, over twice its size. */
+/** The huge «ФІНІШ» on the panel (board 06): the result title's face, over twice its size. */
 const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
 
 /**
  * The end poster of a Game (spec #1674, brought to the board by spec #1880),
- * over the red panel of the result screen. A finished Game and a time-up get
+ * over the panel of the result screen. A finished Game and a time-up get
  * the huge turned «ФІНІШ» flying in (a time-up goes straight to it, ADR 0197),
  * then «ВЛУЧНО!» at 60% right or more, else «НЕ ЗДАВАЙСЯ!»; the right answers out of those played;
  * the framed «НОВИЙ РЕКОРД!» stamp once the Game beat the record; the XP and
@@ -80,7 +80,7 @@ export function GameEndPoster({
   review: boolean;
   /** «Погане питання?» on a pick Round's row of the Game Review; none while Mistake Reports are off. */
   onReportRound?: ((round: ReportableRound) => void) | undefined;
-  /** The Mascot at the Game's end, drawn for the red panel; none without it. */
+  /** The Mascot at the Game's end, drawn for the panel; none without it. */
   mascot?: ReactNode;
 }) {
   const tokens = useTokens();

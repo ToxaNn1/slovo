@@ -433,7 +433,7 @@ export const wedges = {
     [0.25, 0.97],
     [0, 0.5],
   ],
-  /** A box whose bottom edge falls to the left: the red panel on top of Entry details. */
+  /** A box whose bottom edge falls to the left: the panel on top of Entry details. */
   panel: [
     [0, 0],
     [1, 0],

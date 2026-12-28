@@ -352,7 +352,7 @@ function Back({ card }: { card: WordCardModel }) {
 }
 
 /**
- * The end of Flashcards: «ФІНІШ» on the red panel, the tiles «Знаю N» and
+ * The end of Flashcards: «ФІНІШ» on the panel, the tiles «Знаю N» and
  * «Не знаю N», the unknown Lemmas under their title (the list scrolls), then
  * the way out and «Повторити ці N», absent when none was unknown. On a short
  * window (iPhone SE) with unknown Lemmas the panel is lower, so the first of

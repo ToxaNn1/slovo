@@ -81,7 +81,7 @@ export function CrosswordDayCard({
 }: {
   /** Its name, such as «Кросворд дня»; on the solved card with the day, «Кросворд дня · 2 листопада». */
   title: string;
-  /** The red tag over the name while unsolved, such as «Щодня нове». */
+  /** The filled tag over the name while unsolved, such as «Щодня нове». */
   kicker: string;
   state: CrosswordDayCardState;
   /** Opens the crossword's screen. */
