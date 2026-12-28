@@ -222,6 +222,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     columnGap: onScreen.columnGap,
     rowGap: onScreen.rowGap,
+    // As on the profile's grid: «НОВА» keeps clear of the letters that hang under the name.
+    paddingTop: badgeNewTag.rise,
   },
   column: { alignItems: 'center', gap: onScreen.textGap },
   caption: { textAlign: 'center' },
