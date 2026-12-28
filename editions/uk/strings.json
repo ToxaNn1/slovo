@@ -1293,9 +1293,17 @@
       "back": "← Типи"
     },
     "group": {
-      "toggle": "{selected} з {total} · {action}",
-      "all": "усі",
-      "none": "зняти"
+      "all": "Вибрати всі",
+      "none": "Зняти всі",
+      "label": "{action}: {group}"
+    },
+    "words": "Слова",
+    "wordsLabel": "Слова: {category}",
+    "removed": {
+      "one": "Прибрано: {category}",
+      "many": "Прибрано тем: {count}",
+      "keepingLast": "Прибрано тем: {count}. Одна лишається завжди.",
+      "undo": "Скасувати"
     },
     "count": "{selected} з {total}",
     "countLabel": {
