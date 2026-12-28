@@ -173,9 +173,9 @@ struct WholeWords: View {
 /// large one the date or the Streak, the example and the waiting Mascot. With
 /// the buttons on, the medium one stacks ▶, the heart and share on its right
 /// and the large one sets them in a row at its foot, in the Mascot's place. The Pinned Word takes
-/// the sticker «МОЄ СЛОВО», with a pin on the medium and the large one. An empty or broken mode, and the
-/// medium widget of Усі слова once the Word of the Day is Seen, draw a plain
-/// tile with a dashed edge instead.
+/// the sticker «МОЄ СЛОВО», with a pin on the medium and the large one. An
+/// empty or broken mode, and the medium widget of Усі слова once the Word of
+/// the Day is Seen, draw a plain tile with a dashed edge instead.
 struct EntryView: View {
   @Environment(\.widgetFamily) private var family
   @Environment(\.widgetRenderingMode) private var renderingMode
