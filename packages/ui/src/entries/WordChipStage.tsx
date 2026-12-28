@@ -40,6 +40,10 @@ export function WordChipStage({
   )
     setOpened(undefined);
   const chip = opened?.chip;
+  /** From a chip's tap until the turn back is over; off screen the card is front up at once. */
+  const [away, setAway] = useState(false);
+  if (chip !== undefined && !away) setAway(true);
+  if (chip === undefined && away && (phase === 'waiting' || chips === undefined)) setAway(false);
 
   const [holds, setHolds] = useState<ReadonlySet<RestHold>>(NO_HOLDS);
   const holdRest = useCallback((hold: RestHold, on: boolean) => {
@@ -98,17 +102,19 @@ export function WordChipStage({
         ? undefined
         : {
             chip,
+            frontUp: !away,
             close: () => {
               setOpened(undefined);
             },
             onTurnedBack: () => {
+              setAway(false);
               if (opener.current !== undefined)
                 AccessibilityInfo.sendAccessibilityEvent(opener.current, 'focus');
               opener.current = undefined;
             },
             renderBack,
           },
-    [renderBack, chip],
+    [renderBack, chip, away],
   );
 
   return (

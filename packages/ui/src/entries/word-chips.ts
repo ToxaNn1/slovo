@@ -66,6 +66,8 @@ export function useWordChips(): WordChipsOnCard | undefined {
 export interface CardTurnState {
   /** The chip whose back shows; none while the front does. */
   readonly chip: WordChip | undefined;
+  /** Neither a Card back nor the turn from it shows. */
+  readonly frontUp: boolean;
   readonly close: () => void;
   /** The card is turned back: VoiceOver goes to the chip that turned it. */
   readonly onTurnedBack: () => void;
@@ -77,6 +79,11 @@ export const CardTurnContext = createContext<CardTurnState | undefined>(undefine
 /** Whether a Card back shows, so the card takes no Knowledge Mark. */
 export function useCardTurned(): boolean {
   return useContext(CardTurnContext)?.chip !== undefined;
+}
+
+/** Whether the card shows its front alone, the turn back to it over. */
+export function useCardFrontUp(): boolean {
+  return useContext(CardTurnContext)?.frontUp ?? true;
 }
 
 /** Tells one chip of a card from another. */

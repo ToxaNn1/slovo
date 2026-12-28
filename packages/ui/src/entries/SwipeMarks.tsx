@@ -2,7 +2,7 @@
 // Reanimated or gesture code: the React Compiler skips this module.
 
 import { useHoldsRestWhile } from '../primitives/card-rest';
-import { useCardTurned } from './word-chips';
+import { useCardFrontUp, useCardTurned } from './word-chips';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -67,6 +67,7 @@ export function SwipeMarks({
   const onScreen = phase !== 'waiting';
   // A Card back takes no mark: the reader looks at a badge, not at the Word.
   const turned = useCardTurned();
+  const frontUp = useCardFrontUp();
   const still = concealed || turned;
   /** The swipe hint's demo, which only the card on screen plays, and only while it can be swiped. */
   const swipeDemo = useSwipeDemo();
@@ -130,7 +131,7 @@ export function SwipeMarks({
               reduceMotion={reduceMotion}
               labels={texts.edges}
             />
-            {mark !== undefined && !turned && (
+            {mark !== undefined && frontUp && (
               <SwipeMarksStamp
                 text={markText(texts.stamps, mark, correction)}
                 fill={fill}
