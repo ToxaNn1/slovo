@@ -7,7 +7,7 @@ import { Dimensions, Pressable } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useConcealed } from './self-check';
 import { testStrings } from '../test-strings';
-import { typeRoles } from '../tokens';
+import { coreTokens, typeRoles } from '../tokens';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
 
 const strings = testStrings({
@@ -1046,6 +1046,60 @@ describe('the corner of an Entry card', () => {
       expect(screen.getAllByTestId(`${kind}-corner`)).toHaveLength(1);
     },
   );
+
+  it.each<[string, EntryFeedCard, string]>([
+    ['correction', { ...card, review: true }, 'correction-kicker'],
+    ['idiom', { kind: 'idiom', entryId: 'i1', model: idiomCard(), review: true }, 'idiom-type'],
+    [
+      'word',
+      { ...wordWithEverything, wordOfTheDay: { year: 2026, month: 12, day: 28 }, review: true },
+      'word-of-the-day-kicker',
+    ],
+  ])(
+    'sets the tag of a %s card on the left and its Review label on the right of one row, which wraps',
+    async (kind, entry, tag) => {
+      // Owner 28.12: «ПОВТОРЕННЯ» stood on a row of its own over «СИНОНІМИ».
+      await render(
+        inEdition(<EntryCard card={entry} slots={{ corner: cornerMarks, swipe: undefined }} />),
+      );
+
+      const row = screen.getByTestId(`${kind}-review-row-tags`);
+      expect(row).toHaveStyle({
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+      });
+      expect(
+        within(row)
+          .getAllByTestId(/-kicker$|^idiom-type$|^review-label$/)
+          .map((each) => String(each.props['testID'])),
+      ).toEqual([tag, 'review-label']);
+      expect(within(row).queryByTestId(`${kind}-corner`)).toBeNull();
+    },
+  );
+
+  it('sets both on one row of the closed red card of the Word of the Day too, in its key ink', async () => {
+    await render(
+      inEdition(
+        <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
+          <EntryCard
+            card={{
+              ...wordWithEverything,
+              wordOfTheDay: { year: 2026, month: 12, day: 28 },
+              review: true,
+            }}
+            slots={{ corner: cornerMarks, swipe: undefined }}
+          />
+        </CardFeaturesProvider>,
+      ),
+    );
+
+    const row = within(within(screen.getByTestId('word-hero')).getByTestId('word-review-row-tags'));
+    expect(row.getByTestId('word-of-the-day-badge')).toBeOnTheScreen();
+    expect(row.getByTestId('review-label')).toHaveStyle({
+      borderColor: coreTokens.colors.light.ink,
+    });
+  });
 
   it('drops the Review label whole under the corner when it does not fit beside it', async () => {
     // Flow 25.12: on the iPhone SE a fourth corner tile broke «ПОВТОРЕННЯ» mid-word.

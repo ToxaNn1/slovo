@@ -11,7 +11,8 @@ import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { typeStyle, wordHero, roleTextSize } from '../tokens';
 import { AccentGround } from './AccentGround';
 import { CategoryChip } from './CategoryChip';
-import { KickerRow } from './KickerRow';
+import { KickerRow, ReviewKickerRows } from './KickerRow';
+import { ReviewLabel } from './ReviewLabel';
 import { RevealDetail } from './reveal';
 import { WordHeadline } from './EntryCardHead';
 import { WordOfTheDayBadge } from './WordOfTheDayBadge';
@@ -34,6 +35,7 @@ export function WordHero({
   lemmaSize,
   onReveal,
   corner,
+  review = false,
 }: {
   card: WordCardModel;
   day: LocalDate;
@@ -41,6 +43,8 @@ export function WordHero({
   onReveal: () => void;
   /** The corner actions, set in one row beside the card's kicker (`KickerRow`). */
   corner: ReactNode | undefined;
+  /** Whether the Word is due for Review: «ПОВТОРЕННЯ» stands in one row with the kicker. */
+  review?: boolean;
 }) {
   const tokens = useTokens();
   const key = useSchemeColors('light');
@@ -55,9 +59,19 @@ export function WordHero({
       letterAt={wordHero.letter.closed}
       style={styles.hero}
     >
-      <KickerRow testID="word-kicker-row" corner={corner}>
-        <WordOfTheDayBadge day={day} />
-      </KickerRow>
+      {review ? (
+        <ReviewKickerRows
+          testID="word-review-row"
+          corner={corner}
+          tag={<WordOfTheDayBadge day={day} />}
+        >
+          <ReviewLabel />
+        </ReviewKickerRows>
+      ) : (
+        <KickerRow testID="word-kicker-row" corner={corner}>
+          <WordOfTheDayBadge day={day} />
+        </KickerRow>
+      )}
       <RevealDetail step={0}>
         <Text
           {...roleTextSize('heroShout')}
