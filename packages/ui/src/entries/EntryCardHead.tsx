@@ -286,7 +286,6 @@ function CardTitle({
         size={titleSize(role, lemmaSize)}
         typeRole={role}
         testID={title.ids.title}
-        headword
         stepped
         lines={title.dominant ? 1 : 3}
         falling={undefined}
@@ -355,7 +354,6 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
           size={{ fontSize, lineHeight: fontSize * wordLineHeight.lemma }}
           typeRole="heroWord"
           testID="entry-panel-title"
-          headword
           lines={panelHeadline.lines}
           stepped
           ellipsis
@@ -422,7 +420,11 @@ export function WordHeadline({
     stressFalls && reduceMotion !== true && card.stressedVowels.length > 0
       ? { mark: STRESS_MARK, playing: onScreen && reduceMotion === false }
       : undefined;
-  const lemmaFont = (wordOfTheDay ? wordOfTheDayFont : undefined) ?? fontFamilies.word;
+  // The reader's Word Font sets the Word of the Day too; the calligraphic font goes with the Edition's own.
+  const lemmaFont =
+    wordOfTheDay && typeof fontFamilies.word !== 'object'
+      ? (wordOfTheDayFont ?? fontFamilies.word)
+      : fontFamilies.word;
   const grammar = (form: 'short' | 'full') => partOfSpeechText(strings, card, form);
   // The tabbed card keeps its Category chip in the grammar line, even under Self-check.
   const category = tabbed ? card.categoryName : undefined;
@@ -466,7 +468,6 @@ export function WordHeadline({
           size={lemmaSize}
           typeRole="heroWord"
           testID="word-lemma"
-          headword
           falling={falling}
           accessibilityRole="header"
           // The voices skip the Stress mark, so VoiceOver also says where it falls.

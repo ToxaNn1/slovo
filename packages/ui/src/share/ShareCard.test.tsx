@@ -43,21 +43,25 @@ const correction: ShareCardContent = {
 };
 
 describe('ShareCard', () => {
-  it("sets a Word's headline in the reader's Word Font, and a Correction's in the word family", async () => {
-    const book = { family: 'Book', weight: '800', sizeScale: 1.5, trackingScale: 0.5 } as const;
-    const tokens = { ...coreTokens, headword: book };
-    const drawn = (content: ShareCardContent) => (
+  it("keeps the Edition's own families in the reader's Word Font", async () => {
+    const file = (family: string) => ({
+      files: [{ weight: '800' as const, family }],
+      trackingScale: 0.5,
+    });
+    const tokens = {
+      ...coreTokens,
+      fontFamilies: { word: file('Book'), ui: file('BookText') },
+      brandFontFamilies: { word: 'Brand', ui: 'BrandText' },
+    };
+    await render(
       <TokensProvider tokens={tokens} colorScheme="light">
         <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-          <ShareCard content={content} watermark="SLOVO" format="square" width={300} />
+          <ShareCard content={word} watermark="SLOVO" format="square" width={300} />
         </EditionProvider>
-      </TokensProvider>
+      </TokensProvider>,
     );
-    const card = await render(drawn(word));
-    expect(screen.getByText(/stle$/)).toHaveStyle({ fontFamily: 'Book', fontWeight: '800' });
-
-    await card.rerender(drawn(correction));
-    expect(screen.getByText('Join in')).not.toHaveStyle({ fontFamily: 'Book' });
+    expect(screen.getByText(/stle$/)).toHaveStyle({ fontFamily: 'Brand', fontWeight: '900' });
+    expect(screen.getByText('A fuss.')).toHaveStyle({ fontFamily: 'BrandText' });
   });
 
   it("draws a Word's overline, Lemma, grammar line, Definition and watermark as given, and reads its label", async () => {

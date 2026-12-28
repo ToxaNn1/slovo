@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { SegmentedControl } from '../primitives/SegmentedControl';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { BrandFonts, useTokens } from '../providers/TokensProvider';
 import { roleTextSize, space, typeStyle, widgetDrawing } from '../tokens';
 import { SampleWidget, type SampleWidgetSize } from './WidgetGuide';
 
@@ -129,9 +129,8 @@ export function WidgetPreviews({
  */
 function QuizPreview({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string }) {
   const tokens = useTokens();
-  const { colors, colorScheme, radii } = tokens;
+  const { colors, radii } = tokens;
   const { voice } = useEdition();
-  const [first, second, third, fourth] = quiz.options;
   return (
     <View style={styles.previews}>
       <Text
@@ -147,69 +146,81 @@ function QuizPreview({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string
         importantForAccessibility="no-hide-descendants"
         style={[styles.stage, { backgroundColor: colors.surfaceSunken, borderRadius: radii.sheet }]}
       >
-        <View
-          testID={testID}
-          style={[
-            styles.quiz,
+        <BrandFonts>
+          <QuizWidget quiz={quiz} testID={testID} />
+        </BrandFonts>
+      </View>
+    </View>
+  );
+}
+
+/** The quiz widget itself, in the Edition's own families, which the widget keeps in every Word Font. */
+function QuizWidget({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string }) {
+  const tokens = useTokens();
+  const { colors, colorScheme } = tokens;
+  const [first, second, third, fourth] = quiz.options;
+  return (
+    <View
+      testID={testID}
+      style={[
+        styles.quiz,
+        {
+          backgroundColor: colors.tile,
+          borderColor: colorScheme === 'light' ? colors.ink : colors.tileEdge,
+          boxShadow: [
             {
-              backgroundColor: colors.tile,
-              borderColor: colorScheme === 'light' ? colors.ink : colors.tileEdge,
-              boxShadow: [
-                {
-                  offsetX: widgetDrawing.shadow,
-                  offsetY: widgetDrawing.shadow,
-                  blurRadius: 0,
-                  color: colors.accent,
-                },
-              ],
+              offsetX: widgetDrawing.shadow,
+              offsetY: widgetDrawing.shadow,
+              blurRadius: 0,
+              color: colors.accent,
             },
-          ]}
+          ],
+        },
+      ]}
+    >
+      <View style={[styles.sticker, { backgroundColor: colors.accent }]}>
+        <Text
+          {...roleTextSize('widgetMode')}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={[typeStyle('widgetMode', tokens), { color: colors.onAccent }]}
         >
-          <View style={[styles.sticker, { backgroundColor: colors.accent }]}>
-            <Text
-              {...roleTextSize('widgetMode')}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[typeStyle('widgetMode', tokens), { color: colors.onAccent }]}
-            >
-              {quiz.sticker}
-            </Text>
-          </View>
-          <Text
-            {...roleTextSize('widgetLine')}
-            numberOfLines={3}
-            style={[typeStyle('widgetLine', tokens), { color: colors.ink }]}
-          >
-            {quiz.definition}
-          </Text>
-          <View style={styles.options}>
-            {[
-              [first, second],
-              [third, fourth],
-            ].map((row) => (
-              <View key={row.join('|')} style={styles.optionRow}>
-                {row.map((option) => (
-                  <View key={option} style={[styles.option, { borderColor: colors.ink }]}>
-                    <Text
-                      {...roleTextSize('widgetLine')}
-                      numberOfLines={2}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.7}
-                      style={[
-                        typeStyle('widgetLine', tokens),
-                        styles.optionText,
-                        { color: colors.ink },
-                      ]}
-                    >
-                      {option}
-                    </Text>
-                  </View>
-                ))}
+          {quiz.sticker}
+        </Text>
+      </View>
+      <Text
+        {...roleTextSize('widgetLine')}
+        numberOfLines={3}
+        style={[typeStyle('widgetLine', tokens), { color: colors.ink }]}
+      >
+        {quiz.definition}
+      </Text>
+      <View style={styles.options}>
+        {[
+          [first, second],
+          [third, fourth],
+        ].map((row) => (
+          <View key={row.join('|')} style={styles.optionRow}>
+            {row.map((option) => (
+              <View key={option} style={[styles.option, { borderColor: colors.ink }]}>
+                <Text
+                  {...roleTextSize('widgetLine')}
+                  numberOfLines={2}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                  style={[
+                    typeStyle('widgetLine', tokens),
+                    styles.optionText,
+                    { color: colors.ink },
+                  ]}
+                >
+                  {option}
+                </Text>
               </View>
             ))}
           </View>
-        </View>
+        ))}
       </View>
     </View>
   );

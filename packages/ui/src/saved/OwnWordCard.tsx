@@ -44,7 +44,7 @@ export function OwnWordCard({
   const reviewDayText = useReviewDayText();
   const scrollMore = useScrollMore();
   // The scroll starts higher by the room of the word's capital marks, so its edge cuts none.
-  const markRoom = capitalMarkRoom('heroWord', useLemmaSize());
+  const markRoom = capitalMarkRoom('heroWord', tokens, useLemmaSize());
   const days = word.daysUntilReview;
   const day = days === undefined ? undefined : reviewDayText(days);
   return (

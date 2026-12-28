@@ -8,7 +8,6 @@ export interface Tokens {
   readonly colorScheme: ColorScheme;
   readonly colors: ColorTokens;
   readonly fontFamilies: DesignTokens['fontFamilies'];
-  readonly headword: DesignTokens['headword'];
   readonly radii: DesignTokens['radii'];
 }
 
@@ -17,7 +16,6 @@ function tokensFor(tokens: DesignTokens, colorScheme: ColorScheme): Tokens {
     colorScheme,
     colors: tokens.colors[colorScheme],
     fontFamilies: tokens.fontFamilies,
-    headword: tokens.headword,
     radii: tokens.radii,
   };
 }
@@ -74,6 +72,22 @@ export function SchemeTokens({
   const tokens = useContext(DesignTokensContext);
   return (
     <TokensProvider tokens={tokens} colorScheme={colorScheme}>
+      {children}
+    </TokensProvider>
+  );
+}
+
+/**
+ * Draws everything below in the Edition's own families, whichever Word Font
+ * the reader chose: what carries the brand (the splash, the Share Cards and
+ * wallpapers) and what pictures the widget, which keeps them (ADR 0246).
+ */
+export function BrandFonts({ children }: { children: ReactNode }) {
+  const tokens = useContext(DesignTokensContext);
+  const { colorScheme } = useTokens();
+  const brand = useMemo(() => ({ ...tokens, fontFamilies: tokens.brandFontFamilies }), [tokens]);
+  return (
+    <TokensProvider tokens={brand} colorScheme={colorScheme}>
       {children}
     </TokensProvider>
   );

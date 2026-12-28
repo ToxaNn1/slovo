@@ -98,6 +98,8 @@ export const colorSetDrawing = {
   tilesGap: 12,
   tileHeight: 92,
   tileHeightCompact: 78,
+  /** A Word Font's tile, its name alone. */
+  fontTileHeight: 52,
   tileRadius: 16,
   tilePadding: 12,
   tileBorder: 2.5,
