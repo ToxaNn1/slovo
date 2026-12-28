@@ -31,8 +31,11 @@ export function PlacePicture({
 }) {
   const { colors, colorScheme } = useTokens();
   const size = placePicture[useCompactLayout() ? 'compact' : 'regular'];
-  // The dark Theme's sunken surface is darker than the tiles on it, so its picture stands on the highlight.
-  const ground = colorScheme === 'light' ? colors.surfaceSunken : colors.highlight;
+  // The dark Theme's sunken surface is darker than the tiles on it, so its picture stands on a lighter ground.
+  const ground =
+    colorScheme === 'light'
+      ? colors.surfaceSunken
+      : withAlpha(colors.ink, placePicture.darkGroundAlpha);
   return (
     <View
       testID={testID}
@@ -134,7 +137,8 @@ const styles = StyleSheet.create({
   own: {
     position: 'absolute',
     justifyContent: 'center',
-    paddingHorizontal: placePicture.own.padding,
+    paddingLeft: placePicture.own.paddingLeft,
+    paddingRight: placePicture.own.paddingRight,
   },
   dashed: { borderWidth: placePicture.own.dash, borderStyle: 'dashed' },
   card: {

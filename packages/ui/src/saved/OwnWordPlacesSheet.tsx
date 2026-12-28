@@ -80,7 +80,9 @@ export function OwnWordPlacesSheet({
       >
         <View style={styles.head}>
           <TitlePlate title={texts.title} />
-          <Mascot state={none ? 'sleeps' : 'happy'} width={layout.mascot} />
+          <View style={styles.mascot}>
+            <Mascot state={none ? 'sleeps' : 'happy'} width={layout.mascot} />
+          </View>
         </View>
         {none && (
           <Text
@@ -95,7 +97,7 @@ export function OwnWordPlacesSheet({
         <SheetScrollView
           testID={`${testID}-content`}
           style={{ marginHorizontal: 0 - side }}
-          contentContainerStyle={{ paddingHorizontal: side }}
+          contentContainerStyle={{ paddingHorizontal: side, paddingBottom: layout.rowsBottom }}
         >
           {places.map((row) => (
             <PlaceRow key={row.place} row={row} word={word} clock={clock} onChange={onChange} />
@@ -240,6 +242,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: ownWordPlaces.plate.paddingHorizontal,
     transform: [{ rotate: `${String(ownWordPlaces.plate.turn)}deg` }],
   },
+  // The Mascot keeps room around its figure; the plate stands beside the figure itself.
+  mascot: { margin: 0 - space[4] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
