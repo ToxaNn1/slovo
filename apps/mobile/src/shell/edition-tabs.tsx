@@ -51,11 +51,14 @@ type ScreenLayoutProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['scr
 /** A tab button's own props, as `TabBarButton` takes them. */
 type ButtonProps = ComponentProps<typeof TabBarButton>;
 
-/** The «Стрічка» button, shown as selected over the Feed it opens too. */
+/**
+ * The «Стрічка» button, shown as selected over the Feed it opens alone: its
+ * route is the Dashboard's, which no tab leads to, so none is selected over it (owner 28.12).
+ */
 function FeedTabButton(props: ButtonProps) {
   // Read here, not in the navigator, so a route change re-renders this button alone.
   const onFeed = usePathname() === '/feed';
-  return <TabBarButton {...props} selected={props.selected || onFeed} />;
+  return <TabBarButton {...props} selected={onFeed} />;
 }
 
 /**
@@ -107,7 +110,7 @@ function tabOptions(
  */
 function tabsOptions(tabOrder: readonly Tab[], settingsName: string, feedTab: boolean) {
   return {
-    // With `feedTab` on, «Стрічка» shows as selected over the Feed it opens.
+    // With `feedTab` on, «Стрічка» shows as selected over the Feed it opens, not over the Dashboard.
     home: tabOptions('home', tabOrder, tabs.home, feedTab ? FeedTabButton : TabBarButton),
     game: tabOptions('game', tabOrder, tabs.game),
     // «Мікс» in the centre opens «Мій Мікс» as its root (CONTEXT.md, Mix).

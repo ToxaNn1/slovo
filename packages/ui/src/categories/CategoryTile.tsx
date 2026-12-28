@@ -11,7 +11,7 @@ import {
 } from '../primitives/TileShape';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { categoryTile, typeStyle, withAlpha, type TypeRole, roleTextSize } from '../tokens';
+import { categoryTile, typeStyle, type TypeRole, roleTextSize } from '../tokens';
 
 /** One shape of a Category tile's pictogram. */
 export type CategoryShape = TileShapeKind;
@@ -20,13 +20,8 @@ export type CategoryShape = TileShapeKind;
  * A Category tile's tone, from the boards: `red` (ink name, cream big shape,
  * ink small one), `ink` (background name, red big shape, background small
  * one) or `tile`, the sunken surface (ink name, red big shape, ink small one).
- * A quiet Category has a quiet tile: `quietGrid` in k1, the sunken
- * surface with both shapes in muted ink and its name in muted ink too, in
- * full ink in the dark Theme, and `quietRail` on the
- * Dashboard's rail, the light theme's ink in both themes with its name in the
- * light background, a faint big shape and no small one.
  */
-export type CategoryTone = 'red' | 'ink' | 'tile' | 'quietGrid' | 'quietRail';
+export type CategoryTone = 'red' | 'ink' | 'tile';
 
 /** The boards' tones by position: red, ink and the sunken surface in turn. */
 export function toneByPosition(index: number): CategoryTone {
@@ -52,11 +47,12 @@ export interface CategoryTileBox {
 }
 
 /**
- * A Category's tile, as the Dashboard's rail and the k1 grid draw it: its
- * name at the bottom under a two-shape pictogram, in its tone. A tap opens
- * the Category; VoiceOver reads its name. The «SLOVO пропонує» rail draws its
- * Curated Collections with it too, with a count under the name
- * and a mark in the top corner; without shapes it draws no pictogram.
+ * A tile with a pictogram, as the grid of the Categories of Corrections (k2),
+ * a Category's Subcategories and the «SLOVO пропонує» rail draw it: its name
+ * at the bottom under two shapes, in its tone, with a count under the name and
+ * a mark in the top corner when given; without shapes it draws no pictogram. A
+ * tap opens it; VoiceOver reads its name. A Category of Words has its picture
+ * instead (`CategoryCover`).
  */
 export function CategoryTile({
   name,
@@ -85,7 +81,6 @@ export function CategoryTile({
   const tokens = useTokens();
   const { colors } = tokens;
   const light = useSchemeColors('light');
-  const dark = colors.background !== light.background;
   const { voice } = useEdition();
   const look = {
     red: { ground: colors.accent, text: light.ink, big: light.background, small: light.ink },
@@ -96,19 +91,6 @@ export function CategoryTile({
       small: colors.background,
     },
     tile: { ground: colors.surfaceSunken, text: colors.ink, big: colors.accent, small: colors.ink },
-    quietGrid: {
-      ground: colors.surfaceSunken,
-      // Muted ink read too faint on the dark sunken ground (QA 10.12): there the shapes alone keep it quiet.
-      text: dark ? colors.ink : colors.muted,
-      big: colors.muted,
-      small: colors.muted,
-    },
-    quietRail: {
-      ground: light.ink,
-      text: light.background,
-      big: withAlpha(light.background, categoryTile.quietShapeAlpha),
-      small: 'transparent',
-    },
   }[tone];
   return (
     <View style={{ width: box.width }}>

@@ -20,7 +20,7 @@ import { RailHeader } from '../dashboard/RailHeader';
  * Categories rail: its title with the count of every collection published by
  * today over a horizontal row of Category tiles, one per card, the tones by
  * position. A tile draws the pictogram of the Category its collection names,
- * as that Category's own tile does, its name and count of Entries, «Нова»
+ * its name and count of Entries, «Нова»
  * until it is opened and «Додано ✓» once it is copied; a tap opens its screen.
  * The header opens the grid of them all.
  */
@@ -133,7 +133,7 @@ function useTileOf(): (card: CuratedCollectionCard) => GridTile {
   };
 }
 
-/** The shapes of the Category a pictogram names, as its own tile draws them. */
+/** The shapes of the Category a pictogram names, two for each place in its order. */
 function shapesOf(pictogram: CuratedCollectionPictogram | undefined) {
   if (pictogram === undefined) return undefined;
   const shapes = pictogram.of === 'category' ? categoryTile.shapes : correctionGrid.shapes;

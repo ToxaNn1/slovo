@@ -135,12 +135,27 @@ describe('Flashcards', () => {
     expect(off.flashcards.state).toBeUndefined();
   });
 
-  it('take no answer before a card is flipped', async () => {
+  it('take «Знаю» before a card is flipped, up to the end of the deal', async () => {
     const app = await run();
     await app.flashcards.start(ids(5));
     const [first] = cardsOf(app);
 
     await app.flashcards.answer('known');
+
+    expect(app.flashcards.state).toMatchObject({ status: 'playing', at: 1, flipped: false });
+    expect(app.knowledge.state.shown.get(first ?? '')).toBe('known');
+
+    for (let card = 1; card < 5; card += 1) await app.flashcards.answer('known');
+    expect(app.flashcards.state).toMatchObject({ status: 'over', unknown: [] });
+    expect(app.flashcards.state?.known.map(({ id }) => id)).toEqual(cardsOf(app));
+  });
+
+  it('take no «Не знаю» before a card is flipped', async () => {
+    const app = await run();
+    await app.flashcards.start(ids(5));
+    const [first] = cardsOf(app);
+
+    await app.flashcards.answer('unknown');
 
     expect(app.flashcards.state).toMatchObject({ at: 0, flipped: false });
     expect(app.knowledge.state.shown.get(first ?? '')).toBeUndefined();

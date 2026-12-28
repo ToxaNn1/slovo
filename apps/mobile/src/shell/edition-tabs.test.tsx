@@ -9,6 +9,7 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import { OverScreen } from '@slovo/ui';
 import { motion } from '@slovo/ui/tokens';
 
+import { useTopOnReturn } from '../dashboard/top-on-return';
 import { NotificationTaps } from '../entries/notification-taps';
 import { ScreenStack } from '../entries/screen-stack';
 import { createLinkRelay } from '../entries/widget-entry-links';
@@ -382,12 +383,17 @@ describe('the tab bar under a pushed screen (owner, 02.12)', () => {
 });
 
 /** The native screen showing `text` settles in view, as at the end of its transition. */
-async function appeared(text: string) {
+function appeared(text: string) {
+  return transitioned(text, 'appear');
+}
+
+/** The native screen showing `text` comes into view, or goes out of it, as at the end of its transition. */
+async function transitioned(text: string, to: 'appear' | 'disappear') {
   let node = screen.getByText(text, { includeHiddenElements: true }).parent;
   while (node !== null && node.type !== 'RNSScreen') node = node.parent;
   if (node === null) throw new Error(`No native screen around «${text}»`);
   const native = node;
-  await settle(() => fireEvent(native, 'appear', { nativeEvent: {} }));
+  await settle(() => fireEvent(native, to, { nativeEvent: {} }));
 }
 
 describe('the tab bar under a closing screen (owner, 03.12)', () => {
@@ -469,6 +475,28 @@ describe('the «Стрічка» tab', () => {
     expect(screen.getByText('Card 2')).toBeVisible();
   });
 
+  it.each([
+    ['/', 'Feed'],
+    ['/category/arts', 'Category'],
+    ['/correction-type/surzhyk', 'Correction Type'],
+  ])('leaves every tab unselected over the Dashboard and its screens: %s', async (url, shown) => {
+    await renderTabs('/');
+    if (url !== '/') await openInTurn(url);
+
+    expect(screen.getByText(shown)).toBeVisible();
+    const buttons = screen.getAllByTestId(/^tab-[a-z]+$/, { includeHiddenElements: true });
+    expect(buttons.length).toBeGreaterThanOrEqual(5);
+    for (const button of buttons) expect(button).not.toBeSelected();
+  });
+
+  it('is unselected again once the reader is back on the Dashboard', async () => {
+    await renderTabs('/');
+    await openInTurn('/feed', '/');
+
+    expect(screen.getByText('Feed')).toBeVisible();
+    expect(screen.getByTestId('tab-home')).not.toBeSelected();
+  });
+
   it('shows as selected while the Feed is on screen', async () => {
     await renderTabs('/');
     await settle(() => fireEvent.press(screen.getByText(tabs.home)));
@@ -518,6 +546,84 @@ async function openInTurn(...hrefs: string[]) {
     });
   }
 }
+
+describe('the Dashboard on a return to it (owner 28.12)', () => {
+  /** The Dashboard over a list that notes where it is told to scroll. */
+  async function renderDashboard() {
+    const scrollTo = jest.fn();
+    function Dashboard() {
+      useTopOnReturn({ current: { scrollTo } });
+      return <Text>Feed</Text>;
+    }
+    await renderTabs('/', edition, { '(home)/index': Dashboard });
+    scrollTo.mockClear();
+    return scrollTo;
+  }
+  const top = { y: 0, animated: false };
+
+  it.each([
+    [
+      'Back from a screen pushed over it',
+      '/category/arts',
+      () => {
+        router.back();
+      },
+    ],
+    [
+      'Back from the Feed',
+      '/feed',
+      () => {
+        router.back();
+      },
+    ],
+    [
+      'the logo of the Feed',
+      '/feed',
+      () => {
+        router.push('/');
+      },
+    ],
+    [
+      'Back from another tab',
+      '/saved',
+      () => {
+        router.back();
+      },
+    ],
+    [
+      'a link home from another tab',
+      '/game',
+      () => {
+        router.navigate('/');
+      },
+    ],
+  ])('stands at its top: %s', async (_way, href, goHome) => {
+    const scrollTo = await renderDashboard();
+    await openInTurn(href);
+    scrollTo.mockClear();
+    await settle(goHome);
+
+    expect(screen.getByText('Feed')).toBeVisible();
+    expect(scrollTo).toHaveBeenCalledWith(top);
+  });
+
+  it('is at its top already while the screen over it covers it, so a back swipe shows no jump', async () => {
+    const scrollTo = await renderDashboard();
+    await openInTurn('/category/arts');
+    expect(scrollTo).not.toHaveBeenCalled();
+    await transitioned('Feed', 'disappear');
+
+    expect(scrollTo).toHaveBeenCalledWith(top);
+  });
+
+  it('keeps its place under a system screen the reader never left it for', async () => {
+    const scrollTo = await renderDashboard();
+    await transitioned('Feed', 'disappear');
+    await transitioned('Feed', 'appear');
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
 
 describe('the way back from a screen no tab leads to (owner 15.11)', () => {
   it('leads from a Word of a Category back to the Category, not to the Dashboard', async () => {

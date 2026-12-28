@@ -8,14 +8,14 @@ import {
   type GridTile,
 } from '@slovo/ui';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
 import { testStrings } from '../test-strings';
+import { coverArtOf } from '../mix/category-cover-art';
 import { typeRoles } from '../tokens';
 
 const tiles: GridTile[] = [
-  { id: 'nature', name: 'Nature' },
-  { id: 'feelings', name: 'Feelings' },
-  { id: 'war', name: 'Military affairs' },
+  { id: 'nature-weather', name: 'Nature' },
+  { id: 'emotions-character', name: 'Feelings' },
+  { id: 'military', name: 'Military affairs' },
 ];
 
 const editionTokens: DesignTokens = {
@@ -33,52 +33,50 @@ async function renderRail(scheme: 'light' | 'dark', onOpen = jest.fn()) {
         edition={{ locale: 'en' }}
         strings={testStrings({ dashboard: { categories: { title: 'Categories' } } })}
       >
-        <CategoriesRail
-          tiles={tiles}
-          toneAt={(index) => (index === 2 ? 'quietRail' : 'red')}
-          onOpenAll={() => undefined}
-          onOpen={onOpen}
-        />
+        <CategoriesRail tiles={tiles} onOpenAll={() => undefined} onOpen={onOpen} />
       </EditionProvider>
     </TokensProvider>,
   );
   return onOpen;
 }
 
-const styleOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID).props['style']) as {
-    backgroundColor?: string;
-    color?: string;
-  };
-
-describe('CategoriesRail with a quiet Category', () => {
+describe('CategoriesRail', () => {
   it.each(['light', 'dark'] as const)(
-    'mutes the quiet tile in the %s theme: the light ink ground, the name in the light background',
+    'draws each Category’s own picture on the sunken ground in the %s theme, with no check box and no red under a name',
     async (scheme) => {
       await renderRail(scheme);
 
-      const light = editionTokens.colors.light;
-      expect(styleOf('dashboard-category-war-face').backgroundColor).toBe(light.ink);
-      expect(styleOf('dashboard-category-war-name').color).toBe(light.background);
-      expect(styleOf('dashboard-category-nature-face').backgroundColor).toBe(
-        editionTokens.colors[scheme].accent,
-      );
+      for (const { id } of tiles) {
+        expect(
+          screen.getAllByTestId(new RegExp(`^dashboard-category-${id}-art-\\d+$`), {
+            includeHiddenElements: true,
+          }),
+        ).toHaveLength(coverArtOf(id).length);
+        const colors = editionTokens.colors[scheme];
+        expect(screen.getByTestId(`dashboard-category-${id}-face`)).toHaveStyle({
+          backgroundColor: colors.tile,
+        });
+        expect(screen.getByTestId(`dashboard-category-${id}-name`)).toHaveStyle({
+          color: colors.ink,
+        });
+      }
+      expect(screen.queryByRole('checkbox')).toBeNull();
     },
   );
 
-  it('opens the quiet Category on a tap like any other', async () => {
+  it('opens a Category on a tap, read by its name', async () => {
     const onOpen = await renderRail('light');
 
-    await fireEvent.press(screen.getByLabelText('Military affairs'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Military affairs' }));
 
-    expect(onOpen).toHaveBeenCalledWith('war');
+    expect(onOpen).toHaveBeenCalledWith('military');
   });
 });
 
 describe('CategoriesRail with a long name', () => {
   it('draws the name small enough for its widest word to fit the tile, never splitting it', async () => {
     await renderRail('light');
-    const name = screen.getByTestId('dashboard-category-war-name');
+    const name = screen.getByTestId('dashboard-category-military-name');
     const line = name.parent;
     if (line === null) throw new Error('The name has no line around it');
     await fireEvent(line, 'layout', { nativeEvent: { layout: { width: 101 } } });
@@ -92,7 +90,7 @@ describe('CategoriesRail with a long name', () => {
     });
 
     expect(name).toHaveTextContent('Military affairs');
-    expect(name).toHaveStyle({ fontSize: typeRoles.categoryName.size / 2 });
+    expect(name).toHaveStyle({ fontSize: typeRoles.mixCoverNameSmall.size / 2 });
     expect(name).not.toHaveStyle({ opacity: 0 });
   });
 });
