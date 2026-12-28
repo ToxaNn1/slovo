@@ -140,6 +140,21 @@ describe('WidgetPreviews', () => {
     }
   });
 
+  it('keeps an option of the Widget Quiz whole on one line, as the widget does', async () => {
+    await renderPreviews(false, undefined, {
+      quiz: {
+        title: 'Quiz',
+        sticker: 'WHICH WORD?',
+        definition: 'a question',
+        options: ['short', 'deetymologisation', 'third', 'fourth'],
+        hint: 'only its background',
+      },
+    });
+    const option = screen.getByText('deetymologisation', HIDDEN);
+    expect(option.props['numberOfLines']).toBe(1);
+    expect(option.props['adjustsFontSizeToFit']).toBe(true);
+  });
+
   it('draws the widgets in the Edition’s own families in a Word Font, and the switcher in the font', async () => {
     const file = (family: string): FontFiles => ({
       files: [{ weight: '700', family }],
