@@ -878,13 +878,14 @@ export const favoritesTools = {
 /**
  * An Own Word's form and screen (`ownWords`): the gap between the form's
  * chips, the notice of a Word the Edition has, which is as tall as a tap
- * area, and the gaps of the word's screen.
+ * area, and on the word's screen the room over its card, over the Review day
+ * at the card's foot and over the mark switch, past the card's shadow.
  */
 export const ownWordDrawing = {
   chipGap: 8,
   notice: { radius: 14, paddingVertical: 11, paddingHorizontal: 14, gap: 12 },
-  titleTop: 18,
-  meaningTop: 22,
-  buttonGap: 10,
+  cardTop: 14,
+  footTop: 14,
+  marksTop: 18,
   addBottom: 14,
 } as const;

@@ -46,8 +46,9 @@ const APPEAR = {
 const TICK_ROOM = markSwitch.tick.size + markSwitch.tick.gap;
 
 /**
- * The «Не знаю» / «Знаю» switch of an Entry's «⋯» sheet (board 01A): the half
- * of the Entry's mark is raised with a red tick, and neither is with no mark.
+ * The «Не знаю» / «Знаю» switch of an Entry's «⋯» sheet (board 01A) and of an
+ * Own Word's screen: the half of its mark is raised with a red tick, and
+ * neither is with no mark.
  * A tap on the other half asks `onSet` and moves the raised plate there at
  * once, for under Reduce Motion the sheet closes on it and is drawn no more
  * with the new mark; a tap on the chosen half changes nothing, and neither does
@@ -73,6 +74,8 @@ export function MarkSwitch({
   const { colors, colorScheme } = tokens;
   /** The half tapped, until the Entry's mark itself changes. */
   const [tapped, setTapped] = useState<{ over: KnowledgeMark | undefined; mark: KnowledgeMark }>();
+  // Dropped once the mark changes, or a mark taken off, or due for Review, would show the old tap again.
+  if (tapped !== undefined && tapped.over !== mark) setTapped(undefined);
   const chosen = tapped !== undefined && tapped.over === mark ? tapped.mark : mark;
   const [width, setWidth] = useState(0);
   const words = HALVES.flatMap((half) => labels[half].split(' ')).join('\n');
