@@ -26,7 +26,7 @@ import { Button } from '../primitives/Button';
 import { ToastFace } from '../primitives/UndoToast';
 import { useEdition } from '../providers/EditionProvider';
 import { useCompactLayout } from '../providers/FontSizeProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { BrandFonts, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
   roleTextSize,
@@ -394,11 +394,13 @@ function ShareSheetContent({
                         onCardDrawn(true);
                       })}
                       {each === 'wallpaper' && lockScreenTexts !== undefined && (
-                        <LockScreen
-                          texts={lockScreenTexts}
-                          width={natural.width}
-                          height={natural.height}
-                        />
+                        <BrandFonts>
+                          <LockScreen
+                            texts={lockScreenTexts}
+                            width={natural.width}
+                            height={natural.height}
+                          />
+                        </BrandFonts>
                       )}
                     </FittedToFrame>
                   </View>

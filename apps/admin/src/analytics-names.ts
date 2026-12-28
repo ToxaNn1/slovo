@@ -232,6 +232,9 @@ const COLOR_SETS: Readonly<Record<string, string>> = {
 const WORD_FONTS: Readonly<Record<string, string>> = {
   poster: 'Плакатний',
   book: 'Книжний',
+  calligraphic: 'Каліграфний',
+  notebook: 'Зошитовий',
+  // Offered until ADR 0246, still in older events.
   plain: 'Простий',
 };
 
@@ -279,7 +282,7 @@ const CONTROL_KINDS: readonly (readonly [
   ['settings-theme-', 'Тема оформлення', THEMES],
   ['test-profile-', 'Тестовий профіль'],
   ['entry-menu-', 'Меню запису', ENTRY_MENU_ITEMS],
-  ['colors-font-', 'Шрифт слова', WORD_FONTS],
+  ['colors-font-', 'Шрифт', WORD_FONTS],
   ['colors-set-', 'Набір кольорів', COLOR_SETS],
   ['game-mode-', 'Гра'],
   ['text-size-', 'Розмір тексту'],

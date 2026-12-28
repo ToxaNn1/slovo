@@ -162,7 +162,7 @@ export function VerdictTitle({
       style={[
         typeStyle(typeRole, tokens),
         // The board's banner title sits clear of the slant over the sheet, not on its low edge.
-        { marginTop: space[3] - capitalMarkRoom(typeRole), color: tokens.colors.ink },
+        { marginTop: space[3] - capitalMarkRoom(typeRole, tokens), color: tokens.colors.ink },
       ]}
     >
       {text}

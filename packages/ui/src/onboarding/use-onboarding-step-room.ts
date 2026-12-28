@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { capitalMarkRoom, minTouchTarget, onboardingLayout, roleSize } from '../tokens';
+import { useTokens } from '../providers/TokensProvider';
 import { introBand, onboardingHero } from './OnboardingStepLayout';
 
 /**
@@ -25,7 +26,7 @@ export function useOnboardingStepRoom({ framed, intro }: { framed: boolean; intr
   const shoutSize = roleSize('stepShout');
   const [shoutHeight, setShoutHeight] = useState(shoutSize.lineHeight);
   const shoutRatio = Math.min(1, shoutHeight / shoutSize.lineHeight);
-  const shoutRoom = capitalMarkRoom('stepShout', {
+  const shoutRoom = capitalMarkRoom('stepShout', useTokens(), {
     fontSize: shoutSize.fontSize * shoutRatio,
     lineHeight: shoutSize.lineHeight * shoutRatio,
   });

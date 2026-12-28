@@ -14,7 +14,7 @@ import Animated, {
 
 import { useEdition } from '../providers/EditionProvider';
 import { guideStep, space, typeStyle, widgetDrawing, withAlpha, roleTextSize } from '../tokens';
-import { InvertedTokens, useTokens } from '../providers/TokensProvider';
+import { BrandFonts, InvertedTokens, useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import { Icon, type IconName } from '../primitives/Icon';
 
@@ -80,16 +80,39 @@ export type SampleWidgetSize = 'small' | 'medium' | 'large' | 'lockScreen';
 /** How far the Word shrinks to fit before it would wrap, the widget's `minimumScaleFactor`. */
 const WIDGET_LEMMA_MIN_SCALE = 0.4;
 
+interface SampleWidgetProps {
+  size: SampleWidgetSize;
+  mode: string;
+  lemma: string;
+  definition: string;
+  /** Whether the medium and the large widget draw their sound, heart and share buttons. */
+  buttons?: boolean;
+  /** Whether the sticker carries the Pinned Word's pin; the small widget has no room for it. */
+  pin?: boolean;
+  testID?: string;
+  /** Where the drawing places the widget, over its size. */
+  style?: StyleProp<ViewStyle>;
+}
+
 /**
  * A widget of the drawing, in the look of the widget (XWidgets `c`, the
  * Settings board): the mode's name on a red sticker, the Word over a red bar
  * and, on the medium and the large one, the short line, on the tile outlined
  * in ink over a hard red shadow. With `buttons`, the medium one stacks ▶,
  * the heart and share on its right and the large one sets them in a row at
- * its foot (`${testID}-buttons`); with `pin`, the sticker carries a pin, as
- * the Pinned Word's «МОЄ СЛОВО».
+ * its foot (`${testID}-buttons`); with `pin`, the sticker of the medium and
+ * the large one carries a pin (`${testID}-pin`), as the Pinned Word's «МОЄ СЛОВО».
  */
-export function SampleWidget({
+export function SampleWidget(props: SampleWidgetProps) {
+  // The widget keeps the Edition's own families in every Word Font, so its picture does too.
+  return (
+    <BrandFonts>
+      <SampleWidgetFace {...props} />
+    </BrandFonts>
+  );
+}
+
+function SampleWidgetFace({
   size,
   mode,
   lemma,
@@ -98,24 +121,13 @@ export function SampleWidget({
   pin = false,
   testID,
   style,
-}: {
-  size: SampleWidgetSize;
-  mode: string;
-  lemma: string;
-  definition: string;
-  /** Whether the medium and the large widget draw their sound, heart and share buttons. */
-  buttons?: boolean;
-  /** Whether the sticker carries the Pinned Word's pin. */
-  pin?: boolean;
-  testID?: string;
-  /** Where the drawing places the widget, over its size. */
-  style?: StyleProp<ViewStyle>;
-}) {
+}: SampleWidgetProps) {
   const tokens = useTokens();
   const { colors, colorScheme } = tokens;
   const wide = size === 'medium' || size === 'large';
   // The lock screen's widget is one colour, the system's (XLockWidgets): no sticker, outline, shadow or bar.
   const lock = size === 'lockScreen';
+  const drawnPin = pin && wide;
   const lemmaRole = wide ? 'widgetLemma' : 'widgetSmallLemma';
   const drawnButtons = buttons && wide && (
     <SampleButtons
@@ -153,10 +165,14 @@ export function SampleWidget({
           style={
             lock
               ? undefined
-              : [styles.sticker, pin && styles.pinned, { backgroundColor: colors.accent }]
+              : [styles.sticker, drawnPin && styles.pinned, { backgroundColor: colors.accent }]
           }
         >
-          {pin && !lock && <Icon name="pin" color={colors.onAccent} size={widgetDrawing.pin} />}
+          {drawnPin && (
+            <View testID={testID === undefined ? undefined : `${testID}-pin`}>
+              <Icon name="pin" color={colors.onAccent} size={widgetDrawing.pin} />
+            </View>
+          )}
           {/* Two lines, shrunk to 0.7 at most, as the widget itself draws it (app pass 07.12, B-23). */}
           <Text
             {...roleTextSize('widgetMode')}
