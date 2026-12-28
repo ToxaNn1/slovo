@@ -53,10 +53,10 @@ export const profileScreen = {
   headBottom: 6,
   compactBelow: 428,
   barSkew: '-28deg',
-  tabsTop: 28,
+  tabsTop: 20,
   tabTop: 24,
   gap: 22,
-  footTop: 34,
+  footTop: 30,
   footGap: 12,
   /** An edge or a rule drawn as a line this wide. */
   rule: 2,
@@ -71,7 +71,7 @@ export const profileScreen = {
 export const profileCard = {
   /** The card's top under the head, where the Mascot stands; without the Mascot the head's own room. */
   top: 56,
-  mascot: { width: 104, right: 96, top: -13 },
+  mascot: { width: 104, right: 60, top: -28 },
   border: 2.5,
   radius: 30,
   padding: 20,
@@ -85,6 +85,8 @@ export const profileCard = {
   leftTop: 12,
   streakTop: 20,
   streakGap: 14,
+  /** Between a long Streak and its words under it on a narrow phone. */
+  stackedGap: 8,
   record: { padX: 12, padY: 13, radius: 16, gap: 7, edge: 5 },
 } as const;
 
@@ -105,8 +107,8 @@ export const profileCards = {
     paddingBottom: 18,
     gap: 16,
     lines: 10,
-    mark: 108,
-    compactMark: 88,
+    mark: 124,
+    compactMark: 100,
   },
   freeze: {
     paddingX: 18,
@@ -122,8 +124,8 @@ export const badgeShelf = {
   columns: 3,
   gap: 12,
   rowGap: 24,
-  mark: 100,
-  compactMark: 84,
+  mark: 108,
+  compactMark: 92,
   nameTop: 9,
   noteTop: 6,
   headTop: 32,

@@ -204,8 +204,6 @@
         "next": "Наступна",
         "earned": "Зібрано",
         "ahead": "Ще попереду",
-        "progress": "{current} з {target}",
-        "closed": "Закрита",
         "all": "Усі відзнаки"
       },
       "gameBest": "Найкраще в Грі",

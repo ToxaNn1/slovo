@@ -344,10 +344,6 @@ export const SettingsStringsSchema = z.strictObject({
       earned: TextSchema,
       /** The heading over a few Badges not earned yet. */
       ahead: TextSchema,
-      /** How far a Badge not earned has come, under its name, e.g. «3 з 7». */
-      progress: templateOf('current', 'target'),
-      /** Under the name of a Badge not started. */
-      closed: TextSchema,
       /** The button that opens the Badges screen. */
       all: TextSchema,
     }),
