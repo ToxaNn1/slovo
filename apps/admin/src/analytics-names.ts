@@ -379,7 +379,7 @@ export function controlName(
     return quoted('Рядок', ownValue(SETTINGS_ROWS, control.slice('settings-row-'.length)));
   }
   if (control.endsWith('-back')) return 'Назад';
-  // A Category's cover opens it, the box on the cover takes it out of the Mix or puts it in.
+  // The strip «Слова» of a Category's cover opens it, the cover itself takes it out of the Mix or puts it in.
   if (control.startsWith('mix-chip-') && control.endsWith('-toggle')) {
     const categoryId = control.slice('mix-chip-'.length, -'-toggle'.length);
     return items === undefined
