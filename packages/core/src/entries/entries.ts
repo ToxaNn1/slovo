@@ -180,6 +180,12 @@ export interface Entries {
    */
   getManyOfAnyKind(ids: readonly string[]): Promise<ReadonlyMap<string, AskableEntry>>;
   /**
+   * The Entry the reader chose by hand, of any kind, whatever the Mix and the
+   * Rarity Range: nothing only once it is retired or hidden, once the Edition
+   * turns its kind off, or for an id the Language Pack doesn't have.
+   */
+  getChosen(id: string): Promise<AskableEntry | undefined>;
+  /**
    * Every Category of the Language Pack, with its display name, in its order,
    * read once per Patch: a Patch makes new Entries (ADR 0090).
    */
@@ -495,11 +501,14 @@ export function createEntries({
     };
   }
 
+  /** Whether the Entry may be shown at all, whatever the Mix and the Rarity Range. */
+  const isShowable = (entry: Entry): boolean =>
+    !entry.retired && !choices.isHidden(entry.id) && entryOn(edition, entry);
+
   /** Whether `eligible` holds the Entry now, told from the Entry itself. */
   function isEligible(entry: Entry): boolean {
-    if (entry.retired || choices.isHidden(entry.id)) return false;
+    if (!isShowable(entry)) return false;
     const mix = choices.mix();
-    if (!entryOn(edition, entry)) return false;
     if (entry.kind !== 'word' && !kindShown(edition, kindsOf(mix), entry.kind)) return false;
     if (!rarityIn(entry, rarityRangeOfKind(entry.kind, choices.rarityRange()))) return false;
     if (mix === 'everything-in' || (entry.kind !== 'word' && entry.kind !== 'correction')) {
@@ -633,6 +642,10 @@ export function createEntries({
       const read = new Map((await content.getEntries(unique)).map((entry) => [entry.id, entry]));
       for (const [id, entry] of read) met.set(id, entry);
       return read;
+    },
+    async getChosen(id) {
+      const [entry] = await content.getEntries([id]);
+      return entry !== undefined && isShowable(entry) ? entry : undefined;
     },
     categories,
     correctionCategories,
