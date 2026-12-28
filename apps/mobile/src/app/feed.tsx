@@ -95,6 +95,7 @@ function FeedScreen() {
     openCorrection,
     answerQuickQuestion,
     answerYesterday,
+    splitYesterday,
     foldWeeklyRecap,
     restoreWeeklyRecap,
   } = feed;
@@ -111,6 +112,7 @@ function FeedScreen() {
         onOpenCorrection={openCorrection}
         onAnswerQuickQuestion={answerQuickQuestion}
         onAnswerYesterday={answerYesterday}
+        onSplitYesterday={splitYesterday}
         onFoldWeeklyRecap={foldWeeklyRecap}
         onRestoreWeeklyRecap={restoreWeeklyRecap}
       />
@@ -120,6 +122,7 @@ function FeedScreen() {
       openCorrection,
       answerQuickQuestion,
       answerYesterday,
+      splitYesterday,
       foldWeeklyRecap,
       restoreWeeklyRecap,
     ],
@@ -201,6 +204,7 @@ const FeedPage = memo(function FeedPage({
   onOpenCorrection,
   onAnswerQuickQuestion,
   onAnswerYesterday,
+  onSplitYesterday,
   onFoldWeeklyRecap,
   onRestoreWeeklyRecap,
 }: {
@@ -213,6 +217,8 @@ const FeedPage = memo(function FeedPage({
   onAnswerQuickQuestion: (position: number, option: number) => void;
   /** Keeps the meaning picked first on the Yesterday quiz at `position`. */
   onAnswerYesterday: (position: number, option: number) => void;
+  /** Gives the Yesterday that does not fit under the Weekly Recap at `position` its own page. */
+  onSplitYesterday: (position: number) => void;
   /** «Готово» on the Weekly Recap at `position`. */
   onFoldWeeklyRecap: (position: number) => void;
   /** «Повернути» of the Weekly Recap folded this session. */
@@ -248,6 +254,9 @@ const FeedPage = memo(function FeedPage({
         header={header}
         onAnswerYesterday={(option) => {
           onAnswerYesterday(position, option);
+        }}
+        onSplitYesterday={() => {
+          onSplitYesterday(position);
         }}
         onFoldWeeklyRecap={() => {
           onFoldWeeklyRecap(position);
@@ -326,18 +335,19 @@ const CENTRED: FeedPageLayout = { style: 'centred', under: 'row' };
  * A Feed Notice's page: its frame and its card, chosen together by the
  * Notice. The Weekly Recap's week sits on top under the header with
  * Yesterday under it (board f5), and nothing around its cards scrolls:
- * Yesterday fills the rest, ending where a Word card ends, and scrolls inside
- * its card. Yesterday on its own page, and a later question of the
- * questionnaire, are in the Word card's frame, edge to edge and the same
- * height (owner 15.11, 16.11, 23.11, 30.11).
- * «Ціль дня виконано!» has the goal frame; every other Notice sits in the
- * middle of its page.
+ * Yesterday fills the rest down to the page's foot, and one that does not fit
+ * there takes a page of its own, where it scrolls inside its card only as the
+ * last resort (owner 28.12). A later question of the questionnaire is in the
+ * Word card's frame, edge to edge and the same height (owner 15.11, 16.11,
+ * 23.11). «Ціль дня виконано!» fills its page as Yesterday does; every other
+ * Notice sits in the middle of its page.
  */
 function NoticePage({
   card,
   position,
   header,
   onAnswerYesterday,
+  onSplitYesterday,
   onFoldWeeklyRecap,
   onRestoreWeeklyRecap,
 }: {
@@ -345,6 +355,7 @@ function NoticePage({
   position: number;
   header: FeedHeaderRows;
   onAnswerYesterday: (option: number) => void;
+  onSplitYesterday: () => void;
   onFoldWeeklyRecap: () => void;
   onRestoreWeeklyRecap: () => void;
 }) {
@@ -360,7 +371,7 @@ function NoticePage({
   switch (card.notice) {
     case 'weeklyRecap':
       return page(
-        { style: 'hero', under: 'row' },
+        { style: 'whole', under: 'row' },
         <WeeklyRecapPage
           recap={card.recap}
           folded={card.folded}
@@ -371,6 +382,8 @@ function NoticePage({
                 quiz={card.yesterday.quiz}
                 fill
                 onAnswer={onAnswerYesterday}
+                // Folded away, the week leaves the card the whole page: it only scrolls then.
+                onOverrun={card.folded ? undefined : onSplitYesterday}
               />
             )
           }
@@ -380,7 +393,7 @@ function NoticePage({
       );
     case 'yesterday':
       return page(
-        { style: 'hero', under: 'card' },
+        { style: 'whole', under: 'card' },
         <YesterdayCard word={card.word} quiz={card.quiz} fill onAnswer={onAnswerYesterday} />,
       );
     case 'wordGoalChoice':
@@ -391,7 +404,7 @@ function NoticePage({
       return page({ style: 'hero', under: 'row' }, <LaterQuestionNotice question={card.notice} />);
     case 'goalReached':
       return page(
-        { style: 'goal', under: 'row' },
+        { style: 'whole', under: 'row' },
         <GoalReachedCard
           goal={card.goal}
           words={card.words.map(({ lemma }) => lemma)}

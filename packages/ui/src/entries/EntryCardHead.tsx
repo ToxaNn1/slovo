@@ -35,8 +35,9 @@ import { useCardFeatures } from './card-features';
 import { CategoryChip } from './CategoryChip';
 import { CorrectionStruckForm } from './CorrectionCard';
 import { CardKicker, EntryKicker } from './EntryKicker';
-import { KickerRow } from './KickerRow';
+import { KickerRow, ReviewKickerRows } from './KickerRow';
 import { useOnAccent } from './on-accent';
+import { ReviewLabel } from './ReviewLabel';
 import { RevealDetail, useFlyingText } from './reveal';
 import { WordOfTheDayBadge, WordOfTheDayKicker } from './WordOfTheDayBadge';
 
@@ -175,15 +176,17 @@ function OnCard({
     return (
       <>
         {/* A Word draws its kicker beside its corner. */}
-        <KickerRow testID="word-kicker-row" corner={corner}>
-          {card.wordOfTheDay === undefined ? (
-            kicker === undefined ? null : (
+        <TagRow
+          card={card}
+          corner={corner}
+          tag={
+            card.wordOfTheDay !== undefined ? (
+              <WordOfTheDayKicker day={card.wordOfTheDay} />
+            ) : kicker !== undefined ? (
               <CardKicker testID="word-card-kicker" text={kicker} />
-            )
-          ) : (
-            <WordOfTheDayKicker day={card.wordOfTheDay} />
-          )}
-        </KickerRow>
+            ) : undefined
+          }
+        />
         <WordHeadline
           card={card.model}
           lemmaSize={lemmaSize}
@@ -198,15 +201,49 @@ function OnCard({
     <>
       {/* The other kinds draw it over their own kicker. */}
       {kicker !== undefined && <CardKicker testID={`${card.kind}-card-kicker`} text={kicker} />}
-      <KickerRow testID={`${card.kind}-kicker-row`} corner={corner}>
-        <EntryKicker testID={plate.testID} label={plate.label} />
-      </KickerRow>
+      <TagRow
+        card={card}
+        corner={corner}
+        tag={<EntryKicker testID={plate.testID} label={plate.label} />}
+      />
       {card.kind === 'correction' ? (
         <CorrectionStruckForm card={card.model} concealed={concealed} />
       ) : (
         <CardTitle card={card} lemmaSize={lemmaSize} concealed={concealed} />
       )}
     </>
+  );
+}
+
+/**
+ * The card's top row: its `tag`, the kind plate or a Word's kicker, if it has
+ * one, beside the corner tiles; on a Review the Review label takes that place,
+ * or shares one row with the tag under the tiles.
+ */
+function TagRow({
+  card,
+  corner,
+  tag,
+}: {
+  card: AnyEntryCard;
+  corner: ReactNode | undefined;
+  tag: ReactNode | undefined;
+}) {
+  if (card.review !== true)
+    return (
+      <KickerRow testID={`${card.kind}-kicker-row`} corner={corner}>
+        {tag}
+      </KickerRow>
+    );
+  const testID = `${card.kind}-review-row`;
+  return tag === undefined ? (
+    <KickerRow testID={testID} corner={corner}>
+      <ReviewLabel />
+    </KickerRow>
+  ) : (
+    <ReviewKickerRows testID={testID} corner={corner} tag={tag}>
+      <ReviewLabel />
+    </ReviewKickerRows>
   );
 }
 
