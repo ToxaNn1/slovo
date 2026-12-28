@@ -1,16 +1,12 @@
-import { STRESS_MARK, type AnyEntryCard, type KnowledgeMark } from '@slovo/core';
+import type { AnyEntryCard, KnowledgeMark } from '@slovo/core';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { useConcealed } from '../entries/self-check';
-import { ActionMenuCancel, ActionMenuGroup, type ActionMenuRow } from '../primitives/ActionMenu';
-import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
-import { WholeWordsText } from '../primitives/WholeWordsText';
+import type { ActionMenuRow } from '../primitives/ActionMenu';
 import { useEdition } from '../providers/EditionProvider';
-import { useCompactLayout } from '../providers/FontSizeProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { useTokens } from '../providers/TokensProvider';
-import { capitalMarkRoom, entryMenu, markSwitch, roleTextSize, typeStyle } from '../tokens';
+import { markSwitch } from '../tokens';
+import { CardMenuSheet } from './CardMenuSheet';
 import { MarkSwitch } from './MarkSwitch';
 
 /**
@@ -73,10 +69,7 @@ export function EntryMenuSheet({
   testID?: string;
 }) {
   const concealed = useConcealed();
-  const { strings, voice } = useEdition();
-  const tokens = useTokens();
-  const { colors, colorScheme } = tokens;
-  const compact = useCompactLayout();
+  const { strings } = useEdition();
   const menu = strings.knowledge.swipe.menu;
   const reduceMotion = useReduceMotion();
   /** The mark the reader changed, while the sheet shows the new one and waits to close. */
@@ -128,83 +121,35 @@ export function EntryMenuSheet({
       : [{ key: 'report', label: menu.report, icon: 'report' as const, onPress: onReport }]),
   ];
   return (
-    <BottomSheet
+    <CardMenuSheet
       visible={visible}
+      title={entryTitle}
+      rows={rows.map((row) => ({
+        ...row,
+        onPress: () => {
+          if (answered === undefined) row.onPress();
+        },
+      }))}
       onClose={onClose}
       onDismissed={onDismissed}
-      top="grabber"
       testID={testID}
     >
-      <View style={[styles.menu, compact && styles.compactMenu]}>
-        <SheetScrollView
-          testID={`${testID}-scroll`}
-          style={styles.scroll}
-          contentContainerStyle={styles.blocks}
-        >
-          <WholeWordsText
-            {...roleTextSize('entryMenuHeading')}
-            {...voice}
-            accessibilityRole="header"
-            text={entryTitle}
-            typeRole="entryMenuHeading"
-            style={[typeStyle('entryMenuHeading', tokens), { color: colors.ink }]}
-            falling={undefined}
-            stressed={{ mark: STRESS_MARK, style: { color: colors.accent } }}
-            testID={`${testID}-title`}
-          />
-          {marking !== undefined && (
-            <MarkSwitch
-              mark={marking.mark}
-              labels={{
-                unknown: menu.marks.unknown,
-                known: entryKind === 'correction' ? menu.marks.correctionKnown : menu.marks.known,
-              }}
-              answered={answered !== undefined}
-              onSet={(mark) => {
-                marking.onSet(mark);
-                if (reduceMotion) onClose();
-                else setAnswered({ over: marking.mark });
-              }}
-              testID={testID}
-            />
-          )}
-          {rows.length > 0 && (
-            <ActionMenuGroup
-              rows={rows.map((row) => ({
-                ...row,
-                onPress: () => {
-                  if (answered === undefined) row.onPress();
-                },
-              }))}
-              role="menuRow"
-              plate={{
-                ...(colorScheme === 'light'
-                  ? { fill: colors.background, pressedFill: colors.surfaceSunken }
-                  : { fill: colors.tile, pressedFill: colors.surface }),
-                rowMinHeight: compact ? entryMenu.row.compactMinHeight : entryMenu.row.minHeight,
-                line: entryMenu.row.line,
-              }}
-              testID={testID}
-            />
-          )}
-        </SheetScrollView>
-        <ActionMenuCancel
-          label={menu.close}
-          onPress={onClose}
-          minHeight={entryMenu.cancel.minHeight}
-          testID={`${testID}-close`}
+      {marking !== undefined && (
+        <MarkSwitch
+          mark={marking.mark}
+          labels={{
+            unknown: menu.marks.unknown,
+            known: entryKind === 'correction' ? menu.marks.correctionKnown : menu.marks.known,
+          }}
+          answered={answered !== undefined}
+          onSet={(mark) => {
+            marking.onSet(mark);
+            if (reduceMotion) onClose();
+            else setAnswered({ over: marking.mark });
+          }}
+          testID={testID}
         />
-      </View>
-    </BottomSheet>
+      )}
+    </CardMenuSheet>
   );
 }
-
-const headingRoom = capitalMarkRoom('entryMenuHeading');
-
-const styles = StyleSheet.create({
-  menu: { flexShrink: 1, gap: entryMenu.gap },
-  compactMenu: { marginHorizontal: 0 - entryMenu.compactOut },
-  // The scroll starts higher by the room of the heading's capital marks, so its edge cuts none.
-  scroll: { marginTop: 0 - headingRoom },
-  blocks: { gap: entryMenu.gap, paddingTop: entryMenu.headingTop + headingRoom },
-});
