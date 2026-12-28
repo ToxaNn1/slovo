@@ -144,6 +144,7 @@ describe('the 0.8 sync marks', () => {
       'feed.position',
       'feed.swipeHintShown',
       'feed.gesturesHintShown',
+      'feed.wordChipsOpened',
       'feed.wordOfTheDay',
       'settings.vibration',
       'settings.reduceMotion',
@@ -281,6 +282,7 @@ const storedIn1_0: readonly (readonly [
   ['dailyLimit', undefined, 'settings.dailyLimit', '20'],
   ['swipeHintShown', undefined, 'feed.swipeHintShown', 'true'],
   ['gesturesHintShown', undefined, 'feed.gesturesHintShown', 'true'],
+  ['wordChipsOpened', undefined, 'feed.wordChipsOpened', '3'],
   [
     'feedNoticesClosed',
     undefined,

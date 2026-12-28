@@ -62,9 +62,14 @@ function word(id: string, lemma: string, more: Partial<Word> = {}): Word {
 
 /**
  * Opens the composition over the Word of the Day and `second`, with `idioms` when the test reads an Idiom card, and with the
- * reader's Self-check on or off.
+ * reader's Self-check on or off; without `wordChips` the Synonyms are links.
  */
-async function open(second: Word, idioms: readonly Idiom[] = [], selfCheck = false) {
+async function open(
+  second: Word,
+  idioms: readonly Idiom[] = [],
+  selfCheck = false,
+  wordChips = true,
+) {
   const shipped = loadEdition(config);
   editionInEffect = {
     ...shipped,
@@ -72,8 +77,10 @@ async function open(second: Word, idioms: readonly Idiom[] = [], selfCheck = fal
       // Self-check's switch follows the reader's setting; the UA Edition turns it off (owner 08.11).
       feature === 'selfCheck'
         ? selfCheck
-        : // No later question takes the Word of the Day's place in the Feed.
-          feature !== 'laterQuestions' && shipped.isFeatureEnabled(feature),
+        : feature === 'wordChips'
+          ? wordChips
+          : // No later question takes the Word of the Day's place in the Feed.
+            feature !== 'laterQuestions' && shipped.isFeatureEnabled(feature),
   };
   // Onboarding finished weeks ago: nothing covers the Feed, and its first week is over.
   // The gestures hint was shown on an earlier launch: its finger demo loops for as long as
@@ -614,7 +621,7 @@ describe('the look of a tabbed Word card in the Feed (board p1)', () => {
   });
 
   it('labels the links without a colon over chips, flat where SLOVO has no Word (owner 27.12)', async () => {
-    await open({ ...fullWord, synonyms: ['тихий', 'спокійний'] });
+    await open({ ...fullWord, synonyms: ['тихий', 'спокійний'] }, [], false, false);
     await renderFeed();
     await swipeUp();
 
@@ -631,7 +638,7 @@ describe('the look of a tabbed Word card in the Feed (board p1)', () => {
   });
 
   it('opens the Word of a Synonym SLOVO has over the Feed, and leaves the others plain text (owner 27.12)', async () => {
-    await open({ ...fullWord, synonyms: ['тихий', 'лагідний'] });
+    await open({ ...fullWord, synonyms: ['тихий', 'лагідний'] }, [], false, false);
     await renderApp(
       { index: HomeScreen, 'entry/[entryId]': () => null },
       { shell: shell(), settings: { textSize: 'system' } },

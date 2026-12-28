@@ -3,7 +3,7 @@ import { categoryFeedPage, type Composition } from '@slovo/core';
 import { useCallback } from 'react';
 
 import { editionStrings } from '../edition/edition';
-import { subcategoryIdOf } from './category-screen';
+import { subcategoryIdOf } from '../categories/category-screen';
 import { ListFeedScreen, type ListFeedRead } from './list-feed';
 
 /** The live Words of a Category, or of its Subcategory alone, in the Language Pack's order, opened on `from`. */

@@ -15,7 +15,7 @@ import { categoryGrid, typeRoles } from '@slovo/ui/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
-import { coverArtOf } from '../mix/category-cover-art';
+import { coverArtOf } from './category-cover-art';
 import { testStrings } from '../test-strings';
 
 const tiles: GridTile[] = [

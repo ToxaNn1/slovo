@@ -31,6 +31,7 @@ import { sessionShareFormat, shareCardFileName } from '../share/share-card';
 import { usePinnedWordItem } from '../widget/pinned-word-item';
 import { useShell, type ShareCard } from '../shell-value';
 import { useEditionInEffect } from '../edition/remote-switches';
+import { useWordChipsSlot } from './word-chips';
 
 /** The Knowledge Mark of an Entry's card, as state plus callbacks. */
 type Knowledge = ReturnType<typeof useKnowledgeMark>;
@@ -128,12 +129,14 @@ export interface AskedToShare {
 
 /**
  * The slots of an Entry card, wherever the card appears: its corner
- * (`EntryCorner`) and its side swipes. With `askedToShare` its share sheet
+ * (`EntryCorner`), its side swipes and a Word's chips that turn it. With `askedToShare` its share sheet
  * opens as the card shows.
  */
 export function useEntrySlots(card: AnyEntryCard, askedToShare?: AskedToShare): EntryCardSlots {
   const actions = useEntryCardActions(card, askedToShare);
+  const chips = useWordChipsSlot(card);
   return {
+    chips,
     corner: <EntryCorner actions={actions} />,
     swipe: entrySwipe(actions.marks),
   };

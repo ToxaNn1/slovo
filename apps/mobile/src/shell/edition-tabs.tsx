@@ -492,6 +492,9 @@ function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
       */}
           {/* A Category's Feed, from a Word of its screen; no tab leads to it. */}
           <Tabs.Screen name="category-feed/[categoryId]" options={offTabs} />
+          {/* A Category's and a Subcategory's screen from a Card back; the way back is the card. */}
+          <Tabs.Screen name="card/category/[categoryId]" options={offTabs} />
+          <Tabs.Screen name="card/category/[categoryId]/[subcategoryId]" options={offTabs} />
           <Tabs.Screen name="correction-categories" options={offTabs} />
           <Tabs.Screen name="correction-category/[categoryId]" options={offTabs} />
           {/* Search, from the magnifier of the «Стрічка» header; no tab leads to it. */}
