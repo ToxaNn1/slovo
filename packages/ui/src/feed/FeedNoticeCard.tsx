@@ -1,11 +1,11 @@
 import { ENOUGH_FOR_TODAY_SEEN, sentences, type FeedNotice, type FirstWeekDay } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { noticeCard, typeStyle, wedges } from '../tokens';
+import { noticeCard, noticeOverrunSettles, typeStyle, wedges } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { Button, type ButtonVariant } from '../primitives/Button';
 import { Mascot } from '../primitives/Mascot';
@@ -42,6 +42,7 @@ export function FeedNoticeCard({
   gap = noticeCard.gap,
   padding = noticeCard.padding,
   fill = false,
+  onOverrun,
 }: {
   notice: FeedNotice;
   title?: string | undefined;
@@ -63,6 +64,8 @@ export function FeedNoticeCard({
   padding?: number;
   /** The card fills the height its page gives it, its parts in the middle (owner 15.11). */
   fill?: boolean;
+  /** Told once a filled card's parts are taller than the card, after its texts have settled at their sizes. */
+  onOverrun?: (() => void) | undefined;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
@@ -82,6 +85,19 @@ export function FeedNoticeCard({
   const [frameHeight, setFrameHeight] = useState(0);
   // The card's bottom padding is blank: a frame it overruns by no more than that cuts nothing.
   const scrollMore = useScrollMore(padding);
+  const { overruns } = scrollMore;
+  const asked = onOverrun !== undefined;
+  const tellOverrun = useEffectEvent(() => onOverrun?.());
+  useEffect(() => {
+    if (!overruns || !asked) return;
+    // A text that steps down to fit makes the card overrun for a moment only.
+    const settled = setTimeout(() => {
+      tellOverrun();
+    }, noticeOverrunSettles);
+    return () => {
+      clearTimeout(settled);
+    };
+  }, [overruns, asked]);
   const titleText = title !== undefined && (
     <Text
       style={[

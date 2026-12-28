@@ -111,6 +111,13 @@ export interface Feed {
    */
   answerYesterday(position: number, option: number): Promise<KnowledgeMark | undefined>;
   /**
+   * Gives the Yesterday under the Weekly Recap at `position` a card of its
+   * own right after it, for a screen the two do not fit on together. Each is
+   * then closed by its own swipe. Resolves whether it did: not when no Weekly
+   * Recap not folded, with a Yesterday under it, is there.
+   */
+  splitYesterday(position: number): Promise<boolean>;
+  /**
    * «Готово»: folds the Weekly Recap at `position` away for its week, and
    * its card then says so. With no Yesterday under it, its page has nothing
    * left to show, so it leaves the Feed, as a dropped card does, until
@@ -408,6 +415,8 @@ export async function openFeed({
       inTurn(() => quickQuestions.answer(position, option)),
     answerYesterday: (position, option) =>
       inTurn(() => noticeCards.answerYesterday(position, option)),
+    splitYesterday: (position) =>
+      inTurn(() => Promise.resolve(noticeCards.splitYesterday(position))),
     foldWeeklyRecap: (position) => eligible.refold(() => session.cards[position], true),
     restoreWeeklyRecap: () => eligible.refold(noticeCards.lastFolded, false),
     wordOfTheDay: () => inTurn(() => day.choose()),
