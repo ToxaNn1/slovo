@@ -3,9 +3,9 @@ import { useRoute } from 'expo-router/react-navigation';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useOnboardingOpen } from '../onboarding/onboarding';
 import { useStatusBarStyleInEffect } from '../settings/settings';
 import { TabBarUnder, useTabBarRoom, useTabStackSettled } from '../shell/edition-tabs';
+import { useOnboardingOpen } from '../use-onboarding-open';
 import { screenSettled } from '../use-open-screen';
 
 /**

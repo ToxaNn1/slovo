@@ -47,14 +47,9 @@ import { rarityTestQuestionOf, useApplyRarityTest } from '../mix/rarity-test';
 import { deviceClock } from '../device/device-clock';
 import { dateOfTime, timeOfDay } from '../notifications/notification-scheduler';
 import { TimePickerSheet, timePickerAvailable } from '../notifications/time-picker';
+import { useOnboardingOpen } from '../use-onboarding-open';
 
 const { onboarding: strings } = editionStrings;
-
-/** Whether the onboarding is open over the app. */
-export function useOnboardingOpen(): boolean {
-  const { onboarding } = useComposition();
-  return useSubscribed(onboarding, (module) => module.state.status !== 'finished');
-}
 
 /**
  * The app under the onboarding: VoiceOver skips it while the onboarding is
