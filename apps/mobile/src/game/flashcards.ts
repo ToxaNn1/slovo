@@ -9,10 +9,10 @@ import { useSubscribed, type OpeningState, type Source } from '../opening';
 
 const canStart = ({ flashcards }: Composition) => flashcards.canStart();
 
-/** What decides which Entries can be asked: the hidden ones and the Mix. */
-export const eligibility = ({ hiddenEntries, mix }: Composition): Source => ({
+/** What decides which Entries can be asked: the hidden ones, the Mix and the Rarity Range. */
+export const eligibility = ({ hiddenEntries, mix, rarityRange }: Composition): Source => ({
   subscribe(listener) {
-    const stops = [hiddenEntries.subscribe(listener), mix.subscribe(listener)];
+    const stops = [hiddenEntries, mix, rarityRange].map((source) => source.subscribe(listener));
     return () => {
       for (const stop of stops) stop();
     };
