@@ -137,6 +137,19 @@ describe('the Community Word card', () => {
     expect(screen.getByText(mascot)).toBeTruthy();
   });
 
+  it('draws its rays and plates in layers over the padding, where 100% is the whole box', async () => {
+    await renderFeed(correction, 412);
+    const layers = screen.getAllByTestId('community-word-layer', { includeHiddenElements: true });
+    // The rays, the name, the Entry and the note.
+    expect(layers).toHaveLength(4);
+    for (const layer of layers) {
+      expect(layer).toHaveStyle({ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 });
+      const [drawing] = layer.children;
+      expect(drawing).toHaveProp('width', '100%');
+      expect(drawing).not.toHaveStyle({ position: 'absolute' });
+    }
+  });
+
   it('leaves the Mascot out where a long text takes its room', async () => {
     await renderFeed(word, 12);
     await layOut({ room: 430, plate: 320 });

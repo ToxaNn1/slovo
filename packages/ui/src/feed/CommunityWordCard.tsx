@@ -34,6 +34,7 @@ import {
   typeStyle,
   wedges,
   withAlpha,
+  type Wedge as WedgePoints,
 } from '../tokens';
 
 /**
@@ -110,7 +111,7 @@ export function CommunityWordCard({
             }}
             style={styles.title}
           >
-            <Wedge points={wedges.communityTitle} color={ink} {...whole} />
+            <Plate points={wedges.communityTitle} color={ink} />
             <Text
               {...roleTextSize('communityTitle')}
               style={[typeStyle('communityTitle', tokens), styles.centred, { color: cream }]}
@@ -132,7 +133,7 @@ export function CommunityWordCard({
               importantForAccessibility="no-hide-descendants"
               style={styles.note}
             >
-              <Wedge points={wedges.communityPlate} color={ink} {...whole} />
+              <Plate points={wedges.communityPlate} color={ink} />
               <Icon name="favorite" color={tokens.colors.accent} size={card.note.star} />
               <Text
                 {...roleTextSize('communityNote')}
@@ -184,7 +185,7 @@ function EntryPlate({ row, onOpen }: { row: EntryRowModel; onOpen: () => void })
       onPress={onOpen}
       style={({ pressed }) => [styles.plate, { opacity: pressed ? 0.9 : 1 }]}
     >
-      <Wedge points={wedges.communityPlate} color={cream} {...whole} />
+      <Plate points={wedges.communityPlate} color={cream} />
       <WholeWordsText
         {...roleTextSize('communityWord')}
         text={row.title}
@@ -213,18 +214,29 @@ function EntryPlate({ row, onOpen }: { row: EntryRowModel; onOpen: () => void })
   );
 }
 
+/** A slanted plate behind the whole of its parent, the parent's padding included. */
+function Plate({ points, color }: { points: WedgePoints; color: string }) {
+  return (
+    <View testID="community-word-layer" pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Wedge points={points} color={color} {...whole} />
+    </View>
+  );
+}
+
 /** The rays behind the card, from a point a little above its middle to past its edges. */
 function Rays({ color }: { color: string }) {
   const { width, height } = card.rays.box;
   return (
-    <Svg
-      {...whole}
-      viewBox={`0 0 ${String(width)} ${String(height)}`}
-      preserveAspectRatio="xMidYMid slice"
-      accessible={false}
-    >
-      <Path d={RAYS} fill={color} />
-    </Svg>
+    <View testID="community-word-layer" pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg
+        {...whole}
+        viewBox={`0 0 ${String(width)} ${String(height)}`}
+        preserveAspectRatio="xMidYMid slice"
+        accessible={false}
+      >
+        <Path d={RAYS} fill={color} />
+      </Svg>
+    </View>
   );
 }
 
@@ -265,8 +277,12 @@ function usePlateEntrance() {
   }));
 }
 
-/** A drawing over the whole of its parent. */
-const whole = { width: '100%', height: '100%', style: StyleSheet.absoluteFill } as const;
+/**
+ * A drawing as large as the layer it lies in. The layer has no padding: an
+ * absolute child's 100% leaves its parent's padding out, which drew the plates
+ * smaller than their text.
+ */
+const whole = { width: '100%', height: '100%' } as const;
 
 const styles = StyleSheet.create({
   card: {
