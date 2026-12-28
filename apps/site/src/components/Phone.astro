@@ -1,26 +1,33 @@
 ---
-/** A phone mock-up: the dark body, the screen (styled by `class`), the status bar and the caption below. */
+import type { ImageMetadata } from 'astro';
+
+/** A phone: the dark body, a screenshot of the app on its screen and the caption below. */
 interface Props {
   label: string;
+  /** A screenshot of the app, whole, with its status bar. */
+  screen: ImageMetadata;
+  /** What the screen shows, for a reader who does not see it. */
+  alt: string;
   /** Sets the phone lower than its neighbours, as the design staggers them. */
   lowered?: boolean;
   /** How strongly the phone floats with the scroll and the pointer over the section's sky. */
-  float?: string;
-  class?: string;
+  float: string;
 }
 
-const { label, lowered = false, float, class: screenClass } = Astro.props;
+const { label, screen, alt, lowered = false, float } = Astro.props;
 ---
 
 <figure class:list={['m-0 flex flex-none snap-center flex-col gap-4', lowered && 'pt-14']}>
-  <div data-sky-float={float} class="h-[540px] w-[262px] rounded-[44px] bg-coal-tile p-[9px]">
-    <div class:list={['relative flex h-full flex-col overflow-hidden rounded-[36px]', screenClass]}>
-      <div class="relative flex justify-between text-xs font-bold">
-        <span>9:41</span>
-        <span>●●●</span>
-      </div>
-      <slot />
-    </div>
+  <div data-sky-float={float} class="w-[262px] rounded-[44px] bg-coal-tile p-[9px]">
+    <img
+      src={screen.src}
+      alt={alt}
+      width={screen.width}
+      height={screen.height}
+      loading="lazy"
+      decoding="async"
+      class="block h-auto w-full rounded-[36px]"
+    />
   </div>
   <figcaption class="text-base font-semibold">{label}</figcaption>
 </figure>
