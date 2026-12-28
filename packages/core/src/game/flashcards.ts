@@ -16,8 +16,8 @@ export const FLASHCARDS_CARDS = 15;
 export const FLASHCARDS_MIN = 5;
 
 /**
- * A deal of Flashcards: Words shown one card at a time, flipped to their
- * meaning, then answered «Знаю» or «Не знаю». `at` is the card on show while
+ * A deal of Flashcards: Words shown one card at a time, answered «Знаю» on
+ * either side, or «Не знаю» once flipped to their meaning. `at` is the card on show while
  * it plays; once every card is answered it is over, with the Words known and
  * unknown in the order they were answered.
  */
@@ -25,7 +25,7 @@ export interface FlashcardsDeck {
   readonly status: 'playing' | 'over';
   readonly cards: readonly Word[];
   readonly at: number;
-  /** Whether the card on show is turned to its meaning; only then it takes an answer. */
+  /** Whether the card on show is turned to its meaning; only then it takes «Не знаю». */
   readonly flipped: boolean;
   readonly known: readonly Word[];
   readonly unknown: readonly Word[];
@@ -56,8 +56,9 @@ export interface Flashcards {
   /** Turns the card on show to its meaning. */
   flip(): void;
   /**
-   * Answers the card on show, once it is flipped: writes its Knowledge Mark
-   * and turns to the next card, or ends the deal after the last.
+   * Answers the card on show: writes its Knowledge Mark and turns to the next
+   * card, or ends the deal after the last. «Не знаю» needs the card flipped
+   * first, as its meaning is what that reader came for.
    */
   answer(mark: KnowledgeMark): Promise<void>;
   /** Deals again the Words of the deal that was over and unknown; nothing at none. */
@@ -129,7 +130,8 @@ export function openFlashcards({
     answer: (mark) =>
       inTurn(async () => {
         const deck = state;
-        if (deck?.status !== 'playing' || !deck.flipped) return;
+        if (deck?.status !== 'playing') return;
+        if (mark === 'unknown' && !deck.flipped) return;
         const card = deck.cards[deck.at];
         if (card === undefined) return;
         await knowledge.set(card.id, mark);

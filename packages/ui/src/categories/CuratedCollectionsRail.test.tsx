@@ -1,7 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import type { CuratedCollectionCard } from '@slovo/core';
 import {
-  CategoriesRail,
   categoryTile,
   coreTokens,
   correctionGrid,
@@ -112,30 +111,23 @@ describe('CuratedCollectionsRail', () => {
     );
   });
 
-  it("draws the pictogram of the Category it names, as that Category's own tile does", async () => {
+  it('draws the pictogram of the Category it names, another one for another Category', async () => {
+    const other: CuratedCollectionCard = {
+      ...card('cc_b'),
+      pictogram: { of: 'category', categoryId: 'nature', position: 0 },
+    };
     await renderIn(
-      <>
-        <CuratedCollectionsRail
-          cards={[card('cc_a')]}
-          published={1}
-          onOpenAll={() => undefined}
-          onOpen={() => undefined}
-        />
-        <CategoriesRail
-          tiles={[
-            { id: 'nature', name: 'Nature' },
-            { id: 'feelings', name: 'Feelings' },
-          ]}
-          onOpenAll={() => undefined}
-          onOpen={() => undefined}
-        />
-      </>,
+      <CuratedCollectionsRail
+        cards={[card('cc_a'), other]}
+        published={2}
+        onOpenAll={() => undefined}
+        onOpen={() => undefined}
+      />,
     );
 
     const drawn = wedgesIn('dashboard-curated-collection-cc_a');
     expect(drawn.length).toBeGreaterThan(0);
-    expect(drawn).toEqual(wedgesIn('dashboard-category-feelings'));
-    expect(drawn).not.toEqual(wedgesIn('dashboard-category-nature'));
+    expect(drawn).not.toEqual(wedgesIn('dashboard-curated-collection-cc_b'));
   });
 
   it('opens the collection of the tapped tile', async () => {

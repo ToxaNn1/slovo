@@ -227,7 +227,13 @@ export {
 } from './categories/CuratedCollectionsRail';
 export { RailScreenHero } from './dashboard/RailScreenHero';
 export { CategoriesRail } from './categories/CategoriesRail';
-export { CategoryGrid, GridTitle, HeroTiles, type GridTile } from './categories/CategoryGrid';
+export {
+  CategoryCoverGrid,
+  CategoryGrid,
+  GridTitle,
+  HeroTiles,
+  type GridTile,
+} from './categories/CategoryGrid';
 export { CorrectionTypeGrid } from './categories/CorrectionTypeGrid';
 export { CorrectionCategoryGrid } from './categories/CorrectionCategoryGrid';
 export {
@@ -251,7 +257,6 @@ export type { MoodDays } from './progress/mood-line';
 export { systemSchedule } from './providers/system-schedule';
 export {
   categoryGrid,
-  categoryGridBox,
   correctionGrid,
   categoryTile,
   collectionCard,

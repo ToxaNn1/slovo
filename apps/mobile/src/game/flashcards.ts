@@ -85,7 +85,8 @@ export function useFlashcardsPlay(deck: FlashcardsDeck): {
     deck: answered ?? deck,
     turn,
     flip: () => {
-      flashcards.flip();
+      // The answered card still flies off: the flip would turn the one under it.
+      if (answered === undefined) flashcards.flip();
     },
     answer: (mark) => {
       if (answered !== undefined) return;
