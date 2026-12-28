@@ -27,6 +27,8 @@ async function renderCover(overrides: Partial<ComponentProps<typeof MixCategoryC
         tone="tile"
         size="two"
         on
+        words="Words"
+        wordsLabel="Words: Body"
         onOpen={() => undefined}
         onToggle={() => undefined}
         {...overrides}
@@ -91,13 +93,15 @@ describe('MixCategoryCover', () => {
     for (const fill of fills) expect(fill).toMatch(/^#([0-9a-f]{2})\1\1$/);
   });
 
-  it('draws the blank card for a Category without art and still opens', async () => {
+  it('draws the blank card for a Category without art, and both its parts still work', async () => {
     const onOpen = jest.fn();
-    await renderCover({ categoryId: 'a-new-category', name: 'New', onOpen });
+    const onToggle = jest.fn();
+    await renderCover({ categoryId: 'a-new-category', name: 'New', onOpen, onToggle });
 
     expect(drawnShapes()).toBe(2);
-    await fireEvent.press(screen.getByRole('button', { name: 'New' }));
-    expect(onOpen).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'New' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Words: Body' }));
+    expect([onOpen.mock.calls.length, onToggle.mock.calls.length]).toEqual([1, 1]);
   });
 
   it('says whether the Category is in the Mix', async () => {
@@ -106,27 +110,38 @@ describe('MixCategoryCover', () => {
     expect(screen.getByRole('checkbox', { name: 'Body' })).not.toBeChecked();
   });
 
-  it('opens the Category on a tap and turns it on or off by its box alone', async () => {
+  it('turns the Category on or off by a tap on its picture or its name, and never opens it', async () => {
     const onOpen = jest.fn();
     const onToggle = jest.fn();
     await renderCover({ onOpen, onToggle });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Body' }));
-    expect([onOpen.mock.calls.length, onToggle.mock.calls.length]).toEqual([1, 0]);
+    const face = screen.getByRole('checkbox', { name: 'Body' });
+    expect(face).toBeChecked();
+    await fireEvent.press(within(face).getByTestId('mix-chip-human-body-check'));
+    await fireEvent.press(within(face).getByText('Body'));
 
-    const box = screen.getByRole('checkbox', { name: 'Body' });
-    expect(box).toBeChecked();
-    await fireEvent.press(box);
-    expect([onOpen.mock.calls.length, onToggle.mock.calls.length]).toEqual([1, 1]);
+    expect(onToggle).toHaveBeenCalledTimes(2);
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it('gives the box a full touch target and VoiceOver a stop of its own, outside the cover’s button', async () => {
+  it('opens the Category’s Words by its strip, and never turns it on or off', async () => {
+    const onOpen = jest.fn();
+    const onToggle = jest.fn();
+    await renderCover({ onOpen, onToggle });
+
+    const strip = screen.getByRole('button', { name: 'Words: Body' });
+    await fireEvent.press(within(strip).getByText('Words'));
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('gives the strip a full touch target and VoiceOver a stop of its own, outside the checkbox', async () => {
     await renderCover();
 
-    expect(screen.getByRole('checkbox', { name: 'Body' })).toHaveStyle({
-      width: minTouchTarget,
-      height: minTouchTarget,
+    expect(screen.getByRole('button', { name: 'Words: Body' })).toHaveStyle({
+      minHeight: minTouchTarget,
     });
-    expect(within(screen.getByRole('button', { name: 'Body' })).queryByRole('checkbox')).toBeNull();
+    expect(within(screen.getByRole('checkbox', { name: 'Body' })).queryByRole('button')).toBeNull();
   });
 });

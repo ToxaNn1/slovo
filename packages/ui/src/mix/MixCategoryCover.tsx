@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, {
   Circle,
   ClipPath,
@@ -12,12 +12,19 @@ import Svg, {
   Polygon,
 } from 'react-native-svg';
 
-import { PressedTile } from '../primitives/PressedTile';
+import { RowChevron } from '../primitives/RowChevron';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useTapped } from '../providers/TapsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { minTouchTarget, mixScreenDrawing, roleTextSize, typeStyle } from '../tokens';
+import {
+  minTouchTarget,
+  mixScreenDrawing,
+  offsetShadow,
+  pressedFade,
+  roleTextSize,
+  typeStyle,
+} from '../tokens';
 import {
   coverArtBox,
   coverArtOf,
@@ -41,17 +48,18 @@ const spot = { cx: 70, cy: 95, rx: 58, ry: 13, opacity: 0.7, step: 5, dot: 1.4 }
 export type MixCoverTone = 'tile' | 'red' | 'ink' | 'quiet';
 
 /**
- * A Category's cover on «Мої Теми» (mock-up A, owner 25.12): the Category's
+ * A Category's cover on «Мої Теми» (mock-up А, owner 28.12): the Category's
  * drawing (`category-cover-art`) over a red halftone spot, a check box in
  * the corner, its name under the picture in a box of two lines, so the
- * covers of a group are one height. A Category without a drawing shows a
- * blank card. While the Category is out of the Mix the picture turns grey
- * and fades, and the box empties. A press on the cover opens the Category;
- * its box alone turns it on or off (owner 27.12), a tap area of its own over
- * the corner. VoiceOver reads the two as a button and a checkbox of the
- * Category's name. The box of a `kept` cover, the last Category in the Mix,
- * still takes the press, so the caller can say why it stays, is not dimmed
- * and reads its hint to VoiceOver.
+ * covers of a group are one height, and at its foot the strip `words`. A
+ * Category without a drawing shows a blank card. While the Category is out of
+ * the Mix the picture turns grey and fades, its name is muted and the box
+ * empties. A press on the picture or the name turns the Category on or off;
+ * the strip alone opens it. VoiceOver reads the two as a checkbox of the
+ * Category's name and a button, `wordsLabel`. The `kept` cover, the last
+ * Category in the Mix, still takes the press, so the caller can say why it
+ * stays, is not dimmed and reads its hint to VoiceOver. The part under the
+ * finger fades and nothing moves, so Reduce Motion changes nothing.
  * `size` is the group's: big covers in two columns, small ones in three.
  */
 export const MixCategoryCover = memo(function MixCategoryCover({
@@ -62,6 +70,8 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   on,
   kept = false,
   keptHint,
+  words,
+  wordsLabel,
   onOpen,
   onToggle,
   testID,
@@ -72,13 +82,18 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   tone: MixCoverTone;
   size: 'two' | 'three';
   on: boolean;
-  /** The last Category in the Mix: its box can't take it out, and `keptHint` says why. */
+  /** The last Category in the Mix: a press can't take it out, and `keptHint` says why. */
   kept?: boolean;
   keptHint?: string;
+  /** The strip's text. */
+  words: string;
+  /** What VoiceOver reads for the strip: its text and the Category's name. */
+  wordsLabel: string;
   /** Opens the Category's screen. */
   onOpen: () => void;
   /** Asks to take the Category out of the Mix or put it in, a `kept` one's too. */
   onToggle: () => void;
+  /** The strip's own id, as the analytics name an opened Category; the checkbox adds `-toggle`. */
   testID: string;
 }) {
   const tokens = useTokens();
@@ -102,98 +117,110 @@ export const MixCategoryCover = memo(function MixCategoryCover({
   const nameType = typeStyle(nameRole, tokens);
   const toggleId = `${testID}-toggle`;
   const toggle = useTapped(toggleId, onToggle);
+  const open = useTapped(testID, onOpen);
   return (
-    <View>
-      <PressedTile
-        testID={testID}
-        tone="tile"
-        radius={cover.radius}
-        onPress={onOpen}
-        accessibilityLabel={name}
-        faceStyle={styles.face}
-      >
-        <View
-          style={[
-            styles.picture,
-            { height: box.height, backgroundColor: ground, opacity: on ? 1 : cover.offAlpha },
-          ]}
+    <View style={styles.tile}>
+      <View style={[styles.edge, { backgroundColor: colors.tileEdge }]} />
+      <View style={[styles.face, { backgroundColor: colors.tile }]}>
+        <Pressable
+          testID={toggleId}
+          accessibilityRole="checkbox"
+          accessibilityLabel={name}
+          {...voice}
+          // The last Category keeps its bright look (owner, 30.11) and its tap, which
+          // says why it stays (app pass 06.12): a disabled state would drop the tap.
+          accessibilityHint={kept ? keptHint : undefined}
+          accessibilityState={{ checked: on }}
+          onPress={toggle}
+          style={({ pressed }) => pressed && styles.pressed}
         >
-          <CoverPicture
-            categoryId={categoryId}
-            on={on}
-            ink={colors.ink}
-            cream={light.background}
-            red={light.accent}
-            dark={light.ink}
-            idPrefix={testID}
-          />
           <View
-            testID={`${testID}-check`}
             style={[
-              styles.check,
-              on
-                ? // The ink edge keeps a picked box apart from a red ball of the picture behind it (app pass 06.12).
-                  {
-                    backgroundColor: mark.box,
-                    borderWidth: cover.check.border,
-                    borderColor: light.ink,
-                  }
-                : {
-                    backgroundColor: cover.check.emptyFill,
-                    borderWidth: cover.check.border,
-                    borderColor: light.ink,
-                  },
+              styles.picture,
+              { height: box.height, backgroundColor: ground, opacity: on ? 1 : cover.offAlpha },
             ]}
           >
-            {on && (
-              <Svg
-                width={cover.check.mark.width}
-                height={cover.check.mark.height}
-                viewBox="0 0 26 22"
-              >
-                <Polygon points="0,12 4,8 10,14 22,0 26,4 10,22" fill={mark.tick} />
-              </Svg>
-            )}
+            <CoverPicture
+              categoryId={categoryId}
+              on={on}
+              ink={colors.ink}
+              cream={light.background}
+              red={light.accent}
+              dark={light.ink}
+              idPrefix={testID}
+            />
+            <View
+              testID={`${testID}-check`}
+              style={[
+                styles.check,
+                // The ink edge keeps a picked box apart from a red ball of the picture behind it (app pass 06.12).
+                {
+                  backgroundColor: on ? mark.box : cover.check.emptyFill,
+                  borderWidth: cover.check.border,
+                  borderColor: light.ink,
+                },
+              ]}
+            >
+              {on && (
+                <Svg
+                  width={cover.check.mark.width}
+                  height={cover.check.mark.height}
+                  viewBox="0 0 26 22"
+                >
+                  <Polygon points="0,12 4,8 10,14 22,0 26,4 10,22" fill={mark.tick} />
+                </Svg>
+              )}
+            </View>
           </View>
-        </View>
-        <View
-          style={[
-            styles.name,
-            {
-              borderTopColor: colors.ink,
-              paddingHorizontal: box.name.x,
-              paddingTop: box.name.top,
-              paddingBottom: box.name.bottom,
-              minHeight: cover.nameRule + box.name.top + 2 * nameType.lineHeight + box.name.bottom,
-            },
+          <View
+            style={[
+              styles.name,
+              {
+                borderTopColor: colors.ink,
+                paddingHorizontal: box.name.x,
+                paddingTop: box.name.top,
+                paddingBottom: box.name.bottom,
+                minHeight:
+                  cover.nameRule + box.name.top + 2 * nameType.lineHeight + box.name.bottom,
+              },
+            ]}
+          >
+            {/* The covers of a group keep one height, so the name stops growing at 1.3×; a word
+              wider than a narrow cover («Розстріляна» in three columns) shrinks, never breaks. */}
+            <WholeWordsText
+              {...voice}
+              lines={NAME_LINES}
+              {...roleTextSize(nameRole)}
+              text={name}
+              typeRole={nameRole}
+              style={[nameType, { color: on ? colors.ink : colors.muted }]}
+            />
+          </View>
+        </Pressable>
+        {/* Beside the checkbox, not in it: iOS hides a control's children from VoiceOver. */}
+        <Pressable
+          testID={testID}
+          accessibilityRole="button"
+          accessibilityLabel={wordsLabel}
+          {...voice}
+          onPress={open}
+          style={({ pressed }) => [
+            styles.strip,
+            { borderTopColor: colors.line, paddingHorizontal: box.name.x },
+            pressed && styles.pressed,
           ]}
         >
-          {/* The covers of a group keep one height, so the name stops growing at 1.3×; a word
-            wider than a narrow cover («Розстріляна» in three columns) shrinks, never breaks. */}
-          <WholeWordsText
+          <Text
             {...voice}
-            lines={NAME_LINES}
-            {...roleTextSize(nameRole)}
-            text={name}
-            typeRole={nameRole}
-            style={[nameType, { color: colors.ink }]}
-          />
-        </View>
-      </PressedTile>
-      {/* Beside the tile, not in it: iOS hides a button's children from VoiceOver. The box is
-        drawn in the picture, so the cover looks as before; this is its tap area. */}
-      <Pressable
-        testID={toggleId}
-        accessibilityRole="checkbox"
-        accessibilityLabel={name}
-        {...voice}
-        // The last Category keeps its bright look (owner, 30.11) and its tap, which
-        // says why it stays (app pass 06.12): a disabled state would drop the tap.
-        accessibilityHint={kept ? keptHint : undefined}
-        accessibilityState={{ checked: on }}
-        onPress={toggle}
-        style={styles.toggle}
-      />
+            {...roleTextSize('headerAction')}
+            numberOfLines={1}
+            style={[typeStyle('headerAction', tokens), styles.words, { color: colors.ink }]}
+          >
+            {words}
+          </Text>
+          <RowChevron tone="ink" />
+        </Pressable>
+      </View>
     </View>
   );
 });
@@ -372,7 +399,17 @@ function greyOf(hex: string): string {
 }
 
 const styles = StyleSheet.create({
-  face: { overflow: 'hidden' },
+  tile: { paddingBottom: offsetShadow.rest.depth },
+  edge: {
+    position: 'absolute',
+    top: offsetShadow.rest.depth,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: cover.radius,
+  },
+  face: { overflow: 'hidden', borderRadius: cover.radius },
+  pressed: { opacity: pressedFade },
   picture: { overflow: 'hidden' },
   check: {
     position: 'absolute',
@@ -384,6 +421,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toggle: { position: 'absolute', top: 0, right: 0, width: minTouchTarget, height: minTouchTarget },
   name: { borderTopWidth: cover.nameRule },
+  strip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: minTouchTarget,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  words: { flexShrink: 1 },
 });

@@ -36,7 +36,7 @@ export function MyMixScreen({
   const count = useMixCount();
 
   return (
-    // A tap that would take out the Mix's last Category says so in a toast.
+    // A Category taken out can be put back from a toast; the Mix's last one says why it stays.
     <UndoToastProvider>
       <SafeAreaView
         testID="mix"

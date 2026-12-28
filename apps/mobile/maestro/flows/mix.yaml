@@ -1,6 +1,6 @@
 # Мої Теми, the centre tab: the Categories as covers in four groups, a count
 # beside the title. Taking a Category out applies at once and is kept across
-# tabs; a group's «N з M · зняти» takes its Categories out and «· усі» puts them
+# tabs; a group's «Зняти всі» takes its Categories out and «Вибрати всі» puts them
 # back; the last Category in stays in. A subflow of `smoke-2.yaml`; run it from
 # there. It starts from the whole Mix (`mix-reset.yaml`) and leaves it so.
 appId: ${APP_ID || 'app.slovo.uk'}
@@ -19,16 +19,16 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: mix-tile-quickQuestion
 - assertVisible:
-    id: mix-group-1
-    text: 8 з 8 · зняти
+    id: mix-group-1-count
+    text: Вибрано 8 з 8 тем
 - takeScreenshot: mix-all
-# Its box takes a Category out, at once (a tap on the cover opens the Category): its group and the count.
+# A tap on its cover takes a Category out, at once (its strip «Слова» opens it): its group and the count.
 # The counts tell it, as iOS gives Maestro no `checked` of a box.
 - tapOn:
     id: mix-chip-technology-toggle
 - assertVisible:
-    id: mix-group-1
-    text: 7 з 8 · усі
+    id: mix-group-1-count
+    text: Вибрано 7 з 8 тем
 - assertVisible:
     id: mix-selected
     text: Вибрано 19 з 20 тем
@@ -39,25 +39,25 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: tab-mix
 - assertVisible:
-    id: mix-group-1
-    text: 7 з 8 · усі
+    id: mix-group-1-count
+    text: Вибрано 7 з 8 тем
 - assertVisible:
     id: mix-selected
     text: Вибрано 19 з 20 тем
-# «· усі» puts the group back whole; «· зняти» takes it out.
+# «Вибрати всі» puts the group back whole; «Зняти всі» takes it out.
 - tapOn:
     id: mix-group-1
 - assertVisible:
-    id: mix-group-1
-    text: 8 з 8 · зняти
+    id: mix-group-1-count
+    text: Вибрано 8 з 8 тем
 - assertVisible:
     id: mix-selected
     text: Вибрано 20 з 20 тем
 - tapOn:
     id: mix-group-1
 - assertVisible:
-    id: mix-group-1
-    text: 0 з 8 · усі
+    id: mix-group-1-count
+    text: Вибрано 0 з 8 тем
 - assertVisible:
     id: mix-selected
     text: Вибрано 12 з 20 тем
