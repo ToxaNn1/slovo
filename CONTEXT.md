@@ -229,7 +229,7 @@ A sentence showing a Word or an Idiom in use.
 _Avoid_: Usage, sample
 
 **Synonym**:
-A word with a close meaning, shown to help understanding. On a Word card, one that is the whole Lemma of exactly one live Word opens that Word's card on a tap, a Hidden one too; every other one is plain text.
+A word with a close meaning, shown to help understanding. On a Word card, one that is the whole Lemma of exactly one live Word opens that Word's card on a tap, a Hidden one too; every other one is plain text. With `wordChips` on, each is a Word Chip instead: a tap turns the card, and the Card back shows the Word's meaning with «Відкрити картку», or offers to write a Synonym SLOVO has no Word for down as an Own Word.
 
 **Region**:
 Where a dialect Word is said (e.g. Гуцульщина), a short text in the Edition's language. Only a Word with the dialectal register label («діал.») carries one, and the Language Pack build refuses it on any other Word. The Entry card, its Self-check state once revealed and the Share Card show it after that label, «діал., Гуцульщина», and VoiceOver reads it there.
@@ -284,6 +284,18 @@ _Avoid_: Hack, advice, lifehack
 **Entry card**:
 How the app shows one Entry: a Word card, a Correction card, an Idiom card, a Synonym Row card or a Tip card in the same frame, with heart, Collections and «⋯» in its top-right corner; the «⋯» sheet holds the mark items, share, hide and «Повідомити про помилку», and a side swipe sets a Knowledge Mark. Every card but the Word of the Day's is a fixed frame the height of the Feed's page: a Word card with the tabs «Суть», «Приклад», «Зв’язки» and «Історія» under its Lemma, a Correction card with «Як краще», «Чому» and «Приклади» under its struck non-standard form, an Idiom card with «Суть», «Звідки» and «Приклад» under its expression, a Tip card with «Правило» (and, with `tipExceptions` on, «Винятки» for a Tip with exceptions), and a Synonym Row card with its members four to a tab, «Ряд · 1/2», «Ряд · 2/2», empty tabs left out. With `sourceTab` on too, each of them ends with a tab «Джерело» that names the Entry's sources one to a line, and the source line leaves the other tabs. Content too tall for the frame shrinks a Text size step at a time down to the floor, then is clamped under «Детальніше», which opens it whole in a scroll inside the card. The Feed and every screen that opens a kept Entry show the same Entry card.
 _Avoid_: Item, tile (for a card; a tile is the pressed button of the design)
+
+**Word Chip**:
+A chip on a Word's card that answers a tap: its Category, part of speech with gender, a register label or a Synonym. A tap turns the card to the chip's Card back; Antonyms stay plain text. Its Feature Switch is `wordChips`; off, the chips are plain labels and a Synonym opens its Word at once. Its Ukrainian name is «бейдж слова».
+_Avoid_: Badge (a progress milestone), tag, label button
+
+**Card back**:
+The other side of a Word's card, which a Word Chip turns it to: what the chip means and up to 3 more Words like this one from the same Category, or a Synonym's meaning. While it shows, the card takes no Knowledge Mark; «‹ {слово}» turns it back to the front, on the tab it was left at.
+_Avoid_: Popup, flip side, sheet
+
+**Chip hop**:
+The small jump of one Word Chip that shows it can be tapped, once a visit of a card, after a second of rest. A dialectal or archaic label goes first, then the Category, then a Synonym, and not the same kind twice in a row while another is there. After 3 opened chips on this device it comes on about one card in five. With Reduce Motion the same chip lights up softly once and fades instead, and nothing moves.
+_Avoid_: Bounce, wiggle, hint animation
 
 **Text size**:
 «Шрифт і розмір»: the size the Entry card's texts start from. With its Feature Switch on, one of «Як у системі» (the phone's text size within a cap), «Більший» and «Найбільший», steps of one ordered ladder whose lowest step is the shrink floor; stored S and M read as «Як у системі», L as «Більший», XL as «Найбільший». Off, the old scale S, M, L, XL with the floor S.

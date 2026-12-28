@@ -99,10 +99,14 @@ async function openMenuOfDueWord({ nearLevel = false, reduceMotion = false } = {
   const card = await composition.entryCard('w_test');
   if (card === undefined) throw new Error('No card for w_test');
   await renderApp(
-    <UndoToastProvider>
-      <LeavingCard card={card} />
-      <MascotCelebrations />
-    </UndoToastProvider>,
+    {
+      index: () => (
+        <UndoToastProvider>
+          <LeavingCard card={card} />
+          <MascotCelebrations />
+        </UndoToastProvider>
+      ),
+    },
     { shell: testShell({ composition: opened(composition) }), settings: { reduceMotion } },
   );
   jest.useFakeTimers();

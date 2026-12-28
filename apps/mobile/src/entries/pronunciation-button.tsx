@@ -185,6 +185,11 @@ function PlayingLemma({ lemma, entryId }: { lemma: string; entryId: string }) {
   );
 }
 
+/** Whether the Entry with this id is read aloud now. */
+export function useIsPronounced(id: string): boolean {
+  return useSyncExternalStore(subscribe, () => pronunciation.stateOf(id) === 'playing');
+}
+
 /** What the voice screen needs to read the sample Word. */
 export interface SampleReading {
   /** Whether the chosen voice reads the sample Word now. */

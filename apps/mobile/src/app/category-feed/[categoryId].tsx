@@ -1,7 +1,7 @@
 import { Redirect } from 'expo-router';
 
 import { useBlockCategories, useSubcategories } from '@/categories/categories';
-import { CategoryFeedScreen } from '@/categories/category-feed';
+import { CategoryFeedScreen } from '@/list-feed/category-feed';
 import { useQueryParam, useSegmentParam } from '@/route-params';
 import { useEditionInEffect } from '@/edition/remote-switches';
 

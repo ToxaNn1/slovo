@@ -18,7 +18,7 @@ import {
   type CoverArtDraw,
   type CoverArtShape,
   type CoverInk,
-} from '../mix/category-cover-art';
+} from './category-cover-art';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 
 /** The halftone spot the art stands on, in the art's box. */
