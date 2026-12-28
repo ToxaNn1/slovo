@@ -451,6 +451,9 @@ export type Easing = readonly [number, number, number, number];
 /** CSS `ease`, for the motions the design gives no curve. */
 const ease: Easing = [0.25, 0.1, 0.25, 1];
 
+/** How long a button waits for its request before it shows a spinner, in milliseconds. */
+export const busySpinnerDelay = 300;
+
 /** The design's motions: durations in milliseconds and their curves. */
 export const motion = {
   press: { duration: 80, easing: ease },

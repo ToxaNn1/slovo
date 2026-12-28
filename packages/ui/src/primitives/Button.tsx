@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -13,6 +13,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
+  busySpinnerDelay,
   buttonHeight,
   buttonIcon,
   buttonHeightInSheet,
@@ -50,12 +51,28 @@ export function ButtonsInSheet({ children }: { children: ReactNode }) {
   return <InSheetContext.Provider value>{children}</InSheetContext.Provider>;
 }
 
+/** Whether the wait has lasted `busySpinnerDelay`. */
+function useLongWait(waiting: boolean): boolean {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setTimeout(() => {
+      setLong(true);
+    }, busySpinnerDelay);
+    return () => {
+      clearTimeout(timer);
+      setLong(false);
+    };
+  }, [waiting]);
+  return waiting && long;
+}
+
 /**
  * A button of the design (`docs/design/README.md`): the label in the
  * `buttonLabel` type role on a pressed tile of `radius.button`. A mark, such
  * as SLOVO ID's, goes before the label, and VoiceOver skips it. While its
- * request is on the way it shows a spinner beside the label and takes no
- * press; disabled, it is dimmed, a primary one on the neutral tile, and takes none either. Its height is the
+ * request is on the way it takes no press, and dims with a spinner beside the label
+ * once the wait is long enough to notice, so a quick one flashes none; disabled, it is dimmed, a primary one on the neutral tile, and takes none either. Its height is the
  * boards' on every screen, a little lower inside a sheet.
  */
 export function Button({
@@ -110,6 +127,7 @@ export function Button({
   const height = size === 'large' && inSheet ? buttonHeightInSheet : buttonHeight[size];
   // A disabled primary button takes the neutral tile: dimmed, the red one left its
   // label too faint on the cream (app pass 29.11).
+  const spinning = useLongWait(busy);
   const look = disabled && variant === 'primary' && size !== 'covers' ? 'neutral' : variant;
   const flatRed = disabled && look === 'primary';
   const labelColor = {
@@ -127,10 +145,11 @@ export function Button({
         sounds.play('tap');
         onPress(event);
       }}
-      disabled={busy || disabled}
+      disabled={spinning || disabled}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ busy, selected }}
+      // Takes no press from the first moment of a wait, though it dims only with the spinner.
+      accessibilityState={{ busy, selected, disabled: busy || disabled }}
       faceStyle={[
         styles.face,
         { minHeight: height, paddingHorizontal: buttonSide[size] },
@@ -143,7 +162,12 @@ export function Button({
       testID={testID}
     >
       <View style={styles.content}>
-        {busy && <ActivityIndicator color={labelColor} />}
+        {spinning && (
+          <ActivityIndicator
+            color={labelColor}
+            testID={testID === undefined ? undefined : `${testID}-spinner`}
+          />
+        )}
         {mark}
         {icon !== undefined && <Icon name={icon} size={buttonIcon} color={labelColor} />}
         <Text

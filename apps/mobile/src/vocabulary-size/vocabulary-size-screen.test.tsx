@@ -225,6 +225,41 @@ describe('the Vocabulary Size Test in the app', () => {
     expect(screen.getByTestId('vocabulary-size-result-estimate')).toHaveTextContent('200');
   });
 
+  it('takes one tap on the last «Далі», and shows a spinner there only once the wait is long', async () => {
+    await renderAt('/game');
+    await press('vocabulary-size-card');
+    for (let list = 1; list < 4; list += 1) {
+      for (const { id, text } of listed())
+        if (lemmas.has(text)) await fireEvent.press(screen.getByTestId(id));
+      await press('vocabulary-size-list-next');
+    }
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const kept = userState.write.bind(userState);
+    const write = jest.spyOn(userState, 'write').mockImplementationOnce(async (change) => {
+      await slow;
+      await kept(change);
+    });
+    const spinner = () => screen.queryByTestId('vocabulary-size-list-next-spinner');
+
+    await fireEvent.press(screen.getByTestId('vocabulary-size-list-next'));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByTestId('vocabulary-size-list-next')).toBeBusy();
+    expect(spinner()).toBeNull();
+    await settle();
+    expect(spinner()).not.toBeNull();
+    await fireEvent.press(screen.getByTestId('vocabulary-size-list-next'));
+    expect(write).toHaveBeenCalledTimes(1);
+
+    release();
+    await settle();
+    expect(screen.getByTestId('vocabulary-size-result')).toBeOnTheScreen();
+  });
+
   it('skips no list on a double tap on «Далі»', async () => {
     await renderAt('/game');
     await press('vocabulary-size-card');

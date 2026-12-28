@@ -27,7 +27,7 @@ import { seededRandomOf } from './game/seeded-random';
 import { openDueQuiz } from './due-quiz/due-quiz';
 import { openChosenMix } from './mix/chosen-mix';
 import { createHiding } from './mix/hiding';
-import { openEligibility } from './mix/open-eligibility';
+import { openEligibility, setBeforeFollowed } from './mix/open-eligibility';
 import { createRarityTest } from './mix/rarity-test';
 import { createVocabularySize } from './vocabulary-size/vocabulary-size';
 import { openOnboarding } from './onboarding/onboarding';
@@ -87,13 +87,13 @@ export async function openComposition({
     ...(written === undefined ? {} : { written }),
   });
   /**
-   * The turns Search builds what it reads in, so the app draws between its
-   * slices: a timer of 0 ms on the device's schedule, unwrapped, since a pause
-   * the closing cancelled would hold a query of a screen still drawn over this
-   * composition for good. Without a schedule, as in tools and tests, in one piece.
+   * The turns long work runs in, such as what Search builds and the Game's
+   * offers, so the app draws between its slices: a timer of 0 ms on the
+   * device's schedule, unwrapped, since a pause the closing cancelled would
+   * hold a query of a screen still drawn over this composition for good. Without a schedule, as in tools and tests, in one piece.
    */
   const { schedule: deviceSchedule } = ports;
-  const searchTurns =
+  const turns =
     deviceSchedule === undefined
       ? undefined
       : {
@@ -111,7 +111,7 @@ export async function openComposition({
       comparison,
       userState,
       ownWords,
-      turns: searchTurns,
+      turns,
     });
     return backend === undefined
       ? search
@@ -243,6 +243,7 @@ export async function openComposition({
     clock,
     random,
     ...(schedule === undefined ? {} : { schedule }),
+    turns,
     modes,
     eligibility,
     dayTurned,
@@ -299,7 +300,7 @@ export async function openComposition({
   const vocabularySize = createVocabularySize({
     edition,
     entries,
-    rarityRange,
+    rarityRange: setBeforeFollowed({ rarityRange, hold, pause: turns?.pause }),
     userState,
     clock,
     random,
@@ -375,7 +376,7 @@ export async function openComposition({
       seeded: seededRandomOf,
       analytics,
       // Asks its Words in the turns Search builds in, so a long due list never holds a frame.
-      turns: searchTurns,
+      turns,
     }),
     communityCounters,
     progress,
