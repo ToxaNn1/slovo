@@ -205,20 +205,32 @@ async function renderScreen({
   return composition;
 }
 
-/** The Profile's blocks, as the reader meets them from the top. */
+/** The Profile's blocks: its card, the tabs, what each tab holds and the foot under both. */
 const BLOCKS = [
   'profile-settings',
+  'profile-card',
   'profile-level',
+  'profile-reader-name',
+  'profile-level-left',
   'profile-streak',
-  'stats-calendar',
-  'profile-badges-count',
-  'profile-header',
+  'profile-tab-badges',
+  'profile-next-badge-name',
+  'profile-badges',
+  'profile-badges-ahead',
+  'profile-all-badges',
   'profile-ladder',
-  'profile-share-level',
+  'stats-calendar',
   'profile-break',
-  'profile-freeze-card',
+  'profile-freeze-row',
+  'profile-goal',
+  'profile-share-level',
   'profile-save-progress',
 ];
+
+/** Opens the tab «Серія»: the calendar, the Break, the freezes and the goal. */
+async function openStreakTab() {
+  await fireEvent.press(screen.getByRole('tab', { name: strings.tabs.streak }));
+}
 
 /** The test IDs of the blocks on the screen, in the order they render. */
 function blockOrder(): string[] {
@@ -232,9 +244,10 @@ function blockOrder(): string[] {
 /** The lines of the counters «Без лічильників» hides. */
 const counterLines = [
   'profile-level',
-  'profile-level-name',
-  'profile-level-progress',
+  'profile-level-bar',
   'profile-level-left',
+  'profile-card-share',
+  'profile-share-level',
   'profile-total-xp',
   'profile-ladder',
   'profile-streak',
@@ -256,12 +269,12 @@ describe('the Profile', () => {
     const layOut = async (width: number) => {
       await fireEvent(room, 'layout', { nativeEvent: { layout: { width } } });
       await fireEvent(measure, 'textLayout', {
-        nativeEvent: { lines: [{ width: 34 }, { width: 60 }] },
+        nativeEvent: { lines: [{ width: 41 }, { width: 72 }] },
       });
     };
 
     await layOut(120);
-    expect(words).toHaveStyle({ fontSize: 15 });
+    expect(words).toHaveStyle({ fontSize: 18 });
     expect(words).toHaveTextContent('днів\nпоспіль', { normalizer: (text) => text });
 
     // Beside a three-digit Streak on the smallest phone the room is narrower than «поспіль».
@@ -270,8 +283,8 @@ describe('the Profile', () => {
     const fontSize = Number(
       typeof style === 'object' && style !== null ? Reflect.get(style, 'fontSize') : undefined,
     );
-    expect(fontSize).toBeLessThan(15);
-    expect(fontSize * (60 / 15)).toBeLessThanOrEqual(45);
+    expect(fontSize).toBeLessThan(18);
+    expect(fontSize * (72 / 18)).toBeLessThanOrEqual(45);
     expect(words).toHaveTextContent('днів\nпоспіль', { normalizer: (text) => text });
   });
 
@@ -291,43 +304,95 @@ describe('the Profile', () => {
     expect(within(best).getByText('0')).toBeOnTheScreen();
     expect(within(best).getByText(strings.record)).toBeOnTheScreen();
     expect(best).toHaveAccessibleName('найдовша 0 днів');
-    expect(screen.getByTestId('profile-level-number')).toHaveTextContent('0');
-    expect(screen.getByTestId('profile-level-name')).toHaveTextContent('Початківець');
-    expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile-badges-count')).toHaveTextContent(
-      `0 з ${String(edition.badges.length)}`,
-    );
-    for (const { name } of edition.badges) expect(screen.getByLabelText(name)).toBeOnTheScreen();
-    const heads = screen.getAllByRole('header');
-    const places = edition.badgeFamilies.map(({ name }) =>
-      heads.indexOf(screen.getByRole('header', { name })),
-    );
-    expect(places).toEqual([...places].sort((a, b) => a - b));
-    for (const { id } of edition.badgeFamilies) {
-      const members = edition.badges.filter(({ family }) => family === id).length;
-      expect(screen.getByTestId(`badge-family-${id}-count`)).toHaveTextContent(
-        `0 з ${String(members)}`,
-      );
+    // Before the first Level its label holds the name alone, never «Рівень 0».
+    expect(screen.getByTestId('profile-level')).toHaveTextContent(/^Початківець$/);
+    // With no Badge earned there is no shelf of them: the next one, three ahead, and the way to them all.
+    expect(screen.queryByTestId('profile-badges')).toBeNull();
+    expect(screen.getByTestId('profile-next-badge-name')).toHaveTextContent('Три дні поспіль');
+    expect(screen.getByTestId('profile-next-badge-note')).toHaveTextContent('0 з 3 днів');
+    const ahead = within(screen.getByTestId('profile-badges-ahead'));
+    expect(ahead.getAllByRole('button')).toHaveLength(3);
+    for (const { name } of edition.badges.slice(1, 4)) {
+      expect(ahead.getByRole('button', { name })).toHaveProp('accessibilityValue', {
+        text: strings.badgeShelf.closed,
+      });
     }
   });
 
-  // The board's blocks first, then the blocks the board does not draw.
-  it('renders the title, Level card, Streak, calendar and Badges, then the name header, ladder, share, freeze card and the offer to save progress', async () => {
-    await renderScreen({ rounds: 50, withAccount: true, shareCard: sendingShareCard });
+  it('opens on «Відзнаки», and draws one tab at a time', async () => {
+    await renderScreen();
+    const { badges, streak } = strings.tabs;
+    expect(screen.getByRole('tab', { name: badges })).toBeSelected();
+    expect(screen.queryByTestId('stats-calendar')).toBeNull();
 
-    expect(blockOrder()).toEqual([
+    await openStreakTab();
+
+    expect(screen.getByRole('tab', { name: streak })).toBeSelected();
+    expect(screen.getByRole('tab', { name: badges })).not.toBeSelected();
+    expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-all-badges')).toBeNull();
+    // The card stays over both.
+    expect(screen.getByTestId('profile-streak')).toBeOnTheScreen();
+  });
+
+  it('shows the Badges earned with their date and count, the nearest one next, then those as far as they have come', async () => {
+    const xpOn = (date: string) => ({ ...xpToday, date, at: `${date}T05:00:00.000Z` });
+    await renderScreen({
+      seed: {
+        xpLog: { a: xpOn('2026-10-11'), b: xpOn('2026-10-12'), c: xpOn('2026-10-13') },
+      },
+    });
+
+    expect(screen.getByTestId('profile-badges-count')).toHaveTextContent(
+      `1 з ${String(edition.badges.length)}`,
+    );
+    const earned = within(screen.getByTestId('profile-badges'));
+    expect(earned.getAllByRole('button')).toHaveLength(1);
+    expect(earned.getByTestId('badge-streak-3-note')).toHaveTextContent('13 жовтня');
+    // 3 of 7 days is the nearest, and 3 of 30 the next after it.
+    expect(screen.getByTestId('profile-next-badge-name')).toHaveTextContent('Тиждень поспіль');
+    expect(screen.getByTestId('profile-next-badge-note')).toHaveTextContent('3 з 7 днів');
+    expect(screen.getByTestId('badge-streak-30-note')).toHaveTextContent('3 з 30');
+  });
+
+  it('opens the Badges screen at «Усі відзнаки»', async () => {
+    await renderScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: strings.badgeShelf.all }));
+    expect(mockPush).toHaveBeenCalledWith('/settings/badges');
+  });
+
+  // The boards' blocks in their order, with the ladder, which no board draws, under the Badges.
+  it('renders the card, the tabs, the open tab and the foot, in the order of the boards', async () => {
+    await renderScreen({ rounds: 50, withAccount: true, shareCard: sendingShareCard, goal: 10 });
+
+    const card = [
       'profile-settings',
+      'profile-card',
       'profile-level',
+      'profile-reader-name',
+      'profile-level-left',
       'profile-streak',
-      'stats-calendar',
-      'profile-badges-count',
-      'profile-header',
+      'profile-tab-badges',
+    ];
+    const foot = ['profile-share-level', 'profile-save-progress'];
+    expect(blockOrder()).toEqual([
+      ...card,
+      'profile-next-badge-name',
+      'profile-badges-ahead',
+      'profile-all-badges',
       'profile-ladder',
-      'profile-share-level',
-      'profile-freeze-card',
-      'profile-save-progress',
+      ...foot,
     ]);
-    expect(screen.queryByTestId('profile-header-level')).toBeNull();
+
+    await openStreakTab();
+    expect(blockOrder()).toEqual([
+      ...card,
+      'stats-calendar',
+      'profile-freeze-row',
+      'profile-goal',
+      ...foot,
+    ]);
   });
 
   it('shows the confirmed Entries by rarity while their Feature Switch is on', async () => {
@@ -359,34 +424,28 @@ describe('the Profile', () => {
     expect(screen.queryByTestId('profile-best-guess-word')).not.toBeOnTheScreen();
   });
 
-  // The Level appears once, its number in the ring and its name beside it.
-  it('reads the Level card as its number and name, its XP in the Level and the XP left to the next name', async () => {
+  // The Level appears once, on the card's slanted label.
+  it('reads the Level as its number and name, and the XP left to the next one', async () => {
     await renderScreen({ rounds: 60 });
 
-    expect(screen.getByTestId('profile-level-number')).toHaveTextContent('1');
-    expect(screen.getByTestId('profile-level-name')).toHaveTextContent(/^Початківець$/);
-    expect(screen.queryByText(/Рівень 1/)).toBeNull();
-    // One goal on the card: the total XP of the next name's first Level.
-    expect(screen.getByTestId('profile-level-progress')).toHaveTextContent('60 / 306 XP');
-    expect(screen.getByTestId('profile-level-left')).toHaveTextContent('Читач: ЩЕ 246 XP');
-    expect(screen.getByText(strings.levelLabel)).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-level')).toHaveTextContent(/^Рівень 1 · Початківець$/);
+    expect(screen.getAllByText(/Рівень 1(?!\d)/)).toHaveLength(1);
+    // Level 2 costs 55 XP after the first 50.
+    expect(screen.getByTestId('profile-level-left')).toHaveTextContent('Ще 45 XP до рівня 2');
   });
 
-  it('before the first Level holds the XP in the ring and reads the XP left to Level 1, never «Рівень 0»', async () => {
+  it('before the first Level reads its name and the XP left to Level 1, never «Рівень 0»', async () => {
     await renderScreen({ rounds: 20 });
 
-    expect(screen.getByTestId('profile-level-number')).toHaveTextContent('20');
-    expect(screen.getByText(strings.xpLabel)).toBeOnTheScreen();
-    expect(screen.queryByText(strings.levelLabel)).toBeNull();
+    expect(screen.getByTestId('profile-level')).toHaveTextContent(/^Початківець$/);
     expect(screen.queryByText(/Рівень 0/)).toBeNull();
-    expect(screen.getByTestId('profile-level-name')).toHaveTextContent(/^Початківець$/);
-    expect(screen.getByTestId('profile-level-progress')).toHaveTextContent('20 / 50 XP');
-    expect(screen.getByTestId('profile-level-left')).toHaveTextContent('ще 30 XP до 1-го рівня');
+    expect(screen.getByTestId('profile-level-left')).toHaveTextContent('Ще 30 XP до рівня 1');
   });
 
   describe('today waiting for its Daily Goal', () => {
     it('says today counts once the goal is met, with the Words Seen of the goal', async () => {
       await renderScreen({ goal: 10, rounds: 5 });
+      await openStreakTab();
 
       // «0 з 10 слів» is held whole, so no line ends on «з» or a number (QA 10.12).
       expect(
@@ -398,45 +457,92 @@ describe('the Profile', () => {
 
     it('says nothing while the reader hides the counters («Без лічильників», ADR 0066)', async () => {
       await renderScreen({ goal: 10, rounds: 5, noCounters: true });
+      await openStreakTab();
 
+      expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
       expect(screen.queryByTestId('profile-today-pending')).toBeNull();
     });
 
     it('says nothing without a Daily Goal', async () => {
       await renderScreen({ rounds: 5 });
+      await openStreakTab();
 
+      expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
       expect(screen.queryByTestId('profile-today-pending')).toBeNull();
     });
 
     it('says nothing once today is an Active Day by the XP earned before the goal', async () => {
       await renderScreen({ seed: { xpLog: { today: xpToday } }, goal: 10 });
+      await openStreakTab();
 
+      expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
       expect(screen.queryByTestId('profile-today-pending')).toBeNull();
     });
   });
 
-  // Owner decision 16 (#1915): N is the XP to the first Level of the next name.
-  it.each([
-    [1, 50, 'Читач: ЩЕ 256 XP'],
-    [4, 233, 'Читач: ЩЕ 73 XP'],
-    [5, 306, 'Знавець: ЩЕ 492 XP'],
-    [19, 1878, 'Словолюб: ЩЕ 120 XP'],
-    [20, 1998, 'Мовознавець: ЩЕ 600 XP'],
-  ])('at Level %i reads «<next name>: ще N XP» on the card only', async (level, xp, line) => {
-    await renderScreen({ xp });
+  describe('the goal', () => {
+    /** A Weekly Goal of 350 Words, set on Monday 12 October. */
+    const weekly: Seed = {
+      xpLog: {
+        none: { kind: 'word-goal', date: '2026-10-12', at: '2026-10-12T05:00:00.000Z', goal: null },
+        week: { kind: 'week-goal', date: '2026-10-12', at: '2026-10-12T05:00:00.000Z', goal: 350 },
+      },
+    };
 
-    expect(screen.getByTestId('profile-level-number')).toHaveTextContent(String(level));
-    expect(screen.getByTestId('profile-level-left')).toHaveTextContent(line);
-    expect(screen.queryByTestId('profile-ladder-to-next')).not.toBeOnTheScreen();
-    expect(screen.queryByText(line.toLocaleUpperCase(edition.locale))).not.toBeOnTheScreen();
+    it('shows the Daily Goal with the Words seen of it, and opens «Ціль і серія»', async () => {
+      await renderScreen({ goal: 10 });
+      await openStreakTab();
+
+      const goal = screen.getByRole('button', { name: `${strings.goal.day}, 0 з 10 слів` });
+      expect(screen.getByTestId('profile-goal-words')).toHaveTextContent('0 з 10 слів');
+      await fireEvent.press(goal);
+      expect(mockPush).toHaveBeenCalledWith('/settings/daily-goal');
+    });
+
+    it('shows the Weekly Goal, with no line about today', async () => {
+      await renderScreen({ seed: weekly });
+      await openStreakTab();
+
+      expect(
+        screen.getByRole('button', { name: `${strings.goal.week}, 0 з 350 слів` }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId('profile-today-pending')).toBeNull();
+    });
+
+    it('is hidden while the reader hides the counters («Без лічильників»)', async () => {
+      await renderScreen({ seed: weekly, noCounters: true });
+      await openStreakTab();
+
+      expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
+      expect(screen.queryByTestId('profile-goal')).toBeNull();
+    });
+
+    it('has no card without a goal', async () => {
+      await renderScreen();
+      await openStreakTab();
+
+      expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
+      expect(screen.queryByTestId('profile-goal')).toBeNull();
+    });
   });
 
-  it('under the last name reads the XP to the next Level and draws no line to a next name', async () => {
-    await renderScreen({ xp: 2598 });
+  // The board counts the XP to the next Level, under every name, the last one too.
+  it.each([
+    [1, 50, 'Початківець', 55],
+    [4, 233, 'Початківець', 73],
+    [5, 306, 'Читач', 81],
+    [19, 1878, 'Книжник', 120],
+    [20, 1998, 'Словолюб', 120],
+    [25, 2598, 'Мовознавець', 120],
+  ])('at Level %i reads its name and the XP to the next Level', async (level, xp, name, left) => {
+    await renderScreen({ xp });
 
-    expect(screen.getByTestId('profile-level-number')).toHaveTextContent('25');
-    expect(screen.getByTestId('profile-level-left')).toHaveTextContent('ще 120 XP до 26-го рівня');
-    expect(screen.queryByTestId('profile-ladder-to-next')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('profile-level')).toHaveTextContent(
+      `Рівень ${String(level)} · ${name}`,
+    );
+    expect(screen.getByTestId('profile-level-left')).toHaveTextContent(
+      `Ще ${String(left)} XP до рівня ${String(level + 1)}`,
+    );
   });
 
   it('shows the ladder of Level names by range, passed, current and ahead, and no second Level line or bar under it', async () => {
@@ -456,9 +562,9 @@ describe('the Profile', () => {
     }
     expect(screen.queryByTestId('profile-ladder-6')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('profile-ladder-bar')).not.toBeOnTheScreen();
-    expect(screen.queryByText(/^РІВЕНЬ 1 · ПОЧАТКІВЕЦЬ/)).not.toBeOnTheScreen();
-    expect(screen.queryByText('ЧИТАЧ: ЩЕ 246 XP')).not.toBeOnTheScreen();
-    expect(screen.queryByText(/^ДО /)).not.toBeOnTheScreen();
+    // The Level and the XP left are said once, on the card.
+    expect(screen.getAllByText(/Рівень 1 /)).toHaveLength(1);
+    expect(screen.getAllByText(/XP до /)).toHaveLength(1);
   });
 
   it('tags the names below the Level as passed', async () => {
@@ -496,16 +602,25 @@ describe('the Profile', () => {
     });
 
     for (const line of counterLines) expect(screen.queryByTestId(line)).not.toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: strings.shareLevel })).not.toBeOnTheScreen();
-    expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
+    expect(screen.queryAllByRole('button', { name: strings.shareLevel })).toEqual([]);
     expect(screen.getByText(strings.confirmed)).toBeOnTheScreen();
+    // The Badges stay, without their counts.
+    expect(screen.getByTestId('profile-next-badge-name')).toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-next-badge-note')).toBeNull();
+    expect(screen.queryByTestId('profile-next-badge-bar')).toBeNull();
+    await openStreakTab();
+    expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
   });
 
-  it('shares the Level reached as its Share Card and tells Analytics once it is shared', async () => {
+  it.each([
+    ['the button at the foot', 'profile-share-level'],
+    ['the button on the card', 'profile-card-share'],
+  ])('shares the Level reached as its Share Card from %s', async (_button, testID) => {
     await renderScreen({ rounds: 50, shareCard: sendingShareCard });
-    expect(screen.getByTestId('profile-level-number')).toHaveTextContent('1');
+    expect(screen.getByTestId('profile-level')).toHaveTextContent(/^Рівень 1 /);
+    expect(screen.getByTestId(testID)).toHaveAccessibleName(strings.shareLevel);
 
-    await fireEvent.press(screen.getByRole('button', { name: strings.shareLevel }));
+    await fireEvent.press(screen.getByTestId(testID));
 
     const card = within(screen.getByTestId('share-preview')).getByTestId('share-card');
     expect(card).toHaveAccessibleName(/13 жовтня\. Новий рівень у SLOVO\. Рівень 1/);
@@ -519,7 +634,7 @@ describe('the Profile', () => {
     // The sheet's timers start as it opens.
     jest.useFakeTimers();
     try {
-      await fireEvent.press(screen.getByRole('button', { name: strings.shareLevel }));
+      await fireEvent.press(screen.getByTestId('profile-share-level'));
       // The sheet slides once its panel is laid out, which Jest leaves to the test.
       await fireEvent(screen.getByTestId('share-sheet-panel'), 'layout', {
         nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } },
@@ -548,10 +663,12 @@ describe('the Profile', () => {
 
   it('reads the Active Days calendar again only when Progress changes, not at each redraw of the screen', async () => {
     const composition = await renderScreen({ rounds: 50, shareCard: sendingShareCard });
+    await openStreakTab();
+    expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
     const calendar = jest.spyOn(composition.progress, 'calendar');
 
     // Opening the Level's Share Card redraws the Profile; Progress stays as it was.
-    await fireEvent.press(screen.getByRole('button', { name: strings.shareLevel }));
+    await fireEvent.press(screen.getByTestId('profile-share-level'));
     expect(screen.getByTestId('share-preview')).toBeOnTheScreen();
 
     expect(calendar).not.toHaveBeenCalled();
@@ -559,6 +676,7 @@ describe('the Profile', () => {
 
   it('draws today as an Active Day once 5 XP earned on the open Profile make it one', async () => {
     const composition = await renderScreen();
+    await openStreakTab();
     const days = editionStrings.stats.calendar.days;
     const today = { day: '13', month: editionStrings.dates.months[9] ?? '' };
     const calendar = () => within(screen.getByTestId('stats-calendar'));
@@ -579,8 +697,8 @@ describe('the Profile', () => {
   it('offers no share of the Level before the first one is reached', async () => {
     await renderScreen({ shareCard: sendingShareCard });
 
-    expect(screen.getByTestId('profile-level-number')).toHaveTextContent('0');
-    expect(screen.queryByRole('button', { name: strings.shareLevel })).not.toBeOnTheScreen();
+    expect(screen.getByTestId('profile-level')).toHaveTextContent(/^Початківець$/);
+    expect(screen.queryAllByRole('button', { name: strings.shareLevel })).toEqual([]);
   });
 
   it('offers no share of the Level with the progress Share Cards off', async () => {
@@ -590,25 +708,26 @@ describe('the Profile', () => {
       shareCard: sendingShareCard,
     });
 
-    expect(screen.getByTestId('profile-level-number')).toHaveTextContent('1');
-    expect(screen.queryByRole('button', { name: strings.shareLevel })).not.toBeOnTheScreen();
+    expect(screen.getByTestId('profile-level')).toHaveTextContent(/^Рівень 1 /);
+    expect(screen.queryAllByRole('button', { name: strings.shareLevel })).toEqual([]);
   });
 
   it('with the sheet off, shows nothing at a tap on a Badge not yet earned', async () => {
     await renderScreen({ switchedOff: 'badgeSheet' });
 
-    await fireEvent.press(screen.getByLabelText(edition.badges[0]?.name ?? ''));
+    await fireEvent.press(screen.getByTestId('badge-streak-3'));
     expect(screen.queryByTestId('badge-stamp')).not.toBeOnTheScreen();
     expect(screen.queryByText(strings.badgeStamp.line)).not.toBeOnTheScreen();
     expect(screen.queryByTestId('badge-sheet')).not.toBeOnTheScreen();
     // Only the sheet goes: the Badges stay.
-    for (const { name } of edition.badges) expect(screen.getByLabelText(name)).toBeOnTheScreen();
+    expect(screen.getByTestId('badge-streak-3')).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-badges-ahead')).toBeOnTheScreen();
   });
 
   // Ticket #1646: board 10 p3/p4.
   it('opens the sheet, and no toast, at a tap on a Badge not yet earned', async () => {
     await renderScreen();
-    const badge = edition.badges[0];
+    const badge = edition.badges[1];
     const badges = editionStrings.settings.badges;
 
     await fireEvent.press(screen.getByLabelText(badge?.name ?? ''));
@@ -663,12 +782,14 @@ describe('the Profile', () => {
     expect(screen.queryByTestId('profile-save-progress')).not.toBeOnTheScreen();
   });
 
-  it('offers to save progress at the top while no one is signed in, and opens the Account', async () => {
+  it('offers to save progress while no one is signed in, and opens the Account', async () => {
     await renderScreen({ withAccount: true });
 
-    const { title, save } = editionStrings.feedNotices.saveProgress;
-    expect(screen.getByText(title)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: save }));
+    const { message, save } = editionStrings.feedNotices.saveProgress;
+    const offer = screen.getByRole('button', { name: save });
+    // VoiceOver reads the reason to press it, which the board leaves out of sight.
+    expect(offer).toHaveProp('accessibilityHint', message);
+    await fireEvent.press(offer);
     expect(mockPush).toHaveBeenCalledWith('/settings/account');
   });
 
@@ -691,8 +812,14 @@ describe('the Profile', () => {
       },
     };
 
-    it('shows the freezes held, the Streak, the days saved and the last 7 days', async () => {
+    it('shows the freezes held in its row, whose sheet has the Streak, the days saved and the last 7 days', async () => {
       await renderScreen({ switchedOn: 'streakFreezeCard', seed });
+      await openStreakTab();
+      expect(screen.queryByTestId('profile-freeze-card')).toBeNull();
+      const row = screen.getByRole('button', {
+        name: `${words.row}, ${fill(words.rowHeld, { count: '1' })}`,
+      });
+      await fireEvent.press(row);
 
       const card = within(screen.getByTestId('profile-freeze-card'));
       expect(card.getByText(words.title)).toBeOnTheScreen();
@@ -718,16 +845,19 @@ describe('the Profile', () => {
 
     it('is hidden with its switch off, and nothing else', async () => {
       await renderScreen({ switchedOff: 'streakFreezeCard', seed });
+      await openStreakTab();
 
-      expect(screen.queryByTestId('profile-freeze-card')).toBeNull();
+      expect(screen.queryByTestId('profile-freeze-row')).toBeNull();
       expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
       expect(screen.getByTestId('profile-streak')).toBeOnTheScreen();
     });
 
     it('is hidden while the reader hides the counters («Без лічильників»)', async () => {
       await renderScreen({ switchedOn: 'streakFreezeCard', seed, noCounters: true });
+      await openStreakTab();
 
-      expect(screen.queryByTestId('profile-freeze-card')).toBeNull();
+      expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
+      expect(screen.queryByTestId('profile-freeze-row')).toBeNull();
     });
   });
 
@@ -751,6 +881,7 @@ describe('the Profile', () => {
     /** The toast a tap on `date` shows, over the user state `over`. */
     const tapped = async (date: string, over: Seed = seed, rounds = 5) => {
       await renderScreen({ switchedOn: 'calendarDayLines', rounds, seed: over });
+      await openStreakTab();
       // The Break card's strip draws its days too: the tap is on the calendar's.
       await fireEvent.press(
         within(screen.getByTestId('stats-calendar')).getByTestId(`stats-calendar-${date}`),
@@ -818,6 +949,7 @@ describe('the Profile', () => {
 
   it('shows no toast at a tap on a day with the calendar day texts off, the calendar still there', async () => {
     await renderScreen({ switchedOff: 'calendarDayLines', rounds: 1 });
+    await openStreakTab();
     await fireEvent.press(screen.getByTestId('stats-calendar-2026-10-11'));
     expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
     expect(screen.queryByTestId('undo-toast-message')).toBeNull();
@@ -845,6 +977,7 @@ describe('the Profile', () => {
 
     it("shows the paused Streak, the Break's last day, its 14 days and the next Break's date", async () => {
       await renderScreen({ switchedOn: 'breakCard', seed: running });
+      await openStreakTab();
 
       const card = within(screen.getByTestId('profile-break'));
       expect(card.getByText(words.kicker)).toBeOnTheScreen();
@@ -876,18 +1009,19 @@ describe('the Profile', () => {
       expect(card.getByLabelText(label('future', 15))).toBeOnTheScreen();
     });
 
-    // The Break card is one of the blocks below the Badges.
-    it('shows the card below the Badges while a Break runs, the Streak still in its place', async () => {
+    it('shows the card right under the calendar while a Break runs, the Streak still in its place', async () => {
       await renderScreen({ switchedOn: 'breakCard', seed: running });
+      await openStreakTab();
 
       const order = blockOrder();
       expect(order.indexOf('profile-streak')).toBeLessThan(order.indexOf('stats-calendar'));
-      expect(order.indexOf('profile-break')).toBeGreaterThan(order.indexOf('profile-badges-count'));
-      expect(order.indexOf('profile-break')).toBeGreaterThan(order.indexOf('profile-header'));
+      expect(order.indexOf('profile-break')).toBe(order.indexOf('stats-calendar') + 1);
     });
 
     it('shows no card while no Break runs, the Streak line in its place', async () => {
       await renderScreen({ switchedOn: 'breakCard', rounds: 5 });
+      await openStreakTab();
+      expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
 
       expect(screen.queryByTestId('profile-break')).not.toBeOnTheScreen();
       expect(screen.getByTestId('profile-streak')).toBeOnTheScreen();
@@ -895,6 +1029,8 @@ describe('the Profile', () => {
 
     it('shows no card while the reader hides the counters («Без лічильників»)', async () => {
       await renderScreen({ switchedOn: 'breakCard', seed: running, noCounters: true });
+      await openStreakTab();
+      expect(screen.getByTestId('stats-calendar')).toBeOnTheScreen();
 
       expect(screen.queryByTestId('profile-break')).not.toBeOnTheScreen();
     });
@@ -914,14 +1050,15 @@ describe('the Profile', () => {
         },
       },
     });
+    await openStreakTab();
 
     expect(screen.queryByTestId('profile-break')).not.toBeOnTheScreen();
     expect(screen.getByTestId('profile-streak')).toBeOnTheScreen();
   });
 });
 
-// The Profile's header with the reader's optional name.
-describe("the Profile's header", () => {
+// The reader's optional name on the Profile's card.
+describe("the reader's name on the Profile", () => {
   const nameStrings = strings.readerName;
 
   /** Types `name` into the name sheet's field. */
@@ -940,7 +1077,7 @@ describe("the Profile's header", () => {
     });
   }
 
-  /** Opens the name sheet from the «Імʼя» row. */
+  /** Opens the name sheet from the name on the card. */
   async function openNameSheet() {
     await act(async () => {
       await fireEvent.press(screen.getByTestId('profile-reader-name'));
@@ -948,30 +1085,30 @@ describe("the Profile's header", () => {
     });
   }
 
-  // The Level appears once, on the Level card.
-  it('shows the name and its first letter, and no Level', async () => {
+  it('shows the name on the card, whole, as a button that says what it is', async () => {
     await renderScreen({ name: 'олена' });
 
-    const header = screen.getByTestId('profile-header');
-    expect(within(header).getByTestId('profile-name')).toHaveTextContent('олена');
-    expect(within(header).getByTestId('profile-name')).toHaveProp('numberOfLines', 1);
-    expect(within(header).getByTestId('profile-avatar-letter')).toHaveTextContent('О');
-    expect(within(header).queryByTestId('profile-header-level')).toBeNull();
-    expect(screen.getByTestId('profile-reader-name')).toHaveTextContent(/олена/);
+    const card = within(screen.getByTestId('profile-card'));
+    expect(card.getByTestId('profile-name')).toHaveTextContent('олена');
+    // A long name wraps between its words and never ends in an ellipsis.
+    expect(card.getByTestId('profile-name')).not.toHaveProp('numberOfLines');
+    expect(card.queryByTestId('profile-invitation')).toBeNull();
+    expect(screen.getByTestId('profile-reader-name')).toHaveAccessibleName(
+      `${nameStrings.row}: олена`,
+    );
   });
 
-  it('without a name, shows the neutral avatar and the invitation', async () => {
+  it('without a name, shows the invitation in its place', async () => {
     await renderScreen();
 
-    const header = screen.getByTestId('profile-header');
-    expect(within(header).getByTestId('profile-avatar-neutral')).toBeOnTheScreen();
-    expect(within(header).queryByTestId('profile-avatar-letter')).toBeNull();
-    const invitation = within(header).getByTestId('profile-invitation');
+    const card = within(screen.getByTestId('profile-card'));
+    expect(card.queryByTestId('profile-name')).toBeNull();
+    const invitation = card.getByTestId('profile-invitation');
     expect(invitation).toHaveTextContent(nameStrings.placeholder);
-    // Wraps rather than truncating, so the invitation stays whole at the largest text size.
+    // Wraps rather than truncating, so the invitation stays whole.
     expect(invitation).not.toHaveProp('numberOfLines');
-    expect(screen.getByTestId('profile-reader-name')).toHaveTextContent(
-      new RegExp(nameStrings.empty),
+    expect(screen.getByTestId('profile-reader-name')).toHaveAccessibleName(
+      `${nameStrings.row}: ${nameStrings.empty}`,
     );
   });
 
@@ -983,7 +1120,6 @@ describe("the Profile's header", () => {
     await typeName('  Тарас ');
     await submitName();
     expect(screen.getByTestId('profile-name')).toHaveTextContent('Тарас');
-    expect(screen.getByTestId('profile-avatar-letter')).toHaveTextContent('Т');
 
     await openNameSheet();
     expect(screen.getByTestId('reader-name-input')).toHaveDisplayValue('Тарас');
@@ -1017,17 +1153,17 @@ describe("the Profile's header", () => {
 
     expect(screen.getByTestId('profile-level')).toBeOnTheScreen();
     expect(screen.getByTestId('profile-streak')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile-badges-count')).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-next-badge-name')).toBeOnTheScreen();
     for (const row of ['Хто ти', 'Навіщо', 'Самооцінка'])
       expect(screen.queryByText(row)).toBeNull();
   });
 
-  it('with the reader name switched off, shows no header and no «Імʼя» row, the Level card still there', async () => {
+  it('with the reader name switched off, shows neither the name nor the invitation, the Level still there', async () => {
     await renderScreen({ name: 'Олена', switchedOff: 'readerName' });
 
-    expect(screen.queryByTestId('profile-header')).toBeNull();
-    expect(screen.getByTestId('profile-level-name')).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-level')).toBeOnTheScreen();
+    expect(screen.queryByText('Олена')).toBeNull();
+    expect(screen.queryByTestId('profile-invitation')).toBeNull();
     expect(screen.queryByTestId('profile-reader-name')).toBeNull();
-    expect(screen.queryByText(nameStrings.row)).toBeNull();
   });
 });
