@@ -80,12 +80,30 @@ export function SchemeTokens({
 /**
  * Draws everything below in the Edition's own families, whichever Word Font
  * the reader chose: what carries the brand (the splash, the Share Cards and
- * wallpapers) and what pictures the widget, which keeps them (ADR 0246).
+ * wallpapers). What pictures the widget takes `WidgetLook`.
  */
 export function BrandFonts({ children }: { children: ReactNode }) {
   const tokens = useContext(DesignTokensContext);
   const { colorScheme } = useTokens();
   const brand = useMemo(() => ({ ...tokens, fontFamilies: tokens.brandFontFamilies }), [tokens]);
+  return (
+    <TokensProvider tokens={brand} colorScheme={colorScheme}>
+      {children}
+    </TokensProvider>
+  );
+}
+
+/**
+ * Draws everything below as the widget looks: in the Edition's own families
+ * and colours, which it keeps in every Word Font and Colour Set (ADR 0240, 0246).
+ */
+export function WidgetLook({ children }: { children: ReactNode }) {
+  const tokens = useContext(DesignTokensContext);
+  const { colorScheme } = useTokens();
+  const brand = useMemo(
+    () => ({ ...tokens, colors: tokens.brandColors, fontFamilies: tokens.brandFontFamilies }),
+    [tokens],
+  );
   return (
     <TokensProvider tokens={brand} colorScheme={colorScheme}>
       {children}

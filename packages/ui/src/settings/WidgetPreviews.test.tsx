@@ -155,13 +155,17 @@ describe('WidgetPreviews', () => {
     expect(option.props['adjustsFontSizeToFit']).toBe(true);
   });
 
-  it('draws the widgets in the Edition’s own families in a Word Font, and the switcher in the font', async () => {
+  it('draws the widgets in the Edition’s own look in a Word Font and a Colour Set, and the switcher in the reader’s', async () => {
     const file = (family: string): FontFiles => ({
       files: [{ weight: '700', family }],
       trackingScale: 1,
     });
     const tokens = {
       ...coreTokens,
+      colors: {
+        light: { ...coreTokens.colors.light, ink: '#123456', tile: '#654321', muted: '#ABCDEF' },
+        dark: coreTokens.colors.dark,
+      },
       fontFamilies: { word: file('Book'), ui: file('BookText') },
       brandFontFamilies: { word: 'Brand', ui: 'BrandText' },
     };
@@ -191,6 +195,13 @@ describe('WidgetPreviews', () => {
 
     expect(screen.getByText('lemma', HIDDEN)).toHaveStyle({ fontFamily: 'Brand' });
     expect(screen.getByText('a riddle', HIDDEN)).toHaveStyle({ fontFamily: 'BrandText' });
+    const { ink, tile } = coreTokens.colors.light;
+    expect(screen.getByText('lemma', HIDDEN)).toHaveStyle({ color: ink });
+    expect(screen.getByText('a riddle', HIDDEN)).toHaveStyle({ color: ink });
+    for (const id of ['previews-widget-medium', 'previews-quiz']) {
+      expect(screen.getByTestId(id, HIDDEN)).toHaveStyle({ backgroundColor: tile });
+    }
+    expect(screen.getByText('Rare word')).toHaveStyle({ color: '#ABCDEF' });
     expect(screen.getByText(NAMES.small)).toHaveStyle({ fontFamily: 'BookText' });
   });
 

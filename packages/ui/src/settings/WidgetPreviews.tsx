@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { SegmentedControl } from '../primitives/SegmentedControl';
 import { useEdition } from '../providers/EditionProvider';
-import { BrandFonts, useTokens } from '../providers/TokensProvider';
+import { WidgetLook, useTokens } from '../providers/TokensProvider';
 import { roleTextSize, space, typeStyle, widgetDrawing } from '../tokens';
 import { SampleWidget, type SampleWidgetSize } from './WidgetGuide';
 
@@ -37,8 +37,8 @@ const FIRST: SampleWidgetSize = 'medium';
 /**
  * The widget previews of the Widgets screen: the widget drawn at the size the
  * reader picks, «Малий», «Середній», «Великий» and, while the lock-screen
- * widget is on, «Екран блокування». It is drawn in the screen's own colour
- * scheme, on the tile of the widget, as the Settings board has it. A preview is only a look: the pick is kept by nothing
+ * widget is on, «Екран блокування». It is drawn in the Edition's own
+ * colours, light or dark as the screen is, on the tile of the widget, as the Settings board has it. A preview is only a look: the pick is kept by nothing
  * and marked with no ✓, since the reader picks a widget's size on the home
  * screen. With `buttons` the medium and the large widget draw their sound,
  * heart and share buttons; with `pinned` the home-screen widgets draw the
@@ -185,16 +185,16 @@ function QuizPreview({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string
         importantForAccessibility="no-hide-descendants"
         style={[styles.stage, { backgroundColor: colors.surfaceSunken, borderRadius: radii.sheet }]}
       >
-        <BrandFonts>
+        <WidgetLook>
           <QuizWidget quiz={quiz} testID={testID} />
-        </BrandFonts>
+        </WidgetLook>
       </View>
       <PreviewHint testID={`${testID}-hint`}>{quiz.hint}</PreviewHint>
     </View>
   );
 }
 
-/** The quiz widget itself, in the Edition's own families, which the widget keeps in every Word Font. */
+/** The quiz widget itself, in the Edition's own look, which the widget keeps in every Word Font and Colour Set. */
 function QuizWidget({ quiz, testID }: { quiz: WidgetPreviewQuiz; testID: string }) {
   const tokens = useTokens();
   const { colors, colorScheme } = tokens;
