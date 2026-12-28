@@ -8,42 +8,29 @@ import { renderStress, stressedVowelsOf } from '../entries/stress';
 import { trackPick } from '../analytics/pick-answered';
 import { todayKey } from '../local-date';
 import type { HiddenEntries } from '../mix/hidden-entries';
-import type { Clock, Random } from '../ports';
+import { createSubscribers } from '../in-turn';
+import type { Clock, DueQuizPicksPort, Random } from '../ports';
 import type { TextComparison } from '../text/text-comparison';
 import { learningWithOwnWords } from '../own-words/learning-list';
+import { dueQuestionId, heldPicksOf, type DueQuestion, type HeldPick } from './held-picks';
 import { ownWordQuiz } from './own-word-quiz';
 import type { OwnWords } from '../own-words/own-words';
 import type { Knowledge } from '../knowledge/knowledge';
 import type { KnowledgeMark } from '../knowledge/knowledge-record';
-import { meaningQuiz, type MeaningQuiz } from '../knowledge/meaning-quiz';
+import { meaningQuiz } from '../knowledge/meaning-quiz';
 
 /** How long one slice of asking the Words runs before the app gets its turn, in milliseconds, as Search's. */
 const SLICE = 8;
 
 /**
- * A question of the Due Quiz: a Word due for Review today, its Lemma written
- * with its Stress as a Word card writes it, the stressed vowels VoiceOver
- * names, and its three meanings.
+ * What the «Вчу» list shows of the Due Quiz now: nothing; the count of the
+ * Words due whose questions are still being asked, so the list keeps their
+ * card's place; or the questions, at least one.
  */
-interface DueWordQuestion extends MeaningQuiz {
-  readonly kind: 'word';
-  readonly wordId: string;
-  readonly lemma: string;
-  readonly stressedVowels: readonly string[];
-}
-
-/** A question of the Due Quiz about an Own Word, written as the reader wrote it: it has no Stress. */
-interface DueOwnWordQuestion extends MeaningQuiz {
-  readonly kind: 'ownWord';
-  readonly ownWordId: string;
-  readonly text: string;
-}
-
-export type DueQuestion = DueWordQuestion | DueOwnWordQuestion;
-
-/** The id of the Word or the Own Word asked, one of a kind among the questions. */
-export const dueQuestionId = (question: DueQuestion): string =>
-  question.kind === 'word' ? question.wordId : question.ownWordId;
+export type DueQuizState =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'asking'; readonly due: number }
+  | { readonly kind: 'asked'; readonly questions: readonly DueQuestion[] };
 
 /**
  * The Due Quiz «Перевір себе» on the «Вчу» list: the Words due
@@ -56,41 +43,51 @@ export interface DueQuiz {
    * that has three distinct meanings; a Word without them is left out. The
    * meanings of a Word keep their order all the local day. None with the
    * `dueQuiz` Feature Switch off. An Own Word is asked among Words of its part
-   * of speech (`ownWordQuiz`). Read afresh on every call, and given without
-   * the Words answered while they were read.
+   * of speech (`ownWordQuiz`).
+   *
+   * Read at once: the questions asked last, without the Words answered since
+   * and those whose picks are being kept. Until the first are asked, the count
+   * of the Words due; nothing when they can't be asked, until the next change
+   * asks again. The same object until it changes.
    */
-  questions(): Promise<readonly DueQuestion[]>;
+  readonly state: DueQuizState;
   /**
-   * The questions the latest call of `questions` gave, read at once, without
-   * the Words answered since: what a list opened again draws on its first
-   * frame. Undefined until a call has given its questions.
+   * Tells of each change of `state`. While anyone listens, the questions are
+   * asked afresh: at the first listener, and with every change of the
+   * Knowledge Marks or the Own Words and every new local day.
    */
-  lastQuestions(): readonly DueQuestion[] | undefined;
+  subscribe(listener: () => void): () => void;
   /**
-   * The reader picks the meaning `option` of `question`: the right one marks
-   * the Word Known, any other Unknown, as its card's «Знаю» and «Не знаю» do,
-   * so it is no longer due today. Resolves the mark, or nothing when the
-   * Word is no longer due (answered already) or the option is not one of its
-   * meanings.
+   * The reader picks the meaning `option` of `question`. The pick is held on
+   * this device, also through an app kill, in place of one held for the same
+   * Word, and marks nothing until `keepPicks`, so no screen redraws under the
+   * reader's tap.
    */
-  answer(question: DueQuestion, option: number): Promise<KnowledgeMark | undefined>;
+  pick(question: DueQuestion, option: number): void;
   /**
-   * The reader's picks, in the order picked, marked as one change of the
-   * Knowledge Marks (`Knowledge.setAll`), so a screen that reads them redraws
-   * once. Each marks its Word as `answer` does; a pick of a Word no longer
-   * due, answered already or picked twice, or of an option outside its
-   * meanings changes nothing. The Words of the picks leave the questions and
-   * the count at the call, while the marks are still being kept, and are back
-   * if that fails; calls run one after another, so picks given twice mark once.
+   * Marks the Words of the picks held, in the order picked: the right meaning
+   * marks its Word Known, any other Unknown, as its card's «Знаю» and «Не
+   * знаю» do. The Words are one change of the Knowledge Marks
+   * (`Knowledge.setAll`), so a screen that reads them redraws once. A pick of
+   * a Word no longer due, or of an option outside its meanings, is let go. The
+   * Words leave `state` at the call, while the marks are still being kept. One
+   * whose mark fails is back and its pick stays held for the next call, while
+   * the others are marked all the same; it then rejects with the first
+   * failure. Calls run one after another, so no pick marks twice.
    */
-  answerAll(picks: readonly { question: DueQuestion; option: number }[]): Promise<void>;
-  /**
-   * How many Words and Own Words are due today, read at once with nothing
-   * asked: the questions are at most as many, and as many while each
-   * may be asked, so a screen keeps the card's place by it until they come.
-   * None with the `dueQuiz` Feature Switch off.
-   */
-  dueCount(): number;
+  keepPicks(): Promise<void>;
+}
+
+const NONE: DueQuizState = { kind: 'none' };
+
+/** Whether the two show the same, so the reader's screen keeps the one it has. */
+function sameState(one: DueQuizState, other: DueQuizState): boolean {
+  if (one.kind === 'asking') return other.kind === 'asking' && one.due === other.due;
+  if (one.kind === 'none' || other.kind !== 'asked') return one.kind === other.kind;
+  return (
+    one.questions.length === other.questions.length &&
+    one.questions.every((question, place) => question === other.questions[place])
+  );
 }
 
 /** Opens the Due Quiz over the Knowledge Marks and the Entries, for the Core composition. */
@@ -104,11 +101,13 @@ export function openDueQuiz({
   clock,
   seeded,
   analytics,
+  picks,
+  reportError,
   turns,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
-  knowledge: Pick<Knowledge, 'state' | 'set' | 'setAll'>;
-  ownWords: Pick<OwnWords, 'list' | 'mark'>;
+  knowledge: Pick<Knowledge, 'state' | 'setAll' | 'subscribe'>;
+  ownWords: Pick<OwnWords, 'list' | 'mark' | 'subscribe'>;
   entries: Pick<Entries, 'eligibleOfKind' | 'wordsInRarityRange'>;
   hiddenEntries: Pick<HiddenEntries, 'has'>;
   /** The Edition's text comparison, which tells the meanings apart and fits Distractors to the Word's form. */
@@ -118,6 +117,10 @@ export function openDueQuiz({
   seeded: (seed: string) => Random;
   /** Where each meaning picked goes as `pickAnswered` (ticket #2617). */
   analytics?: Pick<Analytics, 'track'>;
+  /** Where the picks not yet marked stay on this device. */
+  picks: DueQuizPicksPort;
+  /** Hears why the questions could not be asked. */
+  reportError: (error: unknown) => void;
   /**
    * The clock a slice of asking is timed by and the pause that gives the app
    * its turn between slices, as Search's; without them, in one piece.
@@ -139,11 +142,7 @@ export function openDueQuiz({
     return lastPool;
   };
 
-  /** The picks of each `answerAll` still being kept. */
-  const keeping = new Set<readonly { readonly question: DueQuestion }[]>();
-  /** Whether the Word or the Own Word has a pick being kept, so it is as good as answered. */
-  const isKept = (id: string) =>
-    [...keeping].some((picks) => picks.some(({ question }) => dueQuestionId(question) === id));
+  const held = heldPicksOf(picks);
 
   /** The Words and the Own Words due today, in the order of the «Вчу» list, those with a pick being kept too. */
   const dueItems = () => {
@@ -158,33 +157,51 @@ export function openDueQuiz({
   };
 
   /**
-   * The calls of `questions` so far, and what the latest of those done asked:
-   * the Words with a pick being kept too, so one whose mark fails is back.
+   * The asks so far, and what the latest of those done asked: the Words with a
+   * pick being kept too, so one whose mark fails is back.
    */
-  let calls = 0;
-  let last: { readonly call: number; readonly questions: readonly DueQuestion[] } | undefined;
+  let asks = 0;
+  let last: { readonly ask: number; readonly questions: readonly DueQuestion[] } | undefined;
+  /** Whether the latest ask done failed. */
+  let failed = false;
+  const subscribers = createSubscribers();
 
-  async function questions(): Promise<readonly DueQuestion[]> {
-    calls += 1;
-    const call = calls;
-    const asked = await ask();
-    // An earlier call done after a later one is out of date.
-    if (last === undefined || last.call < call) last = { call, questions: asked };
-    return unanswered(last.questions);
+  /** Asks afresh and tells the listeners, unless a later ask is done already. */
+  async function askAgain(): Promise<void> {
+    asks += 1;
+    const ask = asks;
+    try {
+      const questions = await askDue();
+      if (last !== undefined && last.ask > ask) return;
+      last = { ask, questions };
+      failed = false;
+    } catch (error) {
+      failed = true;
+      reportError(error);
+    }
+    subscribers.tell();
   }
 
-  const lastQuestions = () => (last === undefined ? undefined : unanswered(last.questions));
+  /** The state given last, given again while nothing in it changed. */
+  let given: DueQuizState = NONE;
 
-  /** The questions whose Words are still due and have no pick being kept. */
-  function unanswered(asked: readonly DueQuestion[]): readonly DueQuestion[] {
-    const due = dueIds();
-    return asked.filter((question) => {
-      const id = dueQuestionId(question);
-      return due.has(id) && !isKept(id);
-    });
+  function stateNow(): DueQuizState {
+    if (last !== undefined) {
+      const due = dueIds();
+      const questions = last.questions.filter((question) => {
+        const id = dueQuestionId(question);
+        return due.has(id) && !held.isKeeping(id);
+      });
+      return questions.length === 0 ? NONE : { kind: 'asked', questions };
+    }
+    if (failed) return NONE;
+    const due = dueItems().filter(
+      (item) => !held.isKeeping(item.kind === 'ownWord' ? item.word.ownWordId : item.entry.entryId),
+    ).length;
+    return due === 0 ? NONE : { kind: 'asking', due };
   }
 
-  async function ask(): Promise<readonly DueQuestion[]> {
+  async function askDue(): Promise<readonly DueQuestion[]> {
     const due = dueItems();
     if (due.length === 0) return [];
     const [eligible, underCeiling, rows] = await Promise.all([
@@ -254,18 +271,6 @@ export function openDueQuiz({
     return option === question.right ? 'known' : 'unknown';
   }
 
-  /** Tells Analytics the pick of a Word; of an Own Word nothing goes, not even its id. */
-  function track(question: DueQuestion, option: number, mark: KnowledgeMark): void {
-    if (question.kind === 'ownWord') return;
-    trackPick(analytics, {
-      mode: 'due-quiz',
-      entryId: question.wordId,
-      keys: keysOf.get(question) ?? [],
-      chosen: option,
-      right: mark === 'known',
-    });
-  }
-
   /** The ids due today: `review` is shown of an Own Word exactly while it is due. */
   const dueIds = () =>
     new Set([
@@ -273,54 +278,107 @@ export function openDueQuiz({
       ...ownWords.list.filter(({ shown }) => shown === 'review').map(({ ownWordId }) => ownWordId),
     ]);
 
-  async function answer(question: DueQuestion, option: number): Promise<KnowledgeMark | undefined> {
-    if (!dueIds().has(dueQuestionId(question))) return undefined;
-    const mark = markOf(question, option);
-    if (mark === undefined) return undefined;
-    if (question.kind === 'ownWord') await ownWords.mark(question.ownWordId, mark);
-    else await knowledge.set(question.wordId, mark);
-    track(question, option, mark);
-    return mark;
-  }
-
-  /** The `answerAll` before, done or failed. */
-  let before: Promise<unknown> = Promise.resolve();
-
-  function answerAll(picks: readonly { question: DueQuestion; option: number }[]): Promise<void> {
-    keeping.add(picks);
-    const marked = before
-      .then(() => markAll(picks))
-      .finally(() => {
-        keeping.delete(picks);
+  /**
+   * Lets the picks go and tells Analytics each pick of a Word; of an Own Word
+   * nothing goes, not even its id.
+   */
+  function marked(done: readonly HeldPick[]): void {
+    held.letGo(new Set(done.map(({ question }) => dueQuestionId(question))));
+    for (const { question, option, keys } of done) {
+      if (question.kind === 'ownWord') continue;
+      const right = option === question.right;
+      trackPick(analytics, {
+        mode: 'due-quiz',
+        entryId: question.wordId,
+        keys,
+        chosen: option,
+        right,
       });
-    before = marked.catch(() => undefined);
-    return marked;
-  }
-
-  async function markAll(
-    picks: readonly { question: DueQuestion; option: number }[],
-  ): Promise<void> {
-    const due = dueIds();
-    const marked = picks.flatMap(({ question, option }) => {
-      const mark = markOf(question, option);
-      if (mark === undefined || !due.delete(dueQuestionId(question))) return [];
-      return [{ question, option, mark }];
-    });
-    if (marked.length === 0) return;
-    const ofWords = marked.flatMap(({ question, mark }) =>
-      question.kind === 'word' ? [{ entryId: question.wordId, mark }] : [],
-    );
-    if (ofWords.length > 0) await knowledge.setAll(ofWords);
-    for (const { question, mark } of marked) {
-      if (question.kind === 'ownWord') await ownWords.mark(question.ownWordId, mark);
     }
-    for (const { question, option, mark } of marked) track(question, option, mark);
   }
 
-  const dueCount = () =>
-    dueItems().filter(
-      (item) => !isKept(item.kind === 'ownWord' ? item.word.ownWordId : item.entry.entryId),
-    ).length;
+  async function markAll(all: readonly HeldPick[]): Promise<void> {
+    const due = dueIds();
+    const toMark = all.flatMap((pick) => {
+      const mark = markOf(pick.question, pick.option);
+      return mark === undefined || !due.has(dueQuestionId(pick.question)) ? [] : [{ pick, mark }];
+    });
+    const skipped = all.filter((pick) => !toMark.some((each) => each.pick === pick));
+    if (skipped.length > 0) {
+      held.letGo(new Set(skipped.map(({ question }) => dueQuestionId(question))));
+    }
+    const failures: unknown[] = [];
+    /** Lets each pick go as soon as it is marked, so a failure after it never marks it again on a later day. */
+    async function attempt(of: readonly HeldPick[], mark: () => Promise<void>): Promise<void> {
+      try {
+        await mark();
+        marked(of);
+      } catch (error) {
+        failures.push(error);
+        const left = dueIds();
+        marked(of.filter(({ question }) => !left.has(dueQuestionId(question))));
+      }
+    }
+    const ofWords = toMark.flatMap(({ pick, mark }) =>
+      pick.question.kind === 'word' ? [{ pick, entryId: pick.question.wordId, mark }] : [],
+    );
+    if (ofWords.length > 0) {
+      await attempt(
+        ofWords.map(({ pick }) => pick),
+        () => knowledge.setAll(ofWords.map(({ entryId, mark }) => ({ entryId, mark }))),
+      );
+    }
+    for (const { pick, mark } of toMark) {
+      const { question } = pick;
+      if (question.kind !== 'ownWord') continue;
+      await attempt([pick], () => ownWords.mark(question.ownWordId, mark));
+    }
+    if (failures.length > 0) throw failures[0];
+  }
 
-  return { questions, lastQuestions, answer, answerAll, dueCount };
+  /** What asks again while anyone listens, stopped with the last listener. */
+  let listeners = 0;
+  let stopFollowing: () => void = () => undefined;
+
+  function follow(): void {
+    failed = false;
+    const changed = () => {
+      subscribers.tell();
+      void askAgain();
+    };
+    const stops = [
+      knowledge.subscribe(changed),
+      ownWords.subscribe(changed),
+      held.subscribe(subscribers.tell),
+    ];
+    stopFollowing = () => {
+      for (const stop of stops) stop();
+    };
+    void askAgain();
+  }
+
+  return {
+    get state() {
+      const now = stateNow();
+      if (!sameState(now, given)) given = now;
+      return given;
+    },
+    subscribe(listener) {
+      const stop = subscribers.subscribe(listener);
+      listeners += 1;
+      if (listeners === 1) follow();
+      let stopped = false;
+      return () => {
+        if (stopped) return;
+        stopped = true;
+        stop();
+        listeners -= 1;
+        if (listeners === 0) stopFollowing();
+      };
+    },
+    pick(question, option) {
+      held.hold({ question, option, keys: keysOf.get(question) ?? [] });
+    },
+    keepPicks: () => held.keep(markAll),
+  };
 }

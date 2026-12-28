@@ -5,7 +5,15 @@ import type { FeatureSwitch, SynonymRow, Word } from '@slovo/contracts';
 import type { AnalyticsPort } from '../analytics/analytics';
 import { learningWithOwnWords, openComposition, type OwnWordDraft } from '../index';
 import { createMemoryContentPort } from '../testing';
-import { analyticsInto, fakeClock, settle, synonymRow, testEdition, word } from '../test-support';
+import {
+  analyticsInto,
+  askedBy,
+  fakeClock,
+  settle,
+  synonymRow,
+  testEdition,
+  word,
+} from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
 const nouns: readonly Word[] = Array.from({ length: 4 }, (_, index) => word(`w_n${String(index)}`));
@@ -62,11 +70,11 @@ describe('Own Words in the Due Quiz', () => {
   it('asks a due Own Word with two meanings of Words of its part of speech', async () => {
     const app = await run({ records: await wrote(own), on: '2026-05-02' });
 
-    const [question, ...more] = await app.dueQuiz.questions();
+    const [question, ...more] = await askedBy(app);
 
     expect(more).toEqual([]);
     if (question?.kind !== 'ownWord') throw new Error('No Own Word was asked.');
-    expect(app.dueQuiz.dueCount()).toBe(1);
+    expect(app.dueQuiz.state).toMatchObject({ kind: 'asked', questions: [question] });
     expect(question.text).toBe('накастлик');
     expect(question.meanings).toHaveLength(3);
     expect(question.meanings[question.right]).toBe(own.meaning);
@@ -78,7 +86,7 @@ describe('Own Words in the Due Quiz', () => {
   it('takes the wrong meanings of «Інше» from Words of any part of speech', async () => {
     const records = await wrote({ ...own, partOfSpeech: 'other' });
     const words = [word('w_a'), word('w_b', { partOfSpeech: 'verb' })];
-    const [question] = await (await run({ records, on: '2026-05-02', words })).dueQuiz.questions();
+    const [question] = await askedBy(await run({ records, on: '2026-05-02', words }));
 
     expect(question?.meanings).toEqual(expect.arrayContaining(definitionsOf(words)));
   });
@@ -101,12 +109,12 @@ describe('Own Words in the Due Quiz', () => {
   ])('never offers the meaning of a Word that %s', async (_, near, synonymRows) => {
     const records = await wrote(own);
     const far = nouns.slice(0, 2);
-    const asked = await (
-      await run({ records, on: '2026-05-02', words: [near, ...far], synonymRows })
-    ).dueQuiz.questions();
-    const tooFew = await (
-      await run({ records, on: '2026-05-02', words: [near, ...far.slice(1)], synonymRows })
-    ).dueQuiz.questions();
+    const asked = await askedBy(
+      await run({ records, on: '2026-05-02', words: [near, ...far], synonymRows }),
+    );
+    const tooFew = await askedBy(
+      await run({ records, on: '2026-05-02', words: [near, ...far.slice(1)], synonymRows }),
+    );
 
     expect(asked).toHaveLength(1);
     expect(asked[0]?.meanings).toEqual(expect.arrayContaining(definitionsOf(far)));
@@ -121,21 +129,24 @@ describe('Own Words in the Due Quiz', () => {
       on: '2026-05-02',
       analytics: { track: (event) => void events.push(event), stop: () => undefined },
     });
-    const [first, other] = await app.dueQuiz.questions();
+    const [first, other] = await askedBy(app);
     if (first === undefined || other === undefined) throw new Error('Two were due.');
 
-    await app.dueQuiz.answerAll([
-      { question: first, option: first.right },
-      { question: first, option: (first.right + 1) % 3 },
-    ]);
-    expect(await app.dueQuiz.answer(other, (other.right + 1) % 3)).toBe('unknown');
+    for (const [question, option] of [
+      [first, first.right],
+      [first, (first.right + 1) % 3],
+      [other, (other.right + 1) % 3],
+    ] as const) {
+      app.dueQuiz.pick(question, option);
+      await app.dueQuiz.keepPicks();
+    }
     await settle();
 
     const shown = new Map(app.ownWords.list.map((each) => [each.text, each.shown]));
     if (first.kind !== 'ownWord' || other.kind !== 'ownWord') throw new Error('Own Words only.');
     expect(shown.get(first.text)).toBe('known');
     expect(shown.get(other.text)).toBe('unknown');
-    expect(await app.dueQuiz.questions()).toEqual([]);
+    expect(await askedBy(app)).toEqual([]);
     expect(events).not.toContain('pickAnswered');
   });
 
@@ -147,7 +158,7 @@ describe('Own Words in the Due Quiz', () => {
         on: '2026-05-02',
         switches: ON.filter((each) => each !== off),
       });
-      expect(await app.dueQuiz.questions()).toEqual([]);
+      expect(await askedBy(app)).toEqual([]);
     }
   });
 });
