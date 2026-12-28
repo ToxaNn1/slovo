@@ -11,6 +11,8 @@ import { MaybeByMixPlaceSchema, PluralSchema, pluralOf, templateOf } from './sha
 const GameModeStringsSchema = z.strictObject({
   /** The few characters on the mode's tile on the mode screen, e.g. «АЯ». */
   glyph: TextSchema,
+  /** Its sign in the sheet «Грати зі списку», e.g. «Аа», where the glyph is not the one drawn there. */
+  listSign: TextSchema.optional(),
   title: TextSchema,
   description: TextSchema,
   /** The mode's one line under its name in a Games hub row, e.g. «Визначення є. Яке це слово?». */
