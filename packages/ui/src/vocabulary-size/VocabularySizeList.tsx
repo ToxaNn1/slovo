@@ -35,6 +35,7 @@ export function VocabularySizeList({
   close,
   onClose,
   onNext,
+  busy = false,
   bottomInset,
   testID,
 }: {
@@ -53,6 +54,8 @@ export function VocabularySizeList({
   close: string;
   onClose: () => void;
   onNext: () => void;
+  /** Whether the test is being counted after the last list: «Далі» takes no tap. */
+  busy?: boolean;
   bottomInset: number;
   testID: string;
 }) {
@@ -129,7 +132,13 @@ export function VocabularySizeList({
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(bottomInset, space[4]) }]}>
-        <Button variant="primary" label={next} onPress={onNext} testID={`${testID}-next`} />
+        <Button
+          variant="primary"
+          label={next}
+          busy={busy}
+          onPress={onNext}
+          testID={`${testID}-next`}
+        />
       </View>
     </View>
   );

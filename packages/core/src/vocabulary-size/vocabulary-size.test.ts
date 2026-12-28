@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AnalyticsPort } from '../analytics/analytics';
 import { openComposition, type Composition, type Random } from '../index';
 import { createMemoryContentPort } from '../testing';
-import { analyticsInto, fakeClock, seededRandom, testEdition, word } from '../test-support';
+import { analyticsInto, fakeClock, seededRandom, settle, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
+import type { Schedule } from '../ports';
 import type { VocabularySizeItem } from './vocabulary-size';
 
 /** The letters the test Words begin with, one per rarity, so a text tells its rarity. */
@@ -57,12 +58,14 @@ async function open({
   random = seededRandom(7),
   off = [],
   analytics,
+  schedule,
 }: {
   words?: readonly Word[];
   madeUp?: readonly string[];
   random?: Random;
   off?: readonly FeatureSwitch[];
   analytics?: AnalyticsPort;
+  schedule?: Schedule;
 } = {}) {
   const time = fakeClock('2026-11-25T09:00:00+02:00');
   const userState = await openUserState({ port: createMemoryUserStatePort() });
@@ -90,6 +93,7 @@ async function open({
     clock: time.clock,
     random,
     ...(analytics === undefined ? {} : { analytics: analyticsInto(analytics) }),
+    ...(schedule === undefined ? {} : { schedule }),
   });
   return { app, time, userState };
 }
@@ -314,6 +318,43 @@ describe('the Vocabulary Size Test result', () => {
 
     expect(await run.finish(taps)).toMatchObject({ kind: 'counted', result: { estimate: 300 } });
     expect(app.rarityRange.state).toMatchObject({ from: 1, to: 1 });
+  });
+
+  it('ends before the Game follows the new Rarity Range, which it does in later turns', async () => {
+    const turns: (() => void)[] = [];
+    const { app } = await open({
+      // Too few Words of rarity 1 for a Game.
+      words: packOf({ ...COUNTS, 1: 4 }),
+      schedule: (turn, delay) => {
+        if (delay === 0) turns.push(turn);
+        return () => undefined;
+      },
+    });
+    const takeTurns = async () => {
+      await settle();
+      while (turns.length > 0) {
+        for (const turn of turns.splice(0)) turn();
+        await settle();
+      }
+    };
+    const canStart = () =>
+      app.game.state.modes.some((offer) => 'canStart' in offer && offer.canStart);
+    await takeTurns();
+    expect(canStart()).toBe(true);
+    const run = await drawn(app);
+    const ofRarity = (rarity: Rarity) => keysOf(run.lists, (item) => rarityOf(item) === rarity);
+
+    // All of rarity 1 and a third of rarity 5: an estimate over 0 with the top at 1.
+    const outcome = await run.finish([
+      ...ofRarity(1),
+      ...ofRarity(5).filter((_, index) => index % 3 === 0),
+    ]);
+
+    expect(outcome).toMatchObject({ kind: 'counted', result: { changed: true, top: 1 } });
+    expect(app.rarityRange.state).toMatchObject({ from: 1, to: 1 });
+    expect(canStart()).toBe(true);
+    await takeTurns();
+    expect(canStart()).toBe(false);
   });
 
   it('counts the total from the pack, the Mix and the Hidden Entries aside', async () => {
