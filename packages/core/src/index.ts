@@ -186,6 +186,9 @@ export { READER_NAME_AT_MOST, readerNameLength } from './settings/reader-name';
 export { smallerTextSize } from './settings/text-size-ladder';
 export { STRESS_MARK, withoutStress } from './entries/stress';
 export { createGesturesHint, type GesturesHint } from './feed/gestures-hint';
+export { createWordChipsOpened, type WordChipsOpened } from './feed/word-chips-opened';
+export { chipHop, type ChipHop, type WordChipKind } from './entries/chip-hop';
+export { chipWords, type ChipWordsLike } from './entries/chip-words';
 export { type WordCardModel, type WordCardSynonym } from './entries/word-card';
 export { createContentUpdate, type ContentUpdate } from './content-update/content-update';
 export type {
