@@ -274,6 +274,7 @@ function RevealedWord({
           above «Ще про слово →», and at the largest text sizes keeps its size (audit 9.M1). */}
       <HeroText
         role="dashboardDefinition"
+        color={keyInk}
         numberOfLines={card.definitionLines}
         adjustsFontSizeToFit
         minimumFontScale={card.definitionMinScale}
@@ -386,17 +387,19 @@ function Kicker({ hero }: { hero: WordOfTheDayHero }) {
 }
 
 /**
- * A text of the hero in `onPanel`, at its place on the panel. The hero
- * keeps its height, so its roles hold its text to the number cap, or, on its
- * fixed board, to its size.
+ * A text of the hero at its place, in `onPanel` on the panel or, on the cream
+ * card, in the `color` its caller gives. The hero keeps its height, so its
+ * roles hold its text to the number cap, or, on its fixed board, to its size.
  */
 function HeroText({
   role,
+  color,
   style,
   children,
   ...fit
 }: {
   role: TypeRole;
+  color?: string;
   style?: StyleProp<TextStyle>;
   children: string;
 } & Pick<TextProps, 'numberOfLines' | 'adjustsFontSizeToFit' | 'minimumFontScale'>) {
@@ -407,7 +410,7 @@ function HeroText({
       {...voice}
       {...fit}
       {...roleTextSize(role)}
-      style={[typeStyle(role, tokens), style, { color: tokens.colors.onPanel }]}
+      style={[typeStyle(role, tokens), style, { color: color ?? tokens.colors.onPanel }]}
     >
       {children}
     </Text>
