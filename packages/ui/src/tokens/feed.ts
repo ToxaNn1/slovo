@@ -108,6 +108,9 @@ export const weeklyRecapPage = {
   },
 } as const;
 
+/** How long a filled Feed Notice's card stays overrun by its parts before it counts, in ms. */
+export const noticeOverrunSettles = 200;
+
 /**
  * Yesterday's quiz «Памʼятаєш учорашнє слово?» (board f5): the gap between
  * its parts and between its options (each a `quizOption`), the room the

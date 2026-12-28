@@ -13,14 +13,7 @@ import { useTokens } from '../providers/TokensProvider';
 import { QuizOption, type QuizOptionLook } from '../primitives/QuizOption';
 import { useCascade } from '../primitives/useCascade';
 import { useFeedPage } from '../primitives/FeedPage';
-import {
-  entryCardFrame,
-  feedShort,
-  swipeStampLayout,
-  typeStyle,
-  yesterdayCard,
-  roleTextSize,
-} from '../tokens';
+import { feedShort, typeStyle, yesterdayCard, roleTextSize } from '../tokens';
 import { FeedNoticeCard } from './FeedNoticeCard';
 import { useShortFeed } from './feed-short';
 
@@ -40,15 +33,18 @@ export function YesterdayCard({
   word,
   quiz,
   onAnswer,
+  onOverrun,
   fill = false,
 }: {
   word: WordCardModel;
   quiz: YesterdayQuiz;
   /** Told the reader's first pick, the place of the meaning among `quiz.meanings`. */
   onAnswer: (option: number) => void;
+  /** Told when the filled card is too short for the question and its options. */
+  onOverrun?: (() => void) | undefined;
   /**
    * The card fills what its page leaves it, on a page of its own or under the
-   * Weekly Recap, and ends where a framed Word card ends (owner 15.11, 23.11, 30.11).
+   * Weekly Recap, down to the page's foot, as it takes no swipe stamp (owner 28.12).
    */
   fill?: boolean;
 }) {
@@ -126,6 +122,7 @@ export function YesterdayCard({
         notice="yesterday"
         gap={gap}
         fill={fill}
+        onOverrun={onOverrun}
         {...(short ? { padding: feedShort.padding } : {})}
       >
         <View style={{ gap }}>
@@ -196,9 +193,7 @@ export function YesterdayCard({
 }
 
 const styles = StyleSheet.create({
-  // Ends where a framed Word card's face ends: over the room it leaves for the swipe stamp
-  // and its offset shadow, as the Quick Question does (owner, 23.11).
-  fill: { flex: 1, paddingBottom: swipeStampLayout.room + entryCardFrame.shadow },
+  fill: { flex: 1 },
   // The auto margin takes the free room, so the answers sit at the card's bottom (owner, 23.11).
   bottom: { marginTop: 'auto' },
   verdict: { minHeight: yesterdayCard.verdictHeight },

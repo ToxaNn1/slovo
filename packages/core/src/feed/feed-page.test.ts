@@ -367,6 +367,66 @@ describe('the Yesterday quiz', () => {
   });
 });
 
+describe('a Yesterday that does not fit under the Weekly Recap', () => {
+  it('takes a page of its own right after the week, the reader staying on their card', async () => {
+    const app = await run(records(), monday);
+    const before = [...(await firstCards(app))];
+    await app.feed.show(0);
+
+    expect(await app.feed.splitYesterday(1)).toBe(true);
+
+    expect(app.feed.cards[1]).toMatchObject({ notice: 'weeklyRecap', yesterday: undefined });
+    expect(app.feed.cards[2]).toMatchObject({
+      kind: 'notice',
+      notice: 'yesterday',
+      word: { wordId: yesterdays.id },
+    });
+    expect(app.feed.cards[3]).toBe(before[2]);
+    expect(app.feed.position).toBe(0);
+  });
+
+  it('is still answered there, and closed apart from the week', async () => {
+    const kept = records();
+    const app = await run(kept, monday);
+    await firstCards(app);
+    await app.feed.show(1);
+    await app.feed.splitYesterday(1);
+    const own = app.feed.cards[2];
+    if (own?.kind !== 'notice' || own.notice !== 'yesterday') throw new Error('No Yesterday');
+
+    // Swiped past the week alone: Yesterday is still due after a relaunch.
+    await app.feed.show(2);
+    expect(await pageOf(await run(kept, monday))).toMatchObject({ notice: 'yesterday' });
+
+    expect(await app.feed.answerYesterday(2, own.quiz.right)).toBe('known');
+    expect(await pageOf(await run(kept, monday))).toBeUndefined();
+  });
+
+  it('leaves the week’s page to leave the Feed once folded', async () => {
+    const app = await run(records(), monday);
+    await firstCards(app);
+    await app.feed.show(1);
+    await app.feed.splitYesterday(1);
+
+    await app.feed.foldWeeklyRecap(1);
+
+    expect(app.feed.cards[1]).toMatchObject({ notice: 'yesterday' });
+    expect(app.feed.position).toBe(1);
+  });
+
+  it('splits nothing else: no other card, no week alone, none folded away', async () => {
+    const app = await run(records(), monday);
+    await firstCards(app);
+    expect(await app.feed.splitYesterday(0)).toBe(false);
+    await app.feed.foldWeeklyRecap(1);
+    expect(await app.feed.splitYesterday(1)).toBe(false);
+
+    const alone = await run(records({ yesterday: false }), monday);
+    await firstCards(alone);
+    expect(await alone.feed.splitYesterday(1)).toBe(false);
+  });
+});
+
 describe('«Готово» on the Weekly Recap', () => {
   it('folds the Weekly Recap away for its week, Yesterday staying on the page', async () => {
     const kept = records();

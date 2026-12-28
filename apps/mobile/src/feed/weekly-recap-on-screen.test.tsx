@@ -296,6 +296,22 @@ describe('«Твій тиждень» on the Feed', () => {
     expect(scrollViewsAround(screen.getByTestId('feed-notice-weeklyRecap'))).toBe(0);
   });
 
+  it('gives a Yesterday that does not fit under the week a page of its own right after it (owner, 28.12)', async () => {
+    await onWeeklyRecap();
+    const page = pageOf(screen.getByTestId('feed-notice-weeklyRecap'));
+    const scroll = screen.getByTestId('feed-notice-yesterday-scroll');
+
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 240 } },
+    });
+    await fireEvent(scroll, 'contentSizeChange', 360, 380);
+    await settle();
+
+    const week = screen.getByTestId('feed-notice-weeklyRecap');
+    expect(pageOf(week)).toBe(page);
+    expect(pageOf(screen.getByTestId('feed-notice-yesterday', hidden))).toBe(page + 1);
+  });
+
   it('«Готово» folds the week away after its fold, with a toast whose «Повернути» brings it back', async () => {
     await onWeeklyRecap();
 

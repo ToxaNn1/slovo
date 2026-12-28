@@ -22,6 +22,8 @@ export interface FeedNoticeCards {
    * so already. Resolves whether it did.
    */
   fold(card: FeedCard | undefined, folded: boolean): Promise<boolean>;
+  /** `Feed.splitYesterday` of the card at `position`. Returns whether it did. */
+  splitYesterday(position: number): boolean;
   /** The Weekly Recap folded away last in this session, if any. */
   lastFolded: () => FeedCard | undefined;
 }
@@ -114,6 +116,18 @@ export function createFeedNoticeCards({
         await userState.write(await (folded ? notices.fold(date) : notices.restore(date)));
       const renewed: FeedCard = { ...card, folded };
       session.renew((each) => (each === card ? renewed : each));
+      tell();
+      return true;
+    },
+
+    splitYesterday(position) {
+      const card = session.cards[position];
+      if (card?.kind !== 'notice' || card.notice !== 'weeklyRecap') return false;
+      // Folded away, the week leaves Yesterday the page already.
+      if (card.folded || card.yesterday === undefined) return false;
+      const week: FeedCard = { ...card, yesterday: undefined };
+      session.renew((each) => (each === card ? week : each));
+      session.insertAfter(week, { ...card.yesterday, kind: 'notice', day: card.day });
       tell();
       return true;
     },
