@@ -50,7 +50,9 @@ export function UpdateSheet({
           {...voice}
           style={[styles.news, stacked && styles.stacked, { backgroundColor: colors.panel }]}
         >
-          <Mascot state="happy" ground="panel" width={updateSheetMascot} />
+          <View style={styles.mascot}>
+            <Mascot state="happy" ground="panel" width={updateSheetMascot} />
+          </View>
           <View style={stacked ? styles.wordsStacked : styles.words}>
             <WholeWordsText
               {...roleTextSize('statsStreakLabel')}
@@ -108,6 +110,8 @@ const styles = StyleSheet.create({
     borderRadius: card.streakCard.radius,
   },
   stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: space[2] },
+  // Takes back the room the Mascot keeps around its figure.
+  mascot: { margin: 0 - space[4] },
   words: { flex: 1, gap: space[1] },
   // Stretched, so the label's line is the card's width.
   wordsStacked: { alignSelf: 'stretch', gap: space[1] },
