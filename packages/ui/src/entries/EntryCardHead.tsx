@@ -384,7 +384,8 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
  * register chips, and the Pronunciation button beside them; on the tabbed
  * card (`tabbed`) the Category chip ends the grammar line and the button
  * sits at its right end (board p1). Off a panel the stressed letter is red over a red rule under the Lemma (board
- * p1); on it (`useOnPanel`) it takes `onPanel` with the stressed letter in the accent, and no rule.
+ * p1); on it (`useOnPanel`) it takes `onPanel` whole, as
+ * the panel's giant letter behind it is in the accent, and no rule.
  */
 export function WordHeadline({
   card,
@@ -514,10 +515,9 @@ export function WordHeadline({
           {...voice}
           {...turnActions}
           lines={2}
-          stressed={{
-            mark: STRESS_MARK,
-            style: { color: onPanel ? tokens.colors.panelAccent : tokens.colors.accent },
-          }}
+          stressed={
+            onPanel ? undefined : { mark: STRESS_MARK, style: { color: tokens.colors.accent } }
+          }
           style={[
             typeStyle('heroWord', { fontFamilies: { ...fontFamilies, word: lemmaFont } }),
             { color: colors.ink },
