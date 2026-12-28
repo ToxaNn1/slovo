@@ -90,6 +90,7 @@ function Test({ home }: { home: Home }) {
   const share = useShown().progressShareCards ? shareCard : undefined;
   const [step, setStep] = useState<Step>();
   const [tapped, setTapped] = useState<ReadonlySet<string>>(new Set());
+  const [finishing, setFinishing] = useState(false);
   const [sharing, setSharing] = useState(false);
   // A retry counts up, so the effect draws again.
   const [attempt, setAttempt] = useState(0);
@@ -131,8 +132,10 @@ function Test({ home }: { home: Home }) {
       }, DOUBLE_TAP_MS);
       return;
     }
+    setFinishing(true);
     void keep('the Vocabulary Size Test result', run.finish(tapped)).then((outcome) => {
       deaf.current = false;
+      setFinishing(false);
       if (outcome === undefined) showToast({ look: 'plate', message: strings.saveFailed });
       else if (outcome.kind === 'counted') setStep({ kind: 'result', result: outcome.result });
       else setStep(outcome);
@@ -173,6 +176,7 @@ function Test({ home }: { home: Home }) {
           onNext={() => {
             next(step.run, step.place);
           }}
+          busy={finishing}
           bottomInset={bottom}
         />
       )}
