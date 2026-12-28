@@ -224,10 +224,37 @@ describe('the Saved tab', () => {
     const id = word?.ownWordId ?? '';
     await settle(() => fireEvent.press(screen.getByTestId(`own-word-row-${id}`)));
     expect(app.pathname()).toBe(`/saved/own-words/${id}`);
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-corner-more')));
     await settle(() => fireEvent.press(screen.getByTestId('own-word-delete')));
+    // The menu slides away first, then what it chose happens.
+    await settle();
     expect(composition.ownWords.list).toEqual([]);
     await settle(() => fireEvent.press(screen.getByTestId('own-word-undo')));
     expect(composition.ownWords.get(id)).toMatchObject({ text: 'накастлик' });
+  });
+
+  it('changes an Own Word from «⋯» and files it in a Collection with the bookmark', async () => {
+    await composition.ownWords.add({
+      text: 'накастлик',
+      meaning: 'Тумбочка.',
+      partOfSpeech: 'noun',
+    });
+    const created = await composition.collections.create('Бабусині');
+    const id = composition.ownWords.list[0]?.ownWordId ?? '';
+    await openApp(`/saved/own-words/${id}`);
+
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-corner-more')));
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Змінити' })));
+    await settle();
+    expect(screen.getByTestId('own-word-meaning')).toHaveDisplayValue('Тумбочка.');
+    await settle(() => fireEvent.changeText(screen.getByTestId('own-word-meaning'), 'Шафка.'));
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-save')));
+    expect(screen.getByTestId('own-word-definition')).toHaveTextContent('Шафка.');
+
+    await settle(() => fireEvent.press(screen.getByTestId('own-word-to-collection')));
+    await settle(() => fireEvent.press(screen.getByText('Бабусині')));
+    const collectionId = created.ok ? created.collection.id : '';
+    expect(composition.collections.has(collectionId, id)).toBe(true);
   });
 
   it('lets the reader choose under «Де показувати» where Own Words are shown, each place off at first', async () => {
