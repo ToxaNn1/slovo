@@ -7,8 +7,10 @@ import { Slot } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
+import CollectionScreen from '../app/saved/collections/[collectionId]';
 import FavoritesScreen from '../app/saved/favorites';
 import ListFlashcardsScreen from '../app/saved/flashcards';
+import HistoryScreen from '../app/saved/history';
 import SavedLayout from '../app/saved/_layout';
 import ListGameScreen from '../app/saved/play';
 import { activeEditionFiles } from '../edition/edition';
@@ -54,6 +56,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   jest.useRealTimers();
   screenSettled();
 });
@@ -65,24 +68,38 @@ async function settle(action: () => unknown = () => undefined) {
   });
 }
 
-/** Opens Favorites holding the first `count` Words over the real stack of Saved. */
-async function openFavorites(count: number) {
+/** Opens Favorites holding the first `count` Words over the real stack of Saved, its reads ended unless `settled` is off. */
+async function openFavorites(count: number, settled = true) {
   for (let index = 0; index < count; index += 1) {
     await composition.favorites.toggle(`w_test${String(index)}`);
   }
+  return openList('/saved/favorites', settled);
+}
+
+/** Opens the screen of a list over the real stack of Saved. */
+async function openList(initialUrl: string, settled: boolean) {
   const app = await renderApp(
     {
       _layout: () => <Slot />,
       'saved/_layout': SavedLayout,
       'saved/index': () => null,
       'saved/favorites/index': FavoritesScreen,
+      'saved/history/index': HistoryScreen,
+      'saved/collections/[collectionId]/index': CollectionScreen,
       'saved/play': ListGameScreen,
       'saved/flashcards': ListFlashcardsScreen,
     },
-    { initialUrl: '/saved/favorites', shell: testShell({ composition: opened(composition) }) },
+    { initialUrl, shell: testShell({ composition: opened(composition) }) },
   );
-  await settle();
+  if (settled) await settle();
   return app;
+}
+
+/** The views on screen in their order, each by its type and `testID`, with the texts. */
+function drawn(node: ReturnType<typeof screen.toJSON> | string): string {
+  if (node === null || typeof node === 'string') return node ?? '';
+  const children = (node.children ?? []).map(drawn).join(',');
+  return `${node.type}#${String(node.props['testID'])}[${children}]`;
 }
 
 /** Taps «Грати» and a choice of its sheet, and lets the sheet slide away. */
@@ -99,6 +116,102 @@ describe('«Грати» on a list', () => {
 
     expect(screen.getByTestId('favorites')).toBeTruthy();
     expect(screen.queryByTestId('list-play-button')).toBeNull();
+  });
+
+  /** Holds every read of the Game Modes until `release` ends it. */
+  function holdModes() {
+    let release: (modes: readonly string[]) => void = () => undefined;
+    const held = new Promise<readonly string[]>((resolve) => {
+      release = resolve;
+    });
+    const listModes = jest.spyOn(composition.game, 'listModes').mockReturnValue(held);
+    return { listModes, release };
+  }
+
+  it('stands in the first frame, before the Game Modes are read, and moves nothing after', async () => {
+    const { listModes, release } = holdModes();
+    await openFavorites(5, false);
+    expect(screen.getByTestId('list-play-button')).toBeTruthy();
+    const before = drawn(screen.toJSON());
+
+    await settle();
+    expect(listModes).toHaveBeenCalled();
+    expect(drawn(screen.toJSON())).toBe(before);
+    await settle(() => {
+      release(['guess-word']);
+    });
+    expect(drawn(screen.toJSON())).toBe(before);
+  });
+
+  it.each([
+    [5, true],
+    [4, false],
+  ])(
+    'knows in the first frame of History and of a Collection of %i Words',
+    async (count, there) => {
+      holdModes();
+      const created = await composition.collections.create('Осінь');
+      if (!created.ok) throw new Error(created.reason);
+      for (let index = 0; index < count; index += 1) {
+        await composition.openedFromNotification(`w_test${String(index)}`);
+        await composition.collections.add(created.collection.id, `w_test${String(index)}`);
+      }
+
+      for (const url of ['/saved/history', `/saved/collections/${created.collection.id}`]) {
+        const app = await openList(url, false);
+        expect(app.getPathname()).toBe(url);
+        expect(screen.queryByTestId('list-play-button') !== null).toBe(there);
+        await app.unmount();
+      }
+    },
+  );
+
+  it('is in no frame of a list too short', async () => {
+    const { release } = holdModes();
+    await openFavorites(4, false);
+    expect(screen.queryByTestId('list-play-button')).toBeNull();
+
+    await settle(() => {
+      release([]);
+    });
+    expect(screen.queryByTestId('list-play-button')).toBeNull();
+  });
+
+  it('opens the sheet whole once the Game Modes are read, when tapped before', async () => {
+    const { release } = holdModes();
+    await openFavorites(5);
+    await fireEvent.press(screen.getByTestId('list-play-button'));
+    await settle();
+    expect(screen.queryByTestId('list-play')).toBeNull();
+
+    await settle(() => {
+      release(['guess-word']);
+    });
+    await layOutSheets();
+    expect(screen.getByTestId('list-play-flashcards')).toBeTruthy();
+    expect(screen.getByTestId('list-play-guess-word')).toBeTruthy();
+  });
+
+  it('still opens with Flashcards when the Game Modes could not be read', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(composition.game, 'listModes').mockRejectedValue(new Error('No read'));
+    await openFavorites(5);
+    await fireEvent.press(screen.getByTestId('list-play-button'));
+    await layOutSheets();
+
+    expect(screen.getByTestId('list-play-flashcards')).toBeTruthy();
+  });
+
+  it('never offers what the former list could start', async () => {
+    const { listModes } = holdModes();
+    listModes.mockResolvedValueOnce(['guess-word']);
+    await openFavorites(5);
+    await settle(() => composition.favorites.toggle('w_test5'));
+    await fireEvent.press(screen.getByTestId('list-play-button'));
+    await settle();
+
+    expect(listModes).toHaveBeenLastCalledWith(expect.arrayContaining(['w_test5']));
+    expect(screen.queryByTestId('list-play')).toBeNull();
   });
 
   it('goes once a hidden Word leaves fewer than 5 to ask, and comes back with it', async () => {

@@ -1,5 +1,5 @@
 import type { Analytics } from '../analytics/analytics';
-import type { Entries } from '../entries/entries';
+import type { AskableKind, Entries } from '../entries/entries';
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { Knowledge } from '../knowledge/knowledge';
 import type { LocalDate } from '../local-date';
@@ -23,13 +23,15 @@ import type { GameState } from './game-state';
 import type { GameRecords } from './game-xp';
 import { createMoveOn } from './move-on';
 import type { ReadsAgain } from '../read-again';
-import { eligibleInGames } from '../entries/in-games';
+import { eligibleInGames, ofGames } from '../entries/in-games';
 import { createTakeTurns, type Turns } from '../turns';
 import {
+  createListCheck,
   createListPlanner,
   createRoundPlanner,
   createRoundPlannerInTurns,
   createStartPlanner,
+  LIST_GAME_MIN,
   listable,
 } from './round-plan';
 
@@ -93,6 +95,13 @@ export interface Game {
    * `listGame` Feature Switch off.
    */
   listModes(list: readonly string[]): Promise<readonly string[]>;
+  /**
+   * Whether any Game Mode can start a List Game of a list the user keeps
+   * (Favorites, a Collection, History), as `listModes` says it, told at once.
+   * Undefined while that hangs on Entries the Language Pack has not given yet,
+   * as in the first moments after a launch: `listModes` waits for them.
+   */
+  canStartList(list: readonly string[]): boolean | undefined;
   /**
    * Answers the current Round in its form: an option picked, a vowel tapped,
    * a pair matched, chips in order or typed text. A wrong answer costs a Life
@@ -188,7 +197,7 @@ export async function openGame({
   edition: GameEdition;
   /** The Edition's text comparison, built once by the composition. */
   comparison: TextComparison;
-  entries: Pick<Entries, 'eligibleOfKind'>;
+  entries: Pick<Entries, 'eligibleOfKind' | 'eligibleOfKindNow' | 'eligibleAmong'>;
   history: Pick<History, 'list'>;
   knowledge: Pick<Knowledge, 'weak' | 'answer' | 'confirm'>;
   /** The reader's Own Words, which «Пари» asks once they are on in Games. */
@@ -244,6 +253,7 @@ export async function openGame({
   };
   const planRounds = createRoundPlanner(planners);
   const planList = createListPlanner(planners);
+  const canPlanList = createListCheck(planners);
   const listOn = () => edition.isFeatureEnabled('listGame');
   const takeTurns = createTakeTurns(turns);
   const offers = createGameOffers({
@@ -336,9 +346,26 @@ export async function openGame({
         const eligible = eligibleInGames(
           await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks),
         );
-        if ('mode' in planList(mode, eligible, ids)) can.push(mode.id);
+        if (canPlanList(mode, eligible, ids)) can.push(mode.id);
       }
       return can;
+    },
+    canStartList(list) {
+      if (!listOn()) return false;
+      const ids = new Set(list);
+      const inList = ofGames(entries.eligibleAmong([...ids]));
+      let unread = false;
+      for (const mode of modes.filter(listable)) {
+        const kinds: readonly AskableKind[] = [mode.entryKind, ...(mode.alsoAsks ?? [])];
+        const asked = inList.filter(
+          (entry) => kinds.includes(entry.kind) && (mode.asks?.(entry, edition) ?? true),
+        );
+        if (asked.length < LIST_GAME_MIN) continue;
+        const eligible = entries.eligibleOfKindNow(mode.entryKind, mode.alsoAsks);
+        if (eligible === undefined) unread = true;
+        else if (canPlanList(mode, eligibleInGames(eligible), ids)) return true;
+      }
+      return unread ? undefined : false;
     },
     answer: (given: GivenAnswer) => moves.answer(given),
     next: () => inTurn(() => moves.next()),

@@ -1,25 +1,72 @@
 import type { Composition } from '@slovo/core';
 import { Button, ListPlaySheet, space, useUndoToast, type ListPlayChoice } from '@slovo/ui';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useCompositionRead } from '@/composition';
+import { useComposition, useCompositionRead } from '@/composition';
 import { editionStrings } from '@/edition/edition';
 import { eligibility, useStartFlashcards } from '@/game/flashcards';
 import { FLASHCARDS_ROW } from '@/game/new-games';
 import { useGameActions } from '@/game/game';
 import { gameModeStrings } from '@/game/game-modes';
+import { useSubscribed } from '@/opening';
 import { useOpenScreen } from '@/use-open-screen';
 
 const { game: strings } = editionStrings;
 
-/** What can start from the list: Flashcards first, then the Game Modes in their order on the hub. */
-async function choicesOf(
-  { game, flashcards }: Composition,
-  entryIds: readonly string[],
-): Promise<readonly ListPlayChoice[]> {
-  const cards = await flashcards.canStart(entryIds);
-  const modes = await game.listModes(entryIds);
+/** What can start from a list the reader keeps, as the Core tells it at once. */
+interface ListStart {
+  readonly cards: boolean;
+  /** Whether anything can; undefined while the Language Pack still reads what it hangs on. */
+  readonly any: boolean | undefined;
+}
+
+function startOf({ game, flashcards }: Composition, entryIds: readonly string[]): ListStart {
+  const cards = flashcards.canStartOf(entryIds);
+  return { cards, any: cards || game.canStartList(entryIds) };
+}
+
+/** What can start from the list, told at the first render and again as eligibility changes. */
+function useListStart(entryIds: readonly string[]): ListStart {
+  const composition = useComposition();
+  const source = useMemo(() => {
+    let start = startOf(composition, entryIds);
+    return {
+      get start() {
+        return start;
+      },
+      subscribe(listener: () => void) {
+        const tellAgain = () => {
+          const now = startOf(composition, entryIds);
+          if (now.cards === start.cards && now.any === start.any) return;
+          start = now;
+          listener();
+        };
+        const stop = eligibility(composition).subscribe(tellAgain);
+        // A change made between the render and now, or while the screen did not listen.
+        tellAgain();
+        return stop;
+      },
+    };
+  }, [composition, entryIds]);
+  return useSubscribed(source, ({ start }) => start);
+}
+
+/** The Game Modes the list can start, with the list they were read for. */
+function useListModes(entryIds: readonly string[]): readonly string[] | undefined {
+  const read = useCallback(
+    async ({ game }: Composition) => ({ of: entryIds, modes: await game.listModes(entryIds) }),
+    [entryIds],
+  );
+  const state = useCompositionRead(read, 'Could not read what can start from a list', eligibility);
+  // The modes that could not be read leave the sheet to Flashcards.
+  if (state.status === 'failed') return [];
+  // The last read stays until the next ends: never one of the former list.
+  return state.status === 'ready' && state.value.of === entryIds ? state.value.modes : undefined;
+}
+
+/** The rows of the sheet: Flashcards first, then the Game Modes in their order on the hub. */
+function choicesOf(cards: boolean, modes: readonly string[]): readonly ListPlayChoice[] {
   return [
     ...(cards
       ? [
@@ -39,22 +86,19 @@ async function choicesOf(
 
 /**
  * «Грати» over a Collection, Favorites or History, with the sheet of what can
- * start from it; nothing while nothing can. What the reader chooses starts
- * once the sheet has slid away, so its screen never opens under a modal; a
- * choice that can start no longer says why in a toast.
+ * start from it; nothing while nothing can. Whether anything can is known at
+ * the first frame, so the list under it never moves; which Game Modes can is
+ * read behind it, and a tap before that opens the sheet once it is. What the
+ * reader chooses starts once the sheet has slid away, so its screen never
+ * opens under a modal; a choice that can start no longer says why in a toast.
  */
-export function ListPlay({ entryIds }: { entryIds: readonly string[] }) {
+export function ListPlay({ entryIds: given }: { entryIds: readonly string[] }) {
   // The ids as one text, so only another list is read again, not another array of it.
-  const list = entryIds.join(' ');
-  const read = useCallback(
-    (composition: Composition) => choicesOf(composition, list === '' ? [] : list.split(' ')),
-    [list],
-  );
-  const choices = useCompositionRead(
-    read,
-    'Could not read what can start from a list',
-    eligibility,
-  );
+  const list = given.join(' ');
+  const entryIds = useMemo(() => (list === '' ? [] : list.split(' ')), [list]);
+  const { cards, any } = useListStart(entryIds);
+  const modes = useListModes(entryIds);
+  const choices = modes && choicesOf(cards, modes);
   const { startList } = useGameActions();
   const startFlashcards = useStartFlashcards();
   const openScreen = useOpenScreen();
@@ -67,7 +111,14 @@ export function ListPlay({ entryIds }: { entryIds: readonly string[] }) {
     if (started) openScreen(cards ? '/saved/flashcards' : '/saved/play');
     else showToast({ message: strings.flashcards.tooFew, brief: true });
   };
-  if (choices.status !== 'ready' || choices.value.length === 0) return null;
+  // Nothing to choose after all, as when the read failed: the tap is answered in words.
+  const nothing = open && choices?.length === 0;
+  useEffect(() => {
+    if (!nothing) return;
+    setOpen(false);
+    showToast({ message: strings.flashcards.tooFew, brief: true });
+  }, [nothing, showToast]);
+  if (!(any ?? (choices !== undefined && choices.length > 0))) return null;
   return (
     <View style={styles.play}>
       <Button
@@ -81,8 +132,8 @@ export function ListPlay({ entryIds }: { entryIds: readonly string[] }) {
         }}
       />
       <ListPlaySheet
-        visible={open}
-        choices={choices.value}
+        visible={open && choices !== undefined && choices.length > 0}
+        choices={choices ?? []}
         onChoose={(key) => {
           chosen.current = key;
           setOpen(false);

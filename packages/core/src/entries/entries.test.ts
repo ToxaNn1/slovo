@@ -173,6 +173,8 @@ async function openOver(records: Record<string, unknown>, edition = editionWith(
   });
 }
 
+type Live = Awaited<ReturnType<typeof openOver>>;
+
 const ids = (entries: readonly { id: string }[]) => entries.map(({ id }) => id);
 
 /** The Entries of an answer of `eligibleOfKind`, none for a refusal. */
@@ -199,6 +201,43 @@ describe('the Entries', () => {
         synonymRows: ['r_walk'],
         tips: ['t_comma'],
       });
+    });
+
+    it('tell at once of the same Entries, whatever the reader chose', async () => {
+      const every = [...words, ...corrections, ...idioms, ...synonymRows, ...tips].map(
+        ({ id }) => id,
+      );
+      const off = editionWith(false, true, ['placeNames', 'synonymRows']);
+      for (const { entries, change } of [
+        { ...(await openOver({})), change: () => Promise.resolve() },
+        { ...(await openOver({}, off)), change: () => Promise.resolve() },
+        ...(await Promise.all(
+          [
+            (open: Live) => open.hiddenEntries.hide('w_always'),
+            (open: Live) => open.mix.setCategory('nature', false),
+            (open: Live) => open.mix.setKind('idiom', false),
+            (open: Live) => open.mix.setKind('correction', false),
+            (open: Live) => open.rarityRange.set({ from: 2, to: 5 }),
+          ].map(async (make) => {
+            const open = await openOver({});
+            return { ...open, change: () => make(open) };
+          }),
+        )),
+      ]) {
+        await change();
+        expect(entries.eligibleAmong(every)).toEqual([]);
+        expect(entries.eligibleOfKindNow('word')).toBeUndefined();
+        await entries.getManyOfAnyKind(every);
+        const eligible = Object.values(await entries.eligible()).flat();
+        expect(ids(entries.eligibleAmong(every)).sort()).toEqual([...eligible].sort());
+        for (const kind of ['word', 'correction', 'idiom'] as const) {
+          const told = await entries.eligibleOfKind(kind, ['synonymRow']);
+          const now = entries.eligibleOfKindNow(kind, ['synonymRow']);
+          if (now === undefined) throw new Error('The live Entries are read');
+          expect(ids(entriesOf(now)).sort()).toEqual(ids(entriesOf(told)).sort());
+          expect('refusal' in now).toBe('refusal' in told);
+        }
+      }
     });
 
     it('hold no Idiom when the Edition turns Idioms off', async () => {
