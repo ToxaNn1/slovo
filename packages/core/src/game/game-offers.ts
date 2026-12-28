@@ -9,7 +9,7 @@ import type { GameRecords } from './game-xp';
 import { createOfferPlanning } from './offer-planning';
 import { eligibleInGames } from '../entries/in-games';
 import { askedAfter, replanRounds } from './round-machine';
-import { roundLimitOf, type RoundPlan, type RoundPlanner } from './round-plan';
+import { roundLimitOf, type RoundPlan, type RoundPlannerInTurns } from './round-plan';
 
 /** Whether two offers say the same, field by field, their Best results included. */
 const sameOffer = (one: GameModeOffer, other: GameModeOffer | undefined) => {
@@ -139,7 +139,8 @@ export interface GameOffers {
 export function createGameOffers({
   modes,
   entries,
-  planRounds,
+  planInTurns,
+  takeTurns,
   ownWords,
   awards,
   xp,
@@ -150,7 +151,9 @@ export function createGameOffers({
   modes: readonly GameMode[];
   entries: Pick<Entries, 'eligibleOfKind'>;
   /** Plans the offers, with no Own Word. */
-  planRounds: RoundPlanner;
+  planInTurns: RoundPlannerInTurns;
+  /** Gives the app its turn between the steps of planning, which reads the whole pack. */
+  takeTurns: () => Promise<void>;
   ownWords: Pick<OwnWords, 'shownIn'>;
   awards: Pick<GameAwards, 'bestResults'>;
   xp: Pick<GameRecords, 'resetMarker'>;
@@ -159,17 +162,19 @@ export function createGameOffers({
   inTurn: InTurn;
 }): GameOffers {
   async function followEligibility(): Promise<void> {
-    // Each mode with the eligible Entries of its kind, read afresh, all at once.
-    const read = await Promise.all(
-      modes.map(async (mode) => ({
-        mode,
-        eligible: eligibleInGames(await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks)),
-      })),
-    );
+    // Each mode with the eligible Entries of its kind, read afresh.
+    const read: { mode: GameMode; eligible: ReturnType<typeof eligibleInGames> }[] = [];
+    for (const mode of modes) {
+      await takeTurns();
+      const eligible = eligibleInGames(await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks));
+      read.push({ mode, eligible });
+    }
     // Planned one after another, so the modes draw from the random source in turn.
-    const offers = read.map(({ mode, eligible }) =>
-      offerOf(mode, planRounds(mode, eligible), session.state.bestResults[mode.id]),
-    );
+    const offers: GameModeOffer[] = [];
+    for (const { mode, eligible } of read) {
+      const plan = await planInTurns(mode, eligible);
+      offers.push(offerOf(mode, plan, session.state.bestResults[mode.id]));
+    }
     if (!sameOffers(offers, session.state.modes)) {
       session.change({ ...session.state, modes: offers });
     }

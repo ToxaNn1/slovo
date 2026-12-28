@@ -157,6 +157,34 @@ export function createRoundPlanner(deps: RoundPlannerDeps): RoundPlanner {
   };
 }
 
+/** Plans as a `RoundPlanner` does, giving the app its turn between the Rounds. */
+export type RoundPlannerInTurns = (
+  mode: GameMode,
+  ofKind: EligibleOfKind<AskableEntry>,
+) => Promise<ReturnType<RoundPlanner>>;
+
+/**
+ * Makes the `RoundPlannerInTurns` over the same plan as `createRoundPlanner`,
+ * for the offers of every mode, planned while the reader uses the app.
+ */
+export function createRoundPlannerInTurns(
+  deps: RoundPlannerDeps,
+  takeTurns: () => Promise<void>,
+): RoundPlannerInTurns {
+  const planning = createRoundPlanning(deps);
+  return async (mode, ofKind) => {
+    if ('refusal' in ofKind) return ofKind;
+    const rounds: PlannedRound[] = [];
+    const steps = planning(mode, ofKind, roundsToPlanOf(mode), new Set(), 1);
+    for (;;) {
+      await takeTurns();
+      const step = steps.next();
+      if (step.done === true) return step.value ? { rounds } : { refusal: 'too-few-entries' };
+      rounds.push(step.value);
+    }
+  };
+}
+
 /**
  * The Rounds of a Game about to start in the mode, as `createRoundPlanner`
  * plans them: the first built at once, every later one only when first read,

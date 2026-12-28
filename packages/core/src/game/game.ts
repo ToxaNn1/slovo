@@ -24,7 +24,14 @@ import type { GameRecords } from './game-xp';
 import { createMoveOn } from './move-on';
 import type { ReadsAgain } from '../read-again';
 import { eligibleInGames } from '../entries/in-games';
-import { createListPlanner, createRoundPlanner, createStartPlanner, listable } from './round-plan';
+import { createTakeTurns, type Turns } from '../turns';
+import {
+  createListPlanner,
+  createRoundPlanner,
+  createRoundPlannerInTurns,
+  createStartPlanner,
+  listable,
+} from './round-plan';
 
 export type { RoundBlank } from './typed-form';
 export type { GivenAnswer, RoundAnswer } from './answer-forms';
@@ -171,6 +178,7 @@ export async function openGame({
   clock,
   random,
   schedule,
+  turns,
   modes: registered,
   eligibility,
   dayTurned,
@@ -200,6 +208,8 @@ export async function openGame({
    * `planOffers` tries, and a timed Game ends on its first answer after.
    */
   schedule?: Schedule;
+  /** The turns the offers are planned in; without them, as in tests, in one piece. */
+  turns?: Turns | undefined;
   modes: readonly GameMode[];
   eligibility: Pick<Subject<void>, 'subscribe'>;
   dayTurned: Pick<Subject<LocalDate>, 'subscribe'>;
@@ -235,11 +245,13 @@ export async function openGame({
   const planRounds = createRoundPlanner(planners);
   const planList = createListPlanner(planners);
   const listOn = () => edition.isFeatureEnabled('listGame');
+  const takeTurns = createTakeTurns(turns);
   const offers = createGameOffers({
     modes,
     entries,
     // A mode starts on its Entries alone, so it plays on once Own Words leave the Games.
-    planRounds: createRoundPlanner({ ...planners, ownWords: () => [] }),
+    planInTurns: createRoundPlannerInTurns({ ...planners, ownWords: () => [] }, takeTurns),
+    takeTurns,
     ownWords,
     awards,
     xp,
@@ -320,6 +332,7 @@ export async function openGame({
       const can: string[] = [];
       // One mode after another, so the modes draw from the random source in turn.
       for (const mode of modes.filter(listable)) {
+        await takeTurns();
         const eligible = eligibleInGames(
           await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks),
         );

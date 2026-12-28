@@ -2953,21 +2953,8 @@ describe('a failed planning of the offers', () => {
       release = resolve;
     });
     let failed = false;
-    let starting = false;
-    /** For each read of the clock by the start, whether the offers were planned by then. */
-    const plannedAtRead: boolean[] = [];
     const later = handSchedule();
     const app = await run({
-      time: {
-        ...clock,
-        now() {
-          if (starting)
-            plannedAtRead.push(
-              app.game.state.modes.every((offer) => 'canStart' in offer && !('planning' in offer)),
-            );
-          return clock.now();
-        },
-      },
       pack: {
         ...content,
         async listWords() {
@@ -2984,14 +2971,18 @@ describe('a failed planning of the offers', () => {
     });
 
     await later.runNext();
-    starting = true;
+    /** For each change that shows a Game, whether the offers were planned by then. */
+    const plannedInGame: boolean[] = [];
+    app.game.subscribe(() => {
+      const { current: game, modes } = app.game.state;
+      if (game !== undefined) plannedInGame.push(modes.every((offer) => !('planning' in offer)));
+    });
     const start = app.game.start('guess-word');
     expect(app.game.state.modes).toEqual(planning);
     release();
     await start;
 
-    // The start read the clock only once the offers were planned.
-    expect(new Set(plannedAtRead)).toEqual(new Set([true]));
+    expect(new Set(plannedInGame)).toEqual(new Set([true]));
     expect(app.game.state.modes).toEqual(ready);
     expect(current(app)).toMatchObject({ modeId: 'guess-word', status: 'playing' });
   });
