@@ -187,7 +187,7 @@
     "badges": "on",
     "levelLadder": "on",
     "badgeSheet": "on",
-    "badgeFamiliesOverview": "on",
+    "badgeFamiliesOverview": "off",
     "streakFreezeCard": "on",
     "breakCard": "on",
     "calendarDayLines": "on",

@@ -175,8 +175,8 @@ export const badgeShareMark = { side: 28 } as const;
 
 /**
  * The Badge grid: marks in rows of their Badge family under its name, five
- * to a row of the Profile (`side`), a card for each Badge on the Badges
- * screen (`card`).
+ * to a row of the Profile (`side`), three with their texts on the Badges
+ * screen (`screen`).
  */
 export const badgeGrid = {
   side: 48,
@@ -186,30 +186,21 @@ export const badgeGrid = {
   headGap: 10,
   pressedScale: 0.88,
   /**
-   * A Badge's card on the Badges screen (`XBadges` all): the mark at `mark`
-   * over the name, condition and status, two to a row up to `width` wide,
-   * each at least `basis` of the row.
+   * The Badges screen (`Uall`): three marks to a row, `mark` wide at most,
+   * each over its name and status, under a family's name beside a slanted bar.
    */
-  card: {
-    width: 176,
-    basis: '45%',
-    mark: 96,
-    paddingTop: 20,
-    paddingX: 14,
-    paddingBottom: 18,
-    radius: 20,
-    gap: 12,
-    border: 1,
-    edge: 4,
-    /**
-     * The lines each text of a card takes at most. Every card is as tall as
-     * these lines need (owner, 29.11), so the cards line up across rows; a
-     * longer text ends in an ellipsis.
-     */
-    lines: { name: 2, condition: 3, status: 1 },
+  screen: {
+    columns: 3,
+    mark: 108,
+    familyGap: 32,
+    headGap: 18,
+    rowGap: 24,
+    columnGap: 12,
+    textGap: 9,
+    statusTop: -3,
+    nameLines: 3,
+    bar: { width: 9, height: 20, gap: 10, skew: -14 },
   },
-  /** The Badges screen's spacing: between families, a family's head and its cards, the cards, and a family's name and count. */
-  screen: { familyGap: 30, headGap: 14, cardGap: 14, headNameGap: 12 },
 } as const;
 
 /**
@@ -285,19 +276,44 @@ export const badgeWedge = [
  */
 export const badgeCheckerFace = { cells: 3, side: 0.48 } as const;
 
-/** The «НОВА» tag over an earned Badge's top right corner, turned as on `XBadges`. */
+/**
+ * A drawn Badge (`Usheet`), in the units of its drawing, `box` to the mark's
+ * side with the hard shadow inside: the outline, the rim of an ink card and
+ * the shadow's offset; the line and dashes of a card not yet earned; its
+ * dots; and how much of one colour is mixed into another. `bleed` is the room
+ * the vector gets past the mark's side, so no tip is cut.
+ */
+export const badgeDrawn = {
+  box: { left: -6, top: -8, side: 218, bleed: 4 },
+  outline: 6,
+  shadow: 9,
+  rim: { line: 5, transform: 'translate(100 97) scale(0.9) translate(-100 -97)' },
+  unearned: { line: 5, dash: [13, 9] },
+  dots: { line: 3.4, dash: [0.01, 11], opacity: 0.16 },
+  mix: { ground: 0.2, figure: 0.1, rays: 0.18 },
+  /** The slanted window through which a locked Badge shows its colours. */
+  gleam: 'M118 -20H178L82 220H22Z',
+  /** The slanted top of the colour in progress: its middle at nothing and at the whole, and its rise to each side. */
+  progress: { empty: 193, height: 190, slant: 8, left: -10, right: 220, bottom: 230 },
+} as const;
+
+/**
+ * The slanted «НОВА» tag over an earned Badge's top right corner (`Usheet`):
+ * `large` on a mark `large.over` wide or wider, standing out by its share of
+ * the side; the small one on a smaller mark.
+ */
 export const badgeNewTag = {
-  turn: 8,
-  top: -6,
-  /** Stands out past the mark's right edge less than the gap to the next mark, so tags in a row never touch (app pass 06.12). */
+  skew: -10,
+  top: -10,
+  /** Stands out past a small mark's right edge less than the gap to the next mark, so tags in a row never touch (app pass 06.12). */
   right: -8,
   /** How far left of the mark the tag may spread, so it never wraps over a small mark. */
   reach: 60,
   paddingHorizontal: 6,
   paddingVertical: 5,
+  large: { over: 96, right: -1 / 6, paddingHorizontal: 9, paddingVertical: 6 },
   /**
-   * How far the tilted tag stands above its mark's top: its own `top` and the
-   * rise of its right end at `turn`, about 4 points; a row of marks keeps this
+   * How far the tag stands above its mark's top; a row of marks keeps this
    * room above it, so the tag covers no heading over the row (app pass 29.11).
    */
   rise: 10,
@@ -756,6 +772,8 @@ export const profileTypeRoles = {
   badgeSymbol: role('word', '900', 52, 62),
   /** The «НОВА» tag on an earned Badge the reader has not opened. */
   badgeNewTag: withTextSize('fixed', role('word', '900', 11, 11, 1, 'uppercase')),
+  /** The «НОВА» tag on a large mark (`Usheet`). */
+  badgeNewTagLarge: withTextSize('fixed', role('word', '900', 14, 14, 0, 'uppercase')),
   /** The big Streak at the top of the stats sheet. */
   statsStreak: role('word', '900', 64, 64),
   /** The words beside the big Streak of the stats sheet. */
@@ -780,14 +798,18 @@ export const profileTypeRoles = {
   badgeToastName: role('word', '900', 15, 16.2),
   /** The line of a Badge's toast. */
   badgeToastLine: role('ui', '500', 15, 19.6),
-  /** A Badge family's name over its cards on the Badges screen. */
-  badgeScreenFamily: withTextSize('number', role('word', '900', 19, 19)),
-  /** A Badge's name on its card of the Badges screen. */
-  badgeCardName: withTextSize('number', role('word', '800', 15, 18.5)),
-  /** A Badge's condition on its card of the Badges screen. */
-  badgeCardCondition: withTextSize('number', role('ui', '500', 12, 16)),
-  /** A Badge's status on its card, «Отримано» or «Ще ні · 77%». */
-  badgeCardStatus: withTextSize('number', role('ui', '600', 12, 14)),
+  /** The Badges screen's title (`Uall`). */
+  badgesTitle: withTextSize('number', role('word', '900', 26, 28.6, -0.52)),
+  /** How many Badges are earned, beside the Badges screen's title. */
+  badgesEarned: withTextSize('number', role('word', '900', 20, 24)),
+  /** The words after that count, and a family's count on the Badges screen. */
+  badgesTotal: withTextSize('number', role('ui', '500', 16, 20)),
+  /** A Badge family's name over its Badges on the Badges screen. */
+  badgeScreenFamily: withTextSize('number', role('word', '900', 19, 21.9)),
+  /** A Badge's name under its mark on the Badges screen. */
+  badgeCardName: withTextSize('number', role('ui', '600', 15, 18.3)),
+  /** A Badge's status under its name: its date, «12 з 30» or «Закрита». */
+  badgeCardStatus: withTextSize('number', role('ui', '500', 14, 15.4)),
   /** A Badge family's name on its card of the families overview. */
   badgeFamilyName: withTextSize('number', role('word', '900', 19, 21.1)),
   /** A Badge family's description on its card of the families overview. */
