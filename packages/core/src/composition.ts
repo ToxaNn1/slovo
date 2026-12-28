@@ -78,6 +78,7 @@ export async function openComposition({
   visit = createVisit(),
   signedIn,
   reportError = leaveUnhandled,
+  reportDueQuizError = reportError,
   writeWidgetSnapshot,
   written,
   homeScreenWidgets,
@@ -378,7 +379,7 @@ export async function openComposition({
       seeded: seededRandomOf,
       analytics,
       picks: dueQuizPicks,
-      reportError,
+      reportError: reportDueQuizError,
       // Asks its Words in the turns Search builds in, so a long due list never holds a frame.
       turns,
     }),
