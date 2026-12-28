@@ -15,7 +15,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useTapped } from '../providers/TapsProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { flashcard, motion, pressedFade, roleTextSize, typeStyle } from '../tokens';
 import { useShortRound } from './round-short';
@@ -88,7 +88,6 @@ function Half({
   onPress: () => void;
 }) {
   const { colors } = useTokens();
-  const keyInk = useSchemeColors('light').ink;
   const { strings, voice } = useEdition();
   const sounds = useInterfaceSounds();
   const reduceMotion = useReduceMotion();
@@ -153,12 +152,12 @@ function Half({
           style={[
             styles.fill,
             known ? styles.fillKnown : styles.fillUnknown,
-            { backgroundColor: known ? colors.accentEdge : colors.tileEdge },
+            { backgroundColor: known ? colors.fillEdge : colors.tileEdge },
             fill,
           ]}
         >
           <Animated.View
-            style={[styles.face, { backgroundColor: known ? colors.accent : colors.tile }, face]}
+            style={[styles.face, { backgroundColor: known ? colors.fill : colors.tile }, face]}
           >
             {!known && (
               <Animated.View
@@ -169,7 +168,7 @@ function Half({
         </Animated.View>
         <Animated.View style={[styles.words, words]}>
           <Animated.View style={rest}>
-            <Label mark={mark} label={label} color={known ? keyInk : colors.ink} />
+            <Label mark={mark} label={label} color={known ? colors.onFill : colors.ink} />
           </Animated.View>
           {!known && (
             <Animated.View style={[styles.lead, lead]}>

@@ -46,10 +46,10 @@ function GuideStep({
       {...voice}
       style={[styles.step, !last && { borderBottomColor: colors.line, borderBottomWidth: 1 }]}
     >
-      <View style={[styles.badge, { backgroundColor: colors.accent }]}>
+      <View style={[styles.badge, { backgroundColor: colors.fill }]}>
         <Text
           {...roleTextSize('guideNumber')}
-          style={[typeStyle('guideNumber', tokens), { color: colors.background }]}
+          style={[typeStyle('guideNumber', tokens), { color: colors.onFill }]}
         >
           {number}
         </Text>
@@ -96,7 +96,7 @@ interface SampleWidgetProps {
 
 /**
  * A widget of the drawing, in the look of the widget (XWidgets `c`, the
- * Settings board): the mode's name on a red sticker, the Word over a red bar
+ * Settings board): the mode's name on a filled sticker, the Word over a red bar
  * and, on the medium and the large one, the short line, on the tile outlined
  * in ink over a hard red shadow. With `buttons`, the medium one stacks ▶,
  * the heart and share on its right and the large one sets them in a row at
@@ -165,12 +165,12 @@ function SampleWidgetFace({
           style={
             lock
               ? undefined
-              : [styles.sticker, drawnPin && styles.pinned, { backgroundColor: colors.accent }]
+              : [styles.sticker, drawnPin && styles.pinned, { backgroundColor: colors.fill }]
           }
         >
           {drawnPin && (
             <View testID={testID === undefined ? undefined : `${testID}-pin`}>
-              <Icon name="pin" color={colors.onAccent} size={widgetDrawing.pin} />
+              <Icon name="pin" color={colors.onFill} size={widgetDrawing.pin} />
             </View>
           )}
           {/* Two lines, shrunk to 0.7 at most, as the widget itself draws it (app pass 07.12, B-23). */}
@@ -181,7 +181,7 @@ function SampleWidgetFace({
             minimumFontScale={0.7}
             style={[
               typeStyle('widgetMode', tokens),
-              { color: lock ? colors.muted : colors.onAccent },
+              { color: lock ? colors.muted : colors.onFill },
             ]}
           >
             {mode}

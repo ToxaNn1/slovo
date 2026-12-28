@@ -7,9 +7,9 @@ import { Mascot } from '../primitives/Mascot';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import type { TextSize } from '../providers/FontSizeProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { typeStyle, wordHero, roleTextSize } from '../tokens';
-import { AccentGround } from './AccentGround';
+import { PanelCard } from './PanelCard';
 import { CategoryChip } from './CategoryChip';
 import { KickerRow, ReviewKickerRows } from './KickerRow';
 import { ReviewLabel } from './ReviewLabel';
@@ -23,8 +23,8 @@ export function firstLetter(lemma: string): string {
 }
 
 /**
- * The red shout card of the Word of the Day in the Feed (XActions a1–a2),
- * under the halftone raster with a giant cream «?» behind it, while
+ * The filled shout card of the Word of the Day in the Feed (XActions a1–a2),
+ * under the halftone raster with a giant accent «?» behind it, while
  * Self-check keeps the meaning: it shouts «Лови слово!» over the Lemma, part
  * of speech and Category, with the shouting Mascot and the «Розкрити»
  * button. Revealed, the Word of the Day is the tabbed card.
@@ -47,11 +47,10 @@ export function WordHero({
   review?: boolean;
 }) {
   const tokens = useTokens();
-  const key = useSchemeColors('light');
   const { strings, voice } = useEdition();
   const mascotShown = useMascotShown();
   return (
-    <AccentGround
+    <PanelCard
       id="word-hero"
       testID="word-hero"
       letter="?"
@@ -77,7 +76,7 @@ export function WordHero({
           {...roleTextSize('heroShout')}
           testID="word-hero-shout"
           {...voice}
-          style={[typeStyle('heroShout', tokens), styles.shout, { color: key.ink }]}
+          style={[typeStyle('heroShout', tokens), styles.shout, { color: tokens.colors.onPanel }]}
         >
           {strings.wordOfTheDay.shout}
         </Text>
@@ -89,15 +88,15 @@ export function WordHero({
       <View style={styles.spacer} />
       {/* Without the Mascot the button keeps its place at the right. */}
       <View style={[styles.closedFoot, !mascotShown && styles.footWithoutMascot]}>
-        <Mascot state="shouts" onRed width={wordHero.mascot} />
+        <Mascot state="shouts" ground="panel" width={wordHero.mascot} />
         <Button
-          variant="onAccent"
+          variant="onPanel"
           testID="word-reveal"
           label={strings.wordOfTheDay.reveal}
           onPress={onReveal}
         />
       </View>
-    </AccentGround>
+    </PanelCard>
   );
 }
 

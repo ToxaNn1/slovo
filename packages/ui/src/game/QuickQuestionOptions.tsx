@@ -160,7 +160,7 @@ function Option({
             style={[
               styles.key,
               look === 'right'
-                ? { backgroundColor: colors.accent, borderColor: colors.accent }
+                ? { backgroundColor: colors.fill, borderColor: colors.fillEdge }
                 : { borderColor: ink },
             ]}
           >
@@ -168,7 +168,7 @@ function Option({
               {...roleTextSize('quickQuestionKey')}
               style={[
                 typeStyle('quickQuestionKey', tokens),
-                { color: look === 'right' ? colors.onAccent : ink },
+                { color: look === 'right' ? colors.onFill : ink },
               ]}
             >
               {optionKey}

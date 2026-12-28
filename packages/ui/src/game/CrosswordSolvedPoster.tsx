@@ -49,7 +49,7 @@ export function CrosswordSolvedPoster({
   onShare: (() => void) | undefined;
   /** Opens the Games hub. */
   onToGames: () => void;
-  /** The Mascot celebrating, drawn for the red panel; none without it. */
+  /** The Mascot celebrating, drawn for the panel; none without it. */
   mascot?: ReactNode;
 }) {
   const tokens = useTokens();
@@ -117,7 +117,10 @@ export function CrosswordSolvedPoster({
                     <View
                       key={c}
                       testID={`crossword-solved-${open ? 'open' : 'block'}-${String(r)}-${String(c)}`}
-                      style={[styles.cell, { backgroundColor: open ? colors.accent : colors.ink }]}
+                      style={[
+                        styles.cell,
+                        { backgroundColor: open ? colors.panelAccent : colors.onPanel },
+                      ]}
                     />
                   ))}
                 </View>

@@ -17,7 +17,7 @@ export const ColorTokensSchema = z.strictObject({
   muted: ColorSchema,
   /** The tagline under the splash's wordmark. */
   tagline: ColorSchema,
-  /** The active tab, selected controls: fills, borders and large text, at 3:1 or more on every ground. */
+  /** Lines, marks, progress, icons and large text, at 3:1 or more on every ground; never a ground under text. */
   accent: ColorSchema,
   /**
    * The red of small text (below 18.66 bold or 24 regular) and small icons:
@@ -53,8 +53,24 @@ export const ColorTokensSchema = z.strictObject({
   tileEdge: ColorSchema,
   /** The red's edge and its pressed shadow. */
   accentEdge: ColorSchema,
-  /** Text and marks on the accent. */
+  /** Marks and icons on the accent; never text, which sits on `fill` or `panel` (ADR 0248). */
   onAccent: ColorSchema,
+  /** A filled tile with text: the primary button, the chosen tile, a label, a right answer. */
+  fill: ColorSchema,
+  /** Text and marks on `fill`. */
+  onFill: ColorSchema,
+  /** The 3D edge under a filled tile and under a button on a panel: the bright accent. */
+  fillEdge: ColorSchema,
+  /** A large filled card: a hero, «Перевір себе», the top of an Entry's details. */
+  panel: ColorSchema,
+  /** Text and marks on `panel`. */
+  onPanel: ColorSchema,
+  /** A large number, letter or mark on `panel`, at 3:1 or more; never small text. */
+  panelAccent: ColorSchema,
+  /** The face of a button on `panel`. */
+  panelButton: ColorSchema,
+  /** The label of a button on `panel`. */
+  onPanelButton: ColorSchema,
   /** The crossword's Word, the selected letter. */
   highlight: ColorSchema,
   /** The off track, the locked Badge, the empty tile. */

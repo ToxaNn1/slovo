@@ -22,7 +22,7 @@ const { curatedCollection: words, curatedCollectionCount } = editionStrings.dash
 
 /**
  * A Curated Collection's screen, from its card on the Dashboard, as the
- * board's «cat» screen draws it: the red hero with «Додати», its Entries as
+ * board's «cat» screen draws it: the filled hero with «Додати», its Entries as
  * cards under it. An id with no screen returns home; a failed read shows
  * the error with its retry.
  */

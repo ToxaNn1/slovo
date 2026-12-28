@@ -16,9 +16,9 @@ import { Wedge } from '../primitives/Wedge';
 
 /**
  * The ground of a Feed Notice's card: `surface` the card with a hairline,
- * `sunken` the darker card a Mascot sits on, `accent` the red card.
+ * `sunken` the darker card a Mascot sits on, `panel` the filled card.
  */
-export type NoticeTone = 'surface' | 'sunken' | 'accent';
+export type NoticeTone = 'surface' | 'sunken' | 'panel';
 
 /**
  * The frame of a Feed Notice's card, from the design: a rounded card in the
@@ -68,17 +68,16 @@ export function FeedNoticeCard({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyColors = useSchemeColors('light');
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
   const turnActions = useFeedPage().turnActions;
   const spoken = sentences([title, message]);
-  const onAccent = tone === 'accent';
-  const ink = onAccent ? keyColors.ink : colors.ink;
+  const onPanel = tone === 'panel';
+  const ink = onPanel ? colors.onPanel : colors.ink;
   const ground = {
     surface: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },
     sunken: { backgroundColor: colors.surfaceSunken },
-    accent: { backgroundColor: colors.accent },
+    panel: { backgroundColor: colors.panel },
   }[tone];
   const border = 'borderWidth' in ground ? ground.borderWidth : 0;
   const [frameHeight, setFrameHeight] = useState(0);
@@ -138,7 +137,7 @@ export function FeedNoticeCard({
                   ? [typeStyle('noticeTitle', tokens), { color: ink }]
                   : [
                       typeStyle('noticeText', tokens),
-                      { color: onAccent ? keyColors.ink : colors.muted },
+                      { color: onPanel ? colors.onPanel : colors.muted },
                     ]
               }
             >
@@ -315,10 +314,10 @@ export function SaveProgressCard({ onSave }: { onSave: () => void }) {
   return (
     <FeedNoticeCard
       notice="saveProgress"
-      tone="accent"
+      tone="panel"
       title={title}
       message={message}
-      action={{ variant: 'onAccent', label: save, onPress: onSave }}
+      action={{ variant: 'onPanel', label: save, onPress: onSave }}
     />
   );
 }

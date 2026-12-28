@@ -163,7 +163,7 @@ export { useSheetOnScreen } from './primitives/sheets-on-screen';
 export { SheetTitle } from './primitives/SheetParts';
 export { NameSheet } from './primitives/NameSheet';
 export { TitledSheet } from './primitives/TitledSheet';
-export { Mascot } from './primitives/Mascot';
+export { Mascot, type MascotGround } from './primitives/Mascot';
 export { Placeholder } from './primitives/Placeholder';
 export {
   PronunciationButton,

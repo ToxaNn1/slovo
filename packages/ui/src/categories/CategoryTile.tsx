@@ -17,8 +17,8 @@ import { categoryTile, typeStyle, type TypeRole, roleTextSize } from '../tokens'
 export type CategoryShape = TileShapeKind;
 
 /**
- * A Category tile's tone, from the boards: `red` (ink name, cream big shape,
- * ink small one), `ink` (background name, red big shape, background small
+ * A Category tile's tone, from the boards: `red` (the panel, cream name and big
+ * shape, accent small one), `ink` (background name, red big shape, background small
  * one) or `tile`, the sunken surface (ink name, red big shape, ink small one).
  */
 export type CategoryTone = 'red' | 'ink' | 'tile';
@@ -81,15 +81,24 @@ export function CategoryTile({
   const tokens = useTokens();
   const { colors } = tokens;
   const light = useSchemeColors('light');
+  const dark = colors.background !== light.background;
   const { voice } = useEdition();
   const look = {
-    red: { ground: colors.accent, text: light.ink, big: light.background, small: light.ink },
-    ink: {
-      ground: colors.ink,
-      text: colors.background,
-      big: colors.accent,
-      small: colors.background,
+    red: {
+      ground: colors.panel,
+      text: colors.onPanel,
+      big: colors.onPanel,
+      small: colors.panelAccent,
     },
+    // On light the panel is the ink itself, so the second tone is the warm one; on dark it is cream.
+    ink: dark
+      ? {
+          ground: colors.ink,
+          text: colors.background,
+          big: colors.accent,
+          small: colors.background,
+        }
+      : { ground: colors.highlight, text: colors.ink, big: colors.accent, small: colors.ink },
     tile: { ground: colors.surfaceSunken, text: colors.ink, big: colors.accent, small: colors.ink },
   }[tone];
   return (
