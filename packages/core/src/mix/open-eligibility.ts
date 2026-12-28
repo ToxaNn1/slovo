@@ -33,6 +33,35 @@ export interface Eligibility {
 }
 
 /**
+ * The Rarity Range as the Vocabulary Size Test sets it: the new range
+ * stands and is kept once `set` resolves, so the result shows at once. The
+ * Cycle, the plan, the Feed and the Game, which read the whole pack to follow
+ * it, do so after `pause`, which lets the result draw first; without it, as in
+ * tools and tests, right after.
+ */
+export function setBeforeFollowed({
+  rarityRange,
+  hold,
+  pause = () => Promise.resolve(),
+}: Pick<Eligibility, 'rarityRange' | 'hold'> & {
+  pause?: (() => Promise<void>) | undefined;
+}): Pick<RarityRangeSetting, 'set' | 'state'> {
+  return {
+    get state() {
+      return rarityRange.state;
+    },
+    async set(range) {
+      const release = hold();
+      try {
+        await rarityRange.set(range);
+      } finally {
+        void pause().then(release);
+      }
+    },
+  };
+}
+
+/**
  * Opens the Entries over the reader's choices, read live: the Mix, then the
  * Rarity Range, then the Hidden Entries, each over the user state and
  * telling `eligibility` after each change. The Entries are made first, as
