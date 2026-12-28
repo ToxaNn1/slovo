@@ -164,7 +164,8 @@ describe('the way back from an Own Word opened in the Feed (owner 28.12)', () =>
     await settle(() => fireEvent.press(screen.getByTestId('own-word-back')));
 
     expectTheSameCard(app);
-  });
+    // The first of the file draws the tabs and the Feed cold, over 5 s on CI.
+  }, 20_000);
 
   it('leads by a swipe from the left edge to the same card, a short one stays', async () => {
     const app = await openedFromFeed();
@@ -174,5 +175,5 @@ describe('the way back from an Own Word opened in the Feed (owner 28.12)', () =>
 
     await swipeFromEdge(160);
     expectTheSameCard(app);
-  });
+  }, 20_000);
 });
