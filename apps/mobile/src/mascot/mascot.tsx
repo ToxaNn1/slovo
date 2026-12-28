@@ -96,24 +96,23 @@ const stateAt: Readonly<Record<MascotMoment, MascotState>> = {
 /**
  * The Mascot at the moment `state` with the Edition's line for it; nothing
  * while its Feature Switch is off in effect (`DecorInEffect`). `width` sets a
- * smaller figure, such as the Round head's; `onPanel` draws it for a red ground,
- * `plate` sets its line on a plate for a Mascot over any screen.
+ * smaller figure, such as the Round head's; `plate` sets its line on a plate for a Mascot over any screen.
  */
 function MascotIn({
   state,
-  onPanel = false,
   plate = false,
   width,
 }: {
   state: MascotMoment;
+  plate?: boolean;
   width?: number;
-} & ({ onPanel?: boolean; plate?: false } | { plate: true; onPanel?: false })) {
+}) {
   const edition = useEditionInEffect();
   return (
     <Mascot
       state={stateAt[state]}
       line={edition.mascot[state]}
-      {...(plate ? { plate } : { onPanel })}
+      {...(plate ? { plate } : {})}
       testID={`mascot-${state}`}
       {...(width === undefined ? {} : { width })}
     />
@@ -245,7 +244,7 @@ export function MascotCelebrations() {
         title={fill(newLevelStrings.title, { level: String(reached.level), name: reached.name })}
         line={edition.mascot.newLevel}
         doneLabel={newLevelStrings.done}
-        mascot={(width) => <MascotAs state={stateAt.newLevel} onPanel width={width} />}
+        mascot={(width) => <MascotAs state={stateAt.newLevel} ground="panel" width={width} />}
         onClose={() => {
           setReached(undefined);
         }}
@@ -268,7 +267,7 @@ export function MascotCelebrations() {
         line={stampStrings.line}
         ribbon={stampStrings.ribbon}
         doneLabel={stampStrings.done}
-        mascot={(width) => <MascotAs state="celebrates" onPanel width={width} />}
+        mascot={(width) => <MascotAs state="celebrates" ground="panel" width={width} />}
         isNew
         onClose={() => {
           stampClosed(badge);

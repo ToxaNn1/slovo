@@ -140,6 +140,7 @@ export { LearningRow } from './saved/Learning';
 export { OwnWordRow } from './saved/OwnWordRow';
 export { OwnWordSheet, type EditionWord, type OwnWordSaveRefusal } from './saved/OwnWordSheet';
 export { OwnWordCard } from './saved/OwnWordCard';
+export { OwnWordMenuSheet } from './saved/OwnWordMenuSheet';
 export { DueQuizCard, DueQuizSheet } from './saved/DueQuiz';
 export { CollectionButton } from './saved/CollectionButton';
 export {
@@ -162,7 +163,7 @@ export { useSheetOnScreen } from './primitives/sheets-on-screen';
 export { SheetTitle } from './primitives/SheetParts';
 export { NameSheet } from './primitives/NameSheet';
 export { TitledSheet } from './primitives/TitledSheet';
-export { Mascot } from './primitives/Mascot';
+export { Mascot, type MascotGround } from './primitives/Mascot';
 export { Placeholder } from './primitives/Placeholder';
 export {
   PronunciationButton,
@@ -300,6 +301,7 @@ export {
   ClearOfToasts,
   UndoToastProvider,
   useOverCardFrameRef,
+  useCloseUndoToast,
   useUndoToast,
   type PlateToastContent,
   type ToastContent,

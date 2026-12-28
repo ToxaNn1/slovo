@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { space, streakPill, typeStyle, roleTextSize } from '../tokens';
+import { space, xpPill, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
 /**
@@ -34,8 +34,8 @@ export function XpPill({ text, label, testID }: { text: string; label: string; t
 
 const styles = StyleSheet.create({
   pill: {
-    height: streakPill.height,
-    borderRadius: streakPill.radius,
+    height: xpPill.height,
+    borderRadius: xpPill.radius,
     paddingHorizontal: space[3],
     justifyContent: 'center',
   },

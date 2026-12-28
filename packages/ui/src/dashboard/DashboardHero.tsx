@@ -134,7 +134,7 @@ function HeroOfTheDay({
       {sparks && <HeroSparks />}
       {mascotShown && (
         <View style={styles.mascot}>
-          <Mascot state={mascot} onPanel width={place.mascot.width} />
+          <Mascot state={mascot} ground="panel" width={place.mascot.width} />
         </View>
       )}
       {revealed ? (

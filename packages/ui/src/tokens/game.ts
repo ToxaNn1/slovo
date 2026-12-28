@@ -5,6 +5,9 @@ import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
 /** The tokens of the Game and its modes. */
 
+/** The XP pill beside the Games screen's title: its height and corner radius. */
+export const xpPill = { height: 32, radius: 10 } as const;
+
 /** The Mascot's width beside a Round's question on the ground (board «slogo game last», D5). */
 export const roundMascotWidth = 88;
 
