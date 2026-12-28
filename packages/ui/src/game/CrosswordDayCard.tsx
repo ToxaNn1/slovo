@@ -160,10 +160,10 @@ function HubBody({
       <View testID={testID === undefined ? undefined : `${testID}-row`} style={styles.hubRow}>
         <View style={styles.hubTexts}>
           <View style={styles.hubLines}>
-            <View style={[styles.kicker, { backgroundColor: colors.fill }]}>
+            <View style={[styles.kicker, { backgroundColor: colors.accent }]}>
               <Text
                 {...roleTextSize('hubTag')}
-                style={[typeStyle('hubTag', tokens), { color: colors.onFill }]}
+                style={[typeStyle('hubTag', tokens), { color: colors.onAccent }]}
               >
                 {kicker}
               </Text>
@@ -202,15 +202,15 @@ function HubBody({
             style={[
               styles.hubButton,
               {
-                backgroundColor: colors.fill,
-                shadowColor: colors.fillEdge,
+                backgroundColor: colors.accent,
+                shadowColor: colors.accentEdge,
                 borderRadius: tokens.radii.button,
               },
             ]}
           >
             <DigitText
               {...roleTextSize('hubButton')}
-              style={[typeStyle('hubButton', tokens), { color: colors.onFill }]}
+              style={[typeStyle('hubButton', tokens), { color: colors.onAccent }]}
             >
               {state.action}
             </DigitText>
@@ -297,7 +297,7 @@ function SolvedBody({
             {...roleTextSize('crosswordCardMark')}
             text={state.mark}
             typeRole="crosswordCardMark"
-            style={[typeStyle('crosswordCardMark', tokens), { color: colors.background }]}
+            style={[typeStyle('crosswordCardMark', tokens), { color: colors.accentText }]}
           />
           {state.result === undefined ? null : (
             <Text

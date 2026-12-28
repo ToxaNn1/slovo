@@ -19,7 +19,7 @@ import { Button } from '../primitives/Button';
 import { shortWordsHeld } from '../primitives/unwidowed';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
   badgeStamp,
@@ -47,11 +47,11 @@ function turned(degrees: number) {
 }
 
 /**
- * An earned Badge stamped on the filled panel, over the whole screen (XBadges «Штамп»,
+ * An earned Badge stamped on red, over the whole screen (XBadges «Штамп»,
  * decision 13): the giant cream `kicker` turned, the Badge's mark in its
  * family's shape, its `name`, the `line`, the `mascot`, then the `ribbon`
  * and a button labelled `doneLabel` that closes it. The mark flies in,
- * presses at the blow under a dotted accent ring and a light shake, springs
+ * presses at the blow under a dotted ink ring and a light shake, springs
  * back and rests turned; then the ribbon flies in from the left and the
  * button comes in. Under Reduce Motion the whole stamp fades in at rest,
  * with no ring, shake or ribbon flight. The kicker, the Mascot and the
@@ -80,7 +80,7 @@ export function BadgeStamp({
   /** The line over the mark; left out, none. */
   kicker?: string | undefined;
   line: string;
-  /** The cream ribbon over the button; left out, none. */
+  /** The ink ribbon over the button; left out, none. */
   ribbon?: string;
   doneLabel: string;
   /** The Mascot, drawn at the width it is given. */
@@ -93,6 +93,8 @@ export function BadgeStamp({
   const tokens = useTokens();
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
+  // Every red face carries the light Theme's ink and cream, in both Themes.
+  const key = useSchemeColors('light');
   const reduceMotion = useReduceMotion();
   const { height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
@@ -172,7 +174,7 @@ export function BadgeStamp({
           {...voice}
           adjustsFontSizeToFit
           numberOfLines={1}
-          style={[typeStyle('shout', tokens), styles.kicker, { color: tokens.colors.onPanel }]}
+          style={[typeStyle('shout', tokens), styles.kicker, { color: tokens.colors.onAccent }]}
         >
           {kicker}
         </Text>
@@ -190,7 +192,7 @@ export function BadgeStamp({
             style={[
               styles.ring,
               { width: ringSide, height: ringSide, borderRadius: ringSide / 2 },
-              { borderColor: tokens.colors.panelAccent },
+              { borderColor: key.ink },
               ringStyle,
             ]}
           />
@@ -202,7 +204,7 @@ export function BadgeStamp({
             tone="cream"
             symbol={symbol}
             state={{ kind: 'earned', isNew }}
-            onPanel
+            onRed
             size={gap(badgeStamp.markSide)}
           />
         </Animated.View>
@@ -216,7 +218,7 @@ export function BadgeStamp({
           styles.name,
           {
             marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle', tokens),
-            color: tokens.colors.onPanel,
+            color: tokens.colors.onAccent,
           },
         ]}
       >
@@ -229,7 +231,7 @@ export function BadgeStamp({
         style={[
           typeStyle('stampName', tokens),
           styles.line,
-          { marginTop: gap(badgeStamp.lineTop), color: tokens.colors.onPanel },
+          { marginTop: gap(badgeStamp.lineTop), color: tokens.colors.onAccent },
         ]}
       >
         {line}
@@ -255,18 +257,18 @@ export function BadgeStamp({
           </Animated.View>
         ))}
       <Animated.View style={[styles.done, ribbonTop, lastFrame]}>
-        <Button variant="onPanel" testID={`${testID}-done`} label={doneLabel} onPress={onClose} />
+        <Button variant="onAccent" testID={`${testID}-done`} label={doneLabel} onPress={onClose} />
       </Animated.View>
     </>
   );
 
   function ribbonView(text: string) {
     return (
-      <View style={[styles.ribbon, { backgroundColor: tokens.colors.panelButton }]}>
+      <View style={[styles.ribbon, { backgroundColor: key.ink }]}>
         <Text
           {...roleTextSize('stampRibbon')}
           {...voice}
-          style={[typeStyle('stampRibbon', tokens), { color: tokens.colors.onPanelButton }]}
+          style={[typeStyle('stampRibbon', tokens), { color: key.background }]}
         >
           {text}
         </Text>
@@ -281,7 +283,7 @@ export function BadgeStamp({
         style={[
           styles.ground,
           {
-            backgroundColor: tokens.colors.panel,
+            backgroundColor: tokens.colors.accent,
             paddingTop: Math.max(insets.top, gap(badgeStamp.padding.top)),
             paddingBottom: Math.max(insets.bottom, gap(badgeStamp.padding.bottom)),
           },

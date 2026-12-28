@@ -97,7 +97,7 @@ function Deal({
           flashcards.again();
         }}
         mascot={
-          <MascotAs state={deck.unknown.length === 0 ? 'celebrates' : 'happy'} ground="panel" />
+          <MascotAs state={deck.unknown.length === 0 ? 'celebrates' : 'happy'} ground="accent" />
         }
       />
     );

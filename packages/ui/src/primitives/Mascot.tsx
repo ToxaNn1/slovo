@@ -20,7 +20,7 @@ import { useDecor } from '../decor/DecorProvider';
 import { DecorView } from '../decor/DecorView';
 import { useMascotShown } from '../decor/MascotShown';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
   mascotBleed,
@@ -41,13 +41,13 @@ import { useFeedPage } from './FeedPage';
 type Paints = Readonly<Record<'body' | 'ink' | 'accent', string>>;
 
 /** What the Mascot stands on. */
-export type MascotGround = 'screen' | 'panel' | 'accent';
+export type MascotGround = 'screen' | 'ink' | 'accent';
 
 /**
  * The Mascot in a state, drawn from the Edition's vector with its
  * design motion, and the Edition's short line for it under it. `ground` is what
- * it stands on: the screen, a panel, or the accent, where the figure is cream
- * and takes no line, as no text stands on the accent (ADR 0248); `width` sets a smaller figure, such as the
+ * it stands on: the screen, an ink plate, or the accent, where the figure is cream
+ * in the key ink and its line takes `onAccent`; `width` sets a smaller figure, such as the
  * Round's. `plate` sets the line on an ink plate in the surface colour, for
  * a Mascot over any screen, as a celebration is; the figure on it is the
  * screen's. `still` draws the figure whole and unmoving, for a
@@ -71,15 +71,16 @@ export function Mascot({
   still?: boolean;
   testID?: string;
 } & (
-  | { line?: string; ground?: Exclude<MascotGround, 'accent'>; plate?: false }
+  | { line?: string; ground?: MascotGround; plate?: false }
   | { line?: string; ground?: 'screen'; plate: true }
-  | { line?: undefined; ground?: MascotGround; plate?: false }
 )) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
   const { mascot } = useDecor();
+  const cream = useSchemeColors('light').background;
   if (!useMascotShown()) return null;
+  const lineColor = { screen: colors.muted, ink: cream, accent: colors.onAccent }[ground];
   return (
     <View testID={testID} pointerEvents="none" style={styles.mascot}>
       {mascot !== undefined && (
@@ -101,9 +102,7 @@ export function Mascot({
             style={[
               typeStyle('sub', tokens),
               styles.line,
-              {
-                color: plate ? colors.surface : ground === 'panel' ? colors.onPanel : colors.muted,
-              },
+              { color: plate ? colors.surface : lineColor },
             ]}
           >
             {line}
@@ -129,13 +128,15 @@ function Figure({
   still: boolean;
 }) {
   const { colors } = useTokens();
+  // The design's black on red is the light Theme's ink in both Themes, its cream the light background.
+  const key = useSchemeColors('light');
   const { mascotAccessory } = useDecor();
   const hatOff = state === 'hatOff';
   // The design's hat-off figure is muted on any ground, its eyes cream.
   const onGround: Paints = {
     screen: { body: colors.accent, ink: colors.ink, accent: colors.accent },
-    panel: { body: colors.panelAccent, ink: colors.onPanel, accent: colors.panelAccent },
-    accent: { body: colors.panelButton, ink: colors.onPanelButton, accent: colors.onPanelButton },
+    ink: { body: colors.accent, ink: key.background, accent: colors.accent },
+    accent: { body: key.background, ink: key.ink, accent: key.ink },
   }[ground];
   const paints: Paints = hatOff ? { ...onGround, body: colors.muted } : onGround;
   const accessory = hatOff ? undefined : mascotAccessory;

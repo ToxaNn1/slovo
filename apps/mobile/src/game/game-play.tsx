@@ -57,7 +57,7 @@ export function GamePlay({
             // The board's Mascot: glad for «ВЛУЧНО!», sad for «НЕ ЗДАВАЙСЯ!» and «Розминка!».
             <MascotAs
               state={end.kind !== 'lives-over' && end.onTarget ? 'happy' : 'sad'}
-              ground="panel"
+              ground="accent"
             />
           }
         />

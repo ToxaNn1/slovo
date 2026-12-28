@@ -18,7 +18,7 @@ import { useDecor } from '../decor/DecorProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { Wedge } from '../primitives/Wedge';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors } from '../providers/TokensProvider';
 import { dashboard, wedges } from '../tokens';
 
 const { mascot, sparks } = dashboard.hero;
@@ -26,7 +26,7 @@ const SPARKS = Array.from({ length: sparks.count }, (_, index) => index);
 
 /**
  * The sparks the Mascot throws from its megaphone in the Dashboard's hero,
- * as the board's `slLeaf`: diamonds of the accent and the cream,
+ * as the board's `slLeaf`: diamonds of the key ink and the cream,
  * each flying off to the right and down, turning, and again, endlessly. They
  * are not Decor and do not change with the date. Without the Decor's Mascot
  * figure, or while the Mascot is off, there is no megaphone to throw them
@@ -54,7 +54,7 @@ export function HeroSparks() {
 }
 
 function Spark({ index }: { index: number }) {
-  const { panelAccent, onPanel } = useTokens().colors;
+  const { ink, background: cream } = useSchemeColors('light');
   // 0 at the megaphone, 1 at the end of the flight.
   const flight = useSharedValue(0);
   useEffect(() => {
@@ -92,7 +92,7 @@ function Spark({ index }: { index: number }) {
     <Animated.View testID="dashboard-hero-spark" style={[styles.spark, fly]}>
       <Wedge
         points={wedges.spark}
-        color={index % 2 === 0 ? panelAccent : onPanel}
+        color={index % 2 === 0 ? ink : cream}
         width={sparks.width}
         height={sparks.height}
       />

@@ -311,8 +311,8 @@ function LineChip({
   }, [judged, turned]);
 
   const base = onInk ? colors.ink : colors.tile;
-  const face = judged === 'right' ? colors.fill : colors.surfaceSunken;
-  const border = judged === 'right' ? colors.fillEdge : colors.ink;
+  const face = judged === 'right' ? colors.accent : colors.surfaceSunken;
+  const border = judged === 'right' ? colors.accentEdge : colors.ink;
   const motion = useAnimatedStyle(() =>
     judged === undefined
       ? {}
@@ -343,7 +343,7 @@ function LineChip({
         kind={kind}
         color={
           judged === 'right'
-            ? colors.onFill
+            ? colors.onAccent
             : onInk && judged === undefined
               ? colors.tile
               : colors.ink

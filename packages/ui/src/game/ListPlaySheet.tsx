@@ -160,7 +160,7 @@ function TitlePlate({ children, fontSize }: { children: string; fontSize: number
     <View
       style={[
         styles.plate,
-        { backgroundColor: colors.fill, boxShadow: `${edge} ${edge} 0 ${colors.fillEdge}` },
+        { backgroundColor: colors.ink, boxShadow: `${edge} ${edge} 0 ${colors.accent}` },
       ]}
     >
       <Text
@@ -171,7 +171,7 @@ function TitlePlate({ children, fontSize }: { children: string; fontSize: number
         adjustsFontSizeToFit
         style={[
           typeStyle('listPlayTitle', tokens),
-          { fontSize, lineHeight: (lineHeight * fontSize) / size, color: colors.onFill },
+          { fontSize, lineHeight: (lineHeight * fontSize) / size, color: colors.background },
           levelled('listPlayTitle'),
         ]}
       >

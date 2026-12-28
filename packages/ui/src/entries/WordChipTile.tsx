@@ -16,7 +16,7 @@ import { Icon } from '../primitives/Icon';
 import { PressedTile } from '../primitives/PressedTile';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
   linkChip,
   offsetShadow,
@@ -27,13 +27,13 @@ import {
   wordChip,
   wordChipSignal,
 } from '../tokens';
-import { useOnPanel } from './on-panel';
+import { useOnAccent } from './on-accent';
 import { chipKey, type ChipSignal, type WordChip, type WordChipsOnCard } from './word-chips';
 
 /**
  * A Word Chip: a raised tile with a chevron that a tap turns the card with. A
- * Synonym SLOVO has no Word for is flat, dashed and carries a plus. On a
- * panel it is cream in both Themes. The tile is lower than a touch target,
+ * Synonym SLOVO has no Word for is flat, dashed and carries a plus. On
+ * the red ground it is cream in both Themes. The tile is lower than a touch target,
  * which its `hitSlop` makes up for within the gaps between chips.
  */
 export function WordChipTile({
@@ -53,8 +53,9 @@ export function WordChipTile({
   const tokens = useTokens();
   const { strings } = useEdition();
   const { colors } = tokens;
-  const onPanel = useOnPanel();
-  const ink = onPanel ? colors.onPanelButton : colors.ink;
+  const onAccent = useOnAccent();
+  const keyInk = useSchemeColors('light').ink;
+  const ink = onAccent ? keyInk : colors.ink;
   const absent = chip.kind === 'synonym' && chip.wordId === undefined;
   const role = chip.kind === 'synonym' ? 'linkChip' : 'cardPartOfSpeech';
   const { join, signalled, open } = chips;
@@ -68,7 +69,7 @@ export function WordChipTile({
     <Animated.View style={[styles.chip, hop]}>
       <PressedTile
         testID={testID}
-        tone={absent ? 'none' : onPanel ? 'panelButton' : 'tile'}
+        tone={absent ? 'none' : onAccent ? 'cream' : 'tile'}
         depth="key"
         radius={linkChip.radius}
         accessibilityLabel={label}

@@ -8,29 +8,25 @@ import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { collectionCard, collectionMarks, entryRow, typeStyle, roleTextSize } from '../tokens';
 
-/** The fills of the cards in turn: panel, ink, sunken. */
-const FILLS = ['panel', 'ink', 'sunken'] as const;
+/** The fills of the cards in turn: red, ink, sunken. */
+const FILLS = ['accent', 'ink', 'sunken'] as const;
 
 type Fill = (typeof FILLS)[number];
 
 /** The fill of the Collection at a place among the Collections, on its card and on its cover. */
 export function collectionFillAt(index: number): Fill {
-  return FILLS[index % FILLS.length] ?? 'panel';
+  return FILLS[index % FILLS.length] ?? 'accent';
 }
 
 /**
  * The paint of the Collection at a place among the Collections: its ground, the
- * ink of its text and the colour of its mark, in turn: panel, warm or cream, then sunken.
+ * ink of its text and the colour of its mark, in turn: red, ink, then sunken.
  */
 function useCollectionPaint(index: number): { ground: string; ink: string; mark: string } {
-  const { colors, colorScheme } = useTokens();
+  const { colors } = useTokens();
   return {
-    panel: { ground: colors.panel, ink: colors.onPanel, mark: colors.onPanel },
-    // On light the panel is the ink itself, so the second fill is the warm one; on dark it is cream.
-    ink:
-      colorScheme === 'light'
-        ? { ground: colors.highlight, ink: colors.ink, mark: colors.accent }
-        : { ground: colors.ink, ink: colors.background, mark: colors.accent },
+    accent: { ground: colors.accent, ink: colors.onAccent, mark: colors.onAccent },
+    ink: { ground: colors.ink, ink: colors.background, mark: colors.accent },
     sunken: { ground: colors.surfaceSunken, ink: colors.ink, mark: colors.accent },
   }[collectionFillAt(index)];
 }
@@ -41,7 +37,7 @@ export type CollectionCardAction = Pick<RowAction, 'name' | 'accessibilityLabel'
 /**
  * A Collection's card on the Collections screen: its mark, its name in two
  * lines at most and how many Entries it holds. The cards take their fill in
- * turn by their place, panel, warm or cream, then sunken, and their mark in turn too. A
+ * turn by their place, red, ink, then sunken, and their mark in turn too. A
  * tap opens the Collection, a long press its menu; the actions go to
  * VoiceOver as custom actions. «Мої слова» wears the card too, with neither: it
  * cannot be renamed, deleted or shared.

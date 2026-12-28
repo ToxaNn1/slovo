@@ -16,9 +16,9 @@ import { Wedge } from '../primitives/Wedge';
 
 /**
  * The ground of a Feed Notice's card: `surface` the card with a hairline,
- * `sunken` the darker card a Mascot sits on, `panel` the filled card.
+ * `sunken` the darker card a Mascot sits on, `accent` the red card.
  */
-export type NoticeTone = 'surface' | 'sunken' | 'panel';
+export type NoticeTone = 'surface' | 'sunken' | 'accent';
 
 /**
  * The frame of a Feed Notice's card, from the design: a rounded card in the
@@ -72,12 +72,12 @@ export function FeedNoticeCard({
   const mascotShown = useMascotShown();
   const turnActions = useFeedPage().turnActions;
   const spoken = sentences([title, message]);
-  const onPanel = tone === 'panel';
-  const ink = onPanel ? colors.onPanel : colors.ink;
+  const onAccent = tone === 'accent';
+  const ink = onAccent ? colors.onAccent : colors.ink;
   const ground = {
     surface: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },
     sunken: { backgroundColor: colors.surfaceSunken },
-    panel: { backgroundColor: colors.panel },
+    accent: { backgroundColor: colors.accent },
   }[tone];
   const border = 'borderWidth' in ground ? ground.borderWidth : 0;
   const [frameHeight, setFrameHeight] = useState(0);
@@ -137,7 +137,7 @@ export function FeedNoticeCard({
                   ? [typeStyle('noticeTitle', tokens), { color: ink }]
                   : [
                       typeStyle('noticeText', tokens),
-                      { color: onPanel ? colors.onPanel : colors.muted },
+                      { color: onAccent ? colors.onAccent : colors.muted },
                     ]
               }
             >
@@ -314,10 +314,10 @@ export function SaveProgressCard({ onSave }: { onSave: () => void }) {
   return (
     <FeedNoticeCard
       notice="saveProgress"
-      tone="panel"
+      tone="accent"
       title={title}
       message={message}
-      action={{ variant: 'onPanel', label: save, onPress: onSave }}
+      action={{ variant: 'onAccent', label: save, onPress: onSave }}
     />
   );
 }

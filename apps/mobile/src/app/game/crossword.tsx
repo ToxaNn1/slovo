@@ -202,7 +202,7 @@ function CrossingCrosswordSolved({
         onToGames={() => {
           router.dismissTo('/game');
         }}
-        mascot={<MascotAs state="celebrates" ground="panel" />}
+        mascot={<MascotAs state="celebrates" ground="accent" />}
       />
     </View>
   );

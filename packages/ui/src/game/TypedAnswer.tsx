@@ -85,8 +85,8 @@ export function TypedAnswer({
         style={[
           styles.box,
           {
-            backgroundColor: right ? colors.fill : colors.tile,
-            borderColor: right ? colors.fillEdge : colors.ink,
+            backgroundColor: right ? colors.accent : colors.tile,
+            borderColor: right ? colors.accentEdge : colors.ink,
             borderWidth: typedAnswerLayout.frame,
             borderRadius: radii.button,
           },
@@ -112,7 +112,7 @@ export function TypedAnswer({
           style={[
             typeStyle('typedAnswer', tokens),
             styles.input,
-            { color: right ? colors.onFill : colors.ink },
+            { color: right ? colors.onAccent : colors.ink },
           ]}
         />
       </View>

@@ -17,7 +17,7 @@ import {
   type TextStyle,
 } from 'react-native';
 
-import { PanelCard } from '../entries/PanelCard';
+import { AccentGround } from '../entries/AccentGround';
 import { Mascot } from '../primitives/Mascot';
 import { PressedTile } from '../primitives/PressedTile';
 import { Wedge } from '../primitives/Wedge';
@@ -47,7 +47,7 @@ const RARITY_BARS = [1, 2, 3, 4, 5] as const;
 const LEMMA_GAP = card.top - place.lemma.top - roleSize('dashboardLemma').lineHeight;
 
 /**
- * The Word of the Day hero of the Dashboard, on the panel
+ * The Word of the Day hero of the Dashboard, on the red ground
  * whose bottom falls to the left. Unrevealed, it shouts «Лови слово!» under a
  * giant «?» with «Розкрий слово» and the waiting Mascot; revealed, it shows
  * the Lemma in capitals over a cream card of its Stress and part of speech,
@@ -106,7 +106,7 @@ function HeroOfTheDay({
     />
   );
   return (
-    <PanelCard
+    <AccentGround
       id="dashboard-hero"
       testID="dashboard-hero"
       letter={revealed ? '' : '?'}
@@ -133,7 +133,7 @@ function HeroOfTheDay({
       {sparks && <HeroSparks />}
       {mascotShown && (
         <View style={styles.mascot}>
-          <Mascot state={mascot} ground="panel" width={place.mascot.width} />
+          <Mascot state={mascot} ground="accent" width={place.mascot.width} />
         </View>
       )}
       {revealed ? (
@@ -156,7 +156,7 @@ function HeroOfTheDay({
           />
         </View>
       )}
-    </PanelCard>
+    </AccentGround>
   );
 }
 
@@ -185,7 +185,7 @@ function RevealedWord({
   const rarity = fill(strings.dashboard.rarity, { rarity: String(hero.rarity) });
   const rarityLabel = fill(strings.dashboard.rarityLabel, { rarity: String(hero.rarity) });
   const lemma = withoutStress(hero.lemmaWithStress);
-  const lemmaStyle = [typeStyle('dashboardLemma', tokens), { color: tokens.colors.onPanel }];
+  const lemmaStyle = [typeStyle('dashboardLemma', tokens), { color: tokens.colors.onAccent }];
   // Once its letters have landed, the flying Lemma gives way to the Lemma under it, which
   // VoiceOver reads: iOS skips a view drawn see-through (app pass 06.12).
   const [landed, setLanded] = useState(false);
@@ -321,7 +321,7 @@ function RevealedWord({
         {flies && (
           <FlyingLemma
             text={lemma.toLocaleUpperCase(voice.accessibilityLanguage)}
-            style={[typeStyle('dashboardLemma', tokens), { color: tokens.colors.onPanel }]}
+            style={[typeStyle('dashboardLemma', tokens), { color: tokens.colors.onAccent }]}
           />
         )}
       </View>
@@ -387,7 +387,7 @@ function Kicker({ hero }: { hero: WordOfTheDayHero }) {
 }
 
 /**
- * A text of the hero at its place, in `onPanel` on the panel or, on the cream
+ * A text of the hero at its place, in `onAccent` on the red or, on the cream
  * card, in the `color` its caller gives. The hero keeps its height, so its
  * roles hold its text to the number cap, or, on its fixed board, to its size.
  */
@@ -410,7 +410,7 @@ function HeroText({
       {...voice}
       {...fit}
       {...roleTextSize(role)}
-      style={[typeStyle(role, tokens), style, { color: color ?? tokens.colors.onPanel }]}
+      style={[typeStyle(role, tokens), style, { color: color ?? tokens.colors.onAccent }]}
     >
       {children}
     </Text>
@@ -434,11 +434,12 @@ function HeroButton({
   onPress: () => void;
 }) {
   const tokens = useTokens();
+  const cream = useSchemeColors('light').background;
   const sounds = useInterfaceSounds();
   const { voice } = useEdition();
   return (
     <PressedTile
-      tone="panelButton"
+      tone="ink"
       radius={place.button.radius}
       accessibilityLabel={label}
       onPress={() => {
@@ -453,7 +454,7 @@ function HeroButton({
         {...roleTextSize(role)}
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[typeStyle(role, tokens), { color: tokens.colors.onPanelButton }]}
+        style={[typeStyle(role, tokens), { color: cream }]}
       >
         {label}
       </Text>

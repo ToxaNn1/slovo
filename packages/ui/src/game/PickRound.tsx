@@ -290,7 +290,7 @@ function AnswerOption({
     <Animated.View testID={`${testID}-motion`} style={optionMotion} {...voice}>
       <PressedTile
         testID={testID}
-        tone={look === 'right' ? 'fill' : look === 'wrong' ? 'none' : 'tile'}
+        tone={look === 'right' ? 'accent' : look === 'wrong' ? 'none' : 'tile'}
         radius={answerOption.radius}
         accessibilityLabel={[
           stressLabel(strings.wordCard, option.text, option.stressedVowels),
@@ -322,7 +322,7 @@ function AnswerOption({
                     range: option.highlight,
                     style: {
                       textDecorationLine: 'underline',
-                      textDecorationColor: look === 'right' ? colors.onFill : colors.accent,
+                      textDecorationColor: look === 'right' ? colors.onAccent : colors.accent,
                     },
                   }
             }
@@ -330,7 +330,7 @@ function AnswerOption({
               typeStyle(tier, tokens),
               {
                 color:
-                  look === 'right' ? colors.onFill : look === 'wrong' ? colors.muted : colors.ink,
+                  look === 'right' ? colors.onAccent : look === 'wrong' ? colors.muted : colors.ink,
               },
               optionStamp &&
                 look === 'wrong' && {
@@ -341,13 +341,13 @@ function AnswerOption({
           />
         </View>
         {optionStamp && look === 'right' && (
-          <View testID={`${testID}-stamp`} style={[styles.stamp, { borderColor: colors.onFill }]}>
+          <View testID={`${testID}-stamp`} style={[styles.stamp, { borderColor: colors.onAccent }]}>
             <Svg
               width={answerOptionStamp.stamp.mark}
               height={answerOptionStamp.stamp.mark}
               viewBox="0 0 14 14"
             >
-              <RightMarkPath color={colors.onFill} />
+              <RightMarkPath color={colors.onAccent} />
             </Svg>
           </View>
         )}

@@ -323,14 +323,14 @@ function RecapNumber({
   testID: string;
   /** The tile's place on the card, which it pops in after (the board's `slPop`). */
   index: number;
-  /** The Streak's tile: filled. */
+  /** The Streak's tile: red, with `onAccent` on it. */
   marked: boolean;
 }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
   const { voice, count } = useEdition();
   const popped = usePop(index);
-  const ink = marked ? colors.onFill : colors.ink;
+  const ink = marked ? colors.onAccent : colors.ink;
   return (
     // VoiceOver reads the number and its label as one element, in the Edition's words.
     <Animated.View
@@ -343,7 +343,7 @@ function RecapNumber({
         styles.number,
         {
           borderRadius: radii.tile,
-          backgroundColor: marked ? colors.fill : colors.surfaceSunken,
+          backgroundColor: marked ? colors.accent : colors.surfaceSunken,
         },
         popped,
       ]}

@@ -129,10 +129,10 @@ describe('the Active Days calendar', () => {
   it('draws each day in its state: active the accent, today filled, missed plain, a freeze and a Break sunken, to come dashed', async () => {
     await renderCalendar(weeks);
 
-    const { accent, fill, onFill, muted, surfaceSunken, tile } = light;
+    const { accent, background, ink, muted, surfaceSunken, tile } = light;
     const face = (date: string) => screen.getByTestId(`stats-calendar-${date}-face`);
     expect(face('2026-10-01')).toHaveStyle({ backgroundColor: accent });
-    expect(face('2026-10-28')).toHaveStyle({ backgroundColor: fill });
+    expect(face('2026-10-28')).toHaveStyle({ backgroundColor: ink });
     expect(face('2026-10-02')).toHaveStyle({ backgroundColor: tile });
     expect(face('2026-10-05')).toHaveStyle({ backgroundColor: surfaceSunken });
     expect(face('2026-10-12')).toHaveStyle({ backgroundColor: surfaceSunken });
@@ -140,11 +140,11 @@ describe('the Active Days calendar', () => {
       backgroundColor: 'transparent',
       borderStyle: 'dashed',
     });
-    expect(within(face('2026-10-28')).getByText('28')).toHaveStyle({ color: onFill });
+    expect(within(face('2026-10-28')).getByText('28')).toHaveStyle({ color: background });
     expect(within(face('2026-10-02')).getByText('2')).toHaveStyle({ color: muted });
   });
 
-  it('sets no text on the accent (ADR 0248): an Active Day, a frozen one and a Break day have a mark in place of their number', async () => {
+  it('draws no number on a marked day: an Active Day, a frozen one and a Break day have a mark in place of their number', async () => {
     await renderCalendar(weeks);
 
     for (const [date, number] of [

@@ -6,7 +6,7 @@ import { type Wedge } from '../tokens';
 import { HalftoneDots } from './HalftoneDots';
 
 /**
- * A large filled card's ground (`panel`) under its halftone raster, over `width` × `height`
+ * The design's red ground under its halftone raster, over `width` × `height`
  * and cut to `points` when given (fractions of the box, as `wedges` has
  * them). VoiceOver skips it.
  */
@@ -35,7 +35,7 @@ export function HalftoneGround({
         )}
       </Defs>
       <G clipPath={cut === undefined ? undefined : `url(#${id}-cut)`}>
-        <Rect width={width} height={height} fill={colors.panel} />
+        <Rect width={width} height={height} fill={colors.accent} />
         <Rect width={width} height={height} fill={`url(#${id}-dots)`} />
       </G>
     </Svg>

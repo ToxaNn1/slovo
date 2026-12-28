@@ -47,10 +47,10 @@ function GuideStep({
       {...voice}
       style={[styles.step, !last && { borderBottomColor: colors.line, borderBottomWidth: 1 }]}
     >
-      <View style={[styles.badge, { backgroundColor: colors.fill }]}>
+      <View style={[styles.badge, { backgroundColor: colors.accent }]}>
         <Text
           {...roleTextSize('guideNumber')}
-          style={[typeStyle('guideNumber', tokens), { color: colors.onFill }]}
+          style={[typeStyle('guideNumber', tokens), { color: colors.background }]}
         >
           {number}
         </Text>
@@ -166,12 +166,12 @@ function SampleWidgetFace({
           style={
             lock
               ? undefined
-              : [styles.sticker, drawnPin && styles.pinned, { backgroundColor: colors.fill }]
+              : [styles.sticker, drawnPin && styles.pinned, { backgroundColor: colors.accent }]
           }
         >
           {drawnPin && (
             <View testID={testID === undefined ? undefined : `${testID}-pin`}>
-              <Icon name="pin" color={colors.onFill} size={widgetDrawing.pin} />
+              <Icon name="pin" color={colors.onAccent} size={widgetDrawing.pin} />
             </View>
           )}
           {/* Two lines, shrunk to 0.7 at most, as the widget itself draws it (app pass 07.12, B-23). */}
@@ -182,7 +182,7 @@ function SampleWidgetFace({
             minimumFontScale={0.7}
             style={[
               typeStyle('widgetMode', tokens),
-              { color: lock ? colors.muted : colors.onFill },
+              { color: lock ? colors.muted : colors.onAccent },
             ]}
           >
             {mode}

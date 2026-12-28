@@ -145,9 +145,6 @@ describe('the web page of a Collection Link', () => {
     expect(page).toContain('--background: #FFF4E6');
     expect(page).toContain('--ink: #140C0A');
     expect(page).toContain('--accent: #FF3B2F');
-    // «Відкрити» stands on ink with cream text, never on the red.
-    expect(page).toContain('--fill: #140C0A');
-    expect(page).toContain('background: var(--fill, LinkText); color: var(--onFill, Canvas)');
     expect(page).toContain('--background: #140C0A');
     expect(page).toContain("font-family: 'Unbounded'");
     expect(page).toContain("font-family: 'Onest'");

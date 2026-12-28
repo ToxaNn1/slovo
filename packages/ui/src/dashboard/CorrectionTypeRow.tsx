@@ -31,9 +31,9 @@ const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
  * One Correction on its type's screen, a cream card as the board
  * draws it: the type's chip, «Так часто кажуть» over the non-standard form
  * struck through in red, and under it the ink «Відповідь» until it is
- * worked through; then the filled block «Українською краще» with the standard
+ * worked through; then the red block «Українською краще» with the standard
  * form, the main one first, and the explanation in its place. The cards rise
- * in one after another by `index` and the filled block pops in as it shows;
+ * in one after another by `index` and the red block pops in as it shows;
  * under Reduce Motion each only fades in.
  */
 export function CorrectionTypeRow({
@@ -92,7 +92,7 @@ export function CorrectionTypeRow({
             <Text
               {...roleTextSize('railLabel')}
               {...voice}
-              style={[typeStyle('railLabel', tokens), { color: colors.onPanel }]}
+              style={[typeStyle('railLabel', tokens), { color: colors.onAccent }]}
             >
               {card.standard}
             </Text>
@@ -100,7 +100,7 @@ export function CorrectionTypeRow({
               {...roleTextSize('railStandard')}
               {...voice}
               accessibilityLabel={withoutStress(main)}
-              style={[typeStyle('railStandard', tokens), { color: colors.onPanel }]}
+              style={[typeStyle('railStandard', tokens), { color: colors.onAccent }]}
             >
               {main}
             </Text>
@@ -108,7 +108,7 @@ export function CorrectionTypeRow({
               <Text
                 {...roleTextSize('railNote')}
                 {...voice}
-                style={[typeStyle('railNote', tokens), { color: colors.onPanel }]}
+                style={[typeStyle('railNote', tokens), { color: colors.onAccent }]}
               >
                 {fill(card.otherEquivalents, { equivalents: others.join(', ') })}
               </Text>
@@ -116,7 +116,7 @@ export function CorrectionTypeRow({
             <Text
               {...roleTextSize('railNote')}
               {...voice}
-              style={[typeStyle('railNote', tokens), { color: colors.onPanel }]}
+              style={[typeStyle('railNote', tokens), { color: colors.onAccent }]}
             >
               {explanation}
             </Text>
@@ -181,9 +181,9 @@ function Revealed({ testID, children }: { testID: string; children: ReactNode })
     <Animated.View testID={testID} style={[styles.revealed, drawn]}>
       <View pointerEvents="none" style={styles.backdrop}>
         <View style={styles.slant}>
-          <Wedge points={place.revealed.topCut} color={colors.panel} width="100%" height="100%" />
+          <Wedge points={place.revealed.topCut} color={colors.accent} width="100%" height="100%" />
         </View>
-        <View style={[styles.ground, { backgroundColor: colors.panel }]} />
+        <View style={[styles.ground, { backgroundColor: colors.accent }]} />
       </View>
       {children}
     </Animated.View>

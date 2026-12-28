@@ -443,12 +443,12 @@ function QuickQuestionSheet({ every: quickQuestionEvery }: { every: QuickQuestio
         <View style={styles.options}>
           {QUICK_QUESTION_EVERY.map(({ every, name }) => {
             const chosen = every === quickQuestionEvery;
-            const ink = chosen ? colors.onFill : colors.ink;
+            const ink = chosen ? colors.onAccent : colors.ink;
             return (
               <View key={name} style={styles.option}>
                 <PressedTile
                   testID={`mix-quick-question-${name}`}
-                  tone={chosen ? 'fill' : 'tile'}
+                  tone={chosen ? 'accent' : 'tile'}
                   radius={drawing.sheetOption.radius}
                   accessibilityLabel={`${strings.quickQuestion[name]}, ${strings.quickQuestion.lines[name]}`}
                   accessibilityState={{ selected: chosen }}

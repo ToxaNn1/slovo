@@ -9,22 +9,8 @@ import { testStrings } from '../test-strings';
 const tokens = {
   ...coreTokens,
   colors: {
-    light: {
-      ...coreTokens.colors.light,
-      ink: '#140C0A',
-      background: '#FFF4E6',
-      accent: '#FF3B2F',
-      panel: '#140C0A',
-      panelAccent: '#FF3B2F',
-    },
-    dark: {
-      ...coreTokens.colors.dark,
-      ink: '#FFF4E6',
-      background: '#140C0A',
-      accent: '#FF3B2F',
-      panel: '#33241F',
-      panelAccent: '#FF3B2F',
-    },
+    light: { ...coreTokens.colors.light, ink: '#140C0A', background: '#FFF4E6', accent: '#FF3B2F' },
+    dark: { ...coreTokens.colors.dark, ink: '#FFF4E6', background: '#140C0A', accent: '#FF3B2F' },
   },
 };
 
@@ -86,9 +72,9 @@ describe('BadgeMark', () => {
     expect(screen.getByTestId('badge-progress')).toHaveStyle({ width: 86, height: 43, top: 50 });
   });
 
-  it('draws the ink tone on the panel with a red symbol, so it reads in the dark Theme', async () => {
+  it('draws the ink tone in the Theme ink with a red symbol, so it reads in the dark Theme', async () => {
     await draw({ kind: 'earned', isNew: false }, { tone: 'ink', scheme: 'dark' });
-    expect(faceColor()).toBe(processColor('#33241F'));
+    expect(faceColor()).toBe(processColor('#FFF4E6'));
     expect(screen.getByTestId('badge-symbol')).toHaveStyle({ color: '#FF3B2F' });
 
     await draw({ kind: 'earned', isNew: false }, { tone: 'ink', scheme: 'light' });
@@ -200,7 +186,7 @@ describe('BadgeMark with a drawing (board Usheet)', () => {
     expect(shadowColor()).toBe(processColor('#140C0A'));
     await drawOf('3', earned, {}, 'dark');
     expect(shadowColor()).toBe(processColor('#FF3B2F'));
-    await drawOf('3', earned, { onPanel: true });
+    await drawOf('3', earned, { onRed: true });
     expect(shadowColor()).toBe(processColor('#FF3B2F'));
   });
 });

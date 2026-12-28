@@ -216,7 +216,7 @@ export function Poster({
               [1, 1 - climb],
               [0, 1],
             ]}
-            color={colors.panel}
+            color={colors.accent}
             width={width}
             height={bandHeight}
             style={styles.band}
@@ -224,7 +224,7 @@ export function Poster({
           <Text
             {...roleTextSize('posterHeadline')}
             testID={`${testID}-headline`}
-            style={[face(size), dropAt('posterHeadline', size), { color: colors.onPanel }]}
+            style={[face(size), dropAt('posterHeadline', size), { color: colors.onAccent }]}
           >
             {broken}
           </Text>

@@ -2119,13 +2119,8 @@ const colorSetTextPairs: readonly (readonly [
       (behind) => [text, behind] as const,
     ),
   ),
-  // Text on every filled ground: tiles and labels, panels and the buttons on them (ADR 0248).
-  ['onFill', 'fill'],
-  ['onPanel', 'panel'],
-  ['onPanelButton', 'panelButton'],
-  // The crossword's selected letter, the marks on the accent, and the inverted toast.
+  // The crossword's selected letter, and the inverted toast.
   ['ink', 'highlight'],
-  ['onAccent', 'accent'],
   ['background', 'ink'],
   ['surface', 'ink'],
 ];
@@ -2159,6 +2154,17 @@ describe('WCAG AA contrast of every colour set', () => {
   });
 
   it.each(colorSets)(
+    'writes on the accent of %s in white where white reaches 3:1, else in the ink (ADR 0248)',
+    (_, set) => {
+      for (const scheme of ['light', 'dark'] as const) {
+        const accent = parseColor(set[scheme].accent);
+        const white = contrast([255, 255, 255], accent) >= 3;
+        expect(set[scheme].onAccent, scheme).toBe(white ? '#FFFFFF' : set.light.ink);
+      }
+    },
+  );
+
+  it.each(colorSets)(
     'keeps the accent of %s, drawn as large text, fills and marks, at 3:1 or more in both Themes',
     (_, set) => {
       for (const scheme of ['light', 'dark'] as const) {
@@ -2177,47 +2183,6 @@ describe('WCAG AA contrast of every colour set', () => {
       }
     },
   );
-});
-
-describe('the filled grounds of every colour set', () => {
-  it.each(colorSets)(
-    'never draws text of %s on the accent, only on ink, cream or a tile',
-    (_, set) => {
-      for (const { accent, fill, fillEdge, panel, panelButton, panelAccent } of [
-        set.light,
-        set.dark,
-      ]) {
-        expect([fill, panel, panelButton]).not.toContain(accent);
-        expect([fillEdge, panelAccent]).toEqual([accent, accent]);
-      }
-    },
-  );
-
-  it.each(colorSets)('takes the grounds of %s from its own ink, cream and tile', (_, set) => {
-    const { light, dark } = set;
-    expect(light).toMatchObject({
-      fill: light.ink,
-      onFill: light.background,
-      panel: light.ink,
-      onPanel: light.background,
-      panelButton: light.background,
-      onPanelButton: light.ink,
-    });
-    expect(dark).toMatchObject({
-      fill: dark.ink,
-      onFill: dark.background,
-      panel: dark.tile,
-      onPanel: dark.ink,
-      panelButton: dark.ink,
-      onPanelButton: light.ink,
-    });
-  });
-
-  it.each(colorSets)('keeps the large accent number of %s on a panel at 3:1 or more', (_, set) => {
-    for (const { panel, panelAccent } of [set.light, set.dark]) {
-      expect(contrast(parseColor(panelAccent), parseColor(panel))).toBeGreaterThanOrEqual(3);
-    }
-  });
 });
 
 type Rgb = readonly [number, number, number];

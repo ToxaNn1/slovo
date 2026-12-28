@@ -6,20 +6,20 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { badgePadding, space, roleTextSize, typeStyle } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { EntryKicker } from './EntryKicker';
-import { useOnPanel } from './on-panel';
+import { useOnAccent } from './on-accent';
 import { DigitText } from '../primitives/DigitText';
 
 /**
  * The filled accent badge that marks the Word of the Day, such as
  * "Слово дня · 11 жовтня", drawn in capitals over the Lemma. VoiceOver reads
- * the label as written. On the red ground it is the bare kicker in the key
- * ink, with no fill.
+ * the label as written. On the red ground it is the bare kicker in
+ * `onAccent`, with no fill.
  */
 export function WordOfTheDayBadge({ day: { month, day } }: { day: LocalDate }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
   const { strings, voice } = useEdition();
-  const onPanel = useOnPanel();
+  const onAccent = useOnAccent();
   const label = fill(strings.wordOfTheDay.badge, dateParts(strings.dates, { day, month }, 'full'));
   return (
     <View
@@ -28,17 +28,17 @@ export function WordOfTheDayBadge({ day: { month, day } }: { day: LocalDate }) {
       accessibilityLabel={label}
       {...voice}
       style={
-        onPanel
+        onAccent
           ? styles.kicker
-          : [styles.badge, { backgroundColor: colors.fill, borderRadius: radii.chip }]
+          : [styles.badge, { backgroundColor: colors.accent, borderRadius: radii.chip }]
       }
     >
       <DigitText
-        {...roleTextSize(onPanel ? 'heroKicker' : 'wordOfTheDayEyebrow')}
+        {...roleTextSize(onAccent ? 'heroKicker' : 'wordOfTheDayEyebrow')}
         style={
-          onPanel
-            ? [typeStyle('heroKicker', tokens), { color: colors.onPanel }]
-            : [typeStyle('wordOfTheDayEyebrow', tokens), { color: colors.onFill }]
+          onAccent
+            ? [typeStyle('heroKicker', tokens), { color: colors.onAccent }]
+            : [typeStyle('wordOfTheDayEyebrow', tokens), { color: colors.onAccent }]
         }
       >
         {label}

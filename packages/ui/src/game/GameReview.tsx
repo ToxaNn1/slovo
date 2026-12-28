@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { Icon } from '../primitives/Icon';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { minTouchTarget, pressedFade, reviewMark, space, typeStyle, roleTextSize } from '../tokens';
 
 /**
@@ -99,7 +99,6 @@ export function GameReview({
 function ReviewMark({ number, right }: { number: number; right: boolean }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   return (
     <View
       testID={`game-review-mark-${String(number)}`}
@@ -107,7 +106,10 @@ function ReviewMark({ number, right }: { number: number; right: boolean }) {
     >
       <Text
         {...roleTextSize('reviewMark')}
-        style={[typeStyle('reviewMark', tokens), { color: right ? keyInk : colors.background }]}
+        style={[
+          typeStyle('reviewMark', tokens),
+          { color: right ? colors.onAccent : colors.background },
+        ]}
       >
         {right ? '✓' : '✗'}
       </Text>

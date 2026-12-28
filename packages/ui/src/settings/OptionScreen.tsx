@@ -112,7 +112,7 @@ export function OptionSampleNumber({ value }: { value: string }) {
   return (
     <Text
       {...roleTextSize('optionSample')}
-      style={[typeStyle('optionSample', tokens), { color: tokens.colors.accentText }]}
+      style={[typeStyle('optionSample', tokens), { color: tokens.colors.accent }]}
     >
       {value}
     </Text>

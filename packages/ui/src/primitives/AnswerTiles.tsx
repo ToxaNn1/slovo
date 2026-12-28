@@ -15,7 +15,7 @@ export interface AnswerTile {
 
 /**
  * A question's answers on the tiles of a Game's options (board 07, owner
- * 16.11): a cream tile per answer, the picked one filled. VoiceOver reads each
+ * 16.11): a cream tile per answer, the picked one red. VoiceOver reads each
  * tile as a button with its selected state.
  */
 export function AnswerTiles({
@@ -36,7 +36,7 @@ export function AnswerTiles({
           <PressedTile
             key={id}
             testID={testID}
-            tone={on ? 'fill' : 'tile'}
+            tone={on ? 'accent' : 'tile'}
             radius={answerOption.radius}
             accessibilityLabel={label}
             accessibilityState={{ selected: on }}
@@ -51,7 +51,7 @@ export function AnswerTiles({
               typeRole="roundOptionSentence"
               style={[
                 typeStyle('roundOptionSentence', tokens),
-                { color: on ? tokens.colors.onFill : tokens.colors.ink },
+                { color: on ? tokens.colors.onAccent : tokens.colors.ink },
               ]}
             />
           </PressedTile>

@@ -35,21 +35,19 @@ async function renderCard(
 }
 
 describe('CollectionCard', () => {
-  it('takes the panel, a warm or cream fill and sunken in turn by its place, never the red under its text', async () => {
+  it('takes red, ink and sunken in turn by its place, with the text colour of the red on it in both Themes', async () => {
     const { light, dark } = coreTokens.colors;
 
-    expect(await renderCard(0, 'light')).toHaveStyle({ backgroundColor: light.panel });
-    expect(screen.getByText('Nature')).toHaveStyle({ color: light.onPanel });
-    expect(await renderCard(0, 'dark')).toHaveStyle({ backgroundColor: dark.panel });
-    expect(screen.getByText('Nature')).toHaveStyle({ color: dark.onPanel });
+    expect(await renderCard(0, 'light')).toHaveStyle({ backgroundColor: light.accent });
+    expect(screen.getByText('Nature')).toHaveStyle({ color: light.onAccent });
+    expect(await renderCard(0, 'dark')).toHaveStyle({ backgroundColor: dark.accent });
+    expect(screen.getByText('Nature')).toHaveStyle({ color: dark.onAccent });
 
-    expect(await renderCard(1, 'light')).toHaveStyle({ backgroundColor: light.highlight });
-    expect(screen.getByText('3 entries')).toHaveStyle({ color: light.ink });
-    expect(await renderCard(1, 'dark')).toHaveStyle({ backgroundColor: dark.ink });
-    expect(screen.getByText('3 entries')).toHaveStyle({ color: dark.background });
+    expect(await renderCard(1, 'light')).toHaveStyle({ backgroundColor: light.ink });
+    expect(screen.getByText('3 entries')).toHaveStyle({ color: light.background });
     expect(await renderCard(2, 'dark')).toHaveStyle({ backgroundColor: dark.surfaceSunken });
     expect(screen.getByText('Nature')).toHaveStyle({ color: dark.ink });
-    expect(await renderCard(3, 'light')).toHaveStyle({ backgroundColor: light.panel });
+    expect(await renderCard(3, 'light')).toHaveStyle({ backgroundColor: light.accent });
   });
 
   it('opens the Collection on a tap and its menu on a long press', async () => {

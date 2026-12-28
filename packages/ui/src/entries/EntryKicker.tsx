@@ -26,12 +26,12 @@ export function EntryKicker({ label, testID }: { label: string; testID: string }
       accessible
       accessibilityLabel={label}
       {...voice}
-      style={[styles.plate, { backgroundColor: tokens.colors.fill }]}
+      style={[styles.plate, { backgroundColor: tokens.colors.accent }]}
     >
       <DigitText
         {...roleTextSize('cardKicker')}
         {...line}
-        style={[typeStyle('cardKicker', tokens), { color: tokens.colors.onFill }]}
+        style={[typeStyle('cardKicker', tokens), { color: tokens.colors.onAccent }]}
       >
         {label}
       </DigitText>

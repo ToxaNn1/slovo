@@ -7,8 +7,8 @@ import Animated, { type SharedValue } from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
-import { goalReachedCard as card, typeStyle, roleTextSize, withAlpha } from '../tokens';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { goalReachedCard as card, typeStyle, roleTextSize } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { PLATES, useRise, useTitleEntrance, useWordEntrance } from './use-goal-reached-entrance';
 
@@ -33,7 +33,7 @@ export function GoalReachedCardHead({
 }) {
   const { strings, count, voice } = useEdition();
   const tokens = useTokens();
-  const { onPanel, panelButton, onPanelButton } = tokens.colors;
+  const { background: cream, ink } = useSchemeColors('light');
   const { label, plate, title, message, collected, more } = strings.feedNotices.goalReached;
   const titleStyle = useTitleEntrance(clock);
   const topStyle = useRise(clock, enter.cascade.top);
@@ -53,14 +53,14 @@ export function GoalReachedCardHead({
       <Animated.View testID="goal-reached-top" style={[styles.top, topStyle]}>
         <Text
           {...roleTextSize('goalReachedLabel')}
-          style={[typeStyle('goalReachedLabel', tokens), { color: onPanel }]}
+          style={[typeStyle('goalReachedLabel', tokens), { color: tokens.colors.onAccent }]}
         >
           {label}
         </Text>
-        <View style={[styles.plate, { backgroundColor: panelButton }]}>
+        <View style={[styles.plate, { backgroundColor: ink }]}>
           <DigitText
             {...roleTextSize('goalReachedPlate')}
-            style={[typeStyle('goalReachedPlate', tokens), { color: onPanelButton }]}
+            style={[typeStyle('goalReachedPlate', tokens), { color: cream }]}
           >
             {count(plate, goal)}
           </DigitText>
@@ -72,7 +72,7 @@ export function GoalReachedCardHead({
           accessibilityRole="header"
           numberOfLines={2}
           adjustsFontSizeToFit
-          style={[typeStyle('goalReachedTitle', tokens), { color: onPanel }]}
+          style={[typeStyle('goalReachedTitle', tokens), { color: tokens.colors.onAccent }]}
         >
           {title}
         </Text>
@@ -80,7 +80,7 @@ export function GoalReachedCardHead({
       <Animated.View style={[styles.text, messageStyle]}>
         <Text
           {...roleTextSize('goalReachedText')}
-          style={[typeStyle('goalReachedText', tokens), { color: onPanel }]}
+          style={[typeStyle('goalReachedText', tokens), { color: tokens.colors.onAccent }]}
         >
           {message}
         </Text>
@@ -90,7 +90,7 @@ export function GoalReachedCardHead({
           <Animated.View style={captionStyle}>
             <Text
               {...roleTextSize('goalReachedCaption')}
-              style={[typeStyle('goalReachedCaption', tokens), { color: onPanel }]}
+              style={[typeStyle('goalReachedCaption', tokens), { color: tokens.colors.onAccent }]}
             >
               {collected}
             </Text>
@@ -98,19 +98,11 @@ export function GoalReachedCardHead({
           {plates.map(({ text, word }, index) => {
             const last = index === plates.length - 1;
             return (
-              <WordPlate
-                key={text}
-                index={index}
-                clock={clock}
-                ground={last ? withAlpha(onPanel, card.word.moreAlpha) : panelButton}
-              >
+              <WordPlate key={text} index={index} clock={clock} ground={last ? ink : cream}>
                 <Text
                   {...roleTextSize('goalReachedWord')}
                   {...(word ? voice : {})}
-                  style={[
-                    typeStyle('goalReachedWord', tokens),
-                    { color: last ? onPanel : onPanelButton },
-                  ]}
+                  style={[typeStyle('goalReachedWord', tokens), { color: last ? cream : ink }]}
                 >
                   {text}
                 </Text>

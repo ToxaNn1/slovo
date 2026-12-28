@@ -159,8 +159,7 @@ export function OnboardingStepArt({
   place?: { art: AnimatedViewStyle; mascot: AnimatedViewStyle } | undefined;
   onShoutHeight: (height: number) => void;
 }) {
-  const { fontFamilies } = useTokens();
-  const onPanel = useTokens().colors.onPanel;
+  const { colors, fontFamilies } = useTokens();
   const mascotShown = useMascotShown();
   const clearOfMascot = useShoutBesideMascot(at, mascot);
   return (
@@ -187,7 +186,7 @@ export function OnboardingStepArt({
           typeRole="stepShout"
           testID="onboarding-shout-word"
           accessible={false}
-          style={[typeStyle('stepShout', { fontFamilies }), { color: onPanel }]}
+          style={[typeStyle('stepShout', { fontFamilies }), { color: colors.onAccent }]}
         />
       </Animated.View>
       {mascotShown && mascot !== undefined && (
@@ -209,8 +208,7 @@ export function OnboardingStepSkipRow({
   onSkip: () => void;
   onExit: (() => void) | undefined;
 }) {
-  const { fontFamilies } = useTokens();
-  const onPanel = useTokens().colors.onPanel;
+  const { colors, fontFamilies } = useTokens();
   const { voice, strings } = useEdition();
   const { onboarding } = strings;
   return (
@@ -228,7 +226,7 @@ export function OnboardingStepSkipRow({
           {/* Lighter than «Пропустити»: it leaves every step after it. */}
           <Text
             {...roleTextSize('onboardingMeta')}
-            style={[typeStyle('onboardingMeta', { fontFamilies }), { color: onPanel }]}
+            style={[typeStyle('onboardingMeta', { fontFamilies }), { color: colors.onAccent }]}
           >
             {onboarding.exit}
           </Text>
@@ -245,7 +243,7 @@ export function OnboardingStepSkipRow({
       >
         <Text
           {...roleTextSize('quietAction')}
-          style={[typeStyle('quietAction', { fontFamilies }), { color: onPanel }]}
+          style={[typeStyle('quietAction', { fontFamilies }), { color: colors.onAccent }]}
         >
           {onboarding.skip}
         </Text>

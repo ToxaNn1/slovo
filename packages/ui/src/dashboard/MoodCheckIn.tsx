@@ -101,13 +101,13 @@ function MoodTile({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
-  const ink = chosen ? colors.onFill : colors.ink;
+  const ink = chosen ? colors.onAccent : colors.ink;
   const mark = moodTile.marks[index % moodTile.marks.length] ?? moodTile.marks[0];
   return (
     <View style={styles.cell}>
       <PressedTile
         testID={`dashboard-mood-${mood.id}`}
-        tone={chosen ? 'fill' : 'tile'}
+        tone={chosen ? 'accent' : 'tile'}
         depth="action"
         radius={moodTile.radius}
         accessibilityLabel={mood.name}
@@ -119,7 +119,7 @@ function MoodTile({
       >
         <Wedge
           points={mark}
-          color={colors.accent}
+          color={chosen ? colors.onAccent : colors.accent}
           width={moodTile.mark.width}
           height={moodTile.mark.height}
         />

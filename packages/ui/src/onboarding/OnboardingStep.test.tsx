@@ -220,7 +220,7 @@ describe('An onboarding step', () => {
     expect(shoutAside()).toBeCloseTo(0);
   });
 
-  it('draws its shout word in cream on the dark panel in the dark Theme', async () => {
+  it("draws its shout word in the Theme's text colour of the red", async () => {
     await render(
       <TokensProvider tokens={coreTokens} colorScheme="dark">
         <SafeAreaProvider initialMetrics={metrics}>
@@ -238,7 +238,7 @@ describe('An onboarding step', () => {
       </TokensProvider>,
     );
 
-    expect(screen.getByText('WORD')).toHaveStyle({ color: coreTokens.colors.dark.onPanel });
+    expect(screen.getByText('WORD')).toHaveStyle({ color: coreTokens.colors.dark.onAccent });
   });
 
   it('keeps its shout word in place, with Reduce Motion', async () => {

@@ -266,6 +266,7 @@ export function AnswerBanner({
           {onNext === undefined ? null : (
             <NextButton
               label={strings.game.round.answerCard.next}
+              right={false}
               size="medium"
               style={styles.next}
               onPress={() => {

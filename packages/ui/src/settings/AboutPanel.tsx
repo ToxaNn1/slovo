@@ -4,13 +4,13 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { aboutPanel, typeStyle, wedges, roleTextSize } from '../tokens';
 
 /**
- * The About screen's shout panel: on the halftone panel, a giant `glyph`
- * in the accent off its top right, and the wedge with the app's `name` in
- * `onPanel` at its foot. VoiceOver reads the name only, as the screen's
+ * The About screen's red shout panel: on the halftone red, a giant `glyph`
+ * in the cream off its top right, and the wedge with the app's `name` in
+ * the key ink at its foot. VoiceOver reads the name only, as the screen's
  * header.
  */
 export function AboutPanel({
@@ -25,6 +25,7 @@ export function AboutPanel({
   testID?: string;
 }) {
   const tokens = useTokens();
+  const light = useSchemeColors('light');
   const { voice } = useEdition();
   const [size, setSize] = useState<{ width: number; height: number }>();
   const measure = ({ nativeEvent }: LayoutChangeEvent) => {
@@ -42,18 +43,14 @@ export function AboutPanel({
         {...roleTextSize('aboutGiant')}
         accessibilityElementsHidden
         importantForAccessibility="no"
-        style={[
-          typeStyle('aboutGiant', tokens),
-          styles.giant,
-          { color: tokens.colors.panelAccent },
-        ]}
+        style={[typeStyle('aboutGiant', tokens), styles.giant, { color: light.background }]}
       >
         {glyph}
       </Text>
       <View style={styles.name}>
         <Wedge
           points={wedges.logo}
-          color={tokens.colors.panelAccent}
+          color={tokens.colors.onAccent}
           width={aboutPanel.wedge.width}
           height={aboutPanel.wedge.height}
         />
@@ -61,7 +58,7 @@ export function AboutPanel({
           {...roleTextSize('aboutName')}
           accessibilityRole="header"
           {...voice}
-          style={[typeStyle('aboutName', tokens), { color: tokens.colors.onPanel }]}
+          style={[typeStyle('aboutName', tokens), { color: tokens.colors.onAccent }]}
         >
           {name}
         </Text>

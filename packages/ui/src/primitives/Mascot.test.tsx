@@ -5,6 +5,7 @@ import {
   DecorProvider,
   EditionProvider,
   Mascot,
+  type MascotGround,
   MascotShownProvider,
   TokensProvider,
 } from '@slovo/ui';
@@ -66,7 +67,7 @@ async function renderMascot(
     ground = 'screen',
     shown = true,
     still = false,
-  }: { decor?: Decor; ground?: 'screen' | 'panel'; shown?: boolean; still?: boolean } = {},
+  }: { decor?: Decor; ground?: MascotGround; shown?: boolean; still?: boolean } = {},
 ) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
@@ -166,14 +167,14 @@ describe('Mascot', () => {
     expect(await extras('waits')).toEqual([]);
   });
 
-  it('paints the figure red with the ink, and red with cream marks on a panel', async () => {
+  it('paints the figure red with the ink, and with cream marks on an ink plate', async () => {
     await renderMascot('waits');
     expect(drawn('body')?.[0]?.fill).toBe(argb(light.accent));
     expect(drawn('eyes')?.[0]?.fill).toBe(argb(light.ink));
 
-    await renderMascot('waits', { ground: 'panel' });
-    expect(drawn('body')?.[0]?.fill).toBe(argb(light.panelAccent));
-    expect(drawn('hat')?.[0]?.fill).toBe(argb(light.onPanel));
+    await renderMascot('waits', { ground: 'ink' });
+    expect(drawn('body')?.[0]?.fill).toBe(argb(light.accent));
+    expect(drawn('eyes')?.[0]?.fill).toBe(argb(light.background));
   });
 
   it('paints the figure cream with dark marks on the accent, where a red one would melt', async () => {
@@ -185,8 +186,8 @@ describe('Mascot', () => {
       </EditionProvider>,
     );
 
-    expect(drawn('body')?.[0]?.fill).toBe(argb(light.panelButton));
-    expect(drawn('hat')?.[0]?.fill).toBe(argb(light.onPanelButton));
+    expect(drawn('body')?.[0]?.fill).toBe(argb(light.background));
+    expect(drawn('hat')?.[0]?.fill).toBe(argb(light.ink));
   });
 
   it('takes the hat off in the hat-off state: on the ground, no shine, no accessory, muted', async () => {
@@ -211,7 +212,7 @@ describe('Mascot', () => {
   });
 
   it('stays muted with its hat off on a panel too, as the design draws it on any ground', async () => {
-    await renderMascot('hatOff', { ground: 'panel' });
+    await renderMascot('hatOff', { ground: 'ink' });
 
     expect(drawn('body')?.[0]?.fill).toBe(argb(light.muted));
   });

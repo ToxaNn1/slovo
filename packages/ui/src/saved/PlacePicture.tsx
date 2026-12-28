@@ -62,7 +62,7 @@ function OwnTile({ frame, word }: { frame: ViewStyle; word: string | undefined }
       style={[
         styles.own,
         frame,
-        { backgroundColor: colors.fill, boxShadow: `${edge}px ${edge}px 0 ${colors.fillEdge}` },
+        { backgroundColor: colors.ink, boxShadow: `${edge}px ${edge}px 0 ${colors.accent}` },
       ]}
     >
       <WholeWordsText
@@ -71,7 +71,7 @@ function OwnTile({ frame, word }: { frame: ViewStyle; word: string | undefined }
         typeRole="placePictureWord"
         lines={WORD_LINES}
         leastScale={WORD_LEAST}
-        style={[typeStyle('placePictureWord', tokens), { color: colors.onFill }]}
+        style={[typeStyle('placePictureWord', tokens), { color: colors.background }]}
       />
     </View>
   );

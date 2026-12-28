@@ -131,23 +131,23 @@ function Checker({
 
 /**
  * The ring, face, symbol and drop colours of an earned mark in each tone
- * (`XBadges`): the red one is a filled face with its symbol in `onFill`, the ink one a
- * panel with its symbol in the accent; a cream face carries the light Theme's ink in both Themes.
+ * (`XBadges`): the ink face takes the Theme's ink, so it turns cream in the
+ * dark Theme; a cream face carries the light Theme's ink in both Themes, a red one `onAccent`.
  */
 function toneColors(tone: BadgeTone, colors: ColorTokens, key: ColorTokens) {
   switch (tone) {
     case 'red':
       return {
-        ring: colors.accent,
-        face: colors.fill,
-        symbol: colors.onFill,
-        drop: colors.accentEdge,
+        ring: colors.accentEdge,
+        face: colors.accent,
+        symbol: colors.onAccent,
+        drop: key.ink,
       };
     case 'ink':
       return {
         ring: colors.accent,
-        face: colors.panel,
-        symbol: colors.panelAccent,
+        face: colors.ink,
+        symbol: colors.accent,
         drop: colors.accentEdge,
       };
     case 'cream':
@@ -159,8 +159,8 @@ function toneColors(tone: BadgeTone, colors: ColorTokens, key: ColorTokens) {
  * A Badge's mark at every size: the drawing of the Edition's Badge that
  * its `shape` and `symbol` name (`DrawnBadge`), or, for a Badge the design has not drawn, its symbol in its
  * family's shape and `tone` (`SymbolBadge`). An earned one carries the slanted
- * «НОВА» tag (test ID `${testID}-new`) while new. `onPanel` draws it for a
- * panel, dark in both Themes.
+ * «НОВА» tag (test ID `${testID}-new`) while new. `onRed` draws it for the
+ * red ground, dark in both Themes.
  */
 export function BadgeMark({
   shape,
@@ -168,20 +168,20 @@ export function BadgeMark({
   symbol,
   state,
   size,
-  onPanel = false,
+  onRed = false,
   testID,
 }: BadgeMarkProps) {
   const { badgeIdOf } = useEdition();
   const drawn = badgeDrawingOf(shape, badgeIdOf(shape, symbol));
   if (drawn === undefined)
-    return <SymbolBadge {...{ shape, tone, symbol, state, size, onPanel }} testID={testID} />;
+    return <SymbolBadge {...{ shape, tone, symbol, state, size, onRed }} testID={testID} />;
   return (
     <View testID={testID} style={[styles.mark, { width: size, height: size }]}>
-      <DrawnBadge {...drawn} state={state} size={size} onPanel={onPanel} testID={testID} />
+      <DrawnBadge {...drawn} state={state} size={size} onRed={onRed} testID={testID} />
       {state.kind === 'earned' && state.isNew && (
         <NewTag
           size={size}
-          onPanel={onPanel}
+          onRed={onRed}
           testID={testID === undefined ? undefined : `${testID}-new`}
         />
       )}
@@ -196,18 +196,18 @@ interface BadgeMarkProps {
   state: BadgeMarkState;
   /** The side of the square the mark fills, a drawn one with its shadow. */
   size: number;
-  onPanel?: boolean;
+  onRed?: boolean;
   testID?: string | undefined;
 }
 
-/** The «НОВА» tag over a new Badge's top right corner: ink, or cream on a panel. */
+/** The «НОВА» tag over a new Badge's top right corner: ink, or cream on red. */
 function NewTag({
   size,
-  onPanel,
+  onRed,
   testID,
 }: {
   size: number;
-  onPanel: boolean;
+  onRed: boolean;
   testID: string | undefined;
 }) {
   const tokens = useTokens();
@@ -230,7 +230,7 @@ function NewTag({
           typeStyle(role, tokens),
           styles.tag,
           isLarge && styles.largeTag,
-          onPanel
+          onRed
             ? { backgroundColor: key.background, color: key.ink }
             : { backgroundColor: colors.ink, color: colors.background },
         ]}
@@ -249,20 +249,12 @@ function NewTag({
  * fraction. Earned: the shape in the ring of its `tone` with the face set
  * inside (test ID `${testID}-face`) and its symbol, over a drop shadow (4 deep
  * above a side of 40, 2 at 40 and below), and while new its «НОВА» tag. An earned `checker` Badge shows its red and ink
- * checker in place of the symbol, test ID `${testID}-checker`. `onPanel` draws
- * an earned Badge for a panel: cream in an accent ring over a deeper
+ * checker in place of the symbol, test ID `${testID}-checker`. `onRed` draws
+ * an earned Badge for the red ground: cream in an ink ring over a deeper
  * drop, its tag cream. The symbol carries the test ID `${testID}-symbol`, the
  * tag `${testID}-new`.
  */
-function SymbolBadge({
-  shape,
-  tone,
-  symbol,
-  state,
-  size,
-  onPanel = false,
-  testID,
-}: BadgeMarkProps) {
+function SymbolBadge({ shape, tone, symbol, state, size, onRed = false, testID }: BadgeMarkProps) {
   const tokens = useTokens();
   const { colors } = tokens;
   const symbolSize = size / 3;
@@ -308,18 +300,13 @@ function SymbolBadge({
       </View>
     );
   }
-  const depth = onPanel
+  const depth = onRed
     ? badgeStamp.drop
     : size > badgeMark.drop.over
       ? badgeMark.drop.large
       : badgeMark.drop.small;
-  const paint = onPanel
-    ? {
-        ring: colors.panelAccent,
-        face: key.background,
-        symbol: keyInk,
-        drop: colors.accentEdge,
-      }
+  const paint = onRed
+    ? { ring: keyInk, face: key.background, symbol: keyInk, drop: keyInk }
     : toneColors(tone, colors, key);
   return (
     <View testID={testID} style={[styles.mark, { width: size, height: size + depth }]}>
@@ -350,7 +337,7 @@ function SymbolBadge({
           </Text>
         </View>
       )}
-      {state.isNew && <NewTag size={size} onPanel={onPanel} testID={part('new')} />}
+      {state.isNew && <NewTag size={size} onRed={onRed} testID={part('new')} />}
     </View>
   );
 }

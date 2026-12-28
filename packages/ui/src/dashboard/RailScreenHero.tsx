@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { OnPanelProvider } from '../entries/on-panel';
+import { OnAccentProvider } from '../entries/on-accent';
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { Icon } from '../primitives/Icon';
 import { Mascot } from '../primitives/Mascot';
@@ -21,7 +21,7 @@ import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { useTokens } from '../providers/TokensProvider';
+import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
   motion,
@@ -74,13 +74,14 @@ export function RailScreenHero({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
+  const { ink: keyInk, background: cream } = useSchemeColors('light');
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
   const { width } = useWindowDimensions();
   const { shift, height, onLayout } = useHeroRoom(place.height);
   const text = (role: Parameters<typeof typeStyle>[0]) => [
     typeStyle(role, tokens),
-    { color: colors.onPanel },
+    { color: colors.onAccent },
   ];
   return (
     <View
@@ -89,15 +90,8 @@ export function RailScreenHero({
       onLayout={onLayout}
     >
       <HalftoneGround id={id} width={width} height={height} points={place.cut} />
-      <OnPanelProvider value>
-        <HeroBack
-          id={id}
-          back={back}
-          place={place.back}
-          shift={shift}
-          tile={colors.panelButton}
-          ink={colors.onPanelButton}
-        />
+      <OnAccentProvider value>
+        <HeroBack id={id} back={back} place={place.back} shift={shift} tile={keyInk} ink={cream} />
         {action !== undefined && (
           <HeroActionButton id={id} action={action} top={place.add.top + shift} />
         )}
@@ -105,7 +99,7 @@ export function RailScreenHero({
         <View style={styles.columnRoom}>
           <View style={[styles.column, description === undefined && styles.columnBare]}>
             <View style={styles.kickerRow}>
-              <View style={[styles.icon, { backgroundColor: colors.panelButton }]}>
+              <View style={[styles.icon, { backgroundColor: keyInk }]}>
                 {glyph === 'circle' ? (
                   <View style={[styles.circle, { backgroundColor: colors.accent }]} />
                 ) : (
@@ -148,24 +142,21 @@ export function RailScreenHero({
               {progress}
             </Text>
             <View
-              style={[
-                styles.bar,
-                { backgroundColor: withAlpha(colors.onPanel, place.progress.empty) },
-              ]}
+              style={[styles.bar, { backgroundColor: withAlpha(keyInk, place.progress.empty) }]}
             >
               {/* The filled part and the rest share the bar by flex: no percent string to build. */}
-              <View style={{ flex: share(done), backgroundColor: colors.panelAccent }} />
+              <View style={{ flex: share(done), backgroundColor: keyInk }} />
               <View style={{ flex: 1 - share(done) }} />
             </View>
           </View>
           {/* The Mascot stands where the board has it beside the bar, and moves down with it. */}
           {mascotShown && (
             <View style={styles.mascot}>
-              <Mascot state={mascot} ground="panel" width={place.mascot.width} />
+              <Mascot state={mascot} ground="accent" width={place.mascot.width} />
             </View>
           )}
         </View>
-      </OnPanelProvider>
+      </OnAccentProvider>
     </View>
   );
 }
@@ -175,7 +166,7 @@ export function RailScreenHero({
  * on, beside a tick in reverse; one on in part (`mixed`) is in reverse as on,
  * but keeps the plus, as a tap adds the rest; `opens` looks like a toggle that is on but is
  * a plain button that opens what it names, with an optional VoiceOver hint;
- * the menu is a cream tile with the «more» glyph.
+ * the menu is an ink tile with the «more» glyph.
  */
 export type HeroAction =
   | { kind: 'toggle'; label: string; on: boolean | 'mixed'; onPress: () => void; testID?: string }
@@ -184,7 +175,7 @@ export type HeroAction =
 
 function HeroActionButton({ id, action, top }: { id: string; action: HeroAction; top: number }) {
   const tokens = useTokens();
-  const { onPanel, panelButton, onPanelButton, fillEdge } = tokens.colors;
+  const { ink: keyInk, background: cream } = useSchemeColors('light');
   const { voice } = useEdition();
   const common = {
     testID: action.testID ?? `${id}-action`,
@@ -199,11 +190,11 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
         {...common}
         style={({ pressed }) => [
           styles.menu,
-          { top, backgroundColor: panelButton },
+          { top, backgroundColor: keyInk },
           pressed && styles.pressed,
         ]}
       >
-        <Icon name="more" size={place.back.icon} color={onPanelButton} />
+        <Icon name="more" size={place.back.icon} color={cream} />
       </Pressable>
     );
   }
@@ -223,7 +214,7 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
       {!on && (
         <View
           testID={`${common.testID}-edge`}
-          style={[styles.addEdge, { backgroundColor: fillEdge }]}
+          style={[styles.addEdge, { backgroundColor: withAlpha(keyInk, place.add.edgeAlpha) }]}
         />
       )}
       <Pressable
@@ -231,8 +222,7 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
         {...role}
         style={({ pressed }) => [
           styles.add,
-          { backgroundColor: on ? 'transparent' : panelButton, borderColor: onPanel },
-          on && { borderWidth: place.add.border },
+          { backgroundColor: on ? keyInk : cream },
           // A press lowers the button onto its shadow, as the board's `:active` does.
           pressed && !on && styles.addPressed,
         ]}
@@ -240,12 +230,12 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
         <ToggleIcon
           testID={`${common.testID}-icon`}
           on={checked === true}
-          color={on ? onPanel : onPanelButton}
+          color={on ? cream : keyInk}
         />
         <Text
           {...roleTextSize('railAdd')}
           {...voice}
-          style={[typeStyle('railAdd', tokens), { color: on ? onPanel : onPanelButton }]}
+          style={[typeStyle('railAdd', tokens), { color: on ? cream : keyInk }]}
         >
           {action.label}
         </Text>
