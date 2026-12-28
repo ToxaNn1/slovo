@@ -264,6 +264,8 @@ export const cornerTile = {
   gap: 4,
   hitSlop: 2,
   kickerGap: 10,
+  /** The least gap between a card's tag and «ПОВТОРЕННЯ»: «ФРАЗЕОЛОГІЗМ» fits beside it on a 393-point phone. */
+  tagGap: 6,
   rowHeight: 44,
 } as const;
 

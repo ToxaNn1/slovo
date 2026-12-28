@@ -8,7 +8,6 @@ import { CorrectionCardBody } from './CorrectionCard';
 import { IdiomCardBody } from './IdiomCard';
 import { useCardFeatures } from './card-features';
 import { EntryCardHead } from './EntryCardHead';
-import { KickerRow } from './KickerRow';
 import { ConcealedProvider, useSelfCheck } from './self-check';
 import { SynonymRowCardBody } from './SynonymRowCard';
 import { TipCardBody } from './TipCard';
@@ -16,7 +15,6 @@ import { Button } from '../primitives/Button';
 import { useOverCardFrameRef } from '../primitives/UndoToast';
 import { SwipeMarks, type EntrySwipe } from './SwipeMarks';
 import { useEdition } from '../providers/EditionProvider';
-import { ReviewLabel } from './ReviewLabel';
 import { EntryReveal, RevealFrame } from './reveal';
 import { useCompactLayout, useLemmaSize } from '../providers/FontSizeProvider';
 import { compactCardPadding, entryCardFrame, wordHero } from '../tokens';
@@ -66,7 +64,7 @@ export interface EntryCardSlots {
  * The Entry card: a Word's, a Correction's, an Idiom's, a Synonym Row's or a Tip's card in the one card frame, at
  * the user's font size, with the compact layout on narrow screens, the Decor
  * slots and the corner in its top row. A card brought back for Review carries
- * the Review label on top. Under Self-check the card conceals its meaning
+ * the Review label on top, in one row with its kind plate. Under Self-check the card conceals its meaning
  * until the reader reveals it. Each time the card comes on screen its
  * headline's letters fly in and its details rise after them (the design's
  * reveal); under Reduce Motion it fades in once. The Edition's strings and language come
@@ -147,22 +145,19 @@ function EntryCardFace({
       </View>
     ) : undefined;
 
-  // A card brought back for Review sets its corner beside the Review label, on the card's top row.
-  const bodyCorner = card.review === true ? undefined : corner;
-
   // The Word of the Day is the red shout card, which draws its own reveal button;
   // only while it is closed, and once open it is the tabbed card (board p1).
   if (card.kind === 'word' && card.wordOfTheDay !== undefined && !framed)
     return (
       <EntryReveal>
         <RevealFrame testID="word-card" style={styles.hero}>
-          {card.review === true && <ReviewLabel />}
           <WordHero
             card={card.model}
             day={card.wordOfTheDay}
             lemmaSize={lemmaSize}
             onReveal={reveal}
             corner={corner}
+            review={card.review === true}
           />
         </RevealFrame>
       </EntryReveal>
@@ -198,17 +193,12 @@ function EntryCardFace({
             },
           ]}
         >
-          {card.review === true && (
-            <KickerRow testID={`${card.kind}-review-row`} corner={corner}>
-              <ReviewLabel />
-            </KickerRow>
-          )}
           <EntryCardHead
             look="card"
             card={card}
             lemmaSize={lemmaSize}
             concealed={concealed}
-            corner={bodyCorner}
+            corner={corner}
             kicker={kicker}
           />
           {card.kind === 'word' ? (
