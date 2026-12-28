@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,7 +13,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { levelLadder, typeStyle, roleTextSize } from '../tokens';
+import { levelLadder, tightLineDrop, typeStyle, roleTextSize } from '../tokens';
 
 /** Where the reader stands on a rung of the ladder. */
 export type LadderState = 'passed' | 'current' | 'ahead';
@@ -115,7 +116,7 @@ export function LevelLadder({
               <Text
                 {...roleTextSize('ladderNumber')}
                 testID={id(`${String(index)}-first`)}
-                style={[typeStyle('ladderNumber', tokens), { color: face.number }]}
+                style={[typeStyle('ladderNumber', tokens), { color: face.number }, numberDrop]}
               >
                 {String(rung.first)}
               </Text>
@@ -153,6 +154,10 @@ export function LevelLadder({
     </ScrollView>
   );
 }
+
+/** iOS lays the tight number line from its foot, so a first Level stood against its wedge's top. */
+const numberDrop =
+  Platform.OS === 'ios' ? { transform: [{ translateY: tightLineDrop('ladderNumber') }] } : {};
 
 const styles = StyleSheet.create({
   row: { gap: levelLadder.gap },
