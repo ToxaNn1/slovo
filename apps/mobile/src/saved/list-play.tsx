@@ -7,7 +7,7 @@ import {
   type ListPlayChoice,
   type ListPlaySign,
 } from '@slovo/ui';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useComposition, useCompositionRead } from '@/composition';
@@ -122,6 +122,8 @@ export function ListPlay({ entryIds: given }: { entryIds: readonly string[] }) {
   const openScreen = useOpenScreen();
   const showToast = useUndoToast();
   const [open, setOpen] = useState(false);
+  /** How many taps waited for choices that turned out to be none. */
+  const [waitsInVain, setWaitsInVain] = useState(0);
   const chosen = useRef<string | undefined>(undefined);
   const start = async (key: string) => {
     const cards = key === FLASHCARDS_ROW;
@@ -129,9 +131,15 @@ export function ListPlay({ entryIds: given }: { entryIds: readonly string[] }) {
     if (started) openScreen(cards ? '/saved/flashcards' : '/saved/play');
     else showToast({ message: strings.flashcards.tooFew, brief: true });
   };
-  // Nothing to choose after all, as when the read failed: the tap waits no longer.
   const nothing = choices?.length === 0;
-  if (open && nothing) setOpen(false);
+  // Nothing to choose after all, as when the read failed: the tap waits no longer, and is told why.
+  if (open && nothing) {
+    setOpen(false);
+    setWaitsInVain(waitsInVain + 1);
+  }
+  useEffect(() => {
+    if (waitsInVain > 0) showToast({ message: strings.flashcards.tooFew, brief: true });
+  }, [waitsInVain, showToast]);
   if (!(any ?? (choices !== undefined && !nothing))) return null;
   return (
     <View style={styles.play}>

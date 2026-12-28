@@ -203,6 +203,21 @@ describe('«Грати» on a list', () => {
     expect(screen.getByTestId('list-play-flashcards')).toBeTruthy();
   });
 
+  it('says why when a tap waited for Game Modes that turn out to be none', async () => {
+    const { release } = holdModes();
+    jest.spyOn(composition.flashcards, 'canStartOf').mockReturnValue(false);
+    jest.spyOn(composition.game, 'canStartList').mockReturnValue(true);
+    await openFavorites(5);
+    await fireEvent.press(screen.getByTestId('list-play-button'));
+    expect(screen.queryByText('Потрібно щонайменше 5 слів')).toBeNull();
+
+    await settle(() => {
+      release([]);
+    });
+    expect(screen.queryByTestId('list-play')).toBeNull();
+    expect(screen.getByText('Потрібно щонайменше 5 слів')).toBeTruthy();
+  });
+
   it('never offers what the former list could start', async () => {
     const { listModes } = holdModes();
     listModes.mockResolvedValueOnce(['guess-word']);
