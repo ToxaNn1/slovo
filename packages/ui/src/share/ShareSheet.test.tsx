@@ -467,6 +467,26 @@ describe('ShareSheet as it draws and shares', () => {
     expect(onShare).toHaveBeenLastCalledWith(expect.anything(), 'story');
   });
 
+  it('waits for the format picked during a share to settle before it shares that one', async () => {
+    const { onShare, finish } = await renderSharing();
+    await pass(COPY_READY_MS);
+    await fireEvent.press(shareButton());
+    await fireEvent.press(screen.getByTestId('share-format-square'));
+    await pass(COPY_READY_MS);
+    await finish('failed');
+
+    await fireEvent.press(shareButton());
+    await pass(100);
+
+    expect(onShare).toHaveBeenCalledTimes(1);
+
+    await pass(COPY_READY_MS);
+
+    expect(onShare).toHaveBeenCalledTimes(2);
+    expect(onShare).toHaveBeenLastCalledWith(expect.anything(), 'square');
+    expect(captureShape()).toBeCloseTo(1);
+  });
+
   it('is no longer busy once sharing fails, and shares again at the next tap', async () => {
     const { onShare, finish } = await renderSharing();
     await pass(COPY_READY_MS);
@@ -954,6 +974,13 @@ describe('Saving a Share Card to Photos', () => {
     await pass(COPY_READY_MS);
     expect(save).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByText('Wallpaper'));
+    await pass(COPY_READY_MS);
+
+    // The picture being saved keeps its card.
+    const hidden = { includeHiddenElements: true };
+    const picture = within(screen.getByTestId('share-capture', hidden));
+    expect(picture.getByTestId('share-card', hidden)).toBeTruthy();
+    expect(picture.queryByTestId('wallpaper-card', hidden)).toBeNull();
 
     await act(async () => {
       finish('saved');

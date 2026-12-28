@@ -129,7 +129,8 @@ export { HISTORY_CAP, type HistoryEntry } from './saved/history';
 export { type WordOfTheDayArchiveDay } from './saved/word-of-the-day-archive';
 export { type KnowledgeMark } from './knowledge/knowledge-record';
 export { type KnownCounts, type LearningEntry } from './knowledge/knowledge';
-export { dueQuestionId, type DueQuestion } from './due-quiz/due-quiz';
+export type { DueQuizState } from './due-quiz/due-quiz';
+export { dueQuestionId, type DueQuestion } from './due-quiz/held-picks';
 export { learningWithOwnWords, type LearningItem } from './own-words/learning-list';
 export { openCounterSending } from './community-counters/counter-sending';
 export {
@@ -267,6 +268,7 @@ export {
   type Backend,
   type Clock,
   type ContentReadPort,
+  type DueQuizPicksPort,
   type GoogleSignInSheet,
   type KeptSession,
   type NotificationPermission,

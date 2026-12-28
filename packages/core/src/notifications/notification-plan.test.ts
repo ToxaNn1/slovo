@@ -1989,3 +1989,89 @@ describe('the morning Words of the daily wallpaper', () => {
     expect(changed).toHaveBeenCalled();
   });
 });
+
+describe('a change between two plans', () => {
+  const draft = { text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' } as const;
+  type Run = Awaited<ReturnType<typeof run>>;
+
+  /** An answer of the Quick Question, which earns XP. */
+  async function earnXp({ app, userState }: Run): Promise<void> {
+    const award = app.xpLog.award({ source: 'quick-question' });
+    await userState.write(award.changes);
+    award.commit();
+  }
+  /** An Own Word added with the notifications showing them or not; its id. */
+  async function addOwnWord({ app }: Run, shown = true): Promise<string> {
+    await app.ownWords.setPlace('notifications', shown);
+    const added = await app.ownWords.add(draft);
+    if (!added.ok) throw new Error('The Own Word was refused');
+    return added.word.ownWordId;
+  }
+
+  const cases: {
+    name: string;
+    plansAgain: boolean;
+    change: (opened: Run, ownWordId: string) => Promise<unknown>;
+    records?: [string, string][];
+    denied?: boolean;
+  }[] = [
+    {
+      name: "XP that takes tonight's Reminder off",
+      plansAgain: true,
+      records: [xpOn('2026-10-14', 4)],
+      change: earnXp,
+    },
+    {
+      name: 'XP on a day already Active',
+      plansAgain: false,
+      records: [xpOn('2026-10-14', 10)],
+      change: earnXp,
+    },
+    {
+      name: 'an Own Word deleted',
+      plansAgain: true,
+      change: ({ app }, id) => app.ownWords.delete(id),
+    },
+    {
+      name: 'an Own Word marked',
+      plansAgain: false,
+      records: [xpOn('2026-10-14', 10)],
+      change: ({ app }, id) => app.ownWords.mark(id, 'known'),
+    },
+    {
+      name: 'XP without the permission',
+      plansAgain: false,
+      denied: true,
+      records: [xpOn('2026-10-14', 4)],
+      change: earnXp,
+    },
+  ];
+  it.each(cases)(
+    '$name: plans again $plansAgain',
+    async ({ plansAgain, change, records, denied }) => {
+      const scheduler = createFakeNotificationScheduler({
+        permission: denied ? 'denied' : 'allowed',
+      });
+      const opened = await run({ scheduler, records: new Map(records) });
+      const id = await addOwnWord(opened);
+      await settle();
+      const replacePlan = vi.spyOn(scheduler, 'replacePlan');
+
+      await change(opened, id);
+      await settle();
+
+      expect(replacePlan.mock.calls.length > 0).toBe(plansAgain);
+    },
+  );
+
+  it('is an Own Word the notifications do not show: plans nothing again', async () => {
+    const opened = await run();
+    await settle();
+    const replacePlan = vi.spyOn(opened.scheduler, 'replacePlan');
+
+    await addOwnWord(opened, false);
+    await settle();
+
+    expect(replacePlan).not.toHaveBeenCalled();
+  });
+});
