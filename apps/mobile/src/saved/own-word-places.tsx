@@ -2,9 +2,10 @@ import type { OwnWordPlace } from '@slovo/core';
 import { NavigationRow, OwnWordPlacesSheet, SettingsGroup } from '@slovo/ui';
 import { useState } from 'react';
 
+import { useComposition } from '@/composition';
 import { editionStrings } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
-import { useNotificationsState } from '@/notifications/notifications';
+import { useSubscribed } from '@/opening';
 import { useOwnWordList, useOwnWordPlaces } from '@/saved/own-words';
 
 const { places: strings } = editionStrings.ownWords;
@@ -28,7 +29,7 @@ export function OwnWordPlacesRow() {
   const { places, setPlace } = useOwnWordPlaces();
   const [newest] = useOwnWordList();
   // An Own Word comes in place of the day's first Word notification.
-  const { first } = useNotificationsState().schedule;
+  const first = useSubscribed(useComposition().notifications, ({ state }) => state.schedule.first);
   const pairs = useEditionInEffect().isFeatureEnabled('gamePairs');
   const [visible, setVisible] = useState(false);
   return (
