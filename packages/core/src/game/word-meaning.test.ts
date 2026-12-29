@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Word } from '@slovo/contracts';
 
 import { seededRandom, testComparison, word } from '../test-support';
+import type { PlayedRound } from './game';
+import { buildGameReview } from './game-review';
 import { asksWordMeaning, wordMeaningRound } from './word-meaning';
 
 /** Seeds far apart, so their first draws differ. */
@@ -30,6 +32,28 @@ const fillers = [
   meaning('ослін', 'Довга лава без спинки.'),
   meaning('бекеш', 'Довгий теплий верхній одяг.'),
 ];
+
+describe('the Game Review of a Word Meaning Round', () => {
+  it.each([true, false])('names the Word asked, not its Definition (right: %s)', (right) => {
+    const answer = meaning('кобза', 'Струнний щипковий інструмент.');
+    const round = wordMeaningRound({
+      answer,
+      eligible: [answer, ...fillers],
+      random: seededRandom(1),
+      comparison: testComparison,
+    });
+    if (round === undefined) throw new Error('No Round');
+    const [row] = buildGameReview([
+      { number: 1, entry: answer, right, answer: { right, sheet: round.sheet } } as PlayedRound,
+    ]);
+    expect(
+      row?.word.text
+        .normalize('NFD')
+        .replace(/\u0301/g, '')
+        .normalize('NFC'),
+    ).toBe('кобза');
+  });
+});
 
 describe('the Words the Word Meaning question asks (QA 10.12)', () => {
   it.each(['pronoun', 'particle', 'interjection', 'conjunction'] as const)(
