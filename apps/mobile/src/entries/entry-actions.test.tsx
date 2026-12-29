@@ -697,7 +697,7 @@ describe('the corner of an Entry card', () => {
   it('shows «Не подобається» pressed on a Hidden Word, and a tap shows the Word again', async () => {
     await composition.hiddenEntries.hide('w_test');
     await renderSlotted('w_test');
-    const pressed = () => screen.getByTestId('dislike-button').props['accessibilityState'];
+    const pressed = (): unknown => screen.getByTestId('dislike-button').props['accessibilityState'];
     expect(pressed()).toMatchObject({ selected: true });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Показати «слово»' }));
