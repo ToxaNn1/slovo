@@ -105,6 +105,7 @@ async function open(
     met = [],
     weak = [],
     random = inOrder,
+    level,
   }: OpenOptions = {},
 ) {
   let eligible: EligibleOfKind<AskableEntry> = { entries: eligibleAtStart };
@@ -160,6 +161,7 @@ async function open(
       resetMarker: undefined,
       subscribe: () => () => undefined,
     },
+    level: () => level,
     userState: { read: () => Promise.resolve(undefined), write },
     clock: time.clock,
     random,
@@ -200,6 +202,8 @@ interface OpenOptions {
   weak?: readonly Word[];
   /** The random source; one whose every shuffle keeps the order by default. */
   random?: Random;
+  /** The reader's Level; none, as in an Edition without Levels, by default. */
+  level?: number;
 }
 
 /** The Game in play or just over; fails the test on the mode screen. */
@@ -2045,5 +2049,64 @@ describe('the edges of a Game in play', () => {
     expect(now(game).status).toBe('won');
 
     await noMove(game, () => eligibleNow({ entries: words.slice(20) }));
+  });
+});
+
+describe('the rarity of a Game', () => {
+  /** Twenty Words of each rarity, the rarest first in the Language Pack. */
+  const rarities = [5, 4, 3, 2, 1] as const;
+  const byRarity = rarities.flatMap((rarity) =>
+    Array.from({ length: 20 }, (_, index) =>
+      word(`w_rare${String(rarity)}n${String(index + 1).padStart(2, '0')}`, { rarity }),
+    ),
+  );
+  const ofRarity = (rarity: number) => byRarity.filter((entry) => entry.rarity === rarity);
+
+  /** The rarity of the Word each Round of the Game asks, in order. */
+  async function raritiesAsked(options: OpenOptions, eligible = byRarity) {
+    const { game } = await start(pick, {}, eligible, options);
+    const { rounds } = await playOut(game);
+    return rounds.map(
+      ({ prompt }) =>
+        eligible.find(({ primaryDefinition }) => primaryDefinition === prompt)?.rarity ?? 0,
+    );
+  }
+
+  it('asks Words of rarity 1 and 2 first, then up to 3, then any', async () => {
+    const asked = await raritiesAsked({ level: 5 });
+
+    expect(asked).toHaveLength(GAME_ROUNDS);
+    expect(Math.max(...asked.slice(0, 5))).toBeLessThanOrEqual(2);
+    expect(Math.max(...asked.slice(5, 10))).toBe(3);
+    expect(Math.max(...asked.slice(10))).toBe(5);
+  });
+
+  it('asks a reader below Level 5 no Word of rarity 4 or 5', async () => {
+    const asked = await raritiesAsked({ level: 4 });
+
+    expect(asked).toHaveLength(GAME_ROUNDS);
+    expect(Math.max(...asked)).toBe(3);
+  });
+
+  it('keeps the ramp over a History of rare Words and over the Words the reader is weak on', async () => {
+    const met = [...ofRarity(5), ...ofRarity(4)];
+    const weak = [...ofRarity(5).slice(0, 5), ...ofRarity(2).slice(0, 1)];
+
+    const newcomer = await raritiesAsked({ level: 0, met, weak });
+    expect(Math.max(...newcomer.slice(0, 5))).toBeLessThanOrEqual(2);
+    expect(Math.max(...newcomer)).toBe(3);
+
+    const reader = await raritiesAsked({ level: 9, met, weak });
+    expect(Math.max(...reader.slice(0, 5))).toBeLessThanOrEqual(2);
+    expect(reader.slice(10)).toContain(5);
+  });
+
+  it('still fills a Game for a newcomer whose Words are all rare', async () => {
+    const rare = [...ofRarity(5), ...ofRarity(4)];
+
+    const asked = await raritiesAsked({ level: 0 }, rare);
+
+    expect(asked).toHaveLength(GAME_ROUNDS);
+    expect(Math.max(...asked.slice(0, 5))).toBe(4);
   });
 });

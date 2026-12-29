@@ -10,6 +10,13 @@ import {
   type GameModeRefusal,
   type RoundContent,
 } from './game-mode';
+import {
+  createRarityQueue,
+  placesFor,
+  rarityRamp,
+  withinTop,
+  type RarityQueue,
+} from './rarity-ramp';
 import { shuffled } from '../shuffled';
 import type { TextComparison } from '../text/text-comparison';
 
@@ -135,7 +142,12 @@ function checkedRound(mode: GameMode, round: RoundContent, upTo: number): RoundC
  * Entries in History when at least `GAME_ROUNDS` of them make a Round (a
  * place name makes none), else every eligible one; should the pool
  * make too few fair Rounds, the other eligible Entries fill in, the weak ones
- * left over last. Each pair of a pairs grid counts as a Round. In a mode with
+ * left over last. The Rounds grow harder: the first third of a Game asks
+ * Entries of rarity 1 and 2, the second up to 3, the last any, and a reader
+ * below Level 5 none of rarity 4 or 5 at all, weak ones included; an Entry in
+ * the wanted rarity but not in History goes before a rarer one that is in it.
+ * Only when too few such Entries are left does a Round ask a rarer one, the
+ * least rare first. Each pair of a pairs grid counts as a Round. In a mode with
  * no Round limit, once a Game under way has asked about every eligible Entry,
  * the rest of its Rounds ask about them again, reshuffled. In a mode whose
  * Rounds take turns, the kinds of Entry take turns within the weak Entries
@@ -341,6 +353,8 @@ export interface RoundPlannerDeps {
   comparison: TextComparison;
   /** The reader's Own Words the Games may ask now, read again for each Round built. */
   ownWords: () => readonly OwnWord[];
+  /** The reader's Level now; undefined where the Edition has no Levels, which asks every rarity. */
+  level: () => number | undefined;
 }
 
 /**
@@ -354,6 +368,7 @@ function createRoundPlanning({
   edition,
   comparison,
   ownWords,
+  level,
 }: RoundPlannerDeps) {
   return function* planning(
     mode: GameMode,
@@ -393,17 +408,24 @@ function createRoundPlanning({
     /** The answers in turns of their kinds in a mode whose Rounds take turns, else as given. */
     const ordered = (answers: readonly AskableEntry[]) =>
       mode.takesTurns === true ? inTurns(answers) : answers;
-    const weakInOrder = ordered(weakDrawn);
-    const othersInOrder = ordered([
-      ...shuffled(
-        others.filter((entry) => pool.has(entry)),
-        random,
-      ),
-      ...shuffled(
-        others.filter((entry) => !pool.has(entry)),
-        random,
-      ),
-    ]);
+    const topOf = rarityRamp(candidates, roundsToPlanOf(mode), level());
+    /** The highest rarity wanted at the place of the plan, from 0. */
+    const topAt = (place: number) => topOf(from + place);
+    const weakInOrder = ordered(weakDrawn.filter((entry) => withinTop(entry, topAt(count - 1))));
+    /** The Entries not tried yet: one that made no Round is not tried again. */
+    let othersLeft = createRarityQueue(
+      [
+        ...shuffled(
+          others.filter((entry) => pool.has(entry)),
+          random,
+        ),
+        ...shuffled(
+          others.filter((entry) => !pool.has(entry)),
+          random,
+        ),
+      ],
+      { turns: mode.takesTurns === true },
+    );
     const built: PlannedRound[] = [];
     /** How many of the Rounds built are given already. */
     let given = 0;
@@ -426,10 +448,15 @@ function createRoundPlanning({
     /** The places of the weak Rounds, drawn among the first `GAME_ROUNDS` planned; none without a weak Entry to ask. */
     const weakPlaces =
       weakLeft > 0 && weakInOrder.length > 0
-        ? shuffled(
-            Array.from({ length: Math.min(count, GAME_ROUNDS) }, (_, place) => place),
-            random,
-          ).slice(0, Math.min(weakLeft, weakInOrder.length))
+        ? placesFor(
+            weakInOrder,
+            shuffled(
+              Array.from({ length: Math.min(count, GAME_ROUNDS) }, (_, place) => place),
+              random,
+            ),
+            Math.min(weakLeft, weakInOrder.length),
+            topAt,
+          )
         : [];
     /** How many weak Rounds are due by the place and not built: one that could not be built waits here. */
     const weakDue = (place: number, weakAsked: number) =>
@@ -503,33 +530,38 @@ function createRoundPlanning({
       return round !== undefined;
     }
     /** The Entries not asked yet the plan would ask after the answer, in order: the weak ones at their places, then every other. */
-    function after(answer: AskableEntry, othersFrom: number): NextOf {
-      return once(() => nextAfter(answer, othersFrom));
+    function after(answer: AskableEntry, left: RarityQueue): NextOf {
+      return once(() => nextAfter(answer, left.copy()));
     }
     /** The Entries `after` gives, worked out at once: read while the Round about the answer is built, before it is put. */
-    function nextAfter(answer: AskableEntry, othersFrom: number): Next {
+    function nextAfter(answer: AskableEntry, othersNext: RarityQueue): Next {
       const free = (entry: AskableEntry) => !taken.has(entry.id) && entry !== answer;
       const weakNext = weakInOrder.filter(free);
-      const othersNext = othersInOrder.slice(othersFrom).filter(free);
       const isWeak = weak.has(answer.id) ? 1 : 0;
       let left = weakLeft - isWeak;
       let weakAsked = weakBuilt + isWeak;
       const next: AskableEntry[] = [];
       const weakIds = new Set<string>();
-      let other = 0;
       for (let place = planned + 1; place < count; place += 1) {
-        const weakAnswer = left > 0 && weakDue(place, weakAsked) > 0 ? weakNext.shift() : undefined;
-        const nextAnswer = weakAnswer ?? othersNext[other];
+        const weakAt =
+          left > 0 && weakDue(place, weakAsked) > 0
+            ? weakNext.findIndex((entry) => withinTop(entry, topAt(place)))
+            : -1;
+        const [weakAnswer] = weakAt === -1 ? [] : weakNext.splice(weakAt, 1);
+        const nextAnswer = weakAnswer ?? othersNext.take(topAt(place), free);
         if (nextAnswer === undefined) break;
-        if (weakAnswer === undefined) other += 1;
-        else {
+        if (weakAnswer !== undefined) {
           left -= 1;
           weakAsked += 1;
           weakIds.add(weakAnswer.id);
         }
         next.push(nextAnswer);
       }
-      return { next: [...next, ...othersNext.slice(other)], weakNext: weakIds };
+      for (;;) {
+        const spare = othersNext.take(topAt(planned), free);
+        if (spare === undefined) return { next, weakNext: weakIds };
+        next.push(spare);
+      }
     }
     /** Builds a Round about each answer in turn not asked yet, until there are `count`. */
     function* fill(answers: readonly AskableEntry[]): Generator<PlannedRound> {
@@ -546,24 +578,27 @@ function createRoundPlanning({
         yield* fresh();
       }
     }
-    /** The place in `othersInOrder` of the next Entry to try: one that made no Round is not tried again. */
-    let othersAt = 0;
     while (planned < count) {
-      const tried = othersAt;
+      const tried = othersLeft.copy();
+      const wantedNow = topAt(planned);
       if (
         weakLeft > 0 &&
         weakDue(planned, weakBuilt) > 0 &&
-        weakInOrder.some((answer) => !taken.has(answer.id) && build(answer, after(answer, tried)))
+        weakInOrder.some(
+          (answer) =>
+            !taken.has(answer.id) &&
+            withinTop(answer, wantedNow) &&
+            build(answer, after(answer, tried)),
+        )
       ) {
         yield* fresh();
         continue;
       }
       let made = false;
-      while (!made && othersAt < othersInOrder.length) {
-        const answer = othersInOrder[othersAt];
-        othersAt += 1;
-        if (answer === undefined || taken.has(answer.id)) continue;
-        const round = make(answer, after(answer, othersAt));
+      while (!made) {
+        const answer = othersLeft.take(wantedNow, ({ id }) => !taken.has(id));
+        if (answer === undefined) break;
+        const round = make(answer, after(answer, othersLeft));
         if (round === undefined) continue;
         // A weak Entry the last Round would leave out is asked by it instead.
         const about = leavesWeakOut(round)
@@ -573,7 +608,7 @@ function createRoundPlanning({
               .find((weakRound) => weakRound !== undefined && !leavesWeakOut(weakRound))
           : undefined;
         // The answer that gave way is tried again, should Rounds be left to plan.
-        if (about !== undefined) othersAt = tried;
+        if (about !== undefined) othersLeft = tried;
         put(about ?? round);
         made = true;
       }
