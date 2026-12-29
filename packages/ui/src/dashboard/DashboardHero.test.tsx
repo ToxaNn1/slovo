@@ -158,6 +158,12 @@ describe('DashboardHero', () => {
     expect(screen.getByText('A safe place for ships.')).toHaveStyle({ color: ink });
   });
 
+  it('shouts on two lines however narrow the font is, and VoiceOver reads them as one', async () => {
+    await renderHero(unrevealed);
+
+    expect(screen.getByLabelText('Catch the word!').props['children']).toBe('Catch the\nword!');
+  });
+
   it('shouts as it reveals, and the Lemma flies in letter by letter', async () => {
     const { play, show } = await renderHero(unrevealed);
 

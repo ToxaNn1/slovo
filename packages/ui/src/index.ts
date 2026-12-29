@@ -294,6 +294,8 @@ export {
   fontScaleCap,
   digitFaceScale,
   STACK_AT_FONT_SCALE,
+  capitalMarkRoom,
+  paddedTypeStyle,
   tightLineDrop,
   typeStyle,
   roleTextSize,

@@ -17,6 +17,7 @@ import { SheetTitle } from '../primitives/SheetParts';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
+  paddedTypeStyle,
   STACK_AT_FONT_SCALE,
   minTouchTarget,
   mistakeReportField,
@@ -108,7 +109,7 @@ export function FeedbackSheet({
   }, [visible, toField]);
 
   const fieldStyle = [
-    typeStyle('fieldText', tokens),
+    paddedTypeStyle('fieldText', tokens),
     styles.field,
     {
       backgroundColor: colors.surface,

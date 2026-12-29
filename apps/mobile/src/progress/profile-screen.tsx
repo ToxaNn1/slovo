@@ -9,6 +9,7 @@ import {
   type ProgressState,
 } from '@slovo/core';
 import {
+  paddedTypeStyle,
   ActiveDaysCalendar,
   BadgeShelf,
   BreakCard,
@@ -455,7 +456,7 @@ function Line({ testID, text }: { testID: string; text: string }) {
     <Text
       {...voice}
       testID={testID}
-      style={[typeStyle('rowLabel', tokens), styles.row, { color: tokens.colors.ink }]}
+      style={[paddedTypeStyle('rowLabel', tokens), styles.row, { color: tokens.colors.ink }]}
     >
       {text}
     </Text>

@@ -122,8 +122,14 @@ function HeroOfTheDay({
         <RevealedWord hero={hero} plays={plays} />
       ) : (
         <>
-          <HeroText role="dashboardShout" style={styles.shout}>
-            {strings.wordOfTheDay.shout}
+          {/* Always two lines, as the board: left to wrap, a narrow Word Font set both on one
+              line, whose «!» the card cut on a large phone (owner, 29.12). */}
+          <HeroText
+            role="dashboardShout"
+            style={styles.shout}
+            accessibilityLabel={strings.wordOfTheDay.shout}
+          >
+            {strings.wordOfTheDay.shout.replace(/ (?=\S+$)/, '\n')}
           </HeroText>
           <HeroText role="dashboardSubtitle" style={styles.subtitle}>
             {strings.dashboard.subtitle}
@@ -402,7 +408,10 @@ function HeroText({
   color?: string;
   style?: StyleProp<TextStyle>;
   children: string;
-} & Pick<TextProps, 'numberOfLines' | 'adjustsFontSizeToFit' | 'minimumFontScale'>) {
+} & Pick<
+  TextProps,
+  'accessibilityLabel' | 'numberOfLines' | 'adjustsFontSizeToFit' | 'minimumFontScale'
+>) {
   const tokens = useTokens();
   const { voice } = useEdition();
   return (

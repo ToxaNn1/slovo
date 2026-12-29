@@ -32,11 +32,11 @@ export const typeRoles = {
 export type TypeRole = keyof typeof typeRoles;
 
 /**
- * How far above the baseline the word family's tallest capital mark rises
- * (Ї; Й's breve is just below), and how far its descent falls, in em.
- * Measured in Unbounded Black.
+ * How far above the baseline the word family's tallest mark rises (the Stress
+ * mark over «ї»; a capital Ї reaches 1.01), and how far its descent falls, in
+ * em. Measured in Unbounded Black.
  */
-const WORD_CAPITAL_MARK_TOP = 1.01;
+const WORD_CAPITAL_MARK_TOP = 1.08;
 const WORD_DESCENT = 0.245;
 /**
  * The same two for the files of a Word Font, whichever is chosen: the highest
@@ -44,6 +44,16 @@ const WORD_DESCENT = 0.245;
  */
 const FILES_CAPITAL_MARK_TOP = 1.4;
 const FILES_DESCENT = 0.302;
+/** How high the Stress mark over a small letter rises in those files: over the dots of «ї» in Literata. */
+const FILES_STRESS_TOP = 1.19;
+/**
+ * The same for the UI family, over a small letter with the Stress mark or a capital «Й»: Onest's
+ * own, then the highest of the files of a Word Font (`PlaypenSansText-SemiBold`), and the
+ * descent every one of them keeps in its line box.
+ */
+const UI_MARK_TOP = 0.975;
+const UI_FILES_MARK_TOP = 1.07;
+const UI_DESCENT = 0.305;
 /** The word family's ascent in em (Unbounded's hhea and typo ascender, 995 of 1000). */
 const WORD_ASCENT = 0.995;
 
@@ -69,29 +79,55 @@ export interface DrawnSize {
   readonly lineHeight: number;
 }
 
+/** How tall the letters of the family a role is drawn in stand with their marks, descent included, in em. */
+function letterBox(name: TypeRole, { word, ui }: DesignTokens['fontFamilies']): number {
+  if (typeRoles[name].family === 'ui')
+    return (typeof ui === 'object' ? UI_FILES_MARK_TOP : UI_MARK_TOP) + UI_DESCENT;
+  return typeof word === 'object'
+    ? FILES_CAPITAL_MARK_TOP + FILES_DESCENT
+    : WORD_CAPITAL_MARK_TOP + WORD_DESCENT;
+}
+
 /**
- * The room a word role needs above its line for a capital Й or Ї, drawn at
+ * The room a role needs above its line for a capital Й or Ї, drawn at
  * `drawn`, the role's own size unless given. iOS cuts a line set tighter
  * than the font from the top and keeps the descent at the bottom, so a breve
  * or dots over a capital fall outside the text's box and are clipped:
- * «МОВНИЙ» showed «МОВНИИ». Any word role can start with a capital, so each
- * one set tighter than the font gets the room, capitalised or not.
+ * «МОВНИЙ» showed «МОВНИИ», and in the notebook font «вт, 29 грудня» on a
+ * 15-point line lost the tops of its letters (owner, 29.12). Any role can
+ * start with a capital, so each one set tighter than its letters gets the
+ * room, capitalised or not.
  */
 export function capitalMarkRoom(
   name: TypeRole,
   tokens: Pick<DesignTokens, 'fontFamilies'>,
   drawn: DrawnSize = roleSize(name),
 ): number {
-  if (typeRoles[name].family !== 'word') return 0;
+  const box = letterBox(name, tokens.fontFamilies);
+  return Math.max(0, Math.ceil(box * drawn.fontSize - drawn.lineHeight));
+}
+
+/**
+ * How far the Stress mark over a small letter of a word role rises above its
+ * line, over the dots of «ї» at the highest. The line itself stays where the
+ * board sets it, so a text right above a Lemma with its Stress keeps this much
+ * more from it, or the mark lies on that text: «ка́їн» in the notebook font
+ * covered the question over it (owner, 29.12).
+ */
+export function stressMarkRise(
+  name: TypeRole,
+  tokens: Pick<DesignTokens, 'fontFamilies'>,
+  drawn: DrawnSize = roleSize(name),
+): number {
   const box =
     typeof tokens.fontFamilies.word === 'object'
-      ? FILES_CAPITAL_MARK_TOP + FILES_DESCENT
+      ? FILES_STRESS_TOP + FILES_DESCENT
       : WORD_CAPITAL_MARK_TOP + WORD_DESCENT;
   return Math.max(0, Math.ceil(box * drawn.fontSize - drawn.lineHeight));
 }
 
 /**
- * The top padding that holds a word role's capital marks, drawn at `drawn`,
+ * The top padding that holds a role's capital marks, drawn at `drawn`,
  * and the top margin that pulls the line back to where the board sets it.
  */
 export function capitalMarkStyle(
@@ -141,8 +177,8 @@ export function trackingScale(name: TypeRole, tokens: Pick<DesignTokens, 'fontFa
 }
 
 /**
- * The text style of a type role in the given tokens' families. A word role
- * set tighter than the font carries `capitalMarkStyle`, so the marks draw
+ * The text style of a type role in the given tokens' families. A role
+ * set tighter than its letters carries `capitalMarkStyle`, so the marks draw
  * whole and the line stays where the board sets it. A component that sets
  * its own top margin on such a role adds the room's negative to it.
  */
@@ -156,6 +192,15 @@ export function typeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamili
     textTransform,
     ...capitalMarkStyle(name, tokens),
   };
+}
+
+/**
+ * `typeStyle` for a text with a padding of its own over its line, such as a
+ * field or a row: that padding already holds the capital marks, so the text
+ * takes no room for them, which would move the edge it draws.
+ */
+export function paddedTypeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamilies'>) {
+  return { ...typeStyle(name, tokens), paddingTop: undefined, marginTop: undefined };
 }
 
 /**

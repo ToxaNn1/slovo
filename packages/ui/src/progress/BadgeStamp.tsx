@@ -231,7 +231,10 @@ export function BadgeStamp({
         style={[
           typeStyle('stampName', tokens),
           styles.line,
-          { marginTop: gap(badgeStamp.lineTop), color: tokens.colors.onAccent },
+          {
+            marginTop: gap(badgeStamp.lineTop) - capitalMarkRoom('stampName', tokens),
+            color: tokens.colors.onAccent,
+          },
         ]}
       >
         {line}

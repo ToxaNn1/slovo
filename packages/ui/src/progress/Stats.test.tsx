@@ -176,6 +176,15 @@ describe('the looks of the StatsPill', () => {
     expect(screen.getByTestId('stats-pill-progress')).toHaveStyle({ width });
   });
 
+  it('draws the rest of the bar too, and no first mark before the first Word', async () => {
+    await draw(<StatsPill streak={2} goal={{ ...goal, seen: 0 }} onPress={() => undefined} />);
+    expect(screen.getByTestId('stats-pill-progress')).not.toHaveStyle({ minWidth: 4 });
+
+    await screen.unmount();
+    await draw(<StatsPill streak={2} goal={{ ...goal, seen: 1 }} onPress={() => undefined} />);
+    expect(screen.getByTestId('stats-pill-progress')).toHaveStyle({ minWidth: 4 });
+  });
+
   it('is quiet on a Streak of 0, but not while the Streak is hidden, which would tell it', async () => {
     await draw(<StatsPill streak={0} onPress={() => undefined} />);
     expect(screen.getByTestId('stats-pill-streak-ground')).toHaveStyle({

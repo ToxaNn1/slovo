@@ -43,7 +43,9 @@ export const feedHeader = {
  * Streak's part and of the goal's, each wider at the cut, and of the flame
  * alone, the gap after a mark, the marks' boxes, the cut (how far it leans
  * from the pill's top to its foot, the same as an angle, and the gap it
- * leaves) and the height of the strip that fills with the goal.
+ * leaves) and the slanted bar under the goal's numbers that fills with it: its
+ * height, how far over the pill's foot it lies, how much of the text's colour
+ * its unfilled part takes, and the least it shows once a Word counts.
  */
 export const statsPill = {
   height: 34,
@@ -54,7 +56,7 @@ export const statsPill = {
   mark: { width: 14, height: 16 },
   check: { width: 13, height: 11 },
   cut: { lean: 9, skew: '-14.8deg', gap: 4 },
-  progress: 4,
+  progress: { height: 3, bottom: 4, rest: 0.28, least: 4 },
 } as const;
 
 /**

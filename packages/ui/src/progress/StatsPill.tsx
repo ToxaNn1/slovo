@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
-import { minTouchTarget, statsPill, typeStyle, wedges, roleTextSize } from '../tokens';
+import { minTouchTarget, statsPill, typeStyle, wedges, roleTextSize, withAlpha } from '../tokens';
 import { useDeepAccent, useTokens } from '../providers/TokensProvider';
 import { DigitText } from '../primitives/DigitText';
 
@@ -12,8 +12,9 @@ import { DigitText } from '../primitives/DigitText';
  * (owner, 28.12): the flame and the Streak on the left, on the deep accent, or
  * on the sunken ground while the Streak is 0. A tap opens the stats sheet.
  * VoiceOver reads it whole as a button, such as «Серія: 12 днів». With a
- * `goal` its Words Seen, «3/10», stand on the right on the ink, over a strip
- * that fills with them; once met that part is the deep accent too, with a
+ * `goal` its Words Seen, «3/10», stand on the right on the ink, over a slanted
+ * bar that fills with them, its unfilled part drawn too, so the first Words
+ * read as a bar begun and not as a scrap of red (owner, 29.12); once met that part is the deep accent too, with a
  * check and the goal alone, and VoiceOver reads its `label` after the Streak
  * (ADR 0244). While the reader hides the Streak, the left part keeps the flame
  * alone, so the stats sheet stays reachable, and VoiceOver reads «Статистика».
@@ -79,19 +80,19 @@ function GoalPart({ goal: { seen, goal, met } }: { goal: StatsPillGoal }) {
   const filled = goal > 0 ? Math.min(seen / goal, 1) * 100 : 0;
   return (
     <View style={[styles.part, styles.goalCut]}>
-      <View style={[styles.ground, styles.goalGroundCut, { backgroundColor: ground }]}>
-        {!met && (
-          <View style={styles.track}>
-            <View
-              testID="stats-pill-progress"
-              style={[
-                styles.fill,
-                { backgroundColor: deep.ground, width: `${String(filled)}%` as const },
-              ]}
-            />
-          </View>
-        )}
-      </View>
+      <View style={[styles.ground, styles.goalGroundCut, { backgroundColor: ground }]} />
+      {!met && (
+        <View style={[styles.track, { backgroundColor: withAlpha(text, progress.rest) }]}>
+          <View
+            testID="stats-pill-progress"
+            style={[
+              styles.fill,
+              seen > 0 && styles.started,
+              { backgroundColor: colors.accent, width: `${String(filled)}%` as const },
+            ]}
+          />
+        </View>
+      )}
       {met && (
         <Wedge testID="stats-pill-met" points={wedges.check} color={text} {...statsPill.check} />
       )}
@@ -134,7 +135,7 @@ export interface StatsPillGoal {
   readonly label: string;
 }
 
-const { cut } = statsPill;
+const { cut, progress } = statsPill;
 
 const styles = StyleSheet.create({
   pill: {
@@ -161,10 +162,12 @@ const styles = StyleSheet.create({
   goalGroundCut: { left: cut.lean / 2, right: -cut.lean, transform: [{ skewX: cut.skew }] },
   track: {
     position: 'absolute',
-    left: 0,
-    right: cut.lean,
-    bottom: 0,
-    height: statsPill.progress,
+    left: statsPill.goal.cut,
+    right: statsPill.goal.right,
+    bottom: progress.bottom,
+    height: progress.height,
+    transform: [{ skewX: cut.skew }],
   },
   fill: { height: '100%' },
+  started: { minWidth: progress.least },
 });

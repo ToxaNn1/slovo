@@ -19,6 +19,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
+  paddedTypeStyle,
   STACK_AT_FONT_SCALE,
   minTouchTarget,
   mistakeReportField,
@@ -221,7 +222,7 @@ export function MistakeReportSheet(
               // time, seconds after it opened (#2257).
               { maxHeight: fieldMaxHeight(fontScale) },
               fontScale > STACK_AT_FONT_SCALE && { height: fieldMaxHeight(fontScale) },
-              typeStyle('fieldText', tokens),
+              paddedTypeStyle('fieldText', tokens),
               styles.field,
               {
                 backgroundColor: colors.surface,
