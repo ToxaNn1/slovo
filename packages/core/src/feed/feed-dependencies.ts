@@ -10,6 +10,7 @@ import type { HistoryRecorder } from '../saved/history';
 import type { WordOfTheDayArchiveRecorder } from '../saved/word-of-the-day-archive';
 import type { Subject } from '../subject';
 import type { UserState } from '../user-state/user-state';
+import type { OwnWords } from '../own-words/own-words';
 import type { Cycle } from './cycle';
 import type { OpenedEntry } from './day-change';
 import type { FeedNoticeQueue } from './feed-notices';
@@ -26,6 +27,8 @@ export interface FeedDependencies {
   clock: Clock;
   cycle: Cycle;
   knowledge: Pick<Knowledge, 'state' | 'set'>;
+  /** The reader's Own Words, a card of which comes now and then while they have them shown here. */
+  ownWords: Pick<OwnWords, 'shownIn' | 'subscribe'>;
   wordOfTheDay: WordOfTheDay;
   history: HistoryRecorder;
   /** Whether the Entry is in History (Seen in this or an earlier Cycle) or Hidden: a Category's Feed then makes it Seen no more. */

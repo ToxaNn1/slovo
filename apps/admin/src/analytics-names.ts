@@ -13,6 +13,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/feed': 'Стрічка',
   '/categories': 'Категорії',
   '/category/[categoryId]': 'Категорія',
+  '/category/[categoryId]/[subcategoryId]': 'Категорія › Підкатегорія',
   '/category-feed/[categoryId]': 'Стрічка категорії',
   '/correction-categories': 'Категорії виправлень',
   '/correction-category/[categoryId]': 'Категорія виправлень',
@@ -25,17 +26,26 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/word/[entryId]': 'Головна › Запис',
   '/game': 'Ігри',
   '/game/crossword': 'Щоденний кросворд',
+  '/game/vocabulary-size': 'Ігри › Скільки слів ти знаєш?',
+  '/game/flashcards': 'Ігри › Картки',
   '/mix': 'Теми',
   '/mix/category/[categoryId]': 'Теми › Категорія',
+  '/mix/category/[categoryId]/[subcategoryId]': 'Теми › Категорія › Підкатегорія',
   '/search': 'Пошук',
   '/search/[entryId]': 'Пошук › Запис',
+  '/search/own-words/[ownWordId]': 'Пошук › Моє слово',
   '/saved': 'Збережене',
+  '/saved/play': 'Гра зі списку',
+  '/saved/flashcards': 'Картки зі списку',
   '/saved/favorites': 'Улюблене',
   '/saved/favorites/[entryId]': 'Улюблене › Запис',
   '/saved/history': 'Історія',
   '/saved/history/[entryId]': 'Історія › Запис',
   '/saved/learning': 'Вчу',
   '/saved/learning/[entryId]': 'Вчу › Запис',
+  '/saved/own-words': 'Мої слова',
+  '/saved/own-words/[ownWordId]': 'Моє слово',
+  '/own-word/[ownWordId]': 'Моє слово зі Стрічки, сповіщення чи віджета',
   '/saved/collections': 'Колекції',
   '/saved/collections/[collectionId]': 'Колекція',
   '/saved/collections/[collectionId]/[entryId]': 'Колекція › Запис',
@@ -44,20 +54,28 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings': 'Налаштування',
   '/settings/about': 'Про SLOVO',
   '/settings/account': 'Акаунт і синхронізація',
+  '/settings/app-icon': 'Іконка застосунку',
   '/settings/badges': 'Відзнаки',
+  '/settings/colors': 'Кольори',
   '/settings/daily-goal': 'Ціль дня',
   '/settings/hidden': 'Приховані записи',
   '/settings/mix': 'Мої Теми',
+  '/card/category/[categoryId]': 'Картка › Категорія',
+  '/card/category/[categoryId]/[subcategoryId]': 'Картка › Категорія › Підкатегорія',
   '/settings/category/[categoryId]': 'Мої Теми › Категорія',
+  '/settings/category/[categoryId]/[subcategoryId]': 'Мої Теми › Категорія › Підкатегорія',
   '/settings/narrator-voice': 'Голос диктора',
   '/settings/notifications': 'Сповіщення',
   '/settings/privacy': 'Конфіденційність',
+  '/settings/help': 'Допомога',
   '/settings/profile': 'Профіль',
   '/settings/questionnaire': 'Анкета',
   '/settings/rarity-test': 'Тест рідкісності',
   '/settings/streak-break': 'Перерва',
   '/settings/test-profile': 'Тестовий профіль',
   '/settings/text-size': 'Шрифт і розмір',
+  '/settings/vocabulary-size': 'Налаштування › Скільки слів ти знаєш?',
+  '/settings/wallpaper': 'Шпалери',
   '/settings/widgets': 'Віджети',
 };
 
@@ -75,6 +93,7 @@ const SETTINGS_ROWS: Readonly<Record<string, string>> = {
   about: 'Про SLOVO',
   account: 'Акаунт і синхронізація',
   badges: 'Відзнаки',
+  colors: 'Кольори',
   'daily-goal': 'Ціль дня',
   'gestures-hint': 'Показати підказку жестів',
   hidden: 'Приховані записи',
@@ -102,6 +121,8 @@ const CONTROLS: Readonly<Record<string, string>> = {
   'category-mix': 'Додати категорію в Теми',
   'collection-create': 'Створити колекцію',
   'collection-delete': 'Видалити колекцію',
+  'collection-new': 'До колекції: нова колекція',
+  'collection-new-back': 'Нова колекція: назад',
   'collection-rename': 'Перейменувати колекцію',
   'collection-share': 'Поділитися колекцією',
   'collections-add': 'Нова колекція',
@@ -199,6 +220,26 @@ const NARRATOR_VOICES: Readonly<Record<string, string>> = {
   ostap: 'Остап',
 };
 
+/** The Colour Sets of the Edition, by their id. */
+const COLOR_SETS: Readonly<Record<string, string>> = {
+  kinovar: 'Кіновар',
+  vokhra: 'Вохра',
+  malakhit: 'Малахіт',
+  voloshka: 'Волошка',
+  barvinok: 'Барвінок',
+  malva: 'Мальва',
+};
+
+/** The Word Fonts of the Edition, by their id. */
+const WORD_FONTS: Readonly<Record<string, string>> = {
+  poster: 'Плакатний',
+  book: 'Книжний',
+  calligraphic: 'Каліграфний',
+  notebook: 'Зошитовий',
+  // Offered until ADR 0246, still in older events.
+  plain: 'Простий',
+};
+
 /** The tiles of the Теми screen, by the sheet each opens. */
 const MIX_TILES: Readonly<Record<string, string>> = {
   rarity: 'Рідкість',
@@ -243,10 +284,12 @@ const CONTROL_KINDS: readonly (readonly [
   ['settings-theme-', 'Тема оформлення', THEMES],
   ['test-profile-', 'Тестовий профіль'],
   ['entry-menu-', 'Меню запису', ENTRY_MENU_ITEMS],
+  ['colors-font-', 'Шрифт', WORD_FONTS],
+  ['colors-set-', 'Набір кольорів', COLOR_SETS],
   ['game-mode-', 'Гра'],
   ['text-size-', 'Розмір тексту'],
   ['mix-tile-', 'Плитка Тем', MIX_TILES],
-  ['mix-chip-', 'Тема'],
+  ['mix-chip-', 'Відкрити тему'],
 ];
 
 /** The Correction types by their id, as the app's tiles name them. */
@@ -270,6 +313,7 @@ const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   pronunciationPlayed: 'Прослухано вимову',
   wordHistoryOpened: 'Відкрито історію слова',
   screenViewed: 'Перегляд екрана',
+  subcategoryViewed: 'Перегляд підкатегорії',
   freezeUsed: 'Використано заморозку',
   streakBroken: 'Серію обірвано',
   breakStarted: 'Почато перерву',
@@ -278,6 +322,7 @@ const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   gameAbandoned: 'Гру покинуто',
   pickAnswered: 'Відповідь із вибором',
   dailyCrosswordSolved: 'Кросворд дня розв’язано',
+  vocabularySizeFinished: 'Тест «Скільки слів ти знаєш?» пройдено',
   reviewAnswered: 'Відповідь на повторення',
   quickQuestionAnswered: 'Відповідь на швидке запитання',
   moodChosen: 'Настрій обрано',
@@ -291,6 +336,7 @@ const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   questionnaireAnswered: 'Відповідь анкети',
   badgeEarned: 'Отримано відзнаку',
   shareCardShared: 'Поширено картку',
+  shareCardSaved: 'Збережено картку у Фото',
   notificationOpened: 'Відкрито сповіщення',
   laterQuestionAnswered: 'Відповідь на запитання згодом',
   signedIn: 'Вхід в акаунт',
@@ -300,6 +346,8 @@ const EVENTS: Readonly<Record<AnalyticsEventName, string>> = {
   controlTapped: 'Натискання',
   featureUsed: 'Відкрито функцію',
   searchNoResult: 'Пошук без результату',
+  ownWordAdded: 'Додано своє слово',
+  ownWordDeleted: 'Видалено своє слово',
   notificationPermissionAnswered: 'Відповідь на дозвіл сповіщень',
   npsAnswered: 'Оцінка застосунку',
   weeklySnapshot: 'Тижневий знімок',
@@ -321,7 +369,7 @@ export function featureName(feature: string): string | undefined {
 /**
  * The Ukrainian name of the named control with this test ID, if it has one.
  * Given the names of the items a kind of control is tapped on (a Category by its
- * id), a control of a kind keeps its item: «Тема «Природа і погода»», a
+ * id), a control of a kind keeps its item: «Відкрити тему «Природа і погода»», a
  * Correction type by its tile's name, an item the kind names itself by that
  * name, any other item by its id.
  */
@@ -337,6 +385,13 @@ export function controlName(
     return quoted('Рядок', ownValue(SETTINGS_ROWS, control.slice('settings-row-'.length)));
   }
   if (control.endsWith('-back')) return 'Назад';
+  // The strip «Слова» of a Category's cover opens it, the cover itself takes it out of the Mix or puts it in.
+  if (control.startsWith('mix-chip-') && control.endsWith('-toggle')) {
+    const categoryId = control.slice('mix-chip-'.length, -'-toggle'.length);
+    return items === undefined
+      ? 'Перемкнути тему'
+      : `Перемкнути тему «${items.get(categoryId) ?? categoryId}»`;
+  }
   const kind = CONTROL_KINDS.find(([prefix]) => control.startsWith(prefix));
   if (kind === undefined) return undefined;
   const [prefix, name, itemNames] = kind;

@@ -4,13 +4,12 @@ import type { Correction, Word } from '@slovo/contracts';
 
 import {
   buildGameReview,
-  GAME_ROUNDS,
   openComposition,
   type Composition,
   type CurrentGame,
   type Round,
 } from '../index';
-import { createMemoryContentPort } from '../testing';
+import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
 import { correction, optionsOf, seededRandom, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
@@ -128,7 +127,7 @@ describe('«Виживання» on offer', () => {
     expect(survivalOffer(app)).toEqual({
       modeId: 'survival',
       entryKind: 'correction',
-      group: 'new',
+      group: 'lead',
       canStart: true,
     });
   });
@@ -154,7 +153,7 @@ describe('«Виживання» on offer', () => {
     expect(survivalOffer(app)).toEqual({
       modeId: 'survival',
       entryKind: 'correction',
-      group: 'new',
+      group: 'lead',
       canStart: false,
       refusal: 'too-few-entries',
     });
@@ -170,7 +169,7 @@ describe('«Виживання» on offer', () => {
     expect(survivalOffer(app)).toEqual({
       modeId: 'survival',
       entryKind: 'correction',
-      group: 'new',
+      group: 'lead',
       canStart: false,
       refusal: 'corrections-out-of-mix',
     });
@@ -270,7 +269,7 @@ describe('a Game of «Виживання»', () => {
     expect(survivalOffer(app)).toEqual({
       modeId: 'survival',
       entryKind: 'correction',
-      group: 'new',
+      group: 'lead',
       best: { result: 17 },
       canStart: true,
     });

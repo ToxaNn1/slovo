@@ -248,7 +248,12 @@ export function analyticsProcedures({
     // the Install id alone: nothing here leads to an Account.
     anonymousReaders: os.anonymousReaders.handler(({ input, errors, context }) =>
       postHogTab(
-        () => analytics.anonymousReaders(editionIdsOf(ALL_EDITIONS, errors), input.page ?? 1),
+        () =>
+          analytics.anonymousReaders(
+            editionIdsOf(ALL_EDITIONS, errors),
+            input.page ?? 1,
+            input.supportCode,
+          ),
         { context, errors },
       ),
     ),

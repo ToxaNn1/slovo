@@ -51,11 +51,16 @@ appId: ${APP_ID || 'app.slovo.uk'}
     text: Додати до колекції
 - tapOn:
     id: collection-button
-# With no Collection yet the name field is open at once.
+# With no Collection yet the sheet says so and offers the first one.
+- assertVisible:
+    id: collection-sheet-empty
+- waitForAnimationToEnd
+- takeScreenshot: collection-sheet-empty
+- tapOn:
+    id: collection-new
 - assertVisible:
     id: collection-name
 - waitForAnimationToEnd
-- takeScreenshot: collection-sheet-empty
 # With no name yet there is nothing to create.
 - assertVisible:
     id: collection-create
@@ -100,8 +105,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
       - waitForAnimationToEnd
 - assertVisible:
     id: collection-refusal
-    text: Колекція з такою назвою вже є.
+    text: Така назва вже є
 - takeScreenshot: collection-sheet-refused
+# The back tile leads to the covers.
+- tapOn:
+    id: collection-new-back
 # «Готово» only closes: the filing was applied when it was made.
 - tapOn:
     id: collection-done

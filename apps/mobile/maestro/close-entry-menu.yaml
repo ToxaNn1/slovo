@@ -1,6 +1,12 @@
-# Closes the card's «⋯» menu if a tap in it left it open.
+# Closes the card's «⋯» menu if a tap in it left it open. After a new mark it
+# closes itself a moment later, so its own way out comes first.
 appId: ${APP_ID || 'app.slovo.uk'}
 ---
+- extendedWaitUntil:
+    notVisible:
+      id: entry-menu-title
+    timeout: 2000
+    optional: true
 - runFlow:
     when:
       visible:

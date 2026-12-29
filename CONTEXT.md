@@ -135,11 +135,15 @@ One of two or three values of a Feature Switch under test, picked on the device 
 _Avoid_: Experiment arm, A/B group, treatment
 
 **Install id**:
-The one random anonymous id the app makes at first launch and keeps until reinstall: the key of Rollouts and Variants and, while Analytics are on, the Analytics distinct id; with Analytics off it stays on the phone. Tied to no Account and no device identifier; never sent in a switch request, a Community Counter or a Mistake Report (ADR 0089).
+The one random anonymous id the app makes at first launch and keeps until reinstall: the key of Rollouts and Variants and, while Analytics are on, the Analytics distinct id; with Analytics off it stays on the phone. Tied to no Account and no device identifier, with one exception the reader makes: a Feedback carries the Support code made from it, so the Owner admin can see that device's Analytics beside the Feedback and, when it was sent signed in, beside its Account and email (ADR 0245). Never sent in a switch request, a Community Counter or a Mistake Report (ADR 0089).
 _Avoid_: Device id, user id, anonymous id (the old ADR 0068 wording), installation id
 
+**Support code**:
+«Код для підтримки»: eight characters such as `7F3K-92QD`, a salted hash of the Install id that gives nothing of it back. Settings › «Допомога» shows it and copies it at a tap; it goes out only with Feedback, and the Owner admin finds an anonymous reader by it (ADR 0245).
+_Avoid_: Device code, user code, install code
+
 **Force update**:
-A soft and a hard minimum app version per Edition and platform set in the Owner admin and carried in the Rules answer; below the soft minimum the app shows a banner, below the hard one a blocking screen (ADR 0089).
+A soft and a hard minimum app version per Edition and platform set in the Owner admin and carried in the Rules answer; below the soft minimum the app shows a sheet over the Dashboard, at most once in three days, below the hard one a blocking screen (ADR 0089).
 _Avoid_: Forced upgrade, min version flag
 
 **Kill switch**:
@@ -153,6 +157,14 @@ _Avoid_: Hook, override, plugin
 **Decor**:
 Purely visual elements an Edition supplies for the Core to draw: the Mascot's vector, the accessory it wears and the Category pictograms and covers. Decor never carries behaviour. While «Сезонний декор» is on, the Mascot wears the accessory of the local date's Holiday, or else of its Season; nothing else changes with the date.
 _Avoid_: Skin, theme (a Theme is the user's light/dark choice)
+
+**Colour Set**:
+A full palette of an Edition, with a light and a dark look, that the reader picks on «Кольори» and the whole app is drawn in. The Theme picks the look, the Colour Set the palette, so every Colour Set works in both Themes. The Edition's first one is the default and its own palette; it also draws for an id the Edition no longer has. The UA Edition has six: Кіновар, Вохра, Малахіт, Волошка, Барвінок and Мальва.
+_Avoid_: Theme, accent colour, skin, palette on its own
+
+**Word Font**:
+The font the whole app is drawn in, picked by the reader under «Шрифт» on «Кольори»: one face for the words and headings, one for the reading text. The widget, the app icon, the splash, the Share Cards and the wallpapers keep the Edition's own fonts. The Edition's first one is the default and is those fonts; it also draws for an id the Edition no longer has. The UA Edition has four: Плакатний, Книжний, Каліграфний and Зошитовий.
+_Avoid_: Typeface, app font, Text Size
 
 **Season**:
 The meteorological season of the reader's local date: December–February winter, March–May spring, June–August summer, September–November autumn. The Edition supplies a Mascot accessory for each; it changes at local midnight. Paused in the UA Edition in 1.0 with Holiday Decor behind its Feature Switch; the code stays.
@@ -217,15 +229,19 @@ A sentence showing a Word or an Idiom in use.
 _Avoid_: Usage, sample
 
 **Synonym**:
-A word with a close meaning, shown to help understanding.
+A word with a close meaning, shown to help understanding. On a Word card, one that is the whole Lemma of exactly one live Word opens that Word's card on a tap, a Hidden one too; every other one is plain text. With `wordChips` on, each is a Word Chip instead: a tap turns the card, and the Card back shows the Word's meaning with «Відкрити картку», or offers to write a Synonym SLOVO has no Word for down as an Own Word.
 
 **Region**:
 Where a dialect Word is said (e.g. Гуцульщина), a short text in the Edition's language. Only a Word with the dialectal register label («діал.») carries one, and the Language Pack build refuses it on any other Word. The Entry card, its Self-check state once revealed and the Share Card show it after that label, «діал., Гуцульщина», and VoiceOver reads it there.
 _Avoid_: Area, dialect, location
 
 **Category**:
-A thematic group a Word or a Correction belongs to. Words and Corrections each have the Edition's own list: Words by what they name (e.g. human body, emotions, military), Corrections by where a reader meets them (e.g. at work, in a shop, transport). Every Word and every Correction has one Category of its list. Every Category carries a one-line description and a tone, loud or quiet; a quiet Category (e.g. the Words removed from dictionaries in the 1930s) has a quiet tile and a quiet screen without the Mix button or progress. A Category has a screen of its live Entries, opened from its grid, the Known ones first; a tap on a Word there opens the Category's Feed, its Words alone from the tapped one, round again after the last.
+A thematic group a Word or a Correction belongs to. Words and Corrections each have the Edition's own list: Words by what they name (e.g. human body, emotions, military), Corrections by where a reader meets them (e.g. at work, in a shop, transport). Every Word and every Correction has one Category of its list. Every Category carries a one-line description and a tone, loud or quiet; a quiet Category (e.g. the Words removed from dictionaries in the 1930s) has a quiet tile and a quiet screen without the Mix button or progress. A Category has a screen of its live Entries, opened from its grid, the Known ones first; a tap on a Word there opens the Category's Feed, its Words alone from the tapped one, round again after the last. A Category of Words with Subcategories shows a tile for each instead of the list, and «Усі слова» opens the list.
 _Avoid_: Topic, tag, theme
+
+**Subcategory**:
+A part of a Category of Words, by name (e.g. «Ледар, пʼяниця, базіка» in «Дотепна лайка»), from the Category's own ordered list in the Edition config (ADR 0239). A Word has at most one, of its own Category; a Word without one belongs to the Category alone. It has a tile on its Category's screen while it has a live Word, and a screen of its own with its Words, its place in the Mix and its own Feed. Categories of Corrections have none. Behind the `subcategories` Feature Switch.
+_Avoid_: Section, subtopic, nested Category
 
 **Rare Word**:
 The editorial standard for every Word: a normative dictionary word that an educated native speaker most likely doesn't know or hardly uses, but is worth knowing. It excludes obscene words, surzhyk and russianisms, narrow jargon and proper names; an old, witty dictionary insult marked «лайл.» or «зневажл.» (e.g. бевзь, телепень) is a Rare Word, an obscene word never is. A place name is not a Word: it is an Idiom of Idiom Type `placeName`. A dialect Word, with the dialectal register label («діал.») and its Region, is a Rare Word too when a normative dictionary (e.g. СУМ, Грінченко) or a dialect dictionary that names the Region lists it. Each Word carries a rarity from 1 ("heard it, never use it") to 5 ("almost nobody knows it").
@@ -269,6 +285,18 @@ _Avoid_: Hack, advice, lifehack
 How the app shows one Entry: a Word card, a Correction card, an Idiom card, a Synonym Row card or a Tip card in the same frame, with heart, Collections and «⋯» in its top-right corner; the «⋯» sheet holds the mark items, share, hide and «Повідомити про помилку», and a side swipe sets a Knowledge Mark. Every card but the Word of the Day's is a fixed frame the height of the Feed's page: a Word card with the tabs «Суть», «Приклад», «Зв’язки» and «Історія» under its Lemma, a Correction card with «Як краще», «Чому» and «Приклади» under its struck non-standard form, an Idiom card with «Суть», «Звідки» and «Приклад» under its expression, a Tip card with «Правило» (and, with `tipExceptions` on, «Винятки» for a Tip with exceptions), and a Synonym Row card with its members four to a tab, «Ряд · 1/2», «Ряд · 2/2», empty tabs left out. With `sourceTab` on too, each of them ends with a tab «Джерело» that names the Entry's sources one to a line, and the source line leaves the other tabs. Content too tall for the frame shrinks a Text size step at a time down to the floor, then is clamped under «Детальніше», which opens it whole in a scroll inside the card. The Feed and every screen that opens a kept Entry show the same Entry card.
 _Avoid_: Item, tile (for a card; a tile is the pressed button of the design)
 
+**Word Chip**:
+A chip on a Word's card that answers a tap: its Category, part of speech with gender, a register label or a Synonym. A tap turns the card to the chip's Card back; Antonyms stay plain text. Its Feature Switch is `wordChips`; off, the chips are plain labels and a Synonym opens its Word at once. Its Ukrainian name is «бейдж слова».
+_Avoid_: Badge (a progress milestone), tag, label button
+
+**Card back**:
+The other side of a Word's card, which a Word Chip turns it to: what the chip means and up to 3 more Words like this one from the same Category, or a Synonym's meaning. While it shows, the card takes no Knowledge Mark; a Category taken out of the Mix from it leaves the card in the Feed until the reader moves to another card; «‹ {слово}» turns it back to the front, on the tab it was left at.
+_Avoid_: Popup, flip side, sheet
+
+**Chip hop**:
+The small jump of one Word Chip that shows it can be tapped, once a visit of a card, after a second of rest. A dialectal or archaic label goes first, then the Category, then a Synonym, and not the same kind twice in a row while another is there. After 3 opened chips on this device it comes on about one card in five. With Reduce Motion the same chip lights up softly once and fades instead, and nothing moves.
+_Avoid_: Bounce, wiggle, hint animation
+
 **Text size**:
 «Шрифт і розмір»: the size the Entry card's texts start from. With its Feature Switch on, one of «Як у системі» (the phone's text size within a cap), «Більший» and «Найбільший», steps of one ordered ladder whose lowest step is the shrink floor; stored S and M read as «Як у системі», L as «Більший», XL as «Найбільший». Off, the old scale S, M, L, XL with the floor S.
 _Avoid_: font scale, zoom
@@ -276,7 +304,7 @@ _Avoid_: font scale, zoom
 ### User's words
 
 **Favorites**:
-The single built-in list of Entries the user marked with the heart ("save word").
+The single built-in list of Entries the user marked with the heart ("save word"). With `favoritesSelect` the reader picks its order above the list, «Спершу нові» (the default), «Спершу давні» or «За абеткою» (the Edition's sort order), kept on the device alone, and «Вибрати» ticks several rows to put into a Collection or take out at once; one «Скасувати» after «Прибрати» brings them all back with the days they were added.
 _Avoid_: Saved words, likes
 
 **Dashboard**:
@@ -292,22 +320,26 @@ A Curated Collection marked Retired in the content database (never deleted), so 
 _Avoid_: Deleted collection, archived collection
 
 **Collection**:
-A list of Entries the user created and named; an Entry may be in many Collections. A Collection can be shared by a Collection Link, and «Додати собі» on a Collection Link, and «+ Додати» on a Curated Collection, copy it as the reader's own Collection, which syncs like any other; a copy of a Curated Collection remembers its source.
+A list of Entries and Own Words the user created and named; each may be in many Collections. A Collection can be shared by a Collection Link, which leaves its Own Words out, and «Додати собі» on a Collection Link, and «+ Додати» on a Curated Collection, copy it as the reader's own Collection, which syncs like any other; a copy of a Curated Collection remembers its source.
 _Avoid_: Folder, playlist, list
+
+**Own Word**:
+A word the reader wrote down, «Мої слова»: a text, a meaning and a part of speech («Іменник», «Дієслово», «Прикметник», «Прислівник», «Інше»). Not an Entry: it has no rarity, Stress, forms, pictures or sound. It starts Unknown and comes back for Review by the same steps; its text leaves the device only in the reader's own Sync and Data export (ADR 0242). It is always in Review, Collections and Search; the Feed, «Пари», the widget and notifications show it only where the reader turns them on under «Де показувати».
+_Avoid_: Custom word, user word, personal Entry
 
 **Collection Link**:
 An immutable, never-expiring snapshot of a Collection on the server (its name and its Entry ids in order) behind `https://<domain>/<edition>/c/<id>` (the app's domain, the Edition's path), made by «Поділитися посиланням». Later edits to the Collection never reach it; sharing again makes a new link. Neither side needs an Account.
 _Avoid_: Share link, invite
 
 **Saved**:
-Only the name of the tab that groups Favorites, Collections and History. Not a concept of its own.
+Only the name of the tab that groups Favorites, Own Words, Collections and History. Not a concept of its own.
 
 **History**:
 The most recent Seen Entries, newest first, without duplicates (a re-seen Entry moves to the top), capped at 500. Survives Cycles.
 _Avoid_: Recent, log
 
 **Data export**:
-«Експортувати мої дані» on the screen «Конфіденційність», beside the one privacy switch: one versioned, human-readable JSON file of the reader's words, progress, settings and name in this Edition, built on the device without an Account or the network and handed only to the system share window. It never holds the Session, a token, the Install id or content the reader did not make; Entries appear by id and Lemma only (ADR 0135).
+«Експортувати мої дані» on the screen «Конфіденційність», beside the one privacy switch: one versioned, human-readable JSON file of the reader's words, progress, settings and name in this Edition, built on the device without an Account or the network and handed only to the system share window. It never holds the Session, a token, the Install id or content the reader did not make; Entries appear by id and Lemma only (ADR 0135), Own Words whole with their Knowledge Marks (ADR 0242).
 _Avoid_: backup, Sync
 
 ### Progress
@@ -317,7 +349,7 @@ A local calendar day on which the reader met the Daily Goal set for it (a `goal-
 _Avoid_: Opened day, visit day
 
 **Streak**:
-The number of consecutive Active Days up to today. A Streak freeze covers a missed day and a Break bridges its days without adding to the count; a missed day with no freeze and no Break resets the Streak, with no repair. Always derived from the XP log by local date, with the freezes and Breaks, never stored on its own.
+The number of consecutive Active Days up to today. A Streak freeze covers a missed day and a Break bridges its days without adding to the count; a missed day with no freeze, Break or Streak return resets the Streak. Always derived from the XP log by local date, with the freezes and Breaks, never stored on its own.
 _Avoid_: Chain, run
 
 **Best Streak**:
@@ -325,7 +357,7 @@ The longest Streak the reader has ever had, derived like the Streak and never st
 _Avoid_: Top streak, longest chain
 
 **XP**:
-The points a learning action earns: a right answer in a Game (1 per Round), a finished Game with at least half the answers right (+5), a new Best result in a Game Mode (+5), the solved Daily Crossword (15), a Review answer, Known or Unknown (1, at most 10 a day), a right answer to a Quick Question (2), and a Word Seen for the first time, in no earlier Cycle and not in History, on a day with a Daily Goal (1, up to the goal; Games stay uncapped beside it). Setting a Daily Goal earns it for the Words Seen earlier that local day while no goal was in force, up to the goal set and once per Word, so the onboarding's first Word, Seen on «Беру!» before the goal step, keeps its XP; a Word Seen past a goal in force earns nothing from a later, higher goal. These are the UA Edition's defaults; the Edition config holds the amounts. Known on a new Entry, Learned, a Streak day, the first visit of the day, sharing and the Word of the Day give 0. A mistake never takes XP away, and a Game has no daily XP cap. Badges give no XP.
+The points a learning action earns: a right answer in a Game (1 per Round), a finished Game with at least half the answers right (+5), a new Best result in a Game Mode (+5), the solved Daily Crossword (15), a Review answer, Known or Unknown (1, at most 10 a day), a right answer to a Quick Question (2), and a Word Seen for the first time, in no earlier Cycle and not in History, on a day with a Daily Goal (1, up to the goal; Games stay uncapped beside it), or under a Weekly Goal (1, up to the week's goal, and always for the first 5 of a day). Setting a Daily Goal earns it for the Words Seen earlier that local day while no goal was in force, up to the goal set and once per Word, so the onboarding's first Word, Seen on «Беру!» before the goal step, keeps its XP; a Word Seen past a goal in force earns nothing from a later, higher goal. These are the UA Edition's defaults; the Edition config holds the amounts. Known on a new Entry, Learned, a Streak day, the first visit of the day, sharing and the Word of the Day give 0. A mistake never takes XP away, and a Game has no daily XP cap. Badges give no XP.
 _Avoid_: Points, score, coins, experience
 
 **XP log**:
@@ -341,8 +373,20 @@ A step derived from total XP: 50 XP reach level 1, each level up to 10 costs 10%
 _Avoid_: Rank, tier, grade
 
 **Daily Goal**:
-The number of Words Seen the reader aims for on a local day: one of the Edition's options (10, 25 or 50 in the UA Edition), chosen in onboarding with 10 highlighted, or none when skipped. Only Words count. It is recorded in the XP log as `word-goal` (the last set on or before a day is in force) and met once by a `goal-met` record, so a past day keeps the goal the reader had then; a change applies from the same local day and a day already met stays met. «Без цілі» in Settings turns it off the same way, a `word-goal` with none. It replaces the Daily Limit.
+The number of Words Seen the reader aims for on a local day: one of the Edition's options (10, 25 or 50 in the UA Edition), chosen in onboarding with 10 highlighted, or none when skipped; «Ціль і серія» in Settings sets it with a stepper or turns it into a Weekly Goal. Only Words count. It is recorded in the XP log as `word-goal` (the last set on or before a day is in force) and met once by a `goal-met` record, so a past day keeps the goal the reader had then; a change applies from the same local day and a day already met stays met. «Без цілі» in Settings turns it off the same way, a `word-goal` with none. It replaces the Daily Limit.
 _Avoid_: Target, quota, Daily Limit
+
+**Weekly Goal**:
+The number of Words Seen the reader aims for from Monday to Sunday of the local week, set in «Ціль і серія» instead of a Daily Goal. Recorded as `week-goal` beside a `word-goal` of none at one instant, so every day under it is an Active Day at 5 XP, as with no goal; a later `word-goal` ends it (ADR 0244).
+_Avoid_: weekly quota, week target
+
+**Streak return**:
+Bringing back a Streak of at least 3 days that exactly one missed day broke, offered on the next day only and at most once in any 30 days, in the sheet «Повернути серію?». Kept as a freeze record of the missed day under a return id: the Streak keeps its length, the missed day earns no XP and is no Active Day (ADR 0244).
+_Avoid_: repair, restore, streak saver
+
+**Streak shown**:
+The setting «Показувати серію»: off, the Streak is hidden wherever the reader sees it while it keeps counting; XP and the Level stay. «Без лічильників» hides it too, with every other counter (ADR 0244).
+_Avoid_: hide streak (the old name of «Без лічильників»)
 
 **Streak freeze**:
 A cover for one missed day that keeps the Streak, used automatically. A new reader holds 2, one is added for every 7 Streak days, and at most 2 are held at once.
@@ -361,7 +405,7 @@ A group of Badges an Edition declares, with a name, a description, a shape and a
 _Avoid_: Badge category, Badge group, tier
 
 **Badge families overview**:
-The head of the Badges screen: a card for each Badge family with its mark, name, how many Badges it holds, its description and its shape («ФОРМА · Шестикутник»), above a card for each Badge with its mark, name, condition and status, «Отримано» or «Ще ні · N%»; the date and the exact progress show in the Badge sheet. Its own Feature Switch, `badgeFamiliesOverview`, needs `badges`.
+The head of the Badges screen: a card for each Badge family with its mark, name, how many Badges it holds, its description and its shape («ФОРМА · Шестикутник»), above every Badge with its mark, name and status: the day it was earned, «12 з 30» for the next one of a count, or «Закрита»; the condition and the exact progress show in the Badge sheet. The UA Edition ships it off. Its own Feature Switch, `badgeFamiliesOverview`, needs `badges`.
 _Avoid_: families screen, family list
 
 **Profile**:
@@ -411,7 +455,7 @@ Which card of the Feed the reader is on, and so which page the Feed's pager show
 _Avoid_: Feed position, scroll position
 
 **Feed Notice**:
-A Feed card that is not an Entry, shown one at a time, except that the Weekly Recap and Yesterday share one page, the week first, when both are due. The 1.0 list: the Weekly Recap, the Community Word, a first-week card, Yesterday («Пам’ятаєш учорашнє слово?»: yesterday's Word of the Day as a quiz of three meanings, its own and two of other Words, its part of speech first, each Word's Short Definition or else its primary Definition, while the card keeps the primary Definition; the right one sets Known as «Знаю» does, a wrong one Unknown as «Не знаю» does, which starts a Review), «Може, на сьогодні досить?», a Level milestone at Levels 5, 10 and 20 that suggests a wider rarity or a new Category, the offer to save progress, «Ціль дня виконано!» once the Daily Goal is met, the later onboarding questions and the notification re-ask. «Може, на сьогодні досить?» comes once a local day after 50 distinct Seen Entries, has no setting and never locks the Feed. The save-progress Notice comes without an Account on day 3 of the Streak and after the first new Level, at most twice in all; the notification explainer and its re-ask, 7 days after a refusal, once, come only to a reader who did not answer «Коли нагадати?» in onboarding. A reader who finished the old onboarding gets the Daily Goal choice once through a Feed Notice, skipped once a Daily Goal was chosen, «Без цілі» included, as in Settings. In the Feed a Feed Notice comes before a due Review, a due Review before a Quick Question and a Quick Question before the rest. It counts in no turn and no Review slot and makes nothing Seen; swiping past it closes it for the local day.
+A Feed card that is not an Entry, shown one at a time, except that the Weekly Recap and Yesterday share one page, the week first, when both are due and fit on the screen together; else Yesterday takes the next page. The 1.0 list: the Weekly Recap, the Community Word, a first-week card, Yesterday («Пам’ятаєш учорашнє слово?»: yesterday's Word of the Day as a quiz of three meanings, its own and two of other Words, its part of speech first, each Word's Short Definition or else its primary Definition, while the card keeps the primary Definition; the right one sets Known as «Знаю» does, a wrong one Unknown as «Не знаю» does, which starts a Review), «Може, на сьогодні досить?», a Level milestone at Levels 5, 10 and 20 that suggests a wider rarity or a new Category, the offer to save progress, «Ціль дня виконано!» once the Daily Goal is met, the later onboarding questions and the notification re-ask. «Може, на сьогодні досить?» comes once a local day after 50 distinct Seen Entries, has no setting and never locks the Feed. The save-progress Notice comes without an Account on day 3 of the Streak and after the first new Level, at most twice in all; the notification explainer and its re-ask, 7 days after a refusal, once, come only to a reader who did not answer «Коли нагадати?» in onboarding. A reader who finished the old onboarding gets the Daily Goal choice once through a Feed Notice, skipped once a Daily Goal was chosen, «Без цілі» included, as in Settings. In the Feed a Feed Notice comes before a due Review, a due Review before a Quick Question and a Quick Question before the rest. It counts in no turn and no Review slot and makes nothing Seen; swiping past it closes it for the local day.
 _Avoid_: Banner, tip (a Tip is an Entry)
 
 **Seen**:
@@ -446,7 +490,7 @@ The quiz «Перевір себе» on the «Вчу» list over the Words Due f
 _Avoid_: Self-check (for this quiz), Review quiz, flashcards
 
 **Mix**:
-The set of Categories of Words, plus Corrections as a whole with their own Categories under it, plus Idioms, Synonym Rows and Tips each as a whole, that the reader chose to see in the Feed, notifications, widgets and the Game. At least one Category of each list always stays in the Mix. The Mix also holds the Mix kind weights and the frequency of the Quick Question; rarity is the Rarity Range, a setting of its own. The Mix is the tab «Теми» in the centre of five (Стрічка, Ігри, Теми, Збережене, Профіль), its root screen «Мої Теми» with no way back, which also holds «Рідкість»; behind the `mixTab` Feature Switch, off giving the four tabs of before with «Мої Теми» and «Рідкість» in Settings.
+The set of Categories of Words, plus Corrections as a whole with their own Categories under it, plus Idioms, Synonym Rows and Tips each as a whole, that the reader chose to see in the Feed, notifications, widgets and the Game. At least one Category of each list always stays in the Mix. A Category of Words can be in the Mix in part, with some of its Subcategories taken out: their Words are out, its Words without a Subcategory stay, and the last Subcategory taken out takes the Category out. The Mix also holds the Mix kind weights and the frequency of the Quick Question; rarity is the Rarity Range, a setting of its own. The Mix is the tab «Теми» in the centre of five (Стрічка, Ігри, Теми, Збережене, Профіль), its root screen «Мої Теми» with no way back, which also holds «Рідкість»; behind the `mixTab` Feature Switch, off giving the four tabs of before with «Мої Теми» and «Рідкість» in Settings.
 _Avoid_: Filter, preferences
 
 **Chosen Mix**:
@@ -454,7 +498,7 @@ The Mix as the reader chose it now on «Теми», against the Mix as kept and 
 _Avoid_: draft Mix, pending Mix
 
 **Rarity Range**:
-«Рідкість»: the rarities of Entries the reader wants, from a bottom to a top, «від 1 до 5» by default, «лише 3» when both are one. Only Entries within it appear anywhere new: the Feed, notifications, widgets, every Game Mode, and the Daily Crossword of Words. A Correction, Idiom, Synonym Row or Tip whose rarity is not written yet stays in every range (ADR 0217). A setting of its own, not part of the Mix; set on five slanted bars in the «Рідкість» sheet of «Мої Теми» on the tab «Теми», in Settings while that tab is off, and its top alone by the Rarity Test, which puts the bottom back to 1 (ADR 0156); onboarding's «Рівень» sets nothing.
+«Рідкість»: the rarities of Entries the reader wants, from a bottom to a top, «від 1 до 5» by default, «лише 3» when both are one. Only Entries within it appear anywhere new: the Feed, notifications, widgets, every Game Mode, and the Daily Crossword of Words. A Correction, Idiom, Synonym Row or Tip whose rarity is not written yet stays in every range (ADR 0217). A setting of its own, not part of the Mix; set on five slanted bars in the «Рідкість» sheet of «Мої Теми» on the tab «Теми», in Settings while that tab is off, and its top alone by the Rarity Test or the Vocabulary Size Test, which put the bottom back to 1 (ADR 0156); onboarding's «Рівень» sets nothing.
 _Avoid_: Rarity Ceiling, Rarity Floor, ceiling, floor, difficulty, level, maximum difficulty
 
 **Mix kind weight**:
@@ -497,12 +541,16 @@ _Avoid_: Lookup, filter, dictionary
 «Перевірка рівня»: 10 Words, 2 of each rarity, each shown as its Lemma with Stress for «Знаю» or «Не знаю», which set the top of the Rarity Range to the highest rarity of which the reader knew at least half of the Words asked («до 1» when there is none). Optional in onboarding, from «Не знаю» on «Рівень», and again from Settings. It sets no Knowledge Mark, starts no Review and makes nothing Seen.
 _Avoid_: Level test, placement test, quiz
 
+**Vocabulary Size Test**:
+«Скільки слів ти знаєш?»: 4 lists of 16 words, the commonest first, of which the reader taps those they know: 56 live Words spread over the 5 rarities and 8 made-up words of the Edition, which set the result back for a reader who taps words they don't know. It estimates how many Words of the Language Pack the reader knows, to a thousand, and sets the top of the Rarity Range by the Rarity Test's rule; when nothing can be told (more than half the made-up words tapped, or an estimate of 0) it offers the test again and keeps and sets nothing. It opens from its card on the tab «Ігри» and from Settings, where it takes the place of the Rarity Test's retake. Each result is kept and synced with its date, so the next one shows the change, and has a Share Card. It sets no Knowledge Mark, starts no Review, makes nothing Seen and earns no XP; the Mix, the Rarity Range and the Hidden Entries don't change it.
+_Avoid_: Level test, vocabulary quiz, word count
+
 **Weekly Recap**:
 «Твій тиждень»: a Feed Notice on the first open of a local Monday about the Monday–Sunday week before it: the Entries Seen, the Favorites added, the Known marks set in that week (left out with the Knowledge Marks off) and the current Streak, with a Share Card behind a share icon. «Готово» folds it away for that week, and a toast offers «Повернути» once; the next Monday's comes as usual. No Weekly Recap follows a week without an Active Day. Its card and Yesterday's address the reader with «ти».
 _Avoid_: Weekly report, digest, summary
 
 **Community Word**:
-«Слово тижня спільноти»: a Feed Notice on a local Monday right after the Weekly Recap, showing the Entry readers most added to Favorites in the last ISO week (the lower id on a tie) as a mini Entry card with «додали {n} читачів». There is none when nobody added anything or the Entry is Hidden or Retired for the reader. A tap opens the Entry.
+«Слово тижня спільноти»: a Feed Notice on a local Monday right after the Weekly Recap, showing the Entry readers most added to Favorites in the last ISO week (the lower id on a tie) on a red card with the Mascot, with «Зберегли {n} читачів», or «Вибір читачів» while fewer than 10 readers added it. There is none when nobody added anything or the Entry is Hidden or Retired for the reader. A tap opens the Entry.
 _Avoid_: Word of the week, top word, trending word, Word of the Day
 
 **Community Counters**:
@@ -518,8 +566,16 @@ The question the onboarding asks a reader whose phone's region is in the EEA or 
 _Avoid_: Cookie banner, GDPR prompt, tracking prompt, opt-in
 
 **Mistake Report**:
-«Повідомлення про помилку»: what a reader sends from an Entry card's menu about a mistake in that Entry: its type (typo, Stress, Definition or other), an optional comment of at most 500 characters (required for other), the Edition, the Entry id, the app version and the content version. From the answer banner of a pick Round, «Погане питання?» sends one of type `options` about the Round's Distractors: the Round's Game Mode, every option with its key and text, the right option and the reader's choice, and the Entry the Round asked about. It carries no device id and no Install id; a signed-in reader's report names their Account, an anonymous one nothing. It waits on the device until it can be sent, and is kept on the server until the owner resolves it in the Owner admin's Content queue.
+«Повідомлення про помилку»: what a reader sends from an Entry card's menu about a mistake in that Entry: its type (typo, Stress, Definition or other), an optional comment of at most 500 characters (required for other), the Edition, the Entry id, the app version and the content version. From a pick Round's row in the Game Review, the flag «Погане питання?» sends one of type `options` about the Round's Distractors: the Round's Game Mode, every option with its key and text, the right option and the reader's choice, and the Entry the Round asked about. It carries no device id and no Install id; a signed-in reader's report names their Account, an anonymous one nothing. It waits on the device until it can be sent, and is kept on the server until the owner resolves it in the Owner admin's Content queue.
 _Avoid_: Bug report, feedback, complaint
+
+**Feedback**:
+«Побажання»: what a reader writes the owner from Settings › «Допомога»: its kind (idea, bug or other), a text of at most 2000 characters and an optional reply email, with the Edition, the app version, the phone model and the Support code; a signed-in reader's Feedback names their Account. It goes out through the Send queue, at most 5 a day per IP, and the owner reads it in the Owner admin's «Побажання» (ADR 0245).
+_Avoid_: Mistake Report (which is about one Entry), review, support ticket
+
+**Send queue**:
+The one Core queue of what a reader sends the owner, Mistake Reports and Feedback, each in its own device-only record of unsent items: it sends at launch, on each return and after an item taken, and keeps an item that met no network until it goes (ADR 0245).
+_Avoid_: Outbox, retry queue
 
 **Daily Limit**:
 Retired in 1.0. The old setting «Ліміт на день» is replaced by the Daily Goal and by the Feed Notice «Може, на сьогодні досить?» after 50 Seen Entries. The word survives only in history.
@@ -530,11 +586,19 @@ _Avoid_: use Daily Goal or the 50-Seen Notice
 _Avoid_: Emotion, feeling, vibe, roulette
 
 **Reserved**:
-A Word already promised to a scheduled notification, so no other notification picks it. Reserved is not Seen.
+A Word already promised to a scheduled notification, so no other notification picks it. While `dailyWallpaper` is on and no notifications come, the Word of each coming morning is Reserved all the same, for the Daily Wallpaper File. Reserved is not Seen.
 
 **Notification time**:
-One of the user's local times of day at which a notification comes, such as 09:00. A new user has the Edition's default times; in onboarding «Коли нагадати?» offers the three times of the Edition config, morning, midday and evening (UA 09:00 / 13:00 / 20:30), «Інший час» and «Без нагадувань». The user has two (ADR 0200): «Слово», when the Word of the Day comes, and «Нагадування», when the evening notification comes, always after it (UA defaults 09:00 and 19:00); one switch «Сповіщення» turns both on or off, and no time is added or removed. The onboarding's answer becomes the Word's time; «Без нагадувань» turns notifications off. Notification times stay on the device. Notifications come at most 14 days after the user last opened the app: the last one of the 14th day is a farewell with no Word, and nothing comes after it until the next open. From 1.0 the morning notification is the Word of the Day and one evening notification chooses between the Streak warning (Streak of 7 days or more, today below 5 XP, no freeze held) and «Ціль ще не виконана» (while the Daily Goal is not met), or nothing; at most 2 a day and the polite pause cover all of them, and the farewell «Ми зупиняємо нагадування» comes on the 14th day without opening.
+One of the user's local times of day at which a notification comes, such as 09:00. A new user has the Edition's default times; in onboarding «ДЗИНЬ!» («Коли нагадати?») offers the Word's time at the Edition's morning time and the Reminder's at its evening time (UA 09:00 / 20:30) under a switch that is on, each open to the time picker, «Готово» and «Без нагадувань». The Notification schedule (ADR 0243) sets them: 1 to 10 Word notifications a day split evenly from the first time to the last, the times between rounded to 5 minutes, and the evening Reminder's own time; one switch «Сповіщення» turns all of them on or off. The onboarding's answer becomes one Word a day at the Word's time and, with its switch on, the Reminder on at its time (ADR 0243, amended 26.12); «Без нагадувань» turns notifications off. Notification times stay on the device. Notifications come at most 14 days after the user last opened the app: the last one of the 14th day is a farewell with no Word, and nothing comes after it until the next open; the device holds at most 64 pending, so more a day reach fewer days ahead. The first Word notification of a day is the Word of the Day; the evening Reminder chooses between the Streak warning (Streak of 7 days or more, today below 5 XP, no freeze held), «Ціль ще не виконана» (on a day with a Daily Goal, while it is not met) and «Сьогодні ще не було слова» (on a day with no Daily Goal, a Weekly Goal's included, while it is no Active Day and has no Word Seen), or nothing; the polite pause covers all of them, and the farewell «Ми зупиняємо нагадування» comes on the 14th day without opening.
 _Avoid_: Reminder, alarm, schedule
+
+**Notification schedule**:
+«Сповіщення» on one screen (ADR 0243): how many Word notifications a day (1 to 10), the first and the last Notification time, the days of the week they come on, their Word sources, and the evening Reminder «Нагадати про серію» with its time, which comes every day. At least one day and one Word source stay on. It stays on the device.
+_Avoid_: Schedule settings, notification plan (the plan is what the device holds)
+
+**Word source**:
+Where a Word notification's Word comes from, «Які слова»: «Нові» (unseen in the Cycle), «Улюблені» (in Favorites) or «На повторення» (Due for Review on the notification's day). The sources on take turns over the times of a day; a source with no Word left gives a new Word.
+_Avoid_: Word kind (a kind is an Entry kind), filter
 
 **Word of the Day**:
 One unseen Word fixed for the user's local calendar day; it is revealed on the Dashboard, opens the Feed and is the morning notification. It is pinned for the whole day: while it is Hidden, Retired or out of the Mix, one other Word stands in for it on the Dashboard and in the Feed alike, and once it is eligible again, such as restored from the Hidden Entries, it is the day's again in both. Each day its card was Seen joins the reader's archive «Слова дня» in Saved, synced, newest first; a Retired Word stays there.
@@ -565,35 +629,51 @@ The mark on a Word whose text or stress changed in the content database; Pronunc
 _Avoid_: Stale audio, outdated recording
 
 **Share Card**:
-A branded image of an Entry, of the reader's Weekly Recap («Мій тиждень у SLOVO»), of their progress on the day it happens (a Level reached, a Badge earned, a Streak milestone), made for sharing outside the app.
+A branded image of an Entry, of the reader's Weekly Recap («Мій тиждень у SLOVO»), of their progress on the day it happens (a Level reached, a Badge earned, a Streak milestone), made for sharing outside the app or saving to Photos. It is a poster: what it shows stands on a red slanted band over its text, with the brand mark at the foot. A Word's Share Card also comes as a wallpaper («Шпалери»), the size of the phone's screen.
 _Avoid_: Screenshot
 
 **Widget Mode**:
-What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, drawn again at every write). Every mode shows only Eligible Entries.
+What a home-screen widget shows, chosen per widget: Улюблене (the Favorites), one Collection, Категорія (one Word Category, while `widgetCategoryMode` is on) or Усі слова (every Eligible Entry, of which the Widget Snapshot carries a random 1000, the same for a week from Monday, so an Entry shown for an hour or a day stays when the app writes again; while `widgetCategoryMode` is on every Word Category with Eligible Words first gets an equal share of the 1000, so none is left empty). Every mode shows only Eligible Entries, and Усі слова also up to 100 Own Words, within the 1000, once the reader turns «Віджет» on under «Де показувати»; an Own Word on the widget has no buttons. With `widgetCategoryMode` the reader also sets the frequency («Нове слово») with which a widget moves to the next Entry.
 _Avoid_: Game Mode, filter
 
 **Widget Snapshot**:
-Everything each Widget Mode may show, decided by the Core and ready to draw, which the app writes into the App Group for the widget to read. It also says whether today's Word of the Day was Seen (`wordOfTheDaySeenOn`), for the medium widget's sleeping Mascot. A Word may carry its first example (`example`), which the large widget shows. It may carry the Streak, which the round lock-screen widget draws under the SLOVO mark (`streak`), today's Daily Goal, which the Daily Goal lock-screen widget draws as a ring of the Words Seen against the goal (`dailyGoal`), and whether the lock-screen widget is on (`lockScreenWidget`). The widget reads nothing else.
+Everything each Widget Mode may show, decided by the Core and ready to draw, which the app writes into the App Group for the widget to read. It also says whether today's Word of the Day was Seen (`wordOfTheDaySeenOn`), for the medium widget's sleeping Mascot. A Word may carry its first example (`example`), which the large widget shows. It may carry the Streak, which the round lock-screen widget draws under the SLOVO mark (`streak`), today's Daily Goal, which the Daily Goal lock-screen widget draws as a ring of the Words Seen against the goal (`dailyGoal`), and whether the lock-screen widget is on (`lockScreenWidget`). The widget's package adds, each only while its Feature Switch is on: that the heart, sound and share buttons are on (`buttons`), the Word Categories of the mode Категорія with their drawn Words (`categories`), the stock of the Widget Quiz (`quiz`) and the Pinned Word (`pinned`). The widget reads nothing else, and writes only Widget Wishes.
 _Avoid_: Widget cache, widget database
 
+**Widget Quiz**:
+The quiz on a home-screen widget: a Word's Short Definition, or else its primary Definition, and four Lemmas, the Word's and three Distractor Lemmas, of which the reader taps one. The Core draws a stock of 40 questions into each Widget Snapshot, over Eligible Words the games may use; the widget only asks them one after another: after an answer «Далі →», or a few seconds, brings the next. A tap on the meaning opens the app, a tap between the options does not. It is not a Game: no XP, no Knowledge Mark, no Active Day.
+_Avoid_: Widget game, Due Quiz, Quick Question
+
+**Pinned Word**:
+The one Entry, of any kind, the reader pinned from its card («Закріпити на віджеті»): every home-screen widget but the Widget Quiz and the Daily Goal shows it under «МОЄ СЛОВО» for 24 hours, or until they unpin it or pin another. It is kept on the device and shown whatever the Mix and the Rarity Range, unless the reader hid it or it is retired.
+_Avoid_: Pinned Entry, sticky word, Word of the Day
+
+**Widget Wish**:
+What the widget writes when the reader taps the heart on it: the Entry, whether they want it among the Favorites, and the instant. The widget never writes the reader's state; the app applies the wishes through Favorites at its next opening, the latest wish of an Entry winning (ADR 0241).
+_Avoid_: Widget action, widget favorite
+
+**Daily Wallpaper File**:
+The wallpaper pictures of today's Word of the Day and of the Reserved morning Words of the next days, one per local date, which the app draws and writes into the App Group with a file that lists them by date. The App Intent «Шпалери зі словом дня» hands a Shortcuts automation the picture of the local day, an error when there is none, or another that says the wallpapers are off while `dailyWallpaper` is off, which the file carries so it holds offline; it never hands an earlier day's Word. It is separate from the Widget Snapshot.
+_Avoid_: Wallpaper cache, wallpaper snapshot
+
 **Spotlight Snapshot**:
-What the iPhone search may find, decided by the Core: each Entry in Favorites, any Collection or the Word of the Day archive once, and each Collection as «Колекція · {n} слів», Hidden and Retired Entries left out. A local Swift module writes it into CoreSpotlight, replacing the whole index; with `spotlight` off it is empty.
+What the iPhone search may find, decided by the Core: each Entry in Favorites, any Collection or the Word of the Day archive once, and each Collection as «Колекція · {n} слів», Hidden and Retired Entries left out and never an Own Word. A local Swift module writes it into CoreSpotlight, replacing the whole index; with `spotlight` off it is empty.
 _Avoid_: Search index cache
 
 ### Game
 
 **Game**:
-A run of Rounds in one Game Mode: up to 15 Rounds with 3 Lives by default. A Game Mode may set its own Lives, Round limit and time limit: «Виживання» has no Round limit, «На час» 60 seconds and no Lives. In every Game Mode up to 5 Rounds are drawn from eligible Entries that are Unknown or due for Review, the rest as before; a wrong answer marks the Entry Unknown. At its end the Game shows its Game Review. The Daily Crossword is not a Game.
+A run of Rounds in one Game Mode: up to 15 Rounds with 3 Lives by default. A Game Mode may set its own Lives, Round limit and time limit: «Виживання» has no Round limit, «На час» 60 seconds and no Lives, a mistake taking 3 of them. In every Game Mode up to 5 Rounds are drawn from eligible Entries that are Unknown or due for Review, the rest as before; a wrong answer marks the Entry Unknown. At its end the Game shows its Game Review. The Daily Crossword is not a Game.
 _Avoid_: Quiz, practice, test
 
 **Game Mode**:
-The kind of challenge in a Game. A Game Mode sets its Lives (or none), its Round limit (or none), its time limit (or none), the form of its answers and the group of the mode screen it stands in, and has its own Feature Switch. The Core modes, in five groups:
+The kind of challenge in a Game. A Game Mode sets its Lives (or none), its Round limit (or none), its time limit (or none), the form of its answers and the group of the mode screen it stands in, and has its own Feature Switch. The games new to the reader (`NEW_GAMES` in the app, Flashcards among them) stand above every group under «Нове» until they are taken off that list. The Core modes, in their groups:
 
+- The leading rows, with no title: «Вгадай слово» (`guess-word`), a Definition → pick the Word, getting harder as it goes (Rounds 6–10 an Example with a gap, Rounds 11–15 a Definition → type the Word); it asks about idioms of Idiom Type `idiom` the same way, with four idioms (place names never play), about Synonym Rows with «Що є синонімом до „{домінанта}“?», one member of the row right and members of other rows wrong (only while the Mix holds at least 4 Synonym Rows), and about Tips, each with its own Game question; «Виживання» (`survival`), 3 Lives and no Round limit.
 - «Звук»: «Наголос» (`stress`), tap the stressed vowel.
-- «Значення»: «Обери правильне» (`correction`), a sentence with a non-standard form → pick the standard equivalent; «Пари» (`pairs`), match 4 Words to 4 Definitions; «Фразеологізми» (`idiom-meaning`), an idiom or a proverb → pick its meaning.
-- «Букви»: «Анаграми» (`anagram`), assemble the Word from shuffled letters.
-- «Швидкість»: «На час» (`timed`), 60 seconds of play and no Lives; its clock stops while the answer banner shows and runs again as the Game moves on.
-- «Нове»: «Вгадай слово» (`guess-word`), a Definition → pick the Word, getting harder as it goes (Rounds 6–10 an Example with a gap, Rounds 11–15 a Definition → type the Word); it asks about idioms of Idiom Type `idiom` the same way, with four idioms (place names never play), about Synonym Rows with «Що є синонімом до „{домінанта}“?», one member of the row right and members of other rows wrong (only while the Mix holds at least 4 Synonym Rows), and about Tips, each with its own Game question; «За літерами» (`by-letters`), type the Word by its Definition into one blank per letter, «Відкрити літеру» opening one letter at a time until one is left, at no cost; «Впиши слово» (`type-word`), a sentence with a non-standard form → type the standard form; «Звідки слово» (`origin`), pick the language a Word came from; «Англіцизми» (`anglicism`), the same as «Обери правильне» with anglicisms only; «Склади вислів» (`build-idiom`), tap an expression's own shuffled words into order by its Definition, with no decoy words; the last word tapped gives the answer, with no «Перевірити»; «Виживання» (`survival`), 3 Lives and no Round limit.
+- «Значення»: «Обери правильне» (`correction`), a sentence with a non-standard form → pick the standard equivalent; «Пари» (`pairs`), match 4 Words to 4 Definitions; «Фразеологізми» (`idiom-meaning`), an idiom or a proverb → pick its meaning; «Значення слова» (`word-definition`), a Lemma → pick its Definition out of 4, the Word Meaning question's Round, under an id of its own; «Синоніми» (`synonyms`), a Word → pick one of its one-word synonyms out of 4, never one of its root, the Distractors Lemmas of its part of speech, its Distractor pool first, never a synonym of the Word or of the right option, no option with Stress; it asks Synonym Rows too, in turns with Words; «Встав слово» (`fill-gap`), an Example with a gap at the Lemma, the Word's Short Definition (else its primary one) under it → pick the Word out of 4, in every Round, never a Word whose shown Definition holds its Lemma or its root. Each of these last three has 15 Rounds, 3 Lives and its own Best result. Also «Впиши слово» (`type-word`), a sentence with a non-standard form → type the standard form; «Звідки слово» (`origin`), pick the language a Word came from; «Англіцизми» (`anglicism`), the same as «Обери правильне» with anglicisms only; «Склади вислів» (`build-idiom`), tap an expression's own shuffled words into order by its Definition, with no decoy words; the last word tapped gives the answer, with no «Перевірити».
+- «Букви»: «Анаграми» (`anagram`), assemble the Word from shuffled letters; «За літерами» (`by-letters`), type the Word by its Definition into one blank per letter, «Відкрити літеру» opening one letter at a time until one is left, at no cost.
+- «Швидкість»: «На час» (`timed`), 60 seconds of play and no Lives, a Definition → pick the Word; a mistake takes 3 seconds of the play time; its clock stops while the answer banner shows and runs again as the Game moves on. A countdown 3-2-1 comes before each of its Games, «Ще раз!» too, and takes no play time. Its rules show before its first Game on the device, and later from the «i» of its card.
 
 Editions may add modes through an Extension Point.
 
@@ -619,6 +699,14 @@ _Avoid_: High score, top score
 **Game Review**:
 The result screen's plain list «Огляд раундів» of every played Round in order, in every Game Mode: ✓ or ✗ and the word; each pair of «Пари» is one row. A row neither expands nor opens the Entry. Its answers are kept only until the result screen and are not stored.
 _Avoid_: Mistakes list, answer log
+
+**List Game**:
+A Game started by «Грати» on a Collection, Favorites or History: it asks only the Eligible Entries of that list, its Distractors still from every eligible Entry. It needs 5 Entries the Game Mode can ask, and has as many Rounds as it can ask, 15 at most; only a Game Mode with a Round limit and no time limit plays one, never «Виживання» or «На час». It keeps no Best result and earns only the XP of its right Rounds, no finish or best bonus. «Ще раз!» plays the same list again; leaving returns to it. Behind the `listGame` Feature Switch.
+_Avoid_: Custom game, list quiz
+
+**Flashcards**:
+«Картки»: a deal of up to 15 Eligible Words, shuffled, each shown with its Lemma, flipped by a tap to its meaning and answered by the Feed's swipe, right «Знаю», left «Не знаю», or by the button of the same name under it. «Знаю» needs no flip, while «Не знаю» on the front flips the card first; an answer writes the same Knowledge Mark as a Feed swipe at once; leaving midway keeps the answers. From the Games hub it deals from History when History holds 15 Eligible Words, else from all; from a list's «Грати», that list's Words. Needs 5. Its end shows the Words known and unknown and deals the unknown again. A guide of three steps shows over the first deal on the device, once. Not a Game: no Lives, no Best result, no Game XP. Behind the `flashcards` Feature Switch.
+_Avoid_: Cards game, flip cards, deck
 
 **Daily Crossword**:
 «Кросворд дня»: one 5×5 crossing crossword a day, the same for every reader with the same Rarity Range on a local date. Its blocks leave runs of white cells, each run a Word within the Rarity Range, Hidden Entries included, numbered where it starts; across and down Words cross and share their letters, and a few crossing cells come pre-filled. One clue at a time, the current Word's primary Definition, is entered on the Letter Wheel. Solving it earns XP once a day; it is not a Game.

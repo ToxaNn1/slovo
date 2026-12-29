@@ -143,6 +143,34 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Віджет, який видно на заблокованому екрані.',
     group: 'widgets',
   },
+  /** The widget's buttons: the heart, the sound and the share button on an Entry, `buttons` in the Widget Snapshot. Off while `widget` is. */
+  widgetButtons: {
+    name: 'Кнопки у віджеті',
+    line: 'На віджеті є кнопки: серце, звук і «Поділитися».',
+    group: 'widgets',
+    dependsOn: ['widget'],
+  },
+  /** The Widget Quiz: a question on a Definition with 4 Words to choose from, `quiz` in the Widget Snapshot. Off while `widget` is. */
+  widgetQuiz: {
+    name: 'Вікторина у віджеті',
+    line: 'Віджет питає значення слова й пропонує 4 варіанти відповіді.',
+    group: 'widgets',
+    dependsOn: ['widget'],
+  },
+  /** Category mode and the «Нове слово» frequency: the widget shows the Words of one Word Category, `categories` in the Widget Snapshot. Off while `widget` is. */
+  widgetCategoryMode: {
+    name: 'Категорії у віджеті',
+    line: 'Віджет показує слова однієї категорії, а читач обирає, як часто зʼявляється нове слово.',
+    group: 'widgets',
+    dependsOn: ['widget'],
+  },
+  /** The Pinned Word: «Закріпити на віджеті» on an Entry keeps it on every home-screen widget for 24 hours, `pinned` in the Widget Snapshot. Off while `widget` is. */
+  widgetPin: {
+    name: 'Закріплене слово',
+    line: 'Слово можна закріпити на віджеті на добу.',
+    group: 'widgets',
+    dependsOn: ['widget'],
+  },
   /** Share Cards: the buttons that make and share an image of an Entry. */
   shareCards: {
     name: 'Картки для поширення',
@@ -260,6 +288,27 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'games',
     dependsOn: ['game', 'idioms'],
   },
+  /** The Game Mode «Значення слова» (`word-definition`); off while `game` is. */
+  gameWordDefinition: {
+    name: 'Гра «Значення слова»',
+    line: 'Режим, де до слова треба обрати його значення.',
+    group: 'games',
+    dependsOn: ['game'],
+  },
+  /** The Game Mode «Синоніми» (`synonyms`); off while `game` is. */
+  gameSynonyms: {
+    name: 'Гра «Синоніми»',
+    line: 'Режим, де до слова треба обрати синонім.',
+    group: 'games',
+    dependsOn: ['game'],
+  },
+  /** The Game Mode «Встав слово» (`fill-gap`); off while `game` is. */
+  gameFillGap: {
+    name: 'Гра «Встав слово»',
+    line: 'Режим, де в речення з пропуском треба вставити слово.',
+    group: 'games',
+    dependsOn: ['game'],
+  },
   /** The Game Mode «Англіцизми» (`anglicism`); off while `game` is. */
   gameAnglicism: {
     name: 'Гра «Англіцизми»',
@@ -322,6 +371,18 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'content',
     dependsOn: ['rarityCeiling'],
   },
+  /**
+   * «Скільки слів ти знаєш?»: the Vocabulary Size Test on the tab «Ігри» and
+   * in Settings, 4 lists of Words and made-up words that estimate how many
+   * Words of the Language Pack the reader knows and set the top of the Rarity
+   * Range.
+   */
+  vocabularySize: {
+    name: 'Скільки слів ти знаєш',
+    line: 'Тест із чотирьох списків слів, що оцінює, скільки слів SLOVO знає читач.',
+    group: 'games',
+    dependsOn: ['game', 'rarityCeiling'],
+  },
   /** The Weekly Recap «Твій тиждень»: the Monday Feed Notice about the week before. */
   weeklyRecap: {
     name: 'Підсумок тижня',
@@ -381,6 +442,12 @@ export const FEATURE_SWITCHES = catalogue({
     name: 'Повідомлення про помилки',
     line: 'У меню запису є пункт, щоб повідомити про помилку в ньому.',
     group: 'content',
+  },
+  /** Feedback «Побажання»: the row «Написати нам» of Settings › «Допомога», its form and the queue that sends them (ADR 0245). */
+  feedback: {
+    name: 'Побажання',
+    line: 'У Налаштуваннях › Допомога є форма, щоб написати нам ідею чи помилку.',
+    group: 'account',
   },
   /** Community Counters: the line under the mark buttons and the changes the device sends. */
   communityCounters: {
@@ -494,10 +561,47 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Команди «Слово дня» та «Відкрити гру» працюють із системи.',
     group: 'widgets',
   },
+  /** App icons: Settings › «Іконка застосунку», where the reader chooses the app's icon on iOS; off, the row is absent. */
+  appIcons: {
+    name: 'Іконка застосунку',
+    line: 'У налаштуваннях можна вибрати іншу іконку SLOVO на iPhone.',
+    group: 'look',
+  },
+  /** Wallpapers: the Share Card of a Word as a wallpaper, «Шпалери» in the share sheet, saved to Photos; off, the format is absent. */
+  wallpapers: {
+    name: 'Шпалери зі словом',
+    line: 'Картку слова можна зберегти у Фото як шпалери екрана блокування.',
+    group: 'look',
+  },
+  /** The daily wallpaper: Settings › «Шпалери» and the App Intent «Шпалери зі словом дня» for a Shortcuts automation; off, both are absent. */
+  dailyWallpaper: {
+    name: 'Шпалери щоранку',
+    line: 'Нове слово дня на екрані блокування щоранку через «Команди».',
+    group: 'look',
+    dependsOn: ['wallpapers'],
+  },
   /** Collection Links: «Поділитися посиланням» on a Collection and the `c/<id>` links that open its copy. */
   collectionLinks: {
     name: 'Посилання на добірки',
     line: 'Добіркою можна поділитися посиланням, яке відкриє її копію.',
+    group: 'content',
+  },
+  /** Favorites' order («Спершу нові», «Спершу давні», «За абеткою», kept on the device) and «Вибрати»: several rows at once to a Collection or out, with one undo; off, newest first and one at a time. */
+  favoritesSelect: {
+    name: 'Порядок і вибір в Улюбленому',
+    line: 'В Улюбленому можна змінити порядок і вибрати кілька слів, щоб перенести до колекції чи прибрати.',
+    group: 'content',
+  },
+  /** The reader's Own Words: the tab «Мої слова» in «Збережене», Review, «Перевір себе», Collections and Search; off, they are absent and kept. */
+  ownWords: {
+    name: 'Мої слова',
+    line: 'Читач записує власні слова зі значенням і вчить їх разом зі словами SLOVO.',
+    group: 'content',
+  },
+  /** The Word Chips: a tap on a chip of a Word's card turns the card to its Card back; off, the chips are plain labels and a Synonym opens its Word at once (ADR 0247). */
+  wordChips: {
+    name: 'Бейджі слова',
+    line: 'Дотик до бейджа на картці слова перевертає її й пояснює бейдж.',
     group: 'content',
   },
   /** A Word from the widget's link takes the place of the open Entry, so «Назад» returns to the Feed. */
@@ -697,6 +801,26 @@ export const FEATURE_SWITCHES = catalogue({
     group: 'games',
     dependsOn: ['game'],
   },
+  /**
+   * «Грати» on a Collection, Favorites and History: a Game in a mode with a
+   * Round limit that asks only the list's Eligible Entries; off while `game` is.
+   */
+  listGame: {
+    name: 'Гра зі списку',
+    line: 'Кнопка «Грати» у збірці, улюблених та історії запускає гру лише на словах цього списку.',
+    group: 'games',
+    dependsOn: ['game'],
+  },
+  /**
+   * Flashcards, «Картки»: Words to flip and swipe Known or Unknown, from the
+   * Games hub and from a list; off while `game` or `knowledge` is.
+   */
+  flashcards: {
+    name: 'Картки',
+    line: 'Картки зі словами: торкнись, щоб побачити значення, і свайпни «Знаю» або «Не знаю».',
+    group: 'games',
+    dependsOn: ['game', 'knowledge'],
+  },
   /** The toast on a tap of a Game Mode that cannot be played, which keeps its normal look; off while `game` is. */
   gameModeToast: {
     name: 'Підказка про недоступну гру',
@@ -723,6 +847,12 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'У вступі читач обирає час нагадування або вимикає його.',
     group: 'notifications',
     dependsOn: ['notifications'],
+  },
+  /** «НА ВИДУ!»: the onboarding's last step, which shows the widget, on a device with home-screen widgets. */
+  widgetStep: {
+    name: 'Крок «НА ВИДУ!»',
+    line: 'У кінці вступу читач бачить віджет зі словом і може відкрити, як його додати.',
+    group: 'onboarding',
   },
   /** The later questions through Feed Notices (the interests, the self-rating, the Mix review, the Rarity Test offer and, for an existing reader, the Daily Goal) and the questionnaire retake in Settings. */
   laterQuestions: {
@@ -754,6 +884,18 @@ export const FEATURE_SWITCHES = catalogue({
   sounds: {
     name: 'Звуки',
     line: 'Звуки інтерфейсу й налаштування «Звуки».',
+    group: 'look',
+  },
+  /** «Кольори»: the reader's choice of the Colour Set the app is drawn in; off, the Edition's first set, today's look, draws (CONTEXT.md, Colour Set). */
+  colorSets: {
+    name: 'Кольори',
+    line: 'Читач обирає набір кольорів, яким малюється застосунок.',
+    group: 'look',
+  },
+  /** «Шрифт»: the reader's choice of the Word Font every text of the app is drawn in; off, the Edition's first font, today's look (CONTEXT.md, Word Font). */
+  wordFonts: {
+    name: 'Шрифт',
+    line: 'Читач обирає шрифт, яким написаний увесь застосунок.',
     group: 'look',
   },
   /** «Менше руху»: the Settings switch that turns every animation into its calmer variant, as the system's Reduce Motion does. */
@@ -869,6 +1011,13 @@ export const FEATURE_SWITCHES = catalogue({
   categoryFeed: {
     name: 'Стрічка категорії',
     line: 'Дотик до слова категорії відкриває стрічку лише з її слів.',
+    group: 'feed',
+    dependsOn: ['categoryScreens'],
+  },
+  /** Subcategories (ADR 0239): a Category of Words with subcategories shows a tile per subcategory, each with its own screen and Feed, and the Mix can take a Category's subcategories out one by one; off, the Category screens and the Mix are as before them. Off while `categoryScreens` is. */
+  subcategories: {
+    name: 'Підкатегорії',
+    line: 'Категорія слів ділиться на підкатегорії з власними екранами.',
     group: 'feed',
     dependsOn: ['categoryScreens'],
   },

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { TextSchema } from '../shared';
-import { pluralOf, PluralLabelSchema, PluralSchema, templateOf } from './shared';
+import { PluralLabelSchema, PluralSchema, pluralOf, templateOf } from './shared';
 
 /** The texts of the Stats pill and the stats sheet it opens. */
 export const StatsStringsSchema = z.strictObject({
@@ -9,10 +9,34 @@ export const StatsStringsSchema = z.strictObject({
   title: TextSchema,
   /** What VoiceOver reads for the sheet's close button, e.g. «Закрити». */
   close: TextSchema,
-  /** What VoiceOver reads for the Stats pill, e.g. «Статистика: серія 12 днів». Takes `{count}`, the Streak. */
+  /** What VoiceOver reads for the Stats pill, e.g. «Серія: 12 днів». Takes `{count}`, the Streak. */
   pillLabel: PluralSchema,
   /** What VoiceOver reads for the Stats pill while the reader hides the Streak, e.g. «Статистика». */
   pillLabelWithoutStreak: TextSchema,
+  /**
+   * What VoiceOver reads for the goal beside the Streak on the Stats pill (ADR 0244):
+   * today's Daily Goal, e.g. «Сьогодні: 3 з 10 слів», and this week's Weekly
+   * Goal, e.g. «Цього тижня: 12 з 50 слів». Each takes `{seen}`, the Words
+   * Seen, and `{count}`, the goal; the `met` forms are read once it is reached.
+   */
+  goal: z.strictObject({
+    day: pluralOf('seen'),
+    week: pluralOf('seen'),
+    dayMet: TextSchema,
+    weekMet: TextSchema,
+  }),
+  /**
+   * The sheet «Повернути серію?» (ADR 0244): its title, the line under the
+   * broken Streak («було до вчора»), the text, the button that returns the
+   * Streak, e.g. «Повернути 23 дні» (takes `{count}`), and «Почати нову».
+   */
+  streakReturn: z.strictObject({
+    title: TextSchema,
+    until: TextSchema,
+    text: TextSchema,
+    accept: PluralSchema,
+    startNew: TextSchema,
+  }),
   /** The word beside the big current Streak, e.g. «днів поспіль». */
   streak: PluralLabelSchema,
   /** The line under it: the Best Streak, e.g. «найкраща серія — 31». Takes `{count}`. */
@@ -23,13 +47,12 @@ export const StatsStringsSchema = z.strictObject({
   favorites: TextSchema,
   /** The word beside the count of unique Entries in Collections, e.g. «запис у Колекціях». */
   inCollections: PluralLabelSchema,
-  /** The words beside the best Game result, «13 / 15», picked by the best result, e.g. «найкраще у Грі». */
-  gameBest: PluralLabelSchema,
-  /**
-   * What VoiceOver reads for the best Game result, e.g. «Найкраще у Грі: 13 з 15».
-   * Takes `{count}`, the best result, which picks the form, and `{total}`, the Rounds of a Game.
-   */
-  gameBestLabel: pluralOf('total'),
+  /** The name over the Best result of each Game Mode played, e.g. «Рекорди в Грі». */
+  gameBests: TextSchema,
+  /** A Best result out of the mode's Round limit, e.g. «12 з 15». Takes `{n}` and `{total}`. */
+  gameBestOf: templateOf('n', 'total'),
+  /** The button that closes the sheet and opens the Game tab, e.g. «Грати зараз». */
+  playNow: TextSchema,
   /**
    * The row of the Known Entries, e.g. «знаю 120 слів · 12 виправлень · 8 фразеологізмів ·
    * 5 синонімічних рядів · 3 поради».
@@ -69,6 +92,15 @@ export const StatsStringsSchema = z.strictObject({
     months: z.array(TextSchema).length(12),
     /** The short weekday names over the grid, Monday first. */
     weekdays: z.array(TextSchema).length(7),
+    /** What each look of a day means, under the Profile's calendar. */
+    legend: z.strictObject({
+      active: TextSchema,
+      missed: TextSchema,
+      frozen: TextSchema,
+      break: TextSchema,
+      today: TextSchema,
+      future: TextSchema,
+    }),
     /** What VoiceOver reads after the month control: how to change the month. */
     hint: TextSchema,
     /**

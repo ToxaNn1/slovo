@@ -8,48 +8,28 @@ import {
   NewLevelScreen,
   useHaptics,
   useRouteOnScreen,
+  useSheetOnScreen,
 } from '@slovo/ui';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { nextCelebration, type Earned, type Moment, type Reached } from './celebration-queue';
 import { useComposition } from '../composition';
 import { editionStrings, edition as shippedEdition } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { useAnswerBannerShown, useGameInPlay } from '../game/game';
+import { MascotAs } from '../mascot-as';
 import { useShown } from '../shown-in-effect';
 
 const newLevelStrings = editionStrings.settings.profile.newLevel;
 const stampStrings = editionStrings.settings.profile.badgeStamp;
 
-/** A Daily Goal met told, `told` telling one apart from the one before. */
-interface Moment {
-  readonly state: MascotMoment;
-  readonly told: number;
-}
-
-/** A new Level reached; `toasted` once its toast has shown in a Game. */
-interface Reached {
-  readonly level: number;
-  readonly name: string;
-  readonly toasted: boolean;
-}
-
-/**
- * A Badge just earned: `inGame` on a Game's route, toasted while the Game is
- * in play and stamped once it is not, so no toast covers the «ФІНІШ» poster
- * (owner decision 08.12); toasted on the Daily Crossword, or stamped bare
- * there with the `crosswordBadgeStamp` switch on (board 08.2); stamped
- * elsewhere.
- */
-type Earned =
-  | { readonly kind: 'inGame'; readonly badge: BadgeState }
-  | { readonly kind: 'toast'; readonly badge: BadgeState }
-  | { readonly kind: 'stamp'; readonly badge: BadgeState }
-  | { readonly kind: 'crosswordStamp'; readonly badge: BadgeState };
-
-/** A route of a Game, where a Badge earned toasts so the Game goes on. */
+/** A route of a Game, those started from a list among them, where a Badge earned toasts so the Game goes on. */
 const inGame = (route: string | undefined) =>
-  route === '/game' || route?.startsWith('/game/') === true;
+  route === '/game' ||
+  route === '/saved/play' ||
+  route === '/saved/flashcards' ||
+  route?.startsWith('/game/') === true;
 
 /** The route of the Daily Crossword, where a Badge of its solves in a row is stamped. */
 const CROSSWORD_ROUTE = '/game/crossword';
@@ -71,6 +51,14 @@ export const CELEBRATION_MS = 4000;
  */
 export const POSTER_BEAT_MS = 600;
 
+/**
+ * How long the screen is clear of sheets and of the celebration before, until
+ * a new Level screen or a stamp opens. iOS refuses a Modal asked for while
+ * another one leaves, and the sheet of the answer that earned a new Level
+ * comes a moment after the Level.
+ */
+export const CLEAR_SCREEN_MS = 500;
+
 /** The state the Mascot is drawn in at each moment it shows in. */
 const stateAt: Readonly<Record<MascotMoment, MascotState>> = {
   newLevel: 'celebrates',
@@ -83,48 +71,23 @@ const stateAt: Readonly<Record<MascotMoment, MascotState>> = {
 /**
  * The Mascot at the moment `state` with the Edition's line for it; nothing
  * while its Feature Switch is off in effect (`DecorInEffect`). `width` sets a
- * smaller figure, such as the Round head's; `onRed` draws it for a red ground,
- * `plate` sets its line on a plate for a Mascot over any screen.
+ * smaller figure, such as the Round head's; `plate` sets its line on a plate for a Mascot over any screen.
  */
 function MascotIn({
   state,
-  onRed = false,
   plate = false,
   width,
 }: {
   state: MascotMoment;
+  plate?: boolean;
   width?: number;
-} & ({ onRed?: boolean; plate?: false } | { plate: true; onRed?: false })) {
+}) {
   const edition = useEditionInEffect();
   return (
     <Mascot
       state={stateAt[state]}
       line={edition.mascot[state]}
-      {...(plate ? { plate } : { onRed })}
-      testID={`mascot-${state}`}
-      {...(width === undefined ? {} : { width })}
-    />
-  );
-}
-
-/**
- * The Mascot in `state` with no line; nothing while its Feature Switch is off
- * in effect (`DecorInEffect`). `onRed` draws it for a red ground; `width` sets
- * a smaller figure.
- */
-export function MascotAs({
-  state,
-  onRed = false,
-  width,
-}: {
-  state: MascotState;
-  onRed?: boolean;
-  width?: number;
-}) {
-  return (
-    <Mascot
-      state={state}
-      onRed={onRed}
+      {...(plate ? { plate } : {})}
       testID={`mascot-${state}`}
       {...(width === undefined ? {} : { width })}
     />
@@ -144,7 +107,10 @@ export function MascotAs({
  * (owner decision 08.12); the stamp's «ГОТОВО» opens the Badge, which ends its «НОВА»
  * mark. Badges earned at once show in turn; a celebration met under a screen,
  * a stamp or a toast, or while Settings › Перерва is on screen, waits for it
- * to close and then has its while.
+ * to close and then has its while. The new Level screen and a stamp wait for
+ * every bottom sheet to be off the screen, such as the «⋯» sheet whose mark
+ * earned them: iOS refuses a Modal over another one for good, and the queue
+ * would wait for its «ГОТОВО» for ever.
  */
 export function MascotCelebrations() {
   const { xpLog, badges } = useComposition();
@@ -204,99 +170,108 @@ export function MascotCelebrations() {
       for (const stop of stops) stop();
     };
   }, [xpLog, badges]);
-  const earnedBadge = earned[0];
-  // A Badge of a Game toasts only while the Game is in play; past it, the
-  // toast would cover the poster's «ФІНІШ», so it is stamped there instead.
-  const posterSeen = usePastPlayFor(playing, POSTER_BEAT_MS);
-  const shownAs =
-    earnedBadge?.kind === 'inGame' ? inGameShown(playing, posterSeen) : earnedBadge?.kind;
-  const next = () => {
+  const next = nextCelebration({
+    celebrations,
+    playing,
+    posterSeen: usePastPlayFor(playing, POSTER_BEAT_MS),
+    onStreakBreak: route === STREAK_BREAK_ROUTE,
+    reached,
+    earned: earned[0],
+    moment: shown,
+  });
+  const turn = 'turn' in next ? next.turn : undefined;
+  const modalOpen = useModalTurn(turn, { shown: next.kind !== 'stampSoon' });
+  const badgeGone = () => {
     setEarned((queue) => queue.slice(1));
   };
-  if (!celebrations) return null;
-  // A new Level met in play toasts, so the Game and its timer go on; its
-  // screen waits for the «ФІНІШ» (app pass 07.12, A-23).
-  if (reached !== undefined && playing && !reached.toasted)
-    return (
-      <GameLevelToast
-        key={reached.level}
-        level={reached.level}
-        title={fill(newLevelStrings.title, { level: String(reached.level), name: reached.name })}
-        line={edition.mascot.newLevel}
-        onGone={() => {
-          setReached((now) => now && { ...now, toasted: true });
-        }}
-      />
-    );
-  if (reached !== undefined && !playing)
-    return (
-      <NewLevelScreen
-        level={reached.level}
-        kicker={newLevelStrings.kicker}
-        title={fill(newLevelStrings.title, { level: String(reached.level), name: reached.name })}
-        line={edition.mascot.newLevel}
-        doneLabel={newLevelStrings.done}
-        mascot={(width) => <MascotAs state={stateAt.newLevel} onRed width={width} />}
-        onClose={() => {
-          setReached(undefined);
-        }}
-      />
-    );
-  // The poster stands alone for its beat before the stamp comes over it.
-  if (shownAs === 'waits') return null;
-  if (earnedBadge !== undefined && shownAs === 'stamp') {
-    const { badge } = earnedBadge;
-    return (
-      // A Badge of its own, so the next one in turn comes down with its own stamp.
-      <BadgeStamp
-        key={badge.id}
-        shape={familyOf(badge)?.shape ?? 'circle'}
-        symbol={badge.symbol}
-        name={badge.name}
-        kicker={stampStrings.kicker}
-        line={stampStrings.line}
-        ribbon={stampStrings.ribbon}
-        doneLabel={stampStrings.done}
-        mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
-        isNew
-        onClose={() => {
-          next();
-          void badges.open(badge.id).catch(() => undefined);
-        }}
-      />
-    );
+  /** «ГОТОВО» of a Badge's stamp opens the Badge, and the next one waits for the stamp to be gone. */
+  const stampClosed = (badge: BadgeState) => {
+    badgeGone();
+    void badges.open(badge.id).catch(() => undefined);
+  };
+  if (turn !== undefined && !modalOpen) return null;
+  switch (next.kind) {
+    case 'nothing':
+    case 'stampSoon':
+      return null;
+    case 'levelToast':
+      return (
+        <GameLevelToast
+          key={next.reached.level}
+          level={next.reached.level}
+          title={levelTitle(next.reached)}
+          line={edition.mascot.newLevel}
+          onGone={() => {
+            setReached((now) => now && { ...now, toasted: true });
+          }}
+        />
+      );
+    case 'levelScreen':
+      return (
+        <NewLevelScreen
+          level={next.reached.level}
+          kicker={newLevelStrings.kicker}
+          title={levelTitle(next.reached)}
+          line={edition.mascot.newLevel}
+          doneLabel={newLevelStrings.done}
+          mascot={(width) => <MascotAs state={stateAt.newLevel} ground="accent" width={width} />}
+          onClose={() => {
+            setReached(undefined);
+          }}
+        />
+      );
+    case 'badgeToast':
+      return <GameBadgeToast key={next.badge.id} badge={next.badge} onGone={badgeGone} />;
+    case 'badgeStamp': {
+      const { badge } = next;
+      return (
+        // A Badge of its own, so the next one in turn comes down with its own stamp.
+        <BadgeStamp
+          key={badge.id}
+          shape={familyOf(badge)?.shape ?? 'circle'}
+          symbol={badge.symbol}
+          name={badge.name}
+          kicker={stampStrings.kicker}
+          line={stampStrings.line}
+          ribbon={stampStrings.ribbon}
+          doneLabel={stampStrings.done}
+          mascot={(width) => <MascotAs state="celebrates" ground="accent" width={width} />}
+          isNew
+          onClose={() => {
+            stampClosed(badge);
+          }}
+        />
+      );
+    }
+    case 'crosswordStamp': {
+      const { badge } = next;
+      return (
+        <BadgeStamp
+          key={badge.id}
+          shape={familyOf(badge)?.shape ?? 'circle'}
+          symbol={badge.symbol}
+          name={badge.name}
+          kicker={stampKickerOf(badge)}
+          line={stampStrings.line}
+          doneLabel={stampStrings.done}
+          isNew
+          onClose={() => {
+            stampClosed(badge);
+          }}
+        />
+      );
+    }
+    case 'moment':
+      return (
+        <CelebrationMoment
+          key={next.moment.told}
+          state={next.moment.state}
+          onGone={() => {
+            setShown(undefined);
+          }}
+        />
+      );
   }
-  if (earnedBadge?.kind === 'crosswordStamp') {
-    const { badge } = earnedBadge;
-    return (
-      <BadgeStamp
-        key={badge.id}
-        shape={familyOf(badge)?.shape ?? 'circle'}
-        symbol={badge.symbol}
-        name={badge.name}
-        kicker={stampKickerOf(badge)}
-        line={stampStrings.line}
-        doneLabel={stampStrings.done}
-        isNew
-        onClose={() => {
-          next();
-          void badges.open(badge.id).catch(() => undefined);
-        }}
-      />
-    );
-  }
-  if (earnedBadge !== undefined && shownAs === 'toast')
-    return <GameBadgeToast key={earnedBadge.badge.id} badge={earnedBadge.badge} onGone={next} />;
-  if (shown === undefined || route === STREAK_BREAK_ROUTE) return null;
-  return (
-    <CelebrationMoment
-      key={shown.told}
-      state={shown.state}
-      onGone={() => {
-        setShown(undefined);
-      }}
-    />
-  );
 }
 
 /**
@@ -398,10 +373,31 @@ function useToastWhile(onGone: () => void): boolean {
   return bannerShown;
 }
 
-/** How a Badge earned in a Game shows now: toasted in play, stamped once the poster has had its beat. */
-function inGameShown(playing: boolean, posterSeen: boolean): 'toast' | 'stamp' | 'waits' {
-  if (playing) return 'toast';
-  return posterSeen ? 'stamp' : 'waits';
+/**
+ * Whether the `celebration` that is next as a Modal may be open: once the
+ * screen has been clear of bottom sheets for `CLEAR_SCREEN_MS`, and then until
+ * another one is next, whatever opens meanwhile. One not `shown` yet waits for
+ * its own moment, and gives its turn back to a sheet.
+ */
+function useModalTurn(
+  celebration: string | undefined,
+  { shown }: { readonly shown: boolean },
+): boolean {
+  const sheetOnScreen = useSheetOnScreen();
+  const [turnOf, setTurnOf] = useState<string | undefined>(undefined);
+  if (turnOf !== undefined && (turnOf !== celebration || (!shown && sheetOnScreen)))
+    setTurnOf(undefined);
+  const waits = celebration !== undefined && celebration !== turnOf && !sheetOnScreen;
+  useEffect(() => {
+    if (!waits) return;
+    const timer = setTimeout(() => {
+      setTurnOf(celebration);
+    }, CLEAR_SCREEN_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [waits, celebration]);
+  return celebration !== undefined && celebration === turnOf;
 }
 
 /** Whether no Game has been in play for `ms` now; true from the start when none is. */
@@ -419,6 +415,10 @@ function usePastPlayFor(playing: boolean, ms: number): boolean {
   }, [playing, ms]);
   return past;
 }
+
+/** The line that names a new Level. */
+const levelTitle = ({ level, name }: Reached) =>
+  fill(newLevelStrings.title, { level: String(level), name });
 
 /** The family of a Badge, from the shipped Edition. */
 const familyOf = ({ family }: BadgeState) =>

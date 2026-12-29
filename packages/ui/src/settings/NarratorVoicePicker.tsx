@@ -63,6 +63,8 @@ export function NarratorVoicePicker({
     voices.findIndex(({ id }) => id === chosen),
   );
   const shares = drawing.barShares[place % drawing.barShares.length] ?? drawing.barShares[0];
+  // The stressed syllable stands apart from the rest: ink among white ones, cream among ink ones.
+  const stressed = colors.onAccent === light.ink ? light.background : light.ink;
   const rows = pairs(voices);
   return (
     <View testID={testID}>
@@ -71,7 +73,7 @@ export function NarratorVoicePicker({
         <Text
           {...roleTextSize('voiceLabel')}
           {...voice}
-          style={[typeStyle('voiceLabel', tokens), { color: light.ink }]}
+          style={[typeStyle('voiceLabel', tokens), { color: colors.onAccent }]}
         >
           {fill(texts.reading, {
             name: (reading?.name ?? '').toLocaleUpperCase(voice.accessibilityLanguage),
@@ -90,15 +92,15 @@ export function NarratorVoicePicker({
               text={syllable}
               index={index}
               moving={moving}
-              color={index === sample.stressed ? light.background : light.ink}
-              lit={light.background}
+              color={index === sample.stressed ? stressed : colors.onAccent}
+              lit={stressed}
             />
           ))}
         </View>
         <Text
           {...roleTextSize('voiceCaption')}
           {...voice}
-          style={[typeStyle('voiceCaption', tokens), { color: light.ink }]}
+          style={[typeStyle('voiceCaption', tokens), { color: colors.onAccent }]}
         >
           {sample.caption}
         </Text>

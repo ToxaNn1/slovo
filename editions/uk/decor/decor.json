@@ -447,7 +447,7 @@
       },
       {
         "path": "M47.4 17.45 a3.2 3.2 0 1 0 6.4 0 a3.2 3.2 0 1 0 -6.4 0 Z",
-        "fill": "#FF3B2F"
+        "fill": "accent"
       }
     ],
     "hatOnGround": [
@@ -477,7 +477,7 @@
     "confetti": [
       {
         "path": "M12 14 L22 9 L20 21 Z",
-        "fill": "#FF3B2F"
+        "fill": "accent"
       },
       {
         "path": "M70 -2 L78 2 L70 8 Z",
@@ -493,7 +493,7 @@
       },
       {
         "path": "M96 112 L106 108 L104 118 Z",
-        "fill": "#FF3B2F"
+        "fill": "accent"
       }
     ],
     "sleepMarks": [
@@ -878,6 +878,50 @@
         }
       },
       "cover": "accent"
+    },
+    "actions": {
+      "pictogram": {
+        "large": {
+          "kind": "polygon",
+          "points": [
+            [0, 0],
+            [100, 50],
+            [0, 100]
+          ]
+        },
+        "small": { "kind": "circle", "radius": 50 }
+      },
+      "cover": "accent"
+    },
+    "qualities": {
+      "pictogram": {
+        "large": {
+          "kind": "polygon",
+          "points": [
+            [50, 0],
+            [100, 50],
+            [50, 100],
+            [0, 50]
+          ]
+        },
+        "small": { "kind": "circle", "radius": 50 }
+      },
+      "cover": "tile"
+    },
+    "law-money": {
+      "pictogram": {
+        "large": {
+          "kind": "polygon",
+          "points": [
+            [0, 20],
+            [100, 20],
+            [70, 80],
+            [30, 80]
+          ]
+        },
+        "small": { "kind": "circle", "radius": 50 }
+      },
+      "cover": "ink"
     },
     "misc": {
       "pictogram": {

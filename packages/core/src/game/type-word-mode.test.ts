@@ -4,13 +4,12 @@ import type { Correction, CorrectionType } from '@slovo/contracts';
 
 import {
   buildGameReview,
-  GAME_ROUNDS,
   openComposition,
   type Composition,
   type CurrentGame,
   type Round,
 } from '../index';
-import { createMemoryContentPort } from '../testing';
+import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
 import { seededRandom, testComparison, testEdition } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 import { typeWordMode } from './type-word-mode';
@@ -159,7 +158,7 @@ describe('«Впиши слово» on offer', () => {
     expect(typeWordOffer(app)).toEqual({
       modeId: 'type-word',
       entryKind: 'correction',
-      group: 'new',
+      group: 'meaning',
       canStart: true,
     });
   });
@@ -183,7 +182,7 @@ describe('«Впиши слово» on offer', () => {
     expect(typeWordOffer(app)).toEqual({
       modeId: 'type-word',
       entryKind: 'correction',
-      group: 'new',
+      group: 'meaning',
       canStart: false,
       refusal: 'too-few-entries',
     });
@@ -199,7 +198,7 @@ describe('«Впиши слово» on offer', () => {
     expect(typeWordOffer(app)).toEqual({
       modeId: 'type-word',
       entryKind: 'correction',
-      group: 'new',
+      group: 'meaning',
       canStart: false,
       refusal: 'corrections-out-of-mix',
     });

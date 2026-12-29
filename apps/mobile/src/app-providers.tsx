@@ -10,12 +10,14 @@ import {
   ReduceMotionProvider,
   RouteProvider,
   TokensProvider,
+  type DesignTokens,
 } from '@slovo/ui';
 import { DarkTheme, DefaultTheme, ThemeProvider, usePathname } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 
 import { ScreenTaps } from './analytics/screen-taps';
-import { edition, editionStrings, editionTokens } from './edition/edition';
+import { edition, editionStrings } from './edition/edition';
+import { useAppearanceTokens } from './settings/appearance';
 import { editionAtLaunch } from './edition/edition-at-launch';
 import { LemmaPronunciation } from './entries/pronunciation-button';
 import { hapticEngine } from './game/haptics';
@@ -61,7 +63,6 @@ export function AppProviders({
   );
 }
 
-/** The tokens, the navigation theme and the haptics in the colour scheme and Vibration the reader chose. */
 /**
  * The Edition's strings and voice with the shell's Pronunciation and
  * Illustrations. Above the screens no text names where the Mix is, so
@@ -87,14 +88,26 @@ function ShellEditionProvider({
   );
 }
 
+/**
+ * The app in the reader's Colour Set and Word Font, which repaint every screen
+ * at once. At launch nothing is drawn while the chosen font loads: the native
+ * splash stays over it until `LaunchSplash` is drawn.
+ */
 function ThemedProviders({ children }: { children: ReactNode }) {
+  const tokens = useAppearanceTokens();
+  if (tokens === undefined) return null;
+  return <ThemeInEffect tokens={tokens}>{children}</ThemeInEffect>;
+}
+
+/** The tokens, the navigation theme and the haptics in the colour scheme and Vibration the reader chose. */
+function ThemeInEffect({ tokens, children }: { tokens: DesignTokens; children: ReactNode }) {
   const colorScheme = useColorSchemeInEffect();
   const { vibration } = useSettings().current;
   const haptics = useMemo(
     () => createHaptics({ engine: hapticEngine, vibration: () => vibration }),
     [vibration],
   );
-  const colors = editionTokens.colors[colorScheme];
+  const colors = tokens.colors[colorScheme];
 
   // Screen backgrounds and the tab bar follow the tokens too.
   const navigationTheme = useMemo(() => {
@@ -114,7 +127,7 @@ function ThemedProviders({ children }: { children: ReactNode }) {
   }, [colorScheme, colors]);
 
   return (
-    <TokensProvider tokens={editionTokens} colorScheme={colorScheme}>
+    <TokensProvider tokens={tokens} colorScheme={colorScheme}>
       <ThemeProvider value={navigationTheme}>
         <HapticsProvider haptics={haptics}>{children}</HapticsProvider>
       </ThemeProvider>

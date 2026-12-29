@@ -45,6 +45,12 @@ export interface ContentReadPort {
    */
   listWords(): Promise<readonly Word[]>;
   /**
+   * The id and the Lemma of every Word that is not retired, in the order
+   * `listIds` gives the Words: all a link from a text to its Word needs, so
+   * the Words themselves are not read for it.
+   */
+  listLemmas(): Promise<readonly Pick<Word, 'id' | 'lemma'>[]>;
+  /**
    * The Entries of the ids, whatever their kind, read at once, in no set
    * order: a Retired Entry included, so kept Entries stay reachable, and an
    * id the pack has no Entry for left out. The pack records each id's kind of
@@ -101,6 +107,19 @@ export interface UserStatePort {
   list(prefix: string): Promise<ReadonlyMap<string, string>>;
   /** Applies every change at once, or none of them. */
   write(changes: UserStateChanges): Promise<void>;
+}
+
+/**
+ * Keeps the reader's picks in the Due Quiz that are not yet marked, as one
+ * text, on this device only: apart from the user state, so they never sync.
+ * Read and written at once, so a pick outlives an app killed right after it.
+ * It never throws: what the device can't keep lasts the app run. One port for
+ * the app run, which each composition opens over.
+ */
+export interface DueQuizPicksPort {
+  /** The text set last, if any. */
+  get(): string | undefined;
+  set(picks: string): void;
 }
 
 /**
@@ -168,8 +187,11 @@ export type NotificationPermission = 'allowed' | 'denied' | 'not-asked';
  */
 export type PlannedSound = { readonly file: string } | 'system' | 'silent';
 
-/** The message of an evening notification: the Streak at risk or today's Daily Goal not met. */
-export type EveningMessage = 'streakWarning' | 'goalNotMet';
+/**
+ * The message of an evening notification: the Streak at risk, the day's Daily
+ * Goal not met or, on a day with no Daily Goal, no Word Seen and no Active Day yet.
+ */
+export type EveningMessage = 'streakWarning' | 'goalNotMet' | 'noWordToday';
 
 /**
  * One notification of the plan: a Word at a local date and time, floating.
@@ -183,6 +205,11 @@ export type PlannedNotification = {
   readonly date: string;
   /** The local time, `HH:MM` on a 24-hour clock. */
   readonly time: string;
+  /**
+   * It comes at once: the reader just picked its time, and its minute has
+   * started or is about to. Every other one comes at its time.
+   */
+  readonly atOnce?: true;
   readonly sound: PlannedSound;
 } & (
   | {
@@ -193,6 +220,15 @@ export type PlannedNotification = {
       /** The primary Definition, cut short at a word boundary. */
       readonly body: string;
       readonly wordId: string;
+    }
+  | {
+      /** An Own Word's notification, which a tap opens on the Own Word. */
+      readonly kind: 'ownWord';
+      /** The Own Word as the reader wrote it: the title templates are written for Words. */
+      readonly title: string;
+      /** Its meaning, cut short at a word boundary. */
+      readonly body: string;
+      readonly ownWordId: string;
     }
   | {
       /** The evening notification of the 1.0 plan: no title and no Word; a tap opens the app. */
@@ -210,7 +246,7 @@ export type PlannedNotification = {
     }
 );
 
-/** What a notification is: a Word's, the evening one or the farewell; a tap reports it to Analytics. */
+/** What a notification is: a Word's, an Own Word's, the evening one or the farewell; a tap reports it to Analytics. */
 export type NotificationKind = PlannedNotification['kind'];
 
 /**
@@ -224,7 +260,8 @@ export interface NotificationSchedulerPort {
   askPermission(): Promise<NotificationPermission>;
   /**
    * Replaces every pending notification with the plan, so the device holds
-   * exactly the Core's plan. An empty plan cancels them all.
+   * exactly the Core's plan, and delivers now those that come at once. An
+   * empty plan cancels them all.
    */
   replacePlan(plan: readonly PlannedNotification[]): Promise<void>;
 }

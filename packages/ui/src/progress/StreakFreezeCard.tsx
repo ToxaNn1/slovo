@@ -15,10 +15,10 @@ import { dayLabel } from './day-label';
 function Day({ day }: { day: CalendarDay }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  // Red and cream look the same in both Themes, so their number is the light Theme's ink.
+  // Cream looks the same in both Themes, so its number is the light Theme's ink.
   const key = useSchemeColors('light');
   const { strings, voice } = useEdition();
-  const active = { face: colors.accent, number: key.ink };
+  const active = { face: colors.accent, number: colors.onAccent };
   const plain = { face: colors.tile, number: colors.muted };
   const look = {
     active,
@@ -131,7 +131,7 @@ export function StreakFreezeCard({
         </View>
       </View>
       <View style={styles.tiles}>
-        {tile('streak', streak, count(words.streakDays, streak), colors.accent)}
+        {tile('streak', streak, count(words.streakDays, streak), colors.accentText)}
         {tile('saved', saved, count(words.saved, saved), colors.ink)}
       </View>
     </View>

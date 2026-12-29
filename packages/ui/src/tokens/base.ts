@@ -1,4 +1,10 @@
-import type { ColorTokens, EditionTokens, MascotState, TextSize } from '@slovo/contracts';
+import type {
+  ColorTokens,
+  EditionTokens,
+  FontFiles,
+  MascotState,
+  TextSize,
+} from '@slovo/contracts';
 
 import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
@@ -18,8 +24,12 @@ export type ColorScheme = 'light' | 'dark';
 
 export interface DesignTokens {
   readonly colors: Readonly<Record<ColorScheme, ColorTokens>>;
-  /** Font family names, or `undefined` for the platform's system font. */
-  readonly fontFamilies: { readonly word: string | undefined; readonly ui: string | undefined };
+  /** The families in effect: the Edition's own, or the faces of the reader's Word Font. */
+  readonly fontFamilies: FontFamilies;
+  /** The Edition's own families, for what keeps the brand's look in every Word Font. */
+  readonly brandFontFamilies: BrandFontFamilies;
+  /** The Edition's own colours, whichever Colour Set the reader chose. */
+  readonly brandColors: DesignTokens['colors'];
   readonly radii: {
     readonly tile: number;
     readonly card: number;
@@ -30,69 +40,113 @@ export interface DesignTokens {
 }
 
 /**
- * The Core's neutral tokens, used for every group an Edition leaves out: greys
- * alone. A right answer and the heart take the accent, a wrong answer the ink,
- * and a destructive action a grey that carries white text in both Themes.
+ * What draws one family: the name of an embedded one, which holds every
+ * weight, `undefined` for the platform's system font, or the files of a Word
+ * Font (CONTEXT.md, Word Font), each of which is a family of one weight.
  */
-export const coreTokens: DesignTokens = {
-  colors: {
-    light: {
-      background: '#F4F4F2',
-      surface: '#FFFFFF',
-      ink: '#161616',
-      muted: '#6A6A6A',
-      tagline: '#6A6A6A',
-      accent: '#161616',
-      accentText: '#161616',
-      decor: '#D6D6D2',
-      surfaceSunken: '#EFEFEC',
-      line: 'rgba(0, 0, 0, 0.1)',
-      correct: '#161616',
-      wrong: '#161616',
-      heart: '#161616',
-      destructive: '#6A6A6A',
-      tile: '#FFFFFF',
-      tileEdge: '#D6D6D2',
-      accentEdge: '#000000',
-      onAccent: '#FFFFFF',
-      highlight: '#E8E8E5',
-      silhouette: 'rgba(0, 0, 0, 0.14)',
-      tabBar: 'rgba(244, 244, 242, 0.94)',
-    },
-    dark: {
-      background: '#111111',
-      surface: '#1C1C1C',
-      ink: '#F2F2F0',
-      muted: '#9C9C9C',
-      tagline: '#9C9C9C',
-      accent: '#F2F2F0',
-      accentText: '#F2F2F0',
-      decor: '#3A3A3A',
-      surfaceSunken: '#262626',
-      line: 'rgba(255, 255, 255, 0.12)',
-      correct: '#F2F2F0',
-      wrong: '#F2F2F0',
-      heart: '#F2F2F0',
-      destructive: '#6A6A6A',
-      tile: '#262626',
-      tileEdge: '#000000',
-      accentEdge: '#9C9C9C',
-      onAccent: '#111111',
-      highlight: '#3A3A3A',
-      silhouette: 'rgba(255, 255, 255, 0.1)',
-      tabBar: 'rgba(17, 17, 17, 0.94)',
-    },
+export type FontFamily = string | undefined | FontFiles;
+
+export interface FontFamilies {
+  readonly word: FontFamily;
+  readonly ui: FontFamily;
+}
+
+export interface BrandFontFamilies {
+  readonly word: string | undefined;
+  readonly ui: string | undefined;
+}
+
+/**
+ * The Core's neutral colours, for an Edition that gives none: greys alone. A
+ * right answer and the heart take the accent, a wrong answer the ink, and a
+ * destructive action a grey that carries white text in both Themes.
+ */
+const coreColors: DesignTokens['colors'] = {
+  light: {
+    background: '#F4F4F2',
+    surface: '#FFFFFF',
+    ink: '#161616',
+    muted: '#6A6A6A',
+    tagline: '#6A6A6A',
+    accent: '#161616',
+    accentText: '#161616',
+    decor: '#D6D6D2',
+    surfaceSunken: '#EFEFEC',
+    line: 'rgba(0, 0, 0, 0.1)',
+    correct: '#161616',
+    wrong: '#161616',
+    heart: '#161616',
+    destructive: '#6A6A6A',
+    tile: '#FFFFFF',
+    tileEdge: '#D6D6D2',
+    accentEdge: '#000000',
+    onAccent: '#FFFFFF',
+    highlight: '#E8E8E5',
+    silhouette: 'rgba(0, 0, 0, 0.14)',
+    tabBar: 'rgba(244, 244, 242, 0.94)',
   },
+  dark: {
+    background: '#111111',
+    surface: '#1C1C1C',
+    ink: '#F2F2F0',
+    muted: '#9C9C9C',
+    tagline: '#9C9C9C',
+    accent: '#F2F2F0',
+    accentText: '#F2F2F0',
+    decor: '#3A3A3A',
+    surfaceSunken: '#262626',
+    line: 'rgba(255, 255, 255, 0.12)',
+    correct: '#F2F2F0',
+    wrong: '#F2F2F0',
+    heart: '#F2F2F0',
+    destructive: '#6A6A6A',
+    tile: '#262626',
+    tileEdge: '#000000',
+    accentEdge: '#9C9C9C',
+    onAccent: '#111111',
+    highlight: '#3A3A3A',
+    silhouette: 'rgba(255, 255, 255, 0.1)',
+    tabBar: 'rgba(17, 17, 17, 0.94)',
+  },
+};
+
+/** The Core's neutral tokens, used for every group an Edition leaves out. */
+export const coreTokens: DesignTokens = {
+  colors: coreColors,
+  brandColors: coreColors,
   fontFamilies: { word: undefined, ui: undefined },
+  brandFontFamilies: { word: undefined, ui: undefined },
   radii: { tile: 14, card: 22, chip: 11, button: 14, sheet: 22 },
 };
 
 /** The Edition's tokens over the Core's neutral ones, group by group. */
 export function designTokens(edition: EditionTokens): DesignTokens {
+  const families = edition.fontFamilies ?? coreTokens.brandFontFamilies;
+  const colors = edition.colors ?? coreTokens.colors;
   return {
-    colors: edition.colors ?? coreTokens.colors,
-    fontFamilies: edition.fontFamilies ?? coreTokens.fontFamilies,
+    colors,
+    brandColors: colors,
+    fontFamilies: families,
+    brandFontFamilies: families,
     radii: edition.radii ?? coreTokens.radii,
+  };
+}
+
+/**
+ * The Edition's tokens in the reader's Colour Set and Word Font. An id the
+ * Edition does not declare, or no choice, draws its default: today's look.
+ */
+export function appearanceTokens(
+  edition: EditionTokens,
+  choice: { readonly colorSet?: string | undefined; readonly wordFont?: string | undefined },
+): DesignTokens {
+  const tokens = designTokens(edition);
+  const set = edition.colorSets?.find(({ id }) => id === choice.colorSet);
+  const faces = edition.wordFonts?.find(({ id }) => id === choice.wordFont)?.faces;
+  return {
+    ...tokens,
+    colors: set === undefined ? tokens.colors : { light: set.light, dark: set.dark },
+    fontFamilies: faces ?? tokens.fontFamilies,
   };
 }
 
@@ -108,6 +162,8 @@ export const baseTypeRoles = {
   heading: role('word', '800', 19, 21.1, 0.5),
   eyebrow: role('word', '700', 12, 14.2, 2, 'uppercase'),
   buttonLabel: withTextSize('number', role('word', '900', 15, 15, 0, 'uppercase')),
+  /** The label of «Далі →» on the answer panel (board 03), a little smaller. */
+  buttonLabelPanel: withTextSize('number', role('word', '900', 14, 14, 0, 'uppercase')),
   /** Reading text: a Definition. */
   definition: role('ui', '500', 19, 27),
   /** Reading text: the line under a heading. */
@@ -138,8 +194,6 @@ export const baseTypeRoles = {
   noticeText: role('ui', '400', 15, 22),
   /** The label under a number of the Weekly Recap. */
   recapLabel: role('ui', '500', 12, 14),
-  /** The Word of the Community Word card. */
-  communityWord: withTextSize('number', role('word', '900', 26, 26, -0.5)),
   /** The title of a group of Game Modes, after its red mark. */
   groupTitle: role('word', '800', 12, 12, 1.5, 'uppercase'),
   /** The glyph on a Game Mode's tile. */
@@ -174,8 +228,6 @@ export const baseTypeRoles = {
   badgeProgress: role('ui', '500', 12, 14.2),
   /** The Level and the XP to the next name under the Profile's Levels row. */
   ladderLine: role('word', '700', 12, 14.2, 1.5, 'uppercase'),
-  /** The Entry's Lemma over a sheet, such as the Collection sheet. */
-  sheetLemma: role('word', '600', 19, 22.8),
   /** What the reader types in a field. */
   fieldText: role('ui', '500', 15, 18.8),
   /** The label over a field, and a small label of a form. */
@@ -257,6 +309,19 @@ export const wedges = {
     [0.333, 0.96],
     [0.125, 0.54],
     [0.375, 0.38],
+  ],
+  /** The plates of the Community Word card, cut unevenly: its name's, the Entry's and the readers'. */
+  communityTitle: [
+    [0, 0.08],
+    [1, 0],
+    [0.97, 1],
+    [0.03, 0.92],
+  ],
+  communityPlate: [
+    [0, 0.03],
+    [1, 0],
+    [0.985, 1],
+    [0.015, 0.96],
   ],
   /** The two chevrons under the end-of-Cycle card, which point down to swipe on. */
   swipeOn: [
@@ -352,7 +417,7 @@ export const wedges = {
     [0.25, 0.97],
     [0, 0.5],
   ],
-  /** A box whose bottom edge falls to the left: the red panel on top of Entry details. */
+  /** A box whose bottom edge falls to the left: the panel on top of Entry details. */
   panel: [
     [0, 0],
     [1, 0],
@@ -397,6 +462,9 @@ export type Easing = readonly [number, number, number, number];
 /** CSS `ease`, for the motions the design gives no curve. */
 const ease: Easing = [0.25, 0.1, 0.25, 1];
 
+/** How long a button waits for its request before it shows a spinner, in milliseconds. */
+export const busySpinnerDelay = 300;
+
 /** The design's motions: durations in milliseconds and their curves. */
 export const motion = {
   press: { duration: 80, easing: ease },
@@ -438,6 +506,8 @@ export const motion = {
   cascade: { duration: 400, easing: ease, rise: 16 },
   /** The tab indicator stretching in under the tab it moves to. */
   tab: { duration: 300, easing: [0.3, 1.6, 0.5, 1] },
+  /** The indicator shrinking away over the tab left: a curve past its end would draw it mirrored, a red sliver (owner, 27.12). */
+  leaveTab: { duration: 200, easing: [0.4, 0, 0.2, 1] },
   /** The red band sweeping over a screen as it enters. */
   sweep: { duration: 500, easing: [0.6, 0, 0.3, 1] },
   /** The Mood check-in folds to today's line, or opens its chips again, and the new part rises in. */
@@ -451,6 +521,12 @@ export const motion = {
   foldRow: { duration: 200, easing: [0.4, 0, 0.2, 1] },
   /** A tile taken out of its grid shrinks to `resize` of its size as it fades. */
   shrinkTile: { duration: 220, easing: [0.4, 0, 0.2, 1], resize: 0.8 },
+  /** The answer banner slides down under the screen's foot over the next Round, which has started (owner, 27.12). */
+  sinkBanner: { duration: 200, easing: [0.4, 0, 0.2, 1] },
+  /** The answer panel rises from the screen's foot in 280 ms (board 03, `slUp`). */
+  answerPanel: { duration: 280, easing: [0.2, 0.9, 0.3, 1] },
+  /** Under Reduce Motion the answer panel fades in at its place (board 03). */
+  answerPanelFade: { duration: 150, easing: ease },
   /** Under Reduce Motion every motion is this one fade. */
   reduceMotion: { duration: 300, easing: ease },
 } as const satisfies Record<
@@ -708,11 +784,31 @@ export const disabledOpacity = 0.5;
 /** The opacity a pressed tile fades to where its face does not sink: under Reduce Motion, or with no edge. */
 export const pressedFade = 0.7;
 
-/** The heights of a button's face: the boards' 62 pt main button, a 48 pt one on a card (the Due Quiz's «ПОЧАТИ»), and a small one as tall as a tap area. */
-export const buttonHeight = { large: 62, medium: 48, small: 44 } as const;
+/** The heights of a button's face: the boards' 62 pt main button, the share sheet's 54 pt one (board 15 Б) and as tall a one under the covers of «До колекції» (board 14B), the answer panel's 50 pt one (board 03), a 48 pt one on a card (the Due Quiz's «ПОЧАТИ»), and a small one as tall as a tap area. */
+export const buttonHeight = {
+  large: 62,
+  share: 54,
+  covers: 54,
+  panel: 50,
+  medium: 48,
+  small: 44,
+} as const;
+
+/** The room at each side of a button's label: a narrower one on the answer panel (board 03). */
+export const buttonSide = {
+  large: 20,
+  share: 14,
+  covers: 14,
+  panel: 18,
+  medium: 20,
+  small: 20,
+} as const satisfies Record<keyof typeof buttonHeight, number>;
 
 /** The main button's height inside a sheet, a little lower than on a screen. */
 export const buttonHeightInSheet = 60;
+
+/** The side of the icon before a button's label. */
+export const buttonIcon = 16;
 
 /** The side of the design's square icon button, and of the icon inside it. */
 export const iconButton = { side: 44, icon: 20 } as const;

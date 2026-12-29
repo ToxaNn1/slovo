@@ -16,7 +16,6 @@ import {
   buildGameReview,
   createGameHaptics,
   createHaptics,
-  GAME_ROUNDS,
   insteadOf,
   openComposition,
   withoutStress,
@@ -34,10 +33,11 @@ import {
 } from '../index';
 import { renderStress } from '../entries/stress';
 import { SEEN_DWELL_MS } from '../feed/feed';
+import { askedId } from './answer-form';
 import { type GameMode } from './game-mode';
 import { type UserStateChanges } from '../ports';
 import { GAME_LIVES } from './game';
-import { createMemoryContentPort } from '../testing';
+import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
 import {
   fakeClock,
   idiom,
@@ -481,6 +481,9 @@ describe('the Game Modes on offer', () => {
     'gameByLetters',
     'gameTypeWord',
     'gameAnglicism',
+    'gameWordDefinition',
+    'gameSynonyms',
+    'gameFillGap',
     'gameIdiomMeaning',
     'gameBuildIdiom',
     'gameSurvival',
@@ -490,7 +493,7 @@ describe('the Game Modes on offer', () => {
   const groupsOf = (app: Composition) =>
     app.game.state.modes.map(({ modeId, group }) => [modeId, group]);
 
-  it('puts «Вгадай слово» in the leading row and every other mode in the board’s five groups', async () => {
+  it('puts «Вгадай слово» and «Виживання» in the leading rows and every other mode in one of the board’s four groups', async () => {
     const app = await run({
       marksStress: true,
       on: ['rarityCeiling', 'knowledge', 'corrections', 'idioms', ...everyMode],
@@ -501,14 +504,17 @@ describe('the Game Modes on offer', () => {
       ['correction', 'meaning'],
       ['stress', 'sound'],
       ['pairs', 'meaning'],
-      ['anagram', 'letters'],
-      ['by-letters', 'new'],
-      ['type-word', 'new'],
-      ['origin', 'new'],
-      ['anglicism', 'new'],
       ['idiom-meaning', 'meaning'],
-      ['build-idiom', 'new'],
-      ['survival', 'new'],
+      ['anagram', 'letters'],
+      ['by-letters', 'letters'],
+      ['type-word', 'meaning'],
+      ['origin', 'meaning'],
+      ['anglicism', 'meaning'],
+      ['word-definition', 'meaning'],
+      ['synonyms', 'meaning'],
+      ['fill-gap', 'meaning'],
+      ['build-idiom', 'meaning'],
+      ['survival', 'lead'],
       ['timed', 'speed'],
     ]);
   });
@@ -781,7 +787,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
     expect(played).toHaveLength(GAME_ROUNDS);
     for (const { entry, prompt, options, answer } of played.map(pickPlayed)) {
-      if (entry.kind !== 'idiom') throw new Error(`A Round asked about ${entry.id}`);
+      if (entry.kind !== 'idiom') throw new Error(`A Round asked about ${askedId(entry)}`);
       expect(prompt).toBe(entry.primaryDefinition);
       expect(options).toHaveLength(4);
       expect(options.map(({ text }) => text)).toContain(shown(entry.expression));
@@ -800,7 +806,8 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
     expect(buildGameReview(played)).toMatchObject(
       played.map((round) => {
-        if (round.entry.kind !== 'idiom') throw new Error(`A Round asked about ${round.entry.id}`);
+        if (round.entry.kind !== 'idiom')
+          throw new Error(`A Round asked about ${askedId(round.entry)}`);
         const { entry } = round;
         return {
           number: round.number,
@@ -818,8 +825,8 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
       const played = await playAll(app);
 
-      const twinRounds = played.filter(({ entry }) => twins.includes(entry.id));
-      expect(twinRounds.map(({ entry }) => entry.id).toSorted()).toEqual(twins);
+      const twinRounds = played.filter(({ entry }) => twins.includes(askedId(entry)));
+      expect(twinRounds.map(({ entry }) => askedId(entry)).toSorted()).toEqual(twins);
       for (const round of twinRounds) {
         expect(offered(round).filter(({ id }) => twins.includes(id))).toEqual([round.entry]);
       }
@@ -899,7 +906,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
     const played = await playAll(app);
 
-    const shown = played.flatMap((round) => [round.entry, ...offered(round)]).map(({ id }) => id);
+    const shown = played.flatMap((round) => [round.entry, ...offered(round)]).map(askedId);
     expect(
       shown.filter((id) => placeNames.includes(id) || proverbs.includes(id) || id === 'i_old'),
     ).toEqual([]);
@@ -932,7 +939,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
     const played = await playAll(app);
 
     // History is below the threshold, so the Game asks about the whole pack, not History first.
-    expect(played.filter(({ entry }) => !met.includes(entry.id)).length).toBeGreaterThan(1);
+    expect(played.filter(({ entry }) => !met.includes(askedId(entry))).length).toBeGreaterThan(1);
   });
 
   it('asks about Words and idioms in one Game: a Word Round offers Words only, an idiom Round idioms only', async () => {
@@ -948,7 +955,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
     for (const round of picksOf(played)) {
       expect(offered(round).map(({ kind }) => kind)).toEqual(Array(4).fill(round.entry.kind));
     }
-    expect(played.filter(({ entry }) => unknown.includes(entry.id))).toHaveLength(3);
+    expect(played.filter(({ entry }) => unknown.includes(askedId(entry)))).toHaveLength(3);
   });
 
   it('asks an idiom due for Review today along with the Words in History', async () => {
@@ -970,7 +977,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
     const after = await playAll(await runOver(new Map([...history, ...due])));
 
     expect(before.map(({ entry }) => entry.kind)).not.toContain('idiom');
-    expect(after.map(({ entry }) => entry.id)).toContain('i_idiom01');
+    expect(after.map(({ entry }) => askedId(entry))).toContain('i_idiom01');
   });
 
   it('never offers a Hidden idiom as a Distractor, whatever the draw', async () => {
@@ -981,7 +988,7 @@ describe('the idioms «Вгадай слово» asks about', () => {
 
       const played = await playAll(app);
 
-      const shown = played.flatMap((round) => [round.entry, ...offered(round)]).map(({ id }) => id);
+      const shown = played.flatMap((round) => [round.entry, ...offered(round)]).map(askedId);
       expect(shown.filter((id) => hidden.includes(id))).toEqual([]);
     }
   });
@@ -1112,11 +1119,11 @@ describe('the Synonym Rows «Вгадай слово» asks about', () => {
     const played = await playAll(app);
 
     const rowRounds = played.filter(({ entry }) => entry.kind === 'synonymRow');
-    expect(rowRounds.map(({ entry }) => entry.id)).toEqual(
+    expect(rowRounds.map(({ entry }) => askedId(entry))).toEqual(
       expect.arrayContaining(live.slice(0, 5)),
     );
     for (const { entry, prompt, options, answer } of rowRounds.map(pickPlayed)) {
-      if (entry.kind !== 'synonymRow') throw new Error(`A Round asked about ${entry.id}`);
+      if (entry.kind !== 'synonymRow') throw new Error(`A Round asked about ${askedId(entry)}`);
       expect(prompt).toBe(shownAs(entry.dominant));
       expect(options).toHaveLength(4);
       const members = options.filter(({ text }) => entry.members.map(shownAs).includes(text));
@@ -1190,7 +1197,7 @@ describe('the Synonym Rows «Вгадай слово» asks about', () => {
     const rowRounds = played.filter(({ entry }) => entry.kind === 'synonymRow');
     expect(rowRounds.length).toBeGreaterThan(0);
     for (const { entry, right } of rowRounds) {
-      expect(app.knowledge.state.shown.get(entry.id)).toBe(right ? undefined : 'unknown');
+      expect(app.knowledge.state.shown.get(askedId(entry))).toBe(right ? undefined : 'unknown');
     }
     expect(rowRounds.some(({ right }) => !right)).toBe(true);
   });
@@ -1200,8 +1207,8 @@ describe('the Synonym Rows «Вгадай слово» asks about', () => {
 
     const played = await playAll(app, ['r_go', 'r_say', 'w_nnoun01', 'w_nnoun02']);
 
-    const right = new Set(played.filter(({ right }) => right).map(({ entry }) => entry.id));
-    const wrong = played.filter(({ right }) => !right).map(({ entry }) => entry.id);
+    const right = new Set(played.filter(({ right }) => right).map(({ entry }) => askedId(entry)));
+    const wrong = played.filter(({ right }) => !right).map(({ entry }) => askedId(entry));
     expect(wrong.length).toBeGreaterThan(0);
     const rightWords = [...right].filter((id) => id.startsWith('w_'));
     expect(rightWords.length).toBeGreaterThan(0);
@@ -1319,9 +1326,9 @@ describe('the Tips «Вгадай слово» asks about', () => {
     const played = await playAll(app);
 
     const tipRounds = played.filter(({ entry }) => entry.kind === 'tip');
-    expect(tipRounds.map(({ entry }) => entry.id).toSorted()).toEqual(live.toSorted());
+    expect(tipRounds.map(({ entry }) => askedId(entry)).toSorted()).toEqual(live.toSorted());
     for (const { entry, prompt, options, answer } of tipRounds.map(pickPlayed)) {
-      if (entry.kind !== 'tip') throw new Error(`A Round asked about ${entry.id}`);
+      if (entry.kind !== 'tip') throw new Error(`A Round asked about ${askedId(entry)}`);
       const { gameQuestion } = entry;
       expect(prompt).toBe(gameQuestion.prompt);
       expect(options.map(({ text }) => text).toSorted()).toEqual(
@@ -1369,7 +1376,7 @@ describe('the Tips «Вгадай слово» asks about', () => {
     const tipRounds = played.filter(({ entry }) => entry.kind === 'tip');
     expect(tipRounds.length).toBeGreaterThan(0);
     for (const { entry, right } of tipRounds) {
-      expect(app.knowledge.state.shown.get(entry.id)).toBe(right ? undefined : 'unknown');
+      expect(app.knowledge.state.shown.get(askedId(entry))).toBe(right ? undefined : 'unknown');
     }
     expect(tipRounds.some(({ right }) => !right)).toBe(true);
   });
@@ -1966,7 +1973,7 @@ describe('the Best result per mode', () => {
 
     expect(app.game.state.bestResults).toEqual({});
     expect(Object.keys(app.game.state.bestResults)).toEqual([]);
-    expect(app.progress.state.bestResult).toBeUndefined();
+    expect(app.progress.state.gameBests).toEqual([]);
     expect([...records.keys()].filter((key) => key.startsWith(gameBest.prefix))).toEqual([]);
   });
 
@@ -2017,8 +2024,11 @@ describe('the Best result per mode', () => {
 
     expect(app.game.state.bestResults).toEqual({ 'guess-word': 7, 'test-lemma': 15 });
     expect(writes).toEqual([gameBest.record('test-lemma').change(15)]);
-    // The stats sheet shows the best over every mode (#2257).
-    expect(app.progress.state.bestResult).toBe(15);
+    // The stats sheet shows each mode's own, out of its own Round limit (owner, 25.12).
+    expect(app.progress.state.gameBests).toEqual([
+      { modeId: 'guess-word', best: { result: 7, of: 15 } },
+      { modeId: 'test-lemma', best: { result: 15, of: 15 } },
+    ]);
 
     // A shorter Game of «Вгадай слово» leaves the other mode's Best result as it is.
     await playGame(app, [3, 4, 5]);
@@ -2126,10 +2136,14 @@ describe('the Best result per mode', () => {
 
     expect(app.history.list).toEqual([]);
     expect(app.game.state.bestResults['guess-word']).toBe(5);
-    expect(app.progress.state.bestResult).toBe(5);
+    expect(app.progress.state.gameBests).toEqual([
+      { modeId: 'guess-word', best: { result: 5, of: 15 } },
+    ]);
     const reopened = await run({ records, time });
     expect(reopened.game.state.bestResults['guess-word']).toBe(5);
-    expect(reopened.progress.state.bestResult).toBe(5);
+    expect(reopened.progress.state.gameBests).toEqual([
+      { modeId: 'guess-word', best: { result: 5, of: 15 } },
+    ]);
   });
 
   it("rides on its mode's offer, out of the mode's Round limit, or bare in a mode with none", async () => {
@@ -2148,7 +2162,7 @@ describe('the Best result per mode', () => {
         canStart: true,
         best: { result: 12, of: 15 },
       },
-      { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: true },
+      { modeId: 'test-lemma', entryKind: 'word', group: 'letters', canStart: true },
     ]);
 
     await app.game.start('test-lemma');
@@ -2161,7 +2175,7 @@ describe('the Best result per mode', () => {
     expect(app.game.state.modes[1]).toEqual({
       modeId: 'test-lemma',
       entryKind: 'word',
-      group: 'new',
+      group: 'letters',
       canStart: true,
       best: { result: 2 },
     });
@@ -2203,7 +2217,10 @@ describe('the Best result per mode', () => {
 
     await playGame(app, [6, 7, 8]);
 
-    expect(app.progress.state).toEqual({ ...before, bestResult: 5 });
+    expect(app.progress.state).toEqual({
+      ...before,
+      gameBests: [{ modeId: 'guess-word', best: { result: 5, of: 15 } }],
+    });
     expect(told).toBe(1);
   });
 
@@ -2216,7 +2233,7 @@ describe('the Best result per mode', () => {
     const app = await run({ records, gameModes: [lemmaMode] });
 
     expect(app.game.state.bestResults).toEqual({});
-    expect(app.progress.state.bestResult).toBeUndefined();
+    expect(app.progress.state.gameBests).toEqual([]);
 
     // The first finished Game sets it: 8 right answers.
     await playGame(app, [9, 10, 11]);
@@ -2230,12 +2247,17 @@ describe('the Best result per mode', () => {
     });
 
     expect(app.game.state.bestResults).toEqual({});
-    expect(app.progress.state.bestResult).toBeUndefined();
+    expect(app.progress.state.gameBests).toEqual([]);
   });
 
   describe('after a Progress reset', () => {
     const on = ['rarityCeiling', 'knowledge', 'xpLog', 'progressReset'] as const;
-    const lemmaOffer = { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: true };
+    const lemmaOffer = {
+      modeId: 'test-lemma',
+      entryKind: 'word',
+      group: 'letters',
+      canStart: true,
+    };
 
     it('is none for every mode on offer until a Game after it, which keeps its own', async () => {
       const records = new Map<string, string>();
@@ -2394,7 +2416,7 @@ describe('the pick Rounds and Analytics', () => {
 /** A Game Mode that asks for a Word's Lemma among three made-up ones, the answer always first. */
 const lemmaMode: GameMode = {
   id: 'test-lemma',
-  group: 'new',
+  group: 'letters',
   entryKind: 'word',
   isOn: () => true,
   buildRound: ({ answer }) => {
@@ -2416,7 +2438,7 @@ describe('the Game Mode Extension Point', () => {
     const app = await run({ gameModes: [lemmaMode] });
     expect(app.game.state.modes).toEqual([
       { modeId: 'guess-word', entryKind: 'word', group: 'lead', canStart: true },
-      { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: true },
+      { modeId: 'test-lemma', entryKind: 'word', group: 'letters', canStart: true },
     ]);
 
     await app.game.start('test-lemma');
@@ -2473,7 +2495,7 @@ describe('the Game Mode Extension Point', () => {
       {
         modeId: 'test-lemma',
         entryKind: 'word',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'too-few-entries',
       },
@@ -2496,7 +2518,7 @@ describe('the Game Mode Extension Point', () => {
       {
         modeId: 'test-correction',
         entryKind: 'correction',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'corrections-out-of-mix',
       },
@@ -2529,8 +2551,8 @@ describe('the Game Mode Extension Point', () => {
   it('suggests «Наголос» first, then «Пари», then the first mode that can start', () => {
     const offer = (modeId: string, canStart = true): GameModeOffer =>
       canStart
-        ? { modeId, entryKind: 'word', group: 'new', canStart }
-        : { modeId, entryKind: 'word', group: 'new', canStart, refusal: 'too-few-entries' };
+        ? { modeId, entryKind: 'word', group: 'letters', canStart }
+        : { modeId, entryKind: 'word', group: 'letters', canStart, refusal: 'too-few-entries' };
     const suggested = (offers: readonly GameModeOffer[], at: number) => {
       const stuck = offers[at];
       if (stuck === undefined) throw new Error('no such offer');
@@ -2561,8 +2583,8 @@ describe('the Game Mode Extension Point', () => {
   it('suggests a mode on offer in an Edition with other modes', () => {
     const offer = (modeId: string, canStart: boolean): GameModeOffer =>
       canStart
-        ? { modeId, entryKind: 'word', group: 'new', canStart }
-        : { modeId, entryKind: 'word', group: 'new', canStart, refusal: 'too-few-entries' };
+        ? { modeId, entryKind: 'word', group: 'letters', canStart }
+        : { modeId, entryKind: 'word', group: 'letters', canStart, refusal: 'too-few-entries' };
     const [riddle, rhyme, tale] = [
       offer('riddle', false),
       offer('rhyme', false),
@@ -2592,7 +2614,7 @@ describe('the Game Mode Extension Point', () => {
       {
         modeId: 'test-lemma',
         entryKind: 'word',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'too-few-entries',
       },
@@ -2636,7 +2658,7 @@ describe('the Lives and the Round limit a Game Mode sets', () => {
         canStart: false,
         refusal: 'too-few-entries',
       },
-      { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: true },
+      { modeId: 'test-lemma', entryKind: 'word', group: 'letters', canStart: true },
     ]);
 
     await app.game.start('test-lemma');
@@ -2707,7 +2729,13 @@ describe('whether a Game Mode can start', () => {
 
     expect(app.game.state.modes).toEqual([
       { modeId: 'guess-word', entryKind: 'word', group: 'lead', canStart: false, planning: true },
-      { modeId: 'test-lemma', entryKind: 'word', group: 'new', canStart: false, planning: true },
+      {
+        modeId: 'test-lemma',
+        entryKind: 'word',
+        group: 'letters',
+        canStart: false,
+        planning: true,
+      },
     ]);
     const start = app.game.start('guess-word');
     release();
@@ -2718,7 +2746,7 @@ describe('whether a Game Mode can start', () => {
       {
         modeId: 'test-lemma',
         entryKind: 'word',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'too-few-entries',
       },
@@ -2736,7 +2764,7 @@ describe('whether a Game Mode can start', () => {
       offer: {
         modeId: 'test-noun',
         entryKind: 'word',
-        group: 'new',
+        group: 'letters',
         canStart: false,
         refusal: 'too-few-entries',
       },
@@ -2746,7 +2774,7 @@ describe('whether a Game Mode can start', () => {
 
   it('offers what a start then does, after a hide, a restore and a Mix change', async () => {
     const app = await run({ gameModes: [nounMode] });
-    const canStart = { modeId: 'test-noun', entryKind: 'word', group: 'new', canStart: true };
+    const canStart = { modeId: 'test-noun', entryKind: 'word', group: 'letters', canStart: true };
     const refused = { ...canStart, canStart: false, refusal: 'too-few-entries' };
     // Without Speech, the Mix holds 17 nouns among 20 Words.
     await app.mix.takeOut('speech');
@@ -2936,21 +2964,8 @@ describe('a failed planning of the offers', () => {
       release = resolve;
     });
     let failed = false;
-    let starting = false;
-    /** For each read of the clock by the start, whether the offers were planned by then. */
-    const plannedAtRead: boolean[] = [];
     const later = handSchedule();
     const app = await run({
-      time: {
-        ...clock,
-        now() {
-          if (starting)
-            plannedAtRead.push(
-              app.game.state.modes.every((offer) => 'canStart' in offer && !('planning' in offer)),
-            );
-          return clock.now();
-        },
-      },
       pack: {
         ...content,
         async listWords() {
@@ -2967,14 +2982,18 @@ describe('a failed planning of the offers', () => {
     });
 
     await later.runNext();
-    starting = true;
+    /** For each change that shows a Game, whether the offers were planned by then. */
+    const plannedInGame: boolean[] = [];
+    app.game.subscribe(() => {
+      const { current: game, modes } = app.game.state;
+      if (game !== undefined) plannedInGame.push(modes.every((offer) => !('planning' in offer)));
+    });
     const start = app.game.start('guess-word');
     expect(app.game.state.modes).toEqual(planning);
     release();
     await start;
 
-    // The start read the clock only once the offers were planned.
-    expect(new Set(plannedAtRead)).toEqual(new Set([true]));
+    expect(new Set(plannedInGame)).toEqual(new Set([true]));
     expect(app.game.state.modes).toEqual(ready);
     expect(current(app)).toMatchObject({ modeId: 'guess-word', status: 'playing' });
   });
@@ -3024,7 +3043,7 @@ describe('weak Rounds and reshuffled repeats in every Game Mode', () => {
    */
   const pairsMode: GameMode = {
     id: 'test-pairs',
-    group: 'new',
+    group: 'letters',
     entryKind: 'word',
     isOn: () => true,
     buildRound: ({ answer, next, upTo }) => {
@@ -3115,7 +3134,7 @@ describe('weak Rounds and reshuffled repeats in every Game Mode', () => {
       await app.game.answer({ form: 'pairs', word, definition: round.words.length - 1 - word });
       await app.game.next();
     }
-    const ids = current(app).played.map(({ entry }) => entry.id);
+    const ids = current(app).played.map(({ entry }) => askedId(entry));
 
     expect(current(app)).toMatchObject({ roundsPassed: GAME_ROUNDS, status: 'won' });
     expect(grids).toEqual([4, 4, 4, 3]);
@@ -3150,7 +3169,7 @@ describe('weak Rounds and reshuffled repeats in every Game Mode', () => {
     expect(app.game.state.modes.find(({ modeId }) => modeId === endlessMode.id)).toEqual({
       modeId: endlessMode.id,
       entryKind: 'word',
-      group: 'new',
+      group: 'letters',
       canStart: false,
       refusal: 'too-few-entries',
     });

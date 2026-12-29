@@ -1,8 +1,9 @@
 import type { Analytics } from '../analytics/analytics';
-import type { Entries } from '../entries/entries';
+import type { AskableKind, Entries } from '../entries/entries';
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { Knowledge } from '../knowledge/knowledge';
 import type { LocalDate } from '../local-date';
+import type { OwnWords } from '../own-words/own-words';
 import type { Clock, Random, Schedule } from '../ports';
 import type { History } from '../saved/history';
 import type { Subject } from '../subject';
@@ -22,7 +23,17 @@ import type { GameState } from './game-state';
 import type { GameRecords } from './game-xp';
 import { createMoveOn } from './move-on';
 import type { ReadsAgain } from '../read-again';
-import { createRoundPlanner, createStartPlanner } from './round-plan';
+import { eligibleInGames, ofGames } from '../entries/in-games';
+import { createTakeTurns, type Turns } from '../turns';
+import {
+  createListCheck,
+  createListPlanner,
+  createRoundPlanner,
+  createRoundPlannerInTurns,
+  createStartPlanner,
+  LIST_GAME_MIN,
+  listable,
+} from './round-plan';
 
 export type { RoundBlank } from './typed-form';
 export type { GivenAnswer, RoundAnswer } from './answer-forms';
@@ -67,6 +78,30 @@ export interface Game {
    * offer says why, as it did before.
    */
   start(modeId: string): Promise<void>;
+  /**
+   * Starts a List Game in the mode, in place of any Game there is: one that
+   * asks only the Eligible Entries of the list, a Collection's, Favorites or
+   * History, its Distractors still from every eligible Entry. It has as many
+   * Rounds as the mode can ask of the list, 15 at most, and needs 5; it keeps
+   * no Best result and earns only the XP of its right Rounds, none for its
+   * end (`GameRounds.list` says it is one). Nothing changes when the mode
+   * can't start one, or with the `listGame` Feature Switch off.
+   */
+  startList(modeId: string, list: readonly string[]): Promise<void>;
+  /**
+   * The ids of the Game Modes on offer that can start a List Game of the
+   * list, in the order they register: those with a Round limit and no time
+   * limit that can ask at least 5 of its Eligible Entries. None with the
+   * `listGame` Feature Switch off.
+   */
+  listModes(list: readonly string[]): Promise<readonly string[]>;
+  /**
+   * Whether any Game Mode can start a List Game of a list the user keeps
+   * (Favorites, a Collection, History), as `listModes` says it, told at once.
+   * Undefined while that hangs on Entries the Language Pack has not given yet,
+   * as in the first moments after a launch: `listModes` waits for them.
+   */
+  canStartList(list: readonly string[]): boolean | undefined;
   /**
    * Answers the current Round in its form: an option picked, a vowel tapped,
    * a pair matched, chips in order or typed text. A wrong answer costs a Life
@@ -146,11 +181,13 @@ export async function openGame({
   entries,
   history,
   knowledge,
+  ownWords,
   xp,
   userState,
   clock,
   random,
   schedule,
+  turns,
   modes: registered,
   eligibility,
   dayTurned,
@@ -160,9 +197,11 @@ export async function openGame({
   edition: GameEdition;
   /** The Edition's text comparison, built once by the composition. */
   comparison: TextComparison;
-  entries: Pick<Entries, 'eligibleOfKind'>;
+  entries: Pick<Entries, 'eligibleOfKind' | 'eligibleOfKindNow' | 'eligibleAmong'>;
   history: Pick<History, 'list'>;
   knowledge: Pick<Knowledge, 'weak' | 'answer' | 'confirm'>;
+  /** The reader's Own Words, which «Пари» asks once they are on in Games. */
+  ownWords: Pick<OwnWords, 'shownIn' | 'mark' | 'subscribe'>;
   /**
    * The XP log, which a right Round, a finished Game and a new Best result
    * earn XP in, and which keeps each Round answered wrong.
@@ -178,6 +217,8 @@ export async function openGame({
    * `planOffers` tries, and a timed Game ends on its first answer after.
    */
   schedule?: Schedule;
+  /** The turns the offers are planned in; without them, as in tests, in one piece. */
+  turns?: Turns | undefined;
   modes: readonly GameMode[];
   eligibility: Pick<Subject<void>, 'subscribe'>;
   dayTurned: Pick<Subject<LocalDate>, 'subscribe'>;
@@ -202,12 +243,26 @@ export async function openGame({
     subscribers.tell,
   );
   /** The one place that decides whether a mode can start, see `createRoundPlanner`. */
-  const planners = { history, knowledge, random, edition, comparison };
+  const planners = {
+    history,
+    knowledge,
+    random,
+    edition,
+    comparison,
+    ownWords: () => ownWords.shownIn('games'),
+  };
   const planRounds = createRoundPlanner(planners);
+  const planList = createListPlanner(planners);
+  const canPlanList = createListCheck(planners);
+  const listOn = () => edition.isFeatureEnabled('listGame');
+  const takeTurns = createTakeTurns(turns);
   const offers = createGameOffers({
     modes,
     entries,
-    planRounds,
+    // A mode starts on its Entries alone, so it plays on once Own Words leave the Games.
+    planInTurns: createRoundPlannerInTurns({ ...planners, ownWords: () => [] }, takeTurns),
+    takeTurns,
+    ownWords,
     awards,
     xp,
     schedule,
@@ -222,6 +277,12 @@ export async function openGame({
       // A write that fails leaves the Game to end on its next answer.
       inTurn(() => moves.timeUp(ran)).catch(() => undefined);
     },
+    countedDown(ran) {
+      inTurn(() => {
+        moves.countedDown(ran);
+        return Promise.resolve();
+      }).catch(() => undefined);
+    },
   });
   const moveOn = createMoveOn({ schedule, moveOn: (shown) => inTurn(() => moves.moveOn(shown)) });
   const gameAnalytics = createGameAnalytics({ clock, analytics });
@@ -232,6 +293,7 @@ export async function openGame({
     modes,
     planRounds,
     planStart: createStartPlanner(planners),
+    planList,
     // With no schedule, nothing moves it on.
     banner: schedule !== undefined,
     awards,
@@ -243,6 +305,7 @@ export async function openGame({
   const finish = createFinishGame({ modes, awards, analytics: gameAnalytics, session });
   const moves = createGameMoves({
     knowledge,
+    ownWords,
     awards,
     analytics: gameAnalytics,
     time,
@@ -253,6 +316,9 @@ export async function openGame({
   });
 
   eligibility.subscribe(() => inTurn(() => offers.followEligibility()));
+  ownWords.subscribe(() => {
+    offers.followOwnWords();
+  });
   xp.subscribe(() => {
     inTurn(() => offers.followReset()).catch(() => undefined);
   });
@@ -269,6 +335,38 @@ export async function openGame({
     },
     subscribe: subscribers.subscribe,
     start: (modeId) => inTurn(() => start(modeId)),
+    startList: (modeId, list) => inTurn(() => (listOn() ? start(modeId, list) : Promise.resolve())),
+    async listModes(list) {
+      if (!listOn()) return [];
+      const ids = new Set(list);
+      const can: string[] = [];
+      // One mode after another, so the modes draw from the random source in turn.
+      for (const mode of modes.filter(listable)) {
+        await takeTurns();
+        const eligible = eligibleInGames(
+          await entries.eligibleOfKind(mode.entryKind, mode.alsoAsks),
+        );
+        if (canPlanList(mode, eligible, ids)) can.push(mode.id);
+      }
+      return can;
+    },
+    canStartList(list) {
+      if (!listOn()) return false;
+      const ids = new Set(list);
+      const inList = ofGames(entries.eligibleAmong([...ids]));
+      let unread = false;
+      for (const mode of modes.filter(listable)) {
+        const kinds: readonly AskableKind[] = [mode.entryKind, ...(mode.alsoAsks ?? [])];
+        const asked = inList.filter(
+          (entry) => kinds.includes(entry.kind) && (mode.asks?.(entry, edition) ?? true),
+        );
+        if (asked.length < LIST_GAME_MIN) continue;
+        const eligible = entries.eligibleOfKindNow(mode.entryKind, mode.alsoAsks);
+        if (eligible === undefined) unread = true;
+        else if (canPlanList(mode, eligibleInGames(eligible), ids)) return true;
+      }
+      return unread ? undefined : false;
+    },
     answer: (given: GivenAnswer) => moves.answer(given),
     next: () => inTurn(() => moves.next()),
     pause: () =>

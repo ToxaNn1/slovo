@@ -1,7 +1,10 @@
-import { buildShareCardContent, entryCardTitle, type AnyEntryCard } from '@slovo/core';
 import {
-  CollectionButton,
-  CollectionSheet,
+  buildShareCardContent,
+  entryCardTitle,
+  type AnyEntryCard,
+  type KnowledgeMark,
+} from '@slovo/core';
+import {
   CornerActions,
   DislikeButton,
   EntryMenuSheet,
@@ -15,18 +18,20 @@ import {
 } from '@slovo/ui';
 import { useState, type ReactNode } from 'react';
 
-import { refusalText } from '../saved/collection-refusal';
 import { deviceClock } from '../device/device-clock';
 import { edition, editionStrings } from '../edition/edition';
-import { useEntryCollections } from '../saved/collections';
+import { useCollectionAction } from '../saved/collection-action';
 import { useComposition } from '../composition';
 import { useFavorite } from '../saved/favorites';
 import { useKnowledgeMark } from '../knowledge/marks';
 import { useHide } from '../mix/hiding';
 import { useSendMistakeReport } from '../mistake-report-send';
+import { useDevicePhotos } from '../share/device-photos';
 import { sessionShareFormat, shareCardFileName } from '../share/share-card';
+import { usePinnedWordItem } from '../widget/pinned-word-item';
 import { useShell, type ShareCard } from '../shell-value';
 import { useEditionInEffect } from '../edition/remote-switches';
+import { useWordChipsSlot } from './word-chips';
 
 /** The Knowledge Mark of an Entry's card, as state plus callbacks. */
 type Knowledge = ReturnType<typeof useKnowledgeMark>;
@@ -80,14 +85,14 @@ interface EntryCardActions {
 }
 
 /** The actions of the card of an Entry, wherever the card appears. */
-function useEntryCardActions(card: AnyEntryCard): EntryCardActions {
+function useEntryCardActions(card: AnyEntryCard, askedToShare?: AskedToShare): EntryCardActions {
   const { entryId } = card;
   const title = entryCardTitle(card);
   const marks = useEntryMarks(entryId);
   const favorite = useFavorite(entryId);
   const hide = useHide(card);
-  const collection = useCollectionAction(entryId, title);
-  const share = useShareAction(card);
+  const collection = useCollectionAction(entryId);
+  const share = useShareAction(card, askedToShare);
   const report = useMistakeReportAction(entryId);
   const hideable = !(card.kind === 'word' && card.wordOfTheDay !== undefined);
   return {
@@ -112,12 +117,26 @@ function useEntryCardActions(card: AnyEntryCard): EntryCardActions {
 }
 
 /**
- * The slots of an Entry card, wherever the card appears: its corner
- * (`EntryCorner`) and its side swipes.
+ * The widget's share button asked the screen of a card to share it. The screen
+ * holds the ask until the reader closes the sheet: a return to the foreground
+ * can open the composition again and mount the card anew, sheet and all.
  */
-export function useEntrySlots(card: AnyEntryCard): EntryCardSlots {
-  const actions = useEntryCardActions(card);
+export interface AskedToShare {
+  readonly asked: boolean;
+  /** The reader closed the share sheet. */
+  readonly done: () => void;
+}
+
+/**
+ * The slots of an Entry card, wherever the card appears: its corner
+ * (`EntryCorner`), its side swipes and a Word's chips that turn it. With `askedToShare` its share sheet
+ * opens as the card shows.
+ */
+export function useEntrySlots(card: AnyEntryCard, askedToShare?: AskedToShare): EntryCardSlots {
+  const actions = useEntryCardActions(card, askedToShare);
+  const chips = useWordChipsSlot(card);
   return {
+    chips,
     corner: <EntryCorner actions={actions} />,
     swipe: entrySwipe(actions.marks),
   };
@@ -134,6 +153,7 @@ function EntryCorner({ actions }: { actions: EntryCardActions }) {
     <>
       <MenuCorner
         title={actions.title}
+        entryId={actions.card.entryId}
         entryKind={actions.card.kind}
         knowledge={actions.marks.knowledge}
         dislike={actions.dislike}
@@ -157,6 +177,7 @@ function EntryCorner({ actions }: { actions: EntryCardActions }) {
  */
 function MenuCorner({
   title,
+  entryId,
   entryKind,
   knowledge,
   dislike,
@@ -167,6 +188,7 @@ function MenuCorner({
   onReport,
 }: {
   title: string;
+  entryId: string;
   entryKind: AnyEntryCard['kind'];
   knowledge: Knowledge | undefined;
   dislike?: ReactNode;
@@ -178,8 +200,11 @@ function MenuCorner({
 }) {
   const [open, setOpen] = useState(false);
   const [followUp, setFollowUp] = useState<{ open: () => void }>();
+  const pin = usePinnedWordItem(entryId, open);
   const showToast = useUndoToast();
   const toasts = editionStrings.knowledge.swipe.menu.toasts;
+  /** The mark just set, which the toast names once the sheet is gone and no longer covers it. */
+  const [marked, setMarked] = useState<KnowledgeMark>();
   const close = () => {
     setOpen(false);
   };
@@ -197,6 +222,8 @@ function MenuCorner({
         favorite={favorite}
         collection={collection}
         onMore={() => {
+          // A sheet whose tab was hidden as it closed never said it was gone.
+          setMarked(undefined);
           setOpen(true);
         }}
       />
@@ -207,10 +234,10 @@ function MenuCorner({
         marks={
           knowledge && {
             mark: knowledge.mark,
+            // The sheet asks to close itself once the switch is seen over.
             onSet: (mark) => {
-              close();
               knowledge.set(mark);
-              showToast({ message: toasts[mark], brief: true });
+              setMarked(mark);
             },
             onClear: () => {
               close();
@@ -220,10 +247,21 @@ function MenuCorner({
           }
         }
         onShare={after(onShare)}
+        pin={
+          pin && {
+            pinned: pin.pinned,
+            onPress: () => {
+              close();
+              pin.onPress();
+            },
+          }
+        }
         onHide={after(onHide)}
         onReport={after(onReport)}
         onClose={close}
         onDismissed={() => {
+          if (marked !== undefined) showToast({ message: toasts[marked], brief: true });
+          setMarked(undefined);
           followUp?.open();
           setFollowUp(undefined);
         }}
@@ -243,8 +281,11 @@ interface OpenedAction {
  * there only when the binary can capture the Share Card and the Share Cards
  * switch is on in effect.
  */
-function useShareAction(card: AnyEntryCard): OpenedAction | undefined {
-  const [open, setOpen] = useState(false);
+function useShareAction(
+  card: AnyEntryCard,
+  askedToShare: AskedToShare | undefined,
+): OpenedAction | undefined {
+  const [open, setOpen] = useState(askedToShare?.asked === true);
   const { shareCard } = useShell();
   const share = useEditionInEffect().isFeatureEnabled('shareCards') ? shareCard : undefined;
   if (share === undefined) return undefined;
@@ -259,6 +300,7 @@ function useShareAction(card: AnyEntryCard): OpenedAction | undefined {
         visible={open}
         onClose={() => {
           setOpen(false);
+          askedToShare?.done();
         }}
       />
     ),
@@ -282,6 +324,9 @@ function EntryShareSheet({
 }) {
   const composition = useComposition();
   const content = buildShareCardContent({ card }, editionStrings, edition.locale, deviceClock);
+  const photos = useDevicePhotos((format) => {
+    void composition.analytics.shareCardSaved('entry', format);
+  });
   return (
     <ShareSheet
       visible={visible}
@@ -297,6 +342,7 @@ function EntryShareSheet({
         })
       }
       onClose={onClose}
+      photos={photos}
     />
   );
 }
@@ -324,52 +370,6 @@ function useMistakeReportAction(entryId: string): OpenedAction | undefined {
         onSend={({ type, comment }) => {
           close();
           send({ entryId, type, comment });
-        }}
-      />
-    ),
-  };
-}
-
-/**
- * The «До колекції» button of an Entry's corner, filled once the Entry is
- * in a Collection, and the sheet it opens, titled with the Entry.
- */
-function useCollectionAction(
-  entryId: string,
-  title: string,
-): {
-  button: ReactNode;
-  sheet: ReactNode;
-} {
-  const [open, setOpen] = useState(false);
-  const filing = useEntryCollections(entryId);
-  const filedNames = filing.collections
-    .filter(({ id }) => filing.isFiled(id))
-    .map(({ name }) => name);
-  return {
-    button: (
-      <CollectionButton
-        filed={filedNames.length > 0}
-        onPress={() => {
-          setOpen(true);
-        }}
-      />
-    ),
-    sheet: (
-      <CollectionSheet
-        visible={open}
-        entryTitle={title}
-        collections={filing.collections}
-        isFiled={filing.isFiled}
-        onToggle={filing.setFiled}
-        onClose={() => {
-          setOpen(false);
-        }}
-        onCreate={async (name) => {
-          const result = await filing.create(name);
-          return result.ok
-            ? undefined
-            : refusalText(editionStrings.collections.sheet.refusal, result.reason);
         }}
       />
     ),

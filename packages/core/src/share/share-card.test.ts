@@ -10,7 +10,15 @@ import { type ShareCardStrings } from './share-card';
 import { buildIdiomCard } from '../entries/idiom-card';
 import { buildSynonymRowCard } from '../entries/synonym-row-card';
 import { buildTipCard } from '../entries/tip-card';
-import { correction, fakeClock, idiom, synonymRow, tip, word } from '../test-support';
+import {
+  correction,
+  fakeClock,
+  idiom,
+  synonymRow,
+  testComparison,
+  tip,
+  word,
+} from '../test-support';
 import { createMemoryContentPort } from '../testing';
 
 /** The texts of the UA Edition a Share Card reads. */
@@ -34,6 +42,24 @@ const STRINGS = {
         few: '{count} дні поспіль',
         many: '{count} днів поспіль',
         other: '{count} дня поспіль',
+      },
+    },
+    vocabularySize: { title: 'Я знаю близько', detail: '{of}. А ти скільки?' },
+  },
+  vocabularySize: {
+    digitGroup: '\u00a0',
+    result: {
+      ofThousands: {
+        one: 'із {count} тисячі слів SLOVO',
+        few: 'із {count} тисяч слів SLOVO',
+        many: 'із {count} тисяч слів SLOVO',
+        other: 'із {count} тисячі слів SLOVO',
+      },
+      ofWords: {
+        one: 'із {count} слова SLOVO',
+        few: 'із {count} слів SLOVO',
+        many: 'із {count} слів SLOVO',
+        other: 'із {count} слова SLOVO',
       },
     },
   },
@@ -123,6 +149,7 @@ const entries = (content: Parameters<typeof createMemoryContentPort>[0] = {}) =>
   createEntries({
     content: createMemoryContentPort(content),
     edition: { isFeatureEnabled: () => true },
+    comparison: testComparison,
     choices: EVERYTHING_IN,
   });
 
@@ -557,5 +584,23 @@ describe('the Share Card of progress', () => {
     expect(
       buildShareCardContent({ streak: 3, date: '2026-11-01' }, STRINGS, 'uk', clock).label,
     ).toBe('1 листопада. Моя серія в SLOVO. 3 дні поспіль');
+  });
+
+  it('shows a Vocabulary Size Test result with its estimate out of the pack’s thousands', () => {
+    const vocabularySize = { estimate: 7000, total: 18_420, date: '2026-12-25' };
+
+    const content = buildShareCardContent({ vocabularySize }, STRINGS, 'uk', clock);
+
+    expect(content).toEqual({
+      shows: 'vocabularySize:7000:2026-12-25',
+      overline: '25 грудня',
+      label: '25 грудня. Я знаю близько 7\u00a0000 із 18 тисяч слів SLOVO. А ти скільки?',
+      body: {
+        kind: 'milestone',
+        title: 'Я знаю близько',
+        headline: '7\u00a0000',
+        detail: 'із 18 тисяч слів SLOVO. А ти скільки?',
+      },
+    });
   });
 });

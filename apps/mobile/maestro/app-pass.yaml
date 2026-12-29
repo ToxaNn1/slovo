@@ -90,6 +90,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/category/[categoryId]'
       SCREEN: category
+# A Category with sorted Words shows its Subcategories; «Усі слова» lists its cards.
+- runFlow:
+    when:
+      visible:
+        id: 'category-subcategory-all_words'
+    commands:
+      - tapOn:
+          id: 'category-subcategory-all_words'
+      - waitForAnimationToEnd
 # With `categoryFeed` off a Category's Entry opens on its own screen.
 - scrollUntilVisible:
     element:
@@ -104,6 +113,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/category-feed/[categoryId]'
       SCREEN: category-feed|entry-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/category/[categoryId]/[subcategoryId]'
+      LINK_PATH: 'category/emotions-character/all_words'
+      SCREEN: category
 # The grid the Dashboard's «Виправлення» rail opens: with `correctionTypeGrid`
 # on, the Correction types (`correction-types`), each opening its type;
 # off, the Categories of Corrections (`correction-categories`), each opening
@@ -206,6 +221,19 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/game/crossword'
       LINK_PATH: 'game/crossword'
       SCREEN: daily-crossword-screen|game
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/game/vocabulary-size'
+      LINK_PATH: 'game/vocabulary-size'
+      SCREEN: vocabulary-size-list|game
+# Flashcards and a List Game open only once dealt or started: with none on, each link goes back.
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/game/flashcards'
+      LINK_PATH: 'game/flashcards'
+      SCREEN: flashcards-screen|game
 
 # Теми (the Mix), the centre tab (CONTEXT.md, Mix)
 - runFlow:
@@ -223,8 +251,33 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - runFlow:
     file: app-pass/open.yaml
     env:
+      ROUTE: '/mix/category/[categoryId]/[subcategoryId]'
+      LINK_PATH: 'mix/category/emotions-character/all_words'
+      SCREEN: category
+- runFlow:
+    file: app-pass/open.yaml
+    env:
       ROUTE: '/settings/category/[categoryId]'
       LINK_PATH: 'settings/category/emotions-character'
+      SCREEN: category
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/settings/category/[categoryId]/[subcategoryId]'
+      LINK_PATH: 'settings/category/emotions-character/all_words'
+      SCREEN: category
+# The same screens from a Card back, whose way back is the card.
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/card/category/[categoryId]'
+      LINK_PATH: 'card/category/emotions-character'
+      SCREEN: category
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/card/category/[categoryId]/[subcategoryId]'
+      LINK_PATH: 'card/category/emotions-character/all_words'
       SCREEN: category
 
 # Saved
@@ -288,6 +341,18 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/saved/collections'
       LINK_PATH: 'saved/collections'
       SCREEN: collections
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/saved/play'
+      LINK_PATH: 'saved/play'
+      SCREEN: list-game|saved
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/saved/flashcards'
+      LINK_PATH: 'saved/flashcards'
+      SCREEN: flashcards-screen|saved
 # A Collection's screen from its card, and an Entry from its row: with no
 # Collection on the simulator both are passed over, but under `--state
 # full-saved` (`COLLECTION`) both are required.
@@ -328,6 +393,31 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/saved/collections/[collectionId]/[entryId]'
       TILE: 'collection-row-.+'
       SCREEN: entry-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/saved/own-words'
+      LINK_PATH: 'saved/own-words'
+      SCREEN: own-words
+# An Own Word the reader has not: the screen says so.
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/saved/own-words/[ownWordId]'
+      LINK_PATH: 'saved/own-words/own-none'
+      SCREEN: own-word-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/own-word/[ownWordId]'
+      LINK_PATH: 'own-word/own-none'
+      SCREEN: own-word-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/search/own-words/[ownWordId]'
+      LINK_PATH: 'search/own-words/own-none'
+      SCREEN: own-word-screen
 # A Collection Link no Account shared: the screen says so.
 - runFlow:
     file: app-pass/open.yaml
@@ -390,6 +480,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - runFlow:
     file: app-pass/open.yaml
     env:
+      ROUTE: '/settings/colors'
+      LINK_PATH: 'settings/colors'
+      SCREEN: colors-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
       ROUTE: '/settings/daily-goal'
       LINK_PATH: 'settings/daily-goal'
       SCREEN: daily-goal-screen
@@ -411,6 +507,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/narrator-voice'
       LINK_PATH: 'settings/narrator-voice'
       SCREEN: narrator-voice-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/settings/help'
+      LINK_PATH: 'settings/help'
+      SCREEN: help
 - runFlow:
     file: app-pass/open.yaml
     env:
@@ -441,6 +543,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/rarity-test'
       LINK_PATH: 'settings/rarity-test'
       SCREEN: rarity-test-back
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/settings/vocabulary-size'
+      LINK_PATH: 'settings/vocabulary-size'
+      SCREEN: vocabulary-size-list|settings
 # With `streakBreak` off Settings opens instead.
 - runFlow:
     file: app-pass/open.yaml
@@ -460,6 +568,18 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/widgets'
       LINK_PATH: 'settings/widgets'
       SCREEN: widget-guide
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/settings/app-icon'
+      LINK_PATH: 'settings/app-icon'
+      SCREEN: app-icon-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
+      ROUTE: '/settings/wallpaper'
+      LINK_PATH: 'settings/wallpaper'
+      SCREEN: wallpaper-screen
 
 # Back home.
 - runFlow:

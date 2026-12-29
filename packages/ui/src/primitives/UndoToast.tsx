@@ -41,6 +41,7 @@ import {
   undoToast,
   wedges,
   roleTextSize,
+  typeRoles,
 } from '../tokens';
 import { systemSchedule } from '../providers/system-schedule';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -69,8 +70,8 @@ const PLATE_IN = {
   easing: bezier(motion.plateToast.easing),
   reduceMotion: ReduceMotion.Never,
 };
-/** A toast with an undo fades out in place, so its undo stays under the finger. */
-const UNDO_OUT = {
+/** The ink toast fades out in place, so its undo, if any, stays under the finger. */
+const INK_OUT = {
   duration: undoToast.leaves,
   easing: Easing.linear,
   reduceMotion: ReduceMotion.Never,
@@ -81,8 +82,6 @@ const PLATE_OUT = {
   easing: bezier(motion.plateToast.easing),
   reduceMotion: ReduceMotion.Never,
 };
-/** The share of its width the toast's right edge slants in by at the bottom. */
-const TAIL = '4%';
 
 /** What one undo toast says and what its undo button does. */
 export interface UndoToastContent {
@@ -125,11 +124,12 @@ interface CardAnchor {
   card: HostInstance | null;
 }
 
-/** Where a toast over a card sits on its screen: the card's width, just above the tab bar. */
-interface OverCardPlace {
-  readonly left: number;
-  readonly width: number;
-}
+/** Where a toast sits on its screen once measured, over its usual place's style. */
+type MeasuredPlace =
+  /** Over a card on a pager's page: the card's width, just above the tab bar. */
+  | { readonly left: number; readonly width: number; readonly right: undefined }
+  /** On a screen whose card's tab bar stands at its foot: just above that bar. */
+  | { readonly bottom: number };
 
 /** Hears which card is on the pager's current page: a toast raised over a card goes over that one. */
 type CurrentCard = (anchor: CardAnchor, current: boolean) => void;
@@ -139,6 +139,9 @@ const UndoToastContext = createContext<
 >(undefined);
 const CurrentCardContext = createContext<CurrentCard | undefined>(undefined);
 const OverCardContext = createContext<CardAnchor | undefined>(undefined);
+const ToastFloorContext = createContext<((node: HostInstance | null) => void) | undefined>(
+  undefined,
+);
 
 /**
  * Wraps each page of a `VerticalPager`, the Feed's or a list's Feed's: a
@@ -161,7 +164,21 @@ export function OverCardToasts({ children }: { children: ReactNode }) {
       currentCard(anchor, false);
     };
   }, [anchor, current, currentCard, inPager]);
-  return <OverCardContext value={anchor}>{children}</OverCardContext>;
+  return (
+    <OverCardContext value={anchor}>
+      {/* A toast over a card keeps to the card's foot, so its tab bar is no floor (owner 09.12). */}
+      <ToastFloorContext value={undefined}>{children}</ToastFloorContext>
+    </OverCardContext>
+  );
+}
+
+/**
+ * The ref for the bar at the foot of a screen that a toast must not cover, an
+ * Entry card's tab bar on the Entry screen: a toast stands just above it.
+ * None on a pager's page, where a toast keeps to the card's foot.
+ */
+export function useToastFloorRef(): ((node: HostInstance | null) => void) | undefined {
+  return useContext(ToastFloorContext);
 }
 
 /** The anchor, if the card on its page gave its frame (`useOverCardFrameRef`). */
@@ -207,26 +224,44 @@ export function ClearOfToasts({ children }: { children: ReactNode }) {
 function placeOverCard(
   anchor: CardAnchor,
   host: HostInstance | null,
-  onPlaced: (place: OverCardPlace) => void,
+  onPlaced: (place: MeasuredPlace) => void,
 ) {
   const { card } = anchor;
   if (host === null || card === null) return;
   card.measureLayout(
     host,
     (left, _top, width) => {
-      onPlaced({ left, width });
+      onPlaced({ left, width, right: undefined });
+    },
+    noPlace,
+  );
+}
+
+/** Measures the bar a toast stands above, by layout, on the provider's view, `hostHeight` high. */
+function placeAboveFloor(
+  floor: HostInstance | null,
+  host: HostInstance | null,
+  hostHeight: number | undefined,
+  onPlaced: (place: MeasuredPlace) => void,
+) {
+  if (host === null || floor === null || hostHeight === undefined) return;
+  floor.measureLayout(
+    host,
+    (_left, top) => {
+      onPlaced({ bottom: hostHeight - top + space[2] });
     },
     noPlace,
   );
 }
 
 function noPlace() {
-  // A card that can't be measured keeps the toast in its usual place over the card.
+  // A card or a bar that can't be measured keeps the toast in its usual place.
 }
 const CloseUndoToastContext = createContext<(() => void) | undefined>(undefined);
 
 /**
- * Shows toasts at the bottom of the screen it wraps, one at a time: a new
+ * Shows toasts at the bottom of the screen it wraps, clear above the tab bar
+ * of an Entry card that stands there (`useToastFloorRef`), one at a time: a new
  * toast takes the place of the one before. The toasts live here, not in what
  * opened them, so a toast stays when the card it came from leaves. Each hides
  * by the `schedule` it is given, the system clock unless a test injects one.
@@ -242,10 +277,16 @@ export function UndoToastProvider({
     readonly id: number;
     readonly content: ToastContent;
     readonly overCard: boolean;
-    readonly place?: OverCardPlace;
+    readonly place?: MeasuredPlace;
   }>();
   const lastId = useRef(0);
   const host = useRef<HostInstance>(null);
+  const hostHeight = useRef<number>(undefined);
+  /** The bar at the screen's foot a toast stands above, while one is drawn. */
+  const floor = useRef<HostInstance>(null);
+  const floorRef = useCallback((node: HostInstance | null) => {
+    floor.current = node;
+  }, []);
   /** The card on the pager's current page, once that card gave its frame. */
   const currentCard = useRef<CardAnchor>(undefined);
   const hearCurrentCard = useCallback<CurrentCard>((anchor, current) => {
@@ -260,10 +301,12 @@ export function UndoToastProvider({
     const anchor =
       raisedOver === undefined ? undefined : (framed(currentCard.current) ?? raisedOver);
     setToast({ id, content, overCard: anchor !== undefined });
-    if (anchor === undefined) return;
-    placeOverCard(anchor, host.current, (place) => {
+    const onPlaced = (place: MeasuredPlace) => {
       setToast((shown) => (shown?.id === id ? { ...shown, place } : shown));
-    });
+    };
+    if (anchor === undefined)
+      placeAboveFloor(floor.current, host.current, hostHeight.current, onPlaced);
+    else placeOverCard(anchor, host.current, onPlaced);
   }, []);
   const dismiss = useCallback((id: number) => {
     setToast((shown) => (shown?.id === id ? undefined : shown));
@@ -275,8 +318,15 @@ export function UndoToastProvider({
     <UndoToastContext value={show}>
       <CurrentCardContext value={hearCurrentCard}>
         <CloseUndoToastContext value={close}>
-          <View ref={host} testID="undo-toast-screen" style={styles.fill}>
-            {children}
+          <View
+            ref={host}
+            testID="undo-toast-screen"
+            onLayout={({ nativeEvent }) => {
+              hostHeight.current = nativeEvent.layout.height;
+            }}
+            style={styles.fill}
+          >
+            <ToastFloorContext value={floorRef}>{children}</ToastFloorContext>
             {toast !== undefined && (
               <UndoToast
                 key={toast.id}
@@ -325,13 +375,13 @@ function noClose() {
 }
 
 /**
- * The ink wedge toast from the design, for 4 s: a red mark, the message in
- * the background colour on the ink, the left corners round and the right edge
- * slanting in. It comes in from the left, straightening as it comes. The
+ * The ink toast from the design, for 4 s: a red mark and the message in
+ * the background colour on an even ink plate, every corner round. It comes in from the
+ * left, straightening as it comes. The
  * plate toast of board 09 rises 30 pt from below as it fades in, for 3.2 s,
  * then sinks back as it fades out and keeps its place a moment longer, so a
  * late tap meant for its action never opens the row under it; the ink toast
- * with an undo fades out in place and holds the same way. While a finger is
+ * fades out in place, and holds the same way when it has an undo. While a finger is
  * down on its action, it waits for the finger to lift. A toast with
  * an action shows a bar along its foot that runs down while it stays. With
  * Reduce Motion either fades in place and out, with no bar. With VoiceOver on, VoiceOver moves to it and reads it, and a toast with
@@ -351,8 +401,8 @@ function UndoToast({
   onDismiss: (id: number) => void;
   schedule: Schedule;
   overCard: boolean;
-  /** Where the card it was raised over sits, once measured. */
-  place: OverCardPlace | undefined;
+  /** Where the card it was raised over, or the bar it stands above, puts it, once measured. */
+  place: MeasuredPlace | undefined;
 }) {
   const { width: windowWidth } = useWindowDimensions();
   // Each toast mounts afresh, so it waits for the system's answer before it comes in.
@@ -368,7 +418,7 @@ function UndoToast({
   const [counting, setCounting] = useState(false);
   /** Whether the toast is fading or sinking away on time. */
   const [leaving, setLeaving] = useState(false);
-  /** 1 while it shows, 0 once an ink toast with an undo has faded away. */
+  /** 1 while it shows, 0 once an ink toast has faded away. */
   const staying = useSharedValue(1);
   /** Whether a finger is down on its action, and whether its time ran out meanwhile. */
   const held = useRef({ down: false, due: false });
@@ -396,10 +446,6 @@ function UndoToast({
   });
   const hasAction = 'onUndo' in content || (plate && content.action !== undefined);
   const lasts = plate ? plateToast.lasts : 'brief' in content ? BRIEF_TOAST_MS : TOAST_MS;
-  const timeOut = useEffectEvent(() => {
-    if (plate || hasAction) setLeaving(true);
-    else closeOnTime();
-  });
   const startCountdown = useEffectEvent(() => {
     if (!hasAction || reduceMotion) return;
     setCounting(true);
@@ -411,7 +457,7 @@ function UndoToast({
   });
   const sinkAway = useEffectEvent(() => {
     if (plate) shown.value = withTiming(0, reduceMotion ? REDUCED_FADE : PLATE_OUT);
-    else staying.value = withTiming(0, reduceMotion ? REDUCED_FADE : UNDO_OUT);
+    else staying.value = withTiming(0, reduceMotion ? REDUCED_FADE : INK_OUT);
   });
 
   useEffect(() => {
@@ -425,7 +471,7 @@ function UndoToast({
         if (!active) return;
         if (!screenReader || !hasAction) {
           cancel = schedule(() => {
-            timeOut();
+            setLeaving(true);
           }, lasts);
         }
         if (!screenReader) {
@@ -452,9 +498,11 @@ function UndoToast({
       () => {
         closeEvent();
       },
-      plate ? plateToast.leaves + plateToast.holds : undoToast.leaves + undoToast.holds,
+      plate
+        ? plateToast.leaves + plateToast.holds
+        : undoToast.leaves + (hasAction ? undoToast.holds : 0),
     );
-  }, [leaving, plate, schedule]);
+  }, [leaving, plate, hasAction, schedule]);
 
   const tokens = useTokens();
   const key = useSchemeColors('light');
@@ -492,12 +540,7 @@ function UndoToast({
     <Animated.View
       testID="undo-toast"
       onAccessibilityEscape={close}
-      style={[
-        styles.place,
-        overCard && styles.overCard,
-        place !== undefined && { ...place, right: undefined },
-        inStyle,
-      ]}
+      style={[styles.place, overCard && styles.overCard, place, inStyle]}
     >
       {plate ? (
         <PlateFace
@@ -520,9 +563,9 @@ function UndoToast({
 }
 
 /**
- * The look of a toast, wherever it is placed: the ink with its left corners
- * round and its right edge slanting in, a red mark, the message in the
- * background colour, and what follows it, such as an undo button.
+ * The look of a toast, wherever it is placed: an even ink plate with every
+ * corner round and no slanted end (owner, 27.12), a red mark, the message in
+ * the background colour, and what follows it, such as an undo button.
  */
 export function ToastFace({
   message,
@@ -541,26 +584,12 @@ export function ToastFace({
   const { voice } = useEdition();
   const round = radii.chip + space[1];
   return (
-    <View style={styles.face}>
-      <View
-        style={[
-          styles.body,
-          {
-            backgroundColor: colors.ink,
-            borderTopLeftRadius: round,
-            borderBottomLeftRadius: round,
-          },
-        ]}
-      />
-      <Wedge
-        points={TAIL_SHAPE}
-        color={colors.ink}
-        width={TAIL}
-        height="100%"
-        style={styles.tail}
-      />
+    <View
+      testID="toast-face"
+      style={[styles.face, { backgroundColor: colors.ink, borderRadius: round }]}
+    >
       {countdown !== undefined && (
-        <View style={[styles.countdownTrack, { left: round }]}>{countdown}</View>
+        <View style={[styles.countdownTrack, { left: round, right: round }]}>{countdown}</View>
       )}
       <Wedge points={wedges.band} color={colors.accent} {...undoToast.mark} />
       {/* A long Word shrinks to its line rather than break inside it on the iPhone SE (QA 10.12). */}
@@ -656,7 +685,7 @@ function PlateFace({
             action.onPress();
             onAction();
           }}
-          hitSlop={space[3]}
+          hitSlop={(minTouchTarget - typeRoles.toastAction.lineHeight) / 2}
           style={({ pressed }) => ({ opacity: pressed ? pressedFade : 1 })}
         >
           <Text
@@ -688,7 +717,6 @@ function UndoButton({
   onLift,
 }: UndoToastContent & { onPress: () => void; onHold: () => void; onLift: () => void }) {
   const tokens = useTokens();
-  const key = useSchemeColors('light');
   const { voice } = useEdition();
   return (
     <Pressable
@@ -714,20 +742,13 @@ function UndoButton({
     >
       <Text
         {...roleTextSize('toastAction')}
-        style={[typeStyle('toastAction', tokens), { color: key.ink }]}
+        style={[typeStyle('toastAction', tokens), { color: tokens.colors.onAccent }]}
       >
         {undoLabel}
       </Text>
     </Pressable>
   );
 }
-
-/** The ink's right edge: from the top right corner in to the bottom. */
-const TAIL_SHAPE = [
-  [0, 0],
-  [1, 0],
-  [0, 1],
-] as const;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
@@ -747,12 +768,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    paddingLeft: space[3] + 2,
-    paddingRight: space[5] + 2,
+    paddingHorizontal: space[3] + 2,
     paddingVertical: space[3] + 2,
   },
-  body: { position: 'absolute', top: 0, bottom: 0, left: 0, right: TAIL },
-  tail: { position: 'absolute', top: 0, right: 0 },
   message: { flex: 1 },
   plate: {
     flexDirection: 'row',
@@ -768,7 +786,6 @@ const styles = StyleSheet.create({
   countdownTrack: {
     position: 'absolute',
     bottom: 0,
-    right: TAIL,
     height: plateToast.countdown,
   },
   plateTrack: { left: 0, right: 0 },

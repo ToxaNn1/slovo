@@ -6,6 +6,7 @@ import type { EntryRows } from './entries/entry-row';
 import { createWeeklyRecap, type WeeklyRecap } from './feed/weekly-recap';
 import type { Game } from './game/game';
 import type { Knowledge } from './knowledge/knowledge';
+import type { OwnWords } from './own-words/own-words';
 import type { ActiveDays } from './progress/active-days';
 import { openBadges, type Badges } from './progress/badges';
 import { openProgress, type Progress } from './progress/progress';
@@ -34,6 +35,7 @@ export async function openProgressParts({
   history,
   game,
   knowledge,
+  ownWords,
   xpLog,
   activeDays,
   communityCounters,
@@ -45,6 +47,7 @@ export async function openProgressParts({
   history: History;
   game: Game;
   knowledge: Knowledge;
+  ownWords: OwnWords;
   xpLog: XpLog;
   activeDays: ActiveDays;
   communityCounters: Pick<CommunityCounters, 'countSaved'>;
@@ -57,6 +60,7 @@ export async function openProgressParts({
       rows,
       userState,
       clock,
+      sortLocale: edition.languageTraits.sortLocale,
       communityCounters: {
         countSaved: async (entryId, saved, write) => {
           void entryEvent(saved ? 'favoriteAdded' : 'favoriteRemoved', entryId);
@@ -66,6 +70,7 @@ export async function openProgressParts({
     }),
     openCollections({
       rows,
+      ownWords,
       userState,
       clock,
       random,

@@ -61,7 +61,7 @@ function SettingsList() {
   const base = { current, update, edition, openScreen };
   const back = useSettingsBack(edition);
   const notificationsSummary = useNotificationsSummary();
-  const { dailyGoal } = useXpLogState();
+  const { dailyGoal, weeklyGoal } = useXpLogState();
   const learningRows = useLearningRows();
   const { breakLastDay } = learningRows;
   const accountRows = useAccountRows();
@@ -88,6 +88,7 @@ function SettingsList() {
           rows={learningRows}
           progress={{
             dailyGoal,
+            weeklyGoal,
             breakUntil: breakLastDay === undefined ? undefined : dayText(breakLastDay),
           }}
         />

@@ -13,7 +13,7 @@ import Animated, {
 import Svg, { Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { motion, quizOption, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile } from './PressedTile';
@@ -65,7 +65,6 @@ export function QuizOption({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
   const scale = useSharedValue(1);
@@ -95,7 +94,8 @@ export function QuizOption({
   const optionMotion = useAnimatedStyle(() => ({
     transform: [{ translateX: shake.value }, { scale: scale.value }],
   }));
-  const ink = look === 'right' ? keyInk : look === 'wrong' ? colors.background : colors.ink;
+  const ink =
+    look === 'right' ? colors.onAccent : look === 'wrong' ? colors.background : colors.ink;
   return (
     <View
       testID={`${testID}-place`}

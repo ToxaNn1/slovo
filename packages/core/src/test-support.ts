@@ -9,6 +9,8 @@ import {
   type Word,
 } from '@slovo/contracts';
 
+import type { Composition } from './composition-interface';
+import type { DueQuestion } from './due-quiz/held-picks';
 import { loadEdition, switchedOn, type Edition } from './edition/edition';
 import type { CategoryKind } from './entries/entry-kinds';
 import type { PlayedRound, Round, RoundAnswer } from './game/game';
@@ -252,6 +254,16 @@ export async function settle(): Promise<void> {
   for (let tick = 0; tick < 1_000; tick += 1) await Promise.resolve();
 }
 
+/** What the Due Quiz asks a list that opens now, once its questions have come. */
+export async function askedBy({
+  dueQuiz,
+}: Pick<Composition, 'dueQuiz'>): Promise<readonly DueQuestion[]> {
+  const leave = dueQuiz.subscribe(() => undefined);
+  await settle();
+  leave();
+  return dueQuiz.state.kind === 'asked' ? dueQuiz.state.questions : [];
+}
+
 /**
  * A test `Schedule` on the fake clock: what is scheduled runs only when the
  * test moves time past it, in the order it is due.
@@ -429,6 +441,7 @@ export function countingReads(content: ContentReadPort): {
     listCorrectionCategories: () => counted(content.listCorrectionCategories()),
     listIds,
     listWords: () => counted(content.listWords()),
+    listLemmas: () => counted(content.listLemmas()),
     getEntries: (ids) => counted(content.getEntries(ids)),
     listLinkedWordIds: (correctionId) => counted(content.listLinkedWordIds(correctionId)),
     listLinkingSynonymRowIds: (wordId) => counted(content.listLinkingSynonymRowIds(wordId)),
@@ -482,6 +495,7 @@ export async function openLiveEntries({
   const { entries, mix, rarityRange, hiddenEntries } = await openEligibility({
     content,
     edition,
+    comparison: testComparison,
     userState,
     clock: fakeClock().clock,
     eligibility: createSubject(),

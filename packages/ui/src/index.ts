@@ -5,6 +5,7 @@
 export { DeleteAccountButton } from './account/DeleteAccountButton';
 export { ResendButton } from './account/ResendButton';
 export { BackLink } from './primitives/BackLink';
+export { EdgeSwipeBack } from './primitives/EdgeSwipeBack';
 export { FeedError } from './feed/FeedStates';
 export { FeedLoading } from './feed/FeedLoading';
 export { TornThread } from './feed/TornThread';
@@ -13,6 +14,11 @@ export { GesturesHintSheet } from './feed/GesturesHintSheet';
 export { SwipeDemoStage, useGesturesDemo } from './entries/swipe-demo';
 export { AboutPanel } from './settings/AboutPanel';
 export { NarratorVoicePicker } from './settings/NarratorVoicePicker';
+export {
+  ColorSetPicker,
+  type ColorSetOption,
+  type WordFontOption,
+} from './settings/ColorSetPicker';
 export { OptionSampleNumber, OptionSampleWord, OptionScreen } from './settings/OptionScreen';
 export { RarityRangePicker } from './settings/RarityRangePicker';
 export type { RarityRangeValue } from './settings/RarityRangePicker';
@@ -32,9 +38,13 @@ export {
   SaveProgressCard,
 } from './feed/FeedNoticeCard';
 export { WeeklyRecapCard } from './feed/WeeklyRecapCard';
+export { OwnWordFeedCard } from './feed/OwnWordFeedCard';
 export { CommunityWordCard } from './feed/CommunityWordCard';
 export { YesterdayCard } from './feed/YesterdayCard';
 export { EntryCard, type EntryCardSlots } from './entries/EntryCard';
+export { CategoryPicture } from './categories/CategoryPicture';
+export { WordChipBack } from './entries/WordChipBack';
+export { type CardBackCalls, type WordChip, type WordChipsSlot } from './entries/word-chips';
 export { CardFeaturesProvider, noCardFeatures, type CardFeatures } from './entries/card-features';
 export { RevealPace } from './entries/reveal';
 export { EntryDetails } from './entries/EntryDetails';
@@ -65,16 +75,30 @@ export {
   type CrosswordHubGrid,
   type CrosswordMiniCell,
 } from './game/CrosswordDayCard';
+export { VocabularySizeCard } from './vocabulary-size/VocabularySizeCard';
+export {
+  VocabularySizeList,
+  type VocabularySizeListItem,
+} from './vocabulary-size/VocabularySizeList';
+export { VocabularySizeResult } from './vocabulary-size/VocabularySizeResult';
+export { VocabularySizeUnclear } from './vocabulary-size/VocabularySizeUnclear';
+export { rarityRangeLabel } from './settings/rarity-range-label';
 export { GameHubBand, GameHubMode, GamesTitle, HubTag, type GameHubMark } from './game/GameHub';
 export { useRevealInScroll } from './game/useRevealInScroll';
 export { CrosswordSolvedPoster } from './game/CrosswordSolvedPoster';
 export { GameEndPoster } from './game/GameEndPoster';
+export { FlashcardsGuide } from './game/FlashcardsGuide';
+export { FlashcardsEnd, FlashcardsPlay } from './game/Flashcards';
+export { ListPlaySheet, type ListPlayChoice, type ListPlaySign } from './game/ListPlaySheet';
 export { AnswerCard } from './game/AnswerCard';
 export { GameReview } from './game/GameReview';
-export { GameRound, QuickQuestionRound } from './game/GameRound';
+export { GameRound } from './game/GameRound';
+export { QuickQuestionRound } from './game/QuickQuestionRound';
 export { TypedAnswer, type TypedAnswerBlank } from './game/TypedAnswer';
 export { OrderedChips } from './game/OrderedChips';
 export { PairsGrid } from './game/PairsGrid';
+export { GameCountdown } from './game/GameCountdown';
+export { GameRulesSheet, type GameRule } from './game/GameRulesSheet';
 export { GameTimer } from './game/GameTimer';
 export type { CrossingGridCell, CrosswordPlace } from './game/CrossingGrid';
 export { DailyCrosswordBoard, type DailyCrosswordBoardPlay } from './game/DailyCrosswordBoard';
@@ -85,7 +109,7 @@ export { InterfaceSoundsProvider, useInterfaceSounds } from './providers/Interfa
 export { TapsProvider, type ControlTapped } from './providers/TapsProvider';
 export { CornerActions } from './knowledge/CornerActions';
 export { DislikeButton } from './knowledge/DislikeButton';
-export { EntryMenuSheet, type EntryMenuMarks } from './knowledge/EntryMenuSheet';
+export { EntryMenuSheet, type EntryMenuMarks, type EntryMenuPin } from './knowledge/EntryMenuSheet';
 export { type EntrySwipe } from './entries/SwipeMarks';
 export { HideChoiceSheet, type HideChoiceRow } from './mix/HideChoiceSheet';
 export { ScreenTitle, SectionLabel } from './primitives/headings';
@@ -116,6 +140,11 @@ export { TabBarButton } from './primitives/TabBarButton';
 export { LabelChip } from './primitives/LabelChip';
 export { GoogleSignInButton } from './primitives/GoogleSignInButton';
 export { LearningRow } from './saved/Learning';
+export { OwnWordPlacesSheet, type OwnWordPlaceRow } from './saved/OwnWordPlacesSheet';
+export { OwnWordRow } from './saved/OwnWordRow';
+export { OwnWordSheet, type EditionWord, type OwnWordSaveRefusal } from './saved/OwnWordSheet';
+export { OwnWordCard } from './saved/OwnWordCard';
+export { OwnWordMenuSheet } from './saved/OwnWordMenuSheet';
 export { DueQuizCard, DueQuizSheet } from './saved/DueQuiz';
 export { CollectionButton } from './saved/CollectionButton';
 export {
@@ -127,11 +156,18 @@ export { SavedTabs, type SavedTab } from './saved/SavedTabs';
 export { CollectionCard, NewCollectionCard } from './saved/CollectionCard';
 export { CollectionNameSheet } from './saved/CollectionNameSheet';
 export { CollectionSheet } from './saved/CollectionSheet';
+export {
+  FavoritesOrderSheet,
+  FavoritesToolbar,
+  SelectionBar,
+  type FavoritesOrderOption,
+} from './saved/FavoritesTools';
 export { BottomSheet, SheetScrollView } from './primitives/BottomSheet';
+export { useSheetOnScreen } from './primitives/sheets-on-screen';
 export { SheetTitle } from './primitives/SheetParts';
 export { NameSheet } from './primitives/NameSheet';
 export { TitledSheet } from './primitives/TitledSheet';
-export { Mascot } from './primitives/Mascot';
+export { Mascot, type MascotGround } from './primitives/Mascot';
 export { Placeholder } from './primitives/Placeholder';
 export {
   PronunciationButton,
@@ -145,7 +181,16 @@ export { Switch } from './primitives/Switch';
 export { SearchField, SearchLink } from './primitives/SearchField';
 export { ProblemLine, TextField } from './primitives/TextField';
 export { MistakeReportSheet } from './mistake-reports/MistakeReportSheet';
-export { ShareSheet, type ShareSheetOutcome } from './share/ShareSheet';
+export { FeedbackSheet, type FeedbackSheetDraft } from './feedback/FeedbackSheet';
+export {
+  type PhotosSaveOutcome,
+  ShareSheet,
+  type ShareSheetFormat,
+  type ShareSheetOutcome,
+  type ShareSheetPhotos,
+} from './share/ShareSheet';
+export { type LockScreenTexts } from './share/LockScreen';
+export { WallpaperCard, type ScreenSize } from './share/WallpaperCard';
 export {
   ChoiceRow,
   NavigationRow,
@@ -156,12 +201,15 @@ export {
   TimeRow,
 } from './settings/SettingsRows';
 export type { RowIcon, SettingsRowEnd } from './settings/SettingsRows';
+export { DayToggles } from './settings/DayToggles';
 export { SplashOverlay } from './onboarding/SplashOverlay';
 export { SearchButton } from './search/SearchButton';
 export { RecentQueries } from './search/RecentQueries';
 export { SearchLabel } from './search/SearchLabel';
 export { SearchSuggestions } from './search/SearchSuggestions';
-export { StatsPill } from './progress/StatsPill';
+export { StatsPill, type StatsPillGoal } from './progress/StatsPill';
+export { StreakReturnSheet } from './progress/StreakReturnSheet';
+export { UpdateSheet } from './dashboard/UpdateSheet';
 export { XpPill } from './progress/XpPill';
 export { FeedHeader } from './feed/FeedHeader';
 export { FeedHeaderBar } from './feed/FeedHeaderBar';
@@ -185,7 +233,13 @@ export {
 } from './categories/CuratedCollectionsRail';
 export { RailScreenHero } from './dashboard/RailScreenHero';
 export { CategoriesRail } from './categories/CategoriesRail';
-export { CategoryGrid, GridTitle, type GridTile } from './categories/CategoryGrid';
+export {
+  CategoryCoverGrid,
+  CategoryGrid,
+  GridTitle,
+  HeroTiles,
+  type GridTile,
+} from './categories/CategoryGrid';
 export { CorrectionTypeGrid } from './categories/CorrectionTypeGrid';
 export { CorrectionCategoryGrid } from './categories/CorrectionCategoryGrid';
 export {
@@ -200,8 +254,10 @@ export { BadgeSheet } from './progress/BadgeSheet';
 export { BadgeStamp } from './progress/BadgeStamp';
 export { BadgeToast } from './progress/BadgeToast';
 export { NewLevelScreen } from './progress/NewLevelScreen';
-export { LevelCard } from './progress/LevelCard';
-export { ProfileHeader, type ProfileReader } from './progress/ProfileHeader';
+export { ProfileCard, type ProfileCardLevel } from './progress/ProfileCard';
+export { ProfileTabs } from './progress/ProfileTabs';
+export { BadgeShelf, NextBadgeCard } from './progress/BadgeShelf';
+export { FreezeRow, GoalCard } from './progress/ProfileCards';
 export { LevelLadder } from './progress/LevelLadder';
 export { StatsSheet } from './progress/StatsSheet';
 export { StreakFreezeCard } from './progress/StreakFreezeCard';
@@ -209,7 +265,6 @@ export type { MoodDays } from './progress/mood-line';
 export { systemSchedule } from './providers/system-schedule';
 export {
   categoryGrid,
-  categoryGridBox,
   correctionGrid,
   categoryTile,
   collectionCard,
@@ -217,15 +272,19 @@ export {
   correctionTile,
   dashboard,
   designTokens,
+  appearanceTokens,
   feedHeader,
   feedLoading,
   disabledOpacity,
   minTouchTarget,
   mascotWidth,
   onboardingLayout,
+  widgetDrawing,
   railScreen,
   rowPadding,
+  flashcard,
   gameHub,
+  ownWordDrawing,
   savedHeader,
   tabTitleTop,
   accountCardRadius,
@@ -235,6 +294,8 @@ export {
   fontScaleCap,
   digitFaceScale,
   STACK_AT_FONT_SCALE,
+  capitalMarkRoom,
+  paddedTypeStyle,
   tightLineDrop,
   typeStyle,
   roleTextSize,
@@ -243,8 +304,9 @@ export {
   type ShareCardFormat,
 } from './tokens';
 export { textScale, useTextScale } from './text-scale';
-export { TokensProvider, useTokens } from './providers/TokensProvider';
+export { BrandFonts, TokensProvider, useTokens } from './providers/TokensProvider';
 export { ReduceMotionProvider } from './providers/ReduceMotionProvider';
+export { OverScreen, OverScreenProvider } from './providers/OverScreenProvider';
 export { RouteProvider, useRouteOnScreen } from './providers/RouteProvider';
 export { useReduceMotion } from './providers/useReduceMotion';
 export { WedgeLoader } from './primitives/WedgeLoader';
@@ -252,6 +314,7 @@ export {
   ClearOfToasts,
   UndoToastProvider,
   useOverCardFrameRef,
+  useCloseUndoToast,
   useUndoToast,
   type PlateToastContent,
   type ToastContent,
@@ -263,5 +326,11 @@ export {
   type VerticalPagerHandle,
 } from './primitives/VerticalPager';
 export { VowelButtons } from './game/VowelButtons';
-export { WidgetGuide, WidgetGuideSteps } from './settings/WidgetGuide';
+export { SampleWidget, WidgetGuide, WidgetGuideSteps } from './settings/WidgetGuide';
+export {
+  WallpaperGuide,
+  type GuideWallpaperLook,
+  type LockScreenClock,
+} from './settings/WallpaperGuide';
+export { AppIconPicker, type AppIconOption } from './settings/AppIconPicker';
 export { WidgetPreviews } from './settings/WidgetPreviews';

@@ -5,6 +5,13 @@ import type { XpRecord } from './records';
 import { ACTIVE_DAY_XP } from './streak';
 
 type WordGoalRecord = Extract<XpRecord, { kind: 'word-goal' }>;
+type WeekGoalRecord = Extract<XpRecord, { kind: 'week-goal' }>;
+
+/** The start of the id of a Streak return's record, before its missed date (ADR 0244). */
+export const STREAK_RETURN_ID = 'streak-return-';
+
+/** Whether a record's id, scoped after a reset or not, is a Streak return's. */
+const isStreakReturnId = (id: string) => id.startsWith(STREAK_RETURN_ID);
 type XpGoalRecord = Extract<XpRecord, { kind: 'daily-goal' }>;
 type XpEntryRecord = Extract<XpRecord, { kind: 'xp' }>;
 
@@ -50,7 +57,11 @@ export interface XpLogMilestones {
   readonly opened: ReadonlySet<string>;
 }
 
-/** Counts XP records in turn: Review XP up to the daily cap of its date, Seen-Word records up to the Daily Goal of theirs. */
+/**
+ * Counts XP records in turn: Review XP up to the daily cap of its date,
+ * Seen-Word records up to the most the Daily Goal in force let them count at
+ * any instant of their date, which a later record may raise.
+ */
 export interface XpCounter {
   /** The XP the record counts, given the records counted before it. */
   readonly count: (record: XpEntryRecord) => number;
@@ -77,6 +88,12 @@ export interface XpLogFold {
   readonly goalSetOn: (date: string, at?: string) => DailyGoal | null | undefined;
   /** The Daily Goal in force on a local date (at an instant of it): none while it is off or none is set. */
   readonly goalOf: (date: string, at?: string) => DailyGoal | undefined;
+  /**
+   * The Weekly Goal in force on a local date, or at the instant `at` of it
+   * (ADR 0244): the last `week-goal` on or before it, while no `word-goal`
+   * came after it; none with the Daily Goal's switch off.
+   */
+  readonly weekGoalOf: (date: string, at?: string) => DailyGoal | undefined;
   /** Whether a record counts: it comes after the latest reset marker, or there is none. */
   readonly counts: (record: XpRecord) => boolean;
   /** A counter of XP records afresh, by the same caps. */
@@ -98,8 +115,10 @@ export interface XpLogFold {
   readonly active: ReadonlySet<string>;
   /** The local dates the Daily Goal was met on: their `goal-met` records. */
   readonly met: ReadonlySet<string>;
-  /** The missed local dates a consumed Streak freeze covers. */
+  /** The missed local dates a consumed Streak freeze covers, the Streak returns' included. */
   readonly frozen: ReadonlySet<string>;
+  /** The missed local dates a Streak return covers (ADR 0244): its freeze record by a return's id. */
+  readonly returned: ReadonlySet<string>;
   /** The length of each Break and when it was started last, by the local date it starts on. */
   readonly started: ReadonlyMap<string, { readonly days: number; readonly at: string }>;
   /** The days each Break covers by the local date it starts on, cut at the day it ended early. */
@@ -196,7 +215,8 @@ function breaksOf(
 /**
  * Folds the XP log, its records by id in the order kept, by the Edition's
  * rules: only the records after the latest reset marker count, Review XP up
- * to the daily cap and Seen-Word XP up to the day's Daily Goal, a day is an
+ * to the daily cap and Seen-Word XP up to the Daily Goal in force as they
+ * came, never less than a day had earned before its goal changed, a day is an
  * Active Day once its goal is met or, with none in force, once it has 5 XP.
  */
 export function foldXpLog(
@@ -224,21 +244,110 @@ export function foldXpLog(
   const goalOf = (date: string, at?: string) =>
     dailyGoal ? (goalSetOn(date, at) ?? undefined) : undefined;
 
+  const byDateAndInstant = (one: { date: string; at: string }, other: typeof one) =>
+    one.date === other.date ? one.at.localeCompare(other.at) : one.date.localeCompare(other.date);
+  const weekGoals = all
+    .flatMap(([, record]) => (record.kind === 'week-goal' ? [record] : []))
+    .sort(byDateAndInstant);
+  /** The last of the goal records on or before the date, or its instant `at`. */
+  function lastOf<T extends { date: string; at: string }>(
+    goals: readonly T[],
+    date: string,
+    at?: string,
+  ): T | undefined {
+    let last: T | undefined;
+    for (const record of goals) {
+      if (record.date > date) break;
+      if (record.date === date && at !== undefined && record.at > at) break;
+      last = record;
+    }
+    return last;
+  }
+  function weekGoalOf(date: string, at?: string): DailyGoal | undefined {
+    if (!dailyGoal) return undefined;
+    const week: WeekGoalRecord | undefined = lastOf(weekGoals, date, at);
+    if (week === undefined) return undefined;
+    const word = lastOf(wordGoals, date, at);
+    // A week goal is written with a `word-goal` of none at its instant: a tie is the week's.
+    return word === undefined || byDateAndInstant(word, week) <= 0 ? week.goal : undefined;
+  }
+
+  /** How many of the instants, in order, are at or before `instant`. */
+  function countUpTo(instants: readonly string[], instant: string): number {
+    let low = 0;
+    let high = instants.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if ((instants[middle] ?? '') <= instant) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  }
+
+  /** The instants of a local date at which its Daily Goal may change: those of its goal records. */
+  const goalChanges = new Map<string, string[]>();
+  for (const { date, at } of [...wordGoals, ...weekGoals]) {
+    const ofDay = goalChanges.get(date);
+    if (ofDay === undefined) goalChanges.set(date, [at]);
+    else ofDay.push(at);
+  }
+
   function counter(): XpCounter {
     const reviewXp = new Map<string, number>();
     const seenWords = new Map<string, number>();
-    const goals = new Map<string, DailyGoal | undefined>();
-    function goalFor(date: string): DailyGoal | undefined {
-      if (!goals.has(date)) goals.set(date, goalOf(date));
-      return goals.get(date);
+    /** The instants of the Seen-Word records counted on each local date, in order. */
+    const seenAt = new Map<string, string[]>();
+
+    /**
+     * The Seen-Word records a local date counts: the most its records up to
+     * an instant came to under the Daily Goal in force at that instant, at any
+     * instant of the day. So a goal lowered, or a move from a Weekly to a
+     * Daily Goal, takes back nothing earned before it, a goal raised counts
+     * the records it makes room for, and none counts past the highest goal.
+     * It reads only the instants, so it is the same in any order kept. A day
+     * with one goal throughout, as nearly every day is, needs no look at them.
+     */
+    function seenWordsCounted(date: string, instants: readonly string[]): number {
+      const changes = goalChanges.get(date);
+      if (changes === undefined) return Math.min(instants.length, dayGoalOf(date));
+      let most = 0;
+      for (const instant of [...instants, ...changes]) {
+        most = Math.max(most, Math.min(countUpTo(instants, instant), goalAt(date, instant)));
+      }
+      return most;
     }
+    const dayGoals = new Map<string, number>();
+    /** The Daily Goal of a date on which none was set, none counting as no cap. */
+    function dayGoalOf(date: string): number {
+      let goal = dayGoals.get(date);
+      if (goal === undefined) {
+        goal = goalOf(date) ?? Infinity;
+        dayGoals.set(date, goal);
+      }
+      return goal;
+    }
+    const goalsAt = new Map<string, number>();
+    /** The Daily Goal in force at the instant of the date, none counting as no cap. */
+    function goalAt(date: string, instant: string): number {
+      const key = `${date} ${instant}`;
+      let goal = goalsAt.get(key);
+      if (goal === undefined) {
+        goal = goalOf(date, instant) ?? Infinity;
+        goalsAt.set(key, goal);
+      }
+      return goal;
+    }
+
     return {
-      count: ({ source, date, amount }) => {
+      count: ({ source, date, at, amount }) => {
         if (source === 'seen-word') {
+          const instants = seenAt.get(date) ?? [];
+          instants.splice(countUpTo(instants, at), 0, at);
+          seenAt.set(date, instants);
           const before = seenWords.get(date) ?? 0;
-          if (before >= (goalFor(date) ?? Infinity)) return 0;
-          seenWords.set(date, before + 1);
-          return amount;
+          const counted = seenWordsCounted(date, instants);
+          seenWords.set(date, counted);
+          return (counted - before) * amount;
         }
         if (source !== 'review-answer') return amount;
         const before = reviewXp.get(date) ?? 0;
@@ -260,6 +369,7 @@ export function foldXpLog(
   const active = new Set<string>();
   const met = new Set<string>();
   const frozen = new Set<string>();
+  const returned = new Set<string>();
   const started = new Map<string, { days: number; at: string }>();
   /** The day each Break ended early and the start it ended, by the local date it starts on. */
   const ended = new Map<string, { date: string; startedAt: string }>();
@@ -304,6 +414,7 @@ export function foldXpLog(
         break;
       case 'freeze':
         frozen.add(record.date);
+        if (isStreakReturnId(id)) returned.add(record.date);
         break;
       case 'break': {
         const before = started.get(record.date);
@@ -328,6 +439,7 @@ export function foldXpLog(
         xpGoals.push(record);
         break;
       case 'word-goal':
+      case 'week-goal':
       case 'reset':
         break;
       case 'goal-met':
@@ -431,6 +543,7 @@ export function foldXpLog(
     wordGoals,
     goalSetOn,
     goalOf,
+    weekGoalOf,
     counts,
     counter,
     add,
@@ -447,6 +560,7 @@ export function foldXpLog(
     active,
     met,
     frozen,
+    returned,
     started,
     get breaks() {
       return breaksOf(started, ended);

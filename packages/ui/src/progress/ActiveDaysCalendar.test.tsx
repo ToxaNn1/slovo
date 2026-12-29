@@ -8,6 +8,7 @@ import {
 } from '@slovo/ui';
 import { describe, expect, it } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 
@@ -37,6 +38,14 @@ const strings = testStrings({
         future: '{day} {month}, to come',
         break: '{day} {month}, break',
         frozen: '{day} {month}, frozen',
+      },
+      legend: {
+        active: 'Active',
+        missed: 'Missed',
+        frozen: 'Frozen',
+        break: 'Break',
+        today: 'Today',
+        future: 'To come',
       },
     },
   },
@@ -70,7 +79,7 @@ const weeks = weeksOf((month, day) => {
 const light = { ...coreTokens.colors.light, accent: '#E0301E' };
 const tokens = { ...coreTokens, colors: { ...coreTokens.colors, light } };
 
-async function renderCalendar(calendar: readonly CalendarWeek[]) {
+async function renderCalendar(calendar: readonly CalendarWeek[], legend = false) {
   await render(
     <SafeAreaProvider
       initialMetrics={{
@@ -80,7 +89,7 @@ async function renderCalendar(calendar: readonly CalendarWeek[]) {
     >
       <TokensProvider tokens={tokens} colorScheme="light">
         <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-          <ActiveDaysCalendar weeks={calendar} />
+          <ActiveDaysCalendar weeks={calendar} legend={legend} />
         </EditionProvider>
       </TokensProvider>
     </SafeAreaProvider>,
@@ -107,7 +116,7 @@ describe('the Active Days calendar', () => {
   it('keeps the day numbers and weekday names to their cells at the largest text sizes', async () => {
     await renderCalendar(weeks);
 
-    const day = within(screen.getByLabelText('30 Sep., active')).getByText('30', {
+    const day = within(screen.getByLabelText('28 Sep., missed')).getByText('28', {
       includeHiddenElements: true,
     });
     expect(day).toHaveProp('maxFontSizeMultiplier', fontScaleCap.number);
@@ -117,19 +126,78 @@ describe('the Active Days calendar', () => {
     );
   });
 
-  it('draws each day as a tile in its state: active red, today ink, missed plain, to come none', async () => {
+  it('draws each day in its state: active the accent, today filled, missed plain, a freeze and a Break sunken, to come dashed', async () => {
     await renderCalendar(weeks);
 
-    const { accent, ink, tile } = light;
+    const { accent, background, ink, muted, surfaceSunken, tile } = light;
     const face = (date: string) => screen.getByTestId(`stats-calendar-${date}-face`);
     expect(face('2026-10-01')).toHaveStyle({ backgroundColor: accent });
     expect(face('2026-10-28')).toHaveStyle({ backgroundColor: ink });
     expect(face('2026-10-02')).toHaveStyle({ backgroundColor: tile });
+    expect(face('2026-10-05')).toHaveStyle({ backgroundColor: surfaceSunken });
+    expect(face('2026-10-12')).toHaveStyle({ backgroundColor: surfaceSunken });
     expect(face('2026-11-01')).toHaveStyle({
       backgroundColor: 'transparent',
       borderStyle: 'dashed',
     });
+    expect(within(face('2026-10-28')).getByText('28')).toHaveStyle({ color: background });
+    expect(within(face('2026-10-02')).getByText('2')).toHaveStyle({ color: muted });
   });
+
+  it('draws no number on a marked day: an Active Day, a frozen one and a Break day have a mark in place of their number', async () => {
+    await renderCalendar(weeks);
+
+    for (const [date, number] of [
+      ['2026-10-01', '1'],
+      ['2026-10-05', '5'],
+      ['2026-10-12', '12'],
+    ] as const) {
+      const face = screen.getByTestId(`stats-calendar-${date}-face`);
+      expect(within(face).queryByText(number)).toBeNull();
+      expect(face.children).toHaveLength(1);
+    }
+  });
+
+  it('marks today with a check once it is an Active Day', async () => {
+    await renderCalendar(
+      weeks.map((week) =>
+        week.map((day) => (day.state === 'today' ? { ...day, active: true } : day)),
+      ),
+    );
+
+    const today = screen.getByLabelText('Today, 28 Oct., active');
+    expect(within(today).queryByText('28')).toBeNull();
+    expect(screen.getByTestId('stats-calendar-2026-10-28-face').children).toHaveLength(1);
+  });
+
+  it('says what each look means in a legend, where it is asked for', async () => {
+    await renderCalendar(weeks);
+    expect(screen.queryByTestId('stats-calendar-legend')).toBeNull();
+
+    await renderCalendar(weeks, true);
+
+    const legend = within(screen.getByTestId('stats-calendar-legend'));
+    for (const word of ['Active', 'Missed', 'Frozen', 'Break', 'Today', 'To come'])
+      expect(legend.getByText(word)).toBeOnTheScreen();
+  });
+
+  it.each([
+    [440, 1, 3],
+    [440, 1.2, 2],
+    [375, 1, 2],
+  ])(
+    'draws the legend of a %s pt wide phone at a text size of %s in %s columns, so no word leaves the screen',
+    async (width, fontScale, columns) => {
+      const window = Dimensions.get('window');
+      Dimensions.set({ window: { ...window, width, fontScale } });
+      try {
+        await renderCalendar(weeks, true);
+        expect(screen.getByTestId('stats-calendar-legend').children).toHaveLength(columns);
+      } finally {
+        Dimensions.set({ window });
+      }
+    },
+  );
 
   it('is left out with no weeks, as with its Feature Switch off', async () => {
     await renderCalendar(weeks);

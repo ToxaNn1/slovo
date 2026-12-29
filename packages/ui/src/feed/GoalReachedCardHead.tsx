@@ -53,7 +53,7 @@ export function GoalReachedCardHead({
       <Animated.View testID="goal-reached-top" style={[styles.top, topStyle]}>
         <Text
           {...roleTextSize('goalReachedLabel')}
-          style={[typeStyle('goalReachedLabel', tokens), { color: ink }]}
+          style={[typeStyle('goalReachedLabel', tokens), { color: tokens.colors.onAccent }]}
         >
           {label}
         </Text>
@@ -72,7 +72,7 @@ export function GoalReachedCardHead({
           accessibilityRole="header"
           numberOfLines={2}
           adjustsFontSizeToFit
-          style={[typeStyle('goalReachedTitle', tokens), { color: ink }]}
+          style={[typeStyle('goalReachedTitle', tokens), { color: tokens.colors.onAccent }]}
         >
           {title}
         </Text>
@@ -80,7 +80,7 @@ export function GoalReachedCardHead({
       <Animated.View style={[styles.text, messageStyle]}>
         <Text
           {...roleTextSize('goalReachedText')}
-          style={[typeStyle('goalReachedText', tokens), { color: ink }]}
+          style={[typeStyle('goalReachedText', tokens), { color: tokens.colors.onAccent }]}
         >
           {message}
         </Text>
@@ -90,7 +90,7 @@ export function GoalReachedCardHead({
           <Animated.View style={captionStyle}>
             <Text
               {...roleTextSize('goalReachedCaption')}
-              style={[typeStyle('goalReachedCaption', tokens), { color: ink }]}
+              style={[typeStyle('goalReachedCaption', tokens), { color: tokens.colors.onAccent }]}
             >
               {collected}
             </Text>

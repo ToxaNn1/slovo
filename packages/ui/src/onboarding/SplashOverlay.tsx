@@ -205,7 +205,7 @@ export function SplashOverlay({ wordmark, tagline, onShown, onDone }: SplashOver
             adjustsFontSizeToFit
             style={[
               typeStyle('splashTagline', tokens),
-              roleAt('splashTagline', taglineSize),
+              roleAt('splashTagline', tokens, taglineSize),
               { color: colors.tagline },
             ]}
           >
@@ -295,9 +295,10 @@ function LetterRow({
   progress: SharedValue<number>;
   fit: Fit;
 }) {
-  const drawn = roleAt('splashLetter', typeRoles.splashLetter.size * fit.scale);
+  const tokens = useTokens();
+  const drawn = roleAt('splashLetter', tokens, typeRoles.splashLetter.size * fit.scale);
   // The row's clip leaves room for a capital's marks, such as Й's breve.
-  const room = capitalMarkRoom('splashLetter', drawn);
+  const room = capitalMarkRoom('splashLetter', tokens, drawn);
   const pad = letters.pad * fit.scale;
   return (
     <View
@@ -357,7 +358,7 @@ function Letter({
         typeStyle('splashLetter', tokens),
         {
           color: tokens.colors.ink,
-          ...roleAt('splashLetter', size * fit.scale),
+          ...roleAt('splashLetter', tokens, size * fit.scale),
           letterSpacing: letterSpacing * fit.scale,
         },
         style,

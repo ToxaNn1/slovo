@@ -75,8 +75,10 @@ function HiddenList() {
             as="row"
             leaving={leaving.has(item.testID)}
             onGone={() => {
-              setLeaving((now) => new Set([...now].filter((one) => one !== item.testID)));
-              show(item);
+              // Folded until the change is kept, or the row would stand whole again before it goes.
+              void show(item).then(() => {
+                setLeaving((now) => new Set([...now].filter((one) => one !== item.testID)));
+              });
             }}
           >
             <HiddenRow

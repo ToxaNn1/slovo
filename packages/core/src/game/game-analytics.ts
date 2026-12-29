@@ -8,6 +8,8 @@ import type { PlayingGame } from './round-machine';
 export interface GameAnalytics {
   /** A Game started in the mode, from now by the clock. */
   started(modeId: string): void;
+  /** The countdown before the Game ended: its duration counts from now by the clock. */
+  countedDown(): void;
   /** The Game just over, with its right answers. */
   finished(over: GameOver, right: number): void;
   /** The Game in play left before its end. */
@@ -23,7 +25,7 @@ export function createGameAnalytics({
   clock: Pick<Clock, 'now'>;
   analytics: Pick<Analytics, 'track'> | undefined;
 }): GameAnalytics {
-  /** When the Game in play started, by the clock. */
+  /** When the play of the Game started, by the clock: its start, or the end of its countdown. */
   let startedAt = clock.now();
 
   /** The whole seconds the clock has run since `from`. */
@@ -33,6 +35,9 @@ export function createGameAnalytics({
     started(modeId) {
       startedAt = clock.now();
       void analytics?.track('gameStarted', { mode: modeId }).catch(() => undefined);
+    },
+    countedDown() {
+      startedAt = clock.now();
     },
     finished(over, right) {
       void analytics
@@ -50,7 +55,8 @@ export function createGameAnalytics({
       void analytics
         ?.track('gameAbandoned', {
           mode: game.modeId,
-          durationSeconds: secondsSince(startedAt),
+          // Left under its countdown, the Game took no play time.
+          durationSeconds: game.countdown === undefined ? secondsSince(startedAt) : 0,
           played: game.played.length,
         })
         .catch(() => undefined);

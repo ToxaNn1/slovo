@@ -38,23 +38,58 @@ export const feedHeader = {
 } as const;
 
 /**
- * The Streak pill in the Feed's header: its height and corner radius, its
- * padding (the left side carries the mark, so it is tighter), the gap after
- * the mark and the mark's box.
+ * The Stats pill in the Feed's and the Dashboard's header, one pill cut on a
+ * slant (owner, 28.12): its height and corner radius, the padding of the
+ * Streak's part and of the goal's, each wider at the cut, and of the flame
+ * alone, the gap after a mark, the marks' boxes, the cut (how far it leans
+ * from the pill's top to its foot, the same as an angle, and the gap it
+ * leaves) and the slanted bar under the goal's numbers that fills with it: its
+ * height, how far over the pill's foot it lies, how much of the text's colour
+ * its unfilled part takes, and the least it shows once a Word counts.
  */
-export const streakPill = {
-  height: 32,
+export const statsPill = {
+  height: 34,
   radius: 10,
-  padding: { left: 8, right: 11 },
+  streak: { left: 9, right: 11, cut: 15 },
+  goal: { right: 10, cut: 14 },
   gap: 5,
-  mark: { width: 16, height: 18 },
+  mark: { width: 14, height: 16 },
+  check: { width: 13, height: 11 },
+  cut: { lean: 9, skew: '-14.8deg', gap: 4 },
+  progress: { height: 3, bottom: 4, rest: 0.28, least: 4 },
+} as const;
+
+/**
+ * The Community Word's card (owner, 28.12): its padding and the least gap
+ * between its parts; the rays behind them, `count` from `centre` in a box
+ * cut to the card, in the deep red at `opacity`; the ink plate of its name;
+ * the cream plate of the Entry, turned a little, which grows into place from
+ * `from` of its size; the ink note under it, over the plate's foot; the
+ * Mascot, as wide as the room left under them lets it be, and none under
+ * `least`; and how many readers must have saved the Entry for their number to
+ * be told.
+ */
+export const communityWordCard = {
+  padding: { top: 20, horizontal: 16, bottom: 16 },
+  gap: 14,
+  rays: {
+    count: 14,
+    box: { width: 369, height: 644 },
+    centre: { x: 184.5, y: 270 },
+    reach: 1200,
+    opacity: 0.42,
+  },
+  title: { maxWidth: 264, padding: { vertical: 12, horizontal: 22 } },
+  plate: { padding: { top: 26, horizontal: 20, bottom: 28 }, gap: 12, turn: '-2deg', from: 0.86 },
+  note: { padding: { vertical: 10, horizontal: 16 }, gap: 8, star: 14, over: 10, turn: '1.5deg' },
+  mascot: { width: 190, least: 84 },
+  countFrom: 10,
 } as const;
 
 /**
  * The card of a Feed Notice, from the design: its corner radius, padding
  * and the gap between its parts; the notification mark's box, corner radius
- * and wedge; the gap between the Community Word's Word and its Definition;
- * and the Weekly Recap's grid of numbers, three to a row, each number and
+ * and wedge; and the Weekly Recap's grid of numbers, three to a row, each number and
  * label kept clear of its tile's edges and the goal days as seven dots
  * `weekDot` across (owner, 07.12).
  */
@@ -62,7 +97,6 @@ export const noticeCard = {
   radius: 24,
   padding: 20,
   gap: 14,
-  wordGap: 10,
   mark: { box: 40, radius: 11, wedge: { width: 12, height: 18 } },
   recap: {
     columns: 3,
@@ -107,6 +141,9 @@ export const weeklyRecapPage = {
     scale: 0.96,
   },
 } as const;
+
+/** How long a filled Feed Notice's card stays overrun by its parts before it counts, in ms. */
+export const noticeOverrunSettles = 200;
 
 /**
  * Yesterday's quiz «Памʼятаєш учорашнє слово?» (board f5): the gap between
@@ -346,12 +383,10 @@ export const previousWordRow = {
  * A tile of the Categories rail (Curated Collections): its box, corner
  * radius and padding, the gap between tiles, the two shapes of its
  * pictogram (a big one at the top right, a small one under it), the gap
- * over its count and its count's opacity, and the opacity of a quiet
- * tile's big shape on the rail. A shape is a polygon or a
+ * over its count and its count's opacity. A shape is a polygon or a
  * `circle`; the tiles take the shapes in turn.
  */
 export const categoryTile = {
-  quietShapeAlpha: 0.16,
   width: 124,
   height: 156,
   radius: 18,
@@ -611,7 +646,7 @@ export const categoryGrid = {
    */
   titleTail: 4,
   gap: 8,
-  height: 112,
+  height: 132,
   radius: 16,
   tilePadding: 10,
   big: { side: 58, right: -4, top: -2 },
@@ -1173,7 +1208,19 @@ export const quietScreen = {
   fade: { duration: 600, stagger: 120 },
 } as const;
 
-/** The box of a tile on the Dashboard's Categories rail. */
+/**
+ * A Category's tile with its picture, on the Dashboard's Categories rail and
+ * in k1: each one's height, the line over the name and the room around it, as
+ * on a small cover of «Мої Теми».
+ */
+export const categoryCover = {
+  rail: { width: categoryTile.width, height: categoryTile.height, radius: categoryTile.radius },
+  grid: { height: 136, radius: categoryGrid.radius },
+  rule: 2,
+  name: { x: 10, top: 9, bottom: 11 },
+} as const;
+
+/** The box of a tile on the Dashboard's Curated Collections rail. */
 export const categoryRailBox = {
   width: categoryTile.width,
   height: categoryTile.height,
@@ -1185,10 +1232,12 @@ export const categoryRailBox = {
 } as const;
 
 /**
- * The box of a k1 grid tile (board 05.2), for the Categories and the
- * Collections in their style; its width is the column's.
+ * The box of a Curated Collection's or a Subcategory's grid tile, in the style
+ * of board 05.2; its width is the column's, and it has room for the count
+ * line, so a three-line name and its count stay under the
+ * pictogram on a narrow column (QA 10.12, iPhone SE).
  */
-export const categoryGridBox = {
+export const curatedGridBox = {
   height: categoryGrid.height,
   radius: categoryGrid.radius,
   padding: categoryGrid.tilePadding,
@@ -1196,13 +1245,6 @@ export const categoryGridBox = {
   small: categoryGrid.small,
   name: 'gridTileName',
 } as const;
-
-/**
- * The box of a Curated Collection's grid tile: the k1 tile, taller by the
- * count line it adds, so a three-line name and its count stay under the
- * pictogram on a narrow column (QA 10.12, iPhone SE).
- */
-export const curatedGridBox = { ...categoryGridBox, height: 132 } as const;
 
 /**
  * The box of a k2 grid tile (board 05.2): the k1 tile's corners and padding,
@@ -1400,8 +1442,14 @@ export const feedTypeRoles = {
   yesterdayLemma: withTextSize('number', role('word', '800', 26, 26)),
   /** «Влучно!» or «Майже. Наступне вийде.» under the options of Yesterday's quiz (board f5). */
   yesterdayVerdict: role('word', '800', 15, 15),
+  /** The name of the Community Word card on its ink plate. */
+  communityTitle: withTextSize('number', role('word', '900', 17, 22, -0.3)),
+  /** The Word on the Community Word card's plate. */
+  communityWord: withTextSize('number', role('word', '900', 40, 44, -0.8)),
   /** The Definition under the Word of the Community Word card. */
-  communityDefinition: role('ui', '500', 15, 20.6),
+  communityDefinition: role('ui', '500', 17, 23.5),
+  /** How many readers saved the Community Word. */
+  communityNote: role('ui', '700', 15, 18),
   /** The title of the end-of-Cycle card. */
   endOfCycleTitle: withTextSize('number', role('word', '900', 26, 29)),
   /** «Денна ціль» over the goal-reached card. */

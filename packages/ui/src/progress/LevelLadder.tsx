@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,7 +13,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { levelLadder, typeStyle, roleTextSize } from '../tokens';
+import { levelLadder, tightLineDrop, typeStyle, roleTextSize } from '../tokens';
 
 /** Where the reader stands on a rung of the ladder. */
 export type LadderState = 'passed' | 'current' | 'ahead';
@@ -51,6 +52,7 @@ export function LevelLadder({
   const { voice } = useEdition();
   const id = (suffix: string) => (testID === undefined ? undefined : `${testID}-${suffix}`);
   const { wedge } = levelLadder;
+  const names = rungs.map(({ name }) => name);
   const row = useRef<ScrollViewInstance>(null);
   // The row opens on the current card, not the first, once it is laid out (app pass 06.12).
   const shown = useRef(false);
@@ -114,20 +116,22 @@ export function LevelLadder({
               <Text
                 {...roleTextSize('ladderNumber')}
                 testID={id(`${String(index)}-first`)}
-                style={[typeStyle('ladderNumber', tokens), { color: face.number }]}
+                style={[typeStyle('ladderNumber', tokens), { color: face.number }, numberDrop]}
               >
                 {String(rung.first)}
               </Text>
             </View>
-            <Text
+            {/* Every name at the size the longest of them fits at: a name that shrank alone read
+                as a lesser rank (27.12). */}
+            <WholeWordsText
               {...roleTextSize('ladderName')}
               {...voice}
-              numberOfLines={1}
-              adjustsFontSizeToFit
+              testID={id(`${String(index)}-name`)}
+              text={rung.name}
+              sharedWords={names}
+              typeRole="ladderName"
               style={[typeStyle('ladderName', tokens), { color: text }]}
-            >
-              {rung.name}
-            </Text>
+            />
             {/* The card keeps its width: at a large text size these stop growing, and a word
                 still too wide for the card shrinks rather than break. */}
             <WholeWordsText
@@ -150,6 +154,10 @@ export function LevelLadder({
     </ScrollView>
   );
 }
+
+/** iOS lays the tight number line from its foot, so a first Level stood against its wedge's top. */
+const numberDrop =
+  Platform.OS === 'ios' ? { transform: [{ translateY: tightLineDrop('ladderNumber') }] } : {};
 
 const styles = StyleSheet.create({
   row: { gap: levelLadder.gap },

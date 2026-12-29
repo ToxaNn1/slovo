@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTapped } from '../providers/TapsProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { actionTile, cornerTile, pressedFade, typeStyle, roleTextSize } from '../tokens';
 import { PressedTile, type TileTone } from './PressedTile';
 
@@ -71,12 +71,18 @@ export function ActionIcon({ paths, look }: { paths: ActionIconPaths; look: Acti
   );
 }
 
+/** The design's heart on a 24-point grid. */
+export const HEART_ICON: ActionIconPaths = {
+  outline:
+    'M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z',
+};
+
 const tones: Record<ActionMark, TileTone> = { none: 'tile', favorite: 'accent', filed: 'inverse' };
 
 /**
  * One action of the action row (XActions): as a tile, a raised face with the
  * icon over its `label`; in a row of icons, the icon alone, on the red of
- * Favorites when so marked. A `mark` fills the icon: red with an ink heart
+ * Favorites when so marked. A `mark` fills the icon: red with a heart in `onAccent`
  * for Favorites, the Theme's ink for a filed Collection, its inner path in
  * the face's colour. Disabled, it is dimmed and takes no press. VoiceOver
  * reads `accessibilityLabel`, what a tap will do, and a mark as selected.
@@ -103,9 +109,8 @@ export function ActionTile({
   const look = useContext(ActionRowLookContext);
   const tokens = useTokens();
   const { colors } = tokens;
-  const { ink: keyInk } = useSchemeColors('light');
   const { voice } = useEdition();
-  const color = { none: colors.ink, favorite: keyInk, filed: colors.background }[mark];
+  const color = { none: colors.ink, favorite: colors.onAccent, filed: colors.background }[mark];
   // A corner tile is a bare Pressable, so it tells its tap itself, as a PressedTile does.
   const cornerPress = useTapped(testID, onPress);
   const common = {
@@ -147,7 +152,7 @@ export function ActionTile({
     );
   }
   if (look === 'icons') {
-    const iconColor = mark === 'favorite' ? keyInk : colors.ink;
+    const iconColor = mark === 'favorite' ? colors.onAccent : colors.ink;
     return (
       <PressedTile
         {...common}

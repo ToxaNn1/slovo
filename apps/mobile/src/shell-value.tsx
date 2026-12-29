@@ -1,3 +1,4 @@
+import type { SupportCode } from '@slovo/contracts';
 import type {
   AnalyticsSink,
   Account,
@@ -6,6 +7,7 @@ import type {
   Composition,
   Edition,
   MistakeReports,
+  FeedbackModule,
   openCounterSending,
   openRemoteSwitches,
   Random,
@@ -18,7 +20,7 @@ import type {
   StatisticsConsent,
 } from '@slovo/core';
 import type { PackReader } from '@slovo/language-pack/reader';
-import type { ShareCardFormat, ShareSheetOutcome } from '@slovo/ui';
+import type { ShareSheetFormat, ShareSheetOutcome } from '@slovo/ui';
 import { createContext, useContext, type ReactNode } from 'react';
 import type { HostInstance } from 'react-native';
 
@@ -75,7 +77,7 @@ export interface OpenedSettings {
 export type ShareCard = (
   view: HostInstance,
   fileName: string,
-  format: ShareCardFormat,
+  format: ShareSheetFormat,
   onShared: () => void,
 ) => Promise<ShareSheetOutcome>;
 
@@ -113,6 +115,10 @@ export interface Shell {
   /** Undefined when the Edition has no Account or no Sync. */
   readonly sync: Opening<Sync> | undefined;
   readonly mistakeReports: Opening<MistakeReports>;
+  /** Feedback «Побажання», sent through its own queue as Mistake Reports are (ADR 0245). */
+  readonly feedback: Opening<FeedbackModule>;
+  /** The device's Support code, from its Install id, which «Допомога» shows (ADR 0245). */
+  readonly supportCode: Opening<SupportCode>;
   readonly counterSending: Opening<CounterSending>;
   /** Undefined when the binary can't capture a view, so no share button shows. */
   readonly shareCard: ShareCard | undefined;

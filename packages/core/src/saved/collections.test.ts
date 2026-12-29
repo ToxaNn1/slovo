@@ -72,6 +72,7 @@ describe('Collections', () => {
         name: 'Old words',
         createdAt: new Date('2026-10-11T09:00:00+03:00'),
         count: 0,
+        entryCount: 0,
         newestLemmas: [],
       },
     });
@@ -1010,6 +1011,7 @@ describe('Collections, more rules', () => {
         name: 'Mine',
         createdAt: new Date('2026-10-11T09:00:00+03:00'),
         count: 0,
+        entryCount: 0,
         newestLemmas: [],
       });
     }

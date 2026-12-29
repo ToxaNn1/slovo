@@ -47,18 +47,20 @@ export function useHiddenSummary(): string {
  * Category or the kind back in the Mix. Each shows the undo toast, which
  * hides it again at the time the composition returns, in the composition
  * open at the tap, so it goes back to its old place in the list. A change
- * that could not be kept is logged and leaves things as they were. Needs an
- * `UndoToastProvider` above it.
+ * that could not be kept is logged and leaves things as they were. Resolves
+ * once the change is kept or has failed. Needs an `UndoToastProvider` above it.
  */
-export function useHiddenShow(): (row: HiddenRowModel) => void {
+export function useHiddenShow(): (row: HiddenRowModel) => Promise<void> {
   const composition = useComposition();
   const change = useUndoableChange();
-  return ({ target, name }) => {
+  return async ({ target, name }) => {
+    const made = composition.unhide(target);
     change({
       subject: 'showing what was hidden',
-      made: composition.unhide(target),
+      made,
       message: () => fill(strings.entryRestored, { title: name }),
       undoLabel: strings.undo,
     });
+    await Promise.allSettled([made]);
   };
 }

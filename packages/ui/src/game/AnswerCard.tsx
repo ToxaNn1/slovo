@@ -1,98 +1,143 @@
-import { type ComponentProps, useEffect } from 'react';
+import { type ComponentProps, useEffect, useRef } from 'react';
 import {
   AccessibilityInfo,
+  ScrollView,
+  type ScrollViewInstance,
   type StyleProp,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from 'react-native';
-import { useEdition } from '../providers/EditionProvider';
+
+import { useMascotShown } from '../decor/MascotShown';
 import { Button } from '../primitives/Button';
+import { Mascot } from '../primitives/Mascot';
+import { WholeWordsText } from '../primitives/WholeWordsText';
+import { fill, useEdition } from '../providers/EditionProvider';
+import { useTokens } from '../providers/TokensProvider';
 import {
+  answerPanel,
   capitalMarkRoom,
-  type ColorScheme,
+  fontScaleCap,
+  offsetShadow,
+  roleTextSize,
   roundLayout,
   space,
   type TypeRole,
+  typeRoles,
   typeStyle,
-  roleTextSize,
 } from '../tokens';
-import { SchemeTokens, useTokens } from '../providers/TokensProvider';
+import { useShortRound } from './round-short';
 
 /**
- * The answer card the sheet after an answer shows (board 07, spec #1674),
- * on the accent for a right answer, «Влучно!», or on the ink for a wrong one,
- * «Майже. Наступне вийде.»: the verdict, one line of explanation, the
- * Definition or the Correction's explanation, and «Далі →». It takes the
- * colours of the sheet it is on. The Example and its author live in the
- * expanded Game Review rows. VoiceOver hears the verdict and the line as the
- * card shows. On the accent the line sits on an inset in the Theme's own
- * surface, as ink on red reads poorly in a long text (owner 06.12).
+ * What the answer panel says (board 03): the Mascot, «Влучно!» or «Мимо!»
+ * with «Тепер знатимеш.» under it, «Далі →» beside them, and the explanation
+ * under all, which scrolls past `answerPanel.lines` lines. VoiceOver hears
+ * the verdict, the right answer and the explanation as the card shows.
  */
 export function AnswerCard({
   right,
+  rightAnswer,
   line,
-  themeScheme,
   onNext,
 }: {
   right: boolean;
-  /** The explanation line; none when the Entry has nothing to explain. */
+  /** The right answer, which VoiceOver says after the verdict; none to say. */
+  rightAnswer?: string | undefined;
+  /** The explanation; none when there is nothing to explain, or it is in sight already. */
   line: string | undefined;
-  /** The Theme's colour scheme under the sheet, which the inset on the accent takes. */
-  themeScheme: ColorScheme;
   onNext: () => void;
 }) {
-  const { strings } = useEdition();
-  const card = strings.game.round.answerCard;
+  const { strings, voice } = useEdition();
+  const tokens = useTokens();
+  const { colors } = tokens;
+  const short = useShortRound();
+  const mascotShown = useMascotShown();
+  const { answerCard: card, banner } = strings.game.round;
   const verdict = right ? card.right : card.wrong;
+  const answer =
+    rightAnswer === undefined ? undefined : fill(banner.answer, { answer: rightAnswer });
+  const spoken = [verdict, answer === undefined ? undefined : `${answer}.`, line]
+    .filter((part) => part !== undefined)
+    .join(' ');
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(line === undefined ? verdict : `${verdict} ${line}`);
-  }, [verdict, line]);
+    AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken]);
+  const titleRole = short ? 'answerVerdictShort' : 'answerVerdict';
   return (
     <View testID="game-answer-card" style={styles.card}>
-      <VerdictTitle testID="game-answer-card-title" typeRole="answerVerdict" text={verdict} />
-      {line === undefined ? null : right ? (
-        <ExplanationInset line={line} themeScheme={themeScheme} />
-      ) : (
-        <ExplanationLine line={line} />
-      )}
-      <NextButton label={card.next} right={right} onPress={onNext} />
+      <View style={styles.head}>
+        {mascotShown && (
+          <View style={styles.mascot}>
+            <Mascot
+              state={right ? 'happy' : 'waits'}
+              width={answerPanel[short ? 'short' : 'regular'].mascot}
+            />
+          </View>
+        )}
+        <View style={styles.titles}>
+          <WholeWordsText
+            testID="game-answer-card-title"
+            accessibilityRole="header"
+            {...voice}
+            text={verdict}
+            typeRole={titleRole}
+            style={[typeStyle(titleRole, tokens), { color: colors.ink }]}
+          />
+          {!right && (
+            <Text
+              {...roleTextSize('answerNote')}
+              {...voice}
+              testID="game-answer-card-note"
+              style={[typeStyle('answerNote', tokens), { color: colors.muted }]}
+            >
+              {card.wrongNote}
+            </Text>
+          )}
+        </View>
+        <View style={styles.button}>
+          <Button testID="game-next" label={card.next} size="panel" onPress={onNext} />
+        </View>
+      </View>
+      {line !== undefined && <Explanation line={line} short={short} />}
     </View>
   );
 }
 
-/** The explanation line in the colours of the scheme it is in. */
-function ExplanationLine({ line }: { line: string }) {
+/**
+ * The explanation, as tall as its text up to four lines; a longer one scrolls in its place, cut
+ * mid-line (`answerPanel.lines`), so it never looks as if it ended there.
+ */
+function Explanation({ line, short }: { line: string; short: boolean }) {
   const tokens = useTokens();
   const { voice } = useEdition();
+  const { fontScale } = useWindowDimensions();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const role = short ? 'answerExplanationShort' : 'answerExplanation';
+  const most =
+    answerPanel.lines * typeRoles[role].lineHeight * Math.min(fontScale, fontScaleCap.text);
   return (
-    <Text
-      {...roleTextSize('roundExplanation')}
-      testID="game-answer-card-line"
-      {...voice}
-      style={[typeStyle('roundExplanation', tokens), { color: tokens.colors.ink }]}
+    <ScrollView
+      ref={scroll}
+      testID="game-answer-card-scroll"
+      style={[styles.explanation, { maxHeight: Math.ceil(most) }]}
+      bounces={false}
+      onContentSizeChange={(_, height) => {
+        // More than it shows: the indicator says so once.
+        if (height > Math.ceil(most) + 1) scroll.current?.flashScrollIndicators();
+      }}
     >
-      {line}
-    </Text>
-  );
-}
-
-/** The explanation line on an inset in the Theme's own surface and ink (`themeScheme`). */
-function ExplanationInset({ line, themeScheme }: { line: string; themeScheme: ColorScheme }) {
-  return (
-    <SchemeTokens colorScheme={themeScheme}>
-      <Inset line={line} />
-    </SchemeTokens>
-  );
-}
-
-function Inset({ line }: { line: string }) {
-  const { colors, radii } = useTokens();
-  return (
-    <View style={[styles.inset, { backgroundColor: colors.surface, borderRadius: radii.tile }]}>
-      <ExplanationLine line={line} />
-    </View>
+      <Text
+        {...roleTextSize(role)}
+        testID="game-answer-card-line"
+        {...voice}
+        style={[typeStyle(role, tokens), { color: tokens.colors.ink }]}
+      >
+        {line}
+      </Text>
+    </ScrollView>
   );
 }
 
@@ -103,7 +148,7 @@ export function VerdictTitle({
   text,
 }: {
   testID: string;
-  typeRole: Extract<TypeRole, 'answerVerdict' | 'roundVerdict'>;
+  typeRole: Extract<TypeRole, 'roundVerdict'>;
   text: string;
 }) {
   const tokens = useTokens();
@@ -117,7 +162,7 @@ export function VerdictTitle({
       style={[
         typeStyle(typeRole, tokens),
         // The board's banner title sits clear of the slant over the sheet, not on its low edge.
-        { marginTop: space[3] - capitalMarkRoom(typeRole), color: tokens.colors.ink },
+        { marginTop: space[3] - capitalMarkRoom(typeRole, tokens), color: tokens.colors.ink },
       ]}
     >
       {text}
@@ -155,7 +200,13 @@ export function NextButton({
 }
 
 const styles = StyleSheet.create({
-  card: { gap: roundLayout.sheetGap, paddingHorizontal: space[1], paddingBottom: space[2] },
-  inset: { paddingHorizontal: space[4], paddingVertical: space[3] },
+  card: { gap: answerPanel.gap },
+  head: { flexDirection: 'row', alignItems: 'center', gap: answerPanel.headGap },
+  // Takes back the room the Mascot keeps around its figure.
+  mascot: { margin: -space[4] },
+  titles: { flex: 1, gap: answerPanel.titleGap },
+  // The button's edge hangs under its place, as the board draws it.
+  button: { marginBottom: -offsetShadow.rest.depth },
+  explanation: { flexGrow: 0 },
   next: { marginTop: roundLayout.tightGap },
 });

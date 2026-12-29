@@ -1,3 +1,4 @@
+import { categoryAlone } from '@slovo/contracts';
 import type { EditionRegistry } from '@slovo/server-core';
 import type { Patch } from '@slovo/contracts/api';
 import { and, eq, gt, sql } from 'drizzle-orm';
@@ -106,7 +107,8 @@ export function createPatchRead({
    * backend gets no record and keeps its version: content versions only grow
    * (ADR 0090). Beside them, the Edition's whole lists of Categories as its
    * config holds them, which are not content records and have no version
-   * (#2685).
+   * (#2685). A Category goes without its Subcategories: an app before them
+   * refuses a Category with a field it does not know (ADR 0239).
    *
    * Every write raises the content version (ADR 0090, 0099), so a Patch stands
    * for its version: the same reads that come together are one, and a large
@@ -116,7 +118,7 @@ export function createPatchRead({
     const served = await editions.serving(editionId, 'contentUpdates');
     if (!served.ok) return { ok: false, reason: 'not-serving' } as const;
     const { categories, correctionCategories } = served.edition.config;
-    const lists = { categories, correctionCategories };
+    const lists = { categories: categories.map(categoryAlone), correctionCategories };
     const contentVersion = await atCurrentVersion(database, editionId, (_, current) =>
       Promise.resolve(current),
     );

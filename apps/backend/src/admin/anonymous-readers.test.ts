@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ANONYMOUS_READERS_PAGE_SIZE } from '@slovo/contracts/admin-api';
+import { ANONYMOUS_READERS_PAGE_SIZE, supportCodeOf } from '@slovo/contracts/admin-api';
 import { anonymousReaderKey } from '@slovo/server-core';
 import { describe, expect, it } from 'vitest';
 
@@ -21,6 +21,7 @@ function readerRow(
   const installId = randomUUID();
   const reader = {
     installId,
+    supportCode: supportCodeOf(installId),
     editionIds,
     firstSeenAt: firstSeen,
     lastSeenAt: lastSeen,
@@ -80,6 +81,31 @@ describe('the anonymous readers in Безпека', () => {
     expect(second.readers).toEqual(newestFirst.slice(ANONYMOUS_READERS_PAGE_SIZE));
     expect(past.readers).toEqual([]);
     expect([first.total, second.total, past.total]).toEqual([52, 52, 52]);
+  });
+
+  it('finds the one reader of a Support code, as typed in any case, with spaces or without the dash', async () => {
+    const backend = await ownerOn();
+    const wanted = readerRow('2026-12-01T10:00:00.000Z');
+    const other = readerRow('2026-12-04T10:00:00.000Z');
+    backend.posthog.answer('anonymousReaders', [wanted.row, other.row]);
+    const typed = ` ${wanted.reader.supportCode.toLowerCase().replace('-', ' ')} `;
+
+    const found = await backend.owner.client.admin.anonymousReaders({ supportCode: typed });
+
+    expect(found).toMatchObject({ readers: [wanted.reader], total: 1 });
+  });
+
+  it('finds no reader for a Support code no reader has, nor for text that is no code', async () => {
+    const backend = await ownerOn();
+    const known = readerRow('2026-12-01T10:00:00.000Z');
+    backend.posthog.answer('anonymousReaders', [known.row]);
+    const unknown = supportCodeOf(randomUUID());
+
+    const none = await backend.owner.client.admin.anonymousReaders({ supportCode: unknown });
+    const notACode = await backend.owner.client.admin.anonymousReaders({ supportCode: 'hello' });
+
+    expect(none).toMatchObject({ readers: [], total: 0 });
+    expect(notACode).toMatchObject({ readers: [], total: 0 });
   });
 
   it('lists no reader while none shares statistics', async () => {

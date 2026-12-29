@@ -1,8 +1,8 @@
-import type { Category } from '@slovo/contracts';
+import type { Category, Subcategory } from '@slovo/contracts';
 import type { CategoryKind } from '@slovo/core';
-import { toneByPosition, type CategoryTone } from '@slovo/ui';
 
 import { useComposition } from '../composition';
+import { useEditionInEffect } from '../edition/remote-switches';
 import { useSubscribed } from '../opening';
 
 const none: readonly Category[] = [];
@@ -29,20 +29,20 @@ export function useBlockCategories(of: CategoryKind): readonly Category[] {
   });
 }
 
-/** Whether a Category draws quiet, its k3 screen and quiet tile: its tone is `quiet`. */
-export function isQuiet(category: Category): boolean {
-  return category.tone === 'quiet';
-}
+const noSubcategories: readonly Subcategory[] = [];
 
 /**
- * The tones of a row of Category tiles: the boards' tones by position, and
- * `quietTone` for a quiet Category's tile (k1's or the rail's).
+ * The Subcategories of the Category of Words in their order (ADR 0239): none
+ * for one that has none, a quiet one, and while `subcategories` is off.
  */
-export function useTonesOf(
-  quietTone: Extract<CategoryTone, 'quietGrid' | 'quietRail'>,
-): (categories: readonly Category[]) => (index: number) => CategoryTone {
-  return (categories) => (index) => {
-    const category = categories[index];
-    return category !== undefined && isQuiet(category) ? quietTone : toneByPosition(index);
-  };
+export function useSubcategories(category: Category | undefined): readonly Subcategory[] {
+  const edition = useEditionInEffect();
+  if (category === undefined || isQuiet(category) || !edition.isFeatureEnabled('subcategories'))
+    return noSubcategories;
+  return edition.subcategories[category.id] ?? noSubcategories;
+}
+
+/** Whether a Category draws quiet, its k3 screen: its tone is `quiet`. */
+export function isQuiet(category: Category): boolean {
+  return category.tone === 'quiet';
 }

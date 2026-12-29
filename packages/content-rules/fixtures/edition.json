@@ -21,6 +21,8 @@
     "crosswordSolvedScreen": "off",
     "gameRoundMascot": "off",
     "gameModeToast": "off",
+    "listGame": "off",
+    "flashcards": "off",
     "levelLadder": "off",
     "streakFreezeCard": "off"
   },

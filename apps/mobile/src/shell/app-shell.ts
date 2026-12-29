@@ -1,7 +1,9 @@
+import { supportCodeOf } from '@slovo/contracts';
 import {
   createReaderPlace,
   openCounterSending,
   openMistakeReports,
+  openFeedback,
   openRemoteSwitches,
   openSync,
   evaluateSwitches,
@@ -243,14 +245,16 @@ export function createShell(
       })
     : undefined;
   /**
-   * The Account a Mistake Report goes out with, read as each report goes: none while it is
-   * off in effect or failed to open, so a report never waits on it then.
+   * The Account a Mistake Report or a Feedback goes out with, read as each goes. While it is
+   * off in effect or failed to open it rejects: an item written signed out goes out all the
+   * same, one written signed in stays queued until the Account is back, and a new one is
+   * written signed out. Only a device signed out answers no Session, which drops an item
+   * written signed in.
    */
   const reportsAccount: Pick<Account, 'withSession'> | undefined = account && {
     async withSession(request) {
-      if (!editionInEffect.isFeatureEnabled('account')) return undefined;
-      const opened = await account.opened().catch(() => undefined);
-      return opened?.withSession(request);
+      if (!editionInEffect.isFeatureEnabled('account')) throw new Error('The Account is off');
+      return (await account.opened()).withSession(request);
     },
   };
   return {
@@ -284,6 +288,16 @@ export function createShell(
         account: reportsAccount,
       }),
     ),
+    feedback: over(ports, 'Could not open Feedback', async (opened) =>
+      openFeedback({
+        ...opened,
+        appVersion: deviceFacts.appVersion,
+        deviceModel: deviceFacts.deviceModel,
+        supportCode: supportCodeOf(await installId.opened()),
+        account: reportsAccount,
+      }),
+    ),
+    supportCode: over(installId, 'Could not read the Support code', supportCodeOf),
     counterSending: over(
       ports,
       'Could not open the sending of the Community Counters',

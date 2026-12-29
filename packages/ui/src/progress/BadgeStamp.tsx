@@ -174,7 +174,7 @@ export function BadgeStamp({
           {...voice}
           adjustsFontSizeToFit
           numberOfLines={1}
-          style={[typeStyle('shout', tokens), styles.kicker, { color: key.background }]}
+          style={[typeStyle('shout', tokens), styles.kicker, { color: tokens.colors.onAccent }]}
         >
           {kicker}
         </Text>
@@ -216,7 +216,10 @@ export function BadgeStamp({
         style={[
           typeStyle('screenTitle', tokens),
           styles.name,
-          { marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle'), color: key.ink },
+          {
+            marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle', tokens),
+            color: tokens.colors.onAccent,
+          },
         ]}
       >
         {/* A one-letter word, «ПЕРЕМОГА У», never ends a line (QA 10.12). */}
@@ -228,7 +231,10 @@ export function BadgeStamp({
         style={[
           typeStyle('stampName', tokens),
           styles.line,
-          { marginTop: gap(badgeStamp.lineTop), color: key.ink },
+          {
+            marginTop: gap(badgeStamp.lineTop) - capitalMarkRoom('stampName', tokens),
+            color: tokens.colors.onAccent,
+          },
         ]}
       >
         {line}
@@ -333,6 +339,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dotted',
   },
   name: {
+    lineHeight: badgeStamp.nameLine,
     textAlign: 'center',
     textTransform: 'uppercase',
   },

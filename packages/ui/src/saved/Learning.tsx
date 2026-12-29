@@ -1,18 +1,7 @@
 import type { LearningEntry } from '@slovo/core';
 
 import { EntryRow } from '../entries/EntryRow';
-import { useEdition } from '../providers/EditionProvider';
-
-/** When the Entry is next due for Review, in the Edition's words: «сьогодні», «завтра», «через 3 дні». */
-function useReviewDayText(): (daysUntilReview: number) => string {
-  const { strings, count } = useEdition();
-  const { reviewDay } = strings.learning;
-  return (days) => {
-    if (days <= 0) return reviewDay.today;
-    if (days === 1) return reviewDay.tomorrow;
-    return count(reviewDay.inDays, days);
-  };
-}
+import { useReviewDayText } from './review-day-text';
 
 /**
  * A row of the «Вчу» list: the Entry with its meaning and its next Review day

@@ -63,9 +63,14 @@ test('the controls a reader taps the most have a Ukrainian name', () => {
 
 test('given the names of their items, a control of a kind keeps the item it was tapped on', () => {
   const items = new Map([['nature-weather', 'Природа і погода']]);
-  expect(controlName('mix-chip-nature-weather', items)).toBe('Тема «Природа і погода»');
+  expect(controlName('mix-chip-nature-weather', items)).toBe('Відкрити тему «Природа і погода»');
+  expect(controlName('mix-chip-nature-weather-toggle', items)).toBe(
+    'Перемкнути тему «Природа і погода»',
+  );
   expect(controlName('correction-types-russianism', items)).toBe('Тип виправлень «Росіянізми»');
-  expect(controlName('mix-chip-gone', items)).toBe('Тема «gone»');
+  expect(controlName('mix-chip-gone', items)).toBe('Відкрити тему «gone»');
+  expect(controlName('mix-chip-gone-toggle', items)).toBe('Перемкнути тему «gone»');
+  expect(controlName('mix-chip-nature-weather-toggle')).toBe('Перемкнути тему');
   expect(controlName('tab-game', items)).toBe('Вкладка «Ігри»');
 });
 
@@ -73,6 +78,8 @@ test('a control whose items the app names itself is named with its item, never i
   expect(controlName('new-level-done')).toBe('Новий рівень: готово');
   expect(controlName('entry-menu-share')).toBe('Меню запису «Поділитися»');
   expect(controlName('narrator-voice-voice-solomiia')).toBe('Голос диктора «Соломія»');
+  expect(controlName('colors-set-malva')).toBe('Набір кольорів «Мальва»');
+  expect(controlName('colors-font-book')).toBe('Шрифт «Книжний»');
   expect(controlName('mix-tile-kinds')).toBe('Плитка Тем «Типи карток»');
   expect(controlName('mix-tile-rarity', new Map())).toBe('Плитка Тем «Рідкість»');
   expect(controlName('mix-tile-quickQuestion')).toBe('Плитка Тем «Швидке питання»');

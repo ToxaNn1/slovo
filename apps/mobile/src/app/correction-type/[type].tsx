@@ -26,7 +26,7 @@ export default function CorrectionTypeRoute() {
 }
 
 /**
- * The type's red hero over its Corrections, each revealed in place with
+ * The type's filled hero over its Corrections, each revealed in place with
  * «Відповідь», as the board's «fix» screen draws it.
  */
 function CorrectionTypeScreen({ type }: { type: CorrectionType }) {

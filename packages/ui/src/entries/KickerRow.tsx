@@ -79,6 +79,37 @@ export function KickerRow({
   );
 }
 
+/**
+ * The top of the card of a Review that carries another tag too, its kind plate
+ * or its kicker: the `corner` tiles on a row of their own, and under them that
+ * tag on the left and «ПОВТОРЕННЯ» on the right of one row (owner 28.12). When
+ * the two do not fit on one line, the label drops whole under the tag.
+ */
+export function ReviewKickerRows({
+  testID,
+  corner,
+  tag,
+  children,
+}: {
+  testID: string;
+  corner: ReactNode | undefined;
+  /** The card's kind plate or kicker, on the left. */
+  tag: ReactNode;
+  /** Its Review label, on the right. */
+  children: ReactNode;
+}) {
+  return (
+    <View testID={testID}>
+      {corner !== undefined && <View style={[styles.row, styles.tilesOnly]}>{corner}</View>}
+      <View testID={`${testID}-tags`} style={[styles.tags, corner !== undefined && styles.below]}>
+        {/* Each in a box of its own, so the row levels their middles, whatever they align to alone. */}
+        <View style={styles.tag}>{tag}</View>
+        <View style={styles.tag}>{children}</View>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -88,5 +119,14 @@ const styles = StyleSheet.create({
   },
   tilesOnly: { justifyContent: 'flex-end' },
   kicker: { flex: 1, minWidth: 0 },
+  tags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: cornerTile.tagGap,
+    rowGap: cornerTile.kickerGap,
+  },
+  tag: { flexShrink: 1 },
   below: { marginTop: cornerTile.kickerGap },
 });

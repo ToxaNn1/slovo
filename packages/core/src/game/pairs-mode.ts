@@ -2,6 +2,9 @@ import type { Word } from '@slovo/contracts';
 
 import type { AskableEntry } from '../entries/entries';
 import { renderStress, stressedVowelsOf } from '../entries/stress';
+import { nearOwnWord } from '../own-words/near-own-word';
+import type { OwnWord } from '../own-words/own-words';
+import type { TextComparison } from '../text/text-comparison';
 import { ROUND_OPTIONS, type GameMode, type GridPair } from './game-mode';
 import { fitsDefinitionOf } from './guess-word';
 import { shuffled } from '../shuffled';
@@ -30,6 +33,52 @@ function pairOf(word: Word): GridPair {
   };
 }
 
+/** The longest meaning of an Own Word a cell of the grid has room for, in characters. */
+const OWN_WORD_MEANING_LIMIT = 140;
+/** The longest single word of an Own Word a cell still shows at a size that reads, in characters: a cell never breaks a word. */
+const OWN_WORD_WIDEST_LIMIT = 16;
+
+const lengthOf = (text: string) => Array.from(text).length;
+
+/** Whether a cell of the grid has room for the Own Word's text and another for its meaning. */
+const fitsCells = ({ text, meaning }: OwnWord) =>
+  lengthOf(meaning) <= OWN_WORD_MEANING_LIMIT &&
+  text.split(' ').every((word) => lengthOf(word) <= OWN_WORD_WIDEST_LIMIT);
+
+/** An Own Word's pair: its text and its meaning, as the reader wrote them. */
+function ownPairOf(word: OwnWord): GridPair {
+  const option = { text: word.text, stressedVowels: [] };
+  return {
+    entry: word,
+    word: option,
+    definition: word.meaning,
+    sheet: { answer: option, example: undefined },
+  };
+}
+
+/**
+ * The first of the Own Words that may share the grid with its Words: its
+ * text and meaning fit a cell, no Word there may be its synonym
+ * (`nearOwnWord`) and none has its meaning, so each still has one right match.
+ */
+function ownWordFor(
+  grid: readonly Word[],
+  ownWords: readonly OwnWord[],
+  comparison: TextComparison,
+): OwnWord | undefined {
+  const keyOf = (text: string) => comparison.key(text, 'definition');
+  return ownWords.find((own) => {
+    if (!fitsCells(own)) return false;
+    const near = nearOwnWord(own, [], comparison);
+    const meaning = keyOf(own.meaning);
+    return !grid.some(
+      (word) =>
+        near(word) ||
+        [word.primaryDefinition, ...word.extraDefinitions].some((text) => keyOf(text) === meaning),
+    );
+  });
+}
+
 /**
  * «Пари», the Core's pairs mode, on when the Edition turns it on:
  * a Round is a grid of up to 4 Words and their primary Definitions, each
@@ -50,13 +99,18 @@ function pairOf(word: Word): GridPair {
  * has one right Definition. A wrong pair costs a Life and marks Unknown the Word tapped,
  * whose Definition was matched wrongly. Each pair's sheet shows its Word and
  * the Word's first Example, if it has one.
+ *
+ * With Own Words on in Games, a grid with a place left after the weak ones
+ * holds one of them, in place of the last other Word. It is the only mode that
+ * asks them: every other needs what an Own Word has not, such as Stress,
+ * forms, synonyms or checked Distractors.
  */
 export const pairsMode: GameMode = {
   id: 'pairs',
   group: 'meaning',
   entryKind: 'word',
   isOn: (edition) => edition.isFeatureEnabled('gamePairs'),
-  buildRound({ answer, next, weakNext, upTo, random, comparison }) {
+  buildRound({ answer, next, weakNext, ownWords = [], upTo, random, comparison }) {
     if (answer.kind !== 'word') return undefined;
     /**
      * Whether the two Words may not share a grid: they share a Lemma, or
@@ -86,15 +140,20 @@ export const pairsMode: GameMode = {
         [...due, ...later].some((other) => other !== word && apart(word, other)),
       ),
     );
+    // The last other Word gives its place to an Own Word that may stand with the rest.
+    const weakest = grid.length;
     take(gridOrder(answer, words));
+    const kept = grid.length === size && weakest < size ? grid.slice(0, -1) : grid;
+    const own = kept.length < size ? ownWordFor(kept, ownWords, comparison) : undefined;
+    const pairs = own === undefined ? grid.map(pairOf) : [...kept.map(pairOf), ownPairOf(own)];
     // A grid that would leave a single Round gives its last place to a later grid.
-    if (upTo - grid.length === 1) grid.pop();
-    if (grid.length < 2) return undefined;
-    const places = grid.map((_, place) => place);
+    if (upTo - pairs.length === 1) pairs.pop();
+    if (pairs.length < 2) return undefined;
+    const places = pairs.map((_, place) => place);
     return {
       form: 'pairs',
       prompt: '',
-      pairs: grid.map(pairOf),
+      pairs,
       wordOrder: shuffled(places, random),
       definitionOrder: shuffled(places, random),
     };

@@ -96,15 +96,30 @@ export const MixStringsSchema = z.strictObject({
     back: TextSchema,
   }),
   /**
-   * A Category group's button: how many of its Categories are in
-   * (`{selected}`, `{total}`) and what a tap does (`{action}`), «усі» or «зняти».
+   * A Category group's button, which puts all of its Categories in (`all`) or
+   * takes them out (`none`), and what VoiceOver reads for it: what a tap does
+   * (`{action}`) and the group's name (`{group}`).
    */
   group: z.strictObject({
-    toggle: templateOf('selected', 'total', 'action'),
     all: TextSchema,
     none: TextSchema,
+    label: templateOf('action', 'group'),
   }),
-  /** The count beside the title: how many Categories of Words are in, «12 з 16». */
+  /** The strip at the foot of a Category's cover that opens it, and what VoiceOver reads for it. */
+  words: TextSchema,
+  wordsLabel: templateOf('category'),
+  /**
+   * The toast after Categories went out of the Mix: one, by its name
+   * (`{category}`); several, by their count (`{count}`); a group's, less the
+   * last Category, which stays in; and the button that puts them back.
+   */
+  removed: z.strictObject({
+    one: templateOf('category'),
+    many: templateOf('count'),
+    keepingLast: templateOf('count'),
+    undo: TextSchema,
+  }),
+  /** The count beside the title and beside a group's name: how many Categories of Words are in, «12 з 16». */
   count: templateOf('selected', 'total'),
   /** What VoiceOver reads for that count: the Categories in (`{selected}`) of all (`{count}`), «Вибрано 12 з 16 тем». */
   countLabel: pluralOf('selected'),

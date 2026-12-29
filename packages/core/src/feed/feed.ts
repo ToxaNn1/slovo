@@ -1,3 +1,4 @@
+import type { Entries } from '../entries/entries';
 import { createInTurn, createSubscribers } from '../in-turn';
 import type { KnowledgeMark } from '../knowledge/knowledge-record';
 import type { LocalDate } from '../local-date';
@@ -7,6 +8,7 @@ import { createFeedDay } from './word-of-the-day-card';
 import { createFeedEligibility } from './feed-eligibility';
 import { createFeedNoticeCards } from './feed-notice-cards';
 import type { FeedCards } from './feed-parts';
+import { createFeedOwnWords } from './feed-own-words';
 import { createFeedQuickQuestions } from './feed-quick-question';
 import { createFeedReviews } from './feed-review';
 import { createFeedScreen } from './feed-screen';
@@ -109,6 +111,13 @@ export interface Feed {
    */
   answerYesterday(position: number, option: number): Promise<KnowledgeMark | undefined>;
   /**
+   * Gives the Yesterday under the Weekly Recap at `position` a card of its
+   * own right after it, for a screen the two do not fit on together. Each is
+   * then closed by its own swipe. Resolves whether it did: not when no Weekly
+   * Recap not folded, with a Yesterday under it, is there.
+   */
+  splitYesterday(position: number): Promise<boolean>;
+  /**
    * «Готово»: folds the Weekly Recap at `position` away for its week, and
    * its card then says so. With no Yesterday under it, its page has nothing
    * left to show, so it leaves the Feed, as a dropped card does, until
@@ -121,6 +130,14 @@ export interface Feed {
    * place. Resolves whether it did: not when no folded Weekly Recap is there.
    */
   restoreWeeklyRecap(): Promise<boolean>;
+  /**
+   * Makes the `change` of the Mix the reader asked for from the card of the
+   * Entry, holding that card when it is the one on screen here: it stays,
+   * though its Category leaves the Mix, until the reader is on another card
+   * or the Entry is Hidden; the cards ahead follow the Mix at once. It is
+   * held no more once it is eligible again. Resolves, or rejects, as `change`.
+   */
+  holdCard(entryId: string, change: () => Promise<void>): Promise<void>;
   /**
    * Makes today's Word of the Day Seen through the Feed's own Seen, as a
    * dwell on its card would: History, the archive and the Seen subscribers.
@@ -234,6 +251,9 @@ export interface Feed {
  * nothing Seen and keeps no reader's place, and the Feed keeps the next card
  * after it ready too. Swiping past one to another card closes it for its
  * local day on this device.
+ *
+ * While the reader has Own Words shown in the Feed, one comes after every
+ * 10th card that takes turns (`createFeedOwnWords`), in no turn either.
  */
 export async function openFeed({
   entries,
@@ -241,6 +261,7 @@ export async function openFeed({
   clock,
   cycle,
   knowledge,
+  ownWords,
   wordOfTheDay,
   history,
   seenBefore,
@@ -275,9 +296,28 @@ export async function openFeed({
     inTurn,
   });
   const reviews = createFeedReviews({ clock, cycle, knowledge });
-  const day = createFeedDay({ entries, clock, knowledge, wordOfTheDay, cards, inTurn });
+  /**
+   * Whether the cards link their Synonyms as they are built. The cards the Feed
+   * opens on don't: that reads every Lemma of the Language Pack, which the
+   * launch never waits for. They are linked once the Feed is on screen.
+   */
+  let linksSynonyms = false;
+  const cardEntries: Entries = {
+    ...entries,
+    wordIdOfLemma: (text) =>
+      linksSynonyms ? entries.wordIdOfLemma(text) : Promise.resolve(undefined),
+  };
+  const day = createFeedDay({
+    entries: cardEntries,
+    clock,
+    knowledge,
+    wordOfTheDay,
+    cards,
+    inTurn,
+  });
   const noticeCards = createFeedNoticeCards({ notices, knowledge, userState, clock, day, cards });
   const quickQuestions = createFeedQuickQuestions({ quickQuestion, mix, cards });
+  const ownWordCards = createFeedOwnWords({ ownWords, clock, cards });
   const nextCard = createNextCard({
     entries,
     userState,
@@ -289,6 +329,7 @@ export async function openFeed({
     reviews,
     noticeCards,
     quickQuestions,
+    ownWordCards,
     cards,
   });
   const next = () => inTurn(nextCard.add);
@@ -305,6 +346,7 @@ export async function openFeed({
   });
   const links = createEntryCardLinks({ entries, cycle, knowledge, cards });
   const eligible = createFeedEligibility({
+    entries,
     cycle,
     wordOfTheDay,
     day,
@@ -313,12 +355,13 @@ export async function openFeed({
     seen: feedSeen,
     noticeCards,
     notices,
+    ownWordCards,
     cards,
     inTurn,
   });
 
   const restoredAt = await restorePlace({
-    entries,
+    entries: cardEntries,
     userState,
     clock,
     cycle,
@@ -328,6 +371,15 @@ export async function openFeed({
     cards,
   });
   if (restoredAt === undefined) await day.add();
+  linksSynonyms = true;
+  let openingLinked = false;
+  /** Links the cards the Feed opened on, once; a read that fails is tried again on the next report. */
+  const linkOpening = () =>
+    inTurn(async () => {
+      if (openingLinked) return;
+      await links.linkSynonyms();
+      openingLinked = true;
+    });
   const startPosition = restoredAt ?? Math.max(session.cards.length - 1, 0);
   session.moveTo(session.placeOf(startPosition));
   eligibility.subscribe(eligible.follow);
@@ -335,9 +387,14 @@ export async function openFeed({
     const stale = (card: FeedCard) => card.kind === 'notice' && notices.stale(card);
     if (session.cards.some(stale)) eligible.follow().catch(() => undefined);
   });
+  ownWords.subscribe(() => {
+    if (session.all.some((card) => card.kind === 'own-word'))
+      eligible.follow().catch(() => undefined);
+  });
   dayTurned.subscribe(async (turned) => {
     await day.turn(turned);
     await screen.followDayTurn();
+    await eligible.leaveHeld();
   });
   opened.subscribe(({ entryId, activeDay }) =>
     feedSeen.inTurnTelling(() => feedSeen.markOpened(entryId, activeDay)),
@@ -354,7 +411,14 @@ export async function openFeed({
       return day.today;
     },
     subscribe: subscribers.subscribe,
-    show: screen.show,
+    async show(position) {
+      const shown = screen.show(position);
+      await Promise.all([
+        shown,
+        position === undefined || openingLinked ? undefined : linkOpening(),
+      ]);
+      await eligible.leaveHeld();
+    },
     next,
     openLinkedCorrection: (position, correctionId) =>
       inTurn(() => links.openLinkedCorrection(position, correctionId)),
@@ -362,9 +426,12 @@ export async function openFeed({
       inTurn(() => quickQuestions.answer(position, option)),
     answerYesterday: (position, option) =>
       inTurn(() => noticeCards.answerYesterday(position, option)),
+    splitYesterday: (position) =>
+      inTurn(() => Promise.resolve(noticeCards.splitYesterday(position))),
     foldWeeklyRecap: (position) => eligible.refold(() => session.cards[position], true),
     restoreWeeklyRecap: () => eligible.refold(noticeCards.lastFolded, false),
     wordOfTheDay: () => inTurn(() => day.choose()),
+    holdCard: eligible.holdCard,
     seeWordOfTheDay: () => {
       const chosen = wordOfTheDay.chosen();
       return chosen === undefined

@@ -4,13 +4,12 @@ import type { Idiom } from '@slovo/contracts';
 
 import {
   buildGameReview,
-  GAME_ROUNDS,
   openComposition,
   type Composition,
   type CurrentGame,
   type Round,
 } from '../index';
-import { createMemoryContentPort } from '../testing';
+import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
 import { idiom, seededRandom, testEdition } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
@@ -185,7 +184,7 @@ describe('«Склади вислів» on offer', () => {
     expect(buildIdiomOffer(app)).toEqual({
       modeId: 'build-idiom',
       entryKind: 'idiom',
-      group: 'new',
+      group: 'meaning',
       canStart: true,
     });
   });
@@ -204,7 +203,7 @@ describe('«Склади вислів» on offer', () => {
     expect(buildIdiomOffer(app)).toEqual({
       modeId: 'build-idiom',
       entryKind: 'idiom',
-      group: 'new',
+      group: 'meaning',
       canStart: false,
       refusal: 'too-few-entries',
     });
@@ -220,7 +219,7 @@ describe('«Склади вислів» on offer', () => {
     expect(buildIdiomOffer(app)).toEqual({
       modeId: 'build-idiom',
       entryKind: 'idiom',
-      group: 'new',
+      group: 'meaning',
       canStart: false,
       refusal: 'idioms-out-of-mix',
     });

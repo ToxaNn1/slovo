@@ -7,6 +7,7 @@ import type { Random } from '../ports';
 import { buildEntryRow } from '../entries/entry-row';
 import { createSubject } from '../subject';
 import { fakeClock, testComparison, testEdition, testSchedule, word } from '../test-support';
+import { askedId } from './answer-form';
 import { buildGameReview } from './game-review';
 import { LIFE_LOST_DELAY } from './game-haptics';
 import {
@@ -80,7 +81,7 @@ const pick: Build = (answer, { eligible }) => {
 const mode = (build: Build, rest: Partial<GameMode> = {}): GameMode => ({
   id: 'test',
   entryKind: 'word',
-  group: 'new',
+  group: 'letters',
   isOn: () => true,
   buildRound: (input) => (input.answer.kind === 'word' ? build(input.answer, input) : undefined),
   ...rest,
@@ -125,8 +126,14 @@ async function open(
   }
   const game = await openGame({
     edition,
+    ownWords: {
+      shownIn: () => [],
+      mark: () => Promise.resolve(),
+      subscribe: () => () => undefined,
+    },
     comparison: testComparison,
-    entries: { eligibleOfKind },
+    // No list is kept here, so nothing is told of one at once.
+    entries: { eligibleOfKind, eligibleOfKindNow: () => undefined, eligibleAmong: () => [] },
     history: {
       list: met.map((entry, index) => ({
         entryId: entry.id,
@@ -1510,7 +1517,7 @@ describe('the plan of the Rounds a Game asks', () => {
     }
 
     expect(grids).toEqual([4, 4, 4, 3]);
-    expect(current.played.map(({ entry }) => entry.id).slice(12)).toEqual(
+    expect(current.played.map(({ entry }) => askedId(entry)).slice(12)).toEqual(
       [weakWord, ...rest.slice(12, 14)].map(({ id }) => id),
     );
   });

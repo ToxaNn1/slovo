@@ -1,7 +1,7 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import { useEffect, useEffectEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, {
   ReduceMotion,
@@ -21,7 +21,8 @@ import { bezier, REDUCED_FADE } from './timing';
  * a row folds to nothing as it fades, so the rows under it close the gap, and
  * a tile shrinks as it fades; then `onGone` takes it out for real. While it
  * leaves it takes no tap, so a second quick tap never lands on its neighbour.
- * Under Reduce Motion it only fades. Each shows at once when it comes back.
+ * Under Reduce Motion it only fades. Each shows at once when it comes back. A
+ * list that goes away meanwhile runs `onGone` at once, so no tap is lost.
  */
 export function TakenOut({
   as,
@@ -54,15 +55,30 @@ export function TakenOut({
     return reduceMotion ? REDUCED_FADE.duration : duration;
   });
 
+  /** Whether it is leaving and `onGone` has not run. */
+  const waiting = useRef(false);
+  // Before the effect below, whose own cleanup ends the wait.
+  useEffect(
+    () => () => {
+      if (waiting.current) gone();
+    },
+    [],
+  );
   useEffect(() => {
     if (!leaving) {
       left.value = 1;
       return;
     }
     const lasts = takeOut();
-    return schedule(() => {
+    waiting.current = true;
+    const stop = schedule(() => {
+      waiting.current = false;
       gone();
     }, lasts);
+    return () => {
+      waiting.current = false;
+      stop();
+    };
   }, [leaving, left, schedule]);
 
   const style = useAnimatedStyle(() => {

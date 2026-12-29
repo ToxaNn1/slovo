@@ -48,8 +48,9 @@ appId: ${APP_ID || 'app.slovo.uk'}
       - runFlow: ../open-entry-menu.yaml
       - assertVisible:
           id: entry-menu-clear
-      - assertNotVisible:
+      - assertVisible:
           id: entry-menu-unknown
+          selected: true
       - runFlow: ../close-entry-menu.yaml
       - tapOn:
           id: entry-screen-back

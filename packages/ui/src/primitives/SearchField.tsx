@@ -3,7 +3,13 @@ import Svg, { Circle, Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { minTouchTarget, searchFieldDrawing, typeStyle, roleTextSize } from '../tokens';
+import {
+  oneLineBreakMode,
+  minTouchTarget,
+  searchFieldDrawing,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 
 /** The slack around the clear button up to the smallest tap area. */
 const CLEAR_HIT_SLOP = (minTouchTarget - searchFieldDrawing.clear) / 2;
@@ -43,6 +49,7 @@ export function SearchField({
       <TextInput
         {...roleTextSize('searchText')}
         testID={testID}
+        lineBreakModeIOS={oneLineBreakMode}
         accessibilityLabel={label}
         {...voice}
         {...input}

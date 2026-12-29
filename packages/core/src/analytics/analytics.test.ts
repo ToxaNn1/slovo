@@ -431,6 +431,7 @@ describe('Analytics for the admin', () => {
         farewell: 'Пауза',
         streakWarning: 'Серія',
         goalNotMet: 'Ціль',
+        noWordToday: 'Ще без слова',
       },
     });
     const analytics = createAnalytics({ edition, userState, sink: analyticsInto(fake.port) });

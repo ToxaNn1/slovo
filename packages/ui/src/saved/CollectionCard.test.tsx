@@ -35,13 +35,13 @@ async function renderCard(
 }
 
 describe('CollectionCard', () => {
-  it('takes red, ink and sunken in turn by its place, with the dark ink on red in both Themes', async () => {
+  it('takes red, ink and sunken in turn by its place, with the text colour of the red on it in both Themes', async () => {
     const { light, dark } = coreTokens.colors;
 
     expect(await renderCard(0, 'light')).toHaveStyle({ backgroundColor: light.accent });
-    expect(screen.getByText('Nature')).toHaveStyle({ color: light.ink });
+    expect(screen.getByText('Nature')).toHaveStyle({ color: light.onAccent });
     expect(await renderCard(0, 'dark')).toHaveStyle({ backgroundColor: dark.accent });
-    expect(screen.getByText('Nature')).toHaveStyle({ color: dark.background });
+    expect(screen.getByText('Nature')).toHaveStyle({ color: dark.onAccent });
 
     expect(await renderCard(1, 'light')).toHaveStyle({ backgroundColor: light.ink });
     expect(screen.getByText('3 entries')).toHaveStyle({ color: light.background });

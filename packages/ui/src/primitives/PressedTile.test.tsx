@@ -1,4 +1,5 @@
 import { Button, EditionProvider, IconButton, PressedTile } from '@slovo/ui';
+import { busySpinnerDelay } from '@slovo/ui/tokens';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -142,6 +143,24 @@ describe('Button', () => {
 
     expect(onPress).not.toHaveBeenCalled();
     expect(button).toBeBusy();
+  });
+
+  it('shows a spinner only once the wait is long enough to notice, and none after it', async () => {
+    const button = (busy: boolean) => (
+      <Button label="Send the code" onPress={jest.fn()} busy={busy} testID="send" />
+    );
+    const wait = (ms: number) =>
+      act(() => {
+        jest.advanceTimersByTime(ms);
+      });
+    await renderWith(false, button(true));
+    await wait(busySpinnerDelay - 1);
+    expect(screen.queryByTestId('send-spinner')).toBeNull();
+    await wait(1);
+    expect(screen.getByTestId('send-spinner')).toBeOnTheScreen();
+
+    await screen.rerender(<Edition>{button(false)}</Edition>);
+    expect(screen.queryByTestId('send-spinner')).toBeNull();
   });
 
   it('says which of a choice is chosen', async () => {

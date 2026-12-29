@@ -19,8 +19,11 @@ import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 
 /** Which Share Card the reader shared, as its Analytics event says (ADR 0068). */
+/** The shape a Share Card was saved in: a story, a square, or this phone's wallpaper. */
+export type ShareCardFormat = 'story' | 'square' | 'wallpaper';
+
 export type ShareCardKind =
-  'entry' | 'weeklyRecap' | 'level' | 'badge' | 'streak' | 'dailyCrossword';
+  'entry' | 'weeklyRecap' | 'level' | 'badge' | 'streak' | 'dailyCrossword' | 'vocabularySize';
 
 /** What an event about one Entry tells of it: its kind, its rarity and its Category, where it has them. */
 export interface EntryEventProperties {
@@ -56,6 +59,8 @@ export type AnalyticsEvents = Catalogued<{
   readonly pronunciationPlayed: EntryEventProperties & { readonly narratorVoice: string };
   readonly wordHistoryOpened: EntryEventProperties;
   readonly screenViewed: { readonly screen: string };
+  /** A Subcategory's screen viewed (ADR 0239), beside its `screenViewed`: its Category and its own id. */
+  readonly subcategoryViewed: { readonly categoryId: string; readonly subcategoryId: string };
   /** A held Streak freeze covered a missed day; the freezes held after it. */
   readonly freezeUsed: { readonly freezesHeld: number };
   /** A missed day with no freeze reset the Streak; the Streak it broke. */
@@ -105,6 +110,11 @@ export type AnalyticsEvents = Catalogued<{
    * `crosswordSolveTime` is off.
    */
   readonly dailyCrosswordSolved: { readonly date: string; readonly durationSeconds?: number };
+  /**
+   * The reader finished the Vocabulary Size Test: its estimate as the result
+   * shows it, rounded, and how many of its made-up words they tapped.
+   */
+  readonly vocabularySizeFinished: { readonly estimate: number; readonly madeUpTapped: number };
   /** The reader answered an Entry due for Review. */
   readonly reviewAnswered: EntryEventProperties & { readonly mark: 'known' | 'unknown' };
   /**
@@ -141,6 +151,8 @@ export type AnalyticsEvents = Catalogued<{
   readonly badgeEarned: { readonly badge: string };
   /** The reader sent a Share Card from the system share sheet. */
   readonly shareCardShared: { readonly card: ShareCardKind };
+  /** The reader saved a Share Card to Photos, in this format. */
+  readonly shareCardSaved: { readonly card: ShareCardKind; readonly format: ShareCardFormat };
   /** The reader opened the app from a notification of this kind. */
   readonly notificationOpened: { readonly kind: NotificationKind };
   /**
@@ -174,6 +186,10 @@ export type AnalyticsEvents = Catalogued<{
   readonly featureUsed: { readonly feature: FeatureSwitch };
   /** Search answered a query with nothing found; only its length goes, never the query. */
   readonly searchNoResult: { readonly queryLength: number };
+  /** The reader added an Own Word; nothing of the word goes, not even its length (ADR 0242). */
+  readonly ownWordAdded: Record<string, never>;
+  /** The reader deleted an Own Word. */
+  readonly ownWordDeleted: Record<string, never>;
   /** The reader answered the device's question to allow notifications. */
   readonly notificationPermissionAnswered: { readonly granted: boolean };
   /** The reader answered «Наскільки ймовірно, що ти порадиш застосунок?» from 0 to 10. */

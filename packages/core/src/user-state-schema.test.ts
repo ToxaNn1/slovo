@@ -144,6 +144,7 @@ describe('the 0.8 sync marks', () => {
       'feed.position',
       'feed.swipeHintShown',
       'feed.gesturesHintShown',
+      'feed.wordChipsOpened',
       'feed.wordOfTheDay',
       'settings.vibration',
       'settings.reduceMotion',
@@ -163,6 +164,7 @@ describe('the 0.8 sync marks', () => {
       'notifications.titles',
       'game.widgetHintOffered',
       'reports.queue',
+      'widget.pinned',
     ]) {
       expect(syncMarkOf(key), key).toBe('device-only');
     }
@@ -179,6 +181,7 @@ describe('the 0.8 sync marks', () => {
       'hidden.w_1',
       'mix.categories.nature',
       'mix.correctionCategories.work',
+      'mix.subcategories.people.idlers',
       'mix.corrections',
       'mix.idioms',
       'mix.synonymRows',
@@ -272,11 +275,14 @@ const storedIn1_0: readonly (readonly [
   ['selfCheck', undefined, 'settings.selfCheck', 'true'],
   ['seasonalDecor', undefined, 'settings.seasonalDecor', 'false'],
   ['narratorVoice', undefined, 'settings.narratorVoice', '"taras"'],
+  ['colorSet', undefined, 'settings.colorSet', '"malakhit"'],
+  ['wordFont', undefined, 'settings.wordFont', '"book"'],
   ['shareCounters', undefined, 'settings.shareCounters', 'false'],
   ['reduceMotion', undefined, 'settings.reduceMotion', 'true'],
   ['dailyLimit', undefined, 'settings.dailyLimit', '20'],
   ['swipeHintShown', undefined, 'feed.swipeHintShown', 'true'],
   ['gesturesHintShown', undefined, 'feed.gesturesHintShown', 'true'],
+  ['wordChipsOpened', undefined, 'feed.wordChipsOpened', '3'],
   [
     'feedNoticesClosed',
     undefined,
@@ -298,6 +304,7 @@ const storedIn1_0: readonly (readonly [
   ['wordOfTheDay', undefined, 'feed.wordOfTheDay', '{"entryId":"w-3","date":"2026-10-30"}'],
   ['wordOfTheDayArchive', '2026-10-30', 'wordOfTheDayArchive.2026-10-30', '"w-3"'],
   ['favorites', 'w-1', 'favorites.w-1', '"2026-10-30T08:15:00.000Z"'],
+  ['favoritesOrder', undefined, 'favoritesOrder', '"alphabet"'],
   [
     'collections',
     'c-1',
@@ -317,6 +324,7 @@ const storedIn1_0: readonly (readonly [
   ['reviewAnswered', 'w-1', 'reviewAnswered.w-1', '"2026-10-30"'],
   ['mixCategories', 'nature', 'mix.categories.nature', 'false'],
   ['mixCorrectionCategories', 'stress', 'mix.correctionCategories.stress', 'true'],
+  ['mixSubcategories', 'people.idlers', 'mix.subcategories.people.idlers', 'false'],
   ['mixCorrections', undefined, 'mix.corrections', 'true'],
   ['mixIdioms', undefined, 'mix.idioms', 'false'],
   ['mixSynonymRows', undefined, 'mix.synonymRows', 'true'],
@@ -343,9 +351,18 @@ const storedIn1_0: readonly (readonly [
     '{"date":"2026-09-01","rows":{"x-0":{"t":29700000,"source":"game-round","amount":5,"mode":"guess-word","rarity":3}}}',
   ],
   ['streakBrokenReported', undefined, 'progress.streakBrokenReported', '"2026-10-20"'],
+  ['streakReturnOffered', undefined, 'progress.streakReturnOffered', '"2026-10-21"'],
+  ['streakShown', undefined, 'settings.streakShown', 'false'],
   ['notificationTimes', undefined, 'notifications.times', '["09:00","20:30"]'],
   ['notificationSound', undefined, 'notifications.sound', 'false'],
   ['notificationKeptTimes', undefined, 'notifications.kept', '["10:00","21:00"]'],
+  // Not in 1.0 (ADR 0243): a device that has it reads it back as it was stored.
+  [
+    'notificationSchedule',
+    undefined,
+    'notifications.schedule',
+    '{"count":3,"first":"09:00","last":"20:30","days":[1,2,3],"sources":["new","due"],"reminder":{"on":true,"time":"19:00"}}',
+  ],
   ['notificationPlan', '2026-10-31T09:00', 'notifications.plan.2026-10-31T09:00', '"w-5"'],
   [
     'notificationTitles',
@@ -413,12 +430,36 @@ const storedIn1_0: readonly (readonly [
   ['syncCursorAccount', undefined, 'sync.cursorAccount', '"anna@mail.com"'],
   ['syncSyncedAt', undefined, 'sync.syncedAt', '"2026-10-30T08:15:00.000Z"'],
   ['mistakeReportQueue', undefined, 'reports.queue', '[]'],
+  ['feedbackQueue', undefined, 'feedback.queue', '[]'],
   ['checkIns', '2026-10-30', 'mood.2026-10-30', '{"date":"2026-10-30","choice":"calm"}'],
   ['correctionsWorkedThrough', 'c-1', 'correctionsWorkedThrough.c-1', 'true'],
   ['curatedCollectionsOpened', 'cc-1', 'curatedCollections.opened.cc-1', 'true'],
   ['historyCleared', '2026-10-30', 'historyCleared.2026-10-30', '{"entries":3,"words":2}'],
   ['weeklySnapshotWeek', undefined, 'analytics.weeklySnapshotWeek', '"2026-10-26"'],
   ['storeReviewAskedAt', undefined, 'storeReview.askedAt', '"2026-10-30T08:15:00.000Z"'],
+  [
+    'vocabularySizeResults',
+    '2026-10-30T08:15:00.000Z',
+    'vocabularySize.result.2026-10-30T08:15:00.000Z',
+    '{"estimate":7000,"total":12000,"top":3,"date":"2026-10-30"}',
+  ],
+  ['widgetPinned', undefined, 'widget.pinned', '{"entryId":"w-1","at":"2026-10-30T08:15:00.000Z"}'],
+  [
+    'ownWords',
+    'own-abc123def456',
+    'ownWords.own-abc123def456',
+    '{"text":"накастлик","meaning":"Тумбочка.","partOfSpeech":"noun","addedAt":"2026-10-30T08:15:00.000Z","editedAt":"2026-10-30T08:15:00.000Z"}',
+  ],
+  ['ownWordsInFeed', undefined, 'settings.ownWordsInFeed', 'true'],
+  ['ownWordsInGames', undefined, 'settings.ownWordsInGames', 'true'],
+  ['ownWordsInWidget', undefined, 'settings.ownWordsInWidget', 'true'],
+  ['ownWordsInNotifications', undefined, 'settings.ownWordsInNotifications', 'true'],
+  [
+    'ownWordKnowledge',
+    'own-abc123def456',
+    'ownWordKnowledge.own-abc123def456',
+    '{"mark":"unknown","step":1,"reviewDay":"2026-10-31","learned":false}',
+  ],
 ];
 
 describe('a user state kept by 1.0', () => {

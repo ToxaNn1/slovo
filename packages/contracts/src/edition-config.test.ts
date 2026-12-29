@@ -99,11 +99,11 @@ describe('the Edition config', () => {
     expect(
       configIssues({
         categoryGroups: [
-          { ...first, categories: [...first.categories, 'misc'] },
+          { ...first, categories: [...first.categories, 'science'] },
           ...groups.slice(1),
         ],
       }),
-    ).toEqual(['categoryGroups.1.categories.4: Category "misc" is in two groups']);
+    ).toEqual(['categoryGroups.1.categories.3: Category "science" is in two groups']);
     expect(
       configIssues({
         categoryGroups: [{ ...first, categories: first.categories.slice(1) }, ...groups.slice(1)],
@@ -275,5 +275,16 @@ describe('the settings a new user starts with', () => {
       '09:00',
       '19:00',
     ]);
+  });
+});
+
+describe('the Feature Switches of the widget package', () => {
+  it('lists each under the widgets, on the widget, and on in the Ukrainian Edition', () => {
+    const switches = ['widgetButtons', 'widgetQuiz', 'widgetCategoryMode', 'widgetPin'] as const;
+
+    for (const key of switches) {
+      expect(FEATURE_SWITCHES[key]).toMatchObject({ group: 'widgets', dependsOn: ['widget'] });
+      expect(config.featureSwitches[key]).toBe('on');
+    }
   });
 });

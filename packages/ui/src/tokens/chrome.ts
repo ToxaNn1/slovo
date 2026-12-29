@@ -22,6 +22,8 @@ export const tabBar = {
    * list scrolled under the bar.
    */
   indicator: { width: 34, height: 6, top: -1, skewX: '-24deg' },
+  /** What a tab's icon and label fade to under the finger: deeper than `pressedFade`, as they are small (owner, 27.12). */
+  pressedFade: 0.5,
 } as const;
 
 /**
@@ -48,6 +50,13 @@ export const scrollToTopButton = {
  * offset and height and a gap over it.
  */
 export const scrollToTopRoom = scrollToTopButton.bottom + scrollToTopButton.side + space[3];
+
+/**
+ * The back swipe of a screen beside the tabs: it starts within `edge` points of
+ * the left edge, is told from a scroll or a tap after `slack`, and goes back
+ * once let go past `distance` points or faster than `velocity` points a second.
+ */
+export const edgeSwipe = { edge: 24, slack: 10, distance: 80, velocity: 500 } as const;
 
 /** The padding of a label chip, by density. */
 export const labelChipPadding = {
@@ -133,9 +142,19 @@ export const recentQueryDrawing = {
   cascade: { variant: 'rise', duration: 300, delay: 50, stagger: 50 },
 } as const;
 
+/**
+ * How a field of one line shows a text wider than itself while it isn't being
+ * typed in: iOS would wrap it to a second, cut line.
+ */
+export const oneLineBreakMode = 'tail' as const;
+
 /** The text field's drawing (design `XSettings`): its box, and the border a problem draws. */
 export const textFieldDrawing = {
   height: 58,
+  /** A field of several lines before it grows. */
+  tallHeight: 84,
+  /** The lines such a field shows before it scrolls inside, so a sheet over the keyboard keeps it in view. */
+  tallLines: 4,
   radius: 15,
   border: 2.5,
 } as const;
@@ -252,6 +271,8 @@ export const cornerTile = {
   gap: 4,
   hitSlop: 2,
   kickerGap: 10,
+  /** The least gap between a card's tag and «ПОВТОРЕННЯ»: «ФРАЗЕОЛОГІЗМ» fits beside it on a 393-point phone. */
+  tagGap: 6,
   rowHeight: 44,
 } as const;
 
@@ -290,29 +311,50 @@ export const sheetLayout = { slant: 30, rowHeight: 56, gap: space[4] } as const;
 /** The round top of an action menu's sheet and its grabber (boards 03 and 04). */
 export const sheetGrabber = { top: 10, radius: 28, width: 40, height: 5 } as const;
 
-/**
- * An action menu's sheet (boards 03 and 04): its two mark buttons side by
- * side, and its rows grouped on one plate with hairlines between them.
- */
+/** An action menu's sheet (boards 03 and 04): its rows grouped on one plate with hairlines between them. */
 export const actionMenu = {
-  markButton: {
-    minHeight: 56,
-    radius: 16,
-    border: 2,
-    gap: 10,
-    check: 20,
-    padding: { vertical: 6, horizontal: 10 },
-  },
   group: { radius: 18 },
   row: { minHeight: 54, paddingHorizontal: 16, paddingVertical: 8, gap: 14, icon: 22, hintGap: 2 },
   cancel: { minHeight: 44 },
 } as const;
 
 /**
+ * An Entry's «⋯» sheet (redesign of 27.12, board 01A): the gap between its
+ * blocks and the room over its heading past the sheet's own, its rows, lower
+ * on a compact phone, the line between them, and «Скасувати». The sheet's
+ * sides are `compactOut` nearer the edges on a compact phone.
+ */
+export const entryMenu = {
+  gap: 14,
+  headingTop: 2,
+  compactOut: 4,
+  row: { minHeight: 58, compactMinHeight: 52, line: 1 },
+  cancel: { minHeight: 46 },
+} as const;
+
+/**
+ * The «Не знаю» / «Знаю» switch of an Entry's «⋯» sheet (board 01A): a track
+ * with two halves, the chosen one on a raised plate with a red tick, and with
+ * none chosen a slanted divider between them. The plate moves over in
+ * `slide`; the tick, and the first plate, come in `appear` milliseconds.
+ */
+export const markSwitch = {
+  padding: 4,
+  radius: 18,
+  half: { minHeight: 52, radius: 14, border: 2.5, padding: 6 },
+  tick: { size: 20, stroke: 3.4, gap: 8 },
+  divider: { width: 2, height: 26, skew: '-12deg' },
+  slide: { duration: 220, easing: [0.4, 0, 0.2, 1] },
+  appear: 120,
+  /** How long the sheet stays after a new mark, in milliseconds, so the plate is seen to arrive. */
+  hold: 300,
+} as const;
+
+/**
  * The undo toast: where it starts, in widths of the window, and how far it
  * leans; its red mark; its undo button, from the design, whose tap area is
- * taller. A toast with an undo fades out in place over `leaves` milliseconds
- * once its time is up and holds its place `holds` milliseconds more, its undo
+ * taller. It fades out in place over `leaves` milliseconds once its time is
+ * up; one with an undo holds its place `holds` milliseconds more, its undo
  * live, so a late tap undoes rather than lands on the row under it.
  */
 export const undoToast = {
@@ -351,15 +393,17 @@ export const chromeTypeRoles = {
   tabLabel: withTextSize('fixed', role('ui', '600', 12, 12)),
   /** The rotated black title of a bottom sheet. */
   sheetTitle: withTextSize('number', role('word', '900', 19, 23, 0.5, 'uppercase')),
-  /** A mark button of an Entry's «⋯» menu, such as «Знаю» (board 04). */
+  /** The heading of an Entry's «⋯» menu: the Entry (board 01A). */
+  entryMenuHeading: role('word', '900', 21, 23.1),
+  /** A half of the mark switch of an Entry's «⋯» menu, such as «Знаю» (board 01A). */
   menuMark: role('word', '800', 14, 16.8),
-  /** A row of an action menu, such as «Поділитися» (board 04). */
+  /** A row of an Entry's «⋯» menu, such as «Поділитися» (board 01A). */
   menuRow: role('ui', '600', 16, 19.2),
   /** A row of the «Не показувати» menu (board 03). */
   hideRow: role('ui', '600', 15, 18),
   /** «Скасувати» under an action menu, plain grey text (boards 03 and 04). */
   menuCancel: role('ui', '600', 16, 19.2),
-  /** The heading of an action menu: the Entry, or «НЕ ПОКАЗУВАТИ» (boards 03 and 04). */
+  /** The heading of an action menu, «НЕ ПОКАЗУВАТИ» (board 03). */
   menuHeading: role('word', '800', 19, 22.8),
   /** The label of a toast's button. */
   toastAction: withTextSize('number', role('word', '800', 12, 12, 0, 'uppercase')),
@@ -390,7 +434,7 @@ export const chromeTypeRoles = {
   /** The label of an action a list row's swipe shows. */
   swipeAction: withTextSize('number', role('ui', '700', 15, 18.2)),
   /** The number between a stepper's − and + (board 11, 90). */
-  stepperValue: withTextSize('number', role('word', '900', 64, 64, -2)),
+  stepperValue: withTextSize('number', role('word', '900', 64, 80, -2)),
   /** The − or + on a stepper's tile. */
   stepperGlyph: withTextSize('number', role('word', '900', 26, 26)),
   /** The label under the icon of a tile of an Entry's action row, «Улюблене». */

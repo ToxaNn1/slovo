@@ -105,7 +105,7 @@ function readWith(
           { today },
         ),
       ),
-      ...editionFontErrors(config, tokens, folder.fonts()),
+      ...editionFontErrors(config, tokens, folder.fonts(), folder.wordFonts()),
       ...categoryArtErrors(config, decor),
       ...sampleWordErrors(config, (id) => wordIds.has(id)),
     );

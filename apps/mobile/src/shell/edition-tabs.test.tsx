@@ -3,11 +3,13 @@ import type { Edition } from '@slovo/core';
 import { renderApp } from './test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
+import { OverScreen } from '@slovo/ui';
 import { motion } from '@slovo/ui/tokens';
 
+import { useTopOnReturn } from '../dashboard/top-on-return';
 import { NotificationTaps } from '../entries/notification-taps';
 import { ScreenStack } from '../entries/screen-stack';
 import { createLinkRelay } from '../entries/widget-entry-links';
@@ -18,6 +20,8 @@ import * as homeLayout from '../app/(home)/_layout';
 import * as mixLayout from '../app/mix/_layout';
 import * as settingsLayout from '../app/settings/_layout';
 import { EditionTabs } from './edition-tabs';
+import { StatsPillAndSheet } from '../progress/progress';
+import { layOutSheets } from './test-render';
 import { opened, settingsAt, switchedTo, testShell } from './test-support';
 
 /** The home indicator of an iPhone with Face ID. */
@@ -61,6 +65,7 @@ async function renderTabs(
       'search/_layout': () => <ScreenStack />,
       'search/index': () => <Text>Search</Text>,
       'search/[entryId]': () => <Text>Entry from Search</Text>,
+      'own-word/[ownWordId]': () => <Text>Own Word</Text>,
       'correction-type/[type]': () => <Text>Correction Type</Text>,
       'curated-collection-feed/[collectionId]': () => <Text>Curated Collection Feed</Text>,
       'category-feed/[categoryId]': () => <Text>Category Feed</Text>,
@@ -104,6 +109,30 @@ describe('the tab bar', () => {
     for (const name of [tabs.home, tabs.game, tabs.mix, tabs.saved, tabs.profile]) {
       expect(screen.getByText(name)).toBeVisible();
     }
+  });
+
+  it('lies under what a screen draws over every screen, as the answer panel, which keeps the app around the tabs', async () => {
+    const App = createContext('no app');
+    const Panel = () => <Text>{`Panel in ${useContext(App)}`}</Text>;
+    await renderTabs('/', edition, {
+      _layout: () => (
+        <App value="the app">
+          <EditionTabs screenOptions={{ headerShown: false }} />
+        </App>
+      ),
+      '(home)/index': () => (
+        <OverScreen covers>
+          <Panel />
+        </OverScreen>
+      ),
+    });
+
+    expect(screen.getByTestId('tab-home', { includeHiddenElements: true })).toBeTruthy();
+    const drawn = JSON.stringify(screen.toJSON());
+    expect(drawn.indexOf('tab-home')).toBeGreaterThan(-1);
+    expect(drawn.indexOf('Panel in the app')).toBeGreaterThan(drawn.lastIndexOf('tab-settings'));
+    // VoiceOver skips the tabs it covers.
+    expect(screen.queryByTestId('tab-home')).toBeNull();
   });
 
   it('shows five tabs in order, «Мікс» in the centre, while the Game is on (CONTEXT.md, Mix)', async () => {
@@ -208,6 +237,7 @@ describe('the tab bar', () => {
     ['/entry/w_one', 'Entry'],
     ['/search', 'Search'],
     ['/correction-type/surzhyk', 'Correction Type'],
+    ['/own-word/own-abc', 'Own Word'],
     ['/curated-collection/cc_one', 'Curated Collection'],
     ['/curated-collections', 'Curated Collections'],
     ['/curated-collection-feed/cc_one', 'Curated Collection Feed'],
@@ -227,6 +257,7 @@ describe('the tab bar', () => {
 
   it.each([
     ['/correction-type/surzhyk', 'Correction Type'],
+    ['/own-word/own-abc', 'Own Word'],
     ['/curated-collection/cc_one', 'Curated Collection'],
     ['/curated-collections', 'Curated Collections'],
     ['/curated-collection-feed/cc_one', 'Curated Collection Feed'],
@@ -352,12 +383,17 @@ describe('the tab bar under a pushed screen (owner, 02.12)', () => {
 });
 
 /** The native screen showing `text` settles in view, as at the end of its transition. */
-async function appeared(text: string) {
+function appeared(text: string) {
+  return transitioned(text, 'appear');
+}
+
+/** The native screen showing `text` comes into view, or goes out of it, as at the end of its transition. */
+async function transitioned(text: string, to: 'appear' | 'disappear') {
   let node = screen.getByText(text, { includeHiddenElements: true }).parent;
   while (node !== null && node.type !== 'RNSScreen') node = node.parent;
   if (node === null) throw new Error(`No native screen around «${text}»`);
   const native = node;
-  await settle(() => fireEvent(native, 'appear', { nativeEvent: {} }));
+  await settle(() => fireEvent(native, to, { nativeEvent: {} }));
 }
 
 describe('the tab bar under a closing screen (owner, 03.12)', () => {
@@ -439,6 +475,28 @@ describe('the «Стрічка» tab', () => {
     expect(screen.getByText('Card 2')).toBeVisible();
   });
 
+  it.each([
+    ['/', 'Feed'],
+    ['/category/arts', 'Category'],
+    ['/correction-type/surzhyk', 'Correction Type'],
+  ])('leaves every tab unselected over the Dashboard and its screens: %s', async (url, shown) => {
+    await renderTabs('/');
+    if (url !== '/') await openInTurn(url);
+
+    expect(screen.getByText(shown)).toBeVisible();
+    const buttons = screen.getAllByTestId(/^tab-[a-z]+$/, { includeHiddenElements: true });
+    expect(buttons.length).toBeGreaterThanOrEqual(5);
+    for (const button of buttons) expect(button).not.toBeSelected();
+  });
+
+  it('is unselected again once the reader is back on the Dashboard', async () => {
+    await renderTabs('/');
+    await openInTurn('/feed', '/');
+
+    expect(screen.getByText('Feed')).toBeVisible();
+    expect(screen.getByTestId('tab-home')).not.toBeSelected();
+  });
+
   it('shows as selected while the Feed is on screen', async () => {
     await renderTabs('/');
     await settle(() => fireEvent.press(screen.getByText(tabs.home)));
@@ -488,6 +546,84 @@ async function openInTurn(...hrefs: string[]) {
     });
   }
 }
+
+describe('the Dashboard on a return to it (owner 28.12)', () => {
+  /** The Dashboard over a list that notes where it is told to scroll. */
+  async function renderDashboard() {
+    const scrollTo = jest.fn();
+    function Dashboard() {
+      useTopOnReturn({ current: { scrollTo } });
+      return <Text>Feed</Text>;
+    }
+    await renderTabs('/', edition, { '(home)/index': Dashboard });
+    scrollTo.mockClear();
+    return scrollTo;
+  }
+  const top = { y: 0, animated: false };
+
+  it.each([
+    [
+      'Back from a screen pushed over it',
+      '/category/arts',
+      () => {
+        router.back();
+      },
+    ],
+    [
+      'Back from the Feed',
+      '/feed',
+      () => {
+        router.back();
+      },
+    ],
+    [
+      'the logo of the Feed',
+      '/feed',
+      () => {
+        router.push('/');
+      },
+    ],
+    [
+      'Back from another tab',
+      '/saved',
+      () => {
+        router.back();
+      },
+    ],
+    [
+      'a link home from another tab',
+      '/game',
+      () => {
+        router.navigate('/');
+      },
+    ],
+  ])('stands at its top: %s', async (_way, href, goHome) => {
+    const scrollTo = await renderDashboard();
+    await openInTurn(href);
+    scrollTo.mockClear();
+    await settle(goHome);
+
+    expect(screen.getByText('Feed')).toBeVisible();
+    expect(scrollTo).toHaveBeenCalledWith(top);
+  });
+
+  it('is at its top already while the screen over it covers it, so a back swipe shows no jump', async () => {
+    const scrollTo = await renderDashboard();
+    await openInTurn('/category/arts');
+    expect(scrollTo).not.toHaveBeenCalled();
+    await transitioned('Feed', 'disappear');
+
+    expect(scrollTo).toHaveBeenCalledWith(top);
+  });
+
+  it('keeps its place under a system screen the reader never left it for', async () => {
+    const scrollTo = await renderDashboard();
+    await transitioned('Feed', 'disappear');
+    await transitioned('Feed', 'appear');
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
 
 describe('the way back from a screen no tab leads to (owner 15.11)', () => {
   it('leads from a Word of a Category back to the Category, not to the Dashboard', async () => {
@@ -741,6 +877,42 @@ describe('a tab out of sight (memory pass, 19.11)', () => {
     await settle(() => fireEvent.press(screen.getByText(tabs.profile)));
 
     expect(seen.at(-1)).toBe(false);
+  });
+});
+
+describe('«Грати зараз» on the stats sheet', () => {
+  const statsOnFeed = { '(home)/index': () => <StatsPillAndSheet /> };
+  const stats = editionStrings.stats;
+
+  async function openStats() {
+    await settle(() => fireEvent.press(screen.getByTestId('stats-pill')));
+    await layOutSheets();
+    await settle(() => undefined);
+  }
+
+  it('closes the sheet and opens the Game tab, with no Game started', async () => {
+    await renderTabs('/', edition, statsOnFeed);
+    await openStats();
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: stats.playNow })));
+
+    expect(await screen.findByText('Games')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: stats.playNow })).not.toBeOnTheScreen();
+  });
+
+  it('is left out while the Game is off', async () => {
+    await renderTabs(
+      '/',
+      {
+        ...edition,
+        isFeatureEnabled: (feature) => feature !== 'game' && edition.isFeatureEnabled(feature),
+      },
+      statsOnFeed,
+    );
+    await openStats();
+
+    expect(screen.getByTestId('stats-sheet-close')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: stats.playNow })).not.toBeOnTheScreen();
   });
 });
 

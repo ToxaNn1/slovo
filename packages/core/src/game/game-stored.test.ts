@@ -52,6 +52,7 @@ async function open() {
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
   });
   /** Moves the clock on, runs what is due by then and waits for the Game to settle. */
@@ -99,6 +100,8 @@ describe('the current Game over the Game records kept before', () => {
     const { app, records, pass } = await open();
     expect(app.game.state.bestResults).toEqual({ timed: 2, 'guess-word': 9 });
     await app.game.start('timed');
+    // The countdown before its first Round.
+    await pass(3_000);
     for (const right of [true, true, false, true]) await pick(app, right);
 
     expect(current(app)).toMatchObject({ status: 'playing' });
@@ -158,6 +161,8 @@ describe('the current Game over the Game records kept before', () => {
   it('keeps a timed Game with half of its answers right as no win for the Badges, as its poster says «Не здавайся!»', async () => {
     const { app, records, pass } = await open();
     await app.game.start('timed');
+    // The countdown before its first Round.
+    await pass(3_000);
     for (const right of [true, false, true, false]) await pick(app, right);
     await pass(60_000);
 

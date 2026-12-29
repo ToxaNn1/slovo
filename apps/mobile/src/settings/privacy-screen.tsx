@@ -1,4 +1,5 @@
 import {
+  capitalMarkRoom,
   BackHeader,
   SettingsGroup,
   SettingsRow,
@@ -145,7 +146,11 @@ export function PrivacyScreen() {
               testID="privacy-data-export-failed"
               accessibilityRole="alert"
               {...voice}
-              style={[typeStyle('rowSub', tokens), styles.failed, { color: colors.muted }]}
+              style={[
+                typeStyle('rowSub', tokens),
+                styles.failed,
+                { marginTop: space[2] - capitalMarkRoom('rowSub', tokens), color: colors.muted },
+              ]}
             >
               {privacy.dataExport.failed}
             </Text>
@@ -162,5 +167,5 @@ const styles = StyleSheet.create({
   bar: { paddingHorizontal: space[5], paddingTop: space[2] },
   content: { paddingHorizontal: space[5], paddingBottom: space[8] },
   section: { marginTop: space[4] },
-  failed: { marginTop: space[2], paddingHorizontal: space[4] },
+  failed: { paddingHorizontal: space[4] },
 });

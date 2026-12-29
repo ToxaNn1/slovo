@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -13,14 +13,18 @@ import { useEdition } from '../providers/EditionProvider';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
+  busySpinnerDelay,
   buttonHeight,
+  buttonIcon,
   buttonHeightInSheet,
+  buttonSide,
   fontScaleCap,
   space,
   tightLineDrop,
   typeStyle,
   roleTextSize,
 } from '../tokens';
+import { Icon, type IconName } from './Icon';
 import { PressedTile, type TileTone } from './PressedTile';
 
 /**
@@ -47,12 +51,28 @@ export function ButtonsInSheet({ children }: { children: ReactNode }) {
   return <InSheetContext.Provider value>{children}</InSheetContext.Provider>;
 }
 
+/** Whether the wait has lasted `busySpinnerDelay`. */
+function useLongWait(waiting: boolean): boolean {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setTimeout(() => {
+      setLong(true);
+    }, busySpinnerDelay);
+    return () => {
+      clearTimeout(timer);
+      setLong(false);
+    };
+  }, [waiting]);
+  return waiting && long;
+}
+
 /**
  * A button of the design (`docs/design/README.md`): the label in the
  * `buttonLabel` type role on a pressed tile of `radius.button`. A mark, such
  * as SLOVO ID's, goes before the label, and VoiceOver skips it. While its
- * request is on the way it shows a spinner beside the label and takes no
- * press; disabled, it is dimmed, a primary one on the neutral tile, and takes none either. Its height is the
+ * request is on the way it takes no press, and dims with a spinner beside the label
+ * once the wait is long enough to notice, so a quick one flashes none; disabled, it is dimmed, a primary one on the neutral tile, and takes none either. Its height is the
  * boards' on every screen, a little lower inside a sheet.
  */
 export function Button({
@@ -62,6 +82,7 @@ export function Button({
   accessibilityLabel = label,
   accessibilityHint,
   mark,
+  icon,
   onPress,
   busy = false,
   disabled = false,
@@ -70,7 +91,7 @@ export function Button({
   testID,
 }: {
   variant?: ButtonVariant;
-  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card. */
+  /** `small` is as tall as a tap area, for a button in a row or a pair; `medium` a little taller, as on a card; `panel` the answer panel's; `share` the share sheet's; `covers` that of «До колекції», which stays red while disabled (board 14B). */
   size?: keyof typeof buttonHeight;
   label: string;
   /** What VoiceOver reads, where it differs from the label. */
@@ -79,6 +100,8 @@ export function Button({
   accessibilityHint?: string | undefined;
   /** What goes before the label; VoiceOver reads the label alone. */
   mark?: ReactNode;
+  /** An icon of the set before the label, in the label's colour. */
+  icon?: IconName | undefined;
   /** Told the touch, whose `nativeEvent.timestamp` is when the finger lifted. */
   onPress: (event: GestureResponderEvent) => void;
   /** Whether the request of the button is on the way. */
@@ -96,17 +119,19 @@ export function Button({
   const { voice } = useEdition();
   const inSheet = useContext(InSheetContext);
   const { fontScale } = useWindowDimensions();
+  const labelRole =
+    size === 'panel' || size === 'covers' || size === 'share' ? 'buttonLabelPanel' : 'buttonLabel';
   // iOS draws the label's tight line high, so its capitals sat over the tile's middle (owner, 07.12).
   const drop =
-    Platform.OS === 'ios'
-      ? tightLineDrop('buttonLabel') * Math.min(fontScale, fontScaleCap.number)
-      : 0;
+    Platform.OS === 'ios' ? tightLineDrop(labelRole) * Math.min(fontScale, fontScaleCap.number) : 0;
   const height = size === 'large' && inSheet ? buttonHeightInSheet : buttonHeight[size];
   // A disabled primary button takes the neutral tile: dimmed, the red one left its
   // label too faint on the cream (app pass 29.11).
-  const look = disabled && variant === 'primary' ? 'neutral' : variant;
+  const spinning = useLongWait(busy);
+  const look = disabled && variant === 'primary' && size !== 'covers' ? 'neutral' : variant;
+  const flatRed = disabled && look === 'primary';
   const labelColor = {
-    primary: keyColors.ink,
+    primary: tokens.colors.onAccent,
     neutral: tokens.colors.ink,
     onAccent: keyColors.background,
     inverse: tokens.colors.background,
@@ -114,19 +139,21 @@ export function Button({
   }[look];
   return (
     <PressedTile
-      tone={tones[look]}
+      tone={flatRed ? 'none' : tones[look]}
       radius={tokens.radii.button}
       onPress={(event) => {
         sounds.play('tap');
         onPress(event);
       }}
-      disabled={busy || disabled}
+      disabled={spinning || disabled}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ busy, selected }}
+      // Takes no press from the first moment of a wait, though it dims only with the spinner.
+      accessibilityState={{ busy, selected, disabled: busy || disabled }}
       faceStyle={[
         styles.face,
-        { minHeight: height },
+        { minHeight: height, paddingHorizontal: buttonSide[size] },
+        flatRed && { backgroundColor: tokens.colors.accent },
         look === 'neutral' && {
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: tokens.colors.line,
@@ -135,15 +162,21 @@ export function Button({
       testID={testID}
     >
       <View style={styles.content}>
-        {busy && <ActivityIndicator color={labelColor} />}
+        {spinning && (
+          <ActivityIndicator
+            color={labelColor}
+            testID={testID === undefined ? undefined : `${testID}-spinner`}
+          />
+        )}
         {mark}
+        {icon !== undefined && <Icon name={icon} size={buttonIcon} color={labelColor} />}
         <Text
-          {...roleTextSize('buttonLabel')}
+          {...roleTextSize(labelRole)}
           {...voice}
           {...(oneLine && { numberOfLines: 1, adjustsFontSizeToFit: true })}
           style={[
             styles.label,
-            typeStyle('buttonLabel', tokens),
+            typeStyle(labelRole, tokens),
             { color: labelColor, transform: [{ translateY: drop }] },
           ]}
         >
@@ -155,7 +188,7 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  face: { paddingHorizontal: space[5], alignItems: 'center', justifyContent: 'center' },
+  face: { alignItems: 'center', justifyContent: 'center' },
   content: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   label: { flexShrink: 1, textAlign: 'center' },
 });

@@ -2,9 +2,16 @@ import type { LanguageTraits } from '@slovo/contracts';
 
 import type { RoundForm } from './answer-forms';
 import type { Edition } from '../edition/edition';
+import type { OwnWord } from '../own-words/own-words';
 import type { TextComparison } from '../text/text-comparison';
 import type { DistractorTraits } from './distractors/grammar';
-import type { AskableEntry, AskableKind, KindRefusal, ShownKind } from '../entries/entries';
+import type {
+  AskableEntry,
+  AskableKind,
+  KindRefusal,
+  LiveEntries,
+  ShownKind,
+} from '../entries/entries';
 import type { Random } from '../ports';
 
 import type { TextRange } from './answer-form';
@@ -25,9 +32,10 @@ export type GameEdition = Pick<Edition, 'isFeatureEnabled'> &
 
 /**
  * The groups of the mode screen, in the board's order: the leading row,
- * which stands above all the others with no title, then the board's five.
+ * which stands above the others with no title, then the board's four. Which
+ * modes are new, and so stand above them all for a while, the shell says.
  */
-export const GAME_HUB_GROUPS = ['lead', 'sound', 'meaning', 'letters', 'speed', 'new'] as const;
+export const GAME_HUB_GROUPS = ['lead', 'sound', 'meaning', 'letters', 'speed'] as const;
 
 /** The board's group of the mode screen a Game Mode's card stands in. */
 export type GameHubGroup = (typeof GAME_HUB_GROUPS)[number];
@@ -108,6 +116,13 @@ export interface RoundInput {
   /** Every eligible Entry of the kinds the mode asks about, the answer among them: where Distractors come from. */
   readonly eligible: readonly AskableEntry[];
   /**
+   * Every live Entry of those kinds, the ones the reader's choices leave out
+   * too: never offered, but read where a wrong option must be wrong for
+   * certain, such as a synonym only a Synonym Row out of the Mix names. The
+   * eligible ones alone when left out.
+   */
+  readonly live?: LiveEntries | undefined;
+  /**
    * The eligible Entries the Game would ask about after the answer, in
    * order, none of them asked yet: where a pairs grid takes its other pairs from.
    */
@@ -118,6 +133,11 @@ export interface RoundInput {
    * such a place takes its Entry before any other.
    */
   readonly weakNext: ReadonlySet<string>;
+  /**
+   * The reader's Own Words a pairs grid may ask one of beside its Entries,
+   * in the order to ask them; none when left out, as in a Quick Question.
+   */
+  readonly ownWords?: readonly OwnWord[];
   /** How many Rounds the content may hold at most, such as the pairs of a grid: the Rounds the Game still plans. */
   readonly upTo: number;
   /** Which Round of the Game the content starts at, from 1, such as a stage of «Вгадай слово». */
@@ -169,6 +189,20 @@ export interface GameMode {
    * out, the time in the background left out. No time limit when left out.
    */
   readonly timeLimit?: number | ((edition: GameEdition) => number);
+  /**
+   * The play time a wrong answer takes, in milliseconds, in a mode with a
+   * time limit: taken as its answer banner shows, and once the time left is
+   * no more than that, the Game ends as the banner is done. A mistake takes
+   * no time when left out.
+   */
+  readonly mistakeCost?: number;
+  /**
+   * How long the countdown before every Game in the mode lasts, in
+   * milliseconds: its first Round shows, and its clock runs, only after it.
+   * It stops as the play time does, in the background and while the Game is
+   * held. No countdown when left out, or with no schedule to count by.
+   */
+  readonly countdown?: number;
   /**
    * Whether an answer moves on to the next Round at once, with no answer
    * sheet and no «Далі»; when left out, the Round waits for «Далі».

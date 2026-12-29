@@ -7,7 +7,7 @@ import { useUndoToast } from '../primitives/UndoToast';
 import { unwidowed } from '../primitives/unwidowed';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { dashboard, moodTile, typeStyle, roleTextSize } from '../tokens';
 import { BlockTitle } from './BlockTitle';
 
@@ -100,9 +100,8 @@ function MoodTile({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
-  const ink = chosen ? keyInk : colors.ink;
+  const ink = chosen ? colors.onAccent : colors.ink;
   const mark = moodTile.marks[index % moodTile.marks.length] ?? moodTile.marks[0];
   return (
     <View style={styles.cell}>
@@ -120,7 +119,7 @@ function MoodTile({
       >
         <Wedge
           points={mark}
-          color={chosen ? keyInk : colors.accent}
+          color={chosen ? colors.onAccent : colors.accent}
           width={moodTile.mark.width}
           height={moodTile.mark.height}
         />

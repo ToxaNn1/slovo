@@ -1,4 +1,3 @@
-import type { ShareCardContent } from '@slovo/core';
 import {
   BadgeStamp,
   coreTokens,
@@ -15,10 +14,9 @@ import {
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ShareCard } from '../share/ShareCard';
 import { testStrings } from '../test-strings';
 
 const strings = testStrings({
@@ -52,20 +50,8 @@ const slotAt = (_width: number) => slot;
 
 const hidden = { includeHiddenElements: true };
 
-const word: ShareCardContent = {
-  shows: 'w1',
-  overline: 'Word of the Day',
-  label: 'Word of the Day. bustle, stress on u. noun. A fuss.',
-  body: { kind: 'word', lemma: 'bústle', grammar: 'n. · coll.', definition: 'A fuss.' },
-};
-
 const places: readonly { name: string; view: ReactNode; mascot: string }[] = [
   { name: 'the end-of-Cycle card', view: <EndOfCycleCard />, mascot: 'mascot-waits' },
-  {
-    name: 'the share card',
-    view: <ShareCard content={word} watermark="SLOVO" format="story" width={300} />,
-    mascot: 'share-card-mascot',
-  },
   {
     name: 'the Badge stamp',
     view: (
@@ -144,15 +130,6 @@ describe('the Mascot switch', () => {
       expect(screen.queryByTestId(mascot, hidden)).toBeNull();
     },
   );
-
-  it('keeps the share card watermark at the right without the Mascot', async () => {
-    await draw(false, <ShareCard content={word} watermark="SLOVO" format="story" width={300} />);
-
-    const footer = screen.getByTestId('share-card-footer');
-    expect(StyleSheet.flatten(footer.props['style'])).toMatchObject({
-      justifyContent: 'flex-end',
-    });
-  });
 
   it.each([true, false])(
     'the splash jumps the Mascot in only while it is on (%s)',

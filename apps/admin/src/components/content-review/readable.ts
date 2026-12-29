@@ -1,4 +1,9 @@
-import type { CategoryOptions, EditorField, FieldControl } from '../content-editor/kinds';
+import {
+  type CategoryOptions,
+  type EditorField,
+  type FieldControl,
+  subcategoryOptionsOf,
+} from '../content-editor/kinds';
 
 /**
  * A field's value as plain text to read on the review card: a list one item
@@ -46,6 +51,12 @@ function readableAs(
     case 'category':
       return (
         categories[control.of].find((option) => option.value === value)?.label ?? readable(value)
+      );
+    case 'subcategory':
+      return (
+        subcategoryOptionsOf(categories, siblings[control.of]).find(
+          (option) => option.value === value,
+        )?.label ?? readable(value)
       );
     case 'choice':
     case 'chips': {

@@ -1,11 +1,11 @@
 import { ENOUGH_FOR_TODAY_SEEN, sentences, type FeedNotice, type FirstWeekDay } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { noticeCard, typeStyle, wedges } from '../tokens';
+import { noticeCard, noticeOverrunSettles, typeStyle, wedges } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { Button, type ButtonVariant } from '../primitives/Button';
 import { Mascot } from '../primitives/Mascot';
@@ -24,9 +24,8 @@ export type NoticeTone = 'surface' | 'sunken' | 'accent';
  * The frame of a Feed Notice's card, from the design: a rounded card in the
  * middle of the page, with the Mascot in a state at its top, if it has one,
  * then a title and a line of muted text, what the notice shows of its own
- * and a button, if it has them. The title is an eyebrow over what the notice
- * shows when it names the card rather than says something, and has the
- * notification mark before it on the notification ask. VoiceOver reads the
+ * and a button, if it has them. The title has the notification mark before
+ * it on the notification ask. VoiceOver reads the
  * title and the text as one element, a sentence each, which turns the page
  * as a swipe would.
  */
@@ -42,6 +41,7 @@ export function FeedNoticeCard({
   gap = noticeCard.gap,
   padding = noticeCard.padding,
   fill = false,
+  onOverrun,
 }: {
   notice: FeedNotice;
   title?: string | undefined;
@@ -55,24 +55,25 @@ export function FeedNoticeCard({
   tone?: NoticeTone;
   /** The Mascot's state at the top of the card, if the card has the Mascot. */
   mascot?: MascotState | undefined;
-  /** `eyebrow` names the card over what it shows; `marked` puts the notification mark before it. */
-  titleKind?: 'title' | 'eyebrow' | 'marked';
+  /** `marked` puts the notification mark before the title. */
+  titleKind?: 'title' | 'marked';
   /** The gap between the card's parts, when the notice's design gives another. */
   gap?: number;
   /** The room inside the card's edge, when the notice takes a tighter one (a short window). */
   padding?: number;
   /** The card fills the height its page gives it, its parts in the middle (owner 15.11). */
   fill?: boolean;
+  /** Told once a filled card's parts are taller than the card, after its texts have settled at their sizes. */
+  onOverrun?: (() => void) | undefined;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyColors = useSchemeColors('light');
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
   const turnActions = useFeedPage().turnActions;
   const spoken = sentences([title, message]);
   const onAccent = tone === 'accent';
-  const ink = onAccent ? keyColors.ink : colors.ink;
+  const ink = onAccent ? colors.onAccent : colors.ink;
   const ground = {
     surface: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },
     sunken: { backgroundColor: colors.surfaceSunken },
@@ -82,12 +83,24 @@ export function FeedNoticeCard({
   const [frameHeight, setFrameHeight] = useState(0);
   // The card's bottom padding is blank: a frame it overruns by no more than that cuts nothing.
   const scrollMore = useScrollMore(padding);
+  const { overruns } = scrollMore;
+  const asked = onOverrun !== undefined;
+  const tellOverrun = useEffectEvent(() => onOverrun?.());
+  useEffect(() => {
+    if (!overruns || !asked) return;
+    // A text that steps down to fit makes the card overrun for a moment only.
+    const settled = setTimeout(() => {
+      tellOverrun();
+    }, noticeOverrunSettles);
+    return () => {
+      clearTimeout(settled);
+    };
+  }, [overruns, asked]);
   const titleText = title !== undefined && (
     <Text
       style={[
-        titleKind === 'eyebrow'
-          ? [typeStyle('eyebrow', tokens), { color: colors.accentText }]
-          : [typeStyle('noticeTitle', tokens), { color: ink }],
+        typeStyle('noticeTitle', tokens),
+        { color: ink },
         titleKind === 'marked' && styles.markedTitle,
       ]}
     >
@@ -124,7 +137,7 @@ export function FeedNoticeCard({
                   ? [typeStyle('noticeTitle', tokens), { color: ink }]
                   : [
                       typeStyle('noticeText', tokens),
-                      { color: onAccent ? keyColors.ink : colors.muted },
+                      { color: onAccent ? colors.onAccent : colors.muted },
                     ]
               }
             >

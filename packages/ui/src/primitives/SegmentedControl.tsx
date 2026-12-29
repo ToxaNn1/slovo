@@ -67,12 +67,13 @@ export function SegmentedControl<Value extends string>({
             }}
             style={[styles.segment, isSelected && { backgroundColor: colors.ink }]}
           >
-            {/* A label too long for the track shrinks rather than breaking onto a second line. */}
+            {/* A label too long for the track shrinks rather than breaking onto a second line; a
+                Word Font, wider than the Edition's own, further, for the widget sizes on the iPhone SE. */}
             <Text
               {...roleTextSize('segment')}
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.8}
+              minimumFontScale={typeof tokens.fontFamilies.ui === 'object' ? 0.7 : 0.8}
               style={[
                 typeStyle('segment', tokens),
                 { color: isSelected ? colors.background : colors.ink },

@@ -1,5 +1,5 @@
 # Puts the whole Mix back on Мої Теми, whatever an earlier run left: every
-# group's Categories in («N з M · усі» taps them in), every kind of card at
+# group's Categories in («Вибрати всі» taps them in), every kind of card at
 # «Помірно», and every Category of Corrections in. Ends on the Mix screen with
 # no sheet open.
 appId: ${APP_ID || 'app.slovo.uk'}
@@ -32,7 +32,7 @@ appId: ${APP_ID || 'app.slovo.uk'}
       GROUP: '3'
 - assertVisible:
     id: mix-selected
-    text: Вибрано 17 з 17 тем
+    text: Вибрано 20 з 20 тем
 - scrollUntilVisible:
     element:
       id: mix-tile-kinds

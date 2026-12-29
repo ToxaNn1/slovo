@@ -18,6 +18,9 @@ import {
   type Wedge,
   roleTextSize,
 } from '../tokens';
+import { badgeDrawingOf } from './badge-drawings';
+import type { BadgeMarkState } from './badge-mark-state';
+import { DrawnBadge } from './DrawnBadge';
 
 /** The outline of each Badge family shape; `circle` is drawn as a circle. */
 const outlines: Record<Exclude<BadgeShape, 'circle'>, Wedge> = {
@@ -129,12 +132,17 @@ function Checker({
 /**
  * The ring, face, symbol and drop colours of an earned mark in each tone
  * (`XBadges`): the ink face takes the Theme's ink, so it turns cream in the
- * dark Theme; red and cream faces carry the light Theme's ink in both Themes.
+ * dark Theme; a cream face carries the light Theme's ink in both Themes, a red one `onAccent`.
  */
 function toneColors(tone: BadgeTone, colors: ColorTokens, key: ColorTokens) {
   switch (tone) {
     case 'red':
-      return { ring: colors.accentEdge, face: colors.accent, symbol: key.ink, drop: key.ink };
+      return {
+        ring: colors.accentEdge,
+        face: colors.accent,
+        symbol: colors.onAccent,
+        drop: key.ink,
+      };
     case 'ink':
       return {
         ring: colors.accent,
@@ -148,28 +156,11 @@ function toneColors(tone: BadgeTone, colors: ColorTokens, key: ColorTokens) {
 }
 
 /**
- * The state a Badge's mark draws (`XBadges`): not started, its shape in two
- * greys; in progress, the same with its face filled from the bottom by
- * `fraction` (above 0, below 1); earned, new («НОВА») until the reader opens it.
- */
-export type BadgeMarkState =
-  | { readonly kind: 'locked' }
-  | { readonly kind: 'progress'; readonly fraction: number }
-  | { readonly kind: 'earned'; readonly isNew: boolean };
-
-/**
- * A Badge as its family's mark, its `shape` at every size (`XBadges`).
- * Locked: a ring in `silhouette` round a face half as dark, no symbol. In
- * progress: the same, the face (inside the ring only, test ID
- * `${testID}-progress`) filling from the bottom in half-transparent red by its
- * fraction. Earned: the shape in the ring of its `tone` with the face set
- * inside (test ID `${testID}-face`) and its symbol, over a drop shadow (4 deep
- * above a side of 40, 2 at 40 and below), and while new the ink «НОВА» tag
- * turned over its corner. An earned `checker` Badge shows its red and ink
- * checker in place of the symbol, test ID `${testID}-checker`. `onRed` draws
- * an earned Badge for a red ground: cream in an ink ring over a deeper ink
- * drop, its tag cream. The symbol carries the test ID `${testID}-symbol`, the
- * tag `${testID}-new`.
+ * A Badge's mark at every size: the drawing of the Edition's Badge that
+ * its `shape` and `symbol` name (`DrawnBadge`), or, for a Badge the design has not drawn, its symbol in its
+ * family's shape and `tone` (`SymbolBadge`). An earned one carries the slanted
+ * «НОВА» tag (test ID `${testID}-new`) while new. `onRed` draws it for the
+ * red ground, dark in both Themes.
  */
 export function BadgeMark({
   shape,
@@ -179,19 +170,93 @@ export function BadgeMark({
   size,
   onRed = false,
   testID,
-}: {
+}: BadgeMarkProps) {
+  const { badgeIdOf } = useEdition();
+  const drawn = badgeDrawingOf(shape, badgeIdOf(shape, symbol));
+  if (drawn === undefined)
+    return <SymbolBadge {...{ shape, tone, symbol, state, size, onRed }} testID={testID} />;
+  return (
+    <View testID={testID} style={[styles.mark, { width: size, height: size }]}>
+      <DrawnBadge {...drawn} state={state} size={size} onRed={onRed} testID={testID} />
+      {state.kind === 'earned' && state.isNew && (
+        <NewTag
+          size={size}
+          onRed={onRed}
+          testID={testID === undefined ? undefined : `${testID}-new`}
+        />
+      )}
+    </View>
+  );
+}
+
+interface BadgeMarkProps {
   shape: BadgeShape;
   tone: BadgeTone;
   symbol: string;
   state: BadgeMarkState;
-  /** The side of the square the shape fills. */
+  /** The side of the square the mark fills, a drawn one with its shadow. */
   size: number;
   onRed?: boolean;
-  testID?: string;
+  testID?: string | undefined;
+}
+
+/** The «НОВА» tag over a new Badge's top right corner: ink, or cream on red. */
+function NewTag({
+  size,
+  onRed,
+  testID,
+}: {
+  size: number;
+  onRed: boolean;
+  testID: string | undefined;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
+  const key = useSchemeColors('light');
   const { strings, voice } = useEdition();
+  const { large } = badgeNewTag;
+  const isLarge = size >= large.over;
+  const role = isLarge ? 'badgeNewTagLarge' : 'badgeNewTag';
+  const right = isLarge ? Math.round(size * large.right) : badgeNewTag.right;
+  return (
+    // The span reaches left past a small mark, so the tag keeps one line.
+    <View style={[styles.tagSpan, { right }]} pointerEvents="none">
+      <Text
+        {...roleTextSize(role)}
+        testID={testID}
+        {...voice}
+        numberOfLines={1}
+        style={[
+          typeStyle(role, tokens),
+          styles.tag,
+          isLarge && styles.largeTag,
+          onRed
+            ? { backgroundColor: key.background, color: key.ink }
+            : { backgroundColor: colors.ink, color: colors.background },
+        ]}
+      >
+        {strings.settings.badges.newTag}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * A Badge with no drawing, as its family's mark, its `shape` at every size (`XBadges`).
+ * Locked: a ring in `silhouette` round a face half as dark, no symbol. In
+ * progress: the same, the face (inside the ring only, test ID
+ * `${testID}-progress`) filling from the bottom in half-transparent red by its
+ * fraction. Earned: the shape in the ring of its `tone` with the face set
+ * inside (test ID `${testID}-face`) and its symbol, over a drop shadow (4 deep
+ * above a side of 40, 2 at 40 and below), and while new its «НОВА» tag. An earned `checker` Badge shows its red and ink
+ * checker in place of the symbol, test ID `${testID}-checker`. `onRed` draws
+ * an earned Badge for the red ground: cream in an ink ring over a deeper
+ * drop, its tag cream. The symbol carries the test ID `${testID}-symbol`, the
+ * tag `${testID}-new`.
+ */
+function SymbolBadge({ shape, tone, symbol, state, size, onRed = false, testID }: BadgeMarkProps) {
+  const tokens = useTokens();
+  const { colors } = tokens;
   const symbolSize = size / 3;
   const key = useSchemeColors('light');
   const keyInk = key.ink;
@@ -265,33 +330,14 @@ export function BadgeMark({
             adjustsFontSizeToFit
             style={[
               typeStyle('badgeSymbol', tokens),
-              { color: paint.symbol, ...roleAt('badgeSymbol', symbolSize) },
+              { color: paint.symbol, ...roleAt('badgeSymbol', tokens, symbolSize) },
             ]}
           >
             {symbol}
           </Text>
         </View>
       )}
-      {state.isNew && (
-        // The span reaches left past a small mark, so the tag keeps one line.
-        <View style={styles.tagSpan} pointerEvents="none">
-          <Text
-            {...roleTextSize('badgeNewTag')}
-            testID={part('new')}
-            {...voice}
-            numberOfLines={1}
-            style={[
-              typeStyle('badgeNewTag', tokens),
-              styles.tag,
-              onRed
-                ? { backgroundColor: key.background, color: keyInk }
-                : { backgroundColor: colors.ink, color: colors.background },
-            ]}
-          >
-            {strings.settings.badges.newTag}
-          </Text>
-        </View>
-      )}
+      {state.isNew && <NewTag size={size} onRed={onRed} testID={part('new')} />}
     </View>
   );
 }
@@ -304,13 +350,16 @@ const styles = StyleSheet.create({
   tagSpan: {
     position: 'absolute',
     top: badgeNewTag.top,
-    right: badgeNewTag.right,
     left: -badgeNewTag.reach,
     alignItems: 'flex-end',
   },
   tag: {
     paddingHorizontal: badgeNewTag.paddingHorizontal,
     paddingVertical: badgeNewTag.paddingVertical,
-    transform: [{ rotate: `${String(badgeNewTag.turn)}deg` }],
+    transform: [{ skewX: `${String(badgeNewTag.skew)}deg` }],
+  },
+  largeTag: {
+    paddingHorizontal: badgeNewTag.large.paddingHorizontal,
+    paddingVertical: badgeNewTag.large.paddingVertical,
   },
 });

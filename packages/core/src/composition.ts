@@ -16,25 +16,32 @@ import { coreGameModes } from './composition-game-modes';
 import { openCompositionKnowledge } from './composition-knowledge';
 import type { Composition } from './composition-interface';
 import { openProgressParts } from './composition-progress';
+import { openOwnWords } from './own-words/own-words';
 import { createCompositionSubjects } from './composition-parts';
 import { buildDataExport } from './data-export/data-export';
 import { noFeedNotices } from './feed/feed-notices';
 import { openDailyCrossword } from './game/daily-crossword';
+import { openFlashcards } from './game/flashcards';
 import { openGame } from './game/game';
 import { seededRandomOf } from './game/seeded-random';
-import { openDueQuiz } from './knowledge/due-quiz';
+import { openDueQuiz } from './due-quiz/due-quiz';
+import { createMemoryDueQuizPicks } from './due-quiz/held-picks';
 import { openChosenMix } from './mix/chosen-mix';
 import { createHiding } from './mix/hiding';
-import { openEligibility } from './mix/open-eligibility';
+import { openEligibility, setBeforeFollowed } from './mix/open-eligibility';
 import { createRarityTest } from './mix/rarity-test';
+import { createVocabularySize } from './vocabulary-size/vocabulary-size';
 import { openOnboarding } from './onboarding/onboarding';
 import { openStoreReview } from './store-review/store-review';
 import { openStreakBreak } from './progress/streak-break';
+import { openStreakReturn } from './progress/streak-return';
 import { moveToReplacingWords } from './replaced-words/replaced-words';
 import { leaveUnhandled } from './report-error';
 import { createRecentQueries } from './search/recent-queries';
 import { createSearch, withNoResultEvent, withNotFoundQuery } from './search/search';
 import { openProgressShareCards } from './share/progress-share-cards';
+import { createReservedWords } from './feed/reserved-words';
+import { createDailyWallpaper } from './share/daily-wallpaper';
 import { createSpotlight } from './spotlight/spotlight';
 import { createTextComparison } from './text/text-comparison';
 import { createWidget } from './widget/widget';
@@ -71,8 +78,11 @@ export async function openComposition({
   visit = createVisit(),
   signedIn,
   reportError = leaveUnhandled,
+  reportDueQuizError = reportError,
   writeWidgetSnapshot,
   written,
+  homeScreenWidgets,
+  dueQuizPicks = createMemoryDueQuizPicks(),
   ...ports
 }: CompositionDependencies): Promise<Composition> {
   const { userState, scheduling, schedule, stopped, close } = closable({
@@ -80,13 +90,13 @@ export async function openComposition({
     ...(written === undefined ? {} : { written }),
   });
   /**
-   * The turns Search builds what it reads in, so the app draws between its
-   * slices: a timer of 0 ms on the device's schedule, unwrapped, since a pause
-   * the closing cancelled would hold a query of a screen still drawn over this
-   * composition for good. Without a schedule, as in tools and tests, in one piece.
+   * The turns long work runs in, such as what Search builds and the Game's
+   * offers, so the app draws between its slices: a timer of 0 ms on the
+   * device's schedule, unwrapped, since a pause the closing cancelled would
+   * hold a query of a screen still drawn over this composition for good. Without a schedule, as in tools and tests, in one piece.
    */
   const { schedule: deviceSchedule } = ports;
-  const searchTurns =
+  const turns =
     deviceSchedule === undefined
       ? undefined
       : {
@@ -98,7 +108,14 @@ export async function openComposition({
         };
   /** Search, sending the backend each query that found nothing while there is one. */
   const searchSendingMisses = () => {
-    const search = createSearch({ content, edition, comparison, userState, turns: searchTurns });
+    const search = createSearch({
+      content,
+      edition,
+      comparison,
+      userState,
+      ownWords,
+      turns,
+    });
     return backend === undefined
       ? search
       : withNotFoundQuery(search, { edition, backend, userState, consent });
@@ -116,6 +133,7 @@ export async function openComposition({
   const { entries, rows, mix, rarityRange, hiddenEntries, hold } = await openEligibility({
     content,
     edition,
+    comparison,
     userState,
     clock,
     eligibility,
@@ -165,7 +183,24 @@ export async function openComposition({
     communityCounters,
     entryEvents,
   });
+  // Before the notification plan, the Feed and the Game, which show Own Words where the reader chose.
+  const ownWords = await openOwnWords({
+    edition,
+    userState,
+    clock,
+    random,
+    comparison: session.comparison,
+    dayStarted: session.subjects.dayStarted,
+    xp: xpLog,
+    analytics,
+    // Search is made after the Own Words it also finds; it answers only once the app is open.
+    editionWord: async (text) => {
+      const found = await search.wordOf(text);
+      return found === undefined ? undefined : { entryId: found.id, lemma: found.lemma };
+    },
+  });
   const modes = [...coreGameModes, ...gameModes];
+  let favoriteIds = (): readonly string[] => [];
   const { notifications, later, mood, wordOfTheDayArchive, feed } = await openFeedParts({
     session,
     content,
@@ -181,6 +216,7 @@ export async function openComposition({
     xpLog,
     activeDays,
     knowledge,
+    ownWords,
     entryEvents,
     scheduling,
     feedNotices,
@@ -190,6 +226,8 @@ export async function openComposition({
     // open; the Feed asks for a day's Feed Notices only for a card after the
     // first, which none asks for before the composition opens.
     weeklyRecap: () => weeklyRecap,
+    // Favorites open below; until then the notifications take no Favorites.
+    favoriteIds: () => favoriteIds(),
     modes,
   });
   // The Game Modes are planned once the day is turned to, last of what follows
@@ -202,11 +240,13 @@ export async function openComposition({
     entries,
     history,
     knowledge: countingGameAnswers(knowledge, communityCounters),
+    ownWords,
     xp: xpLog,
     userState,
     clock,
     random,
     ...(schedule === undefined ? {} : { schedule }),
+    turns,
     modes,
     eligibility,
     dayTurned,
@@ -219,12 +259,15 @@ export async function openComposition({
     history,
     game,
     knowledge,
+    ownWords,
     xpLog,
     activeDays,
     communityCounters,
     entryEvent,
     reservedCollectionNames,
   });
+  favoriteIds = () => favorites.list.map(({ entryId }) => entryId);
+  const streakReturn = await openStreakReturn({ edition, userState, clock, xpLog, activeDays });
   const weeklySnapshot = createWeeklySnapshot({
     userState,
     clock,
@@ -257,6 +300,15 @@ export async function openComposition({
   });
   // Once the day is turned to, so the welcome shows today's Word of the Day.
   const rarityTest = createRarityTest({ edition, entries, rarityRange, random });
+  const vocabularySize = createVocabularySize({
+    edition,
+    entries,
+    rarityRange: setBeforeFollowed({ rarityRange, hold, pause: turns?.pause }),
+    userState,
+    clock,
+    random,
+    analytics,
+  });
   const onboarding = await openOnboarding({
     edition,
     userState,
@@ -271,6 +323,7 @@ export async function openComposition({
     notifications,
     consent,
     reportError,
+    homeScreenWidgets,
   });
   const { entryCard, openedFromOutside } = createEntryCards({
     entries,
@@ -278,12 +331,14 @@ export async function openComposition({
     knowledge,
     day,
   });
+  const reservedWords = createReservedWords({ userState });
   const widget = createWidget({
     edition,
     entries,
     favorites,
     collections,
     history,
+    ownWords,
     onboarding,
     progress,
     activeDays,
@@ -293,6 +348,7 @@ export async function openComposition({
     random,
     opened: openings.from('widget', openedFromOutside),
   });
+  const search = withNoResultEvent(searchSendingMisses(), analytics);
   return {
     feed,
     dashboard,
@@ -315,20 +371,24 @@ export async function openComposition({
     dueQuiz: openDueQuiz({
       edition,
       knowledge,
+      ownWords,
       entries,
       hiddenEntries,
       comparison,
       clock,
       seeded: seededRandomOf,
       analytics,
+      picks: dueQuizPicks,
+      reportError: reportDueQuizError,
       // Asks its Words in the turns Search builds in, so a long due list never holds a frame.
-      turns: searchTurns,
+      turns,
     }),
     communityCounters,
     progress,
     xpLog,
     badges,
     streakBreak: openStreakBreak({ edition, userState, clock, xpLog, analytics }),
+    streakReturn,
     readerName,
     weeklyRecap,
     progressShareCards: openProgressShareCards({ edition, clock, xpLog, badges, activeDays }),
@@ -336,11 +396,13 @@ export async function openComposition({
     resume: () => day.resume(),
     notifications,
     game,
+    flashcards: openFlashcards({ edition, entries, history, knowledge, random }),
     onboarding,
     questionnaire: later.questionnaire,
-    search: withNoResultEvent(searchSendingMisses(), analytics),
+    search,
     recentQueries: createRecentQueries({ comparison, userState }),
     rarityTest,
+    vocabularySize,
     rarityRange,
     dailyCrossword: openDailyCrossword({
       entries,
@@ -353,6 +415,7 @@ export async function openComposition({
       dayTurned,
       eligibility,
     }),
+    ownWords,
     ...createHiding({ rows, hiddenEntries, mix }),
     entryCard,
     openedFromNotification: openings.from('notification', openedFromOutside),
@@ -362,6 +425,14 @@ export async function openComposition({
     categoryEntries: (of, categoryId) => entries.ofCategory(of, categoryId),
     widget,
     spotlight: createSpotlight({ edition, entries, favorites, collections, wordOfTheDayArchive }),
+    dailyWallpaper: createDailyWallpaper({
+      edition,
+      clock,
+      wordOfTheDay,
+      morningWordOf: (date) => reservedWords.morningWordOf(date),
+      planned: subjects.planned,
+      entryCard,
+    }),
     analytics: countingShellUses(
       shellAnalytics({
         analytics,
@@ -389,6 +460,7 @@ export async function openComposition({
         collections,
         history,
         knowledge,
+        ownWords,
         mood,
         xpLog,
         activeDays,

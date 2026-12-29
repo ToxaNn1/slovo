@@ -349,10 +349,10 @@ function StruckForm({
   correctionType: string | undefined;
 }) {
   const tokens = useTokens();
-  // On the red panel the form takes the key ink of both Themes, struck with a cream bar.
+  // On the red panel the form takes `onAccent`, struck with a bar in the key ink of both Themes.
   const key = useSchemeColors('light');
   const colors = useOnAccent()
-    ? { muted: key.ink, accent: key.background }
+    ? { muted: tokens.colors.onAccent, accent: key.ink }
     : { muted: tokens.colors.muted, accent: tokens.colors.accent };
   const { strings, voice } = useEdition();
   const { nonStandard, correctionType: typeLabel } = strings.correctionCard;

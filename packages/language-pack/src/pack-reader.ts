@@ -79,6 +79,7 @@ interface WordRow {
   aspect: string | null;
   replaced_by: string | null;
   out_of_game: number;
+  subcategory_id: string | null;
 }
 
 interface CorrectionRow {
@@ -169,6 +170,7 @@ const SQL = {
   idsInCategory: (kind: EntryKind) =>
     `SELECT id FROM ${TABLE_OF_KIND[kind]} WHERE retired = 0 AND category_id = ? ORDER BY id`,
   entryKinds: (list: string) => `SELECT id, kind FROM entries WHERE id IN ${list}`,
+  lemmas: 'SELECT id, lemma FROM words WHERE retired = 0 ORDER BY id',
   linkedWordIds: `
     SELECT words.id FROM word_corrections JOIN words ON words.id = word_corrections.word_id
     WHERE word_corrections.correction_id = ? AND words.retired = 0
@@ -378,6 +380,7 @@ export function createPackReader(db: PackDatabase): PackReader {
         ...(row.origin === null ? {} : { origin: row.origin }),
         ...(row.illustration === null ? {} : { illustration: row.illustration }),
         categoryId: row.category_id,
+        ...(row.subcategory_id === null ? {} : { subcategoryId: row.subcategory_id }),
         rarity: row.rarity,
         sources: (wordSources.get(row.id) ?? []).map(sourceOf),
         correctionIds: (links.get(row.id) ?? []).map((r) => r.correction_id),
@@ -633,6 +636,7 @@ export function createPackReader(db: PackDatabase): PackReader {
         ? column(SQL.ids(kind), [], 'id')
         : column(SQL.idsInCategory(kind), [categoryId], 'id'),
     listWords: () => readWords(liveWords),
+    listLemmas: () => db.getAllAsync<{ id: string; lemma: string }>(SQL.lemmas, []),
     getEntries: readEntries,
     listLinkedWordIds: (correctionId) => column(SQL.linkedWordIds, [correctionId], 'id'),
     listLinkingSynonymRowIds: (wordId) => column(SQL.linkingSynonymRowIds, [wordId], 'id'),
@@ -685,7 +689,8 @@ export type PackOpening =
  * a pack of that format built before the Word's Short Definition column, which
  * a Patch could not be applied to (ADR 0211), or before its aspect column
  * or the Correction's Distractors table (ADR 0228), or before the Words'
- * and Idioms' `out_of_game` column (ADR 0232),
+ * and Idioms' `out_of_game` column (ADR 0232), or before the Word's
+ * `subcategory_id` column (ADR 0239),
  * and when the native app, the JavaScript bundle and the pack are not all of
  * one Edition, e.g. a development client built for one Edition that Metro
  * serves another to. It throws when the pack's metadata is broken.
@@ -731,6 +736,17 @@ export async function openPack(db: PackDatabase, app: AppEditions): Promise<Pack
       ok: false,
       reason:
         "The Language Pack was built before a verb's aspect: its Words have no aspect column. Rebuild the Language Pack.",
+    };
+  }
+  const subcategory = await db.getAllAsync<{ name: string }>(
+    "SELECT name FROM pragma_table_info('words') WHERE name = 'subcategory_id'",
+    [],
+  );
+  if (subcategory.length === 0) {
+    return {
+      ok: false,
+      reason:
+        "The Language Pack was built before a Word's Subcategory: its Words have no subcategory_id column. Rebuild the Language Pack.",
     };
   }
   for (const table of ['corrections', 'idioms', 'synonym_rows', 'tips']) {

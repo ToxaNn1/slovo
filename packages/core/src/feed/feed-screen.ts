@@ -18,6 +18,8 @@ import { placeToKeep } from './kept-reader-place';
 export interface FeedScreen {
   /** `Feed.show`. */
   show: (position: number | undefined) => Promise<void>;
+  /** Whether a card of the Feed is on screen. */
+  readonly onScreen: boolean;
   /** Gets the card after the card on screen ready, when it is missing or stale. */
   keepNextCardReady(): Promise<void>;
   /**
@@ -242,10 +244,15 @@ export function createFeedScreen({
   function landingPosition(): number | undefined {
     if (session.leaveVisit()) tell();
     const position = session.position;
-    const own = session.cards.findIndex(day.isTodays);
+    // Past the held card of a Word that is the day's no more, to its stand-in's.
+    const standIn =
+      session.held === undefined
+        ? -1
+        : session.cards.findIndex((each) => each !== session.held && day.isTodays(each));
+    const own = standIn === -1 ? session.cards.findIndex(day.isTodays) : standIn;
     const card = session.cards[own];
     let at: number | undefined = card === undefined ? undefined : own;
-    if (day.isTodays(session.readerCard)) at = position;
+    if (standIn === -1 && day.isTodays(session.readerCard)) at = position;
     else if (card !== undefined && own < position - 1) {
       // A card of its own, as the session tells its cards apart by identity.
       session.visitBefore({ ...card });
@@ -294,6 +301,9 @@ export function createFeedScreen({
 
   return {
     show,
+    get onScreen() {
+      return onScreenSince !== undefined;
+    },
     keepNextCardReady,
     async followDayTurn() {
       await seen.inTurnTelling(openDayOnReaderPlace);

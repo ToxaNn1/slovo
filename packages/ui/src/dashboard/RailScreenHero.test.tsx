@@ -93,6 +93,19 @@ describe('RailScreenHero', () => {
     expect(screen.queryByTestId('hero-action-edge')).toBeNull();
   });
 
+  it('draws a toggle on in part in reverse, as on, with its state mixed', async () => {
+    const onPress = jest.fn();
+    await renderHero({ action: { kind: 'toggle', label: 'In part', on: 'mixed', onPress } });
+
+    const button = screen.getByRole('togglebutton', { name: 'In part' });
+    expect(button.props['accessibilityState']).toMatchObject({ checked: 'mixed' });
+    expect(screen.queryByTestId('hero-action-edge')).toBeNull();
+
+    await fireEvent.press(button);
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('draws a button that opens what it names as a kept toggle, with its hint', async () => {
     const onPress = jest.fn();
     await renderHero({

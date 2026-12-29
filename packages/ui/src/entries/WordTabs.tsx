@@ -20,6 +20,7 @@ import {
   WordHistory,
   WordIllustration,
 } from './WordCard';
+import { useWordChips } from './word-chips';
 import { wordTabsOf, type WordTab } from './word-tabs';
 
 /**
@@ -31,6 +32,7 @@ import { wordTabsOf, type WordTab } from './word-tabs';
 export function WordTabs({
   card,
   onOpenCorrection,
+  onOpenWord,
   onOpenSynonymRow,
   onHistoryShown,
   sources,
@@ -38,6 +40,7 @@ export function WordTabs({
 }: {
   card: WordCardModel;
   onOpenCorrection: ((correctionId: string) => void) | undefined;
+  onOpenWord: ((wordId: string) => void) | undefined;
   onOpenSynonymRow: ((synonymRowId: string) => void) | undefined;
   onHistoryShown: (() => void) | undefined;
   /** The names of the Word's sources for the «Джерело» tab, only while `sourceTab` is on. */
@@ -59,6 +62,7 @@ export function WordTabs({
           tab={tab}
           card={card}
           onOpenCorrection={onOpenCorrection}
+          onOpenWord={onOpenWord}
           onOpenSynonymRow={onOpenSynonymRow}
           onHistoryShown={onHistoryShown}
         />
@@ -72,12 +76,14 @@ function TabContent({
   tab,
   card,
   onOpenCorrection,
+  onOpenWord,
   onOpenSynonymRow,
   onHistoryShown,
 }: {
   tab: WordTab;
   card: WordCardModel;
   onOpenCorrection: ((correctionId: string) => void) | undefined;
+  onOpenWord: ((wordId: string) => void) | undefined;
   onOpenSynonymRow: ((synonymRowId: string) => void) | undefined;
   onHistoryShown: (() => void) | undefined;
 }) {
@@ -86,6 +92,7 @@ function TabContent({
   const { strings: editionStrings, voice } = useEdition();
   const strings = editionStrings.wordCard;
   const sizes = useWordTextSizes();
+  const chips = useWordChips();
   const body = [typeStyle('sectionText', tokens), { color: colors.ink }];
   switch (tab.key) {
     case 'essence':
@@ -132,8 +139,29 @@ function TabContent({
       return (
         <>
           {[
-            { key: 'synonyms', words: tab.synonyms, ...strings.linkLabels.synonyms },
-            { key: 'antonyms', words: tab.antonyms, ...strings.linkLabels.antonyms },
+            {
+              key: 'synonyms',
+              // A Synonym opens its Word when SLOVO has it, or as a Word Chip turns the card.
+              words: tab.synonyms.map(({ text, wordId }) => ({
+                text,
+                chip:
+                  chips !== undefined && (wordId !== undefined || chips.ownWords)
+                    ? { chip: { kind: 'synonym' as const, text, wordId }, chips }
+                    : undefined,
+                onPress:
+                  wordId === undefined || onOpenWord === undefined
+                    ? undefined
+                    : () => {
+                        onOpenWord(wordId);
+                      },
+              })),
+              ...strings.linkLabels.synonyms,
+            },
+            {
+              key: 'antonyms',
+              words: tab.antonyms.map((text) => ({ text })),
+              ...strings.linkLabels.antonyms,
+            },
           ]
             .filter(({ words }) => words.length > 0)
             .map(({ key, words, one, many }) => (

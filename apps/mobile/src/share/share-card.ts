@@ -1,5 +1,5 @@
 import type { ShareCardContent } from '@slovo/core';
-import type { ShareCardFormat, ShareSheetOutcome } from '@slovo/ui';
+import type { ScreenSize, ShareSheetFormat, ShareSheetOutcome } from '@slovo/ui';
 import { shareImage } from '@slovo/ui/tokens';
 
 /** What the system share sheet came to: the reader sent the image somewhere, or closed it. */
@@ -7,6 +7,8 @@ export type ShareSheetResult = 'shared' | 'cancelled';
 
 /** What sharing the image of a Share Card needs from the device. */
 export interface ShareImagePorts {
+  /** This phone's screen in pixels, the size of a wallpaper. */
+  readonly screen: ScreenSize;
   /** Draws the Share Card into a PNG of `size` pixels; resolves to its temporary file. */
   capture(size: { readonly width: number; readonly height: number }): Promise<string>;
   /** Moves the file into the app's cache directory as `name`, over one of that name; resolves to its file URL. */
@@ -52,7 +54,8 @@ export function shareCardFileName(brand: string, content: ShareCardContent): str
 
 /**
  * Shares a Share Card as an image: captures it as a PNG of its format
- * (1080×1920 for a Story, 1080×1080 for a Square), keeps the file in the cache
+ * (1080×1920 for a Story, 1080×1080 for a Square, the screen's own pixels for a
+ * wallpaper), keeps the file in the cache
  * directory as `fileName` and the PNG extension, named by what it shows, so a
  * new share of the same card replaces it, and opens the system share sheet with the file. Resolves to
  * `closed` once the system share sheet closes, shared or cancelled alike, or to
@@ -62,11 +65,11 @@ export function shareCardFileName(brand: string, content: ShareCardContent): str
 export async function shareCardImage(
   ports: ShareImagePorts,
   fileName: string,
-  format: ShareCardFormat,
+  format: ShareSheetFormat,
   onShared: () => void,
 ): Promise<ShareSheetOutcome> {
   try {
-    const file = await ports.capture(shareImage[format]);
+    const file = await ports.capture(format === 'wallpaper' ? ports.screen : shareImage[format]);
     const url = await ports.keepInCache(file, `${fileName}.png`);
     if ((await ports.openShareSheet(url)) === 'shared') onShared();
     return 'closed';
@@ -75,17 +78,17 @@ export async function shareCardImage(
   }
 }
 
-/** The Share Card format the share sheet opens in. */
+/** The format the share sheet opens in; a card with no wallpaper opens a wallpaper as the Story. */
 export interface ShareFormatMemory {
   /** The format the reader chose last, Story at first. */
-  readonly format: ShareCardFormat;
+  readonly format: ShareSheetFormat;
   /** Remembers the format the reader just chose. */
-  choose(format: ShareCardFormat): void;
+  choose(format: ShareSheetFormat): void;
 }
 
 /** A memory of the Share Card format that lasts as long as itself: the app keeps one per session. */
 export function createShareFormatMemory(): ShareFormatMemory {
-  let format: ShareCardFormat = 'story';
+  let format: ShareSheetFormat = 'story';
   return {
     get format() {
       return format;

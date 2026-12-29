@@ -60,6 +60,10 @@ function fakeDevice() {
       read(name) {
         return Promise.resolve(files.get(name));
       },
+      remove(name) {
+        files.delete(name);
+        return Promise.resolve();
+      },
     },
     reloadTimelines() {
       steps.push('reload');

@@ -12,10 +12,11 @@ import { describe, expect, it } from 'vitest';
 import {
   chosenGameMode,
   firstChosenMode,
+  gameHubGroups,
   gameHubMode,
-  gameModeGroups,
   gameModeStrings,
   gameModeToast,
+  gameRules,
 } from './game-modes';
 import { strings as allStrings } from '../test-support';
 
@@ -46,7 +47,7 @@ const word = (index: number): Word => ({
 const unnamedMode: GameMode = {
   id: 'test-unnamed',
   entryKind: 'word',
-  group: 'new',
+  group: 'letters',
   isOn: () => true,
   buildRound: () => undefined,
 };
@@ -165,6 +166,7 @@ describe('the row of each Game Mode on offer', () => {
   it.each([
     [{ result: 12, of: 15 }, 'Рекорд: 12 з 15'],
     [{ result: 23 }, 'Рекорд: 23'],
+    [{ result: 0, of: 15 }, undefined],
   ])('marks a mode with the Best result %j as played, «%s»', (best, text) => {
     const card = gameHubMode(
       { modeId: 'stress', entryKind: 'word', group: 'sound', canStart: true, best },
@@ -263,16 +265,16 @@ const stuckOffer = (modeId: string, group: GameHubGroup): GameModeOffer => ({
 });
 
 /** An offer of the mode in the group that can start, with nothing else on it. */
-const offer = (modeId: string, group: GameHubGroup = 'new'): GameModeOffer => ({
+const offer = (modeId: string, group: GameHubGroup = 'meaning'): GameModeOffer => ({
   modeId,
   entryKind: 'word',
   group,
   canStart: true,
 });
 
-/** The groups as their titles and the ids of their modes, in order. */
-const shapeOf = (groups: ReturnType<typeof gameModeGroups>) =>
-  groups.map(({ title, offers }) => [title, offers.map(({ modeId }) => modeId)]);
+/** The groups as their titles and the ids of their rows, in order. */
+const shapeOf = (groups: ReturnType<typeof gameHubGroups>) =>
+  groups.map(({ title, rows }) => [title, rows.map(({ id }) => id)]);
 
 describe("the toast on a mode that can't start", () => {
   const stuck = stuckOffer('pairs', 'meaning');
@@ -325,75 +327,104 @@ describe("the toast on a mode that can't start", () => {
   });
 });
 
-/** «Вгадай слово» in the leading row, with no title, then the board's five groups with every mode in its own. */
-const HUB_GROUPS = [
-  [undefined, ['guess-word']],
-  ['Звук', ['stress']],
-  ['Значення', ['correction', 'pairs', 'idiom-meaning']],
-  ['Букви', ['anagram']],
-  ['Швидкість', ['timed']],
-  ['Нове', ['by-letters', 'type-word', 'origin', 'anglicism', 'build-idiom', 'survival']],
-];
+describe('the groups of the mode screen', () => {
+  const NEW = ['Нове', ['word-definition', 'synonyms', 'fill-gap', 'flashcards']];
+  const LEAD = [undefined, ['guess-word', 'survival']];
+  const MEANING = [
+    'Значення',
+    ['correction', 'pairs', 'idiom-meaning', 'type-word', 'origin', 'anglicism', 'build-idiom'],
+  ];
+  const LETTERS = ['Букви', ['anagram', 'by-letters']];
+  const SPEED = ['Швидкість', ['timed']];
 
-describe('the groups of the modes on offer', () => {
-  it('puts every mode in the group it declares, the groups in the agreed order and the modes in the order offered', () => {
+  it('puts the new games first in the order of their list, then every other mode in the group it declares, the modes in the order offered', () => {
     const offers = [
       offer('timed', 'speed'),
-      offer('build-idiom'),
       offer('anagram', 'letters'),
-      offer('origin'),
-      offer('idiom-meaning', 'meaning'),
+      offer('idiom-meaning'),
       offer('stress', 'sound'),
-      offer('correction', 'meaning'),
+      offer('correction'),
       offer('guess-word', 'lead'),
     ];
 
-    expect(shapeOf(gameModeGroups(offers, strings))).toEqual([
+    const groups = gameHubGroups(offers, strings, {
+      flashcards: true,
+      newGames: ['stress', 'flashcards', 'anagram', 'not-on-offer'],
+    });
+
+    expect(shapeOf(groups)).toEqual([
+      ['Нове', ['stress', 'flashcards', 'anagram']],
       [undefined, ['guess-word']],
-      ['Звук', ['stress']],
       ['Значення', ['idiom-meaning', 'correction']],
-      ['Букви', ['anagram']],
       ['Швидкість', ['timed']],
-      ['Нове', ['build-idiom', 'origin']],
+    ]);
+    expect(groups.map(({ tag }) => tag)).toEqual(['нове', undefined, undefined, undefined]);
+  });
+
+  it('has no «Нове» without new games, and Flashcards close the leading rows', () => {
+    const offers = [offer('guess-word', 'lead'), offer('fill-gap')];
+
+    expect(shapeOf(gameHubGroups(offers, strings, { flashcards: true, newGames: [] }))).toEqual([
+      [undefined, ['guess-word', 'flashcards']],
+      ['Значення', ['fill-gap']],
     ]);
   });
 
-  it("puts every mode on offer in the board's five groups, in the board's order", async () => {
+  it('puts every mode on offer in its group, the games new since the store version on top', async () => {
     const app = await open({ words: 15, marksStress: true });
 
-    expect(shapeOf(gameModeGroups(app.game.state.modes, strings))).toEqual(HUB_GROUPS);
+    expect(shapeOf(gameHubGroups(app.game.state.modes, strings, { flashcards: true }))).toEqual([
+      NEW,
+      LEAD,
+      ['Звук', ['stress']],
+      MEANING,
+      LETTERS,
+      SPEED,
+    ]);
   });
 
   it('lists only the modes the Core offers, and no group without one', async () => {
     const app = await open({ words: 15 });
 
-    expect(shapeOf(gameModeGroups(app.game.state.modes, strings))).toEqual([
-      [undefined, ['guess-word']],
-      ['Значення', ['correction', 'pairs', 'idiom-meaning']],
-      ['Букви', ['anagram']],
-      ['Швидкість', ['timed']],
-      ['Нове', ['by-letters', 'type-word', 'origin', 'anglicism', 'build-idiom', 'survival']],
+    expect(shapeOf(gameHubGroups(app.game.state.modes, strings, { flashcards: true }))).toEqual([
+      NEW,
+      LEAD,
+      MEANING,
+      LETTERS,
+      SPEED,
     ]);
   });
 
-  it('leaves out a mode the Edition switches off', async () => {
+  it('leaves out Flashcards and the modes the Edition switches off', async () => {
     const app = await open({ words: 15, switchedOff: ['corrections'] });
 
-    expect(shapeOf(gameModeGroups(app.game.state.modes, strings))).toEqual([
+    expect(shapeOf(gameHubGroups(app.game.state.modes, strings, { flashcards: false }))).toEqual([
+      ['Нове', ['word-definition', 'synonyms', 'fill-gap']],
       [undefined, ['guess-word']],
-      ['Значення', ['pairs', 'idiom-meaning']],
-      ['Букви', ['anagram']],
-      ['Швидкість', ['timed']],
-      ['Нове', ['by-letters', 'origin', 'build-idiom']],
+      ['Значення', ['pairs', 'idiom-meaning', 'origin', 'build-idiom']],
+      LETTERS,
+      SPEED,
+    ]);
+  });
+});
+
+describe('gameRules', () => {
+  it('gives «На час» its lines in order, each with the picture of what it says', () => {
+    expect(gameRules('timed', strings)).toEqual([
+      { text: '60 секунд, без життів.', picture: { kind: 'timeWithoutLives', seconds: 60 } },
+      { text: 'Прочитай визначення, обери слово.', picture: { kind: 'pickedWord' } },
+      { text: 'Помилка забирає 3 секунди.', picture: { kind: 'timeLost', label: '−3 с' } },
     ]);
   });
 
-  it('puts a Game Mode added only in the Core under the group its offer names', () => {
-    expect(
-      shapeOf(gameModeGroups([offer('guess-word', 'lead'), offer('test-new', 'letters')], strings)),
-    ).toEqual([
-      [undefined, ['guess-word']],
-      ['Букви', ['test-new']],
-    ]);
+  it('leaves no rule of the Edition without a picture', () => {
+    const all = Object.keys(strings.modes).flatMap((modeId) => gameRules(modeId, strings) ?? []);
+
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.filter(({ picture }) => picture === undefined)).toEqual([]);
+  });
+
+  it('gives none for a mode without rules', () => {
+    expect(gameRules('guess-word', strings)).toBeUndefined();
   });
 });

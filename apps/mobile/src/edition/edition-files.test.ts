@@ -112,9 +112,10 @@ describe('the 0.5 UI strings group', () => {
       Object.entries(group as Record<string, unknown>).filter(([name]) => name !== key),
     );
   it.each([
-    ['stats.gameBest', { ...strings, stats: without(strings['stats'], 'gameBest') }],
-    ['stats.gameBestLabel', { ...strings, stats: without(strings['stats'], 'gameBestLabel') }],
-  ])('the UA Edition needs %s, the best result', (path, stringsWithout) => {
+    ['stats.gameBests', { ...strings, stats: without(strings['stats'], 'gameBests') }],
+    ['stats.gameBestOf', { ...strings, stats: without(strings['stats'], 'gameBestOf') }],
+    ['stats.playNow', { ...strings, stats: without(strings['stats'], 'playNow') }],
+  ])('the UA Edition needs %s, for the Best results', (path, stringsWithout) => {
     const result = EditionStringsSchema.safeParse(stringsWithout);
 
     expect(result.error?.issues.map((issue) => issue.path.join('.'))).toContain(path);
@@ -168,6 +169,9 @@ describe('the 0.8.12 Game strings', () => {
       origin: 'Звідки слово',
       correction: 'Обери правильне',
       anglicism: 'Англіцизми',
+      'word-definition': 'Значення слова',
+      synonyms: 'Синоніми',
+      'fill-gap': 'Встав слово',
       'idiom-meaning': 'Фразеологізми',
       'build-idiom': 'Склади вислів',
       survival: 'Виживання',
@@ -328,7 +332,7 @@ describe('the 0.8.13 strings', () => {
   });
 
   it('the UA Edition carries the agreed texts of Settings, «Збережене» and the widget', () => {
-    expect(parsed.settings.dailyGoal).toMatchObject({ title: 'Ціль дня', none: 'Без цілі' });
+    expect(parsed.settings.dailyGoal).toMatchObject({ title: 'Ціль і серія', none: 'Без цілі' });
     expect(parsed.wordOfTheDayArchive.title).toBe('Слова дня');
     expect(parsed.settings.rows.widgets).toBe('Віджети');
   });
@@ -359,6 +363,7 @@ describe('the 0.8.13 strings', () => {
       farewell: string;
       streakWarning: string;
       goalNotMet: string;
+      noWordToday: string;
     };
     const withTemplates = (changed: Partial<typeof templates>) =>
       issuesOf({ ...strings, notificationTemplates: { ...templates, ...changed } });
@@ -372,6 +377,9 @@ describe('the 0.8.13 strings', () => {
       expect(parsed.notificationTemplates.goalNotMet).toBe(
         'Ціль дня ще відкрита: кілька слів — і готово.',
       );
+      expect(parsed.notificationTemplates.noWordToday).toBe(
+        'Сьогодні ще не було слова: зазирни на хвилинку.',
+      );
       expect(parsed.notificationTemplates.streakWarning).not.toBe('');
     });
 
@@ -384,6 +392,7 @@ describe('the 0.8.13 strings', () => {
       expect(withTemplates({ farewell: '' })).toEqual(['notificationTemplates.farewell']);
       expect(withTemplates({ streakWarning: '' })).toEqual(['notificationTemplates.streakWarning']);
       expect(withTemplates({ goalNotMet: '' })).toEqual(['notificationTemplates.goalNotMet']);
+      expect(withTemplates({ noWordToday: '' })).toEqual(['notificationTemplates.noWordToday']);
     });
 
     it.each([9, 11])('refuses %i title templates', (count) => {
@@ -426,6 +435,7 @@ describe('the 0.8.14 strings', () => {
       commentRequired: 'Коментар (обовʼязково)',
       commentCount: '{count} з {max} символів',
       roundAction: 'Погане питання?',
+      reviewHint: 'Питання здалося поганим? Торкнись прапорця.',
       roundTitle: 'Що не так із варіантами?',
       send: 'Надіслати',
       sent: 'Дякуємо! Ми перевіримо.',
@@ -450,13 +460,22 @@ describe('the 0.8.14 strings', () => {
   });
 
   it.each([
-    [1, 'до Улюбленого додав 1 читач'],
-    [2, 'до Улюбленого додали 2 читачі'],
-    [5, 'до Улюбленого додали 5 читачів'],
-    [12, 'до Улюбленого додали 12 читачів'],
-    [21, 'до Улюбленого додав 21 читач'],
+    [1, 'Зберіг 1 читач'],
+    [2, 'Зберегли 2 читачі'],
+    [5, 'Зберегли 5 читачів'],
+    [12, 'Зберегли 12 читачів'],
+    [21, 'Зберіг 21 читач'],
   ])('the Ukrainian Community Word of %i readers reads «%s»', (count, text) => {
     expect(countText(parsed.feedNotices.communityWord.added, count)).toBe(text);
+  });
+
+  it('the UA Edition reads the Stats pill as the owner asked', () => {
+    const { pillLabel, goal } = parsed.stats;
+    const day = fill(goal.day[pluralRules.select(350)] ?? goal.day.other, {
+      seen: '0',
+      count: '350',
+    });
+    expect(`${countText(pillLabel, 2)}. ${day}`).toBe('Серія: 2 дні. Сьогодні: 0 з 350 слів');
   });
 
   it.each(['mistakeReport'])('every Edition needs %s', (key) => {
@@ -862,6 +881,8 @@ describe('the strings of the Category screens and the board style (spec #1604)',
       quiet: category.quiet,
       add: category.add,
       inMix: category.inMix,
+      partlyInMix: category.partlyInMix,
+      allWords: category.allWords,
       known: fill(category.known, { x: '3', n: '12' }),
       knownStamp: category.knownStamp,
       feedKicker: fill(category.feedKicker, { name: 'Емоції', place: '2', of: '4' }),
@@ -876,6 +897,8 @@ describe('the strings of the Category screens and the board style (spec #1604)',
       quiet: 'Категорія',
       add: 'ДОДАТИ',
       inMix: 'У ТЕМАХ',
+      partlyInMix: 'ЧАСТКОВО',
+      allWords: 'Усі слова',
       known: 'ЗНАЮ 3 З 12',
       knownStamp: 'ЗНАЮ',
       // A line breaks only after a «·», never inside the place or before a «·» (app pass 27.11).
@@ -959,10 +982,10 @@ describe('the board 11 strings', () => {
       about: 'Версія {version} ({build})',
     });
     expect(parsed.settings.narratorVoice.choose).toBe('ОБЕРИ ГОЛОС');
-    expect(parsed.settings.dailyGoal.title).toBe('Ціль дня');
+    expect(parsed.settings.dailyGoal.title).toBe('Ціль і серія');
   });
 
-  it('the UA Edition names the three text sizes and the four Daily Goal lines', () => {
+  it('the UA Edition names the three text sizes and the goal of «Ціль і серія» three ways', () => {
     expect(parsed.settings.textSize.sizes).toEqual({
       system: 'Як у системі',
       larger: 'Більший',
@@ -973,14 +996,13 @@ describe('the board 11 strings', () => {
       'largest',
       'system',
     ]);
-    expect(Object.keys(parsed.settings.dailyGoal.explanations).sort()).toEqual([
-      '10',
-      '25',
-      '50',
-      'none',
-    ]);
-    expect(parsed.settings.dailyGoal.explanations['10']).toBe(
-      'Десять слів на день — легкий початок, коли часу обмаль.',
+    expect(parsed.settings.dailyGoal.per).toEqual({
+      day: 'На день',
+      week: 'На тиждень',
+      none: 'Без цілі',
+    });
+    expect(parsed.settings.dailyGoal.weekLine.many).toBe(
+      '{count} нових слів за тиждень. Коли саме, вирішуєш ти.',
     );
   });
 
@@ -1016,6 +1038,13 @@ describe('the board 11 strings', () => {
         large: 'Великий',
         lockScreen: 'Екран блокування',
       },
+      word: 'Рідкісне слово',
+      quiz: 'Вікторина «Яке це слово?»',
+      editHint:
+        'Категорію, частоту «Нове слово» й тло вибирай на самому віджеті: утримуй його й торкнись «Редагувати віджет».',
+      lockScreenHint:
+        'Категорію й частоту «Нове слово» вибирай на самому віджеті: утримуй екран блокування, натисни «Налаштувати» й торкнись віджета.',
+      quizHint: 'Тут можна змінити лише тло: утримуй віджет і торкнись «Редагувати віджет».',
     });
     expect(parsed.settings.privacy.dataExport.title).toBe('Експортувати мої дані');
     expect(parsed.settings.privacy.statsTitle).toBe('Анонімна статистика');
@@ -1113,6 +1142,9 @@ describe('the board «slogo game last» strings (spec #1880)', () => {
       origin: 'З якої мови прийшло слово?',
       correction: 'Як кажуть українською',
       anglicism: 'Заміни англіцизм українським',
+      'word-definition': 'Слово є. Що воно означає?',
+      synonyms: 'Знайди близьке за значенням',
+      'fill-gap': 'У реченні пропуск. Яке слово тут?',
       'idiom-meaning': 'Вгадай, що означає вислів',
       'build-idiom': 'Читаєш значення — складаєш вислів.',
       survival: 'Три життя. Як далеко зайдеш?',
@@ -1167,11 +1199,11 @@ describe('the UA Edition addresses the reader with «ти»', () => {
    * The «ви» forms, as whole words: the pronouns, the plural imperatives
    * («оберіть», «спробуйте», «торкніться», «позначте», «перевірте») and the plural present and future
    * («знаєте», «оберете», «торкнетеся»). Only words that merely end like a verb
-   * («навіть», «відкрите») are not «ви» forms. No text is an exception.
+   * («навіть», «відкрите», «стоїть») are not «ви» forms. No text is an exception.
    */
   const vyWord =
     /(?<![а-яіїєґʼ'’])(ви|вас|вам|вами|ваш[а-яіїє]*|[а-яіїєґʼ'’]+(іть|їть|йте|ьте|ете|єте|ите|їте|[бвгґджзклмнпрфхцчшщ]те)(ся|сь)?)(?![а-яіїєґʼ'’])/giu;
-  const notVerbs = new Set(['навіть', 'відкрите', 'закрите', 'вкрите', 'сите']);
+  const notVerbs = new Set(['навіть', 'відкрите', 'закрите', 'вкрите', 'сите', 'стоїть']);
   const vy = {
     test: (text: string) =>
       [...text.matchAll(vyWord)].some(([word]) => !notVerbs.has(word.toLowerCase())),
@@ -1524,6 +1556,9 @@ describe('the strings of each Game Mode', () => {
       'origin',
       'correction',
       'anglicism',
+      'word-definition',
+      'synonyms',
+      'fill-gap',
       'idiom-meaning',
       'build-idiom',
       'survival',
@@ -1614,6 +1649,7 @@ describe('the 0.6 share strings group', () => {
     'nonStandard',
     'standard',
     'captureFailed',
+    'photosPermission',
     'weeklyRecap',
   ])('the UA Edition needs share.%s', (key) => {
     const shareWithout = Object.fromEntries(Object.entries(share).filter(([name]) => name !== key));
@@ -1841,11 +1877,30 @@ describe('Edition design tokens', () => {
     },
   );
 
-  it('the UA Edition supplies its own colours, type families and radii', () => {
+  it('the UA Edition supplies its own colours, colour sets, type families, radii and Word Fonts', () => {
     const tokens = EditionTokensSchema.parse(readJson('uk', 'tokens'));
 
-    expect(Object.keys(tokens).sort()).toEqual(['colors', 'fontFamilies', 'radii']);
+    expect(Object.keys(tokens).sort()).toEqual([
+      'colorSets',
+      'colors',
+      'fontFamilies',
+      'radii',
+      'wordFonts',
+    ]);
   });
+
+  it.each(editions.filter((edition) => has(edition, 'tokens')))(
+    'the %s Edition names every Colour Set and Word Font in its strings, and nothing else',
+    (edition) => {
+      const tokens = EditionTokensSchema.parse(readJson(edition, 'tokens'));
+      const { colors } = EditionStringsSchema.parse(readJson(edition, 'strings')).settings;
+      const ids = (choices: readonly { id: string }[] | undefined) =>
+        (choices ?? []).map(({ id }) => id).sort();
+
+      expect(Object.keys(colors.sets).sort()).toEqual(ids(tokens.colorSets));
+      expect(Object.keys(colors.fonts).sort()).toEqual(ids(tokens.wordFonts));
+    },
+  );
 
   it.each([
     ['a colour that is not #RRGGBB or rgba()', { colors: { light: { ink: 'red' } } }],
@@ -2054,6 +2109,82 @@ describe('WCAG AA contrast of the 0.5 Game screens', () => {
   });
 });
 
+/** The text roles the design sets on the grounds of every colour set, each pair held to 4.5:1. */
+const colorSetTextPairs: readonly (readonly [
+  text: keyof ColorTokens,
+  behind: keyof ColorTokens,
+])[] = [
+  ...(['ink', 'muted', 'tagline', 'accentText'] as const).flatMap((text) =>
+    (['background', 'surface', 'surfaceSunken', 'tile'] as const).map(
+      (behind) => [text, behind] as const,
+    ),
+  ),
+  // The crossword's selected letter, and the inverted toast.
+  ['ink', 'highlight'],
+  ['background', 'ink'],
+  ['surface', 'ink'],
+];
+
+/** Every colour set of every Edition that supplies them. */
+const colorSets = editions
+  .filter((edition) => has(edition, 'tokens'))
+  .flatMap((edition) =>
+    (EditionTokensSchema.parse(readJson(edition, 'tokens')).colorSets ?? []).map(
+      (set) => [`${edition} ${set.id}`, set] as const,
+    ),
+  );
+
+describe('WCAG AA contrast of every colour set', () => {
+  it.each(colorSets)('keeps the cream on the deep accent of %s at 4.5:1 or more', (_, set) => {
+    // The Stats pill draws both from the light look, in both Themes.
+    const { accentEdge, background } = set.light;
+    expect(contrast(parseColor(background), parseColor(accentEdge))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(colorSets)('keeps every text of %s at 4.5:1 or more in both Themes', (_, set) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const colors = set[scheme];
+      for (const [text, behind] of colorSetTextPairs) {
+        expect(
+          contrast(parseColor(colors[text]), over(colors[behind], colors.background)),
+          `${scheme}: ${text} on ${behind}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it.each(colorSets)(
+    'writes on the accent of %s in white where white reaches 3:1, else in the ink (ADR 0248)',
+    (_, set) => {
+      for (const scheme of ['light', 'dark'] as const) {
+        const accent = parseColor(set[scheme].accent);
+        const white = contrast([255, 255, 255], accent) >= 3;
+        expect(set[scheme].onAccent, scheme).toBe(white ? '#FFFFFF' : set.light.ink);
+      }
+    },
+  );
+
+  it.each(colorSets)(
+    'keeps the accent of %s, drawn as large text, fills and marks, at 3:1 or more in both Themes',
+    (_, set) => {
+      for (const scheme of ['light', 'dark'] as const) {
+        const colors = set[scheme];
+        for (const role of ['accent', 'correct', 'heart'] as const) {
+          for (const behind of ['background', 'surface', 'surfaceSunken'] as const) {
+            // The default set's red is the brand's, the same in the native splash, the widget and
+            // the site, so its large marks on the light sunken ground stay at 2.85:1.
+            if (set.id === 'kinovar' && scheme === 'light' && behind === 'surfaceSunken') continue;
+            expect(
+              contrast(parseColor(colors[role]), over(colors[behind], colors.background)),
+              `${scheme}: ${role} on ${behind}`,
+            ).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    },
+  );
+});
+
 type Rgb = readonly [number, number, number];
 
 /**
@@ -2163,7 +2294,17 @@ describe('the Badge texts', () => {
         symbol: 'Сл',
         condition: {
           kind: 'gameWin',
-          modes: ['guess-word', 'type-word', 'by-letters', 'anagram', 'origin', 'pairs'],
+          modes: [
+            'guess-word',
+            'type-word',
+            'by-letters',
+            'anagram',
+            'origin',
+            'pairs',
+            'word-definition',
+            'synonyms',
+            'fill-gap',
+          ],
         },
       },
       {

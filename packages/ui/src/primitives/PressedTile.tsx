@@ -51,7 +51,7 @@ const FADE = {
  * the Theme's own `inverse` ink on a dark edge, as a filed tile of the
  * action row, or `none`, a face with no fill and no edge.
  */
-export type TileTone = 'tile' | 'accent' | 'ink' | 'inverse' | 'none';
+export type TileTone = 'tile' | 'accent' | 'ink' | 'cream' | 'inverse' | 'none';
 
 /**
  * The pressed tile, the design's base of every button and letter tile: a
@@ -107,7 +107,7 @@ export function PressedTile({
 }) {
   const { colors, radii } = useTokens();
   const { voice } = useEdition();
-  const keyInk = useSchemeColors('light').ink;
+  const { ink: keyInk, background: cream } = useSchemeColors('light');
   const reduceMotion = useReduceMotion();
   const tap = useTapped(testID, onPress);
   const pressed = useSharedValue(0);
@@ -116,6 +116,7 @@ export function PressedTile({
     tile: { face: colors.tile, edge: colors.tileEdge },
     accent: { face: colors.accent, edge: colors.accentEdge },
     ink: { face: keyInk, edge: withAlpha(keyInk, 0.45) },
+    cream: { face: cream, edge: withAlpha(keyInk, 0.45) },
     inverse: { face: colors.ink, edge: actionTile.inverseEdge },
     none: { face: 'transparent', edge: 'transparent' },
   }[tone];
