@@ -59,20 +59,17 @@ export function GamesTitle({ children }: { children: string }) {
  * A group of Game Modes on the hub (board «Таймлайн + клини»): a band whose
  * top is cut by a slant, over the band above it, on the surface or the sunken
  * ground by turns, with the timeline's line running down through the nodes of
- * its rows. Its title, if it has one, stands after the line with a filled tag
- * beside it («нове») when given.
+ * its rows. Its title, if it has one, stands after the line.
  */
 export function GameHubBand({
   index,
   title,
-  tag,
   children,
   testID,
 }: {
   /** The band's place on the hub, from 0: it picks the ground and what shows through the slant. */
   index: number;
   title: string | undefined;
-  tag?: string | undefined;
   children: ReactNode;
   testID?: string;
 }) {
@@ -106,7 +103,6 @@ export function GameHubBand({
           >
             {title}
           </Text>
-          {tag !== undefined && <HubTag text={tag} />}
         </View>
       )}
       {children}
@@ -114,7 +110,7 @@ export function GameHubBand({
   );
 }
 
-/** A red slanted tag of the hub, such as «нове» or «Щодня нове». */
+/** A red slanted tag of the hub, such as «Щодня нове». */
 export function HubTag({ text }: { text: string }) {
   const tokens = useTokens();
   const { voice } = useEdition();

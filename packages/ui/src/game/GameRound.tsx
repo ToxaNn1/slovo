@@ -409,7 +409,8 @@ export function GameRound({
       <ConfirmationDialog
         visible={asking}
         title={exit.title}
-        message={exit.message}
+        // A List Game keeps no Best result, so it has no record to miss.
+        message={game.list === undefined ? exit.message : undefined}
         destructiveLabel={exit.confirm}
         cancelLabel={exit.cancel}
         onDestructive={() => {

@@ -13,6 +13,7 @@ import {
   useListScroll,
   useTokens,
   useTextScale,
+  WholeWordsText,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -173,13 +174,14 @@ function HiddenRow({
       ]}
     >
       <View style={styles.names}>
-        <Text
+        {/* A long Word shrinks to the room beside «Показати» and never breaks inside. */}
+        <WholeWordsText
           {...voice}
           {...roleTextSize('hiddenName')}
+          text={name}
+          typeRole="hiddenName"
           style={[typeStyle('hiddenName', tokens), { color: colors.ink }]}
-        >
-          {name}
-        </Text>
+        />
         <Text {...voice} style={[typeStyle('hiddenKind', tokens), { color: colors.muted }]}>
           {kindLabel}
         </Text>
@@ -198,7 +200,7 @@ function HiddenRow({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: space[4] },
+  content: { paddingHorizontal: space[5] },
   header: { paddingTop: space[2], paddingBottom: space[3] },
   titles: { gap: space[2], paddingTop: space[2] },
   empty: { marginTop: space[6] },

@@ -85,7 +85,8 @@ describe('the Game screen', () => {
       'Швидкість',
       'game-mode-timed',
     ]);
-    expect(screen.getAllByText('нове')).toHaveLength(1);
+    // The group's own title says it: no badge «нове» beside it.
+    expect(screen.queryByText('нове')).toBeNull();
   });
 
   it('leaves out the switched-off modes', async () => {
