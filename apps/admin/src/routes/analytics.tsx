@@ -62,8 +62,20 @@ const TAB_NAMES: Readonly<Record<AnalyticsTab, string>> = {
 
 const [FIRST_TAB] = ANALYTICS_TABS;
 
-const duration = (seconds: number) =>
-  `${String(Math.floor(seconds / 60))} хв ${String(seconds % 60)} с`;
+/** A time without its empty parts: «53 с», «4 хв», «1 хв 32 с», «1 год 5 хв». */
+function duration(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const parts: [number, string][] = [
+    [hours, 'год'],
+    [Math.floor((seconds % 3600) / 60), 'хв'],
+    // Past an hour the seconds say nothing.
+    [hours > 0 ? 0 : seconds % 60, 'с'],
+  ];
+  const shown = parts.filter(([value]) => value > 0);
+  return shown.length === 0
+    ? '0 с'
+    : shown.map(([value, unit]) => `${String(value)} ${unit}`).join(' ');
+}
 
 /** Minutes to a tenth, the Ukrainian way: «4,3». */
 const minutes = (value: number) =>
@@ -106,6 +118,7 @@ const tapLine = (taps: ScreenTaps, categoryNames: ReadonlyMap<string, string>) =
 const WIDE = 'col-span-12 min-[1100px]:col-span-7';
 const NARROW = 'col-span-12 min-[1100px]:col-span-5';
 const THIRD = 'col-span-12 min-[760px]:col-span-6 min-[1100px]:col-span-4';
+const QUARTER = 'col-span-12 min-[760px]:col-span-6 min-[1100px]:col-span-3';
 const GRID = 'grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5';
 
 /**
@@ -292,7 +305,7 @@ function OverviewTab() {
             rows={data.openings}
             keyLabel={(key) => ownValue(ENTRY_POINTS, key)}
             detail={(key) => openingShare(data.openings, key)}
-            className={NARROW}
+            className="col-span-12"
           />
         </div>
       )}
@@ -392,7 +405,7 @@ function AudienceTab() {
             note="Оцінка за часовим поясом"
             className={THIRD}
           />
-          <BarList label="Мови" meta="читачі" rows={data.languages} className={THIRD} />
+          <BarList label="Мови" meta="читачі" rows={byLanguage(data.languages)} className={THIRD} />
           <BarList
             label="Часові пояси"
             meta="читачі"
@@ -430,6 +443,29 @@ function AudienceTab() {
       <LandingVisits days={days} />
     </>
   );
+}
+
+const languages = new Intl.DisplayNames(['uk'], { type: 'language' });
+
+/** The phones' locales as languages, the most first: `uk-UA` and `uk-PL` are both «українська». */
+function byLanguage(locales: readonly AnalyticsCount[]): AnalyticsCount[] {
+  const counts = new Map<string, number>();
+  for (const { key, count } of locales) {
+    const name = languageName(key);
+    counts.set(name, (counts.get(name) ?? 0) + count);
+  }
+  return [...counts]
+    .map(([key, count]) => ({ key, count }))
+    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, 'uk'));
+}
+
+/** A locale's language in Ukrainian, or the locale itself when it names none. */
+function languageName(locale: string): string {
+  try {
+    return languages.of(locale.split(/[-_]/)[0] ?? locale) ?? locale;
+  } catch {
+    return locale;
+  }
 }
 
 /** The name of each Sign-in method, as the Власник reads it. */
@@ -860,9 +896,9 @@ function HabitsTab() {
             meta="позначки"
             rows={data.reviewAnswers}
             keyLabel={(key) => ownValue(MARKS, key)}
-            className={WIDE}
+            className={THIRD}
           />
-          <Panel label="Швидкі питання" meta="відповіді" className={NARROW}>
+          <Panel label="Швидкі питання" meta="відповіді" className={THIRD}>
             {data.quickQuestions === null ? (
               <NoData />
             ) : (
@@ -880,7 +916,7 @@ function HabitsTab() {
           />
           {byDay('Настрій знято', data.moodsUnpickedByDay)}
           {byDay('Настрій пропущено', data.moodsSkippedByDay)}
-          <ReaderSnapshots scope={scope} className={THIRD} />
+          <ReaderSnapshots scope={scope} className={QUARTER} />
         </div>
       )}
     </>

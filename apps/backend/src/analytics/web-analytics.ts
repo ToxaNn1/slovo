@@ -137,10 +137,13 @@ export function createWebAnalyticsClient(
               key: dimensions.requestPath,
               count,
             })),
-            referrers: account.referrers.map(({ sum, dimensions }) => ({
-              key: dimensions.refererHost,
-              count: sum.visits,
-            })),
+            // A click inside the site is a page view of its own host with no visit.
+            referrers: account.referrers
+              .filter(({ sum }) => sum.visits > 0)
+              .map(({ sum, dimensions }) => ({
+                key: dimensions.refererHost,
+                count: sum.visits,
+              })),
             countries: account.countries.map(({ sum, dimensions }) => ({
               key: dimensions.countryName,
               count: sum.visits,

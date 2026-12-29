@@ -1,6 +1,7 @@
 import type { AnalyticsPickChoices, SuspectDistractor } from '@slovo/contracts/admin-api';
 import { Link } from '@tanstack/react-router';
 
+import { countText } from '../count';
 import { NoData } from './no-data';
 import { Panel } from './panel';
 
@@ -29,7 +30,7 @@ export function PickChoices({
               <li key={mode} className="flex justify-between gap-2.5 tabular-nums">
                 <span className="min-w-0 truncate">{name(mode)}</span>
                 <span className="shrink-0 text-muted-foreground">
-                  {`${String(rounds)} раундів · правильно ${String(rightPercent)} %`}
+                  {`${countText(rounds, { one: 'раунд', few: 'раунди', many: 'раундів' })} · правильно ${String(rightPercent)} %`}
                 </span>
               </li>
             ))}

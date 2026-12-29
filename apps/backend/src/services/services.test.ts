@@ -277,7 +277,6 @@ describe('the Neon, GitHub Actions and Cloudflare usage', () => {
       'console.neon.tech': {
         project: {
           compute_time_seconds: 36_000,
-          synthetic_storage_size: 100_000_000,
           data_transfer_bytes: 4_750_000_000,
         },
       },
@@ -302,8 +301,13 @@ describe('the Neon, GitHub Actions and Cloudflare usage', () => {
       },
     };
     const fetch: typeof globalThis.fetch = (input) => {
-      const { host } = new URL(input instanceof Request ? input.url : input.toString());
+      const { host, pathname } = new URL(input instanceof Request ? input.url : input.toString());
       asked.push(host);
+      if (pathname.endsWith('/branches')) {
+        return Promise.resolve(
+          Response.json({ branches: [{ default: true, logical_size: 400_000_000 }] }),
+        );
+      }
       return Promise.resolve(
         Response.json(answers[host] ?? {}, { status: host in answers ? 200 : 404 }),
       );
@@ -348,11 +352,7 @@ describe('the Neon, GitHub Actions and Cloudflare usage', () => {
       ]),
     );
     expect(bars).toEqual({
-      Neon: [
-        { name: 'compute', unit: 'CU-hours', used: 10, limit: 100 },
-        { name: 'storage', unit: 'GB', used: 0.1, limit: 0.5 },
-        { name: 'egress', unit: 'GB', used: 4.75, limit: 5 },
-      ],
+      Neon: [{ name: 'egress', unit: 'GB', used: 4.75, limit: 500 }],
       GitHub: [{ name: 'minutes', unit: 'minutes', used: 1200, limit: 2000 }],
       Cloudflare: [
         { name: 'r2-storage', unit: 'GB', used: 3, limit: 10 },
@@ -361,14 +361,24 @@ describe('the Neon, GitHub Actions and Cloudflare usage', () => {
         { name: 'worker-requests', unit: 'requests', used: 40_000, limit: 100_000 },
       ],
     });
+    const neon = usage.find(({ serviceId }) => nameOf(serviceId) === 'Neon');
+    expect(neon?.read).toMatchObject({
+      reading: {
+        billed: [
+          { name: 'compute', unit: 'CU-hours', used: 10, usd: 1.06 },
+          { name: 'storage', unit: 'GB', used: 0.4, usd: 0.14 },
+        ],
+      },
+    });
     expect(asked.toSorted()).toEqual([
       'api.cloudflare.com',
       'api.github.com',
       'api.github.com',
       'console.neon.tech',
+      'console.neon.tech',
     ]);
 
     await owner.client.admin.services.usage();
-    expect(asked).toHaveLength(4);
+    expect(asked).toHaveLength(5);
   });
 });

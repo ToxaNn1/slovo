@@ -92,6 +92,7 @@ export function ReaderSnapshots({
               const band = bandOf(number, key);
               return band === undefined ? undefined : BAND_NAMES[number](band);
             }}
+            note="На перших відвідинах тижня"
             className={className}
           />
         ),

@@ -489,6 +489,7 @@ export const FIXTURES: AdminApiOutputs = {
     appVersions: [{ key: '1.0.0', count: 135 }],
     languages: [
       { key: 'uk-UA', count: 120 },
+      { key: 'uk-PL', count: 5 },
       { key: 'en-US', count: 15 },
     ],
     timeZones: [

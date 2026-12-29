@@ -41551,6 +41551,36 @@
                                                 "limit"
                                               ]
                                             }
+                                          },
+                                          "billed": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "unit": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "used": {
+                                                  "type": "number",
+                                                  "minimum": 0
+                                                },
+                                                "usd": {
+                                                  "type": "number",
+                                                  "minimum": 0
+                                                }
+                                              },
+                                              "required": [
+                                                "name",
+                                                "unit",
+                                                "used",
+                                                "usd"
+                                              ]
+                                            }
                                           }
                                         },
                                         "required": [
@@ -42055,6 +42085,36 @@
                                               "unit",
                                               "used",
                                               "limit"
+                                            ]
+                                          }
+                                        },
+                                        "billed": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "unit": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "used": {
+                                                "type": "number",
+                                                "minimum": 0
+                                              },
+                                              "usd": {
+                                                "type": "number",
+                                                "minimum": 0
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "unit",
+                                              "used",
+                                              "usd"
                                             ]
                                           }
                                         }
