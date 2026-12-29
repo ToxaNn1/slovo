@@ -29,7 +29,15 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { flashcard, resultLayout, roleTextSize, space, typeStyle, wedges } from '../tokens';
+import {
+  paddedTypeStyle,
+  flashcard,
+  resultLayout,
+  roleTextSize,
+  space,
+  typeStyle,
+  wedges,
+} from '../tokens';
 import { FlashcardsAnswers } from './FlashcardsAnswers';
 import { FlashcardSwipe, type FlashcardSwipeHandle } from './FlashcardSwipe';
 import { GameHeader } from './GameHeader';
@@ -436,7 +444,7 @@ export function FlashcardsEnd({
                   {...roleTextSize('rowLabel')}
                   {...voice}
                   style={[
-                    typeStyle('rowLabel', tokens),
+                    paddedTypeStyle('rowLabel', tokens),
                     styles.row,
                     { color: colors.ink, borderTopColor: colors.line },
                   ]}

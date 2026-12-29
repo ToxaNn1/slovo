@@ -8,7 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { useEdition } from '../providers/EditionProvider';
 import { InvertedTokens, useTokens } from '../providers/TokensProvider';
-import { badgeToast, typeStyle, roleTextSize } from '../tokens';
+import { capitalMarkRoom, badgeToast, typeStyle, roleTextSize } from '../tokens';
 import { BadgeMark } from './BadgeMark';
 import { REDUCED_FADE } from '../primitives/timing';
 import { shortWordsHeld } from '../primitives/unwidowed';
@@ -86,7 +86,14 @@ export function BadgeToast({
         <Text
           {...roleTextSize('badgeToastLine')}
           {...voice}
-          style={[typeStyle('badgeToastLine', tokens), styles.line, { color: colors.background }]}
+          style={[
+            typeStyle('badgeToastLine', tokens),
+            styles.line,
+            {
+              marginTop: badgeToast.linesGap - capitalMarkRoom('badgeToastLine', tokens),
+              color: colors.background,
+            },
+          ]}
         >
           {line}
         </Text>
@@ -107,5 +114,5 @@ const styles = StyleSheet.create({
     boxShadow: badgeToast.shadow,
   },
   texts: { flex: 1 },
-  line: { marginTop: badgeToast.linesGap, opacity: badgeToast.lineOpacity },
+  line: { opacity: badgeToast.lineOpacity },
 });

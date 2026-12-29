@@ -5,6 +5,8 @@ import { EditionTokensSchema, type FontFiles } from '@slovo/contracts';
 import {
   appearanceTokens,
   capitalMarkRoom,
+  paddedTypeStyle,
+  stressMarkRise,
   categoryTile,
   coreTokens,
   curatedGridBox,
@@ -143,6 +145,34 @@ describe('a Word Font', () => {
     expect(capitalMarkRoom('definition', tokens)).toBe(0);
   });
 
+  it('keeps the tops of a small UI text on a line as tall as its size, in every font', () => {
+    // «3 з 10 · Чи знаєш ти це слово?», 15 on 15: iOS keeps 0.305 em of descent at the line's foot.
+    const above = (families: Parameters<typeof typeStyle>[1]) => {
+      const {
+        fontSize,
+        lineHeight,
+        paddingTop = 0,
+        marginTop = 0,
+      } = typeStyle('rarityTestCount', families);
+      expect(paddingTop + marginTop).toBe(0);
+      return (lineHeight + paddingTop) / fontSize - 0.305;
+    };
+    // The Stress mark over «і» in the notebook font; a capital «Й» in Onest.
+    expect(above(tokens)).toBeGreaterThanOrEqual(1.062);
+    expect(above({ fontFamilies: { word: 'Word', ui: 'Text' } })).toBeGreaterThanOrEqual(0.924);
+  });
+
+  it('leaves a text with a padding of its own without that room', () => {
+    const field = paddedTypeStyle('fieldText', tokens);
+    expect([field.paddingTop, field.marginTop]).toEqual([undefined, undefined]);
+  });
+
+  it('tells how far a Stress mark rises over the Lemma’s line, for the text above it', () => {
+    // Over «ї» the mark reaches 1.19 em, and the line holds its size less 0.302: 1.492 × 76 − 76.
+    expect(stressMarkRise('heroLemma', tokens)).toBe(38);
+    expect(stressMarkRise('heroLemma', { fontFamilies: { word: 'Word', ui: 'Text' } })).toBe(25);
+  });
+
   it('draws its own digits, where the Edition’s word family takes the UI family’s', () => {
     const brand = { fontFamilies: { word: 'Word', ui: 'Text' } };
 
@@ -217,8 +247,8 @@ describe('the UA Edition’s design tokens', () => {
       lineHeight: 46,
       letterSpacing: -1.3,
       textTransform: 'none',
-      paddingTop: 10,
-      marginTop: -10,
+      paddingTop: 13,
+      marginTop: -13,
     });
     expect(typeStyle('definition', tokens)).toMatchObject({
       fontFamily: 'Onest',
@@ -269,14 +299,14 @@ describe('the Core’s shape, type and motion roles', () => {
 
   it('gives a word role drawn at another size room for its capital marks at that size', () => {
     // The poster's watermark, 32 points on a 32-point line, drawn at thirty
-    // times the size: Ї needs 1.255 × 960 = 1204.8 points of line.
+    // times the size: the Stress mark over «ї» needs 1.325 × 960 = 1272 points of line, rounded up.
     expect(roleAt('posterWatermark', coreTokens, 960)).toEqual({
       fontSize: 960,
       lineHeight: 960,
-      paddingTop: 245,
-      marginTop: -245,
+      paddingTop: 313,
+      marginTop: -313,
     });
-    // A role outside the word family needs no room at any size.
+    // A role whose line already holds its letters needs no room at any size.
     expect(roleAt('definition', coreTokens, 57)).toEqual({ fontSize: 57, lineHeight: 81 });
   });
 
@@ -284,8 +314,8 @@ describe('the Core’s shape, type and motion roles', () => {
     expect(typeStyle('buttonLabel', coreTokens)).toMatchObject({
       fontSize: 15,
       lineHeight: 15,
-      paddingTop: 4,
-      marginTop: -4,
+      paddingTop: 5,
+      marginTop: -5,
     });
   });
 

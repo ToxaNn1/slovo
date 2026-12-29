@@ -12,6 +12,7 @@ import {
   rarityTestLayout,
   roleSize,
   space,
+  stressMarkRise,
   typeStyle,
   roleTextSize,
 } from '../tokens';
@@ -130,6 +131,10 @@ export function RarityTestQuestions({
   const compact = useCompactLayout();
   const lemmaSize = roleSize('heroLemma');
   const lemmaScale = compact ? rarityTestLayout.compactLemma : 1;
+  const drawnLemma = {
+    fontSize: lemmaSize.fontSize * lemmaScale,
+    lineHeight: lemmaSize.lineHeight * lemmaScale,
+  };
 
   const answer = (known: boolean) => {
     const word = list[given.current.length];
@@ -238,24 +243,24 @@ export function RarityTestQuestions({
             ))}
           </View>
         </View>
-        <AskedWord key={at} enters={at > 0} exits={at < words.length - 1}>
-          <WholeWordsText
-            {...roleTextSize('heroLemma')}
-            text={word.lemma}
-            typeRole="heroLemma"
-            size={{
-              fontSize: lemmaSize.fontSize * lemmaScale,
-              lineHeight: lemmaSize.lineHeight * lemmaScale,
-            }}
-            testID={`${testID}-lemma`}
-            accessibilityLabel={word.accessibilityLabel}
-            {...voice}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
-            style={[typeStyle('heroLemma', tokens), { color: colors.ink }]}
-          />
-        </AskedWord>
+        {/* The Stress mark rises over the Lemma's line: it stays clear of the question. */}
+        <View style={{ paddingTop: stressMarkRise('heroLemma', tokens, drawnLemma) }}>
+          <AskedWord key={at} enters={at > 0} exits={at < words.length - 1}>
+            <WholeWordsText
+              {...roleTextSize('heroLemma')}
+              text={word.lemma}
+              typeRole="heroLemma"
+              size={drawnLemma}
+              testID={`${testID}-lemma`}
+              accessibilityLabel={word.accessibilityLabel}
+              {...voice}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.5}
+              style={[typeStyle('heroLemma', tokens), { color: colors.ink }]}
+            />
+          </AskedWord>
+        </View>
       </>
     ),
   });

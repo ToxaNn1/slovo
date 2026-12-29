@@ -21,6 +21,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useCompactLayout } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
+  paddedTypeStyle,
   collectionCover,
   collectionSheet,
   oneLineBreakMode,
@@ -381,7 +382,7 @@ function NamingStep({
           spellCheck={false}
           selectionColor={colors.accent}
           style={[
-            typeStyle('collectionFieldText', tokens),
+            paddedTypeStyle('collectionFieldText', tokens),
             styles.field,
             {
               backgroundColor: colors.background,

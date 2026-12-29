@@ -6,7 +6,7 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { shortWordsHeld } from '../primitives/unwidowed';
 import { WholeWordsText } from '../primitives/WholeWordsText';
-import { badgeGrid, badgeNewTag, typeStyle, roleTextSize } from '../tokens';
+import { capitalMarkRoom, badgeGrid, badgeNewTag, typeStyle, roleTextSize } from '../tokens';
 import type { BadgeMarkState } from './badge-mark-state';
 import { BadgeMark } from './BadgeMark';
 
@@ -180,7 +180,10 @@ export function BadgeGrid<B extends BadgeGridItem>({
                       typeStyle('badgeCardStatus', tokens),
                       styles.caption,
                       styles.status,
-                      { color: colors.muted },
+                      {
+                        marginTop: onScreen.statusTop - capitalMarkRoom('badgeCardStatus', tokens),
+                        color: colors.muted,
+                      },
                     ]}
                   >
                     {statusOf(badge)}
@@ -229,6 +232,6 @@ const styles = StyleSheet.create({
   caption: { textAlign: 'center' },
   // Stretched, so the name's line is the column's width.
   name: { alignSelf: 'stretch' },
-  status: { alignSelf: 'stretch', marginTop: onScreen.statusTop },
+  status: { alignSelf: 'stretch' },
   pressed: { transform: [{ scale: badgeGrid.pressedScale }] },
 });

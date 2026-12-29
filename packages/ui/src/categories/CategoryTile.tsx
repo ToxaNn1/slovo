@@ -11,7 +11,7 @@ import {
 } from '../primitives/TileShape';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { categoryTile, typeStyle, type TypeRole, roleTextSize } from '../tokens';
+import { capitalMarkRoom, categoryTile, typeStyle, type TypeRole, roleTextSize } from '../tokens';
 
 /** One shape of a Category tile's pictogram. */
 export type CategoryShape = TileShapeKind;
@@ -144,7 +144,14 @@ export function CategoryTile({
             testID={`${testID}-count`}
             numberOfLines={1}
             adjustsFontSizeToFit
-            style={[styles.count, typeStyle('categoryCount', tokens), { color: look.text }]}
+            style={[
+              styles.count,
+              typeStyle('categoryCount', tokens),
+              {
+                marginTop: categoryTile.countGap - capitalMarkRoom('categoryCount', tokens),
+                color: look.text,
+              },
+            ]}
           >
             {count}
           </Text>
@@ -157,5 +164,5 @@ export function CategoryTile({
 const styles = StyleSheet.create({
   face: { justifyContent: 'flex-end', overflow: 'hidden' },
   mark: { position: 'absolute' },
-  count: { marginTop: categoryTile.countGap, opacity: categoryTile.countOpacity },
+  count: { opacity: categoryTile.countOpacity },
 });

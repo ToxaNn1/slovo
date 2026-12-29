@@ -5,7 +5,14 @@ import { PressedTile } from '../primitives/PressedTile';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { badgeGrid, badgeShelf, profileCards, roleTextSize, typeStyle } from '../tokens';
+import {
+  capitalMarkRoom,
+  badgeGrid,
+  badgeShelf,
+  profileCards,
+  roleTextSize,
+  typeStyle,
+} from '../tokens';
 import { markStateOf, type BadgeGridItem } from './BadgeGrid';
 import { BadgeMark } from './BadgeMark';
 import { useProfileCompact } from './raised';
@@ -210,8 +217,10 @@ export function BadgeShelf<B extends BadgeGridItem>({
                       style={[
                         typeStyle('shelfNote', tokens),
                         styles.caption,
-                        styles.note,
-                        { color: colors.muted },
+                        {
+                          paddingTop: badgeShelf.noteTop + capitalMarkRoom('shelfNote', tokens),
+                          color: colors.muted,
+                        },
                       ]}
                     >
                       {note}
@@ -256,7 +265,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: badgeShelf.gap },
   badge: { flex: 1, minWidth: 0, alignItems: 'center' },
   name: { alignSelf: 'stretch', paddingTop: badgeShelf.nameTop },
-  note: { paddingTop: badgeShelf.noteTop },
   caption: { textAlign: 'center' },
   pressed: { transform: [{ scale: badgeGrid.pressedScale }] },
 });
