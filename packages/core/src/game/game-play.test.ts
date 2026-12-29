@@ -6,7 +6,14 @@ import type { AskableEntry, AskableKind, EligibleOfKind, ShownKind } from '../en
 import type { Random } from '../ports';
 import { buildEntryRow } from '../entries/entry-row';
 import { createSubject } from '../subject';
-import { fakeClock, testComparison, testEdition, testSchedule, word } from '../test-support';
+import {
+  correction,
+  fakeClock,
+  testComparison,
+  testEdition,
+  testSchedule,
+  word,
+} from '../test-support';
 import { askedId } from './answer-form';
 import { buildGameReview } from './game-review';
 import { LIFE_LOST_DELAY } from './game-haptics';
@@ -22,6 +29,7 @@ import {
   type GivenAnswer,
 } from './game';
 import type { GameEdition, GameMode, RoundContent, RoundInput, RoundOption } from './game-mode';
+import { pairsMode } from './pairs-mode';
 import { GAME_ROUNDS } from './round-plan';
 
 // The play of a Game through `openGame`: the Rounds a Game Mode
@@ -95,7 +103,7 @@ const never = { subscribe: () => () => undefined };
  */
 async function open(
   gameMode: GameMode,
-  eligibleAtStart: readonly Word[] = words,
+  eligibleAtStart: readonly AskableEntry[] = words,
   {
     roundXp = 0,
     edition = testEdition(),
@@ -2099,6 +2107,79 @@ describe('the rarity of a Game', () => {
     const reader = await raritiesAsked({ level: 9, met, weak });
     expect(Math.max(...reader.slice(0, 5))).toBeLessThanOrEqual(2);
     expect(reader.slice(10)).toContain(5);
+  });
+
+  it('asks the weak Words within the wanted rarity, up to 5, before the last third', async () => {
+    const weak = ofRarity(2).slice(0, 5);
+    const { game } = await start(pick, {}, byRarity, { level: 0, weak });
+    const { rounds } = await playOut(game);
+
+    const asked = rounds.map(({ prompt }) => prompt);
+    expect(asked).toEqual(expect.arrayContaining(definitionsOf(weak)));
+  });
+
+  it('keeps the first pairs grid to rarity 1 and 2, though rarer Words share the part of speech', async () => {
+    const [first, ...easy] = [...ofRarity(1), ...ofRarity(2)];
+    if (first === undefined) throw new Error('No Word');
+    const eligible = [
+      { ...first, partOfSpeech: 'verb' as const },
+      ...easy,
+      ...ofRarity(3).map((entry) => ({ ...entry, partOfSpeech: 'verb' as const })),
+    ];
+    const { game } = await open(pairsMode, eligible, {
+      level: 9,
+      edition: testEdition({ isFeatureEnabled: () => true }),
+    });
+    await game.start('pairs');
+
+    const { round } = now(game);
+    if (round.form !== 'pairs') throw new Error('Not a pairs grid');
+    const lemmas = round.words.map(({ shown: { text } }) =>
+      text.normalize('NFD').replace(/\u0301/gu, ''),
+    );
+    expect(lemmas).toHaveLength(4);
+    expect(lemmas.every((lemma) => /^rare[12]/u.test(lemma))).toBe(true);
+  });
+
+  it('keeps the kinds taking turns while one has too few Entries of the wanted rarity', async () => {
+    const corrections = Array.from({ length: 20 }, (_, index) =>
+      correction(`c_${String(index)}`, { rarity: index < 2 ? 2 : 3 }),
+    );
+    const kinds: string[] = [];
+    const { game } = await open(
+      {
+        ...mode(pick),
+        alsoAsks: ['correction'],
+        takesTurns: true,
+        buildRound(input) {
+          const [stand] = ofRarity(1);
+          if (stand === undefined) return undefined;
+          return pick(input.answer.kind === 'word' ? input.answer : stand, input);
+        },
+      },
+      [...byRarity, ...corrections],
+      { level: 9 },
+    );
+    await game.start('test');
+    let current = now(game);
+    while (current.status === 'playing') {
+      kinds.push(current.round.entryKind);
+      current = await play(game, true);
+    }
+
+    // Two Corrections of rarity 2 for the first third; from the second the kinds take turns again, none catching up in a block.
+    expect(kinds.slice(0, 4)).toEqual(['word', 'correction', 'word', 'correction']);
+    expect(kinds.slice(5, 15).join(' ')).not.toMatch(/(\w+) \1/u);
+  });
+
+  it('asks every easy Word of a list before a rare one, weak ones past their five Rounds too', async () => {
+    const weak = ofRarity(1).slice(0, 10);
+    const list = [...ofRarity(5).slice(0, 5), ...weak];
+
+    expect(await raritiesAsked({ level: 0, weak }, list)).toEqual([
+      ...Array.from({ length: 10 }, () => 1),
+      ...Array.from({ length: 5 }, () => 5),
+    ]);
   });
 
   it('still fills a Game for a newcomer whose Words are all rare', async () => {

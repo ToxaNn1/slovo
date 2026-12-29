@@ -14,10 +14,12 @@ const NEWCOMER_TOP: Rarity = 3;
 const FIRST_THIRD_TOP: Rarity = 2;
 const SECOND_THIRD_TOP: Rarity = 3;
 
-/** The rarity of an Entry whose own is not written yet (ADR 0217): the middle one. */
-const UNWRITTEN_RARITY: Rarity = 3;
+/** The Entry's rarity; the middle one while it is not written yet (ADR 0217). */
+const rarityOf = ({ rarity }: AskableEntry): Rarity => rarity ?? 3;
 
-const rarityOf = ({ rarity }: AskableEntry): Rarity => rarity ?? UNWRITTEN_RARITY;
+/** The Entries from the least rare to the rarest, each rarity in the order given. */
+export const leastRareFirst = <E extends AskableEntry>(entries: readonly E[]): E[] =>
+  entries.toSorted((one, other) => rarityOf(one) - rarityOf(other));
 
 /** The highest rarity a Game of the reader ever asks for, while there are other Entries; every rarity with no Level. */
 const topOfReader = (level: number | undefined): Rarity =>
@@ -60,8 +62,8 @@ export const withinTop = (entry: AskableEntry, top: Rarity): boolean => rarityOf
 export interface RarityQueue {
   /**
    * Takes the first free Entry no rarer than `top`, or the least rare of the
-   * free ones when there is none; with kinds in turns, of the kind taken
-   * least so far. An Entry not free is dropped. Nothing once none is left.
+   * free ones when there is none; with kinds in turns, of another kind than
+   * the last one taken, when it has one as good. An Entry not free is dropped. Nothing once none is left.
    */
   take(top: Rarity, free: (entry: AskableEntry) => boolean): AskableEntry | undefined;
   /** The queue as it stands, whose takes leave this one alone. */
@@ -91,11 +93,13 @@ export function createRarityQueue(
   }
   const all = [...lanes.values()];
 
-  /** The queue with the lanes read up to `heads` and the kinds taken so many times. */
-  function queue(heads: Map<Lane, number>, takenOf: Map<string, number>): RarityQueue {
+  /** The queue with the lanes read up to `heads` and an Entry of the kind `last` taken last. */
+  function queue(heads: Map<Lane, number>, last?: AskableEntry['kind']): RarityQueue {
     return {
       take(top, free) {
-        let best: { lane: Lane; entry: AskableEntry; rank: readonly number[] } | undefined;
+        let best:
+          | { lane: Lane; entry: AskableEntry; over: number; again: number; place: number }
+          | undefined;
         for (const lane of all) {
           let head = heads.get(lane) ?? 0;
           let first = lane.entries[head];
@@ -105,33 +109,23 @@ export function createRarityQueue(
           }
           heads.set(lane, head);
           if (first === undefined) continue;
-          const rank = [
-            Math.max(0, lane.rarity - top),
-            turns ? (takenOf.get(lane.kind) ?? 0) : 0,
-            first.place,
-          ];
-          if (best === undefined || before(rank, best.rank)) {
-            best = { lane, entry: first.entry, rank };
-          }
+          const over = Math.max(0, lane.rarity - top);
+          const again = turns && lane.kind === last ? 1 : 0;
+          const { entry, place } = first;
+          const better =
+            best === undefined ||
+            (over - best.over || again - best.again || place - best.place) < 0;
+          if (better) best = { lane, entry, over, again, place };
         }
         if (best === undefined) return undefined;
         heads.set(best.lane, (heads.get(best.lane) ?? 0) + 1);
-        takenOf.set(best.lane.kind, (takenOf.get(best.lane.kind) ?? 0) + 1);
+        last = best.lane.kind;
         return best.entry;
       },
-      copy: () => queue(new Map(heads), new Map(takenOf)),
+      copy: () => queue(new Map(heads), last),
     };
   }
-  return queue(new Map(), new Map());
-}
-
-/** Whether one rank comes before the other, compared number by number. */
-function before(one: readonly number[], other: readonly number[]): boolean {
-  for (const [index, value] of one.entries()) {
-    const against = other[index] ?? 0;
-    if (value !== against) return value < against;
-  }
-  return false;
+  return queue(new Map());
 }
 
 /**

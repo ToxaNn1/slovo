@@ -1,4 +1,4 @@
-import type { LanguageTraits } from '@slovo/contracts';
+import type { LanguageTraits, Rarity } from '@slovo/contracts';
 
 import type { RoundForm } from './answer-forms';
 import type { Edition } from '../edition/edition';
@@ -138,6 +138,11 @@ export interface RoundInput {
    * in the order to ask them; none when left out, as in a Quick Question.
    */
   readonly ownWords?: readonly OwnWord[];
+  /**
+   * The highest rarity the Game wants at this Round, which a pairs grid keeps
+   * to while it can; any when left out, as in a Quick Question.
+   */
+  readonly top?: Rarity;
   /** How many Rounds the content may hold at most, such as the pairs of a grid: the Rounds the Game still plans. */
   readonly upTo: number;
   /** Which Round of the Game the content starts at, from 1, such as a stage of «Вгадай слово». */

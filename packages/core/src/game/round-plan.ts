@@ -12,6 +12,7 @@ import {
 } from './game-mode';
 import {
   createRarityQueue,
+  leastRareFirst,
   placesFor,
   rarityRamp,
   withinTop,
@@ -146,8 +147,8 @@ function checkedRound(mode: GameMode, round: RoundContent, upTo: number): RoundC
  * Entries of rarity 1 and 2, the second up to 3, the last any, and a reader
  * below Level 5 none of rarity 4 or 5 at all, weak ones included; an Entry in
  * the wanted rarity but not in History goes before a rarer one that is in it.
- * Only when too few such Entries are left does a Round ask a rarer one, the
- * least rare first. Each pair of a pairs grid counts as a Round. In a mode with
+ * Only when too few such Entries are left, the weak ones past their five
+ * Rounds included, does a Round ask a rarer one, the least rare first. Each pair of a pairs grid counts as a Round. In a mode with
  * no Round limit, once a Game under way has asked about every eligible Entry,
  * the rest of its Rounds ask about them again, reshuffled. In a mode whose
  * Rounds take turns, the kinds of Entry take turns within the weak Entries
@@ -488,6 +489,7 @@ function createRoundPlanning({
         },
         upTo,
         round: from + planned,
+        top: topAt(planned),
         random,
         edition,
         comparison,
@@ -596,8 +598,23 @@ function createRoundPlanning({
       }
       let made = false;
       while (!made) {
+        const untouched = othersLeft.copy();
         const answer = othersLeft.take(wantedNow, ({ id }) => !taken.has(id));
         if (answer === undefined) break;
+        // A weak Entry past the weak Rounds goes before one rarer than the place wants.
+        if (
+          !withinTop(answer, wantedNow) &&
+          weakInOrder.some(
+            (spare) =>
+              !taken.has(spare.id) &&
+              withinTop(spare, wantedNow) &&
+              build(spare, after(spare, untouched)),
+          )
+        ) {
+          othersLeft = untouched;
+          made = true;
+          break;
+        }
         const round = make(answer, after(answer, othersLeft));
         if (round === undefined) continue;
         // A weak Entry the last Round would leave out is asked by it instead.
@@ -615,7 +632,7 @@ function createRoundPlanning({
       if (!made) break;
       yield* fresh();
     }
-    yield* fill(weakDrawn);
+    yield* fill(leastRareFirst(weakDrawn));
     if (planned < count && asked.size > 0 && roundLimitOf(mode) === undefined) {
       yield* fill(
         ordered(
