@@ -1,6 +1,6 @@
 import { entryCardTitle, type AnyEntryCard } from '@slovo/core';
 import type { HideChoiceRow, HideChoiceSheet } from '@slovo/ui';
-import { useState, type ComponentProps } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 
 import { useComposition } from '../composition';
 import { editionStrings } from '../edition/edition';
@@ -13,6 +13,20 @@ import { hideChoice, hideToast, type HideChoiceOption } from './hide-choice';
 type ChoosableOption = Exclude<HideChoiceOption, { readonly kind: 'last-category' }>;
 
 const { hiding: strings } = editionStrings;
+
+/** How long after a tap on «Не подобається» the next one counts as a tap of its own. */
+const DISLIKE_HOLD_MS = 400;
+
+/** Tells whether a tap is one of its own: the second of a double one never takes back what the first did. */
+function useOwnTap(): () => boolean {
+  const tappedAt = useRef(-Infinity);
+  return () => {
+    const now = performance.now();
+    if (now - tappedAt.current < DISLIKE_HOLD_MS) return false;
+    tappedAt.current = now;
+    return true;
+  };
+}
 
 /**
  * The hide button's tap for one card, and the props of the hide choice sheet
@@ -39,6 +53,7 @@ export function useHide(card: AnyEntryCard): {
   const show = useHiddenShow();
   const hidden = useSubscribed(composition.hiddenEntries, (entries) => entries.has(card.entryId));
   const [visible, setVisible] = useState(false);
+  const isOwnTap = useOwnTap();
   const [options, setOptions] = useState<readonly HideChoiceOption[]>([]);
 
   /** The sheet's row of an option: the last Category is offered, dimmed, in the place of a Category. */
@@ -76,6 +91,7 @@ export function useHide(card: AnyEntryCard): {
     },
     hidden,
     dislike() {
+      if (!isOwnTap()) return;
       if (composition.hiddenEntries.has(card.entryId)) {
         const target = { kind: 'entry', entryId: card.entryId } as const;
         void show({ target, name: entryCardTitle(card) });

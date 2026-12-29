@@ -116,6 +116,13 @@ export function EntryScreen({
   return (
     <UndoToastProvider>
       <View testID="entry-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
+        {reading.status === 'failed' && (
+          <ReadFailed
+            back={{ testID: 'entry-back', label: back }}
+            onRetry={reading.retry}
+            testID="entry-error"
+          />
+        )}
         {/* The accent behind the status bar while the card is not drawn, slides or turns. The card's
             panel covers it, so the top of its giant letter shows: hidden, a «Т» read as a plain
             rectangle (review 29.12). */}
@@ -128,13 +135,6 @@ export function EntryScreen({
             Set writes in there. The stack asks iOS again each time the screen comes back in view,
             over the Theme-in-effect style every other screen sets (QA 10.12). */}
         <Stack.Screen options={{ statusBarStyle: colors.onAccent === onFill ? 'light' : 'dark' }} />
-        {reading.status === 'failed' && (
-          <ReadFailed
-            back={{ testID: 'entry-back', label: back }}
-            onRetry={reading.retry}
-            testID="entry-error"
-          />
-        )}
         {card?.entryId === entryId && (
           <SlottedEntryDetails
             card={card}

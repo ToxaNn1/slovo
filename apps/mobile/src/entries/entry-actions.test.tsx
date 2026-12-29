@@ -694,6 +694,21 @@ describe('the corner of an Entry card', () => {
     });
   });
 
+  it('keeps a Word hidden after a fast double tap on «Не подобається»', async () => {
+    await renderSlotted('w_test');
+    await fireEvent.press(screen.getByTestId('dislike-button'));
+    await waitFor(() => {
+      expect(composition.hiddenEntries.has('w_test')).toBe(true);
+    });
+    await fireEvent.press(screen.getByTestId('dislike-button'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(composition.hiddenEntries.has('w_test')).toBe(true);
+    expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('«сло́во» приховано');
+  });
+
   it('shows «Не подобається» pressed on a Hidden Word, and a tap shows the Word again', async () => {
     await composition.hiddenEntries.hide('w_test');
     await renderSlotted('w_test');
