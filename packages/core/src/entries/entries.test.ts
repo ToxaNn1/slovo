@@ -368,7 +368,11 @@ describe('the Entries', () => {
         synonymRows: ['r_walk'],
         tips: ['t_comma'],
       });
-      expect(asked).toEqual(['word nature', 'word speech', 'correction everyday']);
+      // The Mix opens over every Category with a live Entry, so each is asked for once.
+      expect(new Set(asked).size).toBe(asked.length);
+      expect(asked).toEqual(
+        expect.arrayContaining(['word nature', 'word speech', 'correction everyday']),
+      );
 
       await mix.takeOut('nature');
       await mix.setKind('correction', false);

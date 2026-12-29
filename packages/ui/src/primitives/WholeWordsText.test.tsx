@@ -447,6 +447,30 @@ describe('WholeWordsText', () => {
     expect(label).toHaveStyle({ fontSize: role.size * widthScale(100, 160) });
   });
 
+  // iOS reports the measure again only when what it measures changes, and the shared words do not:
+  // «ДОДАТИ» stayed unseen on a Card back once a tap changed its button (release look 29.12).
+  it('shows a label that changes among the same shared words without a new measure', async () => {
+    const label = (text: string) => (
+      <WholeWordsText
+        testID="label"
+        text={text}
+        sharedWords={['In', 'Add', 'Partly']}
+        typeRole="buttonLabel"
+        lines={1}
+        style={typeStyle('buttonLabel', coreTokens)}
+      />
+    );
+    await render(label('In'));
+    await layOut('label', 100);
+    await measureWords('label', 125);
+    await screen.rerender(label('Add'));
+
+    const shown = screen.getByTestId('label');
+    expect(shown).toHaveTextContent('Add');
+    expect(shown).not.toHaveStyle({ opacity: 0 });
+    expect(shown).toHaveStyle({ fontSize: typeRoles.buttonLabel.size * widthScale(100, 125) });
+  });
+
   // Owner's video, 26.12: on the onboarding's first Word the red stressed letter stood in place
   // while the Lemma flew in with a second one, as the clear text under it kept its letter red.
   it.each([

@@ -469,6 +469,8 @@ export const busySpinnerDelay = 300;
 export const motion = {
   press: { duration: 80, easing: ease },
   screen: { duration: 500, easing: [0.2, 0.8, 0.2, 1] },
+  /** How long what takes a pressed button's place takes no tap, so a double tap passes one screen or step alone. */
+  tapHold: { duration: 400, easing: [0, 0, 1, 1] },
   fly: { duration: 600, easing: [0.2, 0.9, 0.25, 1.15] },
   toast: { duration: 350, easing: [0.2, 0.9, 0.3, 1.1] },
   /** The design's `slToast` of board 09 (XSaved): the plate toast rises in 400 ms. */

@@ -358,7 +358,6 @@ describe('the groups of the mode screen', () => {
       ['Значення', ['idiom-meaning', 'correction']],
       ['Швидкість', ['timed']],
     ]);
-    expect(groups.map(({ tag }) => tag)).toEqual(['нове', undefined, undefined, undefined]);
   });
 
   it('has no «Нове» without new games, and Flashcards close the leading rows', () => {

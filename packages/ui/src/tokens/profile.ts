@@ -547,6 +547,8 @@ export const collectionCover = {
   radius: 18,
   padding: 12,
   textGap: 5,
+  /** Between the art and a name that starts under it, whose letters iOS draws high in their line. */
+  artGap: 8,
   gap: { across: 12, down: 14 },
   ring: { out: 6, width: 3 },
   check: { side: 30, inset: 9, radius: 9, icon: 20, stroke: 3.8 },

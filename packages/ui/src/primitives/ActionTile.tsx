@@ -22,7 +22,8 @@ export const ActionRowLookProvider = ActionRowLookContext.Provider;
 
 /**
  * What an action's state marks on its tile: nothing, the red of an Entry in
- * Favorites, or the ink of an Entry filed in a Collection.
+ * Favorites, which a Hidden one's thumbs-down shares, or the ink of an Entry
+ * filed in a Collection.
  */
 export type ActionMark = 'none' | 'favorite' | 'filed';
 

@@ -13,6 +13,7 @@ import MixTabScreen from '../app/mix';
 import MixScreen from '../app/settings/mix';
 import HiddenScreen from '../app/settings/hidden';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
+import { correctionIn, wordIn } from './test-support';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { screenSettled } from '../use-open-screen';
 
@@ -25,6 +26,22 @@ const shippedEdition = loadEdition(config);
 
 /** The composition the Mix screen reads, opened afresh for each test. */
 let composition: Composition;
+
+/** The Language Pack's Categories, in its order. */
+const categories: Category[] = [
+  {
+    id: 'human-body',
+    displayName: 'Людина і тіло',
+    description: 'Людина.',
+    tone: 'loud',
+  },
+  {
+    id: 'emotions-character',
+    displayName: 'Емоції та характер',
+    description: 'Емоції.',
+    tone: 'loud',
+  },
+];
 
 /** The Language Pack's Categories of Corrections, in its order. */
 const correctionCategories: Category[] = [
@@ -63,21 +80,13 @@ async function openCorrectionCategories() {
 beforeEach(async () => {
   composition = await openComposition({
     content: createMemoryContentPort({
-      categories: [
-        {
-          id: 'human-body',
-          displayName: 'Людина і тіло',
-          description: 'Людина.',
-          tone: 'loud',
-        },
-        {
-          id: 'emotions-character',
-          displayName: 'Емоції та характер',
-          description: 'Емоції.',
-          tone: 'loud',
-        },
-      ],
+      categories,
+      words: categories.flatMap(({ id }) => [
+        wordIn(id),
+        ...(shippedEdition.subcategories[id] ?? []).map((one) => wordIn(id, one.id)),
+      ]),
       correctionCategories,
+      corrections: correctionCategories.map(({ id }) => correctionIn(id)),
     }),
     edition: shippedEdition,
     userState: await seedUserState(),

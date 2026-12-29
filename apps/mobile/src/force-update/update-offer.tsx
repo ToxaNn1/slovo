@@ -1,5 +1,5 @@
 import type { ForceUpdateFacts } from '@slovo/core';
-import { UpdateSheet, useSheetOnScreen } from '@slovo/ui';
+import { UpdateSheet, useModalOnScreen } from '@slovo/ui';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -16,7 +16,7 @@ import { keepUpdateAsked, updateAskDue } from './update-asked';
 /**
  * The sheet «Є нова версія!» over the Dashboard alone, so it never stops a
  * Game or reading: it opens below the soft minimum (ADR 0089), after the
- * launch splash and the onboarding and once no other sheet is up or due, at
+ * launch splash and the onboarding and once no other sheet or celebration is up or due, at
  * most once an app run and once in three days. «Оновити» opens the store;
  * «Пізніше» and a tap beside it close it.
  */
@@ -28,12 +28,12 @@ export function UpdateOffer({ device = deviceFacts }: { device?: ForceUpdateFact
   const streakShown = useShown().streak;
   const focused = useIsFocused();
   const splashOver = useSplashOver();
-  const sheetOnScreen = useSheetOnScreen();
+  const modalOnScreen = useModalOnScreen();
   const [asking, setAsking] = useState<'due' | 'open' | 'done'>(() =>
     updateAskDue(deviceClock.now()) ? 'due' : 'done',
   );
   // The Streak return goes first: it is on offer for one day alone.
-  const free = !sheetOnScreen && !(streakOffered && streakShown);
+  const free = !modalOnScreen && !(streakOffered && streakShown);
   if (asking === 'due' && wanted && focused && splashOver && onboarded && free) setAsking('open');
   const open = asking === 'open';
   useEffect(() => {

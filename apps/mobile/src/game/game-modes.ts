@@ -171,12 +171,11 @@ export type GameHubRow =
 
 /**
  * A group of the mode screen: its title in the Edition's texts, none for the
- * leading rows, the filled tag beside it, for the new games alone, and its rows.
+ * leading rows, and its rows.
  */
 export interface GameHubGroupRows {
   readonly group: 'new' | (typeof GAME_HUB_GROUPS)[number];
   readonly title: string | undefined;
-  readonly tag: string | undefined;
   readonly rows: readonly GameHubRow[];
 }
 
@@ -206,13 +205,11 @@ export function gameHubGroups(
     {
       group: 'new',
       title: strings.groups.new,
-      tag: strings.hubRow.newTag,
       rows: newGames.flatMap((game) => all.filter(({ id }) => id === game)),
     },
     ...GAME_HUB_GROUPS.map((group) => ({
       group,
       title: group === 'lead' ? undefined : strings.groups[group],
-      tag: undefined,
       rows: old.filter((row) => groupOf(row) === group),
     })),
   ];

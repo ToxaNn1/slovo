@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
-import { roleTextSize, space, typeStyle, vocabularySizeLayout } from '../tokens';
+import { useTapHold } from '../primitives/useTapHold';
+import { motion, roleTextSize, space, typeStyle, vocabularySizeLayout } from '../tokens';
 
 /**
  * The Vocabulary Size Test's end when nothing can be told from the taps: it
@@ -31,6 +32,8 @@ export function VocabularySizeUnclear({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  // The buttons stand where the last list's «Далі» stood: a fast second tap on it never leaves this screen unseen.
+  const hold = useTapHold(motion.tapHold.duration, true, true);
   return (
     <View testID={testID} style={styles.screen}>
       <ScrollView
@@ -55,8 +58,22 @@ export function VocabularySizeUnclear({
         </Text>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(bottomInset, space[4]) }]}>
-        <Button variant="neutral" label={done} onPress={onDone} testID={`${testID}-done`} />
-        <Button variant="primary" label={again} onPress={onAgain} testID={`${testID}-again`} />
+        <Button
+          variant="neutral"
+          label={done}
+          onPress={() => {
+            hold(onDone);
+          }}
+          testID={`${testID}-done`}
+        />
+        <Button
+          variant="primary"
+          label={again}
+          onPress={() => {
+            hold(onAgain);
+          }}
+          testID={`${testID}-again`}
+        />
       </View>
     </View>
   );

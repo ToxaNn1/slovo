@@ -168,6 +168,10 @@ function Test({ home }: { home: Home }) {
             n: String(step.place),
             total: String(step.run.lists.length),
           })}
+          progressLabel={fill(strings.announcement, {
+            n: String(step.place),
+            total: String(step.run.lists.length),
+          })}
           title={strings.title}
           hint={strings.hint}
           next={strings.next}

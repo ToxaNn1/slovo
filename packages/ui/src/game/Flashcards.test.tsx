@@ -97,7 +97,7 @@ const card: WordCardModel = {
   sourceNames: [],
 };
 
-async function renderCard({ flipped }: { flipped: boolean }) {
+async function renderCard({ flipped, open = true }: { flipped: boolean; open?: boolean }) {
   const onFlip = jest.fn();
   const onAnswer = jest.fn();
   const shown = (state: { flipped: boolean; turn: number }) => (
@@ -123,6 +123,11 @@ async function renderCard({ flipped }: { flipped: boolean }) {
     </GestureHandlerRootView>
   );
   await render(shown({ flipped, turn: 0 }));
+  if (open) {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(400);
+    });
+  }
   return {
     onFlip,
     onAnswer,
@@ -166,6 +171,25 @@ describe('FlashcardsPlay', () => {
   });
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  // A fast double tap on the guide's «Почати» marked or flipped the first card (release look 29.12).
+  it('takes no tap as the deal comes up, and every tap after', async () => {
+    const { onFlip, onAnswer } = await renderCard({ flipped: false, open: false });
+    const tapBoth = async () => {
+      await fireEvent.press(screen.getByTestId('flashcards-front'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Know' }));
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(500);
+      });
+    };
+    await tapBoth();
+    expect(onFlip).not.toHaveBeenCalled();
+    expect(onAnswer).not.toHaveBeenCalled();
+
+    await tapBoth();
+    expect(onFlip).toHaveBeenCalledTimes(1);
+    expect(onAnswer.mock.calls).toEqual([['known']]);
   });
 
   it('answers a flipped card known by a swipe right and unknown by a swipe left', async () => {
@@ -331,12 +355,20 @@ describe('FlashcardsGuide', () => {
     expect(screen.getByRole('header', { name: 'Tap to flip' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Step 1 of 3')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    // A fast second tap skips no step.
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('header', { name: 'Right: know' })).toBeOnTheScreen();
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 450));
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('header', { name: "Left: don't know" })).toBeOnTheScreen();
     expect(screen.getByLabelText('Step 3 of 3')).toBeOnTheScreen();
     expect(onDone).not.toHaveBeenCalled();
 
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 450));
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'Start' }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });

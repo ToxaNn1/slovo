@@ -1,5 +1,5 @@
 import type { AnyEntryCard, Composition, EntryLinkSource } from '@slovo/core';
-import { EntryDetails, UndoToastProvider, useTokens } from '@slovo/ui';
+import { EntryDetails, onFill, UndoToastProvider, useTokens } from '@slovo/ui';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -116,10 +116,6 @@ export function EntryScreen({
   return (
     <UndoToastProvider>
       <View testID="entry-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
-        {/* The status bar sits on the dark panel in both Themes: light text over it in the light
-            Theme too. The stack asks iOS again each time the screen comes back in view, over
-            the Theme-in-effect style every other screen sets (QA 10.12). */}
-        <Stack.Screen options={{ statusBarStyle: 'light' }} />
         {reading.status === 'failed' && (
           <ReadFailed
             back={{ testID: 'entry-back', label: back }}
@@ -127,6 +123,18 @@ export function EntryScreen({
             testID="entry-error"
           />
         )}
+        {/* The accent behind the status bar while the card is not drawn, slides or turns. The card's
+            panel covers it, so the top of its giant letter shows: hidden, a «Т» read as a plain
+            rectangle (review 29.12). */}
+        <View
+          testID="entry-status-band"
+          pointerEvents="none"
+          style={[styles.statusBand, { height: top, backgroundColor: colors.accent }]}
+        />
+        {/* The status bar sits on the accent in both Themes, in the light or the dark text the Colour
+            Set writes in there. The stack asks iOS again each time the screen comes back in view,
+            over the Theme-in-effect style every other screen sets (QA 10.12). */}
+        <Stack.Screen options={{ statusBarStyle: colors.onAccent === onFill ? 'light' : 'dark' }} />
         {card?.entryId === entryId && (
           <SlottedEntryDetails
             card={card}
@@ -162,11 +170,6 @@ export function EntryScreen({
             onWordHistoryShown={onWordHistoryShown}
           />
         )}
-        {/* Scrolled, the content passes under a red band behind the status bar. */}
-        <View
-          pointerEvents="none"
-          style={[styles.statusBand, { height: top, backgroundColor: colors.accent }]}
-        />
       </View>
     </UndoToastProvider>
   );

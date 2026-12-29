@@ -13,6 +13,7 @@ import { Button } from '../primitives/Button';
 import { useFeedPage } from '../primitives/FeedPage';
 import { Icon, type IconName } from '../primitives/Icon';
 import { RowChevron } from '../primitives/RowChevron';
+import { useToastBackFootRef } from '../primitives/UndoToast';
 import { PagerScrollView } from '../primitives/VerticalPager';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -45,6 +46,8 @@ export interface CardBackText {
 /** A button at the foot of a Card back; the first is the main one. */
 export interface CardBackButton {
   readonly label: string;
+  /** Every label it may take, when a tap changes it, so the row keeps one size through the change. */
+  readonly labels?: readonly string[];
   readonly accessibilityLabel?: string;
   readonly icon?: IconName | undefined;
   readonly onPress: () => void;
@@ -95,6 +98,7 @@ export function WordChipBack({
   const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   const { turnActions } = useFeedPage();
   const heading = useRef<HostInstance>(null);
+  const footRef = useToastBackFootRef();
   // VoiceOver finds the heading once the card is turned: before, this side is out of its reach.
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -106,6 +110,9 @@ export function WordChipBack({
     };
   }, []);
   const [first, ...rest] = texts;
+  // Neighbours shrink together: each on its own left two sizes side by side (release pass 29.12).
+  const sharedLabels =
+    buttons.length > 1 ? buttons.flatMap(({ label, labels = [label] }) => labels) : undefined;
   return (
     <View
       testID="word-chip-back"
@@ -198,13 +205,18 @@ export function WordChipBack({
         </PagerScrollView>
       </View>
       {buttons.length > 0 && (
-        <View style={stacked ? styles.buttonsStacked : styles.buttons}>
+        <View
+          ref={footRef}
+          testID="word-chip-back-buttons"
+          style={stacked ? styles.buttonsStacked : styles.buttons}
+        >
           {buttons.map(({ label, accessibilityLabel = label, icon, onPress, testID }, index) => (
             <View key={testID} style={stacked ? undefined : styles.button}>
               <Button
                 size="small"
                 variant={index === 0 ? 'inverse' : 'neutral'}
                 oneLine
+                sharedLabels={sharedLabels}
                 label={label}
                 accessibilityLabel={accessibilityLabel}
                 icon={icon}

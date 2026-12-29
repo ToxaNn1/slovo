@@ -224,8 +224,8 @@ function ModeScreen({
         )}
         <View style={styles.bands}>
           {gameHubGroups(modes, strings, { flashcards: flashcards !== undefined }).map(
-            ({ group, title, tag, rows }, index) => (
-              <GameHubBand key={group} index={index} title={title} tag={tag}>
+            ({ group, title, rows }, index) => (
+              <GameHubBand key={group} index={index} title={title}>
                 {rows.map((row) => {
                   if (row.kind === 'mode') {
                     const { id, offer } = row;

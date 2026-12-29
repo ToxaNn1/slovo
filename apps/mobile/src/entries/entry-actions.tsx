@@ -1,6 +1,7 @@
 import {
   buildShareCardContent,
   entryCardTitle,
+  withoutStress,
   type AnyEntryCard,
   type KnowledgeMark,
 } from '@slovo/core';
@@ -79,7 +80,7 @@ interface EntryCardActions {
   report: OpenedAction | undefined;
   /** None on the Word of the Day, which can never be hidden (owner, 18.12). */
   onHide: (() => void) | undefined;
-  /** The «Не подобається» button, which hides the Entry in one tap; none where `onHide` is none. */
+  /** The «Не подобається» button, which hides the Entry in one tap and shows a Hidden one again; none where `onHide` is none. */
   dislike: ReactNode;
   sheets: ReactNode;
 }
@@ -104,7 +105,12 @@ function useEntryCardActions(card: AnyEntryCard, askedToShare?: AskedToShare): E
     share,
     report,
     onHide: hideable ? hide.open : undefined,
-    dislike: hideable ? <DislikeButton onPress={hide.dislike} /> : undefined,
+    dislike: hideable ? (
+      <DislikeButton
+        hiddenTitle={hide.hidden ? withoutStress(title) : undefined}
+        onPress={hide.dislike}
+      />
+    ) : undefined,
     sheets: (
       <>
         <HideChoiceSheet {...hide.choice} />

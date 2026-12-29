@@ -302,6 +302,45 @@ describe('the Ukrainian Language Pack', { timeout: PACK_TIMEOUT_MS }, () => {
     }
   });
 
+  it('lists each Subcategory with a live Word once, with its Category, and none of Retired Words only', async () => {
+    const [first, second] = ukrainianFolder.config.categories.filter(
+      ({ subcategories = [] }) => subcategories.length > 1,
+    );
+    const [filled, retiredOnly] = first?.subcategories ?? [];
+    const other = second?.subcategories?.[0];
+    if (!first || !second || !filled || !retiredOnly || !other)
+      throw new Error('The UA Edition has no two Categories with Subcategories');
+    const snapshot = ukrainianSnapshot();
+    const liveOf = (categoryId: string) =>
+      snapshot.words.filter((word) => !word.retired && word.categoryId === categoryId);
+    const [one, twin, retired] = liveOf(first.id);
+    const [apart] = liveOf(second.id);
+    if (!one || !twin || !retired || !apart) throw new Error('The UA seed has too few Words');
+    const changed = new Map([
+      [one.id, { ...one, subcategoryId: filled.id }],
+      [twin.id, { ...twin, subcategoryId: filled.id }],
+      [retired.id, { ...retired, subcategoryId: retiredOnly.id, retired: true }],
+      [apart.id, { ...apart, subcategoryId: other.id }],
+    ]);
+    const words = snapshot.words.map((word) => changed.get(word.id) ?? word);
+
+    const pack = openPack(ukrainianFolder.dir, { ...snapshot, words });
+    try {
+      for (const content of [pack, createMemoryContentPort({ words })]) {
+        const listed = await content.listSubcategoriesWithWords();
+        expect(listed).toHaveLength(2);
+        expect(listed).toEqual(
+          expect.arrayContaining([
+            { categoryId: first.id, subcategoryId: filled.id },
+            { categoryId: second.id, subcategoryId: other.id },
+          ]),
+        );
+      }
+    } finally {
+      pack.close();
+    }
+  });
+
   it('lists the 7 Categories of Corrections in their order, every one holding live Corrections', async () => {
     const pack = openUkrainianPack();
     try {

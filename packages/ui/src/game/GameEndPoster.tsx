@@ -1,5 +1,5 @@
 import { gameEndOutcome, type CurrentGame, type GameEnd, type ReportableRound } from '@slovo/core';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import {
   ScrollView,
   type ScrollViewInstance,
@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
+import { useTapHold } from '../primitives/useTapHold';
 import {
   blockGap,
   gameMotion,
@@ -92,21 +93,11 @@ export function GameEndPoster({
   const onTarget = won !== undefined;
   useOutcomeFeedback(won);
 
-  // Time runs out under the reader's finger: «Ще раз!» stands where the last option stood, so a tap
-  // meant for that option would start a new Game over this result.
-  const timeUp = end.kind === 'time-up';
-  const held = useRef(timeUp);
-  useEffect(() => {
-    if (!timeUp) return undefined;
-    const hold = setTimeout(() => {
-      held.current = false;
-    }, gameMotion.endHold.duration);
-    return () => {
-      clearTimeout(hold);
-    };
-  }, [timeUp]);
+  // The buttons stand where the last Round's «Далі» and options stood: a fast second tap on «Далі»,
+  // or one meant for an option as time runs out, never leaves this result unseen.
+  const hold = useTapHold(gameMotion.endHold.duration, true, true);
   const unlessHeld = (act: () => void) => () => {
-    if (!held.current) act();
+    hold(act);
   };
 
   const shownRight = useCountUp(end.right, gameMotion.countUp.duration);

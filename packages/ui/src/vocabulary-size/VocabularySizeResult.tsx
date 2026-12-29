@@ -5,7 +5,8 @@ import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { DigitText } from '../primitives/DigitText';
-import { roleTextSize, space, typeStyle, vocabularySizeLayout } from '../tokens';
+import { useTapHold } from '../primitives/useTapHold';
+import { motion, roleTextSize, space, typeStyle, vocabularySizeLayout } from '../tokens';
 
 const { result } = vocabularySizeLayout;
 
@@ -52,6 +53,8 @@ export function VocabularySizeResult({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  // The buttons stand where the last list's «Далі» stood: a fast second tap on it never leaves this screen unseen.
+  const hold = useTapHold(motion.tapHold.duration, true, true);
   const filled = `${String(Math.round(100 * Math.min(Math.max(share, 0), 1)))}%` as const;
   return (
     <View testID={testID} style={styles.screen}>
@@ -118,11 +121,20 @@ export function VocabularySizeResult({
           <Button
             variant="neutral"
             label={shareLabel}
-            onPress={onShare}
+            onPress={() => {
+              hold(onShare);
+            }}
             testID={`${testID}-share`}
           />
         )}
-        <Button variant="primary" label={done} onPress={onDone} testID={`${testID}-done`} />
+        <Button
+          variant="primary"
+          label={done}
+          onPress={() => {
+            hold(onDone);
+          }}
+          testID={`${testID}-done`}
+        />
       </View>
     </View>
   );

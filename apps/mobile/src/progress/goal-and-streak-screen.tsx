@@ -2,11 +2,11 @@ import { pluralCount } from '@slovo/contracts';
 import {
   BackHeader,
   NavigationRow,
-  SectionLabel,
   SegmentedControl,
   SettingsGroup,
   Stepper,
   SwitchRow,
+  roleTextSize,
   space,
   typeStyle,
   useEdition,
@@ -98,7 +98,15 @@ export function GoalAndStreakScreen() {
         contentContainerStyle={styles.content}
       >
         <View style={styles.section}>
-          <SectionLabel style={styles.label}>{strings.goalGroup}</SectionLabel>
+          {/* Set as the title of the settings group below: on its tighter line «ЦІЛЬ» lost its top. */}
+          <Text
+            {...roleTextSize('eyebrow')}
+            {...voice}
+            accessibilityRole="header"
+            style={[typeStyle('eyebrow', tokens), styles.label, { color: colors.muted }]}
+          >
+            {strings.goalGroup}
+          </Text>
           <SegmentedControl
             accessibilityLabel={strings.goalGroup}
             segments={[

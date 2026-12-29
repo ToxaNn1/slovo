@@ -2,6 +2,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 /** The sheets whose Modal is on the screen now, one entry each. */
 const onScreen = new Set<object>();
+/** The celebrations, a Badge's stamp or a new Level, whose Modal is on the screen now. */
+const celebrations = new Set<object>();
 const listeners = new Set<() => void>();
 
 function changed() {
@@ -66,4 +68,31 @@ function subscribe(listener: () => void): () => void {
  */
 export function useSheetOnScreen(): boolean {
   return useSyncExternalStore(subscribe, () => onScreen.size > 0);
+}
+
+/** How long a celebration's Modal still counts once closed, while it fades away. */
+const FADING_MS = 500;
+
+/** Counts a celebration's Modal on the screen for as long as the component that draws it is mounted. */
+export function useCelebrationOnScreen(): void {
+  useEffect(() => {
+    const celebration = {};
+    celebrations.add(celebration);
+    changed();
+    return () => {
+      setTimeout(() => {
+        celebrations.delete(celebration);
+        changed();
+      }, FADING_MS);
+    };
+  }, []);
+}
+
+/**
+ * Whether any Modal is on the screen, a bottom sheet or a celebration: what
+ * opens by itself waits until none is. A celebration asks `useSheetOnScreen`
+ * instead, or it would wait for itself.
+ */
+export function useModalOnScreen(): boolean {
+  return useSyncExternalStore(subscribe, () => onScreen.size + celebrations.size > 0);
 }

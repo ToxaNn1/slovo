@@ -26,6 +26,7 @@ import {
 } from '../tokens';
 import { Icon, type IconName } from './Icon';
 import { PressedTile, type TileTone } from './PressedTile';
+import { WholeWordsText } from './WholeWordsText';
 
 /**
  * The design's buttons, each a pressed tile: `primary` is the red with an
@@ -88,6 +89,7 @@ export function Button({
   disabled = false,
   selected,
   oneLine = false,
+  sharedLabels,
   testID,
 }: {
   variant?: ButtonVariant;
@@ -109,6 +111,11 @@ export function Button({
   disabled?: boolean | undefined;
   /** Whether the label keeps to one line, its type shrunk to fit a narrow screen, rather than wrapping. */
   oneLine?: boolean;
+  /**
+   * The labels of every button in its row, its own among them: each keeps to one line,
+   * and the widest of them sets the size of all. For buttons of one width with no mark or icon.
+   */
+  sharedLabels?: readonly string[] | undefined;
   /** For a button that is one of a choice: whether it is the chosen one. */
   selected?: boolean | undefined;
   testID?: string | undefined;
@@ -137,6 +144,11 @@ export function Button({
     inverse: tokens.colors.background,
     ghost: tokens.colors.ink,
   }[look];
+  const labelStyle = [
+    styles.label,
+    typeStyle(labelRole, tokens),
+    { color: labelColor, transform: [{ translateY: drop }] },
+  ];
   return (
     <PressedTile
       tone={flatRed ? 'none' : tones[look]}
@@ -161,7 +173,7 @@ export function Button({
       ]}
       testID={testID}
     >
-      <View style={styles.content}>
+      <View style={[styles.content, sharedLabels !== undefined && styles.wide]}>
         {spinning && (
           <ActivityIndicator
             color={labelColor}
@@ -170,18 +182,29 @@ export function Button({
         )}
         {mark}
         {icon !== undefined && <Icon name={icon} size={buttonIcon} color={labelColor} />}
-        <Text
-          {...roleTextSize(labelRole)}
-          {...voice}
-          {...(oneLine && { numberOfLines: 1, adjustsFontSizeToFit: true })}
-          style={[
-            styles.label,
-            typeStyle(labelRole, tokens),
-            { color: labelColor, transform: [{ translateY: drop }] },
-          ]}
-        >
-          {label}
-        </Text>
+        {sharedLabels === undefined ? (
+          <Text
+            {...roleTextSize(labelRole)}
+            {...voice}
+            {...(oneLine && { numberOfLines: 1, adjustsFontSizeToFit: true })}
+            style={labelStyle}
+          >
+            {label}
+          </Text>
+        ) : (
+          <View style={styles.room}>
+            <WholeWordsText
+              {...roleTextSize(labelRole)}
+              {...voice}
+              testID={testID === undefined ? undefined : `${testID}-label`}
+              text={label}
+              sharedWords={sharedLabels}
+              typeRole={labelRole}
+              lines={1}
+              style={labelStyle}
+            />
+          </View>
+        )}
       </View>
     </PressedTile>
   );
@@ -190,5 +213,7 @@ export function Button({
 const styles = StyleSheet.create({
   face: { alignItems: 'center', justifyContent: 'center' },
   content: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  wide: { alignSelf: 'stretch' },
+  room: { flex: 1 },
   label: { flexShrink: 1, textAlign: 'center' },
 });

@@ -118,6 +118,7 @@ const styles = StyleSheet.create({
   // A ScrollView grows by default: without this the row would split the
   // screen's height with the list under it.
   scroll: { flexGrow: 0 },
-  row: { gap: space[2] },
+  // The last tab scrolls clear of the fade.
+  row: { gap: space[2], paddingRight: savedHeader.fade },
   fade: { position: 'absolute', top: 0, bottom: 0, right: 0, width: savedHeader.fade },
 });

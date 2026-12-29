@@ -4,6 +4,7 @@ import { createMemoryContentPort, seedUserState } from '@slovo/core/testing';
 import { describe, expect, it } from 'vitest';
 
 import { mixSummary } from './mix-summary';
+import { wordIn } from './test-support';
 import { count, strings, ukrainian } from '../test-support';
 
 /** The Language Pack's ten Categories, in its order. */
@@ -16,7 +17,10 @@ const categories = Array.from({ length: 10 }, (_, index): Category => ({
 
 async function open(edition: Edition): Promise<Composition> {
   return openComposition({
-    content: createMemoryContentPort({ categories }),
+    content: createMemoryContentPort({
+      categories,
+      words: categories.map(({ id }) => wordIn(id)),
+    }),
     edition,
     userState: await seedUserState(),
     clock: { now: () => new Date('2026-10-13T09:00:00Z'), timeZone: () => 'Europe/Kyiv' },

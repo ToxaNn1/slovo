@@ -60,6 +60,17 @@ export function createMemoryContentPort({
   return {
     listCategories: () => Promise.resolve(packCategories),
     listCorrectionCategories: () => Promise.resolve(packCorrectionCategories),
+    listSubcategoriesWithWords: () =>
+      Promise.resolve(
+        liveWords.flatMap(({ categoryId, subcategoryId }, at) =>
+          subcategoryId !== undefined &&
+          liveWords.findIndex(
+            (word) => word.categoryId === categoryId && word.subcategoryId === subcategoryId,
+          ) === at
+            ? [{ categoryId, subcategoryId }]
+            : [],
+        ),
+      ),
     listIds: (kind: EntryKind, categoryId?: string) =>
       Promise.resolve(
         ofKind[kind]

@@ -14,6 +14,7 @@ import Animated, {
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../primitives/Button';
+import { useCelebrationOnScreen } from '../primitives/sheets-on-screen';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useTokens, type Tokens } from '../providers/TokensProvider';
@@ -79,6 +80,7 @@ export function NewLevelScreen({
       ? withTiming(1, REDUCED_FADE)
       : withDelay(land.delay, withTiming(1, LAND));
   }, [landed, reduceMotion]);
+  useCelebrationOnScreen();
   const numberStyle = useAnimatedStyle(() => {
     const t = landed.value;
     if (reduceMotion)

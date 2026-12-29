@@ -4,6 +4,7 @@ import {
   EntryCard,
   EntryDetails,
   HapticsProvider,
+  TokensProvider,
   UndoToastProvider,
   useUndoToast,
   VerticalPager,
@@ -11,7 +12,7 @@ import {
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ComponentRef } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { testStrings } from '../test-strings';
@@ -124,6 +125,49 @@ describe('the giant letter of the red panel', () => {
       color: accentEdge,
     });
   });
+
+  // The descent and the height of a capital of each Word Font's file, in em, measured in CoreText.
+  it.each([
+    ['LiterataWord-ExtraBold', 0.257, 0.795],
+    ['BonaNovaWord-Bold', 0.291, 0.825],
+    ['PlaypenSansWord-ExtraBold', 0.302, 0.802],
+  ])(
+    'shows the top of a capital of %s, on the screen and inside the text’s box',
+    async (family, descent, capital) => {
+      const word = { files: [{ weight: '800' as const, family }], trackingScale: 0.3 };
+      await render(
+        <TokensProvider
+          tokens={{ ...coreTokens, fontFamilies: { ...coreTokens.fontFamilies, word } }}
+          colorScheme="light"
+        >
+          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+            <EntryDetails
+              card={idiom}
+              back="Back"
+              onBack={jest.fn()}
+              topInset={0}
+              bottomInset={0}
+            />
+          </EditionProvider>
+        </TokensProvider>,
+      );
+      await fireEvent(screen.getByTestId('entry-panel'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 300 } },
+      });
+      const letter = screen.getByTestId('entry-panel-letter', { includeHiddenElements: true });
+      const style = StyleSheet.flatten(letter.props['style'] as StyleProp<TextStyle>);
+      /** A length of the letter's style; one that is missing fails every comparison below. */
+      const points = (name: 'top' | 'fontSize' | 'lineHeight' | 'paddingTop' | 'marginTop') =>
+        typeof style?.[name] === 'number' ? style[name] : NaN;
+
+      // iOS keeps the descent at the foot of the line and stands the letter on it.
+      const topInLine = points('lineHeight') - (descent + capital) * points('fontSize');
+      expect(points('paddingTop') + topInLine).toBeGreaterThanOrEqual(0);
+      expect(
+        points('top') + points('marginTop') + points('paddingTop') + topInLine,
+      ).toBeGreaterThanOrEqual(-2);
+    },
+  );
 });
 
 describe('the undo toast over Entry details', () => {

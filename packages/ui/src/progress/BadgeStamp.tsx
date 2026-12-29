@@ -17,6 +17,7 @@ import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { Button } from '../primitives/Button';
 import { shortWordsHeld } from '../primitives/unwidowed';
+import { useCelebrationOnScreen } from '../primitives/sheets-on-screen';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -264,6 +265,8 @@ export function BadgeStamp({
       </Animated.View>
     </>
   );
+
+  useCelebrationOnScreen();
 
   function ribbonView(text: string) {
     return (

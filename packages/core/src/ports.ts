@@ -30,6 +30,13 @@ export interface ContentReadPort {
    */
   listCorrectionCategories(): Promise<readonly Category[]>;
   /**
+   * Every Subcategory that has a Word not retired, with its Category, each once
+   * and in no set order (ADR 0239): cheap, as no Word is read for it.
+   */
+  listSubcategoriesWithWords(): Promise<
+    readonly { readonly categoryId: string; readonly subcategoryId: string }[]
+  >;
+  /**
    * The ids of the Entries of the kind that are not retired, in a stable
    * order; of a kind with Categories, only those of the Category when one is
    * given, so the Mix costs one query per Category. A Retired Entry is left

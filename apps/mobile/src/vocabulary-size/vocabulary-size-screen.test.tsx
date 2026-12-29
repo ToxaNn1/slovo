@@ -155,7 +155,8 @@ describe('the Vocabulary Size Test in the app', () => {
     ).toBeTruthy();
 
     await press('vocabulary-size-card');
-    expect(screen.getByText('Список 1 з 4')).toBeOnTheScreen();
+    expect(screen.getByText('Список 1/4')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Список 1 з 4')).toBeOnTheScreen();
     expect(listed()).toHaveLength(16);
     await take((text) => lemmas.has(text));
 
@@ -206,7 +207,7 @@ describe('the Vocabulary Size Test in the app', () => {
     expect(composition.rarityRange.state).toEqual({ from: 2, to: 4 });
 
     await press('vocabulary-size-unclear-again');
-    expect(screen.getByText('Список 1 з 4')).toBeOnTheScreen();
+    expect(screen.getByText('Список 1/4')).toBeOnTheScreen();
     await take((text) => lemmas.has(text));
     expect(screen.getByTestId('vocabulary-size-result-estimate')).toHaveTextContent('200');
   });
@@ -218,11 +219,31 @@ describe('the Vocabulary Size Test in the app', () => {
     write.mockRejectedValueOnce(new Error('The disk is full.'));
     await take((text) => lemmas.has(text));
 
-    expect(screen.getByText('Список 4 з 4')).toBeOnTheScreen();
+    expect(screen.getByText('Список 4/4')).toBeOnTheScreen();
     expect(screen.getByText(strings.saveFailed)).toBeOnTheScreen();
 
     await press('vocabulary-size-list-next');
     expect(screen.getByTestId('vocabulary-size-result-estimate')).toHaveTextContent('200');
+  });
+
+  it('keeps the result through a fast second tap on the last «Далі»', async () => {
+    await renderAt('/game');
+    await press('vocabulary-size-card');
+    for (let list = 1; list < 4; list += 1) {
+      for (const { id, text } of listed())
+        if (lemmas.has(text)) await fireEvent.press(screen.getByTestId(id));
+      await press('vocabulary-size-list-next');
+    }
+    await fireEvent.press(screen.getByTestId('vocabulary-size-list-next'));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(120);
+    });
+
+    await fireEvent.press(screen.getByTestId('vocabulary-size-result-done'));
+    expect(screen.getByTestId('vocabulary-size-result')).toBeOnTheScreen();
+    await settle();
+    await press('vocabulary-size-result-done');
+    expect(screen.queryByTestId('vocabulary-size-result')).toBeNull();
   });
 
   it('takes one tap on the last «Далі», and shows a spinner there only once the wait is long', async () => {
@@ -267,7 +288,7 @@ describe('the Vocabulary Size Test in the app', () => {
     await fireEvent.press(screen.getByTestId('vocabulary-size-list-next'));
     await settle();
 
-    expect(screen.getByText('Список 2 з 4')).toBeOnTheScreen();
+    expect(screen.getByText('Список 2/4')).toBeOnTheScreen();
   });
 
   it('opens the hub instead from a link while it is off', async () => {
@@ -282,7 +303,7 @@ describe('the Vocabulary Size Test in the app', () => {
 
     expect(screen.queryByText(rarityTest.retake)).toBeNull();
     await press('settings-row-vocabulary-size');
-    expect(screen.getByText('Список 1 з 4')).toBeOnTheScreen();
+    expect(screen.getByText('Список 1/4')).toBeOnTheScreen();
   });
 
   it('leaves the hub, and the Rarity Test back in Settings, while it is off', async () => {

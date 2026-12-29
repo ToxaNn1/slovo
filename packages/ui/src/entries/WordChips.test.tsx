@@ -6,6 +6,8 @@ import {
   EntryDetails,
   HapticsProvider,
   UndoToastProvider,
+  useOverCardFrameRef,
+  useUndoToast,
   WordChipBack,
   type EntryCardSlots,
   type WordChip,
@@ -13,13 +15,25 @@ import {
 } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import type { ComponentRef } from 'react';
+import {
+  AccessibilityInfo,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
 import { FeedPage, type PagePhase } from '../primitives/FeedPage';
+import { layOutRoom, measureLines } from '../primitives/text-fit.testing';
+import { widthScale } from '../primitives/TextFit';
+import { OverCardToasts, useToastFloorRef } from '../primitives/UndoToast';
 import { testStrings } from '../test-strings';
+import { roleSize, space } from '../tokens';
 
 const strings = testStrings({
   wordCard: {
@@ -605,5 +619,118 @@ describe('the Chip hop', () => {
     await become({ opened: 0 });
     await pass(1100);
     expect(signalled()).toEqual(['word-register-dialectal']);
+  });
+});
+
+describe('the buttons of a Card back', () => {
+  /** The size a button's label is drawn at in a room 100 wide, the widest of its measured labels 125. */
+  async function sizeOf(testID: string) {
+    const label = screen.getByTestId(`${testID}-label`);
+    const room = label.parent;
+    if (room === null) throw new Error('The label has no room around it');
+    const measure = screen.getByTestId(`${testID}-label-words`, hidden);
+    expect(measure).toHaveTextContent('Words of the Category\nIn\nPartly');
+    await layOutRoom(room, 100);
+    await measureLines(measure, [125, 20, 60]);
+    return StyleSheet.flatten(label.props['style'] as StyleProp<TextStyle>)?.fontSize;
+  }
+
+  it('draws neighbours at one size, set by the widest label either may take', async () => {
+    const press = jest.fn();
+    await render(
+      <GestureHandlerRootView>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <WordChipBack
+            word="ray"
+            kind="Category"
+            title="Sea"
+            texts={[]}
+            onBack={jest.fn()}
+            buttons={[
+              { label: 'Words of the Category', testID: 'words', onPress: press },
+              { label: 'In', labels: ['In', 'Partly'], testID: 'mix', onPress: press },
+            ]}
+          />
+        </EditionProvider>
+      </GestureHandlerRootView>,
+    );
+
+    const size = roleSize('buttonLabel').fontSize * widthScale(100, 125);
+    expect(await sizeOf('words')).toBeCloseTo(size);
+    expect(await sizeOf('mix')).toBeCloseTo(size);
+  });
+
+  it.each([
+    ["on a pager's page", true],
+    ['on the Entry screen', false],
+  ])('keep clear of the toast a tap on one raises, %s', async (_, paged) => {
+    // Jest measures no view: the buttons start 500 down a screen 700 high, the tab bar 640 down.
+    jest
+      .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+      .mockImplementation(function (this: { props?: { testID?: string } }, _host, done) {
+        const testID = this.props?.testID;
+        if (testID === 'word-chip-back-buttons') done(20, 500, 320, 44);
+        else if (testID === 'tab-bar') done(0, 640, 360, 60);
+        else done(12, 100, 336, 540);
+      });
+    function Raiser() {
+      const show = useUndoToast();
+      return (
+        <WordChipBack
+          word="ray"
+          kind="Category"
+          title="Sea"
+          texts={[]}
+          onBack={jest.fn()}
+          buttons={[
+            {
+              label: 'In',
+              testID: 'mix',
+              onPress: () => {
+                show({ message: 'Out', brief: true });
+              },
+            },
+          ]}
+        />
+      );
+    }
+    function TabBar() {
+      return <View ref={useToastFloorRef()} testID="tab-bar" />;
+    }
+    function CardFrame() {
+      return <View ref={useOverCardFrameRef()} testID="card-frame" />;
+    }
+    const screenOf = () => {
+      const card = (
+        <>
+          <CardFrame />
+          <TabBar />
+          <Raiser />
+        </>
+      );
+      return (
+        <GestureHandlerRootView>
+          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+            <UndoToastProvider>
+              {paged ? (
+                <FeedPage page={{ phase: 'current' }}>
+                  <OverCardToasts>{card}</OverCardToasts>
+                </FeedPage>
+              ) : (
+                card
+              )}
+            </UndoToastProvider>
+          </EditionProvider>
+        </GestureHandlerRootView>
+      );
+    };
+    await render(screenOf());
+    await fireEvent(screen.getByTestId('undo-toast-screen'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 700 } },
+    });
+
+    await press('mix');
+
+    expect(screen.getByTestId('undo-toast')).toHaveStyle({ bottom: 700 - 500 + space[2] });
   });
 });

@@ -68,7 +68,7 @@ function useRouteCategory(of: CategoryKind) {
 /**
  * The route of a Category's screen, of Words from its tile on the rail or in
  * k1, of Corrections from its tile in k2 (board 05.1). An id the Language
- * Pack doesn't have, or the kind's Category screens off, returns to the Dashboard.
+ * Pack doesn't have or has no live Entry of, or the kind's Category screens off, returns to the Dashboard.
  * A Subcategory's tile opens its screen on the same `stack`.
  */
 export function CategoryRoute({ of, stack = '' }: { of: CategoryKind; stack?: CategoryStack }) {
@@ -137,8 +137,8 @@ function SubcategoryView({
  * the filled hero with the Category's shape, «КАТЕГОРІЯ · N …», its name and
  * description, «ЗНАЮ x З n» and «ДОДАТИ» / «У МІКСІ», its live Entries as
  * cards under it in the Language Pack's order. `place` is the Category's
- * place in its list, which picks its shape. An empty Category shows the hero
- * alone, and the counts show once the Entries are read. A quiet Category of
+ * place in its list, which picks its shape. The counts show once the
+ * Entries are read. A quiet Category of
  * Words draws its quiet screen instead (board 05.2 k3): «Категорія»,
  * its name and description, no right button and no progress, its Entries as
  * plain rows. k2 draws no quiet tile, so a Category of Corrections is never

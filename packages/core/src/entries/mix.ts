@@ -47,7 +47,7 @@ const DEFAULT_QUICK_QUESTION_EVERY: QuickQuestionEvery = 10;
 
 /** One list of Categories in the Mix, the Words' or the Corrections', as it stands. */
 export interface CategoriesInMix {
-  /** Every Category of the list in the Language Pack, in or out of the Mix, with its display name, in its order. */
+  /** Every Category of the list with a live Entry in the Language Pack, in or out of the Mix, with its display name, in its order. */
   readonly allCategories: readonly Category[];
   /** The Categories in the Mix, by id, in the Language Pack's order. */
   readonly categoryIds: readonly string[];

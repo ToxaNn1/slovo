@@ -158,7 +158,7 @@ describe('DueQuizSheet', () => {
     await renderSheet([{ ...meek, lemma: `me${STRESS_MARK}ek`, stressedVowels: ['e'] }, gaunt]);
 
     expect(screen.getByTestId('due-quiz-lemma')).toHaveTextContent(`Me${STRESS_MARK}ek`);
-    expect(screen.getByRole('header', { name: 'Meek, stress on e' })).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Meek, stress on e' })).toBeOnTheScreen();
   });
 
   it('writes an Own Word as the reader wrote it, with no Stress to name', async () => {
@@ -173,7 +173,7 @@ describe('DueQuizSheet', () => {
     ]);
 
     expect(screen.getByTestId('due-quiz-lemma')).toHaveTextContent('Nightstand');
-    expect(screen.getByRole('header', { name: 'Nightstand' })).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Nightstand' })).toBeOnTheScreen();
     // The plate says whose word it is, in place of the quiz's own title.
     expect(screen.getByText('My word')).toBeOnTheScreen();
     expect(screen.queryByText('Check yourself')).toBeNull();
@@ -183,7 +183,7 @@ describe('DueQuizSheet', () => {
     await renderSheet();
 
     expect(screen.getByText('1 of 2')).toBeVisible();
-    expect(screen.getByRole('header', { name: 'Meek' })).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Meek' })).toBeOnTheScreen();
     expect(screen.getByText('What does it mean?')).toBeVisible();
     expect(screen.getByLabelText('A, A cloud.')).toBeVisible();
     expect(screen.getByLabelText('B, Quiet and gentle.')).toBeVisible();

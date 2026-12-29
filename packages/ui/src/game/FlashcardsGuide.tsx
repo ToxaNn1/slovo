@@ -20,6 +20,7 @@ import { capitalised } from '../entries/capitalised';
 import { cssEase, keyframe } from '../entries/swipe-demo';
 import { Button, ButtonsInSheet } from '../primitives/Button';
 import { Wedge } from '../primitives/Wedge';
+import { useTapHold } from '../primitives/useTapHold';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -27,6 +28,7 @@ import { useReduceMotion } from '../providers/useReduceMotion';
 import {
   flashcardsGuide as guide,
   minTouchTarget,
+  motion,
   roleSize,
   roleTextSize,
   space,
@@ -67,6 +69,8 @@ export function FlashcardsGuide({ onDone }: { onDone: () => void }) {
   const stepLabel = fill(texts.stepLabel, { step: String(at + 1), total: String(STEPS.length) });
   const title = texts.steps[step];
   const titleRole = short ? 'flashcardsGuideTitleShort' : 'flashcardsGuideTitle';
+  // A fast second tap on «Далі» never skips a step.
+  const hold = useTapHold(motion.tapHold.duration, at);
   const next = () => {
     const to = STEPS[at + 1];
     if (to === undefined) {
@@ -164,7 +168,9 @@ export function FlashcardsGuide({ onDone }: { onDone: () => void }) {
           <Button
             testID="flashcards-guide-next"
             label={last ? texts.start : texts.next}
-            onPress={next}
+            onPress={() => {
+              hold(next);
+            }}
           />
         </ButtonsInSheet>
       </View>

@@ -79,7 +79,7 @@ export function GesturesHintSheet({
           ))}
         </SheetScrollView>
         <Button
-          variant="onAccent"
+          variant="primary"
           label={texts.dismiss}
           onPress={onDismiss}
           testID={`${testID}-dismiss`}
