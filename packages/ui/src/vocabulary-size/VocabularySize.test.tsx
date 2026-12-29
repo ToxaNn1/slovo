@@ -43,7 +43,8 @@ function List({ onNext }: { onNext: (tapped: readonly string[]) => void }) {
       }}
       place={2}
       total={4}
-      progress="List 2 of 4"
+      progress="List 2/4"
+      progressLabel="List 2 of 4"
       title="Tap the words you know"
       hint="Not sure? Don’t tap."
       next="Next"
@@ -70,7 +71,7 @@ describe('the Vocabulary Size Test', () => {
     expect(screen.getByRole('button', { name: 'first' })).toBeSelected();
     expect(screen.getByRole('button', { name: 'made-up' })).not.toBeSelected();
     expect(onNext).toHaveBeenCalledWith(['1.1']);
-    expect(screen.getByText('List 2 of 4')).toBeOnTheScreen();
+    expect(screen.getByLabelText('List 2 of 4')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Close the test' })).toBeOnTheScreen();
   });
 

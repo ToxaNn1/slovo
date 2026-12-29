@@ -29,6 +29,7 @@ export function VocabularySizeList({
   place,
   total,
   progress,
+  progressLabel,
   title,
   hint,
   next,
@@ -45,8 +46,10 @@ export function VocabularySizeList({
   /** The list's place, from 1. */
   place: number;
   total: number;
-  /** «Список 2 з 4» */
+  /** «Список 2/4» */
   progress: string;
+  /** How VoiceOver reads it, «Список 2 з 4». */
+  progressLabel: string;
   title: string;
   hint: string;
   next: string;
@@ -96,6 +99,7 @@ export function VocabularySizeList({
       >
         <Text
           {...roleTextSize('vocabularySizeProgress')}
+          accessibilityLabel={progressLabel}
           {...voice}
           style={[typeStyle('vocabularySizeProgress', tokens), { color: colors.accentText }]}
         >

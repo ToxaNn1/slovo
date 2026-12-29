@@ -156,6 +156,7 @@ describe('the Vocabulary Size Test in the app', () => {
 
     await press('vocabulary-size-card');
     expect(screen.getByText('Список 1/4')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Список 1 з 4')).toBeOnTheScreen();
     expect(listed()).toHaveLength(16);
     await take((text) => lemmas.has(text));
 
