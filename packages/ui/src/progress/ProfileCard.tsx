@@ -1,11 +1,18 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../primitives/Icon';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { pressedFade, profileCard, profileScreen, roleTextSize, typeStyle } from '../tokens';
+import {
+  pressedFade,
+  profileCard,
+  profileScreen,
+  roleTextSize,
+  tightLineDrop,
+  typeStyle,
+} from '../tokens';
 import { EmphasisedText } from './EmphasisedText';
 import { useProfileCompact, useRaised } from './raised';
 import { SlantedSegments } from './SlantedBar';
@@ -204,7 +211,12 @@ function Streak({ streak }: { streak: ProfileCardStreak }) {
           {...voice}
           accessibilityLabel={`${String(streak.days)} ${streak.words}`}
           {...roleTextSize(role)}
-          style={[typeStyle(role, tokens), { color: colors.accent }]}
+          style={[
+            typeStyle(role, tokens),
+            { color: colors.accent },
+            // iOS draws the digits high in their tight line, up against the rule over them.
+            Platform.OS === 'ios' && { transform: [{ translateY: tightLineDrop(role) }] },
+          ]}
         >
           {String(streak.days)}
         </Text>

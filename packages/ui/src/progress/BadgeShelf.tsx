@@ -8,6 +8,7 @@ import { useTokens } from '../providers/TokensProvider';
 import {
   capitalMarkRoom,
   badgeGrid,
+  badgeNewTag,
   badgeShelf,
   profileCards,
   roleTextSize,
@@ -20,6 +21,12 @@ import { SlantedBar } from './SlantedBar';
 
 /** «10 підтверджених» with its number on a line of its own, as the board: held to its long word, it would shrink the name. */
 const numberOnItsLine = (name: string) => name.replace(/^(\d+) /, '$1\n');
+
+/** Whether the Badge wears its «НОВА». */
+const isNew = (badge: BadgeGridItem) => {
+  const state = markStateOf(badge);
+  return state.kind === 'earned' && state.isNew;
+};
 
 /** The mark of a Badge in its family's shape and tone. */
 function Mark({
@@ -171,7 +178,8 @@ export function BadgeShelf<B extends BadgeGridItem>({
           </Text>
         )}
       </View>
-      <View style={styles.rows}>
+      {/* A new Badge's «НОВА» stands over its mark, so the first row gives it room under the heading. */}
+      <View style={[styles.rows, badges.slice(0, badgeShelf.columns).some(isNew) && styles.tagged]}>
         {rows.map((row) => (
           <View key={row[0]?.id} style={styles.row}>
             {row.map((badge) => {
@@ -262,6 +270,7 @@ const styles = StyleSheet.create({
   },
   heading: { flexShrink: 1 },
   rows: { gap: badgeShelf.rowGap },
+  tagged: { paddingTop: badgeNewTag.rise },
   row: { flexDirection: 'row', gap: badgeShelf.gap },
   badge: { flex: 1, minWidth: 0, alignItems: 'center' },
   name: { alignSelf: 'stretch', paddingTop: badgeShelf.nameTop },

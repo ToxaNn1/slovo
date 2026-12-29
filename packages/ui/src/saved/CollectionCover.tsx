@@ -138,7 +138,7 @@ function useClearOfArt({ art, rest }: { art: CoverArt; rest: number }) {
   const free = width + collectionCover.padding - art.side - art.out;
   const meets = width > 0 && firstLine > free;
   return {
-    paddingTop: meets ? art.side - collectionCover.padding : rest,
+    paddingTop: meets ? art.side + collectionCover.artGap - collectionCover.padding : rest,
     onRoom: setWidth,
     onTextLayout: ({ nativeEvent }: TextLayoutEvent) => {
       setFirstLine(nativeEvent.lines[0]?.width ?? 0);

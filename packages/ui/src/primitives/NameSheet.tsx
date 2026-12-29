@@ -14,7 +14,13 @@ import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useNameSubmit } from './useNameSubmit';
-import { oneLineBreakMode, collectionNameField, typeStyle, roleTextSize } from '../tokens';
+import {
+  oneLineBreakMode,
+  collectionNameField,
+  paddedTypeStyle,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { Button } from './Button';
 import { TitledSheet } from './TitledSheet';
 
@@ -136,7 +142,7 @@ export function NameSheet({
           autoCorrect={false}
           spellCheck={false}
           selectionColor={colors.accent}
-          style={[typeStyle('fieldText', tokens), styles.input, { color: colors.ink }]}
+          style={[paddedTypeStyle('fieldText', tokens), styles.input, { color: colors.ink }]}
         />
         <Text
           {...roleTextSize('collectionCardCount')}

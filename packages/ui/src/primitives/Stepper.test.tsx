@@ -1,5 +1,5 @@
 import { EditionProvider, Stepper } from '@slovo/ui';
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { testStrings } from '../test-strings';
@@ -24,6 +24,27 @@ function Days({ initial, step }: { initial: number; step?: number }) {
 }
 
 describe('Stepper', () => {
+  it('counts every tap made before the value asked for comes back', async () => {
+    const onChange = jest.fn();
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <Stepper
+          accessibilityLabel="Days"
+          fewerLabel="Fewer days"
+          moreLabel="More days"
+          value={2}
+          min={1}
+          max={7}
+          onChange={onChange}
+        />
+      </EditionProvider>,
+    );
+    await fireEvent.press(screen.getByLabelText('More days'));
+    await fireEvent.press(screen.getByLabelText('More days'));
+    await fireEvent.press(screen.getByLabelText('Fewer days'));
+    expect(onChange.mock.calls).toEqual([[3], [4], [3]]);
+  });
+
   it('counts down to 1 and no further', async () => {
     await render(<Days initial={2} />);
     await fireEvent.press(screen.getByLabelText('Fewer days'));

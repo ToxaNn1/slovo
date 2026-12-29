@@ -321,7 +321,8 @@ function DueQuestionFace({
   );
   return (
     <View style={styles.question}>
-      <Text
+      {/* A long Lemma shrinks to its line and never breaks inside a word, as on the Word page. */}
+      <WholeWordsText
         {...roleTextSize('dueQuizLemma')}
         {...voice}
         accessibilityRole="header"
@@ -331,10 +332,10 @@ function DueQuestionFace({
           lemma,
           question.kind === 'word' ? question.stressedVowels : [],
         )}
+        text={lemma}
+        typeRole="dueQuizLemma"
         style={[typeStyle('dueQuizLemma', tokens), { color: colors.ink }]}
-      >
-        {lemma}
-      </Text>
+      />
       <Text
         {...roleTextSize('dueQuizQuestion')}
         {...voice}
