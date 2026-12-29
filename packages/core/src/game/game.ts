@@ -58,7 +58,8 @@ export {
  * Round limit, 15 by default (`roundsToPlanOf`), each pair of a grid
  * counted: up to 5 the reader is weak on, at places drawn at random among
  * its first 15 Rounds, the rest
- * those in History when there are at least 15, else any. A mode
+ * those in History when there are at least 15, else any, from the least
+ * rare to the rarest (see `createRoundPlanner`). A mode
  * with no Round limit asks them again, reshuffled, once it has asked them all. A mode may set its own Lives too, or none, and a time limit. Playing never writes Seen, History or Active Days; a Round
  * answered right writes its XP, and a finished Game its mode's Best result,
  * when it beats it, with the XP of the finished Game and of the
@@ -183,6 +184,7 @@ export async function openGame({
   knowledge,
   ownWords,
   xp,
+  level,
   userState,
   clock,
   random,
@@ -207,6 +209,8 @@ export async function openGame({
    * earn XP in, and which keeps each Round answered wrong.
    */
   xp: GameRecords;
+  /** The reader's Level now, which keeps the rarest Entries from a newcomer; undefined where there are no Levels. */
+  level: () => number | undefined;
   userState: Pick<UserState, 'read' | 'write'>;
   /** What a timed Game's play time is told by. */
   clock: Pick<Clock, 'now'>;
@@ -250,6 +254,7 @@ export async function openGame({
     edition,
     comparison,
     ownWords: () => ownWords.shownIn('games'),
+    level,
   };
   const planRounds = createRoundPlanner(planners);
   const planList = createListPlanner(planners);

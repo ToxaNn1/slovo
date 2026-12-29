@@ -242,6 +242,7 @@ export async function openComposition({
     knowledge: countingGameAnswers(knowledge, communityCounters),
     ownWords,
     xp: xpLog,
+    level: () => xpLog.state.level?.level,
     userState,
     clock,
     random,

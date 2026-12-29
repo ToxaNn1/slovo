@@ -1,4 +1,4 @@
-import type { Word } from '@slovo/contracts';
+import type { Rarity, Word } from '@slovo/contracts';
 
 import type { AskableEntry } from '../entries/entries';
 import { renderStress, stressedVowelsOf } from '../entries/stress';
@@ -7,18 +7,26 @@ import type { OwnWord } from '../own-words/own-words';
 import type { TextComparison } from '../text/text-comparison';
 import { ROUND_OPTIONS, type GameMode, type GridPair } from './game-mode';
 import { fitsDefinitionOf } from './guess-word';
+import { leastRareFirst, withinTop } from './rarity-ramp';
 import { shuffled } from '../shuffled';
 
 /**
- * The Words that may share a grid with the answer, best first: the Words of
- * the answer's part of speech, then the others, each group kept in the
+ * The Words that may share a grid with the answer, best first: those no rarer
+ * than the Game wants there, then the rarer ones, and in both the Words of
+ * the answer's part of speech before the others, each group kept in the
  * Game's order so that the Words it would ask next, the weak ones at their
  * places, come first.
  */
-const gridOrder = (answer: Word, others: readonly Word[]): Word[] => [
-  ...others.filter((word) => word.partOfSpeech === answer.partOfSpeech),
-  ...others.filter((word) => word.partOfSpeech !== answer.partOfSpeech),
-];
+function gridOrder(answer: Word, others: readonly Word[], top: Rarity): Word[] {
+  const byPartOfSpeech = (words: readonly Word[]) => [
+    ...words.filter((word) => word.partOfSpeech === answer.partOfSpeech),
+    ...words.filter((word) => word.partOfSpeech !== answer.partOfSpeech),
+  ];
+  return [
+    ...byPartOfSpeech(others.filter((word) => withinTop(word, top))),
+    ...leastRareFirst(byPartOfSpeech(others.filter((word) => !withinTop(word, top)))),
+  ];
+}
 
 const isWord = (entry: AskableEntry): entry is Word => entry.kind === 'word';
 
@@ -92,8 +100,8 @@ function ownWordFor(
  * gives its place to the next weak one and moves to a later grid. Then comes a
  * weak one that may not share a grid with another still to come, ahead of its
  * place, so that the two never meet at the Game's last grid, which neither
- * could leave. Then come the Words of the answer's part of speech, then the
- * others. No two Words of a grid share a Lemma, none fits the primary
+ * could leave. Then come the Words no rarer than the Game wants there (`top`),
+ * those of the answer's part of speech first, then the rarer ones. No two Words of a grid share a Lemma, none fits the primary
  * Definition of another by one of its own Definitions, primary or extra, and
  * no two are synonyms, so each Word
  * has one right Definition. A wrong pair costs a Life and marks Unknown the Word tapped,
@@ -110,7 +118,7 @@ export const pairsMode: GameMode = {
   group: 'meaning',
   entryKind: 'word',
   isOn: (edition) => edition.isFeatureEnabled('gamePairs'),
-  buildRound({ answer, next, weakNext, ownWords = [], upTo, random, comparison }) {
+  buildRound({ answer, next, weakNext, ownWords = [], upTo, top = 5, random, comparison }) {
     if (answer.kind !== 'word') return undefined;
     /**
      * Whether the two Words may not share a grid: they share a Lemma, or
@@ -142,7 +150,7 @@ export const pairsMode: GameMode = {
     );
     // The last other Word gives its place to an Own Word that may stand with the rest.
     const weakest = grid.length;
-    take(gridOrder(answer, words));
+    take(gridOrder(answer, words, top));
     const kept = grid.length === size && weakest < size ? grid.slice(0, -1) : grid;
     const own = kept.length < size ? ownWordFor(kept, ownWords, comparison) : undefined;
     const pairs = own === undefined ? grid.map(pairOf) : [...kept.map(pairOf), ownPairOf(own)];
