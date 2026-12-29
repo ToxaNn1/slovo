@@ -122,12 +122,19 @@ export type ToastContent = UndoToastContent | MessageToastContent | PlateToastCo
 /** The view of a card a toast raised over it measures: the card's outline. */
 interface CardAnchor {
   card: HostInstance | null;
+  /** The buttons at the foot of the card's back while it is turned, which a toast stands above. */
+  backFoot: HostInstance | null;
 }
 
 /** Where a toast sits on its screen once measured, over its usual place's style. */
 type MeasuredPlace =
-  /** Over a card on a pager's page: the card's width, just above the tab bar. */
-  | { readonly left: number; readonly width: number; readonly right: undefined }
+  /** Over a card on a pager's page: the card's width, just above the tab bar, or above the buttons of its back. */
+  | {
+      readonly left: number;
+      readonly width: number;
+      readonly right: undefined;
+      readonly bottom?: number;
+    }
   /** On a screen whose card's tab bar stands at its foot: just above that bar. */
   | { readonly bottom: number };
 
@@ -142,6 +149,7 @@ const OverCardContext = createContext<CardAnchor | undefined>(undefined);
 const ToastFloorContext = createContext<((node: HostInstance | null) => void) | undefined>(
   undefined,
 );
+const BackFootContext = createContext<((node: HostInstance | null) => void) | undefined>(undefined);
 
 /**
  * Wraps each page of a `VerticalPager`, the Feed's or a list's Feed's: a
@@ -157,6 +165,12 @@ export function OverCardToasts({ children }: { children: ReactNode }) {
   const currentCard = useContext(CurrentCardContext);
   const { inPager, phase } = useFeedPage();
   const current = phase === 'current';
+  const backFootRef = useCallback(
+    (node: HostInstance | null) => {
+      anchor.backFoot = node;
+    },
+    [anchor],
+  );
   useEffect(() => {
     if (!inPager || currentCard === undefined) return;
     currentCard(anchor, current);
@@ -167,7 +181,9 @@ export function OverCardToasts({ children }: { children: ReactNode }) {
   return (
     <OverCardContext value={anchor}>
       {/* A toast over a card keeps to the card's foot, so its tab bar is no floor (owner 09.12). */}
-      <ToastFloorContext value={undefined}>{children}</ToastFloorContext>
+      <ToastFloorContext value={undefined}>
+        <BackFootContext value={backFootRef}>{children}</BackFootContext>
+      </ToastFloorContext>
     </OverCardContext>
   );
 }
@@ -181,13 +197,21 @@ export function useToastFloorRef(): ((node: HostInstance | null) => void) | unde
   return useContext(ToastFloorContext);
 }
 
+/**
+ * The ref for the buttons at the foot of a Card back: a toast stands just
+ * above them, so it never covers the one that raised it.
+ */
+export function useToastBackFootRef(): ((node: HostInstance | null) => void) | undefined {
+  return useContext(BackFootContext);
+}
+
 /** The anchor, if the card on its page gave its frame (`useOverCardFrameRef`). */
 function framed(anchor: CardAnchor | undefined): CardAnchor | undefined {
   return anchor?.card === null ? undefined : anchor;
 }
 
 function newAnchor(): CardAnchor {
-  return { card: null };
+  return { card: null, backFoot: null };
 }
 
 /** The ref for an Entry card's outlined frame, which a toast over the card spans; none outside a pager's page. */
@@ -219,19 +243,25 @@ export function ClearOfToasts({ children }: { children: ReactNode }) {
 /**
  * Measures the card a toast goes over on the provider's view, by layout, so a
  * page still turning or a card still flying puts it where the card rests: the
- * card's outline across, just above the tab bar.
+ * card's outline across, just above the tab bar, or above the buttons of the
+ * card's back while it is turned.
  */
 function placeOverCard(
   anchor: CardAnchor,
   host: HostInstance | null,
+  hostHeight: number | undefined,
   onPlaced: (place: MeasuredPlace) => void,
 ) {
-  const { card } = anchor;
+  const { card, backFoot } = anchor;
   if (host === null || card === null) return;
   card.measureLayout(
     host,
     (left, _top, width) => {
-      onPlaced({ left, width, right: undefined });
+      const across = { left, width, right: undefined };
+      onPlaced(across);
+      placeAboveFloor(backFoot, host, hostHeight, ({ bottom }) => {
+        onPlaced({ ...across, bottom });
+      });
     },
     noPlace,
   );
@@ -242,7 +272,7 @@ function placeAboveFloor(
   floor: HostInstance | null,
   host: HostInstance | null,
   hostHeight: number | undefined,
-  onPlaced: (place: MeasuredPlace) => void,
+  onPlaced: (place: { readonly bottom: number }) => void,
 ) {
   if (host === null || floor === null || hostHeight === undefined) return;
   floor.measureLayout(
@@ -287,6 +317,11 @@ export function UndoToastProvider({
   const floorRef = useCallback((node: HostInstance | null) => {
     floor.current = node;
   }, []);
+  /** The buttons of a turned card's back on a screen with no pager, which stand over that bar. */
+  const backFoot = useRef<HostInstance>(null);
+  const backFootRef = useCallback((node: HostInstance | null) => {
+    backFoot.current = node;
+  }, []);
   /** The card on the pager's current page, once that card gave its frame. */
   const currentCard = useRef<CardAnchor>(undefined);
   const hearCurrentCard = useCallback<CurrentCard>((anchor, current) => {
@@ -305,8 +340,13 @@ export function UndoToastProvider({
       setToast((shown) => (shown?.id === id ? { ...shown, place } : shown));
     };
     if (anchor === undefined)
-      placeAboveFloor(floor.current, host.current, hostHeight.current, onPlaced);
-    else placeOverCard(anchor, host.current, onPlaced);
+      placeAboveFloor(
+        backFoot.current ?? floor.current,
+        host.current,
+        hostHeight.current,
+        onPlaced,
+      );
+    else placeOverCard(anchor, host.current, hostHeight.current, onPlaced);
   }, []);
   const dismiss = useCallback((id: number) => {
     setToast((shown) => (shown?.id === id ? undefined : shown));
@@ -326,7 +366,9 @@ export function UndoToastProvider({
             }}
             style={styles.fill}
           >
-            <ToastFloorContext value={floorRef}>{children}</ToastFloorContext>
+            <ToastFloorContext value={floorRef}>
+              <BackFootContext value={backFootRef}>{children}</BackFootContext>
+            </ToastFloorContext>
             {toast !== undefined && (
               <UndoToast
                 key={toast.id}

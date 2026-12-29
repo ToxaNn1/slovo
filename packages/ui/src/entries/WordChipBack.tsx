@@ -13,6 +13,7 @@ import { Button } from '../primitives/Button';
 import { useFeedPage } from '../primitives/FeedPage';
 import { Icon, type IconName } from '../primitives/Icon';
 import { RowChevron } from '../primitives/RowChevron';
+import { useToastBackFootRef } from '../primitives/UndoToast';
 import { PagerScrollView } from '../primitives/VerticalPager';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
@@ -97,6 +98,7 @@ export function WordChipBack({
   const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   const { turnActions } = useFeedPage();
   const heading = useRef<HostInstance>(null);
+  const footRef = useToastBackFootRef();
   // VoiceOver finds the heading once the card is turned: before, this side is out of its reach.
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -203,7 +205,11 @@ export function WordChipBack({
         </PagerScrollView>
       </View>
       {buttons.length > 0 && (
-        <View style={stacked ? styles.buttonsStacked : styles.buttons}>
+        <View
+          ref={footRef}
+          testID="word-chip-back-buttons"
+          style={stacked ? styles.buttonsStacked : styles.buttons}
+        >
           {buttons.map(({ label, accessibilityLabel = label, icon, onPress, testID }, index) => (
             <View key={testID} style={stacked ? undefined : styles.button}>
               <Button
