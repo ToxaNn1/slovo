@@ -23,12 +23,24 @@ export function lemmaParts({ lemma, stress }: Pick<Word, 'lemma' | 'stress'>): L
   return parts;
 }
 
+/** The width of a letter of the word font at its heaviest, in em, rounded up. */
+function letterWidth(letter: string): number {
+  if (/[іїʼ’'-]/iu.test(letter)) return 0.35;
+  if (/[жфшщ]/iu.test(letter)) return 1.25;
+  if (/[мю]/iu.test(letter)) return 1.1;
+  return /д/iu.test(letter) ? 0.9 : 0.82;
+}
+
 /**
- * The letters of the Lemma's longest run with no space or hyphen, where a line
- * may break: the hero heading takes its size from it so the run fits on one line.
+ * The width in em of the Lemma's widest run with no space or hyphen, where a
+ * line may break: the hero heading takes its size from it so the run fits on
+ * one line.
  */
-export function longestRun(lemma: string): number {
-  return Math.max(...lemma.split(/[\s-]+/u).map((run) => Array.from(run).length));
+export function widestRun(lemma: string): number {
+  const widths = lemma
+    .split(/\s+|(?<=-)/u)
+    .map((run) => Array.from(run).reduce((sum, letter) => sum + letterWidth(letter), 0));
+  return Number(Math.max(...widths).toFixed(2));
 }
 
 /** The part of speech with a noun's gender, as the Edition writes it: «іменник, чоловічий рід». */

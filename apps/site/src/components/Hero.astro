@@ -31,7 +31,7 @@ const first = gathered[0];
   <div class="relative mx-auto grid min-h-[calc(100svh-66px)] max-w-[1312px] wide:min-h-svh grid-cols-1 gap-y-4 px-[clamp(20px,4vw,56px)] pt-6 pb-6 wide:pt-[calc(66px+clamp(36px,8vh,104px))] wide:pb-[clamp(32px,6vh,72px)] wide:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] wide:items-center wide:gap-x-10">
     <div class="flex flex-col items-start">
       <Eyebrow>Нове слово щодня</Eyebrow>
-      <h1 class="mt-5 mb-4 font-word text-[clamp(38px,5.4vw,84px)] leading-[0.98] font-black tracking-[-0.045em] text-balance">
+      <h1 class="mt-5 mb-4 font-word text-[clamp(38px,5.4vw,84px)] leading-[0.98] font-black tracking-[-0.045em]">
         Слова, що стали <em class="text-red not-italic">зорями</em>
       </h1>
       <p class="m-0 max-w-[30ch] text-[clamp(17px,1.6vw,21px)] leading-[1.45] text-cream/85">
@@ -82,7 +82,7 @@ const first = gathered[0];
 </section>
 
 <script>
-  import { parseHeroWords, type HeroWord } from '../hero-word';
+  import { parseHeroWords, shuffled, type HeroWord } from '../hero-word';
   import {
     ALPHABET,
     clamp01,
@@ -124,7 +124,8 @@ const first = gathered[0];
     const json = hero?.querySelector('[data-hero-words]')?.textContent;
     const ctx = canvas?.getContext('2d');
     if (!hero || !canvas || !stage || !ctx || !json) return;
-    const words = parseHeroWords(json);
+    // A new order on every visit, so the Words rarely repeat.
+    const words = shuffled(parseHeroWords(json));
     if (words.length > 0) sky({ hero, canvas, stage, ctx }, words);
   });
 
@@ -158,9 +159,8 @@ const first = gathered[0];
     let word: { image: HTMLCanvasElement; x: number; y: number; w: number; h: number } | undefined;
     let ground: CanvasGradient | undefined;
     const pointer = { x: -9999, y: -9999 };
-    /** The stage and the meaning card in the hero, measured when their size changes, never in a frame. */
+    /** The stage in the hero, measured when its size changes, never in a frame. */
     let stageBox = { x: 0, y: 0, w: 0, h: 0 };
-    let cardHeight = 0;
 
     function measure() {
       const heroBox = hero.getBoundingClientRect();
@@ -171,7 +171,21 @@ const first = gathered[0];
         w: box.width,
         h: box.height,
       };
-      cardHeight = card?.getBoundingClientRect().height ?? 0;
+    }
+
+    function write({ stressed: lemma, meaning }: Pick<HeroWord, 'stressed' | 'meaning'>) {
+      if (stressed) stressed.textContent = lemma;
+      if (gloss) gloss.textContent = meaning;
+    }
+
+    /** How tall the card will be with the Word, whose text it takes only later: measured once per Word. */
+    function cardHeightWith(next: HeroWord) {
+      if (!card) return 0;
+      const now = { stressed: stressed?.textContent ?? '', meaning: gloss?.textContent ?? '' };
+      write(next);
+      const { height } = card.getBoundingClientRect();
+      write(now);
+      return height;
     }
 
     function showMeaning() {
@@ -180,8 +194,7 @@ const first = gathered[0];
       if (next === undefined) return;
       card.style.opacity = '0';
       const swap = () => {
-        if (stressed) stressed.textContent = next.stressed;
-        if (gloss) gloss.textContent = next.meaning;
+        write(next);
         card.style.opacity = '1';
       };
       if (still) swap();
@@ -273,6 +286,7 @@ const first = gathered[0];
       const next = words[index];
       if (next === undefined) return;
       const box = stageBox;
+      const cardHeight = cardHeightWith(next);
       const narrow = w < 720;
       const room = {
         w: box.w * (narrow ? 0.96 : 0.92),
@@ -418,6 +432,9 @@ const first = gathered[0];
       ctx.globalAlpha = 1;
     }
 
+    // The page comes with the build's first Word; the visit's own takes its place at once.
+    if (words[0]) write(words[0]);
+
     const { run, signal } = whileSeen(hero, draw, still);
     hero.addEventListener(
       'pointermove',
@@ -431,7 +448,7 @@ const first = gathered[0];
     hero.addEventListener('pointerleave', () => Object.assign(pointer, { x: -9999, y: -9999 }), {
       signal,
     });
-    // The stage and the card are measured as they change, so a frame never measures the page.
+    // The stage is measured as it changes, so a frame never measures the page.
     const resized = new ResizeObserver(measure);
     let width = innerWidth;
     addEventListener(
@@ -451,7 +468,6 @@ const first = gathered[0];
       if (signal.aborted) return;
       fit();
       resized.observe(stage);
-      if (card) resized.observe(card);
       if (still) draw(0);
       else run();
     });

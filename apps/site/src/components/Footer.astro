@@ -3,20 +3,23 @@ import { sitePath } from '../site-path';
 ---
 
 <footer class="relative overflow-hidden text-cream">
-  <div class="mx-auto flex max-w-[1312px] flex-wrap gap-x-8 gap-y-3 px-[clamp(20px,4vw,56px)] pt-[clamp(40px,5vw,64px)] text-[15px] font-semibold">
+  <div class="mx-auto flex max-w-[1312px] flex-wrap gap-x-[clamp(16px,6vw,32px)] gap-y-3 px-[clamp(20px,4vw,56px)] pt-[clamp(40px,5vw,64px)] text-[clamp(14px,3.9vw,15px)] font-semibold whitespace-nowrap">
     <a href={sitePath('slovo')} class="text-cream">
       Усі слова
     </a>
     <a href={sitePath('#faq')} class="text-cream">
       Підтримка
     </a>
-    <a href={sitePath('uk/privacy')} class="text-cream">
-      Політика приватності
-    </a>
     <a href={sitePath('uk/terms')} class="text-cream">
       Умови
     </a>
-    <span class="ml-auto text-coal-mute">© 2026 SLOVO</span>
+    <!-- One group, so the year always shares its line with a link. -->
+    <div class="flex grow justify-between gap-x-4">
+      <a href={sitePath('uk/privacy')} class="text-cream">
+        Політика приватності
+      </a>
+      <span class="text-coal-mute">© 2026 SLOVO</span>
+    </div>
   </div>
   <div
     aria-hidden="true"
