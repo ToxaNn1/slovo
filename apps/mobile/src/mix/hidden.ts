@@ -42,7 +42,7 @@ export function useHiddenSummary(): string {
 }
 
 /**
- * The one call of the Hidden screen, «Показати»: the unhide of the Core
+ * «Показати» of the Hidden screen, and the «Не подобається» button of a Hidden Entry's card: the unhide of the Core
  * composition for the row's kind, which restores the Entry or puts the
  * Category or the kind back in the Mix. Each shows the undo toast, which
  * hides it again at the time the composition returns, in the composition
@@ -50,7 +50,7 @@ export function useHiddenSummary(): string {
  * that could not be kept is logged and leaves things as they were. Resolves
  * once the change is kept or has failed. Needs an `UndoToastProvider` above it.
  */
-export function useHiddenShow(): (row: HiddenRowModel) => Promise<void> {
+export function useHiddenShow(): (row: Pick<HiddenRowModel, 'target' | 'name'>) => Promise<void> {
   const composition = useComposition();
   const change = useUndoableChange();
   return async ({ target, name }) => {

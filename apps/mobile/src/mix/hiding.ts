@@ -1,10 +1,12 @@
-import type { AnyEntryCard } from '@slovo/core';
+import { entryCardTitle, type AnyEntryCard } from '@slovo/core';
 import type { HideChoiceRow, HideChoiceSheet } from '@slovo/ui';
 import { useState, type ComponentProps } from 'react';
 
 import { useComposition } from '../composition';
 import { editionStrings } from '../edition/edition';
+import { useSubscribed } from '../opening';
 import { useUndoableChange } from '../undo';
+import { useHiddenShow } from './hidden';
 import { hideChoice, hideToast, type HideChoiceOption } from './hide-choice';
 
 /** An option of the hide choice that hides something when chosen. */
@@ -23,15 +25,19 @@ const { hiding: strings } = editionStrings;
  * at the tap. The Feed follows the Core at once: it drops the cards and puts
  * them back on undo. An Entry hidden already stays as it is, with nothing to
  * undo. `dislike`, the card's «Не подобається» button, hides this Entry in
- * one tap, with no sheet and the same undo toast.
+ * one tap, with no sheet and the same undo toast; while the Entry is Hidden,
+ * which `hidden` tells, it shows the Entry again, as the Hidden screen does.
  */
 export function useHide(card: AnyEntryCard): {
   open: () => void;
   dislike: () => void;
+  hidden: boolean;
   choice: ComponentProps<typeof HideChoiceSheet>;
 } {
   const composition = useComposition();
   const change = useUndoableChange();
+  const show = useHiddenShow();
+  const hidden = useSubscribed(composition.hiddenEntries, (entries) => entries.has(card.entryId));
   const [visible, setVisible] = useState(false);
   const [options, setOptions] = useState<readonly HideChoiceOption[]>([]);
 
@@ -68,7 +74,13 @@ export function useHide(card: AnyEntryCard): {
       setOptions(hideChoice({ card, mix: composition.mix, strings: editionStrings }));
       setVisible(true);
     },
+    hidden,
     dislike() {
+      if (composition.hiddenEntries.has(card.entryId)) {
+        const target = { kind: 'entry', entryId: card.entryId } as const;
+        void show({ target, name: entryCardTitle(card) });
+        return;
+      }
       const options = hideChoice({ card, mix: composition.mix, strings: editionStrings });
       const entry = options.find((option) => option.kind === 'entry');
       if (entry !== undefined) hide(entry);

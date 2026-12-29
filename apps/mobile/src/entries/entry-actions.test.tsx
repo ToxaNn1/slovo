@@ -694,6 +694,28 @@ describe('the corner of an Entry card', () => {
     });
   });
 
+  it('shows «Не подобається» pressed on a Hidden Word, and a tap shows the Word again', async () => {
+    await composition.hiddenEntries.hide('w_test');
+    await renderSlotted('w_test');
+    const pressed = () => screen.getByTestId('dislike-button').props['accessibilityState'];
+    expect(pressed()).toMatchObject({ selected: true });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Показати «слово»' }));
+
+    await waitFor(() => {
+      expect(composition.hiddenEntries.has('w_test')).toBe(false);
+    });
+    expect(screen.getByRole('button', { name: 'Не подобається' })).toBeOnTheScreen();
+    expect(pressed()).toMatchObject({ selected: false });
+    expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('«сло́во» знову в Стрічці');
+
+    await fireEvent.press(screen.getByTestId('undo-toast-undo'));
+    await waitFor(() => {
+      expect(composition.hiddenEntries.has('w_test')).toBe(true);
+    });
+    expect(pressed()).toMatchObject({ selected: true });
+  });
+
   it('hides a Correction in one tap too', async () => {
     await renderSlotted('c_test');
     await fireEvent.press(screen.getByTestId('dislike-button'));
