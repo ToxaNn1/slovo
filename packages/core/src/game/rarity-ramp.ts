@@ -19,7 +19,7 @@ const rarityOf = ({ rarity }: AskableEntry): Rarity => rarity ?? 3;
 
 /** The Entries from the least rare to the rarest, each rarity in the order given. */
 export const leastRareFirst = <E extends AskableEntry>(entries: readonly E[]): E[] =>
-  entries.toSorted((one, other) => rarityOf(one) - rarityOf(other));
+  [...entries].sort((one, other) => rarityOf(one) - rarityOf(other));
 
 /** The highest rarity a Game of the reader ever asks for, while there are other Entries; every rarity with no Level. */
 const topOfReader = (level: number | undefined): Rarity =>

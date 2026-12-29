@@ -2141,6 +2141,21 @@ describe('the rarity of a Game', () => {
     expect(lemmas.every((lemma) => /^rare[12]/u.test(lemma))).toBe(true);
   });
 
+  it('fills the first pairs grids with the easy weak Words of a list before its rare ones', async () => {
+    const weak = ofRarity(1).slice(0, 10);
+    const { game } = await open(pairsMode, [...ofRarity(5).slice(0, 5), ...weak], {
+      level: 0,
+      weak,
+      edition: testEdition({ isFeatureEnabled: () => true }),
+    });
+    await game.start('pairs');
+
+    const { round } = now(game);
+    if (round.form !== 'pairs') throw new Error('Not a pairs grid');
+    expect(round.words).toHaveLength(4);
+    expect(round.words.every(({ shown: { text } }) => /1n\d\d$/u.test(text))).toBe(true);
+  });
+
   it('keeps the kinds taking turns while one has too few Entries of the wanted rarity', async () => {
     const corrections = Array.from({ length: 20 }, (_, index) =>
       correction(`c_${String(index)}`, { rarity: index < 2 ? 2 : 3 }),

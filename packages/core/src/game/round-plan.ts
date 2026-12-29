@@ -536,24 +536,35 @@ function createRoundPlanning({
       return once(() => nextAfter(answer, left.copy()));
     }
     /** The Entries `after` gives, worked out at once: read while the Round about the answer is built, before it is put. */
-    function nextAfter(answer: AskableEntry, othersNext: RarityQueue): Next {
+    function nextAfter(answer: AskableEntry, left: RarityQueue): Next {
+      let othersNext = left;
       const free = (entry: AskableEntry) => !taken.has(entry.id) && entry !== answer;
       const weakNext = weakInOrder.filter(free);
       const isWeak = weak.has(answer.id) ? 1 : 0;
-      let left = weakLeft - isWeak;
+      let weakSpare = weakLeft - isWeak;
       let weakAsked = weakBuilt + isWeak;
       const next: AskableEntry[] = [];
       const weakIds = new Set<string>();
       for (let place = planned + 1; place < count; place += 1) {
         const weakAt =
-          left > 0 && weakDue(place, weakAsked) > 0
+          weakSpare > 0 && weakDue(place, weakAsked) > 0
             ? weakNext.findIndex((entry) => withinTop(entry, topAt(place)))
             : -1;
         const [weakAnswer] = weakAt === -1 ? [] : weakNext.splice(weakAt, 1);
-        const nextAnswer = weakAnswer ?? othersNext.take(topAt(place), free);
+        const untouched = othersNext.copy();
+        let nextAnswer = weakAnswer ?? othersNext.take(topAt(place), free);
         if (nextAnswer === undefined) break;
+        if (!withinTop(nextAnswer, topAt(place))) {
+          // As in the plan itself, a weak Entry left over goes before one rarer than the place wants.
+          const spareAt = weakNext.findIndex((entry) => withinTop(entry, topAt(place)));
+          const [spare] = spareAt === -1 ? [] : weakNext.splice(spareAt, 1);
+          if (spare !== undefined) {
+            othersNext = untouched;
+            nextAnswer = spare;
+          }
+        }
         if (weakAnswer !== undefined) {
-          left -= 1;
+          weakSpare -= 1;
           weakAsked += 1;
           weakIds.add(weakAnswer.id);
         }
@@ -597,23 +608,25 @@ function createRoundPlanning({
         continue;
       }
       let made = false;
+      /** Whether the weak Entries left over were tried at this place: none made a Round, so none is tried again. */
+      let sparesTried = false;
       while (!made) {
         const untouched = othersLeft.copy();
         const answer = othersLeft.take(wantedNow, ({ id }) => !taken.has(id));
         if (answer === undefined) break;
         // A weak Entry past the weak Rounds goes before one rarer than the place wants.
-        if (
-          !withinTop(answer, wantedNow) &&
-          weakInOrder.some(
+        if (!sparesTried && !withinTop(answer, wantedNow)) {
+          sparesTried = true;
+          made = weakInOrder.some(
             (spare) =>
               !taken.has(spare.id) &&
               withinTop(spare, wantedNow) &&
               build(spare, after(spare, untouched)),
-          )
-        ) {
-          othersLeft = untouched;
-          made = true;
-          break;
+          );
+          if (made) {
+            othersLeft = untouched;
+            break;
+          }
         }
         const round = make(answer, after(answer, othersLeft));
         if (round === undefined) continue;
