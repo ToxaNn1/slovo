@@ -267,6 +267,7 @@ const CARD_TABS: Readonly<Record<string, string>> = {
   example: 'Приклад',
   examples: 'Приклади',
   history: 'Історія',
+  origin: 'Звідки',
   links: 'Звʼязки',
   why: 'Чому',
   better: 'Краще',

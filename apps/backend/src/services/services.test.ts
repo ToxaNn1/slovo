@@ -301,8 +301,13 @@ describe('the Neon, GitHub Actions and Cloudflare usage', () => {
       },
     };
     const fetch: typeof globalThis.fetch = (input) => {
-      const { host } = new URL(input instanceof Request ? input.url : input.toString());
+      const { host, pathname } = new URL(input instanceof Request ? input.url : input.toString());
       asked.push(host);
+      if (pathname.endsWith('/branches')) {
+        return Promise.resolve(
+          Response.json({ branches: [{ default: true, logical_size: 400_000_000 }] }),
+        );
+      }
       return Promise.resolve(
         Response.json(answers[host] ?? {}, { status: host in answers ? 200 : 404 }),
       );
@@ -355,6 +360,15 @@ describe('the Neon, GitHub Actions and Cloudflare usage', () => {
         { name: 'r2-class-b', unit: 'operations', used: 2_000_000, limit: 10_000_000 },
         { name: 'worker-requests', unit: 'requests', used: 40_000, limit: 100_000 },
       ],
+    });
+    const neon = usage.find(({ serviceId }) => nameOf(serviceId) === 'Neon');
+    expect(neon?.read).toMatchObject({
+      reading: {
+        billed: [
+          { name: 'compute', unit: 'CU-hours', used: 10, usd: 1.06 },
+          { name: 'storage', unit: 'GB', used: 0.4, usd: 0.14 },
+        ],
+      },
     });
     expect(asked.toSorted()).toEqual([
       'api.cloudflare.com',
