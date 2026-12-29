@@ -22,10 +22,7 @@
       "environment": "production",
       "channel": "beta",
       "node": "22.23.4",
-      "pnpm": "12.11.2",
-      "env": {
-        "EXPO_PUBLIC_SLOVO_API_URL": "https://staging.slovoapp.org"
-      }
+      "pnpm": "12.11.2"
     },
     "production": {
       "distribution": "store",
