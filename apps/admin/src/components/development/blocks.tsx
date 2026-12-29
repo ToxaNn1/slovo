@@ -7,6 +7,7 @@ import type {
 } from '@slovo/contracts/admin-api';
 import type { ReactNode } from 'react';
 
+import { countText } from '../../count';
 import { formatReadTime } from '../../format';
 import {
   Columns,
@@ -422,7 +423,11 @@ export function GitHubBlocks({
         badge={
           read.pullRequests.length === 0 ? undefined : (
             <span className="rounded-lg bg-row px-2 py-[3px] font-mono text-[11px] text-[#6a45e8] dark:text-[#c4b5fd]">
-              {read.pullRequests.length} відкриті
+              {countText(read.pullRequests.length, {
+                one: 'відкритий',
+                few: 'відкриті',
+                many: 'відкритих',
+              })}
             </span>
           )
         }

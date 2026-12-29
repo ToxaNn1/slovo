@@ -41,6 +41,14 @@ const TIMEOUT_MS = 10_000;
  */
 export const NEW_ISSUES_MAX_PAGES = 10;
 
+/**
+ * The transactions among the spans: a trace's root spans. Sentry closed its
+ * `transactions` dataset (410 Gone), so the spans answer for them.
+ */
+const TRANSACTIONS = 'is_transaction:true';
+/** The app's cold starts, each a transaction of its own. */
+const COLD_STARTS = `${TRANSACTIONS} span.op:app.start app.vitals.start.type:cold`;
+
 const RowSchema = z.record(z.string(), z.unknown());
 
 /** A Discover query's rows of its fields. */
@@ -165,18 +173,19 @@ export function createSentryApi({
   }
 
   /**
-   * A percentile of the project's transactions, or `null` over none: Sentry
+   * The p95 duration of the project's transactions the query matches, or `null` over none: Sentry
    * answers 0 for a percentile of no rows, which would read as a real 0 ms.
    */
-  async function percentile(project: string, field: string, window: Window) {
+  async function percentile(project: string, query: string, window: Window) {
+    const field = 'p95(span.duration)';
     const answer = await get(
       'events',
       {
         ...window,
         project,
         field: ['count()', field],
-        query: 'event.type:transaction',
-        dataset: 'transactions',
+        query,
+        dataset: 'spans',
       },
       EventsSchema,
     );
@@ -268,11 +277,10 @@ export function createSentryApi({
 
   /** The backend's transactions answered 5xx, in percent of all, or `null` with none. */
   async function backendErrorRate(window: Window): Promise<SentryAnswer> {
-    const count = (query: string) =>
-      discover(backendProject, 'count()', query, 'transactions', window);
-    const all = await count('event.type:transaction');
+    const count = (query: string) => discover(backendProject, 'count()', query, 'spans', window);
+    const all = await count(TRANSACTIONS);
     if (!all.ok) return all;
-    const failed = await count('event.type:transaction http.status_code:5*');
+    const failed = await count(`${TRANSACTIONS} http.response.status_code:>=500`);
     if (!failed.ok) return failed;
     if (all.value === null || all.value === 0) return { ok: true, value: null };
     return { ok: true, value: ((failed.value ?? 0) / all.value) * 100 };
@@ -286,8 +294,8 @@ export function createSentryApi({
     crashes: (window) => sessionTotal(window, 'sum(session)', 'crashed'),
     errors,
     newIssues,
-    backendP95: (window) => percentile(backendProject, 'p95(transaction.duration)', window),
-    appStart: (window) => percentile(appProject, 'p95(measurements.app_start_cold)', window),
+    backendP95: (window) => percentile(backendProject, TRANSACTIONS, window),
+    appStart: (window) => percentile(appProject, COLD_STARTS, window),
   };
 
   return {

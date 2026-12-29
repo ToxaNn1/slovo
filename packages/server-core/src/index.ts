@@ -263,6 +263,7 @@ export {
 export {
   createServiceUsage,
   USAGE_FRESH_MS,
+  type BilledUsage,
   type LimitUsage,
   type RailwaySpendPart,
   type ServiceReading,

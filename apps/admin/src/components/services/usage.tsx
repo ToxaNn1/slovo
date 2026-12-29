@@ -1,5 +1,6 @@
 import {
   nearLimit,
+  type BilledUsage,
   type LimitUsage,
   type Service,
   type ServiceUsage,
@@ -34,7 +35,7 @@ const HINTS: Readonly<Record<string, string>> = {
   events: 'Події аналітики, які PostHog прийняв цього місяця',
   spend: 'Скільки Railway нарахував цього місяця з включених у тариф',
   compute: 'Час роботи бази даних цього місяця',
-  storage: 'Скільки місця займає база даних',
+  storage: 'Скільки місця займає головна база даних',
   egress: 'Дані, які база віддала назовні цього місяця',
   minutes: 'Хвилини збірок і перевірок цього місяця',
   'r2-storage': 'Скільки місця займають файли в R2',
@@ -63,9 +64,9 @@ function usedOf(used: string, limit: string): string {
 }
 const number = (value: number) => value.toLocaleString('uk-UA', { maximumFractionDigits: 1 });
 
-/** Gigabytes as the owner reads them: megabytes below one, else gigabytes. */
+/** Gigabytes as the owner reads them: megabytes below one, else gigabytes, decimal as the ports count them. */
 const gigabytes = (value: number) =>
-  value < 1 ? `${number(Math.round(value * 1024))} МБ` : `${number(value)} ГБ`;
+  value < 1 ? `${number(Math.round(value * 1000))} МБ` : `${number(value)} ГБ`;
 
 /** An amount of a limit's unit: dollars in the picked currency, sizes in МБ or ГБ, counts with their word. */
 function useAmount(): (value: number, unit: string) => string {
@@ -83,17 +84,26 @@ export function limitsOf(read: UsageAnswer): readonly LimitUsage[] {
   return read.state === 'read' && read.reading.kind !== 'cron' ? read.reading.usage : [];
 }
 
+/** What a reading's plan bills with no limit: none for a plan of limits alone. */
+export function billedOf(read: UsageAnswer | undefined): readonly BilledUsage[] {
+  return read?.state === 'read' && read.reading.kind === 'metered'
+    ? (read.reading.billed ?? [])
+    : [];
+}
+
 /** Whether a limit of the reading is used to 90 % or more: the block's yellow mark. */
 export const nearLimitOf = (read: UsageAnswer | undefined) =>
   read !== undefined && limitsOf(read).some(nearLimit);
 
-/** The yellow mark of a Service at 90 % of a limit or more. */
+/** The yellow mark of a Service at 90 % of a limit or more, and past one. */
 function NearLimitMark({ read }: { readonly read: UsageAnswer }) {
   if (!nearLimitOf(read)) return null;
   return (
     <span className="flex items-center gap-1.5 text-xs text-warn">
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      Ліміт майже вичерпано
+      {limitsOf(read).some(({ used, limit }) => used >= limit)
+        ? 'Ліміт вичерпано'
+        : 'Ліміт майже вичерпано'}
     </span>
   );
 }
@@ -187,6 +197,7 @@ export const percentOf = (usage: LimitUsage) => Math.round((usage.used / usage.l
  * the reading is stale, or «не вдалося прочитати» while no read succeeded.
  */
 export function BlockUsage({ id, read }: { readonly id: string; readonly read: UsageAnswer }) {
+  const money = useMoney(usd);
   if (read.state === 'unavailable') {
     return (
       <span id={id} className="text-xs text-muted-foreground">
@@ -199,6 +210,12 @@ export function BlockUsage({ id, read }: { readonly id: string; readonly read: U
       <NearLimitMark read={read} />
       <RailwayState read={read} />
       <CronLines read={read} />
+      {billedOf(read).map(({ name, usd: dollars }) => (
+        <span key={name} className="flex justify-between gap-2 text-[11px] text-muted-foreground">
+          <span className="truncate">{labelOf(name)}</span>
+          <span className="flex-none tabular-nums">{`≈ ${money(Math.round(dollars * 100))}`}</span>
+        </span>
+      ))}
       {limitsOf(read).map((usage) => (
         <span key={usage.name} className="flex items-center gap-2">
           <Bar usage={usage} />
@@ -217,7 +234,7 @@ export function BlockUsage({ id, read }: { readonly id: string; readonly read: U
 /** One limit in the window: its name and what it counts, used of the limit, the share, what is left. */
 function LimitRow({ usage }: { readonly usage: LimitUsage }) {
   const amount = useAmount();
-  const left = Math.max(0, usage.limit - usage.used);
+  const left = usage.limit - usage.used;
   return (
     <li className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
@@ -234,8 +251,30 @@ function LimitRow({ usage }: { readonly usage: LimitUsage }) {
           {usedOf(amount(usage.used, usage.unit), amount(usage.limit, usage.unit))}
         </span>
         <span className="text-muted-foreground tabular-nums">
-          {`лишилося ${amount(left, usage.unit)}`}
+          {left < 0
+            ? `понад ліміт на ${amount(-left, usage.unit)}`
+            : `лишилося ${amount(left, usage.unit)}`}
         </span>
+      </div>
+      {HINTS[usage.name] === undefined ? null : (
+        <span className="text-xs text-subtle">{HINTS[usage.name]}</span>
+      )}
+    </li>
+  );
+}
+
+/** One amount billed with no limit in the window: its name and what it counts, about what it costs. */
+function BilledRow({ usage }: { readonly usage: BilledUsage }) {
+  const amount = useAmount();
+  return (
+    <li className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-medium">{labelOf(usage.name)}</span>
+        <span className="flex-none tabular-nums">{`≈ ${amount(usage.usd, 'USD')}`}</span>
+      </div>
+      <div className="flex items-baseline justify-between gap-3 text-xs">
+        <span className="tabular-nums">{amount(usage.used, usage.unit)}</span>
+        <span className="text-muted-foreground">без ліміту, платимо за використане</span>
       </div>
       {HINTS[usage.name] === undefined ? null : (
         <span className="text-xs text-subtle">{HINTS[usage.name]}</span>
@@ -323,6 +362,9 @@ export function WindowUsage({
           <NearLimitMark read={read} />
           <CronRuns read={read} />
           <ul className="flex flex-col gap-4">
+            {billedOf(read).map((usage) => (
+              <BilledRow key={usage.name} usage={usage} />
+            ))}
             {limitsOf(read).map((usage) => (
               <LimitRow key={usage.name} usage={usage} />
             ))}

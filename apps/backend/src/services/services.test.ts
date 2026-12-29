@@ -277,7 +277,6 @@ describe('the Neon, GitHub Actions and Cloudflare usage', () => {
       'console.neon.tech': {
         project: {
           compute_time_seconds: 36_000,
-          synthetic_storage_size: 100_000_000,
           data_transfer_bytes: 4_750_000_000,
         },
       },
@@ -348,11 +347,7 @@ describe('the Neon, GitHub Actions and Cloudflare usage', () => {
       ]),
     );
     expect(bars).toEqual({
-      Neon: [
-        { name: 'compute', unit: 'CU-hours', used: 10, limit: 100 },
-        { name: 'storage', unit: 'GB', used: 0.1, limit: 0.5 },
-        { name: 'egress', unit: 'GB', used: 4.75, limit: 5 },
-      ],
+      Neon: [{ name: 'egress', unit: 'GB', used: 4.75, limit: 500 }],
       GitHub: [{ name: 'minutes', unit: 'minutes', used: 1200, limit: 2000 }],
       Cloudflare: [
         { name: 'r2-storage', unit: 'GB', used: 3, limit: 10 },
@@ -366,9 +361,10 @@ describe('the Neon, GitHub Actions and Cloudflare usage', () => {
       'api.github.com',
       'api.github.com',
       'console.neon.tech',
+      'console.neon.tech',
     ]);
 
     await owner.client.admin.services.usage();
-    expect(asked).toHaveLength(4);
+    expect(asked).toHaveLength(5);
   });
 });

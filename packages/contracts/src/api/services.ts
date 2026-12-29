@@ -305,6 +305,12 @@ export const LimitUsageSchema = z.object({
 });
 export type LimitUsage = z.infer<typeof LimitUsageSchema>;
 
+/** What a pay-as-you-go plan bills with no limit: the amount used and about what it costs, in USD. */
+export const BilledUsageSchema = LimitUsageSchema.omit({ limit: true }).extend({
+  usd: z.number().min(0),
+});
+export type BilledUsage = z.infer<typeof BilledUsageSchema>;
+
 /** The share of a limit from which a Service is near it: a yellow mark and an Alert. */
 export const NEAR_LIMIT_SHARE = 0.9;
 
@@ -318,7 +324,12 @@ export type RailwaySpendPart = z.infer<typeof RailwaySpendPartSchema>;
 
 /** What a Service's provider answered, by the Service's kind. */
 export const ServiceReadingSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('metered'), usage: z.array(LimitUsageSchema) }),
+  z.object({
+    kind: z.literal('metered'),
+    usage: z.array(LimitUsageSchema),
+    /** What the plan bills with no limit; none for a plan of limits alone. */
+    billed: z.array(BilledUsageSchema).optional(),
+  }),
   z.object({
     kind: z.literal('railway'),
     state: z.enum(['online', 'offline']),

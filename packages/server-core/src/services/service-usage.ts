@@ -12,6 +12,14 @@ export interface LimitUsage {
   readonly limit: number;
 }
 
+/** What a pay-as-you-go plan bills with no limit: the amount used and about what it costs, in USD. */
+export interface BilledUsage {
+  readonly name: string;
+  readonly unit: string;
+  readonly used: number;
+  readonly usd: number;
+}
+
 /** What Railway bills a month by: the vCPU, the memory, the egress and the volume. */
 export type RailwaySpendPart = 'cpu' | 'memory' | 'egress' | 'disk';
 
@@ -24,6 +32,8 @@ export type ServiceReading =
   | {
       readonly kind: 'metered';
       readonly usage: readonly LimitUsage[];
+      /** What the plan bills with no limit; none for a plan of limits alone. */
+      readonly billed?: readonly BilledUsage[];
       /** The first moment of the billing cycle the usage counts from; none for the UTC month. */
       readonly cycleStart?: Date;
     }

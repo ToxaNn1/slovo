@@ -163,7 +163,7 @@ test('«Аудиторія» draws the readers by language, time zone, OS versio
   const { section } = await openAnalytics('Аудиторія');
 
   const cards = {
-    Мови: ['uk-UA', '120'],
+    Мови: ['українська', '125'],
     'Часові пояси': ['Europe/Warsaw', '25'],
     'Версії системи': ['iOS 17.6', '45'],
     'Розміри екрана': ['393×852', '80'],

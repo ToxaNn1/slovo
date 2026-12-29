@@ -139,15 +139,39 @@ describe('the Sentry API', () => {
   }
 
   it.each([
-    ['backendP95', 'p95(transaction.duration)'],
-    ['appStart', 'p95(measurements.app_start_cold)'],
-  ] as const)('answers no data, never 0, for %s over no transactions', async (read, field) => {
+    ['backendP95', 'is_transaction:true'],
+    ['appStart', 'is_transaction:true span.op:app.start app.vitals.start.type:cold'],
+  ] as const)('answers no data, never 0, for %s over no transactions', async (read, query) => {
+    const field = 'p95(span.duration)';
     const none = sentryOfAnswers(() => ({ data: [{ 'count()': 0, [field]: 0 }] }));
     expect(await none.sentry.read(read, window)).toEqual({ ok: true, value: null });
     expect(none.asked).toEqual([{ path: 'events', fields: ['count()', field] }]);
 
     const some = sentryOfAnswers(() => ({ data: [{ 'count()': 42, [field]: 180 }] }));
     expect(await some.sentry.read(read, window)).toEqual({ ok: true, value: 180 });
+
+    const { sentry, asked } = sentryAnswering(() => json({ data: [] }));
+    await sentry.read(read, window);
+    expect(asked[0]?.url.searchParams.get('dataset')).toBe('spans');
+    expect(asked[0]?.url.searchParams.get('query')).toBe(query);
+  });
+
+  it('reads the 5xx share of the backend from the spans, the dataset Sentry still answers', async () => {
+    const sentry = createSentryApi({
+      token: 'token',
+      org: 'org',
+      appProject: '1',
+      backendProject: '2',
+      clock: { now: () => now },
+      fetch: (url) => {
+        const { searchParams } = new URL(url instanceof Request ? url.url : url);
+        if (searchParams.get('dataset') !== 'spans')
+          return Promise.resolve(new Response('', { status: 410 }));
+        const failed = searchParams.get('query')?.includes('http.response.status_code:>=500');
+        return Promise.resolve(json({ data: [{ 'count()': failed === true ? 5 : 200 }] }));
+      },
+    });
+    expect(await sentry.read('backendErrorRate', window)).toEqual({ ok: true, value: 2.5 });
   });
 
   it('answers no data for crashes and errors while the app had no sessions, and 0 once it had', async () => {
