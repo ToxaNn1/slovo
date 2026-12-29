@@ -8,7 +8,7 @@ import {
   type KnowledgeMark,
   type WordCardModel,
 } from '@slovo/core';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   interpolate,
@@ -32,6 +32,7 @@ import { useReduceMotion } from '../providers/useReduceMotion';
 import {
   paddedTypeStyle,
   flashcard,
+  motion,
   resultLayout,
   roleTextSize,
   space,
@@ -55,7 +56,8 @@ import { useShortRound } from './round-short';
  * with no undo toast. «Знаю» answers on either side; «Не знаю» on the front
  * turns the card to its meaning first (owner 28.12). While a side turns or the
  * next card comes in the buttons take no tap, so a double one answers nothing
- * more. VoiceOver flips the front by its action and answers by the buttons or
+ * more, and a deal takes no touch as it comes up, so the second tap of a double one
+ * on the guide's «Почати» marks or flips nothing. VoiceOver flips the front by its action and answers by the buttons or
  * by the marks' actions on the Lemma. A
  * button keeps VoiceOver's focus, so what it brought, the meaning or the next
  * card, is said over it.
@@ -92,6 +94,16 @@ export function FlashcardsPlay({
   const { foot, overIndicator } = flashcard.answers;
   const { side } = useShortRound() ? flashcard.short : flashcard.regular;
   const reduceMotion = useReduceMotion();
+  // Closed to the touch itself, as a swipe or an answer let halfway would leave its card aside.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const opening = setTimeout(() => {
+      setOpen(true);
+    }, motion.tapHold.duration);
+    return () => {
+      clearTimeout(opening);
+    };
+  }, []);
   /** The side on show, and whether it has come to rest, so a button may act on it. */
   const face = useRef({ turn, flipped, rested: true });
   useEffect(() => {
@@ -122,7 +134,10 @@ export function FlashcardsPlay({
   }, [cardLabel, turn]);
   return (
     // The header brings its own side of `space[4]`; the rest of the board's side is around them all.
-    <View style={[styles.play, { paddingHorizontal: side - space[4] }]}>
+    <View
+      pointerEvents={open ? 'auto' : 'none'}
+      style={[styles.play, { paddingHorizontal: side - space[4] }]}
+    >
       <GameHeader
         roundsPassed={at}
         missed={NO_MISSES}

@@ -308,6 +308,8 @@ describe('«Грати» on a list', () => {
     await openFavorites(5);
     seeGameRules('flashcards');
     await play('flashcards');
+    // The deal takes no tap in its first moment on show.
+    await settle();
     const flips = jest.spyOn(composition.flashcards, 'flip');
 
     for (let card = 1; card <= 5; card += 1) {
