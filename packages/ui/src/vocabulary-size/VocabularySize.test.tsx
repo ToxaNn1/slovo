@@ -6,7 +6,7 @@ import {
   VocabularySizeUnclear,
 } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 
@@ -143,6 +143,9 @@ describe('the Vocabulary Size Test', () => {
     );
 
     expect(screen.getByRole('header', { name: 'Could not count' })).toBeOnTheScreen();
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 450));
+    });
     await fireEvent.press(screen.getByText('Try again'));
     expect(onAgain).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();

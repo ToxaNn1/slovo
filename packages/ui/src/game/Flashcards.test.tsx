@@ -331,12 +331,20 @@ describe('FlashcardsGuide', () => {
     expect(screen.getByRole('header', { name: 'Tap to flip' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Step 1 of 3')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    // A fast second tap skips no step.
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('header', { name: 'Right: know' })).toBeOnTheScreen();
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 450));
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('header', { name: "Left: don't know" })).toBeOnTheScreen();
     expect(screen.getByLabelText('Step 3 of 3')).toBeOnTheScreen();
     expect(onDone).not.toHaveBeenCalled();
 
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 450));
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'Start' }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });

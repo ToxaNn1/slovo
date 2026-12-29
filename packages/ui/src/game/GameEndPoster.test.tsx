@@ -187,8 +187,8 @@ describe('GameEndPoster', () => {
 
   it.each<[GameEnd, number]>([
     [{ kind: 'time-up', onTarget: true, played: 1, right: 1, xp: 0, newBest: false }, 0],
-    [end, 1],
-  ])('takes a tap at once unless the time ran out under it (%o)', async (ended, taps) => {
+    [end, 0],
+  ])('takes no tap meant for the Round before it (%o)', async (ended, taps) => {
     jest.useFakeTimers();
     try {
       const onAgain = jest.fn();
