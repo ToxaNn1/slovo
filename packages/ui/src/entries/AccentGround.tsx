@@ -10,7 +10,7 @@ import {
 
 import { HalftoneGround } from '../primitives/HalftoneGround';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { onFill, typeStyle, type TypeRole, type Wedge } from '../tokens';
+import { onFill, roleAt, typeStyle, type TypeRole, type Wedge } from '../tokens';
 import { OnAccentProvider } from './on-accent';
 
 /**
@@ -28,6 +28,7 @@ export function AccentGround({
   letter,
   letterRole,
   letterAt,
+  letterSize,
   points,
   letterStopsAt = 1,
   letterOpacity = 1,
@@ -42,6 +43,8 @@ export function AccentGround({
   letterRole: Extract<TypeRole, 'giantLetter' | 'panelLetter' | 'dashboardQuestion'>;
   /** How far the letter overhangs the top right corner. */
   letterAt: { right: number; top: number };
+  /** The letter's size where it is not its role's own. */
+  letterSize?: number;
   points?: Wedge;
   letterStopsAt?: number;
   /** How opaque the letter is; whole by default. */
@@ -73,6 +76,7 @@ export function AccentGround({
               testID={`${id}-letter`}
               style={[
                 typeStyle(letterRole, tokens),
+                letterSize !== undefined && roleAt(letterRole, tokens, letterSize),
                 styles.letter,
                 {
                   color: letterColor,

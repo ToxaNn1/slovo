@@ -54,9 +54,10 @@ export function EntryDetails({
   bottomInset: number;
 }) {
   const lemmaSize = useLemmaSize();
-  const { colors } = useTokens();
+  const { colors, fontFamilies } = useTokens();
   const { sourceTab } = useCardFeatures();
   const swipe = slots?.swipe;
+  const ofFiles = typeof fontFamilies.word === 'object';
   // The tab bar stands at the screen's foot (owner 08.11), over the home indicator's room.
   const foot = bottomInset;
   // The frame runs a little past the screen's foot, into the room under the bar, so
@@ -82,7 +83,8 @@ export function EntryDetails({
             testID="entry-panel"
             letter={firstLetter(headlineOf(card))}
             letterRole="panelLetter"
-            letterAt={entryPanel.letter}
+            letterAt={ofFiles ? entryPanel.letterOfFiles : entryPanel.letter}
+            {...(ofFiles && { letterSize: entryPanel.letterOfFiles.size })}
             points={wedges.panel}
             letterStopsAt={entryPanel.cutAt}
             style={[styles.panel, { paddingTop: topInset + space[3] }]}

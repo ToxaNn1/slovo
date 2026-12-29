@@ -196,6 +196,13 @@ export const wordHero = {
  */
 export const entryPanel = {
   letter: { right: -50, top: -60 },
+  /**
+   * The same in the files of a Word Font, whose capitals stand taller (.8 em) under a thinner
+   * bar: at the board's size and place the top of a «Т», «Г» or «П» lay off the screen and each
+   * read as a plain stick (review 29.12). Set at `size`, the letter runs whole from the screen's
+   * top to about the line the board's letter stands on.
+   */
+  letterOfFiles: { right: -24, top: 36, size: 320 },
   cutAt: 0.86,
   paddingBottom: 56,
   kickerGap: 24,
