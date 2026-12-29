@@ -4,6 +4,7 @@ import { createMemoryContentPort, seedUserState } from '@slovo/core/testing';
 import { describe, expect, it } from 'vitest';
 
 import { hiddenScreenModel, hiddenSummary } from './hidden-screen';
+import { correctionIn, wordIn } from './test-support';
 import { count, fakeClock, strings, ukrainian } from '../test-support';
 
 /** The Language Pack's Categories, in its order. */
@@ -71,6 +72,7 @@ const content = createMemoryContentPort({
     word('w_one', first.id, { registers: ['archaic'] }),
     word('w_two', second.id, { partOfSpeech: 'noun', gender: 'feminine', stress: [2] }),
     word('w_three', second.id),
+    wordIn(third.id),
   ],
   corrections: [
     {
@@ -86,6 +88,7 @@ const content = createMemoryContentPort({
       literaryUses: [],
       retired: false,
     },
+    correctionIn(work.id),
   ],
   idioms: [
     {

@@ -143,7 +143,7 @@ async function settle(action: () => unknown = () => undefined) {
 
 /** The app on a Category's screen, with the Search route its cards open. */
 async function renderCategory(categoryId: string) {
-  await renderApp(
+  const app = await renderApp(
     {
       index: () => null,
       'category/[categoryId]': CategoryScreen,
@@ -154,6 +154,7 @@ async function renderCategory(categoryId: string) {
     { shell: shellOf(), initialUrl: `/category/${categoryId}` },
   );
   await settle();
+  return app;
 }
 
 const hiddenIds = () => composition.mix.state.hiddenCategories.map(({ id }) => id);
@@ -204,14 +205,13 @@ describe('the Category screen', () => {
 
   it('keeps the last Category of the Mix in it and says why, as the Mix screen does', async () => {
     await open();
-    await composition.mix.setCategory('empty', false);
     await composition.mix.setCategory('nature', false);
     await composition.mix.setCategory('arts-culture', false);
     await composition.mix.setCategory('war', false);
     await renderCategory('emotions-character');
 
     await settle(() => fireEvent.press(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })));
-    expect(hiddenIds()).toEqual(['empty', 'nature', 'arts-culture', 'war']);
+    expect(hiddenIds()).toEqual(['nature', 'arts-culture', 'war']);
     expect(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })).toBeTruthy();
     expect(screen.getByText(editionStrings.mix.lastCategoryHint)).toBeTruthy();
   });
@@ -272,15 +272,12 @@ describe('the Category screen', () => {
     expect(screen.getAllByText(/^Значення слова /)).toHaveLength(3);
   });
 
-  it('shows the hero and no cards for an empty Category', async () => {
+  it('is no screen for a Category with no live Word: its route returns to the Dashboard', async () => {
     await open();
-    await renderCategory('empty');
+    const app = await renderCategory('empty');
 
-    const hero = screen.getByTestId('category-hero');
-    expect(within(hero).getByText('КАТЕГОРІЯ · 0 слів')).toBeTruthy();
-    expect(within(hero).getByText('Порожня')).toBeTruthy();
-    expect(within(hero).getByText('ЗНАЮ 0 З 0')).toBeTruthy();
-    expect(screen.queryAllByTestId(/^category-entry-/)).toEqual([]);
+    expect(app.getPathname()).toBe('/');
+    expect(screen.queryByTestId('category-hero')).toBeNull();
   });
 });
 
@@ -370,7 +367,7 @@ describe("a Category's Subcategories (ADR 0239)", () => {
 
   it('puts the rest in from a part also in the last Category of the Mix, and keeps its last Subcategory in with the reason', async () => {
     await open();
-    for (const id of ['emotions-character', 'empty', 'nature', 'war'])
+    for (const id of ['emotions-character', 'nature', 'war'])
       await composition.mix.setCategory(id, false);
     const [, ...others] = editionInEffect.subcategories['arts-culture'] ?? [];
     for (const { id } of others) await composition.mix.setSubcategory('arts-culture', id, false);

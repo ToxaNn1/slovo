@@ -88,12 +88,17 @@ describe('a Category new to the Edition, brought by a Patch', () => {
 
     const after = await open(userState);
     const { allCategories, categoryIds } = after.mix.state;
-    expect(allCategories).toEqual(categories);
+    // Every Category with a live Word, the new one among them; the Mix offers no empty one.
+    const filled = new Set(
+      [...snapshot.words, moved].flatMap(({ retired, categoryId }) => (retired ? [] : categoryId)),
+    );
+    const offered = categories.filter(({ id }) => filled.has(id));
+    expect(offered.length).toBeLessThan(categories.length);
+    expect(allCategories).toEqual(offered);
     expect(allCategories.find(({ id }) => id === NEW_CATEGORY)?.displayName).toBe(
       'Якості й ознаки',
     );
-    // Every Category in the Mix: «Вибрано 20 з 20».
-    expect(categoryIds).toEqual(categories.map(({ id }) => id));
+    expect(categoryIds).toEqual(offered.map(({ id }) => id));
     expect((await after.categoryEntries('word', NEW_CATEGORY)).map(({ id }) => id)).toEqual([
       moved.id,
     ]);

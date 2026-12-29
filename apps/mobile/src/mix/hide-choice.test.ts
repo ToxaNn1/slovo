@@ -4,6 +4,7 @@ import { createMemoryContentPort, seedUserState } from '@slovo/core/testing';
 import { describe, expect, it } from 'vitest';
 
 import { hideChoice, hideToast } from './hide-choice';
+import { correctionIn, wordIn } from './test-support';
 import { strings, ukrainian } from '../test-support';
 
 /** The Language Pack's Categories, in its order. */
@@ -86,8 +87,8 @@ async function open(): Promise<Composition> {
     content: createMemoryContentPort({
       categories,
       correctionCategories,
-      words: [word],
-      corrections: [correction],
+      words: [word, wordIn('household-crafts')],
+      corrections: [correction, correctionIn('work')],
       idioms: [idiom],
     }),
     edition: ukrainian,
