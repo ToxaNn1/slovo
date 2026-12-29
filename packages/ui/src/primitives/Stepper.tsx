@@ -10,6 +10,33 @@ import { PressedTile } from './PressedTile';
 const KEPT_WITHIN_MS = 1000;
 
 /**
+ * Asks for the value a step away. Taps faster than the kept value comes back
+ * count from the number asked for last, so none is lost.
+ */
+function useSteps({
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}): (by: number) => void {
+  const asked = useRef({ value, min, max, at: -Infinity });
+  return (by) => {
+    const last = asked.current;
+    const now = performance.now();
+    const counts = last.min === min && last.max === max && now - last.at < KEPT_WITHIN_MS;
+    const from = counts ? last.value : value;
+    const to = Math.min(max, Math.max(min, from + by));
+    asked.current = { value: to, min, max, at: now };
+    if (to !== from) onChange(to);
+  };
+}
+
+/**
  * A whole number from `min` to `max` on a sunken track, − on its left and +
  * on its right (board 11, 90), each a `step` away (1 unless given). − takes
  * no press at `min`, + none at `max`.
@@ -42,18 +69,7 @@ export function Stepper({
   const { colors } = tokens;
   const { voice } = useEdition();
   const glyph = [typeStyle('stepperGlyph', tokens), { color: colors.ink }];
-  // Taps faster than the kept value comes back count from the number asked last, so none is lost.
-  const asked = useRef<{ value: number; min: number; max: number; at: number }>(undefined);
-  const press = (by: number) => {
-    const last = asked.current;
-    const now = performance.now();
-    const counts =
-      last !== undefined && last.min === min && last.max === max && now - last.at < KEPT_WITHIN_MS;
-    const from = counts ? last.value : value;
-    const to = Math.min(max, Math.max(min, from + by));
-    asked.current = { value: to, min, max, at: now };
-    if (to !== from) onChange(to);
-  };
+  const press = useSteps({ value, min, max, onChange });
   const tile = (label: string, mark: string, by: number, disabled: boolean) => (
     <PressedTile
       depth="action"
