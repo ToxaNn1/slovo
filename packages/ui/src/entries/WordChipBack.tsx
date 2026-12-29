@@ -45,6 +45,8 @@ export interface CardBackText {
 /** A button at the foot of a Card back; the first is the main one. */
 export interface CardBackButton {
   readonly label: string;
+  /** Every label it may take, when a tap changes it, so the row keeps one size through the change. */
+  readonly labels?: readonly string[];
   readonly accessibilityLabel?: string;
   readonly icon?: IconName | undefined;
   readonly onPress: () => void;
@@ -106,6 +108,9 @@ export function WordChipBack({
     };
   }, []);
   const [first, ...rest] = texts;
+  // Neighbours shrink together: each on its own left two sizes side by side (release pass 29.12).
+  const sharedLabels =
+    buttons.length > 1 ? buttons.flatMap(({ label, labels = [label] }) => labels) : undefined;
   return (
     <View
       testID="word-chip-back"
@@ -205,6 +210,7 @@ export function WordChipBack({
                 size="small"
                 variant={index === 0 ? 'inverse' : 'neutral'}
                 oneLine
+                sharedLabels={sharedLabels}
                 label={label}
                 accessibilityLabel={accessibilityLabel}
                 icon={icon}

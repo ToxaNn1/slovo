@@ -162,6 +162,7 @@ function FullCategoryBack({ category, ...props }: CardBackProps & { category: Ca
           : [
               {
                 label: dashboard.category[mix[share]],
+                labels: Object.values(mix).map((state) => dashboard.category[state]),
                 testID: 'word-chip-back-mix',
                 onPress: toggleMix,
               },
