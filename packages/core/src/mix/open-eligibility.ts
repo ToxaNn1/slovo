@@ -65,7 +65,8 @@ export function setBeforeFollowed({
  * Opens the Entries over the reader's choices, read live: the Mix, then the
  * Rarity Range, then the Hidden Entries, each over the user state and
  * telling `eligibility` after each change. The Entries are made first, as
- * the Mix opens over their Categories; nothing reads an eligible Entry until
+ * the Mix opens over their Categories and Subcategories with a live Entry, so
+ * an empty one is never the only one in; nothing reads an eligible Entry until
  * all three are open. The one wiring the Core composition and its tests share.
  *
  * Each of the three makes its change and writes it before it publishes, so
@@ -126,12 +127,21 @@ export async function openEligibility({
     },
   });
   const rows = createEntryRows(entries);
-  const [word, correction] = await Promise.all([
-    entries.categories(),
-    entries.correctionCategories(),
+  const [word, correction, withWords] = await Promise.all([
+    entries.categoriesWithEntries('word'),
+    entries.categoriesWithEntries('correction'),
+    content.listSubcategoriesWithWords(),
   ]);
+  const subcategories = Object.fromEntries(
+    Object.entries(edition.subcategories).map(([categoryId, all]) => [
+      categoryId,
+      all.filter(({ id }) =>
+        withWords.some((one) => one.categoryId === categoryId && one.subcategoryId === id),
+      ),
+    ]),
+  );
   const mix = await openMix({
-    edition,
+    edition: { ...edition, subcategories },
     categories: { word, correction },
     userState,
     eligibility: followed,

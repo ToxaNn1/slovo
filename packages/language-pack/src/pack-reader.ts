@@ -631,6 +631,12 @@ export function createPackReader(db: PackDatabase): PackReader {
   return {
     listCategories: () => readCategories(SQL.categories),
     listCorrectionCategories: () => readCategories(SQL.correctionCategories),
+    listSubcategoriesWithWords: () =>
+      db.getAllAsync<{ categoryId: string; subcategoryId: string }>(
+        `SELECT DISTINCT category_id AS categoryId, subcategory_id AS subcategoryId FROM words
+         WHERE retired = 0 AND subcategory_id IS NOT NULL`,
+        [],
+      ),
     listIds: (kind: EntryKind, categoryId?: string) =>
       categoryId === undefined
         ? column(SQL.ids(kind), [], 'id')

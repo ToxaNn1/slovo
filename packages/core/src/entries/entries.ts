@@ -193,6 +193,12 @@ export interface Entries {
   /** Every Category of Corrections of the Language Pack, as `categories` gives the Words'. */
   correctionCategories(): Promise<readonly Category[]>;
   /**
+   * The Categories of the kind's list with a live Entry, in the Language Pack's
+   * order: those the Mix and the Dashboard offer and count. A Category whose
+   * Entries are all Retired is left out, though `categories` still names it.
+   */
+  categoriesWithEntries(kind: CategoryKind): Promise<readonly Category[]>;
+  /**
    * The live Entries of one Category of the kind's list, the Words' or the
    * Corrections', in the Language Pack's order: a Retired one left out, the
    * Mix, the Rarity Range and the Feature Switches aside, for the Category
@@ -602,6 +608,13 @@ export function createEntries({
     });
   }
 
+  async function categoriesWithEntries(kind: CategoryKind): Promise<readonly Category[]> {
+    const all = await (kind === 'word' ? categories() : correctionCategories());
+    // The Mix's own reads of the same ids, each made once.
+    const ids = await Promise.all(all.map(({ id }) => idsOfCategory(kind, id)));
+    return all.filter((_, at) => (ids[at]?.length ?? 0) > 0);
+  }
+
   async function liveCorrections(): Promise<readonly Correction[]> {
     const [corrections, ids] = await Promise.all([live.correction(), listIds.correction()]);
     return ids.flatMap((id) => {
@@ -649,6 +662,7 @@ export function createEntries({
     },
     categories,
     correctionCategories,
+    categoriesWithEntries,
     async linkedCorrections(word) {
       const eligibleIds = new Set(await eligibleCorrectionIds(choices.mix()));
       const linkedIds = word.correctionIds.filter((id) => eligibleIds.has(id));

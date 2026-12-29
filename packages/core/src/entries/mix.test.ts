@@ -1029,7 +1029,10 @@ describe('the Categories of Corrections in the Mix', () => {
         word('w_work0', { categoryId: twin.id }),
         word('w_nature0', { categoryId: nature.id }),
       ],
-      corrections: [correction('c_one', { categoryId: work.id })],
+      corrections: [
+        correction('c_one', { categoryId: work.id }),
+        correction('c_shop', { categoryId: 'shop' }),
+      ],
     });
     const records = new Map<string, string>();
     const app = await run({ records, pack, defaultCategoryIds: 'all' });
