@@ -142,16 +142,17 @@ export function WholeWordsText({
       ]
     : [size.fontSize];
   const floor = steps.length - 1;
-  // The step tried counts only for the text, start size and lines it was tried for.
   // The words measured for the size: the text's own, or those of the texts sharing its size.
   const measured = sharedWords ?? words;
-  const fitKey = [
-    text,
+  // The measure counts for what it is taken of and nothing more: iOS reports it again only when
+  // that changes, so a text that changes among the same shared words keeps it (release look 29.12).
+  const measureKey = [
     size.fontSize,
     typeof family === 'object' ? family.files[0]?.family : family,
-    lines ?? '',
     measured.join(' '),
   ].join('|');
+  // The step tried counts only for the text, start size and lines it was tried for.
+  const fitKey = [text, lines ?? '', measureKey].join('|');
   const [fit, setFit] = useState({ key: fitKey, step: 0 });
   const step = fit.key === fitKey ? fit.step : 0;
   const triedAt = [fitKey, step].join('|');
@@ -163,7 +164,7 @@ export function WholeWordsText({
     scale,
     onRoomLayout,
     onMeasureLayout,
-  } = useTextFit(stepped ? triedAt : fitKey);
+  } = useTextFit(stepped ? [measureKey, step].join('|') : measureKey);
   const [lineCount, setLineCount] = useState<{ at: string; count: number }>();
   // A phrase with `lines`, stepped or with a least scale, must also fit them; a single word fits
   // its one line when it fits the width.
