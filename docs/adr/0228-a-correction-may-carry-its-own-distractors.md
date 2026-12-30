@@ -20,4 +20,4 @@ Decision of 2026-12-08, the owner's (ticket #2595).
 
 ## Consequences
 
-- Every live non-`wrongStress` Correction gets three drafted Distractors, written only after the owner's yes on a «БУЛО / СТАЛО» (ADR 0146).
+- Every live non-`wrongStress` Correction gets three drafted Distractors, written only after the owner's yes on a «БУЛО / СТАЛО» (ADR 0146). Amended 25.12.2026: a second agent's check stands in for that yes (ADR 0146).

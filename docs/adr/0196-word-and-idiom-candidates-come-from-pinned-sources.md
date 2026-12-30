@@ -12,7 +12,7 @@ Owner decisions of 2026-11-19 (#1119), 2026-11-26 (#1126), 2026-12-10 (spec #265
 
 - **Pinned and never in the repo.** Every file below is pinned by its version or SHA-256 and downloaded once into the sourcing cache at run time; nothing of it is committed, quoted in the repo, written to the content database or shipped.
 - **A basis, never a quotation.** A source tells the writer which Lemma or saying to draft and what it means; every Entry's text is the Edition's own (ADR 0146). A draft's sources name the dictionary (for example «Тлумачний словник української мови в 11 томах»), never the file it came from.
-- **The owner's yes first.** A candidate list goes to the owner; nothing is written to the content database before the owner's yes (ADR 0146).
+- **The owner's yes first.** A candidate list goes to the owner; nothing is written to the content database before the owner's yes (ADR 0146). Amended 25.12.2026: a second agent's check stands in for that yes (ADR 0146).
 
 ## Picking Word Lemmas: `pnpm source:lemmas`
 

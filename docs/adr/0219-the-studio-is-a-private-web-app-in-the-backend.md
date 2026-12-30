@@ -1,5 +1,5 @@
 ---
-summary: Студія Рупора is the private web app `apps/studio`, served built by the backend on its own host (STUDIO_HOST) behind the owner's password with its API under `/api`, never indexed; a Render is an overlay (an uploaded video with our overlay) or a free-style video, no Scenario composition, rendered by the stateless `apps/studio-render` service or in the owner's browser; `packages/studio-scenes` owns the one video look in its `edition` module, read straight from `editions/uk`, and `apps/video` draws with it; the Studio's data lives in the backend's Postgres in `studio_*` tables.
+summary: Deprecated and postponed since 16.12.2026 (owner), its code kept as it is. Студія Рупора is the private web app `apps/studio`, served built by the backend on its own host (STUDIO_HOST) behind the owner's password with its API under `/api`, never indexed; a Render is an overlay (an uploaded video with our overlay) or a free-style video, no Scenario composition, rendered by the stateless `apps/studio-render` service or in the owner's browser; `packages/studio-scenes` owns the one video look in its `edition` module, read straight from `editions/uk`, and `apps/video` draws with it; the Studio's data lives in the backend's Postgres in `studio_*` tables.
 ---
 
 # The studio is a private web app in the backend

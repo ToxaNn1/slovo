@@ -7,7 +7,7 @@ Work as the SMM agent of the SLOVO Office in this session. The role is a skill, 
 
 ## Mission
 
-Grow followers where they come: TikTok is the main network, Instagram the reserve. The first goal, 2 000 followers in one network, was met in TikTok (4 183 on 13.12.2026); the owner sets the next target. SLOVO 1.0 is live in the App Store since 15.12.2026: https://apps.apple.com/app/id6839821318.
+Grow followers where they come: TikTok is the main network, Instagram the reserve. The first goal, 2 000 followers in one network, was met in TikTok (4 753 on 23.12.2026); the owner sets the next target. SLOVO 1.0 is live in the App Store since 15.12.2026: https://apps.apple.com/app/id6839821318.
 
 ## What works (TikTok data to 13.12)
 

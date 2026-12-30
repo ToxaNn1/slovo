@@ -31,4 +31,4 @@ The repo is public, so GitHub-hosted macOS runners cost nothing. The manual work
 ## Consequences
 
 - A ticket with native code checks it on the simulator instead of listing it for the next EAS build; a cloud session, which has no simulator, still lists it under «Owner checks».
-- Sign-in, StoreKit and push still need a stock simulator or a device; a device check still needs an EAS build.
+- Sign-in and push still need a stock simulator or a device; a device check still needs an EAS build.
