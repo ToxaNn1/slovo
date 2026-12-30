@@ -1,8 +1,8 @@
 import type { EntryFeedCard, Haptics } from '@slovo/core';
 import { EditionProvider, EntryCard, HapticsProvider, UndoToastProvider } from '@slovo/ui';
-import { entryCardFrame } from '@slovo/ui/tokens';
+import { swipeStampLayout } from '@slovo/ui/tokens';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, within } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -62,7 +62,7 @@ const haptics: Haptics = {
 
 const window = Dimensions.get('window');
 
-async function renderMarked(size: { width: number; height: number }) {
+async function renderMarked(size: { width: number; height: number }, under?: number) {
   Dimensions.set({ window: { ...window, ...size } });
   await render(
     <GestureHandlerRootView>
@@ -71,7 +71,7 @@ async function renderMarked(size: { width: number; height: number }) {
           <UndoToastProvider>
             <EntryCard
               card={card}
-              page={{ testID: 'page' }}
+              page={{ testID: 'page', ...(under !== undefined && { under }) }}
               slots={{
                 corner: null,
                 swipe: { mark: 'known', onMark: () => undefined, onUndo: () => undefined },
@@ -88,9 +88,6 @@ afterEach(() => {
   Dimensions.set({ window });
 });
 
-/** How high the stamp's box stands over the card's tab bar, whatever room lies under the card. */
-const OVER_THE_BAR = 10;
-
 // «Суфлер» on a 360 × 640 phone: its tab had room for one line, and opened into its scroll.
 describe('a card that fills its page on Android', () => {
   it.each([
@@ -101,9 +98,17 @@ describe('a card that fills its page on Android', () => {
 
     expect(screen.getByTestId('swipe-frame')).toHaveStyle({ paddingBottom: room });
     expect(screen.getByTestId('page-frame')).toHaveStyle({ paddingBottom: foot });
-    // The stamp keeps its place on the card, over the tab names.
-    expect(screen.getByTestId('swipe-stamp')).toHaveStyle({
-      bottom: room + entryCardFrame.padding.bottom + entryCardFrame.tabBar.height + OVER_THE_BAR,
+    // The stamp hangs off the card, not the page: it keeps its place over the tab
+    // names, and with less room under the card it does not come down onto them.
+    expect(within(screen.getByTestId('swipe-card')).getByTestId('swipe-stamp')).toHaveStyle({
+      bottom: swipeStampLayout.raised,
     });
+  });
+
+  // A list's Feed has no tab bar: Android's three navigation buttons lie over its foot.
+  it('stands over the navigation buttons where no tab bar is under it', async () => {
+    await renderMarked({ width: 360, height: 640 }, 48);
+
+    expect(screen.getByTestId('page-frame')).toHaveStyle({ paddingBottom: 60 });
   });
 });
