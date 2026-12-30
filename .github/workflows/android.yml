@@ -82,6 +82,7 @@ jobs:
             emulator-app-${{ runner.os }}-${{ runner.arch }}-${{
             hashFiles('.github/workflows/android.yml', 'pnpm-lock.yaml', 'app/app.json', 'apps/mobile/package.json',
             'apps/mobile/app.config.ts', 'apps/mobile/plugins/**', 'apps/mobile/modules/**', 'editions/*/edition.json',
+            'editions/uk/widget-snapshot.example.json', 'apps/widget-tests/Fixtures/**',
             'editions/uk/tokens.json', 'packages/ui/src/tokens/**', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
       - uses: ./.github/actions/setup
         if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
@@ -114,6 +115,18 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-debug-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**') }}
           restore-keys: gradle-debug-${{ runner.os }}-
+      # The JVM tests of the app's own Word widget (`modules/widget`), which mirror
+      # apps/widget-tests; no build is kept when one fails.
+      - name: Test the widget's Kotlin
+        if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
+        working-directory: apps/mobile/android
+        run: |
+          if ! ./gradlew :widget:testDebugUnitTest > "$ARTIFACTS/gradle-widget.log" 2>&1; then
+            grep -E '^e: |FAILED|What went wrong' -A3 "$ARTIFACTS/gradle-widget.log" | head -60
+            exit 1
+          fi
+          grep -hoE '<testsuite name="[^"]+" tests="[0-9]+" skipped="[0-9]+" failures="[0-9]+"' \
+            ../modules/widget/android/build/test-results/testDebugUnitTest/*.xml
       # Only the emulator's ABI: the other three would only slow the build.
       - name: Build the development client for the emulator
         if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
@@ -334,8 +347,10 @@ jobs:
           # #2888: the same once 2841 allowed the exact alarm: each with `window=0`.
           adb shell dumpsys alarm | grep -A4 'app.slovo.uk' > "$ARTIFACTS/alarms-$run-exact.txt" || true
           echo "alarm windows on $run: before $(grep -o 'window=[^ ]*' "$ARTIFACTS/alarms-$run-inexact.txt" | sort | uniq -c | tr '\n' ' '), after $(grep -o 'window=[^ ]*' "$ARTIFACTS/alarms-$run-exact.txt" | sort | uniq -c | tr '\n' ' ')"
-          # Only the app's own alarms count: `grep -A4` also catches lines of its neighbours'.
+          # Only the notifications' alarms count: `grep -A4` also catches lines of its
+          # neighbours', and the widget's own turn is inexact by design (#2834).
           if ! awk '/Alarm\{/ { own = / app\.slovo\.uk\}/ }
+            /tag=.*app\.slovo\.widget/ { own = 0 }
             own && /window=/ { alarms++; if (!/ window=0 /) late++ }
             END { exit !(alarms && !late) }' "$ARTIFACTS/alarms-$run-exact.txt"; then
             echo "::error::with the exact alarm allowed, $run has no notification alarm or one with a window"

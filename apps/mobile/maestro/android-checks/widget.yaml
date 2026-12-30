@@ -1,0 +1,40 @@
+# #2834: the Word widget. Placed from the launcher's list of widgets, it shows
+# a Word of the Widget Snapshot, and a tap opens that Entry in the app. The
+# widget stays on the home screen, so its alarm is in the run's `alarms-*.txt`.
+appId: app.slovo.uk
+---
+- runFlow: ../dismiss-dev-menu.yaml
+- runFlow: ../app-pass/close-first-week.yaml
+# The app writes the snapshot as it goes to the background.
+- pressKey: home
+- waitForAnimationToEnd
+- longPressOn:
+    point: 50%,45%
+- waitForAnimationToEnd
+- takeScreenshot: widget-launcher-menu
+- tapOn: Widgets|Віджети
+- waitForAnimationToEnd
+- takeScreenshot: widget-list
+- scrollUntilVisible:
+    element: SLOVO
+    timeout: 60000
+- tapOn: SLOVO
+- waitForAnimationToEnd
+- takeScreenshot: widget-in-list
+- tapOn: Рідкісне слово.*
+- waitForAnimationToEnd
+- tapOn: Add.*|Додати.*
+- waitForAnimationToEnd
+- pressKey: home
+- extendedWaitUntil:
+    visible:
+      id: app.slovo.uk:id/slovo_widget_second_line
+    timeout: 20000
+- takeScreenshot: widget-placed
+- tapOn:
+    id: app.slovo.uk:id/slovo_widget_headline
+- extendedWaitUntil:
+    visible:
+      id: entry-screen
+    timeout: 30000
+- takeScreenshot: widget-entry
