@@ -198,7 +198,7 @@ export type AppIcons = z.infer<typeof AppIconsSchema>;
  */
 export const editionSite = (domain: string, editionId: string) => `https://${domain}/${editionId}`;
 
-/** The app's page on Google Play, by its Android package, the bundle id (ADR 0239). */
+/** The app's page on Google Play, by its Android package, the bundle id (ADR 0249). */
 export const googlePlayAddress = (bundleId: string) =>
   `https://play.google.com/store/apps/details?id=${bundleId}`;
 

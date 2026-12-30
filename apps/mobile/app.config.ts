@@ -84,7 +84,7 @@ function appSplash(app: AppFolder): SplashPluginOptions {
 }
 
 /**
- * The Android side of the one app (ADR 0239): the package is the bundle id,
+ * The Android side of the one app (ADR 0249): the package is the bundle id,
  * the icon is the AppConfig's adaptive icon, and the permissions are only
  * those the app uses. Notifications may ask for the exact alarm, which the
  * reader allows on the system page the local module `modules/exact-alarm`
