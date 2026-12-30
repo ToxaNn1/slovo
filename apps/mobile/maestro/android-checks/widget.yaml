@@ -18,8 +18,17 @@ appId: app.slovo.uk
 - scrollUntilVisible:
     element: SLOVO
     timeout: 60000
+# Off the bottom edge, where the navigation bar takes the tap.
+- swipe:
+    start: 50%,75%
+    end: 50%,45%
+    duration: 1000
+- waitForAnimationToEnd
 - tapOn: SLOVO
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Рідкісне слово.*
+    timeout: 30000
 - takeScreenshot: widget-in-list
 - tapOn: Рідкісне слово.*
 - waitForAnimationToEnd
