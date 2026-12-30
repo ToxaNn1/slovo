@@ -19,7 +19,7 @@ import { Linking } from 'react-native';
 import NotificationsScreen from '../app/settings/notifications';
 import { editionStrings } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
-import type { ExactAlarm } from './exact-alarm';
+import type { ExactAlarm } from '../device/exact-alarm';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 
 const strings = editionStrings.notifications;
