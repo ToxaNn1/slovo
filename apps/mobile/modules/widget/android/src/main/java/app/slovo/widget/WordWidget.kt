@@ -46,6 +46,9 @@ object WordWidget {
   /** The key of the shuffle of Усі слова, the mode's name on iOS. */
   private const val SHUFFLE_KEY = "allEntries"
 
+  /** A new Word every hour, and one at midnight. */
+  internal val CADENCE = WidgetCadence.HOUR
+
   /** The shortest window Android lets an inexact alarm have. */
   private const val SHORTEST_WINDOW = 10 * 60 * 1000L
 
@@ -56,7 +59,7 @@ object WordWidget {
     val app = context.applicationContext
     drawing.execute {
       try {
-        drawNow(app, WidgetEdition.of(app), WidgetCadence.FIVE_MINUTES, System.currentTimeMillis())
+        drawNow(app, WidgetEdition.of(app), CADENCE, System.currentTimeMillis())
       } catch (error: Exception) {
         Log.w("SlovoWidget", "Could not draw the widget", error)
       } finally {

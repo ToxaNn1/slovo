@@ -56,7 +56,7 @@ class WordWidgetTest {
     return widget
   }
 
-  private fun draw(now: Long = NOW, cadence: WidgetCadence = WidgetCadence.FIVE_MINUTES) =
+  private fun draw(now: Long = NOW, cadence: WidgetCadence = WordWidget.CADENCE) =
     WordWidget.drawNow(context, EDITION, cadence, now)
 
   private fun text(widget: Int, id: Int): String =
@@ -74,7 +74,7 @@ class WordWidgetTest {
     val widget = place()
     draw()
     val shown = checkNotNull(WidgetSnapshot.decode(snapshot()))
-    val id = WidgetDay.picks(shown.allEntries, listOf(NOW), 300_000, "allEntries", kyiv).single()
+    val id = WidgetDay.picks(shown.allEntries, listOf(NOW), 3_600_000, "allEntries", kyiv).single()
     val entry = shown.entries(listOf(id)).single()
     assertEquals(entry.headline, text(widget, R.id.slovo_widget_headline))
     assertEquals(entry.secondLine, text(widget, R.id.slovo_widget_second_line))
@@ -99,13 +99,13 @@ class WordWidgetTest {
   }
 
   @Test
-  fun `the next draw is due at the next turn, or at midnight, and wakes no sleeping phone`() {
+  fun `the next draw is due at the next hour, or at midnight, and wakes no sleeping phone`() {
     write(snapshot())
     place()
     draw()
     val turn = alarms.scheduledAlarms.single()
     assertEquals(AlarmManager.RTC, turn.type)
-    assertEquals(checkNotNull(WidgetClock.instant("2026-12-30T19:35:00Z")), turn.triggerAtMs)
+    assertEquals(checkNotNull(WidgetClock.instant("2026-12-30T20:00:00Z")), turn.triggerAtMs)
     draw(cadence = WidgetCadence.DAY)
     assertEquals(
       checkNotNull(WidgetClock.instant("2026-12-30T22:00:00Z")), alarms.scheduledAlarms.single().triggerAtMs,
@@ -120,7 +120,7 @@ class WordWidgetTest {
     val late = NOW + 26 * 3_600_000L + 123_000
     draw(now = late)
     val shown = checkNotNull(WidgetSnapshot.decode(snapshot()))
-    val id = WidgetDay.picks(shown.allEntries, listOf(late), 300_000, "allEntries", kyiv).single()
+    val id = WidgetDay.picks(shown.allEntries, listOf(late), 3_600_000, "allEntries", kyiv).single()
     assertEquals(shown.entries(listOf(id)).single().headline, text(widget, R.id.slovo_widget_headline))
   }
 
