@@ -6,6 +6,7 @@ import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 
 import { useTokens } from '../providers/TokensProvider';
 import { swipeStampLayout, typeStyle, roleTextSize } from '../tokens';
+import { useStampRoom } from './stamp-cover';
 
 /** A marked card's stamp on its bottom edge, raised where the card fills its page. */
 export function SwipeMarksStamp({
@@ -23,6 +24,8 @@ export function SwipeMarksStamp({
 }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
+  // `raised` counts the room under the card in.
+  const raised = swipeStampLayout.raised - swipeStampLayout.room + useStampRoom();
   return (
     <Animated.View
       pointerEvents="none"
@@ -32,7 +35,7 @@ export function SwipeMarksStamp({
       }}
       style={[
         styles.stamp,
-        fill && styles.stampRaised,
+        fill && { bottom: raised },
         {
           borderColor: colors.ink,
           backgroundColor: colors.surface,
@@ -60,5 +63,4 @@ const styles = StyleSheet.create({
     paddingVertical: swipeStampLayout.paddingVertical,
     paddingHorizontal: swipeStampLayout.paddingHorizontal,
   },
-  stampRaised: { bottom: swipeStampLayout.raised },
 });
