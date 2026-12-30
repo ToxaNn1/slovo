@@ -36,6 +36,11 @@ describe('SearchField', () => {
     expect(screen.getByPlaceholderText('Search a word')).toHaveAccessibleName('Search');
   });
 
+  it('sets its text in the middle of the box on Android', async () => {
+    await render(<Search />);
+    expect(screen.getByPlaceholderText(/./)).toHaveStyle({ textAlignVertical: 'center' });
+  });
+
   it('clears the query with its clear button', async () => {
     await render(<Search />);
     await fireEvent.changeText(screen.getByLabelText('Search'), 'gre');

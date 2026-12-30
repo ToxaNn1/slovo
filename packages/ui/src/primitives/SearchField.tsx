@@ -174,6 +174,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     alignSelf: 'stretch',
+    // Android sets a stretched field's text at its top.
+    textAlignVertical: 'center',
   },
   placeholder: { flex: 1, minWidth: 0 },
   clear: {
