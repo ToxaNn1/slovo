@@ -1,0 +1,139 @@
+# What iOS 1.1.0 brought to Android (#2834): a sheet with a field keeps it above
+# the keyboard (Feedback, a new Collection, an Own Word), a Word card turned
+# with its Word Chip, a Feed card in each Word Font with its stress mark, and
+# the app's icon on the launcher. Runs last, as its name sorts after the
+# tickets'. Starts on the Feed; puts the first Word Font back.
+appId: app.slovo.uk
+---
+# «Написати нам»: the text, then the email under it.
+- openLink: slovo://settings/help
+- runFlow: ../dismiss-dev-menu.yaml
+- tapOn:
+    id: help-write
+- waitForAnimationToEnd
+- tapOn:
+    id: feedback-sheet-text
+- waitForAnimationToEnd
+- assertVisible:
+    id: feedback-sheet-text
+- assertVisible:
+    id: feedback-sheet-send
+- takeScreenshot: sheet-feedback-text
+- pressKey: back
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: feedback-sheet-email
+- tapOn:
+    id: feedback-sheet-email
+- waitForAnimationToEnd
+- assertVisible:
+    id: feedback-sheet-email
+- takeScreenshot: sheet-feedback-email
+- repeat:
+    while:
+      visible:
+        id: feedback-sheet-send
+    times: 3
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
+- assertNotVisible:
+    id: feedback-sheet-send
+
+# A new Collection's name.
+- openLink: slovo://feed
+- runFlow: ../dismiss-dev-menu.yaml
+- runFlow: ../app-pass/close-first-week.yaml
+- tapOn: 'Додати до колекції'
+- waitForAnimationToEnd
+- tapOn:
+    id: collection-new
+- waitForAnimationToEnd
+- tapOn:
+    id: collection-name
+- waitForAnimationToEnd
+- assertVisible:
+    id: collection-name
+- takeScreenshot: sheet-collection-name
+- repeat:
+    while:
+      visible:
+        id: collection-name|collection-new|collection-done
+    times: 4
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
+- assertNotVisible:
+    id: collection-name|collection-new|collection-done
+
+# The card turned to its Category, with the Words of it, and back.
+- tapOn:
+    id: word-category
+- waitForAnimationToEnd
+- assertVisible:
+    id: word-chip-back-title
+- takeScreenshot: word-chip-back
+- tapOn:
+    id: word-chip-back-front
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: word-chip-back-title
+
+# An Own Word: the word, then its meaning.
+- openLink: slovo://saved/own-words
+- runFlow: ../dismiss-dev-menu.yaml
+- tapOn:
+    id: own-words-add
+- waitForAnimationToEnd
+- tapOn:
+    id: own-word-text
+- waitForAnimationToEnd
+- assertVisible:
+    id: own-word-text
+- takeScreenshot: sheet-own-word-text
+- tapOn:
+    id: own-word-meaning
+- waitForAnimationToEnd
+- assertVisible:
+    id: own-word-meaning
+- takeScreenshot: sheet-own-word-meaning
+- repeat:
+    while:
+      visible:
+        id: own-word-text|own-word-meaning
+    times: 3
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
+- assertNotVisible:
+    id: own-word-text
+
+# The Word Fonts.
+- runFlow:
+    file: ../word-font.yaml
+    env:
+      FONT: book
+- runFlow:
+    file: ../word-font.yaml
+    env:
+      FONT: calligraphic
+- runFlow:
+    file: ../word-font.yaml
+    env:
+      FONT: notebook
+- runFlow:
+    file: ../word-font.yaml
+    env:
+      FONT: poster
+
+# The icon among the launcher's apps.
+- pressKey: home
+- waitForAnimationToEnd
+- swipe:
+    start: 50%,85%
+    end: 50%,15%
+- waitForAnimationToEnd
+- takeScreenshot: launcher
+- openLink: slovo://feed
+- runFlow: ../dismiss-dev-menu.yaml

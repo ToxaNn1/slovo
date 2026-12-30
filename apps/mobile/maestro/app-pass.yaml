@@ -69,7 +69,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT || '.'}/app-pass-sheet-collection
 - runFlow: app-pass/close-sheet.yaml
-- tapOn: 'Статистика: .*'
+- tapOn:
+    id: stats-pill
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT || '.'}/app-pass-sheet-stats
 # Android's Back closes a sheet (ticket #2841); iOS has none.
