@@ -121,8 +121,17 @@ jobs:
         if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
         working-directory: apps/mobile/android
         run: |
-          if ! ./gradlew :widget:testDebugUnitTest > "$ARTIFACTS/gradle-widget.log" 2>&1; then
-            grep -E '^e: |FAILED|What went wrong' -A3 "$ARTIFACTS/gradle-widget.log" | head -60
+          # Maven Central refuses a busy runner (429) now and then: only a failed
+          # download is tried again, never a failed test.
+          log="$ARTIFACTS/gradle-widget.log"
+          for try in 1 2 3 4; do
+            ./gradlew :widget:testDebugUnitTest > "$log" 2>&1 && passed=1 && break
+            grep -qE 'Received status code (429|5[0-9][0-9])|MavenArtifactFetcher' "$log" || break
+            echo "::warning::a download of the widget's tests failed (try $try)"
+            sleep 60
+          done
+          if [ -z "${passed:-}" ]; then
+            grep -E '^e: |FAILED|What went wrong' -A3 "$log" | head -60
             exit 1
           fi
           grep -hoE '<testsuite name="[^"]+" tests="[0-9]+" skipped="[0-9]+" failures="[0-9]+"' \
