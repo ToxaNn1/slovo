@@ -43,6 +43,12 @@ appId: app.slovo.uk
     when:
       true: ${output.late}
     commands:
+      # Under the fold on the smallest phone, as «Слово» is once it scrolled.
+      - scrollUntilVisible:
+          element:
+            id: notifications-reminder
+          direction: DOWN
+          centerElement: true
       - tapOn:
           id: notifications-reminder
       - waitForAnimationToEnd
@@ -58,6 +64,11 @@ appId: app.slovo.uk
       - inputText: '59'
       - tapOn: Готово
       - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element:
+            id: notifications-word
+          direction: UP
+          centerElement: true
 - tapOn:
     id: notifications-word
 - waitForAnimationToEnd
