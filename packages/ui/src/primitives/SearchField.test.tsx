@@ -2,6 +2,7 @@ import { EditionProvider, SearchField } from '@slovo/ui';
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { testStrings } from '../test-strings';
 
 function Search() {
@@ -36,9 +37,13 @@ describe('SearchField', () => {
     expect(screen.getByPlaceholderText('Search a word')).toHaveAccessibleName('Search');
   });
 
-  it('sets its text in the middle of the box on Android', async () => {
+  it('pads its text alike above and below, so Android sets it in the middle of the box', async () => {
     await render(<Search />);
-    expect(screen.getByPlaceholderText(/./)).toHaveStyle({ textAlignVertical: 'center' });
+    const { paddingTop, marginTop, paddingVertical } =
+      StyleSheet.flatten(
+        screen.getByPlaceholderText('Search a word').props['style'] as StyleProp<TextStyle>,
+      ) ?? {};
+    expect({ paddingTop, marginTop, paddingVertical }).toEqual({ paddingVertical: 0 });
   });
 
   it('clears the query with its clear button', async () => {

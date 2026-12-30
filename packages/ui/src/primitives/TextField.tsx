@@ -14,6 +14,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useTextScale } from '../text-scale';
 import {
   oneLineBreakMode,
+  paddedTypeStyle,
   roleSize,
   space,
   textFieldDrawing,
@@ -114,7 +115,7 @@ export function TextField({
           placeholderTextColor={colors.muted}
           selectionColor={colors.accent}
           style={[
-            typeStyle('fieldText', tokens),
+            paddedTypeStyle('fieldText', tokens),
             styles.input,
             multiline && [styles.tallInput, { maxHeight: tallest }],
             { color: colors.ink },
@@ -178,6 +179,7 @@ const styles = StyleSheet.create({
     borderRadius: textFieldDrawing.radius,
   },
   tallBox: { minHeight: textFieldDrawing.tallHeight, paddingVertical: space[3] },
-  input: { flex: 1, alignSelf: 'stretch' },
+  // Android's own padding would move the text off the middle of the box.
+  input: { flex: 1, alignSelf: 'stretch', paddingVertical: 0 },
   tallInput: { textAlignVertical: 'top' },
 });
