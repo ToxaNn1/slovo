@@ -1,10 +1,12 @@
 ---
-summary: Accepted 25.12.2026. The heart on the widget appends a Widget Wish to `widget-wishes.json` in the App Group; the app applies the wishes through Favorites at its opening and each return, the latest wish of an Entry winning. The widget never writes user state.
+summary: Accepted 25.12.2026. The heart on the widget appends a Widget Wish to `widget-wishes.json` in the App Group; the app applies the wishes through Favorites at its opening and each return, the latest wish of an Entry winning. The widget never writes user state. Android's widget writes nothing at all.
 ---
 
 # The widget writes wishes, never user state
 
 Status: **accepted** by the owner on 25.12.2026, with the widget's package (`widgetButtons`).
+
+**Amended (2026-12-30, #2834).** Android's widget has no buttons, so it writes no Widget Wishes and no other file: it only reads the Widget Snapshot.
 
 **Why.** The heart on the widget adds an Entry to the Favorites without opening the app. The widget's process can't do that itself: the user state lives in the app's database behind the Core, a write to it counts the Community Counters and queues a Sync change, and two processes writing it would need a lock and a second copy of those rules in Swift. Until now the widget only read the Widget Snapshot.
 
