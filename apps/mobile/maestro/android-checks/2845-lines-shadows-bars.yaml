@@ -16,6 +16,15 @@ appId: app.slovo.uk
 - tapOn:
     id: tab-home
 - waitForAnimationToEnd
+# The card's own title and its tab's text, whatever its kind: unseen until they are measured.
+- extendedWaitUntil:
+    visible:
+      id: word-lemma|correction-standard|correction-non-standard|idiom-expression|synonym-row-dominant|tip-title
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: .*-tab-content
+    timeout: 15000
 - takeScreenshot: 2845-feed-card
 - tapOn:
     id: tab-mix
@@ -98,6 +107,15 @@ appId: app.slovo.uk
 - tapOn:
     id: tab-home
 - waitForAnimationToEnd
+# The card's own title and its tab's text, whatever its kind: unseen until they are measured.
+- extendedWaitUntil:
+    visible:
+      id: word-lemma|correction-standard|correction-non-standard|idiom-expression|synonym-row-dominant|tip-title
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: .*-tab-content
+    timeout: 15000
 - takeScreenshot: 2845-feed-card-largest
 - tapOn:
     id: tab-game
