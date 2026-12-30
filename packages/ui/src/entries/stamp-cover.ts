@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
-import { useWindowDimensions } from 'react-native';
 
-import { platformDrawing, swipeStampLayout } from '../tokens';
+import { useCardFills } from '../primitives/card-foot';
+import { swipeStampLayout } from '../tokens';
 
 /**
  * How much of the foot of a tabbed card's content the Knowledge Mark's stamp
@@ -20,7 +20,5 @@ export const useStampCover = () => useContext(StampCoverContext);
  * as much lower over the page's foot, so it keeps its place on the card.
  */
 export function useStampRoom(): number {
-  return useWindowDimensions().height < platformDrawing().cardFillsBelow
-    ? 0
-    : swipeStampLayout.room;
+  return useCardFills() ? 0 : swipeStampLayout.room;
 }

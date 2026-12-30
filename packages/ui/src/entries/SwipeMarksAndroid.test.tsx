@@ -71,6 +71,7 @@ async function renderMarked(size: { width: number; height: number }) {
           <UndoToastProvider>
             <EntryCard
               card={card}
+              page={{ testID: 'page' }}
               slots={{
                 corner: null,
                 swipe: { mark: 'known', onMark: () => undefined, onUndo: () => undefined },
@@ -93,12 +94,13 @@ const OVER_THE_BAR = 10;
 // «Суфлер» on a 360 × 640 phone: its tab had room for one line, and opened into its scroll.
 describe('a card that fills its page on Android', () => {
   it.each([
-    { phone: 'shorter than the iPhone SE', size: { width: 360, height: 640 }, room: 0 },
-    { phone: 'as tall as the iPhone SE', size: { width: 375, height: 667 }, room: 40 },
-  ])('leaves $room points under it on a phone $phone', async ({ size, room }) => {
+    { phone: 'shorter than the iPhone SE', size: { width: 360, height: 640 }, room: 0, foot: 12 },
+    { phone: 'as tall as the iPhone SE', size: { width: 375, height: 667 }, room: 40, foot: 24 },
+  ])('leaves $room points under it on a phone $phone', async ({ size, room, foot }) => {
     await renderMarked(size);
 
     expect(screen.getByTestId('swipe-frame')).toHaveStyle({ paddingBottom: room });
+    expect(screen.getByTestId('page-frame')).toHaveStyle({ paddingBottom: foot });
     // The stamp keeps its place on the card, over the tab names.
     expect(screen.getByTestId('swipe-stamp')).toHaveStyle({
       bottom: room + entryCardFrame.padding.bottom + entryCardFrame.tabBar.height + OVER_THE_BAR,
