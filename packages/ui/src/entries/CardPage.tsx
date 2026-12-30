@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useCardFoot } from '../primitives/card-foot';
 import { useCardRoom } from '../primitives/FeedPageFrame';
 import { PagerScrollView } from '../primitives/VerticalPager';
 import { space } from '../tokens';
@@ -30,17 +31,18 @@ export function CardPage({
   children: ReactNode;
 }) {
   const room = useCardRoom();
+  const paddingBottom = useCardFoot();
   return framed ? (
     <View
       testID={`${page.testID}-frame`}
-      style={[styles.page, styles.content, { paddingTop: room.framed }]}
+      style={[styles.page, styles.content, { paddingBottom }, { paddingTop: room.framed }]}
     >
       {children}
     </View>
   ) : (
     <PagerScrollView
       testID={`${page.testID}-scroll`}
-      contentContainerStyle={[styles.content, { paddingTop: room.scrolled }]}
+      contentContainerStyle={[styles.content, { paddingBottom }, { paddingTop: room.scrolled }]}
     >
       {children}
     </PagerScrollView>
@@ -49,6 +51,6 @@ export function CardPage({
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  // The card closer to the edges, the board's 24 points over the bottom.
-  content: { flexGrow: 1, paddingHorizontal: space[3], paddingBottom: space[6] },
+  // The card closer to the edges; the room under it is `useCardFoot`.
+  content: { flexGrow: 1, paddingHorizontal: space[3] },
 });
