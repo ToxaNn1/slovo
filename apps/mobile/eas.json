@@ -28,6 +28,9 @@
       "android": {
         "buildType": "app-bundle"
       },
+      "env": {
+        "EXPO_PUBLIC_SLOVO_API_URL": "https://staging.slovoapp.org"
+      },
       "node": "22.23.4",
       "pnpm": "12.11.2"
     },
