@@ -12,6 +12,7 @@ import {
   AccessibilityInfo,
   Dimensions,
   Keyboard,
+  Platform,
   Pressable,
   Text,
   type KeyboardEvent,
@@ -534,6 +535,62 @@ describe('BottomSheet over a keyboard', () => {
 
     await pass(300);
     expect(sheetNow().down).toBe(0);
+  });
+
+  describe('on Android', () => {
+    /** The system bars, which the sheet's own window lies under and the app's height leaves out. */
+    const BARS = 72;
+    const WINDOW = SCREEN + BARS;
+
+    beforeEach(() => {
+      jest.replaceProperty(Platform, 'OS', 'android');
+    });
+
+    /** Android says the keyboard has moved once it is in its place; it names no duration. */
+    async function keyboardMoved(name: 'keyboardDidShow' | 'keyboardDidHide') {
+      const screenY = name === 'keyboardDidShow' ? WINDOW - KEYBOARD : WINDOW;
+      const place = { screenX: 0, screenY, width: 390, height: KEYBOARD };
+      await act(() => {
+        keyboard.get(name)?.({ duration: 0, easing: 'keyboard', endCoordinates: place });
+      });
+      await pass(450);
+    }
+
+    async function renderInWindow() {
+      await renderSheet();
+      await fireEvent(screen.getByTestId('sheet'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: WINDOW } },
+      });
+      await pass(450);
+    }
+
+    /** How far the sheet's bottom edge stands above the bottom of its window. */
+    function roomNow(): number {
+      const room = getAnimatedStyle(screen.getByTestId('sheet-room')) as { paddingBottom: number };
+      return room.paddingBottom;
+    }
+
+    it('stands on the keyboard once it is up, measured from the bottom of its own window', async () => {
+      await renderInWindow();
+      expect(roomNow()).toBe(0);
+
+      await keyboardMoved('keyboardDidShow');
+
+      expect(roomNow()).toBe(KEYBOARD);
+      expect(sheetNow().down).toBe(0);
+      expect(filled()).toBeGreaterThanOrEqual(KEYBOARD);
+    });
+
+    it('comes back to the bottom once the keyboard is gone', async () => {
+      await renderInWindow();
+      await keyboardMoved('keyboardDidShow');
+      expect(roomNow()).toBe(KEYBOARD);
+
+      await keyboardMoved('keyboardDidHide');
+
+      expect(roomNow()).toBe(0);
+      expect(filled()).toBe(0);
+    });
   });
 });
 
