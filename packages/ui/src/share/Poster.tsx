@@ -224,7 +224,13 @@ export function Poster({
           <Text
             {...roleTextSize('posterHeadline')}
             testID={`${testID}-headline`}
-            style={[face(size), dropAt('posterHeadline', size), { color: colors.onAccent }]}
+            style={[
+              face(size),
+              dropAt('posterHeadline', size),
+              // The lines are broken already: the box runs on to the card's edge, so
+              // Android, which rounds each letter to whole pixels, breaks no word.
+              { color: colors.onAccent, marginRight: -side },
+            ]}
           >
             {broken}
           </Text>
