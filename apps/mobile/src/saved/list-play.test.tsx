@@ -13,6 +13,7 @@ import ListFlashcardsScreen from '../app/saved/flashcards';
 import HistoryScreen from '../app/saved/history';
 import SavedLayout from '../app/saved/_layout';
 import ListGameScreen from '../app/saved/play';
+import { watchBackHandler } from '../device/test-back-handler';
 import { activeEditionFiles } from '../edition/edition';
 import { gameRulesSeen, seeGameRules } from '../game/game-rules-seen';
 import { opened, testShell } from '../shell/test-support';
@@ -40,9 +41,11 @@ const word = (index: number): Word => ({
 });
 
 let composition: Composition;
+let back: ReturnType<typeof watchBackHandler>;
 
 beforeEach(async () => {
   jest.useFakeTimers();
+  back = watchBackHandler();
   composition = await openComposition({
     content: createMemoryContentPort({
       categories: [{ id: 'nature', displayName: 'Природа', description: 'Природа.', tone: 'loud' }],
@@ -265,6 +268,23 @@ describe('«Грати» on a list', () => {
     expect(composition.game.state.current).toBeUndefined();
   });
 
+  // Ticket #2841: Android's Back in a Round asks as its ✕ does.
+  it('asks «Вийти з гри?» on Back in a List Game, and goes back only once told to', async () => {
+    const app = await openFavorites(6);
+    await play('guess-word');
+
+    await settle(() => {
+      expect(back.press()).toBe(true);
+    });
+    expect(screen.getByText('Вийти з гри?')).toBeTruthy();
+    expect(app.getPathname()).toBe('/saved/play');
+    expect(composition.game.state.current?.list).toHaveLength(6);
+
+    await settle(() => fireEvent.press(screen.getByTestId('game-exit-dialog-destructive')));
+    expect(app.getPathname()).toBe('/saved/favorites');
+    expect(composition.game.state.current).toBeUndefined();
+  });
+
   it('shows the guide before the first Flashcards on the device alone', async () => {
     await openFavorites(6);
     await play('flashcards');
@@ -302,6 +322,25 @@ describe('«Грати» on a list', () => {
     expect(composition.knowledge.isKnown(first)).toBe(true);
     expect(app.getPathname()).toBe('/saved/favorites');
     expect(composition.flashcards.state).toBeUndefined();
+  });
+
+  it('leaves Flashcards on Back as their ✕ does, with no question and the answers kept', async () => {
+    const app = await openFavorites(6);
+    seeGameRules('flashcards');
+    await play('flashcards');
+    const first = composition.flashcards.state?.cards[0]?.id ?? '';
+    await settle(async () => {
+      composition.flashcards.flip();
+      await composition.flashcards.answer('known');
+    });
+
+    await settle(() => {
+      expect(back.press()).toBe(true);
+    });
+
+    expect(app.getPathname()).toBe('/saved/favorites');
+    expect(composition.flashcards.state).toBeUndefined();
+    expect(composition.knowledge.isKnown(first)).toBe(true);
   });
 
   it('goes from card to card by «Знаю» alone, with no flip, to the end screen', async () => {
