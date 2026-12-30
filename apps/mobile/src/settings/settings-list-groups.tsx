@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { nativeModules } from '@/device/device-native-modules';
+import { devicePlatform } from '@/device/device-platform';
 import { editionStrings } from '@/edition/edition';
 import { useAppIcon } from '@/settings/app-icon';
 import { colorsOnOffer, colorsRowValue } from '@/settings/colors';
@@ -11,6 +12,8 @@ import type { SettingsListBase } from '@/settings/settings-list-state';
 
 const strings = editionStrings.settings;
 const subtitles = strings.rowSubtitles;
+/** Android's widget has a module of its own and is on the home screen alone. */
+const onAndroid = devicePlatform === 'android';
 
 /** The Themes in the board's order, Світла · Темна · Системна; the stored values and the default stay as they are. */
 const THEME_ORDER = ['light', 'dark', 'system'] as const satisfies readonly Theme[];
@@ -197,13 +200,13 @@ export function SoundGroup({
             },
           }}
         />
-        {/* The widget is the iPhone's for now: a binary without its modules has no row to it. */}
-        {nativeModules.has('widget') && (
+        {/* A binary without the widget's modules has no row to it. */}
+        {nativeModules.has(onAndroid ? 'androidWidget' : 'widget') && (
           <SettingsRow
             testID="settings-row-widgets"
             icon="widgets"
             label={strings.rows.widgets}
-            subtitle={subtitles.widgets}
+            subtitle={onAndroid ? subtitles.androidWidgets : subtitles.widgets}
             end={{
               kind: 'chevron',
               onPress: () => {

@@ -367,7 +367,7 @@ export function WidgetGuideSteps({
   steps,
   testID,
 }: {
-  steps: readonly { readonly title: string; readonly hint?: string }[];
+  steps: readonly { readonly title: string; readonly hint?: string | undefined }[];
   testID: string;
 }) {
   return (
