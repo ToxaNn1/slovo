@@ -57,7 +57,7 @@ Single-context: `CONTEXT.md` is the glossary (skills that say `GLOSSARY.md` mean
 
 ## Content
 
-- Every Entry's text is the Edition's own and nothing is written to the content database before the owner's yes on a «БУЛО / СТАЛО» or a candidate list: ADR 0146 holds the rules per kind.
+- Every Entry's text is the Edition's own: ADR 0146 holds the rules per kind. No «БУЛО / СТАЛО» or candidate list waits for the owner's yes (owner, 25.12): a second agent that did not write the text checks every row against its source and drops what stays doubtful, and the write goes as a held Batch the owner publishes (ADR 0220). Retiring an Entry still needs his yes.
 - A Word's `rarity` starts from the Zipf of its Lemma in `wordfreq` (`uk`) on bands of our collection: ≥ 2.5 → 1, 1.93–2.5 → 2, 1.48–1.93 → 3, above 0 → 4, absent → 5; `archaic` or `dialectal` adds 1 (at most 5). The editor may move it ±1 with a reason in the report. Never leave an absent Word on 5 blindly: if an ordinary speaker knows it (дзвонар, худорлявий), lower it 1–2 steps and say why.
 
 ## Deprecated: Студія Рупора

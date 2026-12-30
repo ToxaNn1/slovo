@@ -1,6 +1,6 @@
 # Content waves
 
-How the coordinator runs a content wave: new Entries from the sourcing tool (rewritten in the Edition's own words, ADR 0146), landing in Postgres through the content write API with the Агент token, without a version bump or a PR (ADR 0090, 0095). A wave is a CLI run per implementer: its batch is held in the Черга контенту, its writes Drafts that reach readers only once the owner publishes them (ADR 0220). A content wave is a spec wave ([waves.md](waves.md)) whose tickets are batches of Entries; what this page does not say, `waves.md` says.
+How the coordinator runs a content wave: new Entries from the sourcing tool (rewritten in the Edition's own words, ADR 0146), landing in Postgres through the content write API with the Агент token, without a version bump or a PR (ADR 0090). A wave is a CLI run per implementer: its batch is held in the Черга контенту, its writes Drafts that reach readers only once the owner publishes them (ADR 0220). A content wave is a spec wave ([waves.md](waves.md)) whose tickets are batches of Entries; what this page does not say, `waves.md` says.
 
 ## Words: the conveyor
 
@@ -11,7 +11,7 @@ New Words come from the Word conveyor on the Mac, not from a wave: `pnpm content
 - **Several machines.** One conveyor runs per machine, and a machine leaves out only its own runs' picks; the snapshot holds live Words, not held Drafts. So parallel waves (the Mac and cloud sessions) each get their own letters with `--letters` and an `--exclude` file of the Lemmas held but not yet published, and resume with the same flags.
 - **Resume.** The same command: the last run that has not ended goes on from where each chunk stopped, and nothing is fetched, rewritten or added twice. Its folder, `tools/sourcing/review/conveyor/<run>/`, keeps every dropped Lemma with its reason.
 - **Metrics.** Each chunk prints `chunk <k>: <picked> → <ready> ready → <held> held, <requests> req, <tokens> tok, <minutes> min`; the run's folder keeps `metrics.json`, and each finished run adds a row to `tools/sourcing/review/conveyor/history.tsv` (tools/content README, «Metrics»).
-- **After.** The owner reads and publishes each `conveyor <run> chunk <k>` Batch in the Черга контенту.
+- **After.** The owner publishes each `conveyor <run> chunk <k>` Batch in the Черга контенту. He does not read it word by word (owner, 25.12), so nothing doubtful goes into a Batch.
 
 ## Plan
 
@@ -68,4 +68,4 @@ The coordinator only launches the implementers and reads their reports: nothing 
 Most are now built into the tools (the polite client and shared cache, `cross-reference` and `region-sourced` flags, one ref per waiter, braced branch variables, `realpath` paths). Two stay with the coordinator:
 
 - **Context budget.** A printed Content snapshot or a whole page costs every later step; the brief's context line keeps implementers to `grep`, `sed -n` and `tail`.
-- **Dialect Words.** `source:words` sets the Region from the Грінченко and ЕСУМ sigla (`region-sourced`, to check) and flags the rest `region-missing`. Before a wave, the coordinator shows the owner the sourced Regions on one page (Word, Region, sigla) and drops what he refuses.
+- **Dialect Words.** `source:words` sets the Region from the Грінченко and ЕСУМ sigla (`region-sourced`, to check) and flags the rest `region-missing`. Before a wave, a second agent checks the sourced Regions against their sigla (Word, Region, sigla) and drops what stays doubtful; no page goes to the owner (owner, 25.12).
