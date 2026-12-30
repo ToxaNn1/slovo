@@ -1,0 +1,75 @@
+# The full-screen celebrations no route opens: a new Badge's stamp and the new
+# Level's screen, each over the edges of the phone (#2834). Loads its own test
+# states (docs/agents/test-states.md), so `pnpm app-pass --state <name>` alone
+# runs it, last, on Android.
+appId: app.slovo.uk
+---
+- runFlow:
+    file: test-state.yaml
+    env:
+      STATE: all-badges
+- openLink: slovo://settings/badges
+- extendedWaitUntil:
+    visible:
+      id: badge-streak-3
+    timeout: 15000
+- tapOn:
+    id: badge-streak-3
+- waitForAnimationToEnd
+- assertVisible:
+    id: badge-stamp-done
+- takeScreenshot: app-pass-badge-stamp
+- tapOn:
+    id: badge-stamp-done
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: badge-stamp-done
+
+# One right answer short of a Level: the first answer of each Round until one is right.
+- runFlow:
+    file: test-state.yaml
+    env:
+      STATE: level-up
+- repeat:
+    while:
+      notVisible:
+        id: new-level-done
+    times: 40
+    commands:
+      # At the start, and after a Game lost with no right answer.
+      - runFlow:
+          when:
+            notVisible:
+              id: game-round|new-level-done
+          commands:
+            - openLink: slovo://game
+            - scrollUntilVisible:
+                element:
+                  id: game-mode-guess-word
+                centerElement: true
+            - tapOn:
+                id: game-mode-guess-word
+            - tapOn:
+                id: game-mode-guess-word-play
+            - assertVisible:
+                id: game-round
+      - tapOn:
+          id: game-option-0
+          optional: true
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible:
+              id: game-next
+          commands:
+            - tapOn:
+                id: game-next
+                retryTapIfNoChange: false
+            - waitForAnimationToEnd
+- waitForAnimationToEnd
+- takeScreenshot: app-pass-new-level
+- tapOn:
+    id: new-level-done
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: new-level-done

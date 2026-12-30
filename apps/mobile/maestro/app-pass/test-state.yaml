@@ -1,0 +1,15 @@
+# Loads the test state `STATE` by its link and waits for the app's reload.
+appId: app.slovo.uk
+---
+- openLink: slovo://dev/state/${STATE}
+- extendedWaitUntil:
+    notVisible:
+      id: tab-home
+    timeout: 10000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 60000
+- runFlow: ../dismiss-dev-menu.yaml
+- runFlow: close-first-week.yaml

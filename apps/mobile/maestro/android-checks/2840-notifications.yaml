@@ -154,6 +154,11 @@ appId: app.slovo.uk
     below:
       id: '.*app_name_text'
       text: SLOVO.*
+# The development client draws the page a few seconds after the tap.
+- extendedWaitUntil:
+    visible: Суть
+    timeout: 15000
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 2840-notification-opened
 # Back to the Feed for the next flow.
