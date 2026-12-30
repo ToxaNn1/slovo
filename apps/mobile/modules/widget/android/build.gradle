@@ -8,6 +8,8 @@ version = '1.0.0'
 
 android {
   namespace "app.slovo.widget"
+  // What the widget takes from the Edition, written by the prebuild (plugins/android-widget.ts).
+  sourceSets.main.res.srcDir 'generated/res'
   testOptions {
     // Robolectric reads the module's own manifest and resources.
     unitTests.includeAndroidResources = true

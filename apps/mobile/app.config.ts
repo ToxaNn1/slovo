@@ -15,6 +15,7 @@ import type * as FontFamily from './plugins/font-family';
 import type * as NotificationSound from './plugins/notification-sound';
 import type * as SplashBackground from './plugins/splash-background';
 import type * as ClockDialogAccent from './plugins/clock-dialog-accent';
+import type * as AndroidWidget from './plugins/android-widget';
 import type * as WidgetExtension from './plugins/widget-extension';
 
 type EditionFolder = EditionFolders.EditionFolder;
@@ -36,15 +37,8 @@ const { EditionFolderError, listEditions, openAppConfig, openEditionWithoutRecor
 ) as typeof EditionFolders;
 const { loadDecor } = tsxRequire('@slovo/core', import.meta.url) as typeof Core;
 const { UpdateChannelSchema } = tsxRequire('@slovo/contracts', import.meta.url) as typeof Contracts;
-const {
-  AndroidConfig,
-  IOSConfig,
-  withAndroidStyles,
-  withDangerousMod,
-  withStringsXml,
-  withXcodeProject,
-  XML,
-} = tsxRequire('expo/config-plugins', import.meta.url) as typeof ConfigPlugins;
+const { AndroidConfig, IOSConfig, withAndroidStyles, withDangerousMod, withXcodeProject } =
+  tsxRequire('expo/config-plugins', import.meta.url) as typeof ConfigPlugins;
 const { alternateIconBuildSettings, alternateIconSets, readAppIcons } = tsxRequire(
   './plugins/app-icons.ts',
   import.meta.url,
@@ -70,6 +64,10 @@ const { withClockDialogAccent } = tsxRequire(
   import.meta.url,
 ) as typeof ClockDialogAccent;
 const { designTokens } = tsxRequire('@slovo/ui/tokens', import.meta.url) as typeof UiTokens;
+const { writeAndroidWidget } = tsxRequire(
+  './plugins/android-widget.ts',
+  import.meta.url,
+) as typeof AndroidWidget;
 const { writeWidgetExtension } = tsxRequire(
   './plugins/widget-extension.ts',
   import.meta.url,
@@ -245,44 +243,22 @@ export function withMeasuredTextView(config: ExpoConfig): ExpoConfig {
 }
 
 /**
- * Writes what Android's Word widget takes from the Edition and the AppConfig
- * into the app's strings, over the empty ones of its module (`modules/widget`),
- * so its Kotlin code holds no Edition data: the Edition whose Widget Snapshot
- * it reads, the scheme of its links and its texts. It lives here, not in
- * `./plugins`, as `withMeasuredTextView` does: the iOS runtime version stays.
+ * Writes what Android's Word widget takes from the Edition into its module's
+ * generated resources (`modules/widget`) at prebuild, so its Kotlin code
+ * holds no Edition data.
  */
-export function withAndroidWidget(
+function withAndroidWidget(
   config: ExpoConfig,
-  {
-    config: { id },
-    scheme,
-    strings,
-  }: {
-    config: { id: string };
-    scheme: string;
-    strings: Pick<
-      WidgetExtension.WidgetEdition['strings'],
-      'galleryName' | 'galleryDescription' | 'openApp'
-    >;
-  },
+  resDir: string,
+  edition: AndroidWidget.AndroidWidgetEdition,
 ): ExpoConfig {
-  const values = {
-    slovo_widget_edition_id: id,
-    slovo_widget_scheme: scheme,
-    slovo_widget_name: strings.galleryName,
-    slovo_widget_description: strings.galleryDescription,
-    slovo_widget_open_app: strings.openApp,
-  };
-  return withStringsXml(config, (mod) => {
-    mod.modResults = AndroidConfig.Strings.setStringItem(
-      Object.entries(values).map(([name, value]) => ({
-        $: { name, translatable: 'false' },
-        _: XML.escapeAndroidString(value),
-      })),
-      mod.modResults,
-    );
-    return mod;
-  });
+  return withDangerousMod(config, [
+    'android',
+    (modConfig) => {
+      writeAndroidWidget(resDir, edition);
+      return Promise.resolve(modConfig);
+    },
+  ]);
 }
 
 /** An Android font family as the `expo-font` config plugin declares it. */
@@ -324,6 +300,16 @@ function androidFontFamilies(edition: EditionFolder, projectRoot: string): Andro
       .map(([weight, file]) => ({ path: relative(projectRoot, file), weight })),
   }));
 }
+
+/** Every font of the Edition as Android draws it, by the family and the weight it names inside. */
+const androidFonts = (edition: EditionFolder): AndroidWidget.AndroidFont[] =>
+  androidFontFamilies(edition, '/').flatMap((family) =>
+    family.fontDefinitions.map(({ path, weight }) => ({
+      family: family.fontFamily,
+      weight,
+      file: join('/', path),
+    })),
+  );
 
 /**
  * The font Android draws for an Edition font: its copy in the fonts' `android`
@@ -811,7 +797,15 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         withSplashBackground(
           withAndroidWidget(
             withMeasuredTextView(withClockDialogAccent(expoConfig, editionAccent(edition))),
-            widget,
+            join(projectRoot, 'modules/widget/android/generated/res'),
+            {
+              ...widget,
+              fonts: androidFonts(edition),
+              preview: {
+                light: join(edition.dir, 'assets/widget-preview/light.png'),
+                dark: join(edition.dir, 'assets/widget-preview/dark.png'),
+              },
+            },
           ),
         ),
         app.path('appIcons'),
