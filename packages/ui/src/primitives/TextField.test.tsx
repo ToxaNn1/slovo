@@ -45,6 +45,14 @@ describe('TextField', () => {
     expect(onChangeText).toHaveBeenCalledWith('anna@mail.com');
   });
 
+  it('pads its text alike above and below, so Android sets it in the middle of the box', async () => {
+    await render(<Field />);
+    const { paddingTop, marginTop, paddingVertical } =
+      StyleSheet.flatten(screen.getByLabelText('Email').props['style'] as StyleProp<TextStyle>) ??
+      {};
+    expect({ paddingTop, marginTop, paddingVertical }).toEqual({ paddingVertical: 0 });
+  });
+
   it('cuts a long text at the end of its one line rather than wrapping it to a second', async () => {
     await render(<Field />);
 

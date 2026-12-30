@@ -2,6 +2,7 @@ import { EditionProvider, TypedAnswer, type TypedAnswerBlank } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { testStrings } from '../test-strings';
 
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
@@ -51,6 +52,15 @@ function Answer({
 }
 
 describe('TypedAnswer', () => {
+  it('pads its text alike above and below, so Android sets it in the middle of the field', async () => {
+    await render(<Answer onSubmit={jest.fn()} />);
+    const { paddingTop, marginTop } =
+      StyleSheet.flatten(
+        screen.getByLabelText('Your answer').props['style'] as StyleProp<TextStyle>,
+      ) ?? {};
+    expect({ paddingTop, marginTop }).toEqual({});
+  });
+
   it('once answered, dims its buttons, takes no typing and submits nothing more (app pass 07.12)', async () => {
     const onSubmit = jest.fn();
     const onOpenLetter = jest.fn();
