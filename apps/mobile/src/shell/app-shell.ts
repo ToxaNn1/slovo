@@ -1,4 +1,4 @@
-import { supportCodeOf, type Platform } from '@slovo/contracts';
+import { supportCodeOf, type UpdateChannel } from '@slovo/contracts';
 import {
   createReaderPlace,
   openCounterSending,
@@ -40,10 +40,24 @@ import type { DevicePorts, DeviceSources, EditionSwitches, Shell } from '../shel
 import { editionAtLaunch } from '../edition/edition-at-launch';
 import { writeDeviceWidgetSnapshot } from '../widget/device-widget-snapshot';
 
-/** The app's Analytics port, made once for the platform it runs on: one PostHog client whatever Edition opens. */
+/** The Staging Deployment, whose builds send no Analytics (ADR 0168). */
+const STAGING_API_URL = 'https://staging.slovoapp.org';
+
+/**
+ * PostHog's key for this build; none for one against the Staging Deployment or on the beta
+ * Update channel, so their testers never count among the readers. eas.json can't blank the key
+ * of the EAS environment both share with production.
+ */
+function postHogKey(updateChannel: UpdateChannel | undefined): string | undefined {
+  if (process.env.EXPO_PUBLIC_SLOVO_API_URL === STAGING_API_URL) return undefined;
+  if (updateChannel === 'beta') return undefined;
+  return process.env.EXPO_PUBLIC_POSTHOG_KEY;
+}
+
+/** The app's Analytics port, made once for the device it runs on: one PostHog client whatever Edition opens. */
 let analyticsPort: AnalyticsPort | undefined;
-function deviceAnalytics(platform: Platform): AnalyticsPort {
-  analyticsPort ??= postHogAnalytics(process.env.EXPO_PUBLIC_POSTHOG_KEY, platform);
+function deviceAnalytics({ platform, updateChannel }: DeviceSources['device']): AnalyticsPort {
+  analyticsPort ??= postHogAnalytics(postHogKey(updateChannel), platform);
   return analyticsPort;
 }
 
@@ -209,7 +223,7 @@ export function createShell(
         facts: { ...factsOf(id)(), clock: sources.clock, clockOffsetMs: 0 },
       });
       return {
-        port: deviceAnalytics(sources.device.platform),
+        port: deviceAnalytics(sources.device),
         switches: {
           installId: id,
           get verdicts() {
