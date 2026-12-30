@@ -39,6 +39,7 @@ async function settle(action: () => unknown = () => undefined) {
 /** A tab's own screen, as the Feed is: no stack of its own, with a sheet. */
 function Feed() {
   const [sheet, setSheet] = useState(false);
+  const [hint, setHint] = useState(false);
   return (
     <>
       <Text
@@ -48,8 +49,24 @@ function Feed() {
       >
         sheet
       </Text>
-      <BottomSheet visible={sheet}>
+      <Text
+        onPress={() => {
+          setHint(!hint);
+        }}
+      >
+        hint
+      </Text>
+      <BottomSheet
+        visible={sheet}
+        onClose={() => {
+          setSheet(false);
+        }}
+      >
         <Text>in the sheet</Text>
+      </BottomSheet>
+      {/* As «ГОРТАЙ ПАЛЬЦЕМ»: only its own button closes it, so it draws no scrim. */}
+      <BottomSheet visible={hint}>
+        <Text>in the hint</Text>
       </BottomSheet>
     </>
   );
@@ -114,6 +131,13 @@ describe('the status bar on Android', () => {
     expect(mockSetStyle).toHaveBeenLastCalledWith('light-content');
 
     await settle(() => fireEvent.press(screen.getByText('sheet')));
+    expect(mockSetStyle).toHaveBeenLastCalledWith('dark-content');
+  });
+
+  it('stays dark over the light Theme under a sheet that draws no scrim', async () => {
+    await openApp('/feed');
+    await settle(() => fireEvent.press(screen.getByText('hint')));
+    expect(screen.getByText('in the hint')).toBeOnTheScreen();
     expect(mockSetStyle).toHaveBeenLastCalledWith('dark-content');
   });
 

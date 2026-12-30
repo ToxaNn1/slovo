@@ -1,4 +1,4 @@
-import { useSheetOnScreen } from '@slovo/ui';
+import { useScrimOnScreen } from '@slovo/ui';
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform } from 'react-native';
@@ -21,8 +21,8 @@ export function stackStatusBar(style: TextStyle): { readonly statusBarStyle?: Te
 /** The status bar of the whole app: the text of the Theme in effect, on Android light over a sheet's scrim. */
 export function AppStatusBar() {
   const theme = useStatusBarStyleInEffect();
-  const sheet = useSheetOnScreen();
-  return <StatusBar style={Platform.OS === 'android' && sheet ? 'light' : theme} />;
+  const scrim = useScrimOnScreen();
+  return <StatusBar style={Platform.OS === 'android' && scrim ? 'light' : theme} />;
 }
 
 /**
@@ -30,9 +30,9 @@ export function AppStatusBar() {
  * `style` for as long as this is drawn. iOS takes it from the stack.
  */
 export function StatusBarOver({ style }: { style: TextStyle }) {
-  const sheet = useSheetOnScreen();
+  const scrim = useScrimOnScreen();
   if (Platform.OS !== 'android') return null;
-  return <StatusBar style={sheet ? 'light' : style} />;
+  return <StatusBar style={scrim ? 'light' : style} />;
 }
 
 /** `StatusBarOver` of a screen, while that screen is the one in view. */
