@@ -16,8 +16,8 @@ export const useStampCover = () => useContext(StampCoverContext);
 
 /**
  * The room a card that fills its page leaves under it, or none on a window so
- * short that the card's text needs it (`cardFillsBelow`). A raised stamp stands
- * as much lower over the page's foot, so it keeps its place on the card.
+ * short that the card's text needs it (`cardFillsBelow`). The raised stamp hangs
+ * off the card, not the page, so it keeps its place on the card either way.
  */
 export function useStampRoom(): number {
   return useCardFills() ? 0 : swipeStampLayout.room;

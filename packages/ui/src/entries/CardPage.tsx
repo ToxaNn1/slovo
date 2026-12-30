@@ -13,6 +13,8 @@ import { space } from '../tokens';
 export interface EntryCardPage {
   /** Names the frame `<testID>-frame` and the scroll `<testID>-scroll`. */
   testID: string;
+  /** The safe area the page runs into at its foot; none over the tab bar. */
+  under?: number;
 }
 
 /**
@@ -31,7 +33,7 @@ export function CardPage({
   children: ReactNode;
 }) {
   const room = useCardRoom();
-  const paddingBottom = useCardFoot();
+  const paddingBottom = useCardFoot(page.under);
   return framed ? (
     <View
       testID={`${page.testID}-frame`}
