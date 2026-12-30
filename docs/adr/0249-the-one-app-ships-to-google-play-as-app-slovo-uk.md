@@ -26,6 +26,6 @@ Proposed by spec #2834 (Android release) and recorded by ticket #2836. Status: *
 
 ## Consequences
 
-- The iOS fingerprint changes once, from `5f1795e21ea19eb32dc3d66f999ac667a6a54823` to `e39aa678c085823a361d7db56d980b2b48364dde`. The Android integration branch reaches `main` only together with the next iOS store build (1.0.2); until then iOS 1.0.1 keeps getting OTA updates from `main` without it, and `ota-update.yml` refuses an update whose fingerprint matches no iOS build.
+- The iOS fingerprint changes with 1.1.0's store build, which carries both 1.1.0's own native changes and Android's (the `android` config, `expo-navigation-bar`). The value first recorded here, for Android over 1.0.2, no longer holds; the new one is known only once EAS computes it for the merged tree. The Android integration branch reaches `main` only together with that store build; until then `ota-update.yml` refuses an update whose fingerprint matches no iOS build, so readers of an earlier build keep getting OTA updates only from code without it.
 - A native ticket checks the iOS fingerprint and names any change in its report.
 - The Play closed test adds at least 14 days between the first upload and production.
