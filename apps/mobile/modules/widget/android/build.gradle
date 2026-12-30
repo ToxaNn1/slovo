@@ -11,6 +11,12 @@ android {
   testOptions {
     // Robolectric reads the module's own manifest and resources.
     unitTests.includeAndroidResources = true
+    // Robolectric downloads its Android itself, at the test's start; Google's mirror
+    // of Maven Central, which refuses CI's busy runners (429).
+    unitTests.all {
+      systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'
+      systemProperty 'robolectric.dependency.repo.id', 'maven-central-mirror'
+    }
   }
 }
 
