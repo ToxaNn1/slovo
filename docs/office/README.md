@@ -19,7 +19,7 @@ SLOVO is free and stays free (owner, 03.12): no text anywhere mentions a price, 
 | `ceo`        | `ceo`        | The master plan, the morning standup, task hand-out, the three KPIs  |
 | `cto`        | `cto`        | Stability, bugs, dependencies, staging, release, docs matching code  |
 | `seo`        | `seo`        | The App Store page, the landing's SEO, search inside social networks |
-| `marketer`   | `marketing`  | Growth strategy, positioning, launches, partners, the budget rule  |
+| `marketer`   | `marketing`  | Growth strategy, positioning, launches, partners, the budget rule    |
 | `copywriter` | `copy`       | Posts, captions, video scripts, store copy, in-app strings           |
 | `smm`        | `smm`        | Five networks: Instagram, Threads, TikTok, YouTube Shorts, Telegram  |
 | `security`   | `security`   | App and backend security, secrets, privacy, legal pages, account 2FA |
