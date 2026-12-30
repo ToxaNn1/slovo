@@ -50,6 +50,7 @@ import { dateOfTime, timeOfDay } from '../notifications/notification-scheduler';
 import { deviceBack } from '../device/device-back';
 import { devicePlatform } from '../device/device-platform';
 import { TimePickerSheet, timePickerAvailable } from '../notifications/time-picker';
+import { StatusBarOver } from '../status-bar';
 import { useOnboardingOpen } from '../use-onboarding-open';
 
 const { onboarding: strings } = editionStrings;
@@ -224,6 +225,8 @@ export function Onboarding() {
       style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
       accessibilityViewIsModal
     >
+      {/* The panel is dark in both Themes; on iOS the stack under it says so (`ScreenStack`). */}
+      <StatusBarOver style="light" />
       <OnboardingSteps>{shown}</OnboardingSteps>
     </View>
   );

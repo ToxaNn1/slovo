@@ -6,7 +6,6 @@ import '@/shell/intl-polyfill';
 import { MascotCelebrations } from '@/mascot/mascot';
 
 import { NavigationBar } from 'expo-navigation-bar';
-import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 import { phoneColumnWidth, useTokens } from '@slovo/ui';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -33,6 +32,7 @@ import { BehindOnboarding, Onboarding } from '@/onboarding/onboarding';
 import { useColorSchemeInEffect } from '@/settings/settings';
 import { EditionTabs } from '@/shell/edition-tabs';
 import { useEditionFontsReady } from '@/shell/expo-go-fonts';
+import { AppStatusBar } from '@/status-bar';
 
 // Before the first screen, so a crash at launch is reported too.
 const binary = nativeBuild();
@@ -74,9 +74,9 @@ function Tabs() {
 
   return (
     <>
-      {/* Each stack's screens set the status bar (`ScreenStack`) and this one asks again on a
-          Theme change, for the tab screens and the sheets over them. */}
-      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      {/* On iOS each stack's screens set the status bar (`ScreenStack`) and this one asks again on a
+          Theme change, for the tab screens and the sheets over them; on Android it sets it for them all. */}
+      <AppStatusBar />
       {/* Android's navigation buttons follow the Theme too, light over the dark one; iOS has no such bar. */}
       <NavigationBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       {/* Outside the gates: each of its listeners waits for its own opening. */}
