@@ -1,0 +1,17 @@
+# Chooses the Word Font `FONT` in «Кольори», then keeps a screenshot of the
+# Feed's card in it.
+appId: app.slovo.uk
+---
+- openLink: slovo://settings/colors
+- runFlow: dismiss-dev-menu.yaml
+- scrollUntilVisible:
+    element:
+      id: colors-font-${FONT}
+    centerElement: true
+- tapOn:
+    id: colors-font-${FONT}
+- waitForAnimationToEnd
+- openLink: slovo://feed
+- runFlow: dismiss-dev-menu.yaml
+- waitForAnimationToEnd
+- takeScreenshot: word-font-${FONT}

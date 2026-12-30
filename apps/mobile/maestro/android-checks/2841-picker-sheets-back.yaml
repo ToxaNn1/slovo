@@ -105,8 +105,11 @@ appId: app.slovo.uk
 - takeScreenshot: 2888-alarms-allowed
 - pressKey: back
 - waitForAnimationToEnd
-- assertVisible:
-    id: notifications-word
+# With the row gone the smallest phone comes back scrolled past the times.
+- scrollUntilVisible:
+    element:
+      id: notifications-word
+    direction: UP
 - assertNotVisible:
     id: notifications-exact-time
 - takeScreenshot: 2888-exact-time-gone
