@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useComposition, useCompositionRead } from '../composition';
 import { ReadFailed } from '../read-failed';
+import { ScreenStatusBarOver, stackStatusBar } from '../status-bar';
 import { useShell } from '../shell-value';
 import { playAsk } from './card-ask';
 import { ShownCardFeatures } from './card-features';
@@ -113,6 +114,7 @@ export function EntryScreen({
     void open.value.analytics.wordHistoryOpened(entryId);
   }, [composition, entryId]);
 
+  const overAccent = colors.onAccent === onFill ? 'light' : 'dark';
   return (
     <UndoToastProvider>
       <View testID="entry-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -134,7 +136,8 @@ export function EntryScreen({
         {/* The status bar sits on the accent in both Themes, in the light or the dark text the Colour
             Set writes in there. The stack asks iOS again each time the screen comes back in view,
             over the Theme-in-effect style every other screen sets (QA 10.12). */}
-        <Stack.Screen options={{ statusBarStyle: colors.onAccent === onFill ? 'light' : 'dark' }} />
+        <Stack.Screen options={stackStatusBar(overAccent)} />
+        <ScreenStatusBarOver style={overAccent} />
         {card?.entryId === entryId && (
           <SlottedEntryDetails
             card={card}
