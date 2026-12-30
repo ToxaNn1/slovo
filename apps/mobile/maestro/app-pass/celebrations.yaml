@@ -11,8 +11,12 @@ appId: app.slovo.uk
 - openLink: slovo://settings/badges
 - extendedWaitUntil:
     visible:
-      id: badge-streak-3
+      id: badges
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: badge-streak-3
+    centerElement: true
 - tapOn:
     id: badge-streak-3
 - waitForAnimationToEnd
@@ -30,19 +34,31 @@ appId: app.slovo.uk
     file: test-state.yaml
     env:
       STATE: level-up
+- openLink: slovo://game
+- extendedWaitUntil:
+    visible:
+      id: game-modes
+    timeout: 15000
 - repeat:
     while:
       notVisible:
         id: new-level-done
     times: 40
     commands:
-      # At the start, and after a Game lost with no right answer.
+      # A Game lost with no right answer: back to the modes for another.
       - runFlow:
           when:
-            notVisible:
-              id: game-round|new-level-done
+            visible:
+              id: game-to-games
           commands:
-            - openLink: slovo://game
+            - tapOn:
+                id: game-to-games
+            - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible:
+              id: game-modes
+          commands:
             - scrollUntilVisible:
                 element:
                   id: game-mode-guess-word
