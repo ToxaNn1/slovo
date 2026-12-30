@@ -264,13 +264,14 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/game/vocabulary-size'
       LINK_PATH: 'game/vocabulary-size'
       SCREEN: vocabulary-size-list|game
-# Flashcards and a List Game open only once dealt or started: with none on, each link goes back.
+# Flashcards and a List Game open only once dealt or started: with none on,
+# each link goes back to the screen under it, the one the step before opened.
 - runFlow:
     file: app-pass/open.yaml
     env:
       ROUTE: '/game/flashcards'
       LINK_PATH: 'game/flashcards'
-      SCREEN: flashcards-screen|game
+      SCREEN: flashcards-screen|vocabulary-size-list|game
 
 # Теми (the Mix), the centre tab (CONTEXT.md, Mix)
 - runFlow:
@@ -383,19 +384,19 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/saved/play'
       LINK_PATH: 'saved/play'
-      SCREEN: list-game|saved
+      SCREEN: list-game|collections|saved
 - runFlow:
     file: app-pass/open.yaml
     env:
       ROUTE: '/saved/flashcards'
       LINK_PATH: 'saved/flashcards'
-      SCREEN: flashcards-screen|saved
-# A Collection's screen from its card, and an Entry from its row: with no
+      SCREEN: flashcards-screen|collections|saved
+# A Collection's screen from its card («Мої слова» is a card of its own), and an Entry from its row: with no
 # Collection on the simulator both are passed over, but under `--state
 # full-saved` (`COLLECTION`) both are required.
 - extendedWaitUntil:
     visible:
-      id: 'collection-card-.+'
+      id: 'collection-card-(?!own-words).+'
     timeout: 3000
     optional: true
 - runFlow:
@@ -403,15 +404,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
       true: ${COLLECTION === '1'}
     commands:
       - assertVisible:
-          id: 'collection-card-.+'
+          id: 'collection-card-(?!own-words).+'
 - runFlow:
     when:
       visible:
-        id: 'collection-card-.+'
+        id: 'collection-card-(?!own-words).+'
     file: app-pass/tap.yaml
     env:
       ROUTE: '/saved/collections/[collectionId]'
-      TILE: 'collection-card-.+'
+      TILE: 'collection-card-(?!own-words).+'
       SCREEN: collection
 - runFlow:
     when:
