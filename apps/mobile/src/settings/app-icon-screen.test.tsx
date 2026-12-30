@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { type Edition, type FeatureSwitch } from '@slovo/core';
 import { loadEdition, seedUserState } from '@slovo/core/testing';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import appIconList from 'slovo-app/icons';
 
 import AppIconScreen from '../app/settings/app-icon';
@@ -57,18 +58,31 @@ async function settle() {
   });
 }
 
-async function draw(
-  screenElement: React.ReactElement,
-  switches: Partial<Record<FeatureSwitch, boolean>> = {},
-) {
+async function openedShell(switches: Partial<Record<FeatureSwitch, boolean>> = {}) {
   const opening = testShell({
     userState: opened(await seedUserState()),
     remoteSwitches: switchedTo(editionWith(switches)),
   });
-  const shell = { ...opening, composition: opened(await opening.composition.opened()) };
-  await renderApp(screenElement, { shell });
+  return { ...opening, composition: opened(await opening.composition.opened()) };
+}
+
+async function draw(
+  screenElement: React.ReactElement,
+  switches: Partial<Record<FeatureSwitch, boolean>> = {},
+) {
+  await renderApp(screenElement, { shell: await openedShell(switches) });
   await settle();
   await settle();
+}
+
+/** Opens a link to the screen, over a stand-in for Settings. */
+async function drawAt(initialUrl: string) {
+  const app = await renderApp(
+    { 'settings/index': () => null, 'settings/app-icon': AppIconScreen },
+    { shell: await openedShell(), initialUrl },
+  );
+  await settle();
+  return app;
 }
 
 describe('Settings › Іконка застосунку', () => {
@@ -139,5 +153,16 @@ describe('Settings › Іконка застосунку', () => {
     expect(screen.getByTestId('settings-row-app-icon')).toHaveTextContent(/Вохра/);
     await draw(<SettingsScreen />, { appIcons: false });
     expect(screen.queryByTestId('settings-row-app-icon')).toBeNull();
+  });
+
+  it('lands a link here on Settings on Android, which has none', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      const app = await drawAt('/settings/app-icon');
+      expect(app.getPathname()).toBe('/settings');
+      expect(screen.queryByTestId('app-icon-screen')).toBeNull();
+    } finally {
+      platform.restore();
+    }
   });
 });

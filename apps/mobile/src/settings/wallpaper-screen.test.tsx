@@ -3,7 +3,7 @@ import { fill } from '@slovo/contracts';
 import { type Edition, type FeatureSwitch } from '@slovo/core';
 import { loadEdition, seedUserState } from '@slovo/core/testing';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import SettingsScreen from '../app/settings/index';
 import WallpaperScreen from '../app/settings/wallpaper';
@@ -36,18 +36,31 @@ async function settle() {
   });
 }
 
-async function draw(
-  screenElement: React.ReactElement,
-  switches: Partial<Record<FeatureSwitch, boolean>> = {},
-) {
+async function openedShell(switches: Partial<Record<FeatureSwitch, boolean>> = {}) {
   const opening = testShell({
     userState: opened(await seedUserState()),
     remoteSwitches: switchedTo(editionWith(switches)),
   });
-  const shell = { ...opening, composition: opened(await opening.composition.opened()) };
-  await renderApp(screenElement, { shell });
+  return { ...opening, composition: opened(await opening.composition.opened()) };
+}
+
+async function draw(
+  screenElement: React.ReactElement,
+  switches: Partial<Record<FeatureSwitch, boolean>> = {},
+) {
+  await renderApp(screenElement, { shell: await openedShell(switches) });
   await settle();
   await settle();
+}
+
+/** Opens a link to the screen, over a stand-in for Settings. */
+async function drawAt(initialUrl: string) {
+  const app = await renderApp(
+    { 'settings/index': () => null, 'settings/wallpaper': WallpaperScreen },
+    { shell: await openedShell(), initialUrl },
+  );
+  await settle();
+  return app;
 }
 
 const total = strings.steps.length;
@@ -139,5 +152,16 @@ describe('Settings › Шпалери', () => {
     expect(mockPush).toHaveBeenCalledWith('/settings/wallpaper');
     await draw(<SettingsScreen />, { wallpapers: true, dailyWallpaper: false });
     expect(screen.queryByTestId('settings-row-wallpaper')).toBeNull();
+  });
+
+  it('lands a link here on Settings on Android, which has none', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      const app = await drawAt('/settings/wallpaper');
+      expect(app.getPathname()).toBe('/settings');
+      expect(screen.queryByTestId('wallpaper-screen')).toBeNull();
+    } finally {
+      platform.restore();
+    }
   });
 });
