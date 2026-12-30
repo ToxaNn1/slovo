@@ -11,7 +11,8 @@ import { createNativeModules } from './native-module';
  * manager registry and a module on Android in the module registry, and the view capture of the Share Card in the module
  * registry. The widget needs two: `expo-file-system` for the App Group's
  * container and the Apple targets' storage module, which asks WidgetKit to
- * reload. Sharing needs the view capture, with `expo-file-system` to move
+ * reload; Android's has a module of its own (`modules/widget`), a name apart, so
+ * Settings › «Віджети» stays the iPhone's. Sharing needs the view capture, with `expo-file-system` to move
  * its image into the cache. Content updates need `expo-file-system` to keep
  * a downloaded Language Pack, the Data export to write its file, and the Session needs `expo-secure-store`, the
  * Keychain. Google sign-in needs Google's SDK, a module of the registry, and
@@ -37,6 +38,7 @@ export const nativeModules = createNativeModules({
   widget: () =>
     requireOptionalNativeModule('FileSystem') !== null &&
     requireOptionalNativeModule('ExtensionStorage') !== null,
+  androidWidget: () => requireOptionalNativeModule('SlovoWidget') !== null,
   shareCapture: () =>
     TurboModuleRegistry.get('RNViewShot') !== null &&
     requireOptionalNativeModule('FileSystem') !== null,
