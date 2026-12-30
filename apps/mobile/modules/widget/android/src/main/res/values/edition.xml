@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the widget takes from the Edition and the AppConfig. Empty here: the prebuild
+     writes each into the app's own strings (`withAndroidWidget` in app.config.ts), which win. -->
+<resources>
+  <string name="slovo_widget_edition_id" translatable="false" />
+  <string name="slovo_widget_scheme" translatable="false" />
+  <string name="slovo_widget_name" translatable="false" />
+  <string name="slovo_widget_description" translatable="false" />
+  <string name="slovo_widget_open_app" translatable="false" />
+</resources>

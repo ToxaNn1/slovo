@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain placeholder until the owner chooses the look (#2834). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/slovo_widget"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/slovo_widget_background"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="16dp">
+
+  <TextView
+    android:id="@+id/slovo_widget_headline"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="2"
+    android:text="@string/slovo_widget_open_app"
+    android:textColor="@color/slovo_widget_ink"
+    android:textSize="20sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/slovo_widget_second_line"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="3"
+    android:textColor="@color/slovo_widget_ink"
+    android:textSize="14sp" />
+</LinearLayout>

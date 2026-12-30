@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- `updatePeriodMillis` is 0: the system's own period wakes the phone; `WordWidget` draws each turn. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:description="@string/slovo_widget_description"
+  android:initialLayout="@layout/slovo_widget"
+  android:minWidth="180dp"
+  android:minHeight="80dp"
+  android:previewLayout="@layout/slovo_widget"
+  android:resizeMode="horizontal|vertical"
+  android:updatePeriodMillis="0"
+  android:widgetCategory="home_screen"
+  tools:targetApi="s" />
