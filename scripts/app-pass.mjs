@@ -86,6 +86,8 @@ if (values.platform === 'ios') settings.push(`OUT=${out}`);
 if (values.entry !== undefined) settings.push(`ENTRY_ID=${values.entry}`);
 // `full-saved` keeps Collections, so the pass requires its Collection steps.
 if (values.state === 'full-saved') settings.push('COLLECTION=1');
+// The celebrations load test states of their own, so only a run that already replaced the state shows them.
+if (values.platform === 'android' && values.state !== undefined) settings.push('CELEBRATIONS=1');
 
 async function takeLock() {
   let told = false;

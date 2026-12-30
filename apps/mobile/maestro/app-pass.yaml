@@ -233,6 +233,11 @@ appId: ${APP_ID || 'app.slovo.uk'}
     when:
       platform: Android
     commands:
+      # The mode sits under the fold on the smallest phone.
+      - scrollUntilVisible:
+          element:
+            id: game-mode-guess-word
+          centerElement: true
       - tapOn:
           id: game-mode-guess-word
       - tapOn:
@@ -631,3 +636,9 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/'
       LINK_PATH: ''
       SCREEN: dashboard
+
+# A new Badge's stamp and the new Level's screen (`pnpm app-pass --state` on Android).
+- runFlow:
+    when:
+      true: ${CELEBRATIONS === '1'}
+    file: app-pass/celebrations.yaml

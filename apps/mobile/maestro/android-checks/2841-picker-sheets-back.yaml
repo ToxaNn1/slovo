@@ -133,6 +133,11 @@ appId: app.slovo.uk
     id: tab-game
 - assertVisible:
     id: game-modes
+# The mode sits under the fold on the smallest phone.
+- scrollUntilVisible:
+    element:
+      id: game-mode-guess-word
+    centerElement: true
 - tapOn:
     id: game-mode-guess-word
 - tapOn:
