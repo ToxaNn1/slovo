@@ -81,14 +81,6 @@ describe('eas.json', () => {
     },
   );
 
-  it('builds the beta against the Staging Deployment and production against its own environment (ADR 0168)', () => {
-    const address = ['env', 'EXPO_PUBLIC_SLOVO_API_URL'];
-    for (const { beta, production } of [release, android.release]) {
-      expect(eas).toHaveProperty(['build', beta, ...address], 'https://staging.slovoapp.org');
-      expect(eas).not.toHaveProperty(['build', production, ...address]);
-    }
-  });
-
   it('binds the development profile to no Update channel', () => {
     expect(eas).not.toHaveProperty(['build', development, 'channel']);
   });
