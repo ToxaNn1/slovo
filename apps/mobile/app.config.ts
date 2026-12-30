@@ -36,8 +36,15 @@ const { EditionFolderError, listEditions, openAppConfig, openEditionWithoutRecor
 ) as typeof EditionFolders;
 const { loadDecor } = tsxRequire('@slovo/core', import.meta.url) as typeof Core;
 const { UpdateChannelSchema } = tsxRequire('@slovo/contracts', import.meta.url) as typeof Contracts;
-const { AndroidConfig, IOSConfig, withAndroidStyles, withDangerousMod, withXcodeProject } =
-  tsxRequire('expo/config-plugins', import.meta.url) as typeof ConfigPlugins;
+const {
+  AndroidConfig,
+  IOSConfig,
+  withAndroidStyles,
+  withDangerousMod,
+  withStringsXml,
+  withXcodeProject,
+  XML,
+} = tsxRequire('expo/config-plugins', import.meta.url) as typeof ConfigPlugins;
 const { alternateIconBuildSettings, alternateIconSets, readAppIcons } = tsxRequire(
   './plugins/app-icons.ts',
   import.meta.url,
@@ -233,6 +240,47 @@ export function withMeasuredTextView(config: ExpoConfig): ExpoConfig {
       name: 'android:textViewStyle',
       value: `@style/${MEASURED_TEXT_VIEW}`,
     });
+    return mod;
+  });
+}
+
+/**
+ * Writes what Android's Word widget takes from the Edition and the AppConfig
+ * into the app's strings, over the empty ones of its module (`modules/widget`),
+ * so its Kotlin code holds no Edition data: the Edition whose Widget Snapshot
+ * it reads, the scheme of its links and its texts. It lives here, not in
+ * `./plugins`, as `withMeasuredTextView` does: the iOS runtime version stays.
+ */
+export function withAndroidWidget(
+  config: ExpoConfig,
+  {
+    config: { id },
+    scheme,
+    strings,
+  }: {
+    config: { id: string };
+    scheme: string;
+    strings: Pick<
+      WidgetExtension.WidgetEdition['strings'],
+      'galleryName' | 'galleryDescription' | 'openApp'
+    >;
+  },
+): ExpoConfig {
+  const values = {
+    slovo_widget_edition_id: id,
+    slovo_widget_scheme: scheme,
+    slovo_widget_name: strings.galleryName,
+    slovo_widget_description: strings.galleryDescription,
+    slovo_widget_open_app: strings.openApp,
+  };
+  return withStringsXml(config, (mod) => {
+    mod.modResults = AndroidConfig.Strings.setStringItem(
+      Object.entries(values).map(([name, value]) => ({
+        $: { name, translatable: 'false' },
+        _: XML.escapeAndroidString(value),
+      })),
+      mod.modResults,
+    );
     return mod;
   });
 }
@@ -761,7 +809,10 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       // The launch screen in the splash colour, once expo-splash-screen has written it.
       withAlternateIcons(
         withSplashBackground(
-          withMeasuredTextView(withClockDialogAccent(expoConfig, editionAccent(edition))),
+          withAndroidWidget(
+            withMeasuredTextView(withClockDialogAccent(expoConfig, editionAccent(edition))),
+            widget,
+          ),
         ),
         app.path('appIcons'),
       ),
