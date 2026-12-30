@@ -19,7 +19,7 @@ SLOVO is free and stays free (owner, 03.12): no text anywhere mentions a price, 
 | `ceo`        | `ceo`        | The master plan, the morning standup, task hand-out, the three KPIs  |
 | `cto`        | `cto`        | Stability, bugs, dependencies, staging, release, docs matching code  |
 | `seo`        | `seo`        | The App Store page, the landing's SEO, search inside social networks |
-| `marketer`   | `marketing`  | Growth strategy, positioning, the launch, partners, the budget rule  |
+| `marketer`   | `marketing`  | Growth strategy, positioning, launches, partners, the budget rule  |
 | `copywriter` | `copy`       | Posts, captions, video scripts, store copy, in-app strings           |
 | `smm`        | `smm`        | Five networks: Instagram, Threads, TikTok, YouTube Shorts, Telegram  |
 | `security`   | `security`   | App and backend security, secrets, privacy, legal pages, account 2FA |
@@ -42,9 +42,9 @@ Every run ends with three things: cards on the Board, entries in the Journal, an
 ## Autonomy
 
 1. The owner decides. An agent prepares 2-3 options and one recommendation.
-2. An agent does alone whatever is internal and fits in 2 hours: analysis, drafts, research, tests, work on staging, local uncommitted edits on a branch, Journal and Board updates.
+2. An agent does alone whatever is internal and fits in 2 hours: analysis, drafts, research, tests, work on staging, edits committed on a pushed branch, Journal and Board updates.
 3. A card is needed for anything a person on the internet can see (a post, an in-app text, a store page, the landing, anything in `main` or production, a release), for any spend, and for any task longer than 2 hours.
-4. Git: no commit, push or PR without the owner's permission. An approved card is that permission for the steps in its `afterApproval` and for nothing else. A release, an EAS build, a spend and a legal text each need the owner's separate yes, even inside an approved card.
+4. Git: commit and push to a branch freely; no PR, and nothing on `main`, without the owner's permission. An approved card is that permission for the steps in its `afterApproval` and for nothing else. A release, an EAS build, a spend and a legal text each need the owner's separate yes, even inside an approved card.
 5. One post, one card.
 6. Every action is journaled, small ones too.
 7. Content shows no owner face and no owner voice: animated word cards, screen recordings, the app's own Narrator Voices, music.

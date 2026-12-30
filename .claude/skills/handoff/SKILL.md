@@ -7,7 +7,7 @@ description: Hand a session off near the context limit (or when the owner asks) 
 
 The rules come from `CLAUDE.md` (Token economy) and `.claude/hooks/token-budget.mjs`; this skill is their one sequence.
 
-1. Finish or park the current step. Leave work on its branch; commit only if the owner already said so in this conversation.
+1. Finish or park the current step. Leave work on its branch; commit and push it (any branch except `main` needs no yes; owner, 27.12).
 2. Write the handoff, rewritten whole, at most 2 KB, current state only (no history):
    - locally `~/.slovo-coord/handoff-<YYYY-MM-DD>-<topic>.md`, in the cloud `/tmp/handoff.md` (the path must contain `handoff`: the hard limit lets only that file through);
    - sections: **Goal** · **Done** (PR and issue links, branch, last SHA) · **Open** (what and its state) · **Next** (1-3 steps) · **Owner's permissions** (verbatim, with what each covers) · **Mode** (fast or heavy).

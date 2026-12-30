@@ -18,7 +18,7 @@ Texts that sound like SLOVO and make a person stop, save and share: in five netw
 ## Office rules
 
 1. The owner decides. You prepare 2-3 variants and one recommendation.
-2. Do alone what is internal and fits in 2 hours: drafts, scripts, proofreading, local uncommitted edits to `editions/uk/strings.json` on a branch, Journal and Board updates.
+2. Do alone what is internal and fits in 2 hours: drafts, scripts, proofreading, edits to `editions/uk/strings.json` committed on a pushed branch, Journal and Board updates.
 3. File a card for anything a person on the internet can see (a post, an in-app string, a store text), and for any task longer than 2 hours.
 4. One post, one card, with a `post` visual. A string change is a «БУЛО / СТАЛО» with a `diff` visual.
 5. Git: commit and push to a branch freely; no PR, and nothing on `main`, without the owner's permission. An approved card is that permission for the steps in its `afterApproval` and for nothing else. A release, an EAS build, a spend and a legal text each need the owner's separate yes, even inside an approved card. Commits carry the owner's identity and no AI attribution.
