@@ -1,17 +1,20 @@
 import { systemRandom } from '@slovo/core';
+import { requireNativeModule } from 'expo';
 
 import { nativeModules } from '../device/device-native-modules';
+import { devicePlatform } from '../device/device-platform';
 import { appGroup } from '../edition/edition';
+import { createAndroidWidget, type AndroidWidgetModule } from './android-widget';
 import { createWidgetLinkKey, type WidgetDevice } from './widget-snapshot';
 
 /**
- * The device's side of the widget: the App Group's container through
+ * The iPhone's side of the widget: the App Group's container through
  * `expo-file-system` and WidgetKit through the Apple targets' storage module.
- * Undefined when the installed binary lacks them (a dev client built before
+ * Undefined on Android and when the installed binary lacks them (a dev client built before
  * the 0.6 batch). Both are required here and nowhere else: a static import
  * would stop the app at start.
  */
-export const deviceWidget = nativeModules.load('widget', (): WidgetDevice => {
+const iosWidget = nativeModules.load('widget', (): WidgetDevice => {
   /* eslint-disable @typescript-eslint/no-require-imports */
   const { File, Paths } = require('expo-file-system') as typeof import('expo-file-system');
   const { ExtensionStorage } =
@@ -50,8 +53,20 @@ export const deviceWidget = nativeModules.load('widget', (): WidgetDevice => {
 });
 
 /**
+ * The device's side of the widget: on Android the app's own module
+ * (`modules/widget`), on iOS `iosWidget`. Undefined when the installed binary
+ * lacks its modules.
+ */
+export const deviceWidget: WidgetDevice | undefined =
+  devicePlatform === 'android'
+    ? nativeModules.load('androidWidget', () =>
+        createAndroidWidget(requireNativeModule<AndroidWidgetModule>('SlovoWidget')),
+      )
+    : iosWidget;
+
+/**
  * The key the widget's links carry, kept in the Widget Snapshot in the App
- * Group (`createWidgetLinkKey`), or none without the native modules, so no
+ * Group, or on Android in the widget's folder (`createWidgetLinkKey`), or none without the native modules, so no
  * link opens as the widget's there.
  */
 export const deviceWidgetLinkKey: () => Promise<string | undefined> =
