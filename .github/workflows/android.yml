@@ -32,6 +32,7 @@ on:
       - apps/mobile/**
       - apps/backend/**
       - packages/**
+      - scripts/android-widget-looks.mjs
       - editions/uk/**
 
 permissions:
@@ -82,7 +83,7 @@ jobs:
             emulator-app-${{ runner.os }}-${{ runner.arch }}-${{
             hashFiles('.github/workflows/android.yml', 'pnpm-lock.yaml', 'app/app.json', 'apps/mobile/package.json',
             'apps/mobile/app.config.ts', 'apps/mobile/plugins/**', 'apps/mobile/modules/**', 'editions/*/edition.json',
-            'editions/uk/widget-snapshot.example.json', 'apps/widget-tests/Fixtures/**',
+            'editions/uk/widget-snapshot.example.json', 'editions/uk/strings.json', 'apps/widget-tests/Fixtures/**',
             'editions/uk/tokens.json', 'packages/ui/src/tokens/**', 'editions/uk/assets/**', 'editions/uk/decor/**') }}
       - uses: ./.github/actions/setup
         if: ${{ steps.app-cache.outputs.cache-hit != 'true' }}
@@ -384,6 +385,12 @@ jobs:
             done
             maestro --device emulator-5554 test maestro/set-text-size.yaml -e SIZE=system \
               > /dev/null 2>&1 || echo "::warning::text size not reset on $run"
+          fi
+
+          # #2834: every look of the Word widget, in this phone and Theme.
+          if ! node ../../scripts/android-widget-looks.mjs --out "$ARTIFACTS/widget-$run"; then
+            echo "::error::a look of the widget failed on $run"
+            failed=1
           fi
 
           adb logcat -d > "$ARTIFACTS/logcat-$run.txt" || true
