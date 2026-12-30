@@ -8,11 +8,18 @@ appId: app.slovo.uk
     file: test-state.yaml
     env:
       STATE: all-badges
-- openLink: slovo://settings/badges
-- extendedWaitUntil:
-    visible:
-      id: badges
-    timeout: 15000
+- repeat:
+    while:
+      notVisible:
+        id: badges
+    times: 3
+    commands:
+      - openLink: slovo://settings/badges
+      - extendedWaitUntil:
+          visible:
+            id: badges
+          timeout: 15000
+          optional: true
 - scrollUntilVisible:
     element:
       id: badge-streak-3
@@ -34,11 +41,21 @@ appId: app.slovo.uk
     file: test-state.yaml
     env:
       STATE: level-up
-- openLink: slovo://game
-- extendedWaitUntil:
-    visible:
-      id: game-modes
-    timeout: 15000
+# Again when a slow reload took the link.
+- repeat:
+    while:
+      notVisible:
+        id: game-modes
+    times: 3
+    commands:
+      - openLink: slovo://game
+      - extendedWaitUntil:
+          visible:
+            id: game-modes
+          timeout: 15000
+          optional: true
+- assertVisible:
+    id: game-modes
 - repeat:
     while:
       notVisible:

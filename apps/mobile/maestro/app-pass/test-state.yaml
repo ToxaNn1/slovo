@@ -2,10 +2,13 @@
 appId: app.slovo.uk
 ---
 - openLink: slovo://dev/state/${STATE}
+# The tabs may show before the reload and after it, so nothing on the screen
+# tells it is over: the wait for an id no screen has is the pause of
+# `pnpm app-pass --state`, 8 s. A link opened before the reload is lost.
 - extendedWaitUntil:
-    notVisible:
-      id: tab-home
-    timeout: 10000
+    visible:
+      id: test-state-pause
+    timeout: 8000
     optional: true
 - extendedWaitUntil:
     visible:
