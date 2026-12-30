@@ -1,7 +1,7 @@
 import { WallpaperGuide } from '@slovo/ui';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { deviceClock } from '@/device/device-clock';
 import { lockScreenClock, useGuideWallpaper } from '@/settings/wallpaper-guide';
@@ -15,6 +15,12 @@ const SHORTCUTS_LINK = 'shortcuts://';
  * hands over today's picture from the App Group.
  */
 export default function WallpaperScreen() {
+  // Shortcuts is iOS's alone: on Android a link here lands on Settings.
+  if (Platform.OS !== 'ios') return <Redirect href="/settings" />;
+  return <Guide />;
+}
+
+function Guide() {
   const router = useRouter();
   const wallpaper = useGuideWallpaper();
   // The time the guide was opened at: a picture of a lock screen, not a clock that runs.
