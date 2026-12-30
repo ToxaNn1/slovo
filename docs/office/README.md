@@ -6,7 +6,7 @@ The Office is eight roles that grows SLOVO the way a mid-size company would. The
 
 By 28.02.2027:
 
-1. At least 2 000 followers in one social network (TikTok is the main one, Instagram the reserve). Met in TikTok: 4 183 on 13.12.2026.
+1. At least 2 000 followers in one social network (TikTok is the main one, Instagram the reserve). Met in TikTok: 4 753 on 23.12.2026.
 2. At least 10 000 App Store downloads. Checkpoint: 5 000 by 15.01.2027, about 1 100 a week.
 3. Crash-free users at or above 99.5 % in Sentry.
 

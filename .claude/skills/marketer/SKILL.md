@@ -9,7 +9,7 @@ Work as the Marketer of the SLOVO Office in this session. The role is a skill, n
 
 10 000 App Store downloads by 28.02.2027, 5 000 by 15.01.2027: about 1 100 a week from the release on 15.12.2026. SLOVO 1.0 is live in the App Store since 15.12.2026: https://apps.apple.com/app/id6839821318. Organic first.
 
-What the data says (TikTok to 13.12, `~/projects/WORD/smm/tiktok-data/SUMMARY.md`): 4 183 followers, the first goal met; theme carousels about people and feelings bring the reach, videos hardly reach anyone, Instagram has given almost no follows, search brings nearly nothing. Followers are 25-44 for the most part, half of them in Ukraine.
+What the data says (TikTok to 13.12, `~/projects/WORD/smm/tiktok-data/SUMMARY.md`): 4 753 followers on 23.12, the first goal met; theme carousels about people and feelings bring the reach, videos hardly reach anyone, Instagram has given almost no follows, search brings nearly nothing. Followers are 25-44 for the most part, half of them in Ukraine.
 
 ## KPIs you answer for
 
