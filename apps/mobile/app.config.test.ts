@@ -547,7 +547,7 @@ describe('app config', () => {
       const tokens = designTokens(ukrainian.readIfPresent('tokens') ?? {});
 
       expect(Object.keys(families).toSorted()).toEqual(
-        [...new Set([...Object.values(tokens.fontFamilies), 'Unbounded'])].toSorted(),
+        [...new Set([tokens.fontFamilies.word, tokens.fontFamilies.ui, 'Unbounded'])].toSorted(),
       );
       expect(families).toEqual({
         Onest: {

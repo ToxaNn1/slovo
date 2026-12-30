@@ -33,7 +33,7 @@ import { activeEditionId, edition } from '../edition/edition';
 import { openOnce, type Opening } from '../opening';
 import { settingsOpening } from '../settings/settings';
 import { postHogAnalytics } from '../analytics/posthog-analytics';
-import { deviceExactAlarm } from '../notifications/device-notifications';
+import { deviceExactAlarm } from '../device/device-exact-alarm';
 import { shareCardOnDevice, shareFileOnDevice, sweepSharedFiles } from '../share/device-share';
 import { storedUserStateOpening } from '../user-state/stored-user-state';
 import type { DevicePorts, DeviceSources, EditionSwitches, Shell } from '../shell-value';

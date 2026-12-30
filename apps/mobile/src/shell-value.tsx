@@ -26,7 +26,7 @@ import type { HostInstance } from 'react-native';
 
 import type { LaunchPack } from './content-update/launch-pack';
 import type { DeviceFacts } from './device/device-facts';
-import type { ExactAlarm } from './notifications/exact-alarm';
+import type { ExactAlarm } from './device/exact-alarm';
 import type { Opening } from './opening';
 import type { StoredUserState } from './user-state/stored-user-state';
 

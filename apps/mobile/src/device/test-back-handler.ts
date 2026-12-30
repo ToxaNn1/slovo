@@ -19,5 +19,10 @@ export function watchBackHandler(): { press(): boolean } {
       },
     };
   });
-  return { press: () => [...takers].reverse().some((take) => take({ type: 'hardwareBackPress', timeStamp: 0 }) === true) };
+  return {
+    press: () =>
+      [...takers]
+        .reverse()
+        .some((take) => take({ type: 'hardwareBackPress', timeStamp: 0 }) === true),
+  };
 }
