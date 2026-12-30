@@ -3,7 +3,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { gameHub, pressedFade, roleTextSize, typeStyle, vocabularySizeLayout } from '../tokens';
+import {
+  gameHub,
+  hardShadow,
+  pressedFade,
+  roleTextSize,
+  typeStyle,
+  vocabularySizeLayout,
+} from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 
@@ -52,7 +59,7 @@ export function VocabularySizeCard({
         {
           padding: compact ? card.compactPadding : card.padding,
           backgroundColor: colors.accent,
-          shadowColor: colors.accentEdge,
+          ...hardShadow({ depth: card.depth, color: colors.accentEdge }),
           opacity: pressed ? pressedFade : 1,
         },
       ]}
@@ -88,12 +95,13 @@ export function VocabularySizeCard({
         </Text>
       </View>
       <View
+        testID={testID === undefined ? undefined : `${testID}-button`}
         style={[
           styles.button,
           {
             minHeight: compact ? card.button.compactHeight : card.button.height,
             backgroundColor: colors.ink,
-            shadowColor: colors.accentEdge,
+            ...hardShadow({ depth: card.button.depth, color: colors.accentEdge }),
             borderRadius: tokens.radii.button,
           },
         ]}
@@ -113,9 +121,6 @@ const styles = StyleSheet.create({
   card: {
     gap: card.gap,
     borderRadius: card.radius,
-    shadowOffset: { width: 0, height: card.depth },
-    shadowOpacity: 1,
-    shadowRadius: 0,
   },
   lines: { gap: card.lineGap },
   slanted: { transform: [{ skewX: gameHub.titleSkew }] },
@@ -124,8 +129,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: card.button.paddingHorizontal,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOffset: { width: 0, height: card.button.depth },
-    shadowOpacity: 1,
-    shadowRadius: 0,
   },
 });
