@@ -22,7 +22,9 @@
     "crosswordSolvedScreen": "off",
     "crosswordBadgeStamp": "off",
     "gameRoundMascot": "off",
-    "gameModeToast": "off"
+    "gameModeToast": "off",
+    "listGame": "off",
+    "flashcards": "off"
   },
   "userSettingDefaults": {
     "theme": "system",

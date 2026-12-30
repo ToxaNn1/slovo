@@ -15,7 +15,7 @@ import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { CurrencyRate, CurrencySwitch, usd, useMoney } from './service-currency';
-import type { UsageAnswer } from './usage';
+import { billedOf, labelOf, type UsageAnswer } from './usage';
 
 /** What the Власник reads of each kind of Service. */
 export const KIND_LABELS: Readonly<Record<Service['kind'], string>> = {
@@ -195,9 +195,28 @@ function nextBillingDay(billingDay: number, now: Date): string {
   return month === 12 ? on(year + 1, 1) : on(year, month + 1);
 }
 
-/** What the Service spent this month as its port read it: Railway's spend and its parts. */
+/** What the Service spent this month as its port read it: Railway's spend and its parts, or what a pay-as-you-go plan bills. */
 function Spent({ read }: { readonly read: UsageAnswer | undefined }) {
   const shown = useMoney(usd);
+  const billed = billedOf(read);
+  if (billed.length > 0) {
+    const cents = billed.map(({ usd: dollars }) => Math.round(dollars * 100));
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="font-display text-lg font-semibold tabular-nums">
+          ≈ {shown(cents.reduce((sum, each) => sum + each, 0))}
+        </p>
+        <ul aria-label="З чого складаються витрати" className="flex flex-col gap-1">
+          {billed.map(({ name }, index) => (
+            <li key={name} className="flex justify-between gap-3">
+              <span className="text-muted-foreground">{labelOf(name)}</span>
+              <span className="tabular-nums">{shown(cents[index] ?? 0)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   if (read?.state !== 'read' || read.reading.kind !== 'railway') {
     return <p className="text-muted-foreground">Провайдер не повідомляє, скільки вже витрачено.</p>;
   }

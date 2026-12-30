@@ -20,30 +20,50 @@ enum EditionInfo {
   static let lockScreenWidget =
     Bundle.main.object(forInfoDictionaryKey: "SLOVOLockScreenWidget") as? Bool ?? false
 
+  /// Whether the Edition offers the Widget Quiz, as its Feature Switch was at build time.
+  static let widgetQuiz = Bundle.main.object(forInfoDictionaryKey: "SLOVOWidgetQuiz") as? Bool ?? false
+
   /// The link that opens an Entry in the app or, without one (an empty or
   /// broken state), the app's root, which is the Feed. It carries the
   /// snapshot's `key`, without which the app opens it as a plain link: the
   /// Entry is not Seen. Each link names the Edition. With `play`, the app
   /// also reads the Entry's Word once as it opens: the large widget's link and
-  /// the medium widget's ▶ (`linkPlays` in the Core).
-  static func url(opening entry: WidgetEntry?, key: String?, play: Bool = false) -> URL? {
+  /// the ▶ (`linkPlays` in the Core). With `share`, the app opens the share
+  /// sheet of the Entry as it opens: the widget's share button.
+  static func url(
+    opening entry: WidgetEntry?, key: String?, play: Bool = false, share: Bool = false
+  ) -> URL? {
+    url(openingId: entry?.id, key: key, play: play, share: share)
+  }
+
+  /// The link that opens the Entry with `id`, as `url(opening:)` does.
+  static func url(
+    openingId id: String?, key: String?, play: Bool = false, share: Bool = false
+  ) -> URL? {
     guard let scheme = urlScheme, let editionId else { return nil }
-    guard let entry else { return URL(string: "\(scheme)://?edition=\(editionId)") }
+    guard let id else { return URL(string: "\(scheme)://?edition=\(editionId)") }
     let keyParam = key.map { "&key=\($0)" } ?? ""
     let playParam = play ? "&play=1" : ""
+    let shareParam = share ? "&share=1" : ""
     return URL(
       string:
-        "\(scheme)://entry/\(entry.id)?from=widget\(keyParam)\(playParam)&edition=\(editionId)")
+        "\(scheme)://entry/\(id)?from=widget\(keyParam)\(playParam)\(shareParam)&edition=\(editionId)"
+    )
   }
 
   /// The Edition's word font at `size`, in the upright face nearest `weight`.
   static func wordFont(size: CGFloat, weight: UIFont.Weight) -> Font {
+    Font(wordUIFont(size: size, weight: weight))
+  }
+
+  /// The face `wordFont` draws with, to measure a text in.
+  static func wordUIFont(size: CGFloat, weight: UIFont.Weight) -> UIFont {
     font(family: wordFontFamily, size: size, weight: weight)
   }
 
   /// The Edition's label font at `size`, in the upright face nearest `weight`.
   static func uiFont(size: CGFloat, weight: UIFont.Weight) -> Font {
-    font(family: uiFontFamily, size: size, weight: weight)
+    Font(font(family: uiFontFamily, size: size, weight: weight))
   }
 
   private static func value(_ key: String) -> String? {
@@ -52,7 +72,7 @@ enum EditionInfo {
 
   /// A face of a bundled family, picked by weight as React Native picks it in
   /// the app, so the widget's type matches the app's.
-  private static func font(family: String?, size: CGFloat, weight: UIFont.Weight) -> Font {
+  private static func font(family: String?, size: CGFloat, weight: UIFont.Weight) -> UIFont {
     let upright =
       family.map { UIFont.fontNames(forFamilyName: $0) }?
       .compactMap { UIFont(name: $0, size: size) }
@@ -60,7 +80,7 @@ enum EditionInfo {
     let nearest = upright.min {
       abs(weightOf($0) - weight.rawValue) < abs(weightOf($1) - weight.rawValue)
     }
-    return Font(nearest ?? UIFont.systemFont(ofSize: size, weight: weight))
+    return nearest ?? UIFont.systemFont(ofSize: size, weight: weight)
   }
 
   private static func weightOf(_ font: UIFont) -> CGFloat {

@@ -137,15 +137,20 @@ describe('the Game screen', () => {
   });
 
   describe('the Mascot (#1386)', () => {
-    it('stays out of the Round, which board 07 draws without it, and meets the Game’s end sad', async () => {
+    it('shows in the answer panel alone (board 03), never beside the question (board 07), and meets the Game’s end sad', async () => {
       await open({ corrections: 15 });
       await renderScreen();
       await startMode('survival');
       expect(screen.getByRole('header', { name: 'Виживання' })).toBeOnTheScreen();
       expect(screen.queryByTestId(/^mascot-/)).toBeNull();
 
+      /** The one Mascot on screen, in the answer panel. */
+      const inPanel = () => {
+        expect(screen.getAllByTestId(/^mascot-/)).toHaveLength(1);
+        return within(screen.getByTestId('game-sheet'));
+      };
       await answerSurvivalRound(true);
-      expect(screen.queryByTestId(/^mascot-/)).toBeNull();
+      expect(inPanel().getByTestId('mascot-happy')).toBeOnTheScreen();
       await fireEvent.press(screen.getByTestId('game-next'));
 
       for (let mistake = 1; mistake <= 3; mistake += 1) {
@@ -153,7 +158,7 @@ describe('the Game screen', () => {
           expect(screen.getByTestId('game-prompt')).toBeTruthy();
         });
         await answerSurvivalRound(false);
-        expect(screen.queryByTestId(/^mascot-/)).toBeNull();
+        expect(inPanel().getByTestId('mascot-waits')).toBeOnTheScreen();
         await fireEvent.press(screen.getByTestId('game-next'));
       }
 
@@ -293,7 +298,8 @@ describe('the Game screen', () => {
       });
 
       await pickTheWordOfThePrompt();
-      expect(screen.getByTestId('mascot-happy')).toBeOnTheScreen();
+      // Beside the question, and the answer panel's own.
+      expect(screen.getAllByTestId('mascot-happy')).toHaveLength(2);
       expect(screen.queryByTestId('mascot-waits')).toBeNull();
       await fireEvent.press(screen.getByTestId('game-next'));
       await waitFor(() => {

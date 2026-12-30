@@ -33,3 +33,11 @@ export function parseHeroWords(json: string): HeroWord[] {
     meaning,
   }));
 }
+
+/** The items in a random order, every order as likely (Fisher–Yates); the given list stays as it is. */
+export function shuffled<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const rest = [...items];
+  const order: T[] = [];
+  while (rest.length > 0) order.push(...rest.splice(Math.floor(random() * rest.length), 1));
+  return order;
+}

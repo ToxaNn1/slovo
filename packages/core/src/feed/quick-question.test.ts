@@ -631,6 +631,17 @@ describe('the Word Meaning question', () => {
     expect(new Set(questions.map(sourceIdOf))).toEqual(new Set(['guess-word', 'word-meaning']));
   });
 
+  it('is never asked again as «Значення слова», whose Round is its own', async () => {
+    const { app } = await run({
+      on: [...WITH_GUESS_WORD, 'gameWordDefinition'],
+      of: meantWords,
+    });
+
+    const questions = await questionsOf(app, 120);
+
+    expect(new Set(questions.map(sourceIdOf))).toEqual(new Set(['guess-word', 'word-meaning']));
+  });
+
   it('right earns 2 XP and confirms its Word', async () => {
     const { app, events } = await run({ on: WORD_MEANING_ONLY, of: meantWords });
     const { position } = await firstQuestion(app);
@@ -732,6 +743,23 @@ describe('a Quick Question prompt', () => {
     for (const card of asked) {
       expect(card.entry.id).toBe('w_05');
       expect(card.round.prompt).toHaveLength(140);
+    }
+  });
+
+  it('counts the Definition under the prompt, and keeps the gap of an Example', async () => {
+    const of = words.map((each, index) => ({
+      ...each,
+      examples: [{ text: `Here stands ${each.lemma} alone.` }],
+      primaryDefinition: index === 5 ? 'A short one.' : `${'x'.repeat(130)}${String(index)}.`,
+    }));
+    const { app } = await run({ on: ['xpLog', 'game', 'quickQuestion', 'gameFillGap'], of });
+
+    const asked = await questionsOf(app, 24);
+
+    expect(asked.length).toBeGreaterThan(0);
+    for (const { entry, round } of asked) {
+      expect(entry.id).toBe('w_05');
+      expect(round.gap).toBeDefined();
     }
   });
 

@@ -1,6 +1,12 @@
+import type { ColorTokens } from '@slovo/contracts';
+
+import type { ColorScheme } from './base';
 import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
 /** The tokens of the Game and its modes. */
+
+/** The XP pill beside the Games screen's title: its height and corner radius. */
+export const xpPill = { height: 32, radius: 10 } as const;
 
 /** The Mascot's width beside a Round's question on the ground (board «slogo game last», D5). */
 export const roundMascotWidth = 88;
@@ -41,6 +47,8 @@ export const gameHub = {
     depth: 4,
     gap: 6,
     button: { height: 46, paddingHorizontal: 22, radius: 13, marginTop: 6 },
+    /** The «i» that opens a mode's rules: a ring by the name, its tap area grown to 44. */
+    rules: { side: 28, border: 2, hitSlop: 8 },
   },
   tag: { paddingHorizontal: 8, paddingVertical: 5, skew: '-8deg' },
   titleSkew: '-6deg',
@@ -65,20 +73,136 @@ export const crosswordHubCard = {
 } as const;
 
 /**
- * The Game's result, from the design: the red panel's height, how far its
+ * The Vocabulary Size Test «Скільки слів ти знаєш?»: its red card on the
+ * Games hub (padding, corner, depth, the gap between its lines, its ink
+ * button), the smaller card once a result is kept; a list's bar of 4 (gap,
+ * height, slant), the gap between its chips and between its blocks; the
+ * result's slanted bar (height, slant) and the gap between its blocks.
+ */
+export const vocabularySizeLayout = {
+  card: {
+    padding: 20,
+    compactPadding: 16,
+    radius: 24,
+    depth: 5,
+    gap: 16,
+    lineGap: 8,
+    button: { height: 48, compactHeight: 40, paddingHorizontal: 22, depth: 4 },
+  },
+  bar: { gap: 6, height: 8, skew: '-20deg' },
+  chipGap: 10,
+  blockGap: 12,
+  result: { barHeight: 18, barSkew: '-20deg', gap: 16 },
+} as const;
+
+/**
+ * The Game's result, from the design: the panel's height, how far its
  * title sits over the slant; the gaps between the number tiles and inside
  * one, a tile's corner.
  */
 export const resultLayout = {
   panelHeight: 400,
+  /** The panel's height on a short window (iPhone SE) with a list under it. */
+  shortPanelHeight: 214,
   panelFootBottom: 96,
   numbersGap: 10,
   numberGap: 6,
   numberRadius: 16,
 } as const;
 
-/** The mark that leads a Round of the Game Review: a square with ✓ or ✗. */
-export const reviewMark = { side: 28, radius: 8 } as const;
+/**
+ * Flashcards (board 07 А). The card: its corner, outline, red offset shadow,
+ * padding and gaps, the front's rule; how far it tilts and how many points of
+ * drag a degree takes; how long it flies off, turns over and, under Reduce
+ * Motion, fades; the mark's tag on it. The two slanted buttons under it: their
+ * corner, the lean of the cut between them, the gap of the cut, the lip under
+ * a face, the share of the row the button a card heads for takes, how much the
+ * other one fades, and how far a face runs past its half, so it covers its
+ * corner as the cut moves. `side` is the room at the screen's sides. `short` is
+ * a short window's (iPhone SE), its Lemma drawn at `lemma` of the reader's
+ * Lemma size.
+ */
+export const flashcard = {
+  radius: 30,
+  outline: 2.5,
+  shadow: 9,
+  padding: 20,
+  gap: 14,
+  rule: { width: 120, height: 7 },
+  hintBottom: 6,
+  tilt: { most: 4, pointsPerDegree: 11 },
+  flyMs: 260,
+  flipMs: 300,
+  fadeMs: 150,
+  tag: { side: 22, paddingVertical: 12, paddingHorizontal: 16, turn: 8 },
+  answers: {
+    radius: 18,
+    slant: 16,
+    cut: 8,
+    lip: 6,
+    sink: 4,
+    leadShare: 1.35 / 2.35,
+    faded: 0.45,
+    reach: 60,
+    icon: 20,
+    iconStroke: 3.2,
+    labelGap: 9,
+    top: 17,
+    foot: 12,
+    overIndicator: 8,
+  },
+  regular: {
+    side: 20,
+    lemma: { front: 50 / 44, back: 40 / 44 },
+    tagTop: '50%',
+    answersHeight: 68,
+  },
+  short: {
+    side: 16,
+    lemma: { front: 42 / 44, back: 34 / 44 },
+    tagTop: '54%',
+    answersHeight: 60,
+  },
+} as const;
+
+/**
+ * The Flashcards' guide (board 07 А, states 6 to 8): the scrim over the
+ * screen, the picture's card and its tag, the finger, how far and how tilted
+ * the card goes aside, how long a round of the tap and of a swipe takes and
+ * the place in a round that Reduce Motion stands at; the panel at the foot
+ * with its step marks. The card's size and place and the finger's differ on a
+ * short window (iPhone SE).
+ */
+export const flashcardsGuide = {
+  scrim: 'rgba(20, 12, 10, 0.6)',
+  card: { radius: 24, outline: 2.5, shadow: 7, padding: 18, sideTop: 70 },
+  frontRule: { width: 90, height: 6 },
+  backRule: { width: 80, height: 6 },
+  gap: 10,
+  tag: { top: 18, side: 14, paddingVertical: 10, paddingHorizontal: 13, turn: 7 },
+  finger: { side: 46, ring: 4, opacity: 0.92, fromX: 30, fromY: 50, pressed: 0.78 },
+  aside: { x: 44, tilt: 6 },
+  tapMs: 3000,
+  swipeMs: 2600,
+  still: 0.7,
+  panel: { radius: 28, top: 20, gap: 18, foot: 22, headGap: 10 },
+  step: { width: 34, height: 8, gap: 5, skew: '-24deg' },
+  regular: {
+    card: { width: 320, height: 400, top: 58 },
+    tap: { right: 76, bottom: 106 },
+    swipeBottom: 58,
+    side: 20,
+  },
+  short: {
+    card: { width: 270, height: 270, top: 12 },
+    tap: { right: 57, bottom: 57 },
+    swipeBottom: 24,
+    side: 16,
+  },
+} as const;
+
+/** The mark that leads a Round of the Game Review, a square with ✓ or ✗, and the flag that ends it. */
+export const reviewMark = { side: 28, radius: 8, flag: 16 } as const;
 
 /**
  * The Round's progress (board «slogo game last»): skewed segments in the
@@ -148,25 +272,67 @@ export const roundHeader = {
 } as const;
 
 /**
- * A Quick Question's one card in the Feed (board f3): its corners, padding
+ * A Quick Question's one card in the Feed (board 03): its corners, border, padding
  * and the gap between its parts; the ink tag of its label (padding and
  * slant); and its options' least height.
  */
 export const quickQuestionCard = {
   radius: 24,
-  paddingVertical: 22,
-  paddingHorizontal: 20,
-  gap: 16,
-  tag: { paddingVertical: 7, paddingHorizontal: 10, skew: '-10deg' },
-  optionMinHeight: 64,
+  border: 1.5,
+  tag: { paddingVertical: 6, paddingHorizontal: 10, skew: '-8deg', marginLeft: 3 },
+  /** Its paddings and gaps on a phone, and on a short window (iPhone SE). */
+  regular: { padding: 20, gap: 20, optionGap: 10, optionMinHeight: 56 },
+  short: { padding: 14, gap: 12, optionGap: 8, optionMinHeight: 44 },
 } as const;
+
+/**
+ * An option of a Quick Question (board 03): its corners and side padding, the
+ * gap between its parts, its key, and its frame at rest, on a wrong choice
+ * and on the right option; the ✕ of a wrong choice and the ✓ on its red
+ * square, drawn on a 24-unit square.
+ */
+export const quickQuestionOption = {
+  radius: 14,
+  paddingHorizontal: 12,
+  gap: 12,
+  key: { side: 26, border: 2, radius: 8 },
+  frame: { rest: 1.5, wrong: 2.5, right: 3 },
+  mark: { side: 20, wrongStroke: 3.2, rightStroke: 3.6, box: 28, boxRadius: 8 },
+} as const;
+
+/**
+ * The answer panel at the foot of the screen (board 03): how deep its slant
+ * drops at its left edge, the room over its content, the gaps between its
+ * parts and in its head, the most lines of an explanation it shows before
+ * that scrolls (the half of a fifth line says there is more), its sides, its
+ * foot over the home indicator and the Mascot's width, on a phone and on a
+ * short window (iPhone SE).
+ */
+export const answerPanel = {
+  slant: 24,
+  top: 36,
+  gap: 14,
+  headGap: 12,
+  titleGap: 4,
+  lines: 4.5,
+  regular: { side: 20, foot: 24, overIndicator: 8, mascot: 64 },
+  short: { side: 16, foot: 24, overIndicator: 8, mascot: 52 },
+} as const;
+
+/** The fill of the answer panel (board 03): the sunken cream in the light Theme, the tile's brown in the dark one. */
+export const answerPanelFill = (colors: ColorTokens, colorScheme: ColorScheme): string =>
+  colorScheme === 'light' ? colors.surfaceSunken : colors.tile;
+
+/** The fill of the right option of a Quick Question (board 03) and of a rule's picture (board 10A). */
+export const rightOptionFill = (colors: ColorTokens, colorScheme: ColorScheme): string =>
+  colorScheme === 'light' ? colors.background : colors.tile;
 
 /**
  * A pick Round's option, board 07's answer tile (owner decision G6): its
  * least height, corners and side padding; how much an answered Round's other options fade, how far
  * a wrong choice drops and how a right one pops (`slPop`: its scale at the
- * start, 60 % and the end); the key at its left (side, corners, border, the
- * gap to the text and the side of the ✕ drawn on a wrong pick's key); and the most characters a sentence option has before
+ * start, 60 % and the end); the gap between
+ * its text and its stamp; and the most characters a sentence option has before
  * it is a long text.
  */
 export const answerOption = {
@@ -177,7 +343,7 @@ export const answerOption = {
   dimmedOpacity: 0.5,
   drop: 8,
   pop: [0.6, 1.12, 1],
-  key: { side: 30, radius: 9, border: 2, gap: 14, wrongMark: 12 },
+  gap: 14,
   sentenceMost: 60,
 } as const;
 
@@ -358,7 +524,7 @@ export const vowelButtonsLayout = {
  * The Game timer: the height of its skewed bar, from the design, and the
  * seconds' width, so the bar keeps its length as they count down.
  */
-export const gameTimerLayout = { barHeight: 10, secondsWidth: 40 } as const;
+export const gameTimerLayout = { barHeight: 10, secondsWidth: 40, lostPadding: 4 } as const;
 
 /** A blank of the typed answer: its width and the thickness of the line it stands on. */
 export const typedAnswerLayout = {
@@ -368,8 +534,81 @@ export const typedAnswerLayout = {
   frame: 2.5,
 } as const;
 
+/**
+ * «Грати зі списку» (boards QgC, variant В): a playbill of large names, each
+ * after its accent sign, with no frame. `tall` is a phone, `short` a window
+ * under `roundShort.below` (iPhone SE): the plate's size, the sheet's side and
+ * what stays under the cancel button past the panel's own room, the gap
+ * between the plate, the list and the button, the list's padding, the button's
+ * height, and a row's least height and name. Up to `bigUpTo` choices stand in
+ * the bigger rows. A `tall` list grows to `listMax`, which cuts a row through
+ * to say that more lies below. Seven rows show whole in both.
+ */
+export const listPlay = {
+  tall: {
+    title: 20,
+    side: 20,
+    under: 6,
+    gap: 14,
+    listTop: 8,
+    listMax: 534,
+    cancelHeight: 54,
+    row: { height: 68, name: 22, listBottom: 24 },
+    bigRow: { height: 104, name: 26, listBottom: 24 },
+  },
+  short: {
+    title: 18,
+    side: 16,
+    under: 4,
+    gap: 10,
+    listTop: 4,
+    listMax: undefined,
+    cancelHeight: 48,
+    row: { height: 62, name: 20, listBottom: 22 },
+    bigRow: { height: 92, name: 26, listBottom: 28 },
+  },
+  bigUpTo: 4,
+  /** From the panel's own room above its content to the boards' 42 over the plate. */
+  top: 4,
+  plate: { vertical: 11, horizontal: 15, edge: 5, turn: '-4deg' },
+  rowGap: 12,
+  /** Keeps a row whose line wraps off its neighbours; a plain one stays at its least height. */
+  rowPadding: 3,
+  textGap: 5,
+  line: { row: 15, bigRow: 16 },
+  sign: {
+    width: 58,
+    turn: '-6deg',
+    letters: { row: 33, bigRow: 43 },
+    drawing: { row: { width: 42, height: 34 }, bigRow: { width: 55, height: 44 } },
+  },
+  chevron: { size: 18, stroke: 3.4 },
+  fade: 28,
+  cancel: { radius: 16, border: 2.5 },
+} as const;
+
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const gameTypeRoles = {
+  /** The plate over «Грати зі списку», a name of a game in it, its one line and the letters of its sign. */
+  listPlayTitle: withTextSize('number', role('word', '900', 20, 22, 0, 'uppercase')),
+  listPlayName: withTextSize('number', role('word', '900', 22, 23.1, -0.4)),
+  listPlayLine: role('ui', '500', 15, 18),
+  listPlaySign: withTextSize('still', role('word', '900', 33, 33, -1.32)),
+  /** The tap to flip, at the foot of a Flashcard's front (board 07 А). */
+  flashcardsFlip: role('ui', '600', 15, 19.5),
+  /** A Flashcards button's label. */
+  flashcardsAnswer: withTextSize('number', role('word', '900', 14, 18)),
+  /** The mark's tag on a Flashcard that goes aside. */
+  flashcardsTag: withTextSize('still', role('word', '900', 22, 27.5, 0, 'uppercase')),
+  /** The title of a step of the Flashcards' guide, on a phone and on a short window. */
+  flashcardsGuideTitle: withTextSize('number', role('word', '900', 20, 25)),
+  flashcardsGuideTitleShort: withTextSize('number', role('word', '900', 17, 21.3)),
+  flashcardsGuideSkip: withTextSize('number', role('ui', '600', 16, 20)),
+  /** The texts on the guide's picture, which keep their size as a drawing does. */
+  flashcardsGuideFront: withTextSize('still', role('word', '900', 34, 42.5)),
+  flashcardsGuideBack: withTextSize('still', role('word', '900', 28, 35)),
+  flashcardsGuideMeaning: withTextSize('still', role('ui', '500', 16, 22.4)),
+  flashcardsGuideTag: withTextSize('still', role('word', '900', 17, 21.3, 0, 'uppercase')),
   /** The Games screen's title. */
   gamesTitle: role('word', '900', 44, 44, -1, 'uppercase'),
   /** A Game Mode's Best result at the end of its row. */
@@ -404,6 +643,18 @@ export const gameTypeRoles = {
   crosswordCardLine: withTextSize('number', role('ui', '500', 15, 19.6)),
   /** The solved card's red mark, «✓ Розвʼязано». */
   crosswordCardMark: withTextSize('number', role('word', '900', 19, 21.1)),
+  /** «Скільки слів ти знаєш?» on its red card of the hub, slanted. */
+  vocabularySizeCardTitle: withTextSize('number', role('word', '900', 26, 30)),
+  /** The last result on the smaller red card, «Минулого разу — близько 7 000 слів». */
+  vocabularySizeCardLast: withTextSize('number', role('word', '900', 18, 22.5)),
+  /** A list's place, «СПИСОК 2 З 4». */
+  vocabularySizeProgress: role('word', '800', 12, 12, 2, 'uppercase'),
+  /** A list's ask, «Торкнись слів, які знаєш». */
+  vocabularySizeAsk: role('word', '900', 28, 33.6),
+  /** The estimate on the result, «7 000». */
+  vocabularySizeNumber: withTextSize('number', role('word', '900', 72, 76, -2)),
+  /** The lines around it: «Ти знаєш близько», «із 18 тисяч слів SLOVO». */
+  vocabularySizeLead: role('word', '800', 20, 25),
   /** «Життів: 4 з 5» in its red label under the Round's header (board 07). */
   roundLives: role('ui', '600', 15, 15),
   /** A Round's head: its label and place, such as «НАГОЛОС · 6/10». */
@@ -423,30 +674,41 @@ export const gameTypeRoles = {
   /** The hint under the vowel buttons of «Наголос» (board 06): «Торкнись голосної, на яку падає наголос». */
   roundHint: role('ui', '500', 15, 21),
   /** A Quick Question's label on its ink tag (board f3), such as «ПОРАДА». */
-  quickQuestionTag: role('word', '800', 12, 12, 1, 'uppercase'),
-  /** A Quick Question's prompt on its card (board f3), such as «Як правильно?». */
-  quickQuestionPrompt: role('word', '900', 26, 28.6),
+  quickQuestionTag: role('word', '800', 10, 12, 0.8, 'uppercase'),
+  /** A Quick Question's prompt on its card (board 03). */
+  quickQuestionPrompt: role('ui', '500', 23, 30.4),
+  /** The same prompt on a short window (iPhone SE). */
+  quickQuestionPromptShort: role('ui', '500', 19, 25.1),
+  /** A Quick Question's option (board 03), and the right one once answered; each on a short window too. */
+  quickQuestionOption: role('ui', '600', 18, 21.6),
+  quickQuestionOptionShort: role('ui', '600', 17, 20.4),
+  quickQuestionRight: role('ui', '700', 20, 24),
+  quickQuestionRightShort: role('ui', '700', 18, 21.6),
+  /** The key of a Quick Question's option, such as «А»; it keeps its size in its fixed box. */
+  quickQuestionKey: withTextSize('fixed', role('word', '800', 12, 15)),
   /** The non-standard form a Quick Question's Tip replaces, under its prompt (board f3): «замість «скіко»». */
   quickQuestionInstead: role('ui', '500', 15, 21),
   /** A Round's option on its tile when it is a Word. */
   roundOptionWord: role('word', '800', 19, 23.2),
   /** A Round's option on its tile when it is a long text. */
   roundOptionLong: role('ui', '500', 17, 22.9),
-  /** The key of a Round's option, such as «А»: a line of 20 centres the letter in its box. */
-  roundOptionKey: role('word', '900', 15, 18.8),
   /**
    * The verdict over the Round's answer sheet, right or wrong: the board's big uppercase banner title.
    * It grows only to the number cap, so the largest text sizes keep the banner off the options (app pass 07.12, A-17).
    */
   roundVerdict: withTextSize('number', role('word', '900', 22, 22, -0.5, 'uppercase')),
-  /**
-   * The answer card's verdict, such as «Майже. Наступне вийде.»: the banner title's
-   * type, with lines far enough apart that a wrapped line's capital marks,
-   * Й's breve and Ї's dots, clear the line over it.
-   */
-  answerVerdict: role('word', '900', 26, 32.9, -0.5, 'uppercase'),
+  /** The answer panel's verdict (board 03), «Влучно!» or «Мимо!», on a phone and on a short window. */
+  answerVerdict: withTextSize('number', role('word', '900', 24, 30.2)),
+  answerVerdictShort: withTextSize('number', role('word', '900', 21, 26.4)),
+  /** The line under a wrong answer's verdict (board 03), «Тепер знатимеш.». */
+  answerNote: withTextSize('number', role('ui', '600', 13.5, 16.9)),
+  /** The answer panel's explanation (board 03), on a phone and on a short window. */
+  answerExplanation: role('ui', '500', 16, 22.1),
+  answerExplanationShort: role('ui', '500', 15, 20.7),
   /** A Round's explanation, and the Definition under its prompt. */
   roundExplanation: role('ui', '400', 19, 29.6),
+  /** The same Definition on a short window (iPhone SE), so the options under it stay clear of the banner. */
+  roundExplanationShort: role('ui', '400', 17, 23.6),
   /** The answer banner's line, the right answer: a line smaller than the explanation, growing only to the number cap (A-17). */
   roundBannerLine: withTextSize('number', role('ui', '400', 17, 23)),
   /** A round's question when it is a text, such as a Definition to guess the Word by. */
@@ -475,6 +737,15 @@ export const gameTypeRoles = {
   crosswordPathLetter: withTextSize('number', role('word', '900', 15, 15, 0, 'uppercase')),
   /** A word's number in the corner of its first cell of the Daily Crossword. */
   crosswordCellNumber: withTextSize('number', role('ui', '700', 12, 12)),
+  /** A rule's line of «Як грати» (board 10A), on a phone and on a short window. */
+  rulesLine: role('ui', '700', 20, 26),
+  rulesLineShort: role('ui', '700', 17, 22.1),
+  /** The seconds on the picture of the time (board 10A), on a phone and on a short window; the pictures keep their size in their plates. */
+  rulesSeconds: withTextSize('fixed', role('word', '900', 44, 54.6)),
+  rulesSecondsShort: withTextSize('fixed', role('word', '900', 34, 42.2)),
+  /** The time a mistake takes on its picture (board 10A), «−3 с», on a phone and on a short window. */
+  rulesLost: withTextSize('fixed', role('word', '900', 25, 31)),
+  rulesLostShort: withTextSize('fixed', role('word', '900', 20, 25)),
   /** The seconds left beside a timed Game's bar. */
   timerSeconds: role('word', '800', 15, 18.2),
   /** The Game Review's title. */
@@ -483,10 +754,12 @@ export const gameTypeRoles = {
   reviewMark: role('word', '900', 15, 15),
   /** A Round's Lemma in the Game Review; the line leaves room for the stress mark over «і». */
   reviewWord: role('ui', '700', 15, 21),
-  /** The title on the red panel of the Game's result. */
+  /** The title on the panel of the Game's result. */
   resultTitle: role('word', '900', 44, 41.8, -1.5),
   /** `resultTitle` whose text grows up to the number cap with the phone's text size. */
   posterResultTitle: withTextSize('number', role('word', '900', 44, 41.8, -1.5)),
+  /** The big number of the countdown before a Game, 3, 2, 1. */
+  countdownNumber: withTextSize('number', role('word', '900', 140, 140)),
   /** The line under the title of the Game's result. */
   resultLine: role('ui', '700', 15, 18.8),
   /** The name of a setting tile on «Мої Теми», «РІДКІСТЬ». */
@@ -514,18 +787,114 @@ export const gameTypeRoles = {
  */
 export const roundShort = {
   below: 700,
-  optionMinHeight: 54,
+  optionMinHeight: 50,
+  optionGap: 6,
   padding: 16,
   gap: 12,
   bannerBottom: 16,
 } as const;
 
 /**
+ * «Як грати» (board 10A): the gap from a rule's picture to its line, the
+ * picture's plate, and the drawing on each. The time: its digits, the
+ * struck-out hexagon of the Lives and the slanted bar, `still` full under
+ * Reduce Motion. The picked word: the two lines of a Definition, an option and
+ * the right one with its ✓ (its stroke on a 24-unit square). The lost time: its
+ * tilted label. The sizes that differ stand on a phone and on a short window
+ * (iPhone SE).
+ */
+export const gameRulesLayout = {
+  gap: 16,
+  radius: 18,
+  time: {
+    left: 12,
+    lives: { width: 26, height: 24, right: 10, stroke: 2.4, strike: 2.6 },
+    bar: { side: 14, height: 9, skew: '-24deg', still: 0.64 },
+  },
+  picked: {
+    padding: 12,
+    gap: 5,
+    line: { height: 6, radius: 3, opacity: 0.55, shorter: [10, 36] },
+    option: { radius: 6, border: 1 },
+    right: { radius: 7, paddingRight: 6 },
+    tick: { side: 16, stroke: 4 },
+  },
+  lost: { paddingHorizontal: 12, tilt: '-6deg' },
+  regular: {
+    rowGap: 14,
+    plate: { width: 136, height: 112 },
+    secondsTop: 13,
+    livesTop: 20,
+    barBottom: 18,
+    optionHeight: 20,
+    rightHeight: 26,
+    lostPadding: 6,
+  },
+  short: {
+    rowGap: 10,
+    plate: { width: 112, height: 84 },
+    secondsTop: 8,
+    livesTop: 14,
+    barBottom: 13,
+    optionHeight: 15,
+    rightHeight: 20,
+    lostPadding: 6.5,
+  },
+} as const;
+
+/** A value a looping picture comes to at `at`, a fraction of its round. */
+export interface LoopFrame {
+  readonly at: number;
+  readonly value: number;
+}
+
+/**
+ * Motion of the pictures of «Як грати» (board 10A), over and over: the time's
+ * bar empties in 4 s; every 2 s the right option pulses and the lost time
+ * shakes sideways, in points.
+ */
+export const gameRulesMotion = {
+  time: {
+    duration: 4000,
+    frames: [
+      { at: 0, value: 1 },
+      { at: 1, value: 0 },
+    ],
+  },
+  picked: {
+    duration: 2000,
+    frames: [
+      { at: 0, value: 1 },
+      { at: 0.4, value: 1 },
+      { at: 0.55, value: 1.08 },
+      { at: 0.75, value: 1 },
+      { at: 1, value: 1 },
+    ],
+  },
+  lost: {
+    duration: 2000,
+    frames: [
+      { at: 0, value: 0 },
+      { at: 0.5, value: 0 },
+      { at: 0.58, value: -6 },
+      { at: 0.68, value: 6 },
+      { at: 0.78, value: -3 },
+      { at: 1, value: 0 },
+    ],
+  },
+} as const satisfies Record<
+  string,
+  { readonly duration: number; readonly frames: readonly LoopFrame[] }
+>;
+
+/**
  * Motion of the Games (app pass 07.12): the «ФІНІШ» counts its right answers
  * up from 0 in `countUp`; a crossword hint's letter drops into its square in
- * `letterDrop`, from `letterDrop.rise` points above.
+ * `letterDrop`, from `letterDrop.rise` points above; the end poster of a Game
+ * whose time ran out takes no tap for `endHold`, as the last one was meant for an option.
  */
 export const gameMotion = {
   countUp: { duration: 500 },
   letterDrop: { duration: 180, rise: 10 },
+  endHold: { duration: 700 },
 } as const;

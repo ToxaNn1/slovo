@@ -41,6 +41,11 @@ export interface ActiveDays {
    */
   readonly streakTomorrow: number;
   /**
+   * The Streak a run of missed days up to yesterday broke today: its last
+   * kept day and its length; none while the Streak runs.
+   */
+  readonly broken: DerivedStreak['broken'];
+  /**
    * Makes today's change, then makes it in memory: covers the missed days up
    * to yesterday with held freezes, and with the XP log off records today. The
    * subscribers hear of it even when the write fails, so Progress counts back
@@ -147,6 +152,9 @@ export async function openActiveDays({
     get streak() {
       const { streak, bestStreak, freezesHeld, freezesUsed } = derive();
       return { streak, bestStreak, freezesHeld, freezesUsed };
+    },
+    get broken() {
+      return derive().broken;
     },
     get streakTomorrow() {
       return derive(dateKeyOf(localDateAfter(todayDate(clock), 1))).streak;

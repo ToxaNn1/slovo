@@ -40,38 +40,52 @@ import { useFeedPage } from './FeedPage';
 /** The colour of each paint role of the Mascot's vector. */
 type Paints = Readonly<Record<'body' | 'ink' | 'accent', string>>;
 
+/** What the Mascot stands on. */
+export type MascotGround = 'screen' | 'ink' | 'accent';
+
 /**
  * The Mascot in a state, drawn from the Edition's vector with its
- * design motion, and the Edition's short line for it under it. `onRed` draws
- * the variant for a red ground; `width` sets a smaller figure, such as the
+ * design motion, and the Edition's short line for it under it. `ground` is what
+ * it stands on: the screen, an ink plate, or the accent, where the figure is cream
+ * in the key ink and its line takes `onAccent`; `width` sets a smaller figure, such as the
  * Round's. `plate` sets the line on an ink plate in the surface colour, for
- * a Mascot over any screen, as a celebration is; the figure on it is never
- * the red variant. It is silent and takes no touch, so it never
+ * a Mascot over any screen, as a celebration is; the figure on it is the
+ * screen's. `still` draws the figure whole and unmoving, for a
+ * picture captured at any moment. It is silent and takes no touch, so it never
  * stands in the reader's way. An Edition without a vector shows the line alone;
  * while the Mascot is off (`useMascotShown`) nothing shows, line and all.
  */
 export function Mascot({
   state,
   line,
-  onRed = false,
+  ground = 'screen',
   plate = false,
   width = mascotWidth,
+  still = false,
   testID = `mascot-${state}`,
 }: {
   state: MascotState;
-  line?: string;
   /** The figure's width in points; the Mascot's own by default. */
   width?: number;
+  /** Draws the figure at rest, with no motion and no fade. */
+  still?: boolean;
   testID?: string;
-} & ({ onRed?: boolean; plate?: false } | { plate: true; onRed?: false })) {
+} & (
+  | { line?: string; ground?: MascotGround; plate?: false }
+  | { line?: string; ground?: 'screen'; plate: true }
+)) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
   const { mascot } = useDecor();
+  const cream = useSchemeColors('light').background;
   if (!useMascotShown()) return null;
+  const lineColor = { screen: colors.muted, ink: cream, accent: colors.onAccent }[ground];
   return (
     <View testID={testID} pointerEvents="none" style={styles.mascot}>
-      {mascot !== undefined && <Figure mascot={mascot} state={state} onRed={onRed} width={width} />}
+      {mascot !== undefined && (
+        <Figure mascot={mascot} state={state} ground={ground} width={width} still={still} />
+      )}
       {line !== undefined && (
         <View
           testID={`${testID}-line`}
@@ -88,7 +102,7 @@ export function Mascot({
             style={[
               typeStyle('sub', tokens),
               styles.line,
-              { color: plate ? colors.surface : onRed ? colors.onAccent : colors.muted },
+              { color: plate ? colors.surface : lineColor },
             ]}
           >
             {line}
@@ -103,31 +117,35 @@ export function Mascot({
 function Figure({
   mascot,
   state,
-  onRed,
+  ground,
   width,
+  still,
 }: {
   mascot: MascotFigure;
   state: MascotState;
-  onRed: boolean;
+  ground: MascotGround;
   width: number;
+  still: boolean;
 }) {
   const { colors } = useTokens();
   // The design's black on red is the light Theme's ink in both Themes, its cream the light background.
   const key = useSchemeColors('light');
-  const inkOnRed = key.ink;
   const { mascotAccessory } = useDecor();
   const hatOff = state === 'hatOff';
   // The design's hat-off figure is muted on any ground, its eyes cream.
-  const paints: Paints = onRed
-    ? { body: hatOff ? colors.muted : key.background, ink: inkOnRed, accent: inkOnRed }
-    : { body: hatOff ? colors.muted : colors.accent, ink: colors.ink, accent: colors.accent };
+  const onGround: Paints = {
+    screen: { body: colors.accent, ink: colors.ink, accent: colors.accent },
+    ink: { body: colors.accent, ink: key.background, accent: colors.accent },
+    accent: { body: key.background, ink: key.ink, accent: key.ink },
+  }[ground];
+  const paints: Paints = hatOff ? { ...onGround, body: colors.muted } : onGround;
   const accessory = hatOff ? undefined : mascotAccessory;
   // An accessory worn instead of the hat is headwear: it drops as the hat does.
   const onHead = accessory?.replacesHat === true;
   const [pivotX, pivotY] = mascot.pivot;
   const turn = state === 'sad' ? mascotPose.sadTurn : hatOff ? mascotPose.hatOffTurn : 0;
   const hatDrop = state === 'cringes' ? mascotPose.cringeHatDrop : 0;
-  const style = useFigureMotion(state);
+  const style = useFigureMotion(state, still);
 
   return (
     <DecorView>
@@ -371,15 +389,16 @@ function paintOf(paint: string, paints: Paints): string {
 
 /**
  * The figure's motion in `state` (`mascotMotion`); under Reduce Motion a
- * single fade in place instead, and the hat-off state stays still.
+ * single fade in place instead, and the hat-off state and a `still` figure
+ * stay whole and still.
  */
-function useFigureMotion(state: MascotState) {
-  const reduceMotion = useReduceMotion();
+function useFigureMotion(state: MascotState, still: boolean) {
+  const reduceMotion = useReduceMotion() && !still;
   const progress = useSharedValue(0);
   const shown = useSharedValue(reduceMotion ? 0 : 1);
   // Off screen it stands still and moves once its page comes on screen.
   const onScreen = useFeedPage().phase !== 'waiting';
-  const plan = reduceMotion || !onScreen ? undefined : mascotMotion[state];
+  const plan = reduceMotion || still || !onScreen ? undefined : mascotMotion[state];
 
   useEffect(() => {
     cancelAnimation(progress);

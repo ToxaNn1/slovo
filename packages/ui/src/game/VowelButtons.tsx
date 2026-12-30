@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { PressedTile } from '../primitives/PressedTile';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
@@ -84,7 +84,7 @@ export function VowelButtons({
   const cell = cellOf(room, Array.from(text).length, vowels.length);
   const letterStyle = [
     typeStyle('vowelCell', tokens),
-    roleAt('vowelCell', cell.fontSize),
+    roleAt('vowelCell', tokens, cell.fontSize),
     styles.letter,
     { width: cell.plain, color: colors.muted },
   ];
@@ -191,7 +191,6 @@ function Vowel({
 }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   const motion = useAnswerMotion(fill, VOWEL_DROP);
   return (
@@ -214,10 +213,11 @@ function Vowel({
           {...roleTextSize('vowelCell')}
           style={[
             typeStyle('vowelCell', tokens),
-            roleAt('vowelCell', cell.fontSize),
+            roleAt('vowelCell', tokens, cell.fontSize),
             styles.letter,
             {
-              color: fill === 'right' ? keyInk : fill === 'wrong' ? colors.muted : colors.ink,
+              color:
+                fill === 'right' ? colors.onAccent : fill === 'wrong' ? colors.muted : colors.ink,
             },
           ]}
         >

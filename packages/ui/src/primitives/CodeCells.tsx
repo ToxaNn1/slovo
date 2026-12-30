@@ -24,6 +24,7 @@ export function CodeCells({
   problem = false,
   busy = false,
   autoFocus = false,
+  onFocus,
   testID,
 }: {
   /** What VoiceOver reads as the field's name. */
@@ -38,6 +39,8 @@ export function CodeCells({
   busy?: boolean | undefined;
   /** Whether the field takes the focus as it appears, so a keyboard already up stays up. */
   autoFocus?: boolean | undefined;
+  /** The field has the focus, and the keyboard with it. */
+  onFocus?: (() => void) | undefined;
   testID: string;
 }) {
   const tokens = useTokens();
@@ -90,6 +93,7 @@ export function CodeCells({
         }}
         onFocus={() => {
           setFocused(true);
+          onFocus?.();
         }}
         onBlur={() => {
           setFocused(false);

@@ -20,6 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 
+import { useHoldRest } from './card-rest';
 import {
   PageIndexContext,
   PagerContext,
@@ -64,6 +65,12 @@ function forget(scrolls: SharedValue<Record<number, PageScroll>>, index: number)
 }
 
 /**
+ * Whether the scroll view lies on the side of a card that is turned away:
+ * the side in front owns the page's scroll meanwhile.
+ */
+export const CoveredScrollContext = createContext(false);
+
+/**
  * The scrolling content of a `VerticalPager` page, for a page that may be
  * taller than the screen. It scrolls with the same swipe that turns pages,
  * and holds still while the swipe turns the page. One drawn inside another
@@ -74,6 +81,14 @@ function forget(scrolls: SharedValue<Record<number, PageScroll>>, index: number)
 export function PagerScrollView(props: PagerScrollViewProps) {
   const pager = useContext(PagerContext);
   const { onScrolledTo } = props;
+  const holdRest = useHoldRest();
+  // Unmounted in the middle of a scroll, it never tells its end.
+  useEffect(
+    () => () => {
+      holdRest('scroll', false);
+    },
+    [holdRest],
+  );
   return pager === undefined ? (
     <ScrollView
       showsVerticalScrollIndicator={false}
@@ -84,10 +99,18 @@ export function PagerScrollView(props: PagerScrollViewProps) {
         onScrolledTo?.(event.nativeEvent.layout.height);
       }}
       onContentSizeChange={props.onContentSizeChange}
+      onScrollBeginDrag={() => {
+        holdRest('scroll', true);
+      }}
       onScrollEndDrag={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        holdRest('scroll', false);
         onScrolledTo?.(reachOf(event));
       }}
+      onMomentumScrollBegin={() => {
+        holdRest('scroll', true);
+      }}
       onMomentumScrollEnd={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        holdRest('scroll', false);
         onScrolledTo?.(reachOf(event));
       }}
       keyboardShouldPersistTaps="handled"
@@ -111,6 +134,8 @@ interface PagerScrollViewProps {
    * a scroll comes to rest: the bottom of the view, in the content's points.
    */
   onScrolledTo?: ((depth: number) => void) | undefined;
+  /** A depth of the content to bring in sight at the view's foot, on each layout while it is given; only in a pager. */
+  showsTo?: number | undefined;
   /** Told the view's own layout, after the page has read it. */
   onLayout?: ((event: LayoutChangeEvent) => void) | undefined;
   /** Told the content's size each time it changes, after the page has read it. */
@@ -136,6 +161,7 @@ function PageScrollView({
   onScrolledTo,
   onLayout,
   onContentSizeChange,
+  showsTo,
   pager,
 }: PagerScrollViewProps & { pager: PagerContextValue }) {
   const { pan, scrolls, turning, scrolled } = pager;
@@ -149,11 +175,13 @@ function PageScrollView({
   /** How many scroll views drawn inside this one own the page's scroll. */
   const nested = useRef(0);
   const outer = useContext(NestScrollContext);
+  const covered = useContext(CoveredScrollContext);
+  const holdRest = useHoldRest();
 
   const measure = useCallback(() => {
-    if (nested.current > 0) return;
+    if (nested.current > 0 || covered) return;
     scheduleOnUI(keepMax, scrolls, index, Math.max(content.current - viewport.current, 0));
-  }, [index, scrolls]);
+  }, [index, scrolls, covered]);
 
   const nest = useCallback(() => {
     nested.current += 1;
@@ -164,15 +192,23 @@ function PageScrollView({
   }, [measure]);
 
   useEffect(() => {
+    if (covered) return;
     const handBack = outer?.();
-    // A page that moved to another index keeps its scroll there.
+    // A page that moved to another index, or a side turned to the front again, keeps its scroll.
     if (nested.current === 0 && content.current > 0)
       scheduleOnUI(keepAt, scrolls, index, heldAt, Math.max(content.current - viewport.current, 0));
     return () => {
       scheduleOnUI(forget, scrolls, index);
       handBack?.();
     };
-  }, [index, scrolls, outer, heldAt]);
+  }, [index, scrolls, outer, heldAt, covered]);
+
+  const show = useCallback(() => {
+    if (showsTo === undefined || viewport.current === 0) return;
+    const y = Math.max(0, showsTo - viewport.current);
+    scrollRef.current?.scrollTo({ y, animated: false });
+  }, [showsTo, scrollRef]);
+  useEffect(show, [show]);
 
   const onScroll = useAnimatedScrollHandler((event) => {
     const y = event.contentOffset.y;
@@ -205,13 +241,22 @@ function PageScrollView({
         onLayout={(event: LayoutChangeEvent) => {
           viewport.current = event.nativeEvent.layout.height;
           measure();
+          show();
           onLayout?.(event);
           onScrolledTo?.(viewport.current);
         }}
+        onScrollBeginDrag={() => {
+          holdRest('scroll', true);
+        }}
         onScrollEndDrag={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+          holdRest('scroll', false);
           onScrolledTo?.(reachOf(event));
         }}
+        onMomentumScrollBegin={() => {
+          holdRest('scroll', true);
+        }}
         onMomentumScrollEnd={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+          holdRest('scroll', false);
           onScrolledTo?.(reachOf(event));
         }}
         onContentSizeChange={(width: number, height: number) => {

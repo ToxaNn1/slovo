@@ -49,6 +49,10 @@ function indicator() {
   };
 }
 
+/** How visible the tab's icon and label are. */
+const face = () =>
+  (getAnimatedStyle(screen.getByTestId('tab-saved-face')) as { opacity?: number }).opacity ?? 1;
+
 async function wait(ms: number) {
   await act(() => {
     jest.advanceTimersByTime(ms);
@@ -92,6 +96,22 @@ describe('TabBarButton', () => {
     expect(indicator().scaleX).toBeCloseTo(1);
   });
 
+  // Owner 27.12 (18): the curve that overshoots drew the bar below nothing, a red sliver over the tab left.
+  it('shrinks the indicator to nothing once as the tab is left, never past it', async () => {
+    const { select } = await renderTab({ selected: true });
+    await select(false);
+
+    let last = indicator().scaleX;
+    for (let at = 0; at < 320; at += 16) {
+      await wait(16);
+      const { scaleX } = indicator();
+      expect(scaleX).toBeGreaterThanOrEqual(0);
+      expect(scaleX).toBeLessThanOrEqual(last);
+      last = scaleX;
+    }
+    expect(last).toBe(0);
+  });
+
   it('asks for the tab on a press', async () => {
     const onPress = jest.fn();
     await renderTab({ selected: false, onPress });
@@ -100,6 +120,23 @@ describe('TabBarButton', () => {
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  // Owner 27.12 (24.3): the tab gave the finger no answer until it lifted.
+  it.each([false, true])(
+    'dims to half under the finger in 0.08 s and back as it lifts (Reduce Motion: %s)',
+    async (reduceMotion) => {
+      await renderTab({ selected: false, reduceMotion });
+      expect(face()).toBe(1);
+
+      await fireEvent(screen.getByRole('tab'), 'pressIn');
+      await wait(80);
+      expect(face()).toBeCloseTo(0.5);
+
+      await fireEvent(screen.getByRole('tab'), 'pressOut');
+      await wait(80);
+      expect(face()).toBeCloseTo(1);
+    },
+  );
 
   it('fades the indicator in without stretching under Reduce Motion', async () => {
     const { select } = await renderTab({ selected: false, reduceMotion: true });

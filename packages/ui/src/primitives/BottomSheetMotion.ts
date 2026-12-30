@@ -23,6 +23,8 @@ export const RESIZE = {
   easing: bezier(motion.sheet.easing),
   ...never,
 };
+/** The keyboard's own way up and down, near enough to iOS's curve; its event says the duration. */
+export const KEYBOARD = { duration: 250, easing: Easing.bezier(0.38, 0.7, 0.125, 1), ...never };
 /** Leaving is quicker than arriving. */
 export const SLIDE_OUT = { duration: 220, easing: Easing.in(Easing.quad), ...never };
 

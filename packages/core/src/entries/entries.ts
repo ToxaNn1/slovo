@@ -30,6 +30,7 @@ import {
   withinRarityRange,
 } from './rarity-range';
 import type { ContentReadPort } from '../ports';
+import type { TextComparison } from '../text/text-comparison';
 
 export type { ShownKind } from './entry-kinds';
 
@@ -63,7 +64,19 @@ export type KindRefusal = `${MixKindName}-out-of-mix`;
 
 /** The eligible Entries of one kind, or why the kind, as a whole, is not eligible. */
 export type EligibleOfKind<E extends AskableEntry = ShownEntry> =
-  { readonly entries: readonly E[] } | { readonly refusal: KindRefusal };
+  | {
+      readonly entries: readonly E[];
+      /**
+       * Every live Entry of each kind asked for, a list per kind, the ones the
+       * reader's choices leave out too, each list the same one until a Patch:
+       * what a Game Mode checks its options against (see `RoundInput`).
+       */
+      readonly live?: LiveEntries;
+    }
+  | { readonly refusal: KindRefusal };
+
+/** The live Entries of some kinds, a list per kind. */
+export type LiveEntries = readonly (readonly AskableEntry[])[];
 
 /**
  * The Entries of the Language Pack as this Edition and this user may see
@@ -102,6 +115,12 @@ export interface Entries {
    */
   wordsInRarityRange(): Promise<readonly Word[]>;
   /**
+   * Every live Word of the Language Pack, in its order, the Mix, the Rarity
+   * Range and the Hidden Entries aside: the Words the Vocabulary Size Test
+   * counts. Read from the Language Pack once per Patch.
+   */
+  liveWords(): Promise<readonly Word[]>;
+  /**
    * Every live Correction that is not Hidden, in the Language Pack's order,
    * the Mix aside, for the Correction Types rail. Read afresh on
    * every call, as `eligible` reads.
@@ -121,6 +140,21 @@ export interface Entries {
     kind: ShownKind,
     alsoOf?: readonly Also[],
   ): Promise<EligibleOfKind<Extract<AskableEntry, { kind: ShownKind | Also }>>>;
+  /**
+   * The eligible Entries among the ids, by the rule `eligible` applies, told at
+   * once: of the Entries `getManyOfAnyKind` has read, as it has every Entry of
+   * a list the user keeps. An id not read is left out.
+   */
+  eligibleAmong(ids: readonly string[]): readonly AskableEntry[];
+  /**
+   * What `eligibleOfKind` gives, told at once, each kind in the Language
+   * Pack's order; nothing while the live Entries of a kind asked for are not
+   * read yet, as in the first moments after a launch.
+   */
+  eligibleOfKindNow(
+    kind: ShownKind,
+    alsoOf?: readonly AskableKind[],
+  ): EligibleOfKind<AskableEntry> | undefined;
   /**
    * Any Entry by id, eligible or not: a Retired one, or a Correction or an
    * Idiom when the Edition turns its kind off. So the Entries the user keeps
@@ -146,12 +180,24 @@ export interface Entries {
    */
   getManyOfAnyKind(ids: readonly string[]): Promise<ReadonlyMap<string, AskableEntry>>;
   /**
+   * The Entry the reader chose by hand, of any kind, whatever the Mix and the
+   * Rarity Range: nothing only once it is retired or hidden, once the Edition
+   * turns its kind off, or for an id the Language Pack doesn't have.
+   */
+  getChosen(id: string): Promise<AskableEntry | undefined>;
+  /**
    * Every Category of the Language Pack, with its display name, in its order,
    * read once per Patch: a Patch makes new Entries (ADR 0090).
    */
   categories(): Promise<readonly Category[]>;
   /** Every Category of Corrections of the Language Pack, as `categories` gives the Words'. */
   correctionCategories(): Promise<readonly Category[]>;
+  /**
+   * The Categories of the kind's list with a live Entry, in the Language Pack's
+   * order: those the Mix and the Dashboard offer and count. A Category whose
+   * Entries are all Retired is left out, though `categories` still names it.
+   */
+  categoriesWithEntries(kind: CategoryKind): Promise<readonly Category[]>;
   /**
    * The live Entries of one Category of the kind's list, the Words' or the
    * Corrections', in the Language Pack's order: a Retired one left out, the
@@ -181,6 +227,14 @@ export interface Entries {
    */
   linkingSynonymRow(word: Word): Promise<SynonymRow | undefined>;
   /**
+   * The id of the one live Word whose whole Lemma the text is, whatever its
+   * case, Stress marks and apostrophe, even a Hidden one or one out of the
+   * Mix; none when no live Word has it, or when several do, as the text
+   * can't tell homonyms apart. The Lemmas are read from the Language Pack
+   * once per Patch.
+   */
+  wordIdOfLemma(text: string): Promise<string | undefined>;
+  /**
    * The ids of the live Words that link any of the Entries of the ids: a
    * Correction a Word is the standard form for, a Synonym Row a Word is a
    * member of. So a change in which of them are eligible names the Words
@@ -197,7 +251,9 @@ export interface Entries {
  */
 export interface EligibilityChoices {
   /** The Mix as it stands, or `everything-in`: every Category and every kind in it. */
-  mix(): Pick<MixState, 'categoryIds' | 'correctionCategories' | 'kinds'> | 'everything-in';
+  mix():
+    | Pick<MixState, 'categoryIds' | 'subcategoriesOut' | 'correctionCategories' | 'kinds'>
+    | 'everything-in';
   /** The Rarity Range in force. */
   rarityRange(): RarityRange;
   /** Whether the Entry is Hidden. */
@@ -245,10 +301,13 @@ type EntriesEdition = Pick<Edition, 'isFeatureEnabled'>;
 export function createEntries({
   content,
   edition,
+  comparison,
   choices,
 }: {
   content: ContentReadPort;
   edition: EntriesEdition;
+  /** Finds the Word of a Lemma. */
+  comparison: Pick<TextComparison, 'key'>;
   choices: EligibilityChoices;
 }): Entries {
   const categories = readOnce(() => content.listCategories());
@@ -288,6 +347,31 @@ export function createEntries({
     readOnce(async () => new Map((await readLive[kind]()).map((entry) => [entry.id, entry]))),
   );
 
+  /** The lists `liveList` has read, for what is told at once. */
+  const listed = new Map<EntryKind, readonly Entry[]>();
+
+  /** The same live Entries as a list, the same list until a Patch. */
+  const liveList = tableOfKinds((kind) =>
+    readOnce(async () => {
+      const list = [...(await live[kind]()).values()];
+      listed.set(kind, list);
+      return list;
+    }),
+  );
+
+  /** The Entries `getManyOfAnyKind` has read, by id, for what is told at once. */
+  const met = new Map<string, AskableEntry>();
+
+  /** The live Word of each Lemma by its Comparison Key, nothing for one several Words share. */
+  const wordIdsByLemma = readOnce(async () => {
+    const ids = new Map<string, string | undefined>();
+    for (const { id, lemma } of await content.listLemmas()) {
+      const key = comparison.key(lemma, 'typedAnswer');
+      ids.set(key, ids.has(key) ? undefined : id);
+    }
+    return ids;
+  });
+
   /** The ids of the live Entries of each Category of a kind with Categories, each read once. */
   const idsByCategory = new Map<string, () => Promise<readonly string[]>>();
   function idsOfCategory(kind: CategoryKind, categoryId: string): Promise<readonly string[]> {
@@ -315,6 +399,13 @@ export function createEntries({
     return ids.flat();
   }
 
+  /**
+   * Whether the Entry is within the Rarity Range of its kind, or its rarity
+   * is not written yet.
+   */
+  const rarityIn = ({ rarity }: Entry, range: RarityRange) =>
+    rarity === undefined || withinRarityRange(rarity, range);
+
   /** The live Word of the id when it is within the Rarity Range. */
   const wordWithinRange = (words: ReadonlyMap<string, Entry>, id: string, range: RarityRange) => {
     const word = words.get(id);
@@ -337,8 +428,7 @@ export function createEntries({
     const entries = await live[kind]();
     return ids.filter((id) => {
       const entry = entries.get(id);
-      if (entry === undefined) return false;
-      return entry.rarity === undefined || withinRarityRange(entry.rarity, range);
+      return entry !== undefined && rarityIn(entry, range);
     });
   }
 
@@ -374,13 +464,34 @@ export function createEntries({
     });
   }
 
+  /** Whether the Word's Subcategory is in the Mix; a Word without one follows its Category. */
+  const subcategoryIn = (mix: Exclude<MixChoice, 'everything-in'>, word: Word) =>
+    word.subcategoryId === undefined ||
+    mix.subcategoriesOut[word.categoryId]?.includes(word.subcategoryId) !== true;
+
+  /**
+   * The live Words the Mix lets in, whatever their rarity: those of its
+   * Categories but the ones of a Subcategory taken out (ADR 0239). A Word
+   * without a Subcategory follows its Category. The Words are read only while
+   * a Subcategory is out.
+   */
+  async function wordIdsIn(mix: MixChoice): Promise<readonly string[]> {
+    const ids = await idsInCategories('word', categoryIdsIn('word', mix));
+    if (mix === 'everything-in' || Object.keys(mix.subcategoriesOut).length === 0) return ids;
+    const words = await live.word();
+    return ids.filter((id) => {
+      const word = words.get(id);
+      return word?.kind !== 'word' || subcategoryIn(mix, word);
+    });
+  }
+
   async function eligible(): Promise<EntryIds> {
     const mix = choices.mix();
     const kinds = kindsOf(mix);
     const ofKind = async (kind: MixKind) =>
       kindShown(edition, kinds, kind) ? inRarityRange(kind, await listIds[kind]()) : [];
     const [words, corrections, idioms, synonymRows, tips] = await Promise.all([
-      idsInCategories('word', categoryIdsIn('word', mix)).then((ids) => inRarityRange('word', ids)),
+      wordIdsIn(mix).then((ids) => inRarityRange('word', ids)),
       eligibleCorrectionIds(mix),
       ofKind('idiom').then(idiomsOn),
       ofKind('synonymRow'),
@@ -396,6 +507,44 @@ export function createEntries({
     };
   }
 
+  /** Whether the Entry may be shown at all, whatever the Mix and the Rarity Range. */
+  const isShowable = (entry: Entry): boolean =>
+    !entry.retired && !choices.isHidden(entry.id) && entryOn(edition, entry);
+
+  /** Whether `eligible` holds the Entry now, told from the Entry itself. */
+  function isEligible(entry: Entry): boolean {
+    if (!isShowable(entry)) return false;
+    const mix = choices.mix();
+    if (entry.kind !== 'word' && !kindShown(edition, kindsOf(mix), entry.kind)) return false;
+    if (!rarityIn(entry, rarityRangeOfKind(entry.kind, choices.rarityRange()))) return false;
+    if (mix === 'everything-in' || (entry.kind !== 'word' && entry.kind !== 'correction')) {
+      return true;
+    }
+    if (categoryIdsIn(entry.kind, mix)?.includes(entry.categoryId) === false) return false;
+    return entry.kind !== 'word' || subcategoryIn(mix, entry);
+  }
+
+  /** Why no Entry of the kind is eligible, when the reader took it out of the Mix. */
+  const refusalOf = (kind: ShownKind): { readonly refusal: KindRefusal } | undefined =>
+    kind !== 'word' && !kindsOf(choices.mix())[kind]
+      ? { refusal: `${featureOfKind(kind)}-out-of-mix` }
+      : undefined;
+
+  function eligibleOfKindNow(
+    kind: ShownKind,
+    alsoOf: readonly AskableKind[] = [],
+  ): EligibleOfKind<AskableEntry> | undefined {
+    const refused = refusalOf(kind);
+    if (refused !== undefined) return refused;
+    const lists: (readonly AskableEntry[])[] = [];
+    for (const each of [kind, ...alsoOf]) {
+      const list = listed.get(each);
+      if (list === undefined) return undefined;
+      lists.push(list);
+    }
+    return { live: lists, entries: lists.flat().filter(isEligible) };
+  }
+
   /** The ids of the eligible Entries of the kind, under the kind's name. */
   const idsOfKind = (kind: AskableKind, ids: EntryIds) => ids[ENTRY_KINDS[kind].name];
 
@@ -403,9 +552,8 @@ export function createEntries({
     kind: ShownKind,
     alsoOf: readonly Also[] = [],
   ): Promise<EligibleOfKind<Extract<AskableEntry, { kind: ShownKind | Also }>>> {
-    if (kind !== 'word' && !kindsOf(choices.mix())[kind]) {
-      return { refusal: `${featureOfKind(kind)}-out-of-mix` };
-    }
+    const refused = refusalOf(kind);
+    if (refused !== undefined) return refused;
     const kinds: readonly AskableKind[] = [kind, ...alsoOf];
     const asked = (
       entry: Entry | undefined,
@@ -413,6 +561,7 @@ export function createEntries({
       entry !== undefined && kinds.includes(entry.kind);
     const [ids, ...entries] = await Promise.all([eligible(), ...kinds.map((each) => live[each]())]);
     return {
+      live: await Promise.all(kinds.map((each) => liveList[each]())),
       entries: kinds.flatMap((each, index) =>
         idsOfKind(each, ids).flatMap((id) => {
           const entry = entries[index]?.get(id);
@@ -423,10 +572,7 @@ export function createEntries({
   }
 
   async function eligibleWordsOfAnyRarity(): Promise<readonly Word[]> {
-    const [words, ids] = await Promise.all([
-      live.word(),
-      idsInCategories('word', categoryIdsIn('word', choices.mix())),
-    ]);
+    const [words, ids] = await Promise.all([live.word(), wordIdsIn(choices.mix())]);
     return ids.flatMap((id) => {
       const entry = words.get(id);
       return entry?.kind === 'word' && !choices.isHidden(id) ? [entry] : [];
@@ -442,6 +588,14 @@ export function createEntries({
     });
   }
 
+  async function liveWords(): Promise<readonly Word[]> {
+    const [words, ids] = await Promise.all([live.word(), listIds.word()]);
+    return ids.flatMap((id) => {
+      const entry = words.get(id);
+      return entry?.kind === 'word' ? [entry] : [];
+    });
+  }
+
   async function ofCategory<Kind extends CategoryKind>(
     of: Kind,
     categoryId: string,
@@ -452,6 +606,13 @@ export function createEntries({
       const entry = entries.get(id);
       return ofKind(entry) ? [entry] : [];
     });
+  }
+
+  async function categoriesWithEntries(kind: CategoryKind): Promise<readonly Category[]> {
+    const all = await (kind === 'word' ? categories() : correctionCategories());
+    // The Mix's own reads of the same ids, each made once.
+    const ids = await Promise.all(all.map(({ id }) => idsOfCategory(kind, id)));
+    return all.filter((_, at) => (ids[at]?.length ?? 0) > 0);
   }
 
   async function liveCorrections(): Promise<readonly Correction[]> {
@@ -466,9 +627,16 @@ export function createEntries({
     eligible,
     eligibleWordsOfAnyRarity,
     wordsInRarityRange,
+    liveWords,
     liveCorrections,
     ofCategory,
     eligibleOfKind,
+    eligibleOfKindNow,
+    eligibleAmong: (ids) =>
+      ids.flatMap((id) => {
+        const entry = met.get(id);
+        return entry !== undefined && isEligible(entry) ? [entry] : [];
+      }),
     async get(id) {
       return (await readShown([id]))[0];
     },
@@ -484,10 +652,17 @@ export function createEntries({
     async getManyOfAnyKind(ids) {
       const unique = [...new Set(ids)];
       if (unique.length === 0) return new Map();
-      return new Map((await content.getEntries(unique)).map((entry) => [entry.id, entry]));
+      const read = new Map((await content.getEntries(unique)).map((entry) => [entry.id, entry]));
+      for (const [id, entry] of read) met.set(id, entry);
+      return read;
+    },
+    async getChosen(id) {
+      const [entry] = await content.getEntries([id]);
+      return entry !== undefined && isShowable(entry) ? entry : undefined;
     },
     categories,
     correctionCategories,
+    categoriesWithEntries,
     async linkedCorrections(word) {
       const eligibleIds = new Set(await eligibleCorrectionIds(choices.mix()));
       const linkedIds = word.correctionIds.filter((id) => eligibleIds.has(id));
@@ -508,6 +683,9 @@ export function createEntries({
       if (first === undefined) return undefined;
       const [row] = await content.getEntries([first]);
       return row?.kind === 'synonymRow' ? row : undefined;
+    },
+    async wordIdOfLemma(text) {
+      return (await wordIdsByLemma()).get(comparison.key(text, 'typedAnswer'));
     },
     async wordsLinking(ids) {
       const linking = new Set<string>();

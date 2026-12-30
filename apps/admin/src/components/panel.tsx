@@ -40,7 +40,7 @@ export function Panel({
       <figcaption className="flex items-baseline justify-between gap-2.5">
         <span className={look.title}>{label}</span>
         {typeof meta === 'string' ? (
-          <span className="font-mono text-[11px] text-subtle">{meta}</span>
+          <span className="flex-none font-mono text-[11px] text-subtle">{meta}</span>
         ) : (
           meta
         )}

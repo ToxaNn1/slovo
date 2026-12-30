@@ -41,7 +41,6 @@ export function GoalReachedCardFoot({
   const { strings, count } = useEdition();
   const mascotShown = useMascotShown();
   const tokens = useTokens();
-  const { background: cream } = useSchemeColors('light');
   const { streak: streakLabel } = strings.feedNotices.goalReached;
   const { inPager } = useFeedPage();
   const mascotStyle = useMascotEntrance(clock);
@@ -62,18 +61,22 @@ export function GoalReachedCardFoot({
                 viewBox={`0 0 ${String(flameIcon.width)} ${String(flameIcon.height)}`}
                 accessible={false}
               >
-                <Path d={flameIcon.path} fill={cream} />
+                <Path d={flameIcon.path} fill={tokens.colors.onAccent} />
               </Svg>
               <DigitText
                 {...roleTextSize('goalReachedStreak')}
-                style={[typeStyle('goalReachedStreak', tokens), { color: cream }]}
+                style={[typeStyle('goalReachedStreak', tokens), { color: tokens.colors.onAccent }]}
               >
                 {streak}
               </DigitText>
             </View>
             <Text
               {...roleTextSize('goalReachedCaption')}
-              style={[typeStyle('goalReachedCaption', tokens), styles.right, { color: cream }]}
+              style={[
+                typeStyle('goalReachedCaption', tokens),
+                styles.right,
+                { color: tokens.colors.onAccent },
+              ]}
             >
               {count(streakLabel, streak)}
             </Text>

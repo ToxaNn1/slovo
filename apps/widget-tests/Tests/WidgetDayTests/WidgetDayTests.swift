@@ -62,4 +62,78 @@ struct WidgetDayTests {
     // 00:30 in Kyiv is still 17.12 in UTC.
     #expect(WidgetDay.localDate(at(18, 0, 30), in: kyiv) == "2026-12-18")
   }
+
+  @Test("a timeline built mid-turn steps on the turns of the local day, not from its start")
+  func alignedTurns() {
+    let schedule = WidgetDay.schedule(from: at(18, 23, 47), entries: 3, step: 300, in: kyiv)
+    #expect(schedule.moments == [at(18, 23, 47), at(18, 23, 50), at(18, 23, 55), at(19, 0)])
+  }
+
+  @Test("each cadence of «Нове слово» turns at its own step; once a day only at midnight")
+  func cadences() {
+    #expect(
+      WidgetDay.schedule(from: at(18, 22, 10), entries: 3, step: WidgetCadence.hour.step, in: kyiv)
+        .moments == [at(18, 22, 10), at(18, 23), at(19, 0)])
+    #expect(
+      WidgetDay.schedule(
+        from: at(18, 23, 20), entries: 3, step: WidgetCadence.fifteenMinutes.step, in: kyiv
+      ).moments == [at(18, 23, 20), at(18, 23, 30), at(18, 23, 45), at(19, 0)])
+    #expect(
+      WidgetDay.schedule(from: at(18, 9), entries: 3, step: WidgetCadence.day.step, in: kyiv)
+        .moments == [at(18, 9), at(19, 0)])
+    #expect(WidgetCadence.fiveMinutes.step == 300)
+  }
+
+  @Test("the Pinned Word's end within the day is a moment of the timeline")
+  func pinnedEnd() {
+    let pinned = WidgetDay.schedule(
+      from: at(18, 9), entries: 3, step: WidgetCadence.day.step, until: at(18, 15, 2), in: kyiv)
+    #expect(pinned.moments == [at(18, 9), at(18, 15, 2), at(19, 0)])
+    let tomorrow = WidgetDay.schedule(
+      from: at(18, 9), entries: 0, step: 300, until: at(19, 9), in: kyiv)
+    #expect(tomorrow.moments == [at(18, 9), at(19, 0)])
+  }
+
+  private let ids = (0..<20).map { "w_\($0)" }
+
+  @Test("a timeline built again within a turn shows the Entry it showed")
+  func sameEntryOnReload() {
+    let first = WidgetDay.picks(of: ids, at: [at(18, 21, 31)], step: 300, key: "allEntries", in: kyiv)
+    let again = WidgetDay.picks(of: ids, at: [at(18, 21, 34)], step: 300, key: "allEntries", in: kyiv)
+    #expect(first == again)
+  }
+
+  @Test("once a day keeps its Entry when the app writes the Entries in another order, or without another one")
+  func sameEntryAfterWrite() throws {
+    let step = WidgetCadence.day.step
+    let shown = try #require(
+      WidgetDay.picks(of: ids, at: [at(18, 9)], step: step, key: "allEntries", in: kyiv).first)
+    let other = try #require(ids.first { $0 != shown })
+    let written = ids.reversed().filter { $0 != other }
+    #expect(
+      WidgetDay.picks(of: written, at: [at(18, 15)], step: step, key: "allEntries", in: kyiv)
+        == [shown])
+  }
+
+  @Test("in a day no Entry comes back before every one has shown")
+  func everyEntryOnce() {
+    let turns = (0..<20).map { at(18, 10, $0 * 5) }
+    let picks = WidgetDay.picks(of: ids, at: turns, step: 300, key: "allEntries", in: kyiv)
+    #expect(Set(picks) == Set(ids))
+  }
+
+  @Test("each day and each Widget Mode has its own shuffle")
+  func shuffles() {
+    #expect(WidgetDay.shuffle(ids, seed: "2026-12-18|a") == WidgetDay.shuffle(ids, seed: "2026-12-18|a"))
+    #expect(WidgetDay.shuffle(ids, seed: "2026-12-18|a") != WidgetDay.shuffle(ids, seed: "2026-12-19|a"))
+    #expect(WidgetDay.shuffle(ids, seed: "2026-12-18|a") != WidgetDay.shuffle(ids, seed: "2026-12-18|b"))
+  }
+
+  @Test("once a day shows one Entry all day")
+  func oneADay() {
+    let picks = WidgetDay.picks(
+      of: ids, at: [at(18, 0), at(18, 12), at(18, 23, 59)], step: WidgetCadence.day.step,
+      key: "x", in: kyiv)
+    #expect(Set(picks).count == 1)
+  }
 }

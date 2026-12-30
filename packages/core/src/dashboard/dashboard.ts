@@ -245,14 +245,16 @@ export async function openDashboard({
     if (previous !== undefined) blocks.push(previous);
     const { rail, published } = curatedCollections;
     if (rail.length > 0) blocks.push({ kind: 'curatedCollections', cards: rail, published });
-    const categories = categoriesOn ? await entries.categories() : [];
+    const categories = categoriesOn ? await entries.categoriesWithEntries('word') : [];
     if (categories.length > 0) blocks.push({ kind: 'categories', categories });
     const { tiles } = correctionTypes;
     // The Categories of Corrections ride only on the Correction Types block: with no
     // Correction Type tile there is no door to k2, which then returns to the Dashboard,
     // even with `correctionCategoryScreens` on.
     if (tiles.length > 0) {
-      const categories = correctionCategoriesOn ? await entries.correctionCategories() : [];
+      const categories = correctionCategoriesOn
+        ? await entries.categoriesWithEntries('correction')
+        : [];
       blocks.push({ kind: 'correctionTypes', tiles, categories });
     }
     return blocks;

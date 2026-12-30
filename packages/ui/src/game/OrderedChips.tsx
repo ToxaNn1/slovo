@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { Button } from '../primitives/Button';
 import { PressedTile } from '../primitives/PressedTile';
 import { orderedChipsLayout, space, roleTextSize, typeStyle } from '../tokens';
@@ -297,7 +297,6 @@ function LineChip({
   onPress: () => void;
 }) {
   const { colors } = useTokens();
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   /** 0 before the answer, 1 once the chip has turned. */
   const turned = useSharedValue(judged === undefined ? 0 : 1);
@@ -343,7 +342,11 @@ function LineChip({
         text={text}
         kind={kind}
         color={
-          judged === 'right' ? keyInk : onInk && judged === undefined ? colors.tile : colors.ink
+          judged === 'right'
+            ? colors.onAccent
+            : onInk && judged === undefined
+              ? colors.tile
+              : colors.ink
         }
       />
     </AnimatedPressable>

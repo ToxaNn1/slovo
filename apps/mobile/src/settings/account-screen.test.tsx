@@ -476,12 +476,52 @@ describe('the keyboard between the email and the code on the Account screen', ()
     const { reopen } = await renderScreen();
 
     await fireEvent.changeText(screen.getByTestId('account-email'), 'olena@ukr.net');
+    // The keyboard's own «send» leaves the field in focus too.
+    expect(screen.getByTestId('account-email')).toHaveProp('submitBehavior', 'submit');
     await settle(() => fireEvent.press(screen.getByTestId('account-send-code')));
     expect(screen.getByLabelText(strings.codeLabel)).toHaveProp('autoFocus', true);
+    // The email field, out of sight, holds the keyboard until the code field has the focus.
+    const email = () => screen.queryByTestId('account-email', { includeHiddenElements: true });
+    expect(email()).not.toBeNull();
+    expect(screen.queryByTestId('account-email')).toBeNull();
+    // iOS takes the focus from a field under a view that takes no touches, and the keyboard goes with it.
+    for (let view = email(); view !== null; view = view.parent)
+      expect(view).not.toHaveProp('pointerEvents', 'none');
+    await fireEvent(screen.getByLabelText(strings.codeLabel), 'focus');
+    expect(email()).toBeNull();
 
     // Opened again on the code, the screen raises no keyboard by itself.
     await reopen();
     expect(screen.getByLabelText(strings.codeLabel)).toHaveProp('autoFocus', false);
+  });
+
+  // Review 27.12: with VoiceOver or an outside keyboard the code could go into the unseen field.
+  it('goes away if the code field never takes the focus, and no digit reaches the address', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderScreen();
+      await fireEvent.changeText(screen.getByTestId('account-email'), 'olena@ukr.net');
+      await settle(() => fireEvent.press(screen.getByTestId('account-send-code')));
+      const email = () => screen.queryByTestId('account-email', { includeHiddenElements: true });
+
+      await fireEvent.changeText(
+        screen.getByTestId('account-email', { includeHiddenElements: true }),
+        'olena@ukr.net1',
+      );
+      expect(email()).toHaveProp('value', 'olena@ukr.net');
+      await settle(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(email()).toBeNull();
+
+      // Back on the address, it is the one the code went to, and it can be edited again.
+      await settle(() => fireEvent.press(screen.getByTestId('account-change-email')));
+      expect(screen.getByTestId('account-email')).toHaveProp('value', 'olena@ukr.net');
+      await fireEvent.changeText(screen.getByTestId('account-email'), 'ivan@ukr.net');
+      expect(screen.getByTestId('account-email')).toHaveProp('value', 'ivan@ukr.net');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useStatusBarStyleInEffect } from '../settings/settings';
 import { TabBarUnder, useTabBarRoom, useTabStackSettled } from '../shell/edition-tabs';
+import { useOnboardingOpen } from '../use-onboarding-open';
 import { screenSettled } from '../use-open-screen';
 
 /**
@@ -16,14 +17,16 @@ import { screenSettled } from '../use-open-screen';
  * back swipe uncovers the first screen with its bar in place. It tells the tabs
  * which screen has settled in view, so their own bar comes back only once a
  * closing screen has cleared the first one. Its screens set the status bar for
- * the Theme in effect, unless a screen sets its own.
+ * the Theme in effect, unless a screen sets its own or the onboarding is open.
  */
 export function ScreenStack({ initialRouteName }: { initialRouteName?: string }) {
   const room = useTabBarRoom();
   const first = initialRouteName ?? 'index';
   const tabKey = useRoute().key;
   const settled = useTabStackSettled();
-  const statusBarStyle = useStatusBarStyleInEffect();
+  const themeStyle = useStatusBarStyleInEffect();
+  // The onboarding covers the stack with a dark panel in both Themes: light text over it.
+  const statusBarStyle = useOnboardingOpen() ? 'light' : themeStyle;
   // A stack gone with a screen over its first one leaves no tab bar hidden behind it.
   useEffect(
     () => () => {

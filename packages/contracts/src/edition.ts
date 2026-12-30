@@ -7,6 +7,7 @@ import { NotificationSoundFileSchema } from './notification-sound';
 import { OriginLanguageSchema } from './origin-language';
 import { PartOfSpeechSchema } from './word';
 import {
+  EntryTextSchema,
   hasNoRepeats,
   HexColorSchema,
   KebabCaseIdSchema,
@@ -58,6 +59,47 @@ export const CategorySchema = z.discriminatedUnion('tone', [
 ]);
 
 export type Category = z.infer<typeof CategorySchema>;
+
+/** A Subcategory of a Category of Words (ADR 0239): its id, unique in the Category, and its name in the Edition's language. */
+export const SubcategorySchema = z.strictObject({
+  id: KebabCaseIdSchema,
+  displayName: z.string().min(1),
+});
+
+export type Subcategory = z.infer<typeof SubcategorySchema>;
+
+/** A Category's Subcategories, in their order, no id twice. */
+const subcategoriesField = z
+  .array(SubcategorySchema)
+  .min(1)
+  .refine(
+    (subcategories) => hasNoRepeats(subcategories.map(({ id }) => id)),
+    'Subcategory ids must not repeat within a Category',
+  )
+  .optional();
+
+/**
+ * A Category of Words as the Edition config holds it: a Category with, at
+ * most, its Subcategories in their order (ADR 0239). They stay in the config
+ * and the app's bundle: the pack and the Patch carry the Category alone
+ * (`categoryAlone`), so an app before them reads every Patch.
+ */
+export const WordCategorySchema = z.discriminatedUnion('tone', [
+  z.strictObject({ ...categoryFields, tone: z.literal('loud'), subcategories: subcategoriesField }),
+  z.strictObject({
+    ...categoryFields,
+    tone: z.literal('quiet'),
+    subcategories: subcategoriesField,
+  }),
+]);
+
+export type WordCategory = z.infer<typeof WordCategorySchema>;
+
+/** The Category without its Subcategories, as the Language Pack and a Patch carry it. */
+export function categoryAlone(category: WordCategory | Category): Category {
+  const { id, displayName, description, tone } = category;
+  return { id, displayName, description, tone };
+}
 
 /** A named group of Categories of Words, as the Mix screen shows them, by id in their order. */
 export const CategoryGroupSchema = z.strictObject({
@@ -703,6 +745,13 @@ const WidgetBackgroundSchema = z
 const WidgetPaletteSchema = z.strictObject({
   parchment: WidgetBackgroundSchema,
   blue: WidgetBackgroundSchema,
+  /**
+   * The Widget Quiz's right answer, its background and the text on it: a
+   * colour of its own, since the Edition's `correct` may be its accent, which
+   * the quiz keeps for a wrong tap. Without it the right answer takes the
+   * Edition's `correct` with `onAccent` on it.
+   */
+  quizCorrect: WidgetBackgroundSchema.optional(),
 });
 
 /** The id of an Edition, e.g. `uk`. */
@@ -727,6 +776,7 @@ export const ONBOARDING_STEPS = [
   'source',
   'dailyGoal',
   'notificationTime',
+  'widgetStep',
 ] as const;
 
 /** A step of the onboarding. */
@@ -827,7 +877,7 @@ export const EditionConfigSchema = z
      * The Categories, in their order, as the Language Pack build writes them
      * into the pack. The app reads them from the pack only.
      */
-    categories: z.array(CategorySchema).min(1),
+    categories: z.array(WordCategorySchema).min(1),
     /**
      * The Categories of Corrections, a list of their own beside the Words',
      * in their order, as the Language Pack build writes them into
@@ -872,6 +922,18 @@ export const EditionConfigSchema = z
       .array(KebabCaseIdSchema)
       .min(3, { error: 'The Dashboard lists three to five moods' })
       .max(5, { error: 'The Dashboard lists three to five moods' }),
+    /**
+     * The made-up words the Vocabulary Size Test mixes in among the Words, in
+     * the Edition's language, each written as a Lemma is but with no Stress:
+     * real-looking, yet in no dictionary, dialect or list of surnames, and
+     * never a Lemma of the Language Pack. The test needs 8 a draw; without
+     * the list it draws nothing.
+     */
+    vocabularySizeMadeUpWords: z
+      .array(EntryTextSchema)
+      .min(8)
+      .refine(hasNoRepeats, 'Expected each made-up word once')
+      .optional(),
     /**
      * The letters Search reads as another, each lower-case letter
      * to the one it reads as, such as ґ to г: the Edition owns them, so the

@@ -14,6 +14,8 @@ import { Icon } from './Icon';
 /** What a box that scrolls inside itself reports, and whether more of it lies below. */
 export interface ScrollMore {
   readonly more: boolean;
+  /** Whether the content is taller than the box, wherever it is scrolled to. */
+  readonly overruns: boolean;
   readonly onLayout: (event: LayoutChangeEvent) => void;
   readonly onContentSizeChange: (width: number, height: number) => void;
   readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
@@ -31,6 +33,7 @@ export function useScrollMore(blank = 0): ScrollMore {
   const [box, setBox] = useState({ height: 0, content: 0, offset: 0 });
   const hidden = box.content - box.offset - box.height;
   return {
+    overruns: box.content - box.height > scrollMoreHint.slack && box.height > 0,
     more: hidden > blank + scrollMoreHint.slack && box.height > 0,
     onLayout: ({ nativeEvent }) => {
       const { height } = nativeEvent.layout;

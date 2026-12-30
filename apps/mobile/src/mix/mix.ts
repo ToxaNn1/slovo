@@ -66,17 +66,35 @@ export const lastCategoryHint: Readonly<Record<CategoryKind, string>> = {
 export function useChosenMix(): {
   readonly screen: ChosenMix['screen'];
   readonly chooseCategories: (categoryIds: readonly string[], inMix: boolean) => void;
+  /**
+   * Takes the Categories of Words out and returns what puts them back as they
+   * were: one that was in only in part, with the same Subcategories out.
+   */
+  readonly takeOutCategories: (categoryIds: readonly string[]) => () => void;
   readonly chooseCorrectionCategory: (categoryId: string, inMix: boolean) => void;
   readonly chooseKind: (...choice: Parameters<ChosenMix['chooseKind']>) => void;
   readonly chooseQuickQuestionEvery: (every: QuickQuestionEvery) => void;
 } {
-  const { chosenMix } = useComposition();
+  const { chosenMix, mix } = useComposition();
   const screen = useSubscribed(chosenMix, ({ screen: drawn }) => drawn);
   // One set of calls per Chosen Mix, so a memoised cover that takes one keeps it.
   const choices = useMemo(
     () => ({
       chooseCategories: (categoryIds: readonly string[], inMix: boolean) => {
         void keep('the Mix', chosenMix.chooseCategories(categoryIds, inMix));
+      },
+      takeOutCategories: (categoryIds: readonly string[]) => {
+        const { subcategoriesOut } = mix.state;
+        // The Mix forgets the Subcategories of a Category that is out, so they are noted before.
+        const parts = categoryIds
+          .filter((id) => chosenMix.categoryShare(id) === 'part')
+          .flatMap((id) => (subcategoriesOut[id] ?? []).map((sub) => [id, sub] as const));
+        void keep('the Mix', chosenMix.chooseCategories(categoryIds, false));
+        return () => {
+          void keep('the Mix', chosenMix.chooseCategories(categoryIds, true));
+          for (const [id, sub] of parts)
+            void keep('the Mix', chosenMix.chooseSubcategory(id, sub, false));
+        };
       },
       chooseCorrectionCategory: (categoryId: string, inMix: boolean) => {
         void keep('the Mix', chosenMix.chooseCorrectionCategory(categoryId, inMix));
@@ -88,7 +106,7 @@ export function useChosenMix(): {
         void keep('the Mix', chosenMix.chooseQuickQuestionEvery(every));
       },
     }),
-    [chosenMix],
+    [chosenMix, mix],
   );
   return { screen, ...choices };
 }

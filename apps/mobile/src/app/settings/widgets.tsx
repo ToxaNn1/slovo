@@ -19,7 +19,7 @@ import { nativeModules } from '@/device/device-native-modules';
 import { editionStrings } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
 
-const { allEntries, guide } = editionStrings.widget;
+const { allEntries, guide, pinned: pinnedSticker, quizSticker } = editionStrings.widget;
 const strings = editionStrings.settings.widgets;
 
 /** Reads the Widget Snapshot the widget would show now. */
@@ -36,13 +36,38 @@ function previewWordOf(snapshot: WidgetSnapshot | undefined) {
     : { lemma: first.headline, definition: first.secondLine };
 }
 
+/** The Pinned Word the home-screen previews draw, while the Widget Snapshot has one. */
+function pinnedOf(snapshot: WidgetSnapshot | undefined) {
+  const pin = snapshot?.pinned;
+  const entry = pin && snapshot.entries.find(({ id }) => id === pin.entryId);
+  return entry && { sticker: pinnedSticker, lemma: entry.headline, definition: entry.secondLine };
+}
+
+/** The Widget Quiz's preview: the first question of the Widget Snapshot, while it has one. */
+function quizOf(snapshot: WidgetSnapshot | undefined) {
+  const question = snapshot?.quiz?.[0];
+  return (
+    question && {
+      title: strings.quiz,
+      sticker: quizSticker,
+      definition: question.definition,
+      options: question.options,
+      hint: strings.quizHint,
+    }
+  );
+}
+
 /**
  * Settings › «Віджети»: what each widget looks like, drawn from the Widget
  * Snapshot, over the three steps to add one. The previews are
  * only a look and keep nothing; the lock-screen one is there
  * while the snapshot carries the lock-screen widget, and the steps under it
  * are the lock screen's while it is picked (QA 10.12). With the widget
- * previews off, the home-screen steps alone.
+ * previews off, the home-screen steps alone. The previews draw the widget's
+ * buttons, the Pinned Word and the Widget Quiz while the snapshot carries
+ * them. Under each preview a line says what the widget itself chooses: the
+ * Word's, with Category mode, its Category, frequency and «Тло», or on the lock
+ * screen the first two; the quiz's, its «Тло» alone.
  */
 export default function WidgetsScreen() {
   // No widget on a binary without its modules (Android for now): a link here lands on Settings.
@@ -55,13 +80,19 @@ function WidgetGuide() {
   const { colors } = tokens;
   const { voice } = useEdition();
   const router = useRouter();
-  const previewsOn = useEditionInEffect().isFeatureEnabled('widgetPreviews');
+  const inEffect = useEditionInEffect();
+  const previewsOn = inEffect.isFeatureEnabled('widgetPreviews');
   const read = useCompositionRead(readSnapshot, 'widget previews');
   const snapshot = read.status === 'ready' ? read.value : undefined;
   const [lockScreenPicked, setLockScreenPicked] = useState(false);
   const lockScreen = snapshot?.lockScreenWidget === true;
   // The lock-screen preview goes with its widget, and its steps with it.
   const steps = previewsOn && lockScreen && lockScreenPicked ? guide.lockScreenSteps : guide.steps;
+  const wordHint = inEffect.isFeatureEnabled('widgetCategoryMode')
+    ? lockScreen && lockScreenPicked
+      ? strings.lockScreenHint
+      : strings.editHint
+    : undefined;
   return (
     <SafeAreaView
       testID="widget-guide"
@@ -96,6 +127,8 @@ function WidgetGuide() {
         {previewsOn && (
           <WidgetPreviews
             testID="widget-previews"
+            title={strings.word}
+            hint={wordHint}
             accessibilityLabel={strings.title}
             names={strings.previews}
             lockScreen={lockScreen}
@@ -104,6 +137,9 @@ function WidgetGuide() {
               setLockScreenPicked(size === 'lockScreen');
             }}
             {...previewWordOf(snapshot)}
+            buttons={snapshot?.buttons === true}
+            pinned={pinnedOf(snapshot)}
+            quiz={quizOf(snapshot)}
           />
         )}
         <WidgetGuideSteps testID="widget-guide" steps={steps} />

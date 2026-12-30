@@ -60,6 +60,17 @@ export function createMemoryContentPort({
   return {
     listCategories: () => Promise.resolve(packCategories),
     listCorrectionCategories: () => Promise.resolve(packCorrectionCategories),
+    listSubcategoriesWithWords: () =>
+      Promise.resolve(
+        liveWords.flatMap(({ categoryId, subcategoryId }, at) =>
+          subcategoryId !== undefined &&
+          liveWords.findIndex(
+            (word) => word.categoryId === categoryId && word.subcategoryId === subcategoryId,
+          ) === at
+            ? [{ categoryId, subcategoryId }]
+            : [],
+        ),
+      ),
     listIds: (kind: EntryKind, categoryId?: string) =>
       Promise.resolve(
         ofKind[kind]
@@ -72,6 +83,7 @@ export function createMemoryContentPort({
           .map((entry) => entry.id),
       ),
     listWords: () => Promise.resolve(liveWords),
+    listLemmas: () => Promise.resolve(liveWords.map(({ id, lemma }) => ({ id, lemma }))),
     getEntries: (ids) => Promise.resolve(entries.filter((entry) => ids.includes(entry.id))),
     listLinkedWordIds: (correctionId) =>
       Promise.resolve(

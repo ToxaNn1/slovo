@@ -48,6 +48,7 @@ async function run({
   mixCategoryIds = ['test'],
   switchedOff = [],
   politePause = false,
+  dailyWallpaper = false,
   titles = ['{word}'],
   editionId = 'test',
   random = { next: () => 0.25 },
@@ -61,9 +62,11 @@ async function run({
   notificationSound?: string | null;
   mixCategoryIds?: readonly string[];
   /** The Feature Switches whose effective value is off. */
-  switchedOff?: readonly FeatureSwitch[];
+  switchedOff?: readonly FeatureSwitch[] | undefined;
   /** Whether the polite pause is on; off unless a test is about it. */
   politePause?: boolean;
+  /** Whether the daily wallpaper is on; off unless a test is about it. */
+  dailyWallpaper?: boolean;
   /** The Edition's notification title templates. */
   titles?: readonly string[];
   /** The id of the Edition the app runs as. */
@@ -93,7 +96,9 @@ async function run({
     edition: testEdition({
       id: editionId,
       isFeatureEnabled: (feature) =>
-        !switchedOff.includes(feature) && (politePause || feature !== 'politePause'),
+        !switchedOff.includes(feature) &&
+        (politePause || feature !== 'politePause') &&
+        (dailyWallpaper || feature !== 'dailyWallpaper'),
       userSettingDefaults: {
         mix: { categoryIds: mixCategoryIds },
         notificationTimes: defaultTimes,
@@ -103,7 +108,15 @@ async function run({
     userState,
     clock,
     random,
-    scheduling: { scheduler, ellipsis: '…', titles, farewell, streakWarning, goalNotMet },
+    scheduling: {
+      scheduler,
+      ellipsis: '…',
+      titles,
+      farewell,
+      streakWarning,
+      goalNotMet,
+      noWordToday,
+    },
   });
   return { app, scheduler, records, reads, userState };
 }
@@ -114,6 +127,7 @@ const farewell = 'Ставимо сповіщення на паузу';
 /** The Edition's evening texts. */
 const streakWarning = 'Серія під загрозою';
 const goalNotMet = 'Ціль ще не виконана';
+const noWordToday = 'Сьогодні ще не було слова';
 
 /** Ten title templates, each telling its number before the Word. */
 const titles = Array.from({ length: 10 }, (_, index) => `Шаблон ${String(index)}: {word}`);
@@ -126,6 +140,10 @@ function planOf(scheduler: FakeNotificationScheduler): readonly PlannedNotificat
   if (scheduler.plan === undefined) throw new Error('Nothing was planned');
   return scheduler.plan;
 }
+
+/** The last plan without its evening notifications, which come beside the Words and have their own tests below. */
+const wordsPlanOf = (scheduler: FakeNotificationScheduler) =>
+  planOf(scheduler).filter(({ kind }) => kind !== 'evening');
 
 /** Each planned notification as its local date and time, joined with a `T`. */
 const slotsOf = (plan: readonly PlannedNotification[]) =>
@@ -153,7 +171,7 @@ describe('the notification plan', () => {
   it("plans a Word at the earliest of the Edition's default times for 14 days from the next time ahead", async () => {
     const { scheduler } = await run();
 
-    const plan = planOf(scheduler);
+    const plan = wordsPlanOf(scheduler);
     expect(plan).toHaveLength(14);
     expect(slotsOf(plan)).toEqual(datesFrom('2026-10-14', 14).map((date) => `${date}T09:00`));
   });
@@ -194,7 +212,7 @@ describe('the notification plan', () => {
 
     const { scheduler } = await run({ records });
 
-    const plan = planOf(scheduler);
+    const plan = wordsPlanOf(scheduler);
     expect(plan).toHaveLength(14);
     expect(slotsOf(plan).slice(0, 2)).toEqual(['2026-10-15T07:15', '2026-10-16T07:15']);
     expect(slotsOf(plan).at(-1)).toBe('2026-10-28T07:15');
@@ -203,7 +221,7 @@ describe('the notification plan', () => {
   it('starts from the next time still ahead today, and reaches 14 days from it', async () => {
     const { scheduler } = await run({ clock: fakeClock('2026-10-14T10:00:00+03:00').clock });
 
-    const slots = slotsOf(planOf(scheduler));
+    const slots = slotsOf(wordsPlanOf(scheduler));
     expect(slots).toHaveLength(14);
     expect(slots[0]).toBe('2026-10-15T09:00');
     expect(slots.at(-1)).toBe('2026-10-28T09:00');
@@ -214,7 +232,7 @@ describe('the notification plan', () => {
 
     const slots = slotsOf(planOf(scheduler));
     expect(slots[0]).toBe('2026-10-15T09:00');
-    expect(slots.at(-1)).toBe('2026-10-28T09:00');
+    expect(slots.at(-1)).toBe('2026-10-28T19:00');
   });
 
   it('never stops the app when the device refuses the plan: the day opens, and the next return plans again', async () => {
@@ -263,7 +281,7 @@ describe('the notification plan', () => {
       const { app, scheduler, reads } = await run({ records });
       const before = reads();
       await app.resume();
-      expect(planOf(scheduler)).toHaveLength(14);
+      expect(wordsPlanOf(scheduler)).toHaveLength(14);
       return reads() - before;
     }
     const tenTimes = Array.from({ length: 10 }, (_, index) => `${String(index + 10)}:00`);
@@ -274,14 +292,14 @@ describe('the notification plan', () => {
   it('keeps every local time and its Word after a time-zone change', async () => {
     const time = fakeClock(start);
     const { app, scheduler } = await run({ clock: time.clock });
-    const before = wordsBySlot(planOf(scheduler));
+    const before = wordsBySlot(wordsPlanOf(scheduler));
 
     // A flight to New York: 08:00 there is 15:00 in Kyiv, when 09:00 and 13:00 have passed.
     time.moveTo('America/New_York');
     time.set('2026-10-14T08:00:00-04:00');
     await app.resume();
 
-    const plan = planOf(scheduler);
+    const plan = wordsPlanOf(scheduler);
     expect(slotsOf(plan)).toEqual([...before.keys()]);
     expect(wordsBySlot(plan)).toEqual(before);
   });
@@ -306,7 +324,7 @@ describe('the notification plan', () => {
       records,
     });
 
-    const plan = planOf(scheduler);
+    const plan = wordsPlanOf(scheduler);
     // Too few unseen Words for every day: the earliest days get one each.
     expect(slotsOf(plan)).toEqual(['2026-10-14T09:00', '2026-10-15T09:00', '2026-10-16T09:00']);
     expect(plan.map(wordIdOf).sort()).toEqual(['w_one', 'w_three', 'w_two']);
@@ -358,7 +376,7 @@ describe('the notification plan', () => {
     const time = fakeClock(start);
     const scheduler = createFakeNotificationScheduler();
     const { app } = await run({ clock: time.clock, scheduler });
-    expect(planOf(scheduler)).toHaveLength(14);
+    expect(wordsPlanOf(scheduler)).toHaveLength(14);
 
     scheduler.setPermission('denied');
     await app.resume();
@@ -382,7 +400,7 @@ describe('the notification plan', () => {
 
     expect(await app.notifications.askPermission()).toBe('allowed');
 
-    expect(planOf(scheduler)).toHaveLength(14);
+    expect(wordsPlanOf(scheduler)).toHaveLength(14);
   });
 
   it('reports the permission in the state, and tells the subscribers when it changes', async () => {
@@ -437,7 +455,7 @@ describe('the notification plan', () => {
 
     const { scheduler } = await run({ words, titles });
 
-    const plan = planOf(scheduler);
+    const plan = wordsPlanOf(scheduler);
     expect(plan).toHaveLength(14);
     const used = plan.map((notification) => templateOf(titleOf(notification)));
     expect(plan.map(titleOf)).toEqual(used.map((template) => `${template}: сло́во`));
@@ -610,13 +628,13 @@ describe('the Feature Switches of notifications and the Word of the Day', () => 
 
     const { scheduler } = await run({ records });
 
-    expect(planOf(scheduler)).toHaveLength(14);
+    expect(wordsPlanOf(scheduler)).toHaveLength(14);
   });
 
   it('plans as before with both switches on', async () => {
     const { scheduler } = await run({ switchedOff: [] });
 
-    expect(planOf(scheduler)).toHaveLength(14);
+    expect(wordsPlanOf(scheduler)).toHaveLength(14);
   });
 
   it("keeps today's Word of the Day for no notification with it switched on, and plans it like any Word with it off", async () => {
@@ -626,8 +644,8 @@ describe('the Feature Switches of notifications and the Word of the Day', () => 
     const on = await run({ words, clock });
     const off = await run({ words, clock, switchedOff: ['wordOfTheDay'] });
 
-    expect(planOf(on.scheduler)).toHaveLength(2);
-    expect(planOf(off.scheduler)).toHaveLength(3);
+    expect(wordsPlanOf(on.scheduler)).toHaveLength(2);
+    expect(wordsPlanOf(off.scheduler)).toHaveLength(3);
   });
 });
 
@@ -646,7 +664,7 @@ describe('the polite pause', () => {
   it('plans up to the 14th day after the last open, and its last time is the farewell with no Word', async () => {
     const { scheduler } = await run({ politePause: true });
 
-    const plan = planOf(scheduler);
+    const plan = wordsPlanOf(scheduler);
     expect(slotsOf(plan)).toEqual([
       ...datesFrom('2026-10-14', 15).map((date) => `${date}T09:00`),
       '2026-10-28T19:00',
@@ -679,7 +697,7 @@ describe('the polite pause', () => {
     await app.resume();
 
     const plan = planOf(scheduler);
-    expect(slotsOf(plan)[0]).toBe('2026-10-20T09:00');
+    expect(slotsOf(plan)[0]).toBe('2026-10-19T19:00');
     expect(slotsOf(plan).at(-1)).toBe('2026-11-02T19:00');
     expect(plan.filter(({ kind }) => kind === 'farewell')).toEqual([
       expect.objectContaining({ date: '2026-11-02', time: '19:00', body: farewell }),
@@ -701,7 +719,7 @@ describe('the polite pause', () => {
   it('keeps 14 days of times from the next one ahead, with no farewell, with it switched off', async () => {
     const { scheduler } = await run();
 
-    const plan = planOf(scheduler);
+    const plan = wordsPlanOf(scheduler);
     expect(plan).toHaveLength(14);
     expect(plan.every(({ kind }) => kind === 'word')).toBe(true);
   });
@@ -849,16 +867,16 @@ describe('the plan following the Feed', () => {
       word('w_four', { categoryId: 'other' }),
     ];
     const { app, scheduler } = await run({ words, mixCategoryIds: ['test', 'other'] });
-    expect(planOf(scheduler)).toHaveLength(4);
+    expect(wordsPlanOf(scheduler)).toHaveLength(4);
 
     await app.hide({ kind: 'entry', entryId: 'w_one' });
     await app.mix.takeOut('other');
-    expect(planOf(scheduler).map(wordIdOf)).toEqual(['w_two']);
+    expect(wordsPlanOf(scheduler).map(wordIdOf)).toEqual(['w_two']);
 
     await app.unhide({ kind: 'entry', entryId: 'w_one' });
     await app.mix.putBack('other');
 
-    const wordIds = planOf(scheduler).map(wordIdOf);
+    const wordIds = wordsPlanOf(scheduler).map(wordIdOf);
     expect(wordIds.sort()).toEqual(['w_four', 'w_one', 'w_three', 'w_two']);
   });
 
@@ -919,7 +937,7 @@ describe('the plan following the Feed', () => {
     const { app, scheduler } = await run({ words, records, clock: time.clock });
     const cycle = records.get('feed.cycle');
 
-    const plan = planOf(scheduler);
+    const plan = wordsPlanOf(scheduler);
     expect(slotsOf(plan)).toEqual(['2026-10-14T09:00', '2026-10-15T09:00', '2026-10-16T09:00']);
     expect(wordAt(plan, '2026-10-14T09:00')).toBe(wordsOfTheDayIn(app).get('2026-10-14'));
 
@@ -927,7 +945,7 @@ describe('the plan following the Feed', () => {
     await readTo(app, time, 2);
     await app.feed.show(undefined);
 
-    expect(planOf(scheduler)).toEqual([]);
+    expect(wordsPlanOf(scheduler)).toEqual([]);
     expect(records.get('feed.cycle')).toBe(cycle);
   });
 });
@@ -1009,6 +1027,18 @@ const xpOn = (date: string, amount: number): [string, string] => [
 const goalFrom = (date: string, goal: number): [string, string] => [
   `xp.word-goal-${date}`,
   JSON.stringify({ kind: 'word-goal', date, at: `${date}T06:00:00.000Z`, goal }),
+];
+
+/** The records of a Weekly Goal set on a local date: a Daily Goal of none and the week's at one instant. */
+const weekGoalFrom = (date: string, goal: number): [string, string][] => [
+  [
+    `xp.word-goal-none-${date}`,
+    JSON.stringify({ kind: 'word-goal', date, at: `${date}T06:00:00.000Z`, goal: null }),
+  ],
+  [
+    `xp.week-goal-${date}`,
+    JSON.stringify({ kind: 'week-goal', date, at: `${date}T06:00:00.000Z`, goal }),
+  ],
 ];
 
 /** The record of the Daily Goal met on a local date. */
@@ -1150,20 +1180,6 @@ describe('the evening notification', () => {
     expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(goalNotMet);
   });
 
-  it('never notifies of the goal not met a reader who set none, whatever today has', async () => {
-    const records = new Map([
-      [
-        'history.w_000',
-        JSON.stringify({ seenAt: '2026-10-14T04:00:00.000Z', wordOfTheDay: false }),
-      ],
-    ]);
-    const { scheduler } = await run({ records });
-
-    const plan = planOf(scheduler);
-    expect(plan.filter(({ kind }) => kind === 'evening')).toEqual([]);
-    expect(plan.some(({ kind }) => kind === 'word')).toBe(true);
-  });
-
   it('plans no evening notification today once the goal is met', async () => {
     const records = new Map([goalSet, ...activeOn(sevenDays), goalMetOn('2026-10-14')]);
     const { scheduler } = await run({ records, switchedOff: ['streakFreezes'] });
@@ -1173,14 +1189,6 @@ describe('the evening notification', () => {
     expect(plan.filter(({ date }) => date === '2026-10-14')).toHaveLength(1);
     // Today is an Active Day, so tomorrow the Streak of 8 is at risk.
     expect(eveningOf(plan, '2026-10-15')).toBe(streakWarning);
-  });
-
-  it('plans no evening notification with the Daily Goal off and no Streak at risk', async () => {
-    const { scheduler } = await run({ switchedOff: ['dailyGoal'] });
-
-    const plan = planOf(scheduler);
-    expect(plan.filter(({ kind }) => kind === 'evening')).toEqual([]);
-    expect(plan.some(({ kind }) => kind === 'word')).toBe(true);
   });
 
   it('plans no evening notification on the days of a Break', async () => {
@@ -1215,7 +1223,7 @@ describe('the evening notification', () => {
     const records = new Map([...activeOn(sevenDays), xpOn('2026-10-14', 4)]);
     const { app, scheduler, userState } = await run({ records, switchedOff: ['streakFreezes'] });
     expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(streakWarning);
-    expect(eveningOf(planOf(scheduler), '2026-10-15')).toBeUndefined();
+    expect(eveningOf(planOf(scheduler), '2026-10-15')).toBe(noWordToday);
 
     const award = app.xpLog.award({ source: 'quick-question' });
     await userState.write(award.changes);
@@ -1397,10 +1405,10 @@ describe('the plan made again', () => {
     const one = await run({ titles: ['Одне: {word}'] });
     const two = await run({ titles: ['А: {word}', 'Б: {word}'] });
 
-    expect(new Set(planOf(one.scheduler).map((n) => templateOf(titleOf(n))))).toEqual(
+    expect(new Set(wordsPlanOf(one.scheduler).map((n) => templateOf(titleOf(n))))).toEqual(
       new Set(['Одне']),
     );
-    const used = planOf(two.scheduler).map((n) => templateOf(titleOf(n)));
+    const used = wordsPlanOf(two.scheduler).map((n) => templateOf(titleOf(n)));
     expect(used.slice(0, 4)).toEqual(['А', 'Б', 'А', 'Б']);
     expect(used.slice(1).every((template, index) => template !== used[index])).toBe(true);
   });
@@ -1487,7 +1495,7 @@ describe('the title templates of the plan', () => {
 describe('the Words of the plan', () => {
   it('gives the Words in the order of the Feed', async () => {
     const { app, scheduler } = await run();
-    const planned = planOf(scheduler).map(wordIdOf);
+    const planned = wordsPlanOf(scheduler).map(wordIdOf);
 
     for (let position = 0; position < 6; position += 1) await app.feed.show(position);
 
@@ -1518,14 +1526,92 @@ describe('the Words of the plan', () => {
   it('gives a new time only Words after the furthest planned, none of the plan before', async () => {
     const time = fakeClock(start);
     const { app, scheduler } = await run({ clock: time.clock });
-    const before = planOf(scheduler).map(wordIdOf);
+    const before = wordsPlanOf(scheduler).map(wordIdOf);
 
     time.set('2026-10-14T09:30:00+03:00');
     await app.notifications.keepTime('word', '07:00');
 
-    const after = planOf(scheduler).map(wordIdOf);
+    const after = wordsPlanOf(scheduler).map(wordIdOf);
     expect(after).toHaveLength(14);
     expect(after.filter((wordId) => before.includes(wordId))).toEqual([]);
+  });
+});
+
+describe('the Words a source takes day after day', () => {
+  /**
+   * The Words each day's morning and evening notifications brought over `days` days, the
+   * plan made again each morning as the app's return to the foreground makes it.
+   */
+  async function eveningsOver(
+    days: number,
+    setUp: (app: Composition) => Promise<void>,
+  ): Promise<{ evenings: string[]; mornings: string[] }> {
+    const time = fakeClock(start);
+    const { app, scheduler } = await run({ clock: time.clock });
+    await setUp(app);
+    const evenings: string[] = [];
+    const mornings: string[] = [];
+    for (let day = 0; day < days; day += 1) {
+      const date = new Date(Date.UTC(2026, 9, 14 + day)).toISOString().slice(0, 10);
+      time.set(`${date}T08:00:00+03:00`);
+      await app.resume();
+      evenings.push(wordAt(planOf(scheduler), `${date}T20:30`));
+      mornings.push(wordAt(planOf(scheduler), `${date}T09:00`));
+    }
+    return { evenings, mornings };
+  }
+
+  it('brings every Favorite in turn, the one that came longest ago first', async () => {
+    const favorites = Array.from(
+      { length: 30 },
+      (_, index) => `w_${String(60 + index).padStart(3, '0')}`,
+    );
+    const { evenings, mornings } = await eveningsOver(40, async (app) => {
+      for (const id of favorites) await app.favorites.add(id);
+      await app.notifications.setCount(2);
+      await app.notifications.keepTime('last', '20:30');
+      await app.notifications.toggleSource('favorite');
+      await app.notifications.toggleSource('new');
+    });
+
+    // Every Favorite came within 40 days of two notifications a day, at one or the other.
+    const came = new Set([...evenings, ...mornings]);
+    expect(favorites.filter((id) => !came.has(id))).toEqual([]);
+    // Once the round is under way, the evenings take the Favorites in turn.
+    const round = evenings.slice(-20);
+    expect(new Set(round).size).toBe(round.length);
+  });
+
+  it('brings every Word due for Review in turn, not the first ones again and again', async () => {
+    const due = Array.from(
+      { length: 30 },
+      (_, index) => `w_${String(60 + index).padStart(3, '0')}`,
+    );
+    const { evenings, mornings } = await eveningsOver(40, async (app) => {
+      for (const id of due) await app.knowledge.set(id, 'unknown');
+      await app.notifications.setCount(2);
+      await app.notifications.keepTime('last', '20:30');
+      await app.notifications.toggleSource('due');
+      await app.notifications.toggleSource('new');
+    });
+
+    const came = new Set([...evenings, ...mornings]);
+    expect(due.filter((id) => !came.has(id))).toEqual([]);
+  });
+
+  it('keeps the plan as it was when nothing changed', async () => {
+    const time = fakeClock(start);
+    const { app, scheduler } = await run({ clock: time.clock });
+    for (let index = 0; index < 30; index += 1)
+      await app.favorites.add(`w_${String(60 + index).padStart(3, '0')}`);
+    await app.notifications.setCount(2);
+    await app.notifications.toggleSource('favorite');
+    await app.notifications.askPermission();
+    const before = planOf(scheduler);
+
+    await app.notifications.askPermission();
+
+    expect(planOf(scheduler)).toEqual(before);
   });
 });
 
@@ -1544,7 +1630,279 @@ describe('the evening notification around a Break and the XP log', () => {
     const records = new Map([...activeOn(sevenDays), xpOn('2026-10-14', 4)]);
     const { scheduler } = await run({ records, switchedOff: ['streakFreezes', 'xpLog'] });
 
+    const plan = planOf(scheduler);
+    // Opening the app makes today an Active Day with the XP log off, so today stays silent.
+    expect(eveningOf(plan, '2026-10-14')).toBeUndefined();
+    expect(eveningOf(plan, '2026-10-15')).toBe(noWordToday);
+    expect(plan.some(({ body }) => body === streakWarning)).toBe(false);
+  });
+});
+
+describe('the evening notification without a Daily Goal', () => {
+  /** Earns 6 XP on the clock's date, which makes it an Active Day. */
+  async function earnActiveDay(app: Composition, userState: UserState): Promise<void> {
+    for (let answer = 0; answer < 3; answer += 1) {
+      const award = app.xpLog.award({ source: 'quick-question' });
+      await userState.write(award.changes);
+      award.commit();
+    }
+  }
+
+  const cases: { goal: string; records: [string, string][]; switchedOff?: FeatureSwitch[] }[] = [
+    { goal: 'a Weekly Goal', records: weekGoalFrom('2026-10-01', 50) },
+    { goal: 'no goal ever set', records: [] },
+    { goal: 'the Daily Goal switched off', records: [goalSet], switchedOff: ['dailyGoal'] },
+  ];
+
+  it.each(cases)(
+    'comes on each evening whose date is no Active Day yet, with $goal',
+    async ({ records, switchedOff }) => {
+      const { scheduler } = await run({ records: new Map(records), switchedOff });
+
+      const plan = planOf(scheduler);
+      expect(plan.find(({ date, time }) => date === '2026-10-14' && time === '19:00')).toEqual({
+        kind: 'evening',
+        message: 'noWordToday',
+        body: noWordToday,
+        editionId: 'test',
+        date: '2026-10-14',
+        time: '19:00',
+        sound: { file: 'notification.wav' },
+      });
+      expect(eveningOf(plan, '2026-10-15')).toBe(noWordToday);
+    },
+  );
+
+  it.each(cases)(
+    'does not come on a date that is an Active Day already, with $goal',
+    async ({ records, switchedOff }) => {
+      const { scheduler } = await run({
+        records: new Map([...records, xpOn('2026-10-14', 5)]),
+        switchedOff,
+      });
+
+      const plan = planOf(scheduler);
+      expect(eveningOf(plan, '2026-10-14')).toBeUndefined();
+      expect(eveningOf(plan, '2026-10-15')).toBe(noWordToday);
+    },
+  );
+
+  it("is taken off today's plan once today becomes an Active Day, and not a point before", async () => {
+    const records = new Map([...weekGoalFrom('2026-10-01', 50), xpOn('2026-10-14', 2)]);
+    const { app, scheduler, userState } = await run({ records });
+    const answer = async () => {
+      const award = app.xpLog.award({ source: 'quick-question' });
+      await userState.write(award.changes);
+      award.commit();
+      await settle();
+    };
+
+    await answer();
+    expect(app.xpLog.state.today).toBe(4);
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+
+    await answer();
+    await vi.waitFor(() => {
+      expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+    });
+    expect(eveningOf(planOf(scheduler), '2026-10-15')).toBe(noWordToday);
+  });
+
+  it('follows the goal from a Daily to a Weekly one, to none and back', async () => {
+    const { app, scheduler } = await run({ records: new Map([goalSet]) });
+    const comes = (body: string) =>
+      vi.waitFor(() => {
+        const plan = planOf(scheduler);
+        expect([eveningOf(plan, '2026-10-14'), eveningOf(plan, '2026-10-15')]).toEqual([
+          body,
+          body,
+        ]);
+      });
+    await comes(goalNotMet);
+
+    await app.xpLog.setWeeklyGoal(50);
+    await comes(noWordToday);
+
+    await app.xpLog.setDailyGoal(10);
+    await comes(goalNotMet);
+
+    await app.xpLog.setDailyGoal(null);
+    await comes(noWordToday);
+  });
+
+  it.each([
+    { goal: 'no goal', words: 1, xp: 0, records: [] },
+    { goal: 'a Weekly Goal', words: 1, xp: 1, records: weekGoalFrom('2026-10-01', 50) },
+    { goal: 'a Weekly Goal', words: 4, xp: 4, records: weekGoalFrom('2026-10-01', 50) },
+  ])(
+    "is taken off this morning's plan once $words Words are Seen, too few for an Active Day, with $goal",
+    async ({ words, xp, records }) => {
+      const time = fakeClock(start);
+      const { app, scheduler } = await run({ records: new Map(records), clock: time.clock });
+      expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+
+      time.set('2026-10-14T13:00:00+03:00');
+      await readTo(app, time, words - 1);
+      await app.feed.show(undefined);
+
+      await vi.waitFor(() => {
+        expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+      });
+      expect(app.history.list).toHaveLength(words);
+      expect(app.xpLog.state.today).toBe(xp);
+      expect(eveningOf(planOf(scheduler), '2026-10-15')).toBe(noWordToday);
+    },
+  );
+
+  it('stays off today after the Words Seen today are cleared from History', async () => {
+    const time = fakeClock(start);
+    const { app, scheduler } = await run({ clock: time.clock });
+    await readTo(app, time, 0);
+    await app.feed.show(undefined);
+
+    await app.history.clear();
+    await app.resume();
+
+    expect(app.history.list).toEqual([]);
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+  });
+
+  it('comes on a day whose only Words Seen are of the day before', async () => {
+    const records = new Map([
+      [
+        'history.w_000',
+        JSON.stringify({ seenAt: '2026-10-13T17:00:00.000Z', wordOfTheDay: false }),
+      ],
+    ]);
+    const { scheduler } = await run({ records });
+
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+  });
+
+  it('is taken off by a Word Seen on another device, once Sync brings it', async () => {
+    const { app, scheduler, userState } = await run();
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+
+    await userState.write(
+      new Map([
+        [
+          'history.w_050',
+          JSON.stringify({ seenAt: '2026-10-14T04:00:00.000Z', wordOfTheDay: false }),
+        ],
+      ]),
+    );
+    await app.changedOutside();
+
+    await vi.waitFor(() => {
+      expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+    });
+    expect(eveningOf(planOf(scheduler), '2026-10-15')).toBe(noWordToday);
+  });
+
+  it("is taken off today's plan by an Active Day also after the day's first plan failed", async () => {
+    const fake = createFakeNotificationScheduler();
+    let failing = false;
+    const scheduler: FakeNotificationScheduler = {
+      ...fake,
+      get plan() {
+        return fake.plan;
+      },
+      permission: () =>
+        failing ? Promise.reject(new Error('No answer')) : Promise.resolve('allowed'),
+    };
+    const time = fakeClock('2026-10-13T08:00:00+03:00');
+    const { app, userState } = await run({ clock: time.clock, scheduler });
+    failing = true;
+    time.set(start);
+    await app.resume();
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+
+    failing = false;
+    await earnActiveDay(app, userState);
+
+    await vi.waitFor(() => {
+      expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+    });
+  });
+
+  it('is taken off by an Active Day when the app opened with no answer on the permission', async () => {
+    const fake = createFakeNotificationScheduler();
+    let failing = false;
+    const scheduler: FakeNotificationScheduler = {
+      ...fake,
+      get plan() {
+        return fake.plan;
+      },
+      permission: () =>
+        failing ? Promise.reject(new Error('No answer')) : Promise.resolve('allowed'),
+    };
+    const records = new Map<string, string>();
+    await run({ records, scheduler });
+    failing = true;
+    const { app, userState } = await run({ records, scheduler });
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+
+    failing = false;
+    await earnActiveDay(app, userState);
+
+    await vi.waitFor(() => {
+      expect(eveningOf(planOf(scheduler), '2026-10-14')).toBeUndefined();
+    });
+  });
+
+  it('is taken off the plan by an Active Day of the date a time-zone change moved to, with the app open', async () => {
+    const time = fakeClock('2026-10-14T18:30:00-04:00');
+    time.moveTo('America/New_York');
+    const { app, scheduler, userState } = await run({ clock: time.clock });
+    expect(eveningOf(planOf(scheduler), '2026-10-15')).toBe(noWordToday);
+
+    time.moveTo('Europe/Kyiv');
+    await earnActiveDay(app, userState);
+
+    await vi.waitFor(() => {
+      expect(eveningOf(planOf(scheduler), '2026-10-15')).toBeUndefined();
+    });
+  });
+
+  it('gives way to the Streak warning, one message an evening', async () => {
+    const records = new Map([...weekGoalFrom('2026-10-01', 50), ...activeOn(sevenDays)]);
+    const { scheduler } = await run({ records, switchedOff: ['streakFreezes'] });
+
+    const plan = planOf(scheduler);
+    expect(eveningOf(plan, '2026-10-14')).toBe(streakWarning);
+    // With no open tomorrow, today's miss breaks the Streak.
+    expect(eveningOf(plan, '2026-10-15')).toBe(noWordToday);
+    const evenings = plan.filter(({ kind }) => kind === 'evening').map(({ date }) => date);
+    expect(new Set(evenings).size).toBe(evenings.length);
+  });
+
+  it('comes in place of the Streak warning while the reader hides the Streak', async () => {
+    const records = new Map([
+      ...activeOn(sevenDays),
+      ['settings.streakShown', 'false'] as [string, string],
+    ]);
+    const { scheduler } = await run({ records, switchedOff: ['streakFreezes'] });
+
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
+  });
+
+  it('does not come on the days of a Break, and comes on the first day after', async () => {
+    const records = new Map([breakFrom('2026-10-14', 3)]);
+    const { scheduler } = await run({ records });
+
+    const plan = planOf(scheduler);
+    for (const date of datesFrom('2026-10-14', 3)) expect(eveningOf(plan, date)).toBeUndefined();
+    expect(eveningOf(plan, '2026-10-17')).toBe(noWordToday);
+  });
+
+  it('does not come while the Reminder is off, and comes once it is on', async () => {
+    const { app, scheduler } = await run();
+    await app.notifications.setReminder(false);
     expect(planOf(scheduler).filter(({ kind }) => kind === 'evening')).toEqual([]);
+    expect(planOf(scheduler).some(({ kind }) => kind === 'word')).toBe(true);
+
+    await app.notifications.setReminder(true);
+    expect(eveningOf(planOf(scheduler), '2026-10-14')).toBe(noWordToday);
   });
 });
 
@@ -1553,5 +1911,167 @@ describe('the next morning notification of an empty Cycle', () => {
     const { app } = await run({ words: [] });
 
     expect(await app.notifications.nextMorning()).toBeUndefined();
+  });
+});
+
+describe('the morning Words of the daily wallpaper', () => {
+  /** The Word of each day the daily wallpaper lists, by its local date. */
+  async function wallpaperWords(app: Composition): Promise<Map<string, string>> {
+    const days = (await app.dailyWallpaper.days()) ?? [];
+    return new Map(days.map(({ date, card }) => [date, card.entryId]));
+  }
+  const comingDays = Array.from({ length: 7 }, (_, index) => `2026-10-${String(15 + index)}`);
+
+  it('are Reserved for a reader without notifications, who gets none, and become the Words of the Day', async () => {
+    const time = fakeClock(start);
+    const records = new Map<string, string>();
+    const { app, scheduler } = await run({ records, clock: time.clock, dailyWallpaper: true });
+    await app.notifications.setOn(false);
+    await app.feed.show(0);
+
+    const words = await wallpaperWords(app);
+
+    expect(planOf(scheduler)).toEqual([]);
+    expect([...words.keys()]).toEqual(['2026-10-14', ...comingDays]);
+    expect(new Set(words.values()).size).toBe(8);
+
+    time.set('2026-10-15T07:00:00+03:00');
+    const { app: next } = await run({ records, clock: time.clock, dailyWallpaper: true });
+    await next.feed.show(0);
+    expect(wordsOfTheDayIn(next).get('2026-10-15')).toBe(words.get('2026-10-15'));
+    // The days still ahead keep their Words.
+    expect((await wallpaperWords(next)).get('2026-10-16')).toBe(words.get('2026-10-16'));
+  });
+
+  it('are Reserved while the device does not let the app notify, and stay once it does', async () => {
+    const scheduler = createFakeNotificationScheduler({ permission: 'not-asked' });
+    const { app } = await run({ scheduler, dailyWallpaper: true });
+    const words = await wallpaperWords(app);
+    expect(planOf(scheduler)).toEqual([]);
+    expect([...words.keys()]).toEqual(expect.arrayContaining(comingDays));
+
+    await app.notifications.askPermission();
+
+    expect(wordAt(planOf(scheduler), '2026-10-15T09:00')).toBe(words.get('2026-10-15'));
+  });
+
+  it('are Reserved for the days of the week no notification comes on', async () => {
+    const { app, scheduler } = await run({ dailyWallpaper: true });
+    // 17 and 18 October 2026 are a Saturday and a Sunday.
+    await app.notifications.toggleDay(6);
+    await app.notifications.toggleDay(7);
+
+    const words = await wallpaperWords(app);
+
+    const plan = planOf(scheduler);
+    expect(wordAt(plan, '2026-10-16T09:00')).toBe(words.get('2026-10-16'));
+    expect(slotsOf(plan)).not.toContain('2026-10-17T09:00');
+    expect(slotsOf(plan)).not.toContain('2026-10-18T09:00');
+    expect([...words.keys()]).toEqual(expect.arrayContaining(comingDays));
+    expect(new Set(words.values()).size).toBe(words.size);
+  });
+
+  it('are replaced once Seen, and tell the daily wallpaper', async () => {
+    const time = fakeClock(start);
+    const scheduler = createFakeNotificationScheduler({ permission: 'not-asked' });
+    const { app } = await run({ clock: time.clock, scheduler, dailyWallpaper: true });
+    const before = await wallpaperWords(app);
+    const changed = vi.fn();
+    app.dailyWallpaper.subscribe(changed);
+
+    await readTo(app, time, 2);
+
+    const seen = app.feed.cards.slice(0, 2).map(({ entryId }) => entryId);
+    expect([...before.values()]).toContain(seen[1]);
+    const after = await wallpaperWords(app);
+    expect([...after].filter(([date]) => date !== '2026-10-14')).toHaveLength(7);
+    expect(comingDays.map((date) => after.get(date))).not.toContain(seen[1]);
+    expect(changed).toHaveBeenCalled();
+  });
+});
+
+describe('a change between two plans', () => {
+  const draft = { text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' } as const;
+  type Run = Awaited<ReturnType<typeof run>>;
+
+  /** An answer of the Quick Question, which earns XP. */
+  async function earnXp({ app, userState }: Run): Promise<void> {
+    const award = app.xpLog.award({ source: 'quick-question' });
+    await userState.write(award.changes);
+    award.commit();
+  }
+  /** An Own Word added with the notifications showing them or not; its id. */
+  async function addOwnWord({ app }: Run, shown = true): Promise<string> {
+    await app.ownWords.setPlace('notifications', shown);
+    const added = await app.ownWords.add(draft);
+    if (!added.ok) throw new Error('The Own Word was refused');
+    return added.word.ownWordId;
+  }
+
+  const cases: {
+    name: string;
+    plansAgain: boolean;
+    change: (opened: Run, ownWordId: string) => Promise<unknown>;
+    records?: [string, string][];
+    denied?: boolean;
+  }[] = [
+    {
+      name: "XP that takes tonight's Reminder off",
+      plansAgain: true,
+      records: [xpOn('2026-10-14', 4)],
+      change: earnXp,
+    },
+    {
+      name: 'XP on a day already Active',
+      plansAgain: false,
+      records: [xpOn('2026-10-14', 10)],
+      change: earnXp,
+    },
+    {
+      name: 'an Own Word deleted',
+      plansAgain: true,
+      change: ({ app }, id) => app.ownWords.delete(id),
+    },
+    {
+      name: 'an Own Word marked',
+      plansAgain: false,
+      records: [xpOn('2026-10-14', 10)],
+      change: ({ app }, id) => app.ownWords.mark(id, 'known'),
+    },
+    {
+      name: 'XP without the permission',
+      plansAgain: false,
+      denied: true,
+      records: [xpOn('2026-10-14', 4)],
+      change: earnXp,
+    },
+  ];
+  it.each(cases)(
+    '$name: plans again $plansAgain',
+    async ({ plansAgain, change, records, denied }) => {
+      const scheduler = createFakeNotificationScheduler({
+        permission: denied ? 'denied' : 'allowed',
+      });
+      const opened = await run({ scheduler, records: new Map(records) });
+      const id = await addOwnWord(opened);
+      await settle();
+      const replacePlan = vi.spyOn(scheduler, 'replacePlan');
+
+      await change(opened, id);
+      await settle();
+
+      expect(replacePlan.mock.calls.length > 0).toBe(plansAgain);
+    },
+  );
+
+  it('is an Own Word the notifications do not show: plans nothing again', async () => {
+    const opened = await run();
+    await settle();
+    const replacePlan = vi.spyOn(opened.scheduler, 'replacePlan');
+
+    await addOwnWord(opened, false);
+    await settle();
+
+    expect(replacePlan).not.toHaveBeenCalled();
   });
 });

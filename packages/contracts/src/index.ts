@@ -1,5 +1,7 @@
 export {
   AppConfigSchema,
+  AppIconsSchema,
+  type AppIcons,
   editionSite,
   googlePlayAddress,
   DomainSchema,
@@ -18,6 +20,11 @@ export {
 export {
   CategoryGroupSchema,
   CategorySchema,
+  categoryAlone,
+  SubcategorySchema,
+  WordCategorySchema,
+  type Subcategory,
+  type WordCategory,
   DailyGoalSchema,
   DailyGoalsSchema,
   OnboardingNotificationTimesSchema,
@@ -101,6 +108,7 @@ export {
   EditionStringsSchema,
   fill,
   inMixPlace,
+  type GuideSentence,
   type MixPlace,
   pluralCount,
   pluralForm,
@@ -140,11 +148,17 @@ export {
 } from './decor';
 export {
   ColorRoleSchema,
+  ColorSetSchema,
   ColorTokensSchema,
   EditionTokensSchema,
+  FontFilesSchema,
+  WordFontSchema,
   type ColorRole,
+  type ColorSet,
   type ColorTokens,
   type EditionTokens,
+  type FontFiles,
+  type WordFont,
 } from './edition-tokens';
 export {
   CorrectionIdSchema,
@@ -226,6 +240,23 @@ export {
   type MistakeReport,
   type MistakeType,
 } from './mistake-report';
+export { ReportedAppVersionSchema } from './mistake-report';
+export {
+  DEVICE_MODEL_LENGTH,
+  FEEDBACK_EMAIL_LENGTH,
+  FEEDBACK_TEXT_LENGTH,
+  FeedbackEmailSchema,
+  FeedbackKindSchema,
+  FeedbackSchema,
+  type Feedback,
+  type FeedbackKind,
+} from './feedback';
+export {
+  readSupportCode,
+  SupportCodeSchema,
+  supportCodeOf,
+  type SupportCode,
+} from './support-code';
 export {
   byRecordKind,
   bySnapshotKey,
@@ -278,11 +309,15 @@ export {
 } from './word';
 export { SpotlightSnapshotSchema, type SpotlightSnapshot } from './spotlight-snapshot';
 export {
+  parseWidgetWishes,
   serializeWidgetSnapshot,
   WIDGET_SNAPSHOT_FORMAT,
   WidgetSnapshotSchema,
+  WidgetWishesSchema,
+  WidgetWishSchema,
   type WidgetEntry,
   type WidgetSnapshot,
+  type WidgetWish,
 } from './widget-snapshot';
 export {
   CROSSWORD_SIZE,

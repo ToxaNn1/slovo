@@ -53,6 +53,11 @@ export interface GameAwards {
    * result, so a failed write changes nothing.
    */
   finish(ended: EndedGame, best: number | undefined, lastRound?: RoundAward): Promise<GameResult>;
+  /**
+   * Ends a List Game: it keeps no Best result and earns no XP of its own,
+   * only that of its right Rounds, the last one's written now, when it is given.
+   */
+  finishList(ended: EndedGame, lastRound?: RoundAward): Promise<GameResult>;
 }
 
 /** Makes the awards of the Game over the XP log and the user state. */
@@ -124,6 +129,11 @@ export function createGameAwards({
       const xpEarned =
         earned + (lastRound?.amount ?? 0) + awards.reduce((sum, { amount }) => sum + amount, 0);
       return { right, beaten, newBest, xp: xpEarned };
+    },
+    async finishList(ended, lastRound) {
+      await writeStaged(userState, [lastRound?.piece]);
+      const right = ended.played.filter((round) => round.right).length;
+      return { right, beaten: false, newBest: false, xp: earned + (lastRound?.amount ?? 0) };
     },
   };
 }

@@ -1,11 +1,13 @@
 'use no memo';
 // Reanimated or gesture code: the React Compiler skips this module.
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   PixelRatio,
+  Pressable,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
   type HostInstance,
@@ -15,57 +17,89 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { BottomSheet, SheetScrollView } from '../primitives/BottomSheet';
 import { SLIDE_IN } from '../primitives/BottomSheetMotion';
-import { FeedPage } from '../primitives/FeedPage';
-import { REDUCED_FADE } from '../primitives/timing';
-import { useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
-import { SegmentedControl } from '../primitives/SegmentedControl';
-import { SHARE_CARD, ShareCard, type ShareCardProps } from './ShareCard';
-import { SheetTitle } from '../primitives/SheetParts';
 import { ToastFace } from '../primitives/UndoToast';
+import { useEdition } from '../providers/EditionProvider';
+import { useCompactLayout } from '../providers/FontSizeProvider';
+import { BrandFonts, useTokens } from '../providers/TokensProvider';
+import { useReduceMotion } from '../providers/useReduceMotion';
 import {
-  type ShareCardFormat,
+  roleTextSize,
   shareImage,
-  sharePreviewHeightShare,
+  shareSheet,
   space,
+  typeStyle,
   withAlpha,
+  type ShareCardFormat,
 } from '../tokens';
-import { useTokens } from '../providers/TokensProvider';
+import { CardPicture, outOfVoiceOver } from './CardPicture';
+import { LockScreen, type LockScreenTexts } from './LockScreen';
+import { SHARE_CARD, ShareCard, type ShareCardProps } from './ShareCard';
+import { type ScreenSize, WallpaperCard } from './WallpaperCard';
 
 /** How long the toast stays, as the undo toast does. */
 const TOAST_MS = 4000;
 /** The toast's fade in, as the undo toast's. */
 const FADE_MS = 200;
 
-/**
- * The room the preview found on this phone, kept for the app's session: the
- * next sheet opens at it, so its preview never shrinks after it shows.
- */
-const sessionRoom: { value: number | undefined } = { value: undefined };
-
 /** What sharing came to, as the shell reports it. */
 export type ShareSheetOutcome = 'closed' | 'failed';
 
+/** A format of the sheet: a Share Card's, or the wallpaper of a Word. */
+export type ShareSheetFormat = ShareCardFormat | 'wallpaper';
+
+/** What saving the picture to Photos came to, as the shell reports it. */
+export type PhotosSaveOutcome = 'saved' | 'denied' | 'failed';
+
+/** What a Word's wallpaper needs of this phone. */
+export interface ShareSheetWallpaper extends ScreenSize {
+  /** The date and the time the lock screen over the preview shows, asked as the sheet opens. */
+  readonly lockScreen: () => LockScreenTexts;
+}
+
+/** Saving to Photos, where the phone can. */
+export interface ShareSheetPhotos {
+  /**
+   * This phone's screen in points, where a Word also comes as a wallpaper: the
+   * picture is drawn at its size and captured at its pixels.
+   */
+  wallpaper: ShareSheetWallpaper | undefined;
+  /** Captures the picture in the view, drawn in the format, and saves it to Photos; resolves once saving is over. */
+  onSave: (view: HostInstance, format: ShareSheetFormat) => Promise<PhotosSaveOutcome>;
+  /** Opens SLOVO's page in the system settings, where the reader allows Photos. */
+  onOpenSettings: () => void;
+}
+
+/** Captures the picture in the view, drawn in the format, and shares it; resolves once sharing is over. */
+type OnShare = (view: HostInstance, format: ShareSheetFormat) => Promise<ShareSheetOutcome>;
+
 /**
- * The share sheet: the title, a live preview of the Share Card, the format
- * control (Story / Square), which switches the preview at once, and
+ * The share sheet (board 15 Б), as tall as the screen allows: the title, a live
+ * preview of the Share Card with a tile for each format beside it, and
  * «Поділитися», which hands the shell the card laid out off screen at the size
  * of its format's image (`shareImage`, in points at the screen's scale) to
- * capture and share. It opens in `initialFormat` and reports each format the
- * reader picks, so the shell can open it in the last one. Once the system share
- * sheet closes, shared or cancelled, the sheet closes too; when sharing fails,
- * a short toast says so and the sheet stays open to try again. The preview
- * shows a card only once it has settled at its size, and keeps the card of
- * the format it showed until the one picked has settled. The card the image
- * is drawn from comes once the sheet has slid in, its Mascot held still;
- * «Поділитися» is busy from the tap, which waits for that card, until sharing
- * is over, and takes no second tap meanwhile. A tap on the
- * scrim, a drag down on its top or its preview (QA 10.12) or VoiceOver's
- * escape closes it without sharing. Needs a
+ * capture and share. A Word's card adds a third format with the `wallpaper` of
+ * `photos`, «Шпалери»: the Word drawn at this phone's screen, whose preview
+ * alone shows the lock screen over it. It opens in `initialFormat` and reports
+ * each format the reader picks, so the shell can open it in the last one; a
+ * card with no wallpaper opens a wallpaper format as the Story. Once the system
+ * share sheet closes, shared or cancelled, the sheet closes too; when sharing
+ * fails, a short toast says so and the sheet stays open to try again. With
+ * `photos`, «Зберегти» under it saves the same picture to Photos and then says
+ * «Збережено»; a save that came to nothing says why in one line under them, a
+ * denied one with a button to the system settings, and a saved wallpaper how
+ * to set it. The preview shows a card only once it has settled at its size,
+ * and keeps the card of the format it showed until the one picked has settled;
+ * its frame then takes the new format's shape (at once under Reduce Motion).
+ * The card the image is drawn from comes once the sheet has slid in: either
+ * button waits from the tap for that card and takes no second tap until
+ * sharing or saving is over. A tap on the scrim, a drag down on its top or its
+ * preview (QA 10.12) or VoiceOver's escape closes it without sharing. Needs a
  * `SafeAreaProvider` above it.
  */
 export function ShareSheet({
@@ -74,24 +108,38 @@ export function ShareSheet({
   onFormatChange,
   onShare,
   onClose,
+  photos,
   ...card
 }: ShareCardProps & {
   visible: boolean;
   /** The format the sheet opens in. */
-  initialFormat: ShareCardFormat;
-  onFormatChange: (format: ShareCardFormat) => void;
-  /** Captures the card in the view, drawn in the format, and shares it; resolves once sharing is over. */
-  onShare: (cardView: HostInstance, format: ShareCardFormat) => Promise<ShareSheetOutcome>;
+  initialFormat: ShareSheetFormat;
+  onFormatChange: (format: ShareSheetFormat) => void;
+  onShare: OnShare;
   onClose: () => void;
+  /** Saving to Photos; undefined where the phone cannot. */
+  photos?: ShareSheetPhotos | undefined;
 }) {
+  /** Whether the preview shows its card: the sheet slides in with it, not while it is still drawn. */
+  const [cardDrawn, setCardDrawn] = useState(false);
   return (
-    <BottomSheet visible={visible} onClose={onClose} testID="share-sheet">
+    <BottomSheet
+      visible={visible}
+      ready={cardDrawn}
+      onClose={onClose}
+      testID="share-sheet"
+      tone="surfaceSunken"
+      top="grabber"
+      full
+    >
       <ShareSheetContent
         card={card}
         initialFormat={initialFormat}
         onFormatChange={onFormatChange}
         onShare={onShare}
         onClose={onClose}
+        photos={photos}
+        onCardDrawn={setCardDrawn}
       />
     </BottomSheet>
   );
@@ -104,215 +152,411 @@ function ShareSheetContent({
   onFormatChange,
   onShare,
   onClose,
+  photos,
+  onCardDrawn,
 }: {
   card: ShareCardProps;
-  initialFormat: ShareCardFormat;
-  onFormatChange: (format: ShareCardFormat) => void;
-  onShare: (cardView: HostInstance, format: ShareCardFormat) => Promise<ShareSheetOutcome>;
+  initialFormat: ShareSheetFormat;
+  onFormatChange: (format: ShareSheetFormat) => void;
+  onShare: OnShare;
   onClose: () => void;
+  photos: ShareSheetPhotos | undefined;
+  /** Whether a card of the preview is drawn, so the sheet may slide in; false as the content goes. */
+  onCardDrawn: (drawn: boolean) => void;
 }) {
-  const { radii, colors } = useTokens();
-  const { strings } = useEdition();
+  const tokens = useTokens();
+  const { colors, colorScheme } = tokens;
+  const { strings, voice } = useEdition();
+  const compact = useCompactLayout();
+  const layout = shareSheet[compact ? 'compact' : 'regular'];
+  const { body } = card.content;
+  // Only a Word has a wallpaper.
+  const wallpaper = body.kind === 'word' ? photos?.wallpaper : undefined;
+  const [lockScreenTexts] = useState(() => wallpaper?.lockScreen());
   const { width, height } = useWindowDimensions();
-  const captured = useRef<HostInstance>(null);
-  const sharing = useRef(false);
   // Each failure shows a toast of its own.
   const [failures, setFailures] = useState(0);
-  const [format, setFormat] = useState(initialFormat);
+  const [format, setFormat] = useState<ShareSheetFormat>(
+    initialFormat === 'wallpaper' && wallpaper === undefined ? 'story' : initialFormat,
+  );
+  /** What the last save to Photos came to, and the format it saved. */
+  const [saved, setSaved] = useState<{ format: ShareSheetFormat; outcome: PhotosSaveOutcome }>();
+  // A save that ends after the reader changed the format says nothing about the new one.
+  const outcome = saved?.format === format ? saved.outcome : undefined;
+  const sizeOf = (each: ShareSheetFormat): ScreenSize =>
+    each === 'wallpaper' ? (wallpaper ?? SHARE_CARD.story) : SHARE_CARD[each];
   /** The format whose card the preview shows: none until the first has settled. */
-  const [shownFormat, setShownFormat] = useState<ShareCardFormat>();
-  const boxFormat = shownFormat ?? format;
-  const size = SHARE_CARD[boxFormat];
+  const [shownFormat, setShownFormat] = useState<ShareSheetFormat>();
   /** Whether the card the image is drawn from is on: once the sheet has slid in. */
   const [copyOn, setCopyOn] = useState(false);
-  /** The format the image's card has settled in, and the one it is ready to share in. */
-  const [copySettled, setCopySettled] = useState<ShareCardFormat>();
-  const [copyReady, setCopyReady] = useState<ShareCardFormat>();
-  /** «Поділитися» was tapped: busy until sharing is over. */
-  const [asked, setAsked] = useState(false);
-  // The scroll's height and its content's, to tell when the sheet's own limit cuts the preview
-  // (the Story on the SE, app pass 07.12): the preview then shrinks to the room the scroll had.
-  const [box, setBox] = useState({ layout: 0, content: 0 });
-  const [room, setRoom] = useState<number | undefined>(sessionRoom.value);
-  if (box.layout > 0 && box.content > box.layout + 1 && room !== box.layout) {
-    sessionRoom.value = box.layout;
-    setRoom(box.layout);
-  }
-  const scaleOf = (each: ShareCardFormat) => {
-    const { width: cardWidth, height: cardHeight } = SHARE_CARD[each];
-    return Math.min(
+  /** The button tapped, «Поділитися» or the one that saves, until it is over. */
+  const [asked, setAsked] = useState<'share' | 'save'>();
+  /** The height the title and the buttons leave the preview. */
+  const [room, setRoom] = useState<number>();
+  const frameOf = (each: ShareSheetFormat) => {
+    const card = sizeOf(each);
+    const scale = Math.min(
       1,
-      (width - 2 * space[5]) / cardWidth,
-      (height * sharePreviewHeightShare) / cardHeight,
-      room === undefined ? 1 : (room - space[4]) / cardHeight,
+      (width - 2 * layout.side - layout.tile.width - shareSheet.previewGap) / card.width,
+      Math.min(height * layout.preview, room ?? Infinity) / card.height,
     );
+    return { width: card.width * scale, height: card.height * scale };
   };
-  const scale = scaleOf(boxFormat);
-  // Both formats take the same height, so switching moves neither the sheet nor the control.
-  const previewHeight = Math.max(
-    SHARE_CARD.story.height * scaleOf('story'),
-    SHARE_CARD.square.height * scaleOf('square'),
-  );
+  const { frameStyle, frameWidth } = useMorphingFrame(shownFormat, frameOf(shownFormat ?? format));
 
+  // A sheet opened again draws its card anew, and waits for it again.
+  useEffect(
+    () => () => {
+      onCardDrawn(false);
+    },
+    [onCardDrawn],
+  );
+  // The sheet slides in from when its first card is drawn.
+  const sliding = shownFormat !== undefined;
   useEffect(() => {
+    if (!sliding) return;
     const slidIn = setTimeout(() => {
       setCopyOn(true);
     }, SLIDE_IN.duration);
     return () => {
       clearTimeout(slidIn);
     };
-  }, []);
-  // Under Reduce Motion the Mascot fades in as it mounts: the image waits for the fade.
-  useEffect(() => {
-    if (copySettled === undefined) return;
-    const faded = setTimeout(() => {
-      setCopyReady(copySettled);
-    }, REDUCED_FADE.duration);
-    return () => {
-      clearTimeout(faded);
-    };
-  }, [copySettled]);
+  }, [sliding]);
 
-  const share = useEffectEvent(async () => {
-    if (sharing.current || captured.current === null) return;
-    sharing.current = true;
-    let outcome: Awaited<ReturnType<typeof onShare>> | 'failed';
+  /** What saving came to, in one line: a wallpaper's also says how to set it. */
+  const outcomeText = (came: PhotosSaveOutcome, at: ShareSheetFormat) =>
+    came === 'saved' && at === 'wallpaper'
+      ? strings.share.wallpaper.saved
+      : strings.share.photos[came];
+  // A saved card needs no line: its button says so, and the preview keeps its size.
+  const note =
+    outcome === undefined || (outcome === 'saved' && format !== 'wallpaper')
+      ? undefined
+      : outcomeText(outcome, format);
+
+  const save = async (view: HostInstance, at: ShareSheetFormat) => {
+    if (photos === undefined) return;
+    let came: PhotosSaveOutcome;
     try {
-      outcome = await onShare(captured.current, format);
+      came = await photos.onSave(view, at);
+    } catch {
+      came = 'failed';
+    }
+    setAsked(undefined);
+    setSaved({ format: at, outcome: came });
+    AccessibilityInfo.announceForAccessibility(outcomeText(came, at));
+  };
+
+  const share = async (view: HostInstance, at: ShareSheetFormat) => {
+    let came: ShareSheetOutcome;
+    try {
+      came = await onShare(view, at);
     } catch {
       // A share that throws is one that failed: the button takes the next tap.
-      outcome = 'failed';
-    } finally {
-      sharing.current = false;
+      came = 'failed';
     }
-    setAsked(false);
-    if (outcome === 'failed') setFailures((count) => count + 1);
+    setAsked(undefined);
+    if (came === 'failed') setFailures((count) => count + 1);
     else onClose();
-  });
-  const ready = copyOn && copyReady === format;
-  useEffect(() => {
-    if (asked && ready) void share();
-  }, [asked, ready]);
+  };
+
+  const pick = (chosen: ShareSheetFormat) => {
+    setFormat(chosen);
+    setSaved(undefined);
+    onFormatChange(chosen);
+  };
 
   /** The cards in the preview: the one shown, and the one picked while it settles. */
-  const drawn: readonly ShareCardFormat[] =
+  const drawn: readonly ShareSheetFormat[] =
     shownFormat === undefined || shownFormat === format ? [format] : [shownFormat, format];
 
+  /** The card of a format, this many points wide. */
+  function cardIn(each: ShareSheetFormat, cardWidth: number, onSettled?: () => void) {
+    if (each !== 'wallpaper') {
+      return <ShareCard {...card} format={each} width={cardWidth} onSettled={onSettled} />;
+    }
+    if (body.kind !== 'word') return null;
+    const screen = sizeOf(each);
+    return (
+      <WallpaperCard
+        overline={card.content.overline}
+        lemma={body.lemma}
+        grammar={body.grammar}
+        definition={body.definition}
+        label={card.content.label}
+        width={cardWidth}
+        height={(screen.height * cardWidth) / screen.width}
+        onSettled={onSettled}
+      />
+    );
+  }
+
+  const formats: readonly { format: ShareSheetFormat; label: string }[] = [
+    { format: 'story', label: strings.share.story },
+    { format: 'square', label: strings.share.square },
+    ...(wallpaper === undefined
+      ? []
+      : [{ format: 'wallpaper' as const, label: strings.share.wallpaper.format }]),
+  ];
+  const edge = {
+    borderWidth: shareSheet.frame.line,
+    borderColor: withAlpha(colors.ink, shareSheet.frame.lineAlpha[colorScheme]),
+  };
+  // Where a note leaves the tiles too little room (the SE at the largest text), they scroll
+  // beside a preview that stays whole at the top.
+  const tilesHeight =
+    formats.length * layout.tile.height + (formats.length - 1) * shareSheet.tile.gap;
+  const tilesScroll = room !== undefined && tilesHeight > room;
+  const titleRole = compact ? 'shareSheetTitleCompact' : 'shareSheetTitle';
+
   return (
-    <>
-      {/* Above the scroll, which clips: the turned title rises past its own box. */}
-      <SheetTitle>{strings.share.title}</SheetTitle>
-      <SheetScrollView
-        testID="share-sheet-content"
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        onLayout={({ nativeEvent }) => {
-          const { height: layout } = nativeEvent.layout;
-          setBox((was) => (was.layout === layout ? was : { ...was, layout }));
-        }}
-        onContentSizeChange={(_, content) => {
-          setBox((was) => (was.content === content ? was : { ...was, content }));
-        }}
+    <View
+      style={[styles.sheet, { gap: layout.gap, marginHorizontal: layout.side - space[5] }]}
+      testID="share-sheet-body"
+    >
+      <Text
+        {...roleTextSize(titleRole)}
+        {...voice}
+        accessibilityRole="header"
+        style={[typeStyle(titleRole, tokens), { color: colors.ink }]}
       >
-        <View style={[styles.previewPlace, { height: previewHeight }]}>
-          <View
-            testID="share-preview"
-            style={[
-              styles.preview,
-              {
-                width: size.width * scale,
-                height: size.height * scale,
-                borderRadius: radii.chip,
-              },
-            ]}
-          >
-            {drawn.map((each) => {
-              const settling = each !== shownFormat;
+        {strings.share.title}
+      </Text>
+      <View style={styles.middle}>
+        <SheetScrollView
+          testID="share-sheet-content"
+          style={styles.scroll}
+          contentContainerStyle={tilesScroll ? styles.contentFromTop : styles.content}
+          onLayout={({ nativeEvent }) => {
+            setRoom(nativeEvent.layout.height);
+          }}
+        >
+          <View style={styles.previewPlace}>
+            <Animated.View
+              testID="share-preview"
+              style={[
+                styles.preview,
+                { borderRadius: shareSheet.frame.radius, backgroundColor: colors.background },
+                frameStyle,
+              ]}
+            >
+              {drawn.map((each) => {
+                const settling = each !== shownFormat;
+                const natural = sizeOf(each);
+                return (
+                  <View
+                    key={each}
+                    testID={`share-preview-${each}`}
+                    style={[styles.drawn, settling && styles.settling]}
+                    // Out of VoiceOver's way while the card it replaces is still shown.
+                    {...(settling && shownFormat !== undefined && outOfVoiceOver)}
+                  >
+                    <FittedToFrame natural={natural.width} frameWidth={frameWidth}>
+                      {cardIn(each, natural.width, () => {
+                        setShownFormat(each);
+                        onCardDrawn(true);
+                      })}
+                      {each === 'wallpaper' && lockScreenTexts !== undefined && (
+                        <BrandFonts>
+                          <LockScreen
+                            texts={lockScreenTexts}
+                            width={natural.width}
+                            height={natural.height}
+                          />
+                        </BrandFonts>
+                      )}
+                    </FittedToFrame>
+                  </View>
+                );
+              })}
+              {/* The preview's edge, so a cream card stands off the sheet; the shared image has none. */}
+              <View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFill, edge, { borderRadius: shareSheet.frame.radius }]}
+              />
+            </Animated.View>
+          </View>
+          <View style={styles.tiles}>
+            {formats.map(({ format: each, label }) => {
+              const natural = sizeOf(each);
+              const thumbHeight = each === 'square' ? layout.thumb.square : layout.thumb.height;
+              const scale = thumbHeight / natural.height;
+              const selected = each === format;
               return (
-                <View
+                <Pressable
                   key={each}
-                  testID={`share-preview-${each}`}
-                  style={settling ? styles.settling : styles.settled}
-                  // Out of VoiceOver's way while the card it replaces is still shown.
-                  {...(settling &&
-                    shownFormat !== undefined && {
-                      accessibilityElementsHidden: true,
-                      importantForAccessibility: 'no-hide-descendants' as const,
-                    })}
+                  testID={`share-format-${each}`}
+                  {...voice}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${strings.share.format}: ${label}`}
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    if (!selected) pick(each);
+                  }}
+                  style={({ pressed }) => [
+                    styles.tile,
+                    layout.tile,
+                    selected && { backgroundColor: colors.surface, borderColor: colors.ink },
+                    pressed && styles.pressed,
+                  ]}
                 >
-                  <ShareCard
-                    {...card}
-                    format={each}
-                    width={SHARE_CARD[each].width * scaleOf(each)}
-                    onSettled={() => {
-                      setShownFormat(each);
-                    }}
-                  />
-                </View>
+                  <View
+                    {...outOfVoiceOver}
+                    pointerEvents="none"
+                    style={[
+                      styles.thumb,
+                      { width: natural.width * scale, height: thumbHeight },
+                      { backgroundColor: colors.background },
+                    ]}
+                  >
+                    <View style={[styles.scaled, { transform: [{ scale }] }]}>
+                      {cardIn(each, natural.width)}
+                    </View>
+                    <View style={[StyleSheet.absoluteFill, styles.thumbEdge, edge]} />
+                  </View>
+                  <Text
+                    {...roleTextSize('shareFormat')}
+                    {...voice}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={[typeStyle('shareFormat', tokens), { color: colors.ink }]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
               );
             })}
-            {/* The preview's edge, so a cream card stands off the cream sheet; the shared image has none. */}
-            <View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                {
-                  borderRadius: radii.chip,
-                  borderWidth: 1.5,
-                  borderColor: withAlpha(colors.ink, 0.18),
-                },
-              ]}
-            />
-            {failures > 0 && <Toast key={failures} message={strings.share.captureFailed} />}
           </View>
-        </View>
-      </SheetScrollView>
-      {/* Under the preview, so it stays put under the thumb when the preview changes its height. */}
-      <SegmentedControl
-        accessibilityLabel={strings.share.format}
-        segments={[
-          { value: 'story', label: strings.share.story, testID: 'share-format-story' },
-          { value: 'square', label: strings.share.square, testID: 'share-format-square' },
-        ]}
-        selected={format}
-        onSelect={(chosen) => {
-          setFormat(chosen);
-          onFormatChange(chosen);
-        }}
-      />
+        </SheetScrollView>
+        {failures > 0 && <Toast key={failures} message={strings.share.captureFailed} />}
+      </View>
       <Button
         testID="share-sheet-share"
+        size="share"
         label={strings.share.share}
-        busy={asked}
+        oneLine
+        busy={asked === 'share'}
         onPress={() => {
-          setAsked(true);
+          setAsked((was) => was ?? 'share');
         }}
       />
-      {/* The card the image is drawn from: at the image's size, off screen, out of VoiceOver's
-          way, with its Mascot held still, as a page off screen holds it, so no pose is caught mid-move. */}
-      {copyOn && (
-        <View
-          ref={captured}
-          testID="share-capture"
-          collapsable={false}
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.offScreen}
-        >
-          <FeedPage page={{ phase: 'waiting' }}>
-            <ShareCard
-              {...card}
-              format={format}
-              width={shareImage[format].width / PixelRatio.get()}
-              onSettled={() => {
-                setCopySettled(format);
-              }}
-            />
-          </FeedPage>
-        </View>
+      {photos !== undefined && (
+        <SaveButton
+          state={asked === 'save' ? 'saving' : outcome === 'saved' ? 'saved' : 'free'}
+          onPress={() => {
+            if (asked !== undefined) return;
+            setSaved(undefined);
+            setAsked('save');
+          }}
+        />
       )}
-    </>
+      {note !== undefined && (
+        <Text
+          testID="share-sheet-saved"
+          {...roleTextSize('shareSheetNote')}
+          {...voice}
+          style={[styles.note, typeStyle('shareSheetNote', tokens), { color: colors.muted }]}
+        >
+          {note}
+        </Text>
+      )}
+      {outcome === 'denied' && photos !== undefined && (
+        <Button
+          variant="neutral"
+          testID="share-sheet-settings"
+          label={strings.share.photos.openSettings}
+          onPress={photos.onOpenSettings}
+        />
+      )}
+      {copyOn && (
+        <CardPicture
+          format={format}
+          draw={(each, onSettled) =>
+            cardIn(
+              each,
+              // The wallpaper at the screen's points: captured at its scale, the picture has the screen's pixels.
+              each === 'wallpaper' ? sizeOf(each).width : shareImage[each].width / PixelRatio.get(),
+              onSettled,
+            )
+          }
+          take={asked && { share, save }[asked]}
+        />
+      )}
+    </View>
+  );
+}
+
+/**
+ * The preview's frame, `frame` big: it takes the shape of another format in
+ * `shareSheet.morph`, at once under Reduce Motion, and follows its room at once.
+ */
+function useMorphingFrame(shown: ShareSheetFormat | undefined, { width, height }: ScreenSize) {
+  const reduceMotion = useReduceMotion();
+  const frameWidth = useSharedValue(width);
+  const frameHeight = useSharedValue(height);
+  const before = useRef(shown);
+  useEffect(() => {
+    const morphs = !reduceMotion && before.current !== undefined && before.current !== shown;
+    before.current = shown;
+    const timing = { duration: shareSheet.morph, reduceMotion: ReduceMotion.Never };
+    frameWidth.value = morphs ? withTiming(width, timing) : width;
+    frameHeight.value = morphs ? withTiming(height, timing) : height;
+  }, [shown, width, height, reduceMotion, frameWidth, frameHeight]);
+  const frameStyle = useAnimatedStyle(() => ({
+    width: frameWidth.value,
+    height: frameHeight.value,
+  }));
+  return { frameStyle, frameWidth };
+}
+
+/** A card laid out `natural` points wide, drawn to scale as wide as the frame, so it is never measured anew. */
+function FittedToFrame({
+  natural,
+  frameWidth,
+  children,
+}: {
+  natural: number;
+  frameWidth: SharedValue<number>;
+  children: ReactNode;
+}) {
+  const scaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: frameWidth.value / natural }],
+  }));
+  return <Animated.View style={[styles.scaled, scaleStyle]}>{children}</Animated.View>;
+}
+
+/** «Зберегти» under the main button: plain quiet text, as the board draws it. */
+function SaveButton({
+  state,
+  onPress,
+}: {
+  state: 'free' | 'saving' | 'saved';
+  onPress: () => void;
+}) {
+  const tokens = useTokens();
+  const { strings, voice } = useEdition();
+  const { photos } = strings.share;
+  // A second tap would put the same picture in Photos twice.
+  const disabled = state !== 'free';
+  return (
+    <Pressable
+      testID="share-sheet-save"
+      {...voice}
+      accessibilityRole="button"
+      accessibilityLabel={{ free: photos.save, saving: photos.saving, saved: photos.saved }[state]}
+      accessibilityState={{ busy: state === 'saving', disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.save, pressed && styles.pressed]}
+    >
+      <Text
+        {...roleTextSize('menuCancel')}
+        {...voice}
+        style={[typeStyle('menuCancel', tokens), { color: tokens.colors.muted }]}
+      >
+        {{ free: photos.saveShort, saving: photos.saving, saved: photos.savedShort }[state]}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -346,19 +590,41 @@ function Toast({ message }: { message: string }) {
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to scroll when the largest text sizes leave too little room.
-  scroll: { flexGrow: 0, flexShrink: 1 },
-  content: { gap: space[4], paddingBottom: space[4] },
-  previewPlace: { justifyContent: 'center' },
-  preview: { alignSelf: 'center', overflow: 'hidden' },
-  settled: { opacity: 1 },
-  // Laid out unseen over the shown card until it has settled at its size.
-  settling: { position: 'absolute', top: 0, left: 0, opacity: 0 },
-  // Left of the screen: the card is never wider than its image in pixels.
-  offScreen: {
-    position: 'absolute',
-    top: 0,
-    left: -Math.max(shareImage.story.width, shareImage.square.width),
+  sheet: { flex: 1 },
+  middle: { flex: 1 },
+  // Not `flex: 1`: with the sheet scroll's own `flexGrow: 0` it comes out with no height at all.
+  scroll: { flexGrow: 1, flexBasis: 0 },
+  // Scrolls only where the largest text leaves the tiles too little room.
+  content: {
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: shareSheet.previewGap,
   },
-  toast: { position: 'absolute', left: space[3], right: space[3], bottom: space[3] },
+  contentFromTop: { flexDirection: 'row', alignItems: 'flex-start', gap: shareSheet.previewGap },
+  previewPlace: { flex: 1, alignItems: 'center' },
+  preview: { overflow: 'hidden' },
+  drawn: { position: 'absolute', top: 0, left: 0, opacity: 1 },
+  // Laid out unseen over the shown card until it has settled at its size.
+  settling: { opacity: 0 },
+  scaled: { position: 'absolute', top: 0, left: 0, transformOrigin: 'left top' },
+  tiles: { gap: shareSheet.tile.gap },
+  tile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: shareSheet.tile.gap,
+    borderRadius: shareSheet.tile.radius,
+    borderWidth: shareSheet.tile.border,
+    borderColor: 'transparent',
+  },
+  thumb: { overflow: 'hidden', borderRadius: shareSheet.tile.thumbRadius },
+  thumbEdge: { borderRadius: shareSheet.tile.thumbRadius },
+  pressed: { opacity: 0.6 },
+  save: {
+    minHeight: shareSheet.save.minHeight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  note: { textAlign: 'center' },
+  toast: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

@@ -28,18 +28,23 @@ const TITLE_LIFT = Math.tan((TITLE_TURN_DEGREES * Math.PI) / 180);
  * in «…», as board 09 keeps its plate on one line. The size is set here, not
  * by the native shrink: Android wrapped the phrase and cut its second line
  * (#2868).
+ * A `theme` plate takes the Theme's own ink, cream in the dark one (board 10A).
  */
 export function SheetTitle({
   children,
   oneLine = false,
+  plate = 'key',
   testID,
 }: {
   children: string;
   oneLine?: boolean;
+  /** What the band is inked in: the key ink in both Themes, or the Theme's own. */
+  plate?: 'key' | 'theme';
   testID?: string | undefined;
 }) {
   const tokens = useTokens();
   const key = useSchemeColors('light');
+  const band = plate === 'key' ? key : tokens.colors;
   const { voice } = useEdition();
   // The turn about the left end lifts the right end above the band's own place, and a
   // scrolling sheet cut a long title's off (owner 16.11): the band keeps that room above it.
@@ -78,7 +83,7 @@ export function SheetTitle({
           type,
           sized,
           styles.title,
-          { color: key.background, backgroundColor: key.ink, marginTop: lift },
+          { color: band.background, backgroundColor: band.ink, marginTop: lift },
           scale === undefined ? styles.hidden : undefined,
         ]}
       >

@@ -1,4 +1,4 @@
-import { fill, ScreenEnter, TabBarButton, type IconName } from '@slovo/ui';
+import { fill, OverScreenProvider, ScreenEnter, TabBarButton, type IconName } from '@slovo/ui';
 import { tabBar } from '@slovo/ui/tokens';
 import { router, Tabs, useIsFocused, usePathname, useRootNavigationState } from 'expo-router';
 import { BottomTabBar } from 'expo-router/js-tabs';
@@ -55,11 +55,14 @@ type ScreenLayoutProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['scr
 /** A tab button's own props, as `TabBarButton` takes them. */
 type ButtonProps = ComponentProps<typeof TabBarButton>;
 
-/** The «Стрічка» button, shown as selected over the Feed it opens too. */
+/**
+ * The «Стрічка» button, shown as selected over the Feed it opens alone: its
+ * route is the Dashboard's, which no tab leads to, so none is selected over it (owner 28.12).
+ */
 function FeedTabButton(props: ButtonProps) {
   // Read here, not in the navigator, so a route change re-renders this button alone.
   const onFeed = usePathname() === '/feed';
-  return <TabBarButton {...props} selected={props.selected || onFeed} />;
+  return <TabBarButton {...props} selected={onFeed} />;
 }
 
 /**
@@ -111,7 +114,7 @@ function tabOptions(
  */
 function tabsOptions(tabOrder: readonly Tab[], settingsName: string, feedTab: boolean) {
   return {
-    // With `feedTab` on, «Стрічка» shows as selected over the Feed it opens.
+    // With `feedTab` on, «Стрічка» shows as selected over the Feed it opens, not over the Dashboard.
     home: tabOptions('home', tabOrder, tabs.home, feedTab ? FeedTabButton : TabBarButton),
     game: tabOptions('game', tabOrder, tabs.game),
     // «Мікс» in the centre opens «Мій Мікс» as its root (CONTEXT.md, Mix).
@@ -451,7 +454,7 @@ function useBackFollowsTabHistory(gameOn: boolean): void {
  * first screen and hides over everything a tab or a link pushes: an Entry,
  * Search, the Daily Crossword, a Game's Round and its result.
  */
-export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
+function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
   const shown = useShown();
   const inEffect = useEditionInEffect();
   const options = tabsOptions(
@@ -545,6 +548,8 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
           />
           {/* An Entry opened from a link, such as a notification's; no tab leads to it. */}
           <Tabs.Screen name="entry" options={offTabs} />
+          {/* An Own Word opened from the Feed, a notification or the widget; no tab leads to it. */}
+          <Tabs.Screen name="own-word/[ownWordId]" options={offTabs} />
           {/* The recipient sheet of a Collection Link opened from outside; no tab leads to it. */}
           <Tabs.Screen name="c/[linkId]" options={offTabs} />
           {/* The Feed, from the Dashboard. */}
@@ -560,6 +565,9 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
       */}
           {/* A Category's Feed, from a Word of its screen; no tab leads to it. */}
           <Tabs.Screen name="category-feed/[categoryId]" options={offTabs} />
+          {/* A Category's and a Subcategory's screen from a Card back; the way back is the card. */}
+          <Tabs.Screen name="card/category/[categoryId]" options={offTabs} />
+          <Tabs.Screen name="card/category/[categoryId]/[subcategoryId]" options={offTabs} />
           <Tabs.Screen name="correction-categories" options={offTabs} />
           <Tabs.Screen name="correction-category/[categoryId]" options={offTabs} />
           {/* Search, from the magnifier of the «Стрічка» header; no tab leads to it. */}
@@ -567,5 +575,17 @@ export function EditionTabs({ screenOptions }: { screenOptions: TabOptions }) {
         </Tabs>
       </BarUnder>
     </EntrancesAtRest>
+  );
+}
+
+/**
+ * The Edition's tabs under the layer a screen draws on over the tab bar, as
+ * the answer panel does; the app's sounds, taps and decor are over both.
+ */
+export function EditionTabs(props: { screenOptions: TabOptions }) {
+  return (
+    <OverScreenProvider>
+      <ShownTabs {...props} />
+    </OverScreenProvider>
   );
 }

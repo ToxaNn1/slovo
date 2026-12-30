@@ -82,7 +82,7 @@ export function RailScreenHero({
   const { shift, height, onLayout } = useHeroRoom(place.height);
   const text = (role: Parameters<typeof typeStyle>[0]) => [
     typeStyle(role, tokens),
-    { color: keyInk },
+    { color: colors.onAccent },
   ];
   return (
     <View
@@ -98,7 +98,7 @@ export function RailScreenHero({
         )}
         {/* The column and the bar flow: the bar keeps the board's place unless the column reaches it. */}
         <View style={styles.columnRoom}>
-          <View style={styles.column}>
+          <View style={[styles.column, description === undefined && styles.columnBare]}>
             <View style={styles.kickerRow}>
               <View style={[styles.icon, { backgroundColor: keyInk }]}>
                 {glyph === 'circle' ? (
@@ -153,7 +153,7 @@ export function RailScreenHero({
           {/* The Mascot stands where the board has it beside the bar, and moves down with it. */}
           {mascotShown && (
             <View style={styles.mascot}>
-              <Mascot state={mascot} onRed width={place.mascot.width} />
+              <Mascot state={mascot} ground="accent" width={place.mascot.width} />
             </View>
           )}
         </View>
@@ -164,12 +164,13 @@ export function RailScreenHero({
 
 /**
  * The hero's right button: a toggle reads its label beside a plus, and once
- * on, beside a tick in reverse; `opens` looks like a toggle that is on but is
+ * on, beside a tick in reverse; one on in part (`mixed`) is in reverse as on,
+ * but keeps the plus, as a tap adds the rest; `opens` looks like a toggle that is on but is
  * a plain button that opens what it names, with an optional VoiceOver hint;
  * the menu is an ink tile with the «more» glyph.
  */
 export type HeroAction =
-  | { kind: 'toggle'; label: string; on: boolean; onPress: () => void; testID?: string }
+  | { kind: 'toggle'; label: string; on: boolean | 'mixed'; onPress: () => void; testID?: string }
   | { kind: 'opens'; label: string; hint?: string; onPress: () => void; testID?: string }
   | { kind: 'menu'; label: string; onPress: () => void; testID?: string };
 
@@ -198,14 +199,16 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
       </Pressable>
     );
   }
-  const on = action.kind === 'opens' || action.on;
+  const checked = action.kind === 'opens' || action.on;
+  /** Drawn in reverse: on, whole or in part. */
+  const on = checked !== false;
   const role =
     action.kind === 'opens'
       ? ({
           accessibilityRole: 'button',
           ...(action.hint !== undefined && { accessibilityHint: action.hint }),
         } as const)
-      : ({ accessibilityRole: 'togglebutton', accessibilityState: { checked: on } } as const);
+      : ({ accessibilityRole: 'togglebutton', accessibilityState: { checked } } as const);
   return (
     <View style={[styles.addPlace, { top }]}>
       {/* The board's hard shadow, below the button and over the red, while it is off. */}
@@ -225,7 +228,11 @@ function HeroActionButton({ id, action, top }: { id: string; action: HeroAction;
           pressed && !on && styles.addPressed,
         ]}
       >
-        <ToggleIcon testID={`${common.testID}-icon`} on={on} color={on ? cream : keyInk} />
+        <ToggleIcon
+          testID={`${common.testID}-icon`}
+          on={checked === true}
+          color={on ? cream : keyInk}
+        />
         {/* A new Text for each label: Android kept the line width of the label before a toggle
             («ДОДАТИ») and broke «У ТЕМАХ» after «У», cutting the rest (#2867). */}
         <Text
@@ -322,9 +329,12 @@ const styles = StyleSheet.create({
     marginBottom: place.column.gap,
     gap: place.column.gap,
   },
+  // A description is narrow enough to pass the Mascot; a wide title with none
+  // under it ends above the Mascot instead, which rises this far over the bar.
+  columnBare: { marginBottom: place.progress.top - place.mascot.top },
   progressRow: { paddingBottom: place.bottom },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: place.column.kickerGap },
-  // A kicker too long for the row wraps inside the screen's margins (#2870).
+  // A long kicker, such as a Category's name, wraps beside the icon rather than run off.
   kicker: { flexShrink: 1 },
   icon: {
     width: place.icon.side,

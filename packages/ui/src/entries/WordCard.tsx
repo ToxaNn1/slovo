@@ -7,7 +7,14 @@ import Svg, { Path } from 'react-native-svg';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes, type TextSize } from '../providers/FontSizeProvider';
 import { SectionLabel } from '../primitives/headings';
-import { illustrationHeight, space, typeStyle, wordCardControls, roleTextSize } from '../tokens';
+import {
+  capitalMarkRoom,
+  illustrationHeight,
+  space,
+  typeStyle,
+  wordCardControls,
+  roleTextSize,
+} from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { useFeedPage } from '../primitives/FeedPage';
 import { capitalised } from './capitalised';
@@ -93,7 +100,7 @@ export function OftenSaid({
       >
         <Path
           d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"
-          stroke={colors.accent}
+          stroke={colors.accentText}
           strokeWidth={1.8}
         />
       </Svg>
@@ -257,7 +264,10 @@ export function ExampleText({
       {author === undefined ? null : (
         <WholeLinesText
           {...roleTextSize('meta')}
-          style={[typeStyle('meta', tokens), styles.author, { color: colors.muted }]}
+          style={[
+            typeStyle('meta', tokens),
+            { marginTop: space[1] - capitalMarkRoom('meta', tokens), color: colors.muted },
+          ]}
         >
           {capitalised(author, voice.accessibilityLanguage)}
         </WholeLinesText>
@@ -290,7 +300,6 @@ const styles = StyleSheet.create({
   illustration: { width: '100%', height: illustrationHeight },
   // Over the blocks below it, so the Pronunciation message can open over them.
   italic: { fontStyle: 'italic' },
-  author: { marginTop: space[1] },
   synonymRow: { alignSelf: 'flex-start' },
   detailSection: { gap: space[2] },
   oftenSaid: {

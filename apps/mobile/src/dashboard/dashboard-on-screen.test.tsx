@@ -9,6 +9,7 @@ import {
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { Linking } from 'react-native';
 
 import HomeScreen from '../app/(home)/index';
 import CategoriesScreen from '../app/(home)/categories';
@@ -22,8 +23,11 @@ import EntryFromSearchScreen from '../app/search/[entryId]';
 import PreviousWordScreen from '../app/(home)/word/[entryId]';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
+import { deviceAppStore } from '../edition/device-app-store';
+import { storeAddress } from '../edition/store-link';
 import { openOnce, type Opening } from '../opening';
 import { screenSettled } from '../use-open-screen';
+import { setSplashPlaying } from '../shell/splash-over';
 
 const { config } = activeEditionFiles;
 
@@ -31,6 +35,11 @@ const clock = { now: () => new Date('2026-10-28T09:00:00Z'), timeZone: () => 'Eu
 
 // The app in the foreground, where the Feed gets its next card ready.
 jest.mock('../foreground/in-foreground', () => ({ useInForeground: () => true }));
+
+// A build with a version, which a test run has none of.
+jest.mock('../device/device-facts', () => ({
+  deviceFacts: { appVersion: '1.0.0', platform: 'ios', updateChannel: undefined, deviceModel: '' },
+}));
 
 function word(id: string, lemma: string): Word {
   return {
@@ -90,6 +99,8 @@ async function open({
   categoryScreens = true,
   correctionCategoryScreens = true,
   correctionTypeGrid = true,
+  /** The local days with the XP of an Active Day. */
+  activeDays = [] as readonly string[],
 } = {}) {
   const shipped = loadEdition(config);
   editionInEffect = {
@@ -106,8 +117,11 @@ async function open({
               : // The UA Edition ships the rail off till a content spec; the test turns it on.
                 feature === 'curatedCollections'
                 ? curatedCollections
-                : // No later question takes the Word of the Day's place in the Feed.
-                  feature !== 'laterQuestions' && shipped.isFeatureEnabled(feature),
+                : // No later question takes the Word of the Day's place in the Feed, and the freezes are
+                  // off, as the remote switches keep them (owner, 19.11).
+                  feature !== 'laterQuestions' &&
+                  feature !== 'streakFreezes' &&
+                  shipped.isFeatureEnabled(feature),
   };
   userState = await seedUserState(
     {
@@ -118,6 +132,12 @@ async function open({
       // The gestures hint was shown on an earlier launch: its finger demo loops for as long as
       // the sheet is open, which settling every timer would never finish. It has its own test.
       gesturesHintShown: true,
+      xpLog: Object.fromEntries(
+        activeDays.map((date) => [
+          `seeded-${date}`,
+          { kind: 'xp', date, at: `${date}T05:00:00.000Z`, source: 'game-round', amount: 5 },
+        ]),
+      ),
     },
     { clock },
   );
@@ -176,10 +196,13 @@ async function settle(action: () => unknown = () => undefined) {
   });
 }
 
-const shell = (compositionOpening: Opening<Composition> = opened(composition)) =>
+const shell = (
+  compositionOpening: Opening<Composition> = opened(composition),
+  minimums: Parameters<typeof switchedTo>[1] = {},
+) =>
   testShell({
     userState: opened(userState),
-    remoteSwitches: switchedTo(editionInEffect),
+    remoteSwitches: switchedTo(editionInEffect, minimums),
     composition: compositionOpening,
   });
 
@@ -295,6 +318,124 @@ describe('the Word of the Day hero', () => {
     await waitFor(() => {
       expect(composition.feed.cards[composition.feed.position]?.entryId).toBe('w_sumyrnyi');
     });
+  });
+});
+
+describe('the sheet «Повернути серію?»', () => {
+  // Three Active Days in a row, then yesterday missed.
+  const activeDays = ['2026-10-24', '2026-10-25', '2026-10-26'];
+
+  afterEach(() => {
+    setSplashPlaying(false);
+  });
+
+  it('opens over the Dashboard and brings the Streak back', async () => {
+    await open({ activeDays });
+    await openApp();
+
+    await settle(() => fireEvent.press(screen.getByTestId('streak-return-accept')));
+
+    expect(composition.progress.state.streak).toBe(3);
+    expect(screen.queryByTestId('streak-return')).toBeNull();
+  });
+
+  it('waits for the launch splash to go, and its one showing with it', async () => {
+    setSplashPlaying(true);
+    await open({ activeDays });
+    await openApp();
+    expect(screen.queryByTestId('streak-return')).toBeNull();
+    expect(composition.streakReturn.offer).toBeDefined();
+
+    await settle(() => {
+      setSplashPlaying(false);
+    });
+    expect(screen.getByTestId('streak-return')).toBeTruthy();
+    expect(composition.streakReturn.offer).toBeUndefined();
+  });
+
+  it('shows once: closed on the Dashboard, it does not open again over the Feed', async () => {
+    await open({ activeDays });
+    await openApp();
+    await settle(() => fireEvent.press(screen.getByTestId('streak-return-new')));
+    await settle(() => fireEvent.press(screen.getByText(editionStrings.dashboard.reveal)));
+    await settle(() => fireEvent.press(screen.getByText(editionStrings.dashboard.toCard)));
+    await layOutFeed();
+
+    expect(screen.getByTestId('feed')).toBeTruthy();
+    expect(screen.queryByTestId('streak-return')).toBeNull();
+  });
+});
+
+describe('the sheet «Є нова версія!»', () => {
+  const texts = editionStrings.forceUpdate;
+  /** The app on a build below the soft minimum. */
+  const openOld = () => openApp(shell(undefined, { ios: { soft: '1.1.0' } }));
+
+  beforeEach(() => {
+    // Never asked on this device.
+    deviceAppStore.set('forceUpdate.askedAt', '');
+  });
+
+  afterEach(() => {
+    setSplashPlaying(false);
+    jest.restoreAllMocks();
+  });
+
+  it('opens the store and closes', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await open();
+    await openOld();
+
+    expect(screen.getByText(texts.sheet.text)).toBeTruthy();
+    await settle(() => fireEvent.press(screen.getByTestId('force-update-store')));
+    await settle(); // The sheet slides away.
+
+    expect(openURL).toHaveBeenCalledWith(storeAddress('ios'));
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+  });
+
+  it('closes from «Пізніше» and stays quiet on the next launch', async () => {
+    await open();
+    await openOld();
+    await settle(() => fireEvent.press(screen.getByText(texts.sheet.later)));
+    await settle(); // The sheet slides away.
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+
+    await screen.unmount();
+    await openOld();
+    expect(screen.getByTestId('dashboard')).toBeTruthy();
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+  });
+
+  it('stays away on a build at the minimum', async () => {
+    await open();
+    await openApp(shell(undefined, { ios: { soft: '1.0.0' } }));
+
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+  });
+
+  it('waits for the launch splash to go', async () => {
+    setSplashPlaying(true);
+    await open();
+    await openOld();
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+
+    await settle(() => {
+      setSplashPlaying(false);
+    });
+    expect(screen.getByTestId('force-update-sheet')).toBeTruthy();
+  });
+
+  it('lets the Streak return go first', async () => {
+    await open({ activeDays: ['2026-10-24', '2026-10-25', '2026-10-26'] });
+    await openOld();
+    expect(screen.getByTestId('streak-return')).toBeTruthy();
+    expect(screen.queryByTestId('force-update-sheet')).toBeNull();
+
+    await settle(() => fireEvent.press(screen.getByTestId('streak-return-new')));
+    await settle(); // The sheet slides away.
+    expect(screen.queryByTestId('streak-return')).toBeNull();
+    expect(screen.getByTestId('force-update-sheet')).toBeTruthy();
   });
 });
 

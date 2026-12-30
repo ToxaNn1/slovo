@@ -89,6 +89,7 @@ async function render(
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
   });
   const shell = testShell({

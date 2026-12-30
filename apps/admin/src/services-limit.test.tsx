@@ -54,3 +54,33 @@ test('a block at 90 % of a limit has the yellow mark, one below it none', async 
   const panel = within(await screen.findByRole('dialog', { name: 'Sentry' }));
   expect(panel.getByText('Ліміт майже вичерпано')).toBeDefined();
 });
+
+test('a limit used past its end says so, and by how much', async () => {
+  server.use(
+    override('services.usage', () => ({
+      usage: [
+        {
+          serviceId: SERVICE_IDS.Sentry,
+          read: {
+            state: 'read',
+            readAt: '2026-11-17T07:30:00.000Z',
+            stale: false,
+            reading: {
+              kind: 'metered',
+              usage: [{ name: 'errors', unit: 'events', used: 6000, limit: 5000 }],
+            },
+          },
+        },
+      ],
+    })),
+  );
+  const user = userEvent.setup();
+  render(<Admin />);
+  const blocks = within(await screen.findByRole('group', { name: 'Полотно Сервісів' }));
+  const sentry = within(blocks.getByRole('button', { name: 'Sentry' }));
+  expect(await sentry.findByText('Ліміт вичерпано')).toBeDefined();
+
+  await user.click(blocks.getByRole('button', { name: 'Sentry' }));
+  const panel = within(await screen.findByRole('dialog', { name: 'Sentry' }));
+  expect(panel.getByText(/^понад ліміт на 1\s000 подій$/)).toBeDefined();
+});

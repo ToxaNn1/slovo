@@ -42,58 +42,95 @@ export const collectionMarks = [
 ] as const satisfies readonly Wedge[];
 
 /**
- * The spacing of the Profile's blocks above the reader's name (`SlovoApp`
- * profile): the head's bottom (its top is `tabTitleTop`), how far the cards reach past the 20
- * of the rest (a card stands 16 from the edge), the Streak's top, the lift of
- * the words beside it, the calendar's top, the Badges' top and the gap from
- * their heading to the first family.
+ * The Profile (`docs/design/export/2026-12-28`, `Uphone`, `Ufull`, `Userie`):
+ * the head's bottom (its top is `tabTitleTop`), the slant of its bars, the
+ * room over the tabs, under them and over the last buttons, and the gaps of
+ * a tab's blocks. Under `compactBelow` wide, a phone narrower than the
+ * board's, the big number, the Badges' marks and the calendar's legend take
+ * their compact sizes.
  */
 export const profileScreen = {
-  headBottom: 16,
-  cardOutdent: 4,
-  streakTop: 24,
-  streakWordsLift: 4,
-  calendarTop: 16,
-  badgesTop: 28,
-  badgesGap: 14,
-  /**
-   * The Best Streak's tile at the Streak's far end (owner, 16.11): a key like
-   * a calendar day's, its face this far around the number and «рекорд», its
-   * corner, the edge under it and the gap from the number to the word.
-   */
-  record: { padX: 16, padY: 8, radius: 14, edge: 4, gap: 2 },
+  headBottom: 6,
+  compactBelow: 428,
+  barSkew: '-28deg',
+  tabsTop: 20,
+  tabTop: 24,
+  gap: 22,
+  footTop: 30,
+  footGap: 12,
+  /** An edge or a rule drawn as a line this wide. */
+  rule: 2,
 } as const;
 
-/** The Profile's Level card, from the design: a tile card with a red wedge and the XP ring. */
-/** The Profile's header (board 11, t8): the avatar, the reader's name and the Level. */
-export const profileHeader = {
-  padding: 16,
-  radius: 20,
-  gap: 14,
-  /** The square avatar with the name's first letter, or the neutral mark. */
-  avatar: { side: 58, radius: 16, mark: 28 },
-  /** Between the name and the Level under it. */
-  lines: 5,
-};
-
-export const levelCard = {
+/**
+ * The Profile's card: the Mascot looking out over its top edge, its outline
+ * and hard accent shadow, the Level's slanted label and the share button,
+ * the reader's name over a slanted bar, the Level's segments, and under a
+ * rule the Streak with the Best Streak's tile.
+ */
+export const profileCard = {
+  /** The card's top under the head, where the Mascot stands; without the Mascot the head's own room. */
+  top: 56,
+  mascot: { width: 104, right: 60, top: -28 },
+  border: 2.5,
+  radius: 30,
   padding: 20,
-  radius: 24,
-  gap: 18,
-  /** The ring's box, its radius and its stroke. */
-  ring: { box: 124, radius: 54, stroke: 12, track: 'rgba(127, 127, 127, 0.3)' },
-  /** The red wedge in the bottom right corner, past the card's edges, low enough to stay clear of the words (app pass 05.12). */
-  wedge: { side: 120, right: -30, bottom: -75, opacity: 0.95 },
-  /** The opacity of the lines under the XP line, such as «Знавець: ще 292 XP». */
-  quietOpacity: 0.8,
-  /** The wedge's slant: from 40% along the top to the bottom left corner. */
-  wedgeShape: [
-    [0.4, 0],
-    [1, 0],
-    [1, 1],
-    [0, 1],
-  ],
-  linesGap: 6,
+  shadow: 8,
+  headGap: 12,
+  chip: { paddingX: 14, paddingY: 10, inset: 4, skew: '-10deg' },
+  share: { width: 50, height: 46, radius: 12, skew: '-6deg', icon: 22 },
+  nameTop: 20,
+  bar: { width: 160, height: 9, top: 12, inset: 4 },
+  segments: { count: 10, height: 12, gap: 5, top: 22, inset: 4 },
+  leftTop: 12,
+  streakTop: 20,
+  streakGap: 14,
+  /** Between a long Streak and its words under it on a narrow phone. */
+  stackedGap: 8,
+  record: { padX: 12, padY: 13, radius: 16, gap: 7, edge: 5 },
+} as const;
+
+/** The Profile's two tabs: their height, and the slanted accent bar over the rule under the open one. */
+export const profileTabs = { height: 52, bar: { height: 8, inset: '14%', bottom: -5 } } as const;
+
+/**
+ * The Profile's plain cards: a tile over its edge, its corner, and the
+ * progress bar; the next Badge's card, the freeze row and the goal's card
+ * with their paddings and gaps.
+ */
+export const profileCards = {
+  radius: 20,
+  bar: 12,
+  next: {
+    paddingX: 18,
+    paddingTop: 16,
+    paddingBottom: 18,
+    gap: 16,
+    lines: 10,
+    mark: 124,
+    compactMark: 100,
+  },
+  freeze: {
+    paddingX: 18,
+    paddingY: 14,
+    gap: 14,
+    icon: { width: 44, height: 40, radius: 12, glyph: 22 },
+  },
+  goal: { padding: 18, gap: 14, headGap: 8 },
+} as const;
+
+/** The Badges on the Profile: three to a row, each mark over its name and its date or progress. */
+export const badgeShelf = {
+  columns: 3,
+  gap: 12,
+  rowGap: 24,
+  mark: 108,
+  compactMark: 92,
+  nameTop: 9,
+  noteTop: 6,
+  headTop: 32,
+  headBottom: 18,
+  allTop: 30,
 } as const;
 
 /**
@@ -106,6 +143,8 @@ export const levelCard = {
  */
 export const badgeStamp = {
   markSide: 120,
+  /** The name's line: a Word Font's capital «Д» hangs under its line and never touches the next one. */
+  nameLine: 32,
   /** The mark flies in from this scale and turn. */
   from: { scale: 2.6, turn: -26 },
   /** The scale of the mark at the blow. */
@@ -175,8 +214,8 @@ export const badgeShareMark = { side: 28 } as const;
 
 /**
  * The Badge grid: marks in rows of their Badge family under its name, five
- * to a row of the Profile (`side`), a card for each Badge on the Badges
- * screen (`card`).
+ * to a row of the Profile (`side`), three with their texts on the Badges
+ * screen (`screen`).
  */
 export const badgeGrid = {
   side: 48,
@@ -186,30 +225,21 @@ export const badgeGrid = {
   headGap: 10,
   pressedScale: 0.88,
   /**
-   * A Badge's card on the Badges screen (`XBadges` all): the mark at `mark`
-   * over the name, condition and status, two to a row up to `width` wide,
-   * each at least `basis` of the row.
+   * The Badges screen (`Uall`): three marks to a row, `mark` wide at most,
+   * each over its name and status, under a family's name beside a slanted bar.
    */
-  card: {
-    width: 176,
-    basis: '45%',
-    mark: 96,
-    paddingTop: 20,
-    paddingX: 14,
-    paddingBottom: 18,
-    radius: 20,
-    gap: 12,
-    border: 1,
-    edge: 4,
-    /**
-     * The lines each text of a card takes at most. Every card is as tall as
-     * these lines need (owner, 29.11), so the cards line up across rows; a
-     * longer text ends in an ellipsis.
-     */
-    lines: { name: 2, condition: 3, status: 1 },
+  screen: {
+    columns: 3,
+    mark: 108,
+    familyGap: 32,
+    headGap: 18,
+    rowGap: 24,
+    columnGap: 12,
+    textGap: 9,
+    statusTop: -3,
+    nameLines: 3,
+    bar: { width: 9, height: 20, gap: 10, skew: -14 },
   },
-  /** The Badges screen's spacing: between families, a family's head and its cards, the cards, and a family's name and count. */
-  screen: { familyGap: 30, headGap: 14, cardGap: 14, headNameGap: 12 },
 } as const;
 
 /**
@@ -285,19 +315,44 @@ export const badgeWedge = [
  */
 export const badgeCheckerFace = { cells: 3, side: 0.48 } as const;
 
-/** The «НОВА» tag over an earned Badge's top right corner, turned as on `XBadges`. */
+/**
+ * A drawn Badge (`Usheet`), in the units of its drawing, `box` to the mark's
+ * side with the hard shadow inside: the outline, the rim of an ink card and
+ * the shadow's offset; the line and dashes of a card not yet earned; its
+ * dots; and how much of one colour is mixed into another. `bleed` is the room
+ * the vector gets past the mark's side, so no tip is cut.
+ */
+export const badgeDrawn = {
+  box: { left: -6, top: -8, side: 218, bleed: 4 },
+  outline: 6,
+  shadow: 9,
+  rim: { line: 5, transform: 'translate(100 97) scale(0.9) translate(-100 -97)' },
+  unearned: { line: 5, dash: [13, 9] },
+  dots: { line: 3.4, dash: [0.01, 11], opacity: 0.16 },
+  mix: { ground: 0.2, figure: 0.1, rays: 0.18 },
+  /** The slanted window through which a locked Badge shows its colours. */
+  gleam: 'M118 -20H178L82 220H22Z',
+  /** The slanted top of the colour in progress: its middle at nothing and at the whole, and its rise to each side. */
+  progress: { empty: 193, height: 190, slant: 8, left: -10, right: 220, bottom: 230 },
+} as const;
+
+/**
+ * The slanted «НОВА» tag over an earned Badge's top right corner (`Usheet`):
+ * `large` on a mark `large.over` wide or wider, standing out by its share of
+ * the side; the small one on a smaller mark.
+ */
 export const badgeNewTag = {
-  turn: 8,
-  top: -6,
-  /** Stands out past the mark's right edge less than the gap to the next mark, so tags in a row never touch (app pass 06.12). */
+  skew: -10,
+  top: -10,
+  /** Stands out past a small mark's right edge less than the gap to the next mark, so tags in a row never touch (app pass 06.12). */
   right: -8,
   /** How far left of the mark the tag may spread, so it never wraps over a small mark. */
   reach: 60,
   paddingHorizontal: 6,
   paddingVertical: 5,
+  large: { over: 96, right: -1 / 6, paddingHorizontal: 9, paddingVertical: 6 },
   /**
-   * How far the tilted tag stands above its mark's top: its own `top` and the
-   * rise of its right end at `turn`, about 4 points; a row of marks keeps this
+   * How far the tag stands above its mark's top; a row of marks keeps this
    * room above it, so the tag covers no heading over the row (app pass 29.11).
    */
   rise: 10,
@@ -374,19 +429,184 @@ export const collectionCard = {
 } as const;
 
 /**
- * A day of the Active Days calendar: a tile of this height and corner on a
- * grid with this gap, over a hard edge this deep, a day to come outlined by a
- * dashed line this wide.
+ * The shapes in the corner of a Collection's cover, in turn (board 14B): a big one at the
+ * edge and a small one at its left foot, a wedge or a circle.
+ */
+export const coverShapes = [
+  {
+    big: [
+      [0.5, 0],
+      [1, 0.4],
+      [1, 1],
+      [0, 1],
+      [0, 0.4],
+    ],
+    small: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ],
+  },
+  {
+    big: [
+      [0, 0.2],
+      [1, 0],
+      [1, 0.8],
+      [0.4, 0.8],
+      [0.2, 1],
+      [0.2, 0.8],
+      [0, 0.8],
+    ],
+    small: [
+      [0, 0],
+      [1, 0.5],
+      [0, 1],
+    ],
+  },
+  {
+    big: [
+      [0.5, 0],
+      [0.6, 0.3],
+      [1, 0.4],
+      [0.65, 0.6],
+      [0.75, 1],
+      [0.5, 0.75],
+      [0.25, 1],
+      [0.35, 0.6],
+      [0, 0.4],
+      [0.4, 0.3],
+    ],
+    small: [
+      [0, 0],
+      [1, 0],
+      [0.5, 1],
+    ],
+  },
+  {
+    big: [
+      [0.5, 0],
+      [1, 0.25],
+      [1, 0.75],
+      [0.5, 1],
+      [0, 0.75],
+      [0, 0.25],
+    ],
+    small: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ],
+  },
+  {
+    big: [
+      [0.5, 1],
+      [0, 0.35],
+      [0.2, 0],
+      [0.5, 0.2],
+      [0.8, 0],
+      [1, 0.35],
+    ],
+    small: [
+      [0, 0],
+      [1, 0],
+      [0.5, 1],
+    ],
+  },
+  {
+    big: [
+      [0, 0.6],
+      [0.3, 0.2],
+      [0.6, 0.45],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ],
+    small: 'circle',
+  },
+] as const satisfies readonly { readonly big: Wedge; readonly small: Wedge | 'circle' }[];
+
+/**
+ * The covers of the «До колекції» sheet (board 14B). A cover's `art` is its big shape's side,
+ * its small one's and how far that stands out to the left. The name starts `rest` under the
+ * cover's padding, or under the art when its first line would run into it. A filed cover wears
+ * a `ring` this far out and a `check`, which come in over `appear` milliseconds. The
+ * `preview` short of room shrinks its name to `nameFloor` at most, by `nameMargin` more than its area asks. `compact` is the iPhone SE's.
+ */
+export const collectionCover = {
+  compact: { height: 92, rest: 18, art: { side: 40, small: 17, out: 7 } },
+  regular: { height: 112, rest: 34, art: { side: 50, small: 21, out: 8 } },
+  preview: {
+    compact: { width: 130, height: 84, rest: 0, art: { side: 38, small: 16, out: 6 } },
+    regular: { width: 176, height: 120, rest: 0, art: { side: 54, small: 23, out: 9 } },
+    nameFloor: 0.6,
+    nameMargin: 0.95,
+    refusedOpacity: 0.6,
+  },
+  radius: 18,
+  padding: 12,
+  textGap: 5,
+  /** Between the art and a name that starts under it, whose letters iOS draws high in their line. */
+  artGap: 8,
+  gap: { across: 12, down: 14 },
+  ring: { out: 6, width: 3 },
+  check: { side: 30, inset: 9, radius: 9, icon: 20, stroke: 3.8 },
+  add: { border: 2.5, gap: 8, icon: 26, stroke: 3 },
+  appear: 180,
+} as const;
+
+/**
+ * The «До колекції» sheet (board 14B): its blocks' gaps, the room its scroll leaves around the
+ * covers for their rings, the most of the window its content takes, the dashed frame of a reader
+ * with no Collections yet, and the step that names a new one. The sheet's sides are `compactOut`
+ * nearer the edges on a compact phone.
+ */
+export const collectionSheet = {
+  gap: 12,
+  looseGap: 18,
+  compactOut: 4,
+  ringRoom: 8,
+  tallest: { compact: 0.765, regular: 0.725 },
+  empty: {
+    height: { compact: 200, regular: 250 },
+    radius: 22,
+    gap: 14,
+    mascot: { compact: 100, regular: 130 },
+  },
+  labelGap: 8,
+  refusalTop: 10,
+  field: { height: 54, radius: 15, border: 2.5, padding: 16 },
+  refusal: { gap: 8, side: 22, skew: '-8deg' },
+} as const;
+
+/**
+ * A day of the Active Days calendar: a tile of this height and corner over a
+ * hard edge this deep, `gap` apart in a week and `rowGap` between weeks, a
+ * day to come outlined by a dashed line this wide, and the mark on it. The
+ * `legend` under it draws the same tiles small.
  */
 export const calendarDay = {
-  height: 42,
-  radius: 11,
+  height: 46,
+  radius: 14,
   gap: 7,
+  rowGap: 9,
   edge: 4,
   futureBorder: 2,
+  glyph: 20,
+  legend: {
+    width: 26,
+    height: 24,
+    radius: 7,
+    edge: 2,
+    glyph: 13,
+    textGap: 8,
+    gap: 12,
+    top: 20,
+  },
   /** A square day of the Break card's strip (`XSaved` p1): its corner and its edge. */
   square: { radius: 9, edge: 3 },
-  /** The frost over a frozen day: diagonal stripes this wide, this far apart, in this ink. */
+  /** The frost over a frozen day of a strip: diagonal stripes this wide, this far apart, in this ink. */
   frost: { stripe: 2, step: 7, color: 'rgba(20, 12, 10, 0.25)' },
 } as const;
 
@@ -461,9 +681,11 @@ export const newLevelStamp = {
 /** The Profile's Level ladder, from board 10.8: a card per Level name in two columns, and the bar to the next name. */
 export const levelLadder = {
   gap: 10,
-  /** The six cards in one row, each `width` wide; the row scrolls when the screen is narrower. */
-  /** Wide enough that «Початківець» keeps the size of the other names (app pass 06.12). */
-  card: { width: 128, padding: 12, radius: 16, border: 1, gap: 8 },
+  /**
+   * The six cards in one row, each `width` wide; the row scrolls when the screen is narrower.
+   * Wide enough that the names, all at the size «Мовознавець» fits at, stay above their captions.
+   */
+  card: { width: 148, padding: 12, radius: 16, border: 1, gap: 8 },
   /** The Level wedge holding a range's first Level, its fill inset by `inset` of the side. */
   wedge: {
     width: 56,
@@ -507,8 +729,11 @@ export const badgeSheet = {
  */
 export const dueQuiz = {
   card: { padding: 18, paddingLeft: 20, gap: 14, textGap: 6 },
-  /** The count's room from the right edge, its drop to the card's middle, the text's room kept clear of it, its size, and its size at three digits. */
-  count: { right: 14, drop: 46, room: 150, size: 112, longSize: 80, opacity: 0.85 },
+  /**
+   * The count's room from the right edge, its drop to the card's middle, the room the text keeps
+   * clear of one digit and of more, its size, its size at three digits and its opacity.
+   */
+  count: { right: 14, drop: 46, room: 150, wideRoom: 172, size: 112, longSize: 74, opacity: 0.85 },
   segment: { width: 26, height: 6, gap: 4, skew: '-20deg' },
   optionHeight: 54,
   /**
@@ -547,10 +772,28 @@ export const statsSheetLayout = {
   linesCard: { radius: 20, padding: 16, gap: 8 },
 } as const;
 
+/** The Mascot's width on the ink card of the sheet «Є нова версія!». */
+export const updateSheetMascot = 88;
+
 /** The type roles only this area's screens set text in (`typeRoles` joins them). */
 export const profileTypeRoles = {
+  /** The title plate of «Де показувати», and on a compact phone (boards QdA). */
+  placesTitle: withTextSize('number', role('word', '900', 19, 21, 0, 'uppercase')),
+  placesTitleCompact: withTextSize('number', role('word', '900', 17, 19, 0, 'uppercase')),
+  /** «Твої слова поки ніде не зʼявляться.» under it (boards QdA). */
+  placesNone: role('ui', '600', 15, 20.25),
+  /** A place's name in its row, and on a compact phone (boards QdA). */
+  placeName: role('word', '800', 16, 17.6),
+  placeNameCompact: role('word', '800', 15, 16.5),
+  /** What turning the place on does, and on a compact phone (boards QdA). */
+  placeLine: role('ui', '500', 15, 20.25),
+  placeLineCompact: role('ui', '500', 14, 18.9),
+  /** The reader's word in a place's picture, and the clock of the locked phone (boards QdA). */
+  placePictureWord: withTextSize('still', role('word', '800', 10, 12)),
+  placePictureClock: withTextSize('still', role('ui', '700', 22, 22)),
+  placePictureClockCompact: withTextSize('still', role('ui', '700', 18, 18)),
   /** The Due Quiz card's big count behind its text (board 09, screen 73). */
-  dueQuizCount: withTextSize('number', role('word', '900', 140, 140)),
+  dueQuizCount: withTextSize('still', role('word', '900', 140, 140)),
   /** The Due Quiz card's title, «Перевір себе» (board 09). */
   dueQuizTitle: role('word', '900', 19, 20.9),
   /** The Due Quiz card's line, «2 слова на сьогодні» (board 09). */
@@ -569,6 +812,27 @@ export const profileTypeRoles = {
   historyClear: role('ui', '600', 15, 18.2),
   /** A Collection's name on its card of the Collections screen. */
   collectionCardName: role('word', '800', 15, 18.2),
+  /** «До колекції» over the covers, on the iPhone SE and wider (board 14B). */
+  collectionSheetTitleCompact: withTextSize('number', role('word', '900', 20, 22)),
+  collectionSheetTitle: withTextSize('number', role('word', '900', 24, 26.4)),
+  /** «Нова колекція» beside the back tile of the naming step (board 14B). */
+  collectionStepTitleCompact: withTextSize('number', role('word', '900', 18, 19.8)),
+  collectionStepTitle: withTextSize('number', role('word', '900', 21, 23.1)),
+  /** A Collection's name and count on its cover, and the label of the tile that makes one (board 14B). */
+  collectionCoverNameCompact: role('word', '800', 14, 15.7),
+  collectionCoverName: role('word', '800', 16, 17.9),
+  collectionCoverCount: role('ui', '600', 13, 13),
+  collectionCoverAdd: role('ui', '700', 15, 18),
+  /** The name on the cover of the Collection being named, a picture that keeps its size (board 14B). */
+  collectionPreviewNameCompact: withTextSize('still', role('word', '800', 13, 14.6)),
+  collectionPreviewName: withTextSize('still', role('word', '800', 17, 19)),
+  /** «Колекцій ще немає» (board 14B). */
+  collectionSheetEmpty: role('ui', '600', 16, 19.2),
+  /** The label over the name field, the name typed and why it is refused (board 14B). */
+  collectionFieldLabel: role('ui', '700', 14, 16.8),
+  collectionFieldText: role('ui', '600', 18, 22),
+  collectionRefusal: role('ui', '700', 15, 18),
+  collectionRefusalMark: withTextSize('fixed', role('word', '900', 14, 14)),
   /** A Collection's name over its rows, and its count of Words under it (board 09). */
   collectionTitle: withTextSize('number', role('word', '900', 26, 26, -1)),
   collectionWordCount: role('ui', '500', 15, 18.2),
@@ -582,6 +846,8 @@ export const profileTypeRoles = {
   badgeSymbol: role('word', '900', 52, 62),
   /** The «НОВА» tag on an earned Badge the reader has not opened. */
   badgeNewTag: withTextSize('fixed', role('word', '900', 11, 11, 1, 'uppercase')),
+  /** The «НОВА» tag on a large mark (`Usheet`). */
+  badgeNewTagLarge: withTextSize('fixed', role('word', '900', 14, 14, 0, 'uppercase')),
   /** The big Streak at the top of the stats sheet. */
   statsStreak: role('word', '900', 64, 64),
   /** The words beside the big Streak of the stats sheet. */
@@ -606,14 +872,18 @@ export const profileTypeRoles = {
   badgeToastName: role('word', '900', 15, 16.2),
   /** The line of a Badge's toast. */
   badgeToastLine: role('ui', '500', 15, 19.6),
-  /** A Badge family's name over its cards on the Badges screen. */
-  badgeScreenFamily: withTextSize('number', role('word', '900', 19, 19)),
-  /** A Badge's name on its card of the Badges screen. */
-  badgeCardName: withTextSize('number', role('word', '800', 15, 18.5)),
-  /** A Badge's condition on its card of the Badges screen. */
-  badgeCardCondition: withTextSize('number', role('ui', '500', 12, 16)),
-  /** A Badge's status on its card, «Отримано» or «Ще ні · 77%». */
-  badgeCardStatus: withTextSize('number', role('ui', '600', 12, 14)),
+  /** The Badges screen's title (`Uall`). */
+  badgesTitle: withTextSize('number', role('word', '900', 26, 28.6, -0.52, 'uppercase')),
+  /** How many Badges are earned, beside the Badges screen's title. */
+  badgesEarned: withTextSize('number', role('word', '900', 20, 24)),
+  /** The words after that count, and a family's count on the Badges screen. */
+  badgesTotal: withTextSize('number', role('ui', '500', 16, 20)),
+  /** A Badge family's name over its Badges on the Badges screen. */
+  badgeScreenFamily: withTextSize('number', role('word', '900', 19, 21.9)),
+  /** A Badge's name under its mark on the Badges screen. */
+  badgeCardName: withTextSize('number', role('ui', '600', 15, 18.3)),
+  /** A Badge's status under its name: its date, «12 з 30» or «Закрита». */
+  badgeCardStatus: withTextSize('number', role('ui', '500', 14, 15.4)),
   /** A Badge family's name on its card of the families overview. */
   badgeFamilyName: withTextSize('number', role('word', '900', 19, 21.1)),
   /** A Badge family's description on its card of the families overview. */
@@ -624,12 +894,6 @@ export const profileTypeRoles = {
   badgeSheetName: withTextSize('number', role('word', '900', 26, 28.6)),
   /** The name and the count over a Badge family's row of marks on the Profile (`SlovoApp` profile). */
   badgeFamily: withTextSize('number', role('ui', '600', 12, 12)),
-  /** The first letter of the reader's name in the Profile header's avatar. */
-  profileAvatarLetter: withTextSize('fixed', role('word', '900', 26, 26)),
-  /** The reader's name, or the invitation to add one, in the Profile header. */
-  profileName: role('word', '800', 19, 23.2),
-  /** «Рівень N — назва» under the name in the Profile header. */
-  profileHeaderLevel: role('ui', '500', 15, 18.5),
   /** A line of the Profile with no card of its own, such as all XP while the Levels are off. */
   profileText: role('ui', '400', 15, 22),
   /** The turned cream word in the corner of the new Level screen, «РІВЕНЬ» (board 10). */
@@ -640,30 +904,45 @@ export const profileTypeRoles = {
   newLevelTitle: withTextSize('number', role('word', '900', 26, 28.6)),
   /** The line under the title of the new Level screen. */
   newLevelLine: role('ui', '600', 15, 21),
-  /** The Level's number in the ring of the Profile's Level card. */
-  levelNumber: withTextSize('fixed', role('word', '900', 44, 44)),
-  /** The word under the Level's number in its ring. */
-  levelLabel: withTextSize('fixed', role('word', '700', 12, 12, 1.5, 'uppercase')),
-  /** The Level's name on the Profile's Level card. */
-  levelName: withTextSize('number', role('word', '900', 19, 20.8)),
-  /** The XP towards the next Level on the Profile's Level card. */
-  levelXp: role('ui', '600', 15, 19.3),
   /** The first Level of a range in the wedge of a card in the Profile's Levels row. */
   ladderNumber: withTextSize('fixed', role('word', '900', 26, 26)),
   /** A Level name on a card in the Profile's Levels row. */
   ladderName: withTextSize('number', role('word', '900', 15, 17.1)),
   /** A range of Levels on a card in the Profile's Levels row, such as «Рівні 5–9». */
   ladderCaption: withTextSize('number', role('ui', '600', 12, 14)),
-  /** The Profile's giant red Streak, set solid as on `SlovoApp` profile (60/.9). */
-  profileStreak: withTextSize('fixed', role('word', '900', 60, 54, -2)),
-  /** The Best Streak's number in its tile beside the giant Streak: `screenTitle` that keeps its size, so the tile keeps its box. */
-  profileRecordNumber: withTextSize('fixed', role('word', '900', 26, 26, -1, 'uppercase')),
-  /** «РЕКОРД» under the Best Streak's number: `eyebrow` that keeps its size inside the tile. */
-  profileRecordLabel: withTextSize('fixed', role('word', '700', 12, 14.2, 2, 'uppercase')),
-  /** «Відзнаки» over the Profile's Badges (`SlovoApp` profile). */
-  profileBadgesHeading: role('word', '800', 15, 15),
+  /** The Level on the Profile card's slanted label, «РІВЕНЬ 7 · ЧИТАЧ». */
+  profileLevelChip: withTextSize('fixed', role('word', '900', 15, 15, 0.6, 'uppercase')),
+  /** The reader's name on the Profile's card, and the invitation to add one in its place. */
+  profileName: withTextSize('fixed', role('word', '900', 57, 60, -1.1)),
+  profileInvitation: withTextSize('fixed', role('word', '900', 26, 29, -0.5)),
+  /** The XP left to the next Level on the Profile's card, and its amount. */
+  profileLevelLeft: role('ui', '500', 17, 22),
+  profileLevelLeftXp: role('ui', '700', 17, 22),
+  /** The Profile's giant red Streak, set solid: by its digits and the phone's width. */
+  profileStreak: withTextSize('fixed', role('word', '900', 76, 66, -3.8)),
+  profileStreakMedium: withTextSize('fixed', role('word', '900', 56, 50, -2.8)),
+  profileStreakSmall: withTextSize('fixed', role('word', '900', 40, 36, -2)),
   /** The words beside the Profile's giant Streak. */
-  profileStreakLabel: withTextSize('number', role('word', '800', 15, 16.9)),
+  profileStreakLabel: withTextSize('fixed', role('word', '900', 18, 20.2)),
+  /** The Best Streak's number in its tile, and the word under it, which keep the tile's box. */
+  profileRecordNumber: withTextSize('fixed', role('word', '900', 21, 21)),
+  profileRecordLabel: withTextSize('fixed', role('word', '800', 10.5, 11.6, 0.5, 'uppercase')),
+  /** A tab of the Profile, and the open one. */
+  profileTab: withTextSize('number', role('ui', '500', 17, 20)),
+  profileTabOpen: withTextSize('number', role('ui', '700', 17, 20)),
+  /** The next Badge's card: the label over it, its name and its progress. */
+  nextBadgeLabel: withTextSize('number', role('word', '800', 12, 13.2, 1.2, 'uppercase')),
+  nextBadgeName: withTextSize('number', role('word', '900', 20, 22.4)),
+  /** A muted note on the Profile's cards: a Badge's progress, the freezes held, the goal's Words. */
+  profileNote: role('ui', '500', 16, 19.2),
+  /** A heading over the Profile's Badges, «Зібрано». */
+  shelfHeading: withTextSize('number', role('word', '900', 21, 23.1)),
+  /** A Badge's name under its mark on the Profile, and its date or progress. */
+  shelfName: withTextSize('number', role('ui', '600', 15, 18.3)),
+  shelfNote: withTextSize('number', role('ui', '500', 14, 15.4)),
+  /** The name of the Profile's freeze row and of its goal's card, and the goal's Words seen. */
+  profileCardTitle: role('ui', '700', 17, 20.4),
+  goalSeen: role('word', '900', 18, 19.2),
   /** The paused Streak's ghost number in the corner of the Profile's Break card (p1). */
   breakGhost: withTextSize('fixed', role('word', '900', 170, 170)),
   /** «ПЕРЕРВА» on the Break card. */
@@ -686,10 +965,157 @@ export const profileTypeRoles = {
   freezeNumber: withTextSize('tile', role('word', '900', 26, 26)),
   /** The caption under a tile's big number, declined by it. */
   freezeCaption: role('ui', '500', 15, 18.5),
-  /** A text button of a sheet: «+ Нова колекція», a field's «Створити». */
-  textButton: role('ui', '700', 19, 22.4),
   /** A weekday's letters over a column of the Active Days calendar. */
-  calendarWeekday: withTextSize('number', role('ui', '700', 12, 14.2)),
+  calendarWeekday: withTextSize('number', role('ui', '500', 14, 14)),
   /** A day's number on its tile of the Active Days calendar. */
-  calendarDay: withTextSize('number', role('word', '800', 15, 18.5)),
+  calendarDay: withTextSize('number', role('word', '800', 14, 17)),
+  /** What a day's look means, under the calendar. */
+  calendarLegend: withTextSize('number', role('ui', '500', 14, 17)),
 } as const satisfies Record<string, TypeRoleSpec>;
+
+/**
+ * Favorites' tools (`favoritesSelect`): the small chevron after the order
+ * above the list, as the mock-up of 25.12 draws it, and the bar of the
+ * ticked rows' actions under the list.
+ */
+export const favoritesTools = {
+  chevron: { width: 11, height: 7, stroke: 2 },
+  barGap: 10,
+} as const;
+
+/**
+ * An Own Word's form and screen (`ownWords`): the gap between the form's
+ * chips, the notice of a Word the Edition has, which is as tall as a tap
+ * area, and on the word's screen the room over its card, over the Review day
+ * at the card's foot and over the mark switch, past the card's shadow.
+ */
+export const ownWordDrawing = {
+  chipGap: 8,
+  notice: { radius: 14, paddingVertical: 11, paddingHorizontal: 14, gap: 12 },
+  cardTop: 14,
+  footTop: 14,
+  marksTop: 18,
+  addBottom: 14,
+} as const;
+
+/**
+ * The sheet «Де показувати» (boards QdA of 28.12.2026), on a phone and on a
+ * compact one: the title plate on its accent edge, the Mascot beside it, the
+ * rows and the button. `sideOut` brings the sheet's sides nearer the edges,
+ * `foot` is the room under the button past the sheet's own, and `rowsBottom`
+ * the room under the last row, which scrolls with the rows.
+ */
+export const ownWordPlaces = {
+  plate: { paddingVertical: 11, paddingHorizontal: 15, edge: 5, turn: -4 },
+  row: { line: 2, gap: 14, headGap: 6 },
+  /** How strong the ink of the line over a row and of a picture's text bars is. */
+  lineAlpha: { light: 0.16, dark: 0.2 },
+  barAlpha: { light: 0.2, dark: 0.24 },
+  button: { radius: 16 },
+  regular: {
+    top: 4,
+    sideOut: 0,
+    gap: 16,
+    mascot: 68,
+    rowPadding: 14,
+    textGap: 8,
+    button: 56,
+    foot: 6,
+    rowsBottom: 0,
+  },
+  compact: {
+    top: 4,
+    sideOut: 4,
+    gap: 12,
+    mascot: 60,
+    rowPadding: 10,
+    textGap: 5,
+    button: 50,
+    foot: 4,
+    rowsBottom: 24,
+  },
+} as const;
+
+/** The switch of a row of «Де показувати»: a slanted track in a ring, with a tick or a cross on its knob. */
+export const placeSwitch = {
+  width: 58,
+  height: 34,
+  radius: 12,
+  ring: 2.5,
+  slant: -8,
+  inset: 5,
+  knob: 24,
+  knobRadius: 8,
+  mark: 16,
+  markStroke: 4,
+} as const;
+
+/**
+ * The pictures of «Де показувати», in points from each picture's top left:
+ * the word's own tile (`own`) with its accent edge or, while the place is off,
+ * its dashed border; the Feed's cards, cut by the picture's edge, with their
+ * text bars; the icons under a widget; the tiles around a word of «Пари»; and
+ * the clock and the home bar of a locked phone.
+ */
+export const placePicture = {
+  radius: 14,
+  /** How strong the ink of the picture's ground is over the dark Theme's sheet. */
+  darkGroundAlpha: 0.16,
+  own: { edge: 3, dash: 2, paddingLeft: 7, paddingRight: 3 },
+  block: { left: 8, right: 8, radius: 6 },
+  bar: { left: 15, height: 5, thinHeight: 4, radius: 3 },
+  regular: {
+    width: 112,
+    height: 108,
+    feed: {
+      own: { left: 5, right: 8, top: 35, height: 39, borderRadius: 7 },
+      blockHeight: 26,
+      blockTops: [-11, 88],
+      barWidth: 45,
+      thinBarWidth: 31,
+    },
+    games: {
+      own: { left: 6, right: 8, top: 39, height: 30, borderRadius: 7 },
+      tile: { width: 46, height: 24 },
+      tileLefts: [8, 58],
+      tileTops: [8, 77],
+    },
+    widget: {
+      own: { left: 7, right: 9, top: 8, height: 57, borderRadius: 12 },
+      icon: { top: 71, width: 29, height: 29, borderRadius: 8 },
+      iconLefts: [8, 41, 74],
+    },
+    notifications: {
+      own: { left: 6, right: 8, top: 48, height: 30, borderRadius: 9 },
+      clockTop: 11,
+      homeBar: { left: 34, top: 98, width: 45 },
+    },
+  },
+  compact: {
+    width: 100,
+    height: 92,
+    feed: {
+      own: { left: 5, right: 8, top: 29, height: 33, borderRadius: 7 },
+      blockHeight: 22,
+      blockTops: [-10, 75],
+      barWidth: 40,
+      thinBarWidth: 28,
+    },
+    games: {
+      own: { left: 6, right: 8, top: 33, height: 26, borderRadius: 7 },
+      tile: { width: 40, height: 19 },
+      tileLefts: [8, 52],
+      tileTops: [8, 65],
+    },
+    widget: {
+      own: { left: 7, right: 9, top: 8, height: 45, borderRadius: 12 },
+      icon: { top: 59, width: 25, height: 25, borderRadius: 7 },
+      iconLefts: [8, 37, 66],
+    },
+    notifications: {
+      own: { left: 6, right: 8, top: 40, height: 26, borderRadius: 9 },
+      clockTop: 9,
+      homeBar: { left: 30, top: 82, width: 40 },
+    },
+  },
+} as const;

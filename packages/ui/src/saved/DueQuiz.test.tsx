@@ -34,6 +34,7 @@ const strings = testStrings({
       },
     },
   },
+  ownWords: { one: 'My word' },
   game: { round: { correct: 'Right one', chosen: 'Your pick' } },
   wordCard: { stress: 'stress on {vowels}', stressOr: 'or' },
 });
@@ -54,6 +55,7 @@ const haptics: Haptics = {
 /** Two Words due: the right meaning second, then first. */
 const questions: readonly DueQuestion[] = [
   {
+    kind: 'word',
     wordId: 'w1',
     lemma: 'meek',
     stressedVowels: [],
@@ -61,6 +63,7 @@ const questions: readonly DueQuestion[] = [
     right: 1,
   },
   {
+    kind: 'word',
     wordId: 'w2',
     lemma: 'gaunt',
     stressedVowels: [],
@@ -118,6 +121,18 @@ describe('DueQuizCard', () => {
 
     expect(screen.getByTestId('due-quiz-start-face')).toHaveStyle({ minHeight: 48 });
   });
+
+  it('keeps the text clear of a count of two digits, which stays its size at larger text', async () => {
+    await renderInEdition(<DueQuizCard count={22} onStart={jest.fn()} />);
+
+    expect(screen.getByTestId('due-quiz-card')).toHaveStyle({
+      paddingRight: dueQuiz.count.wideRoom,
+    });
+    expect(screen.getByText('22', { includeHiddenElements: true })).toHaveProp(
+      'allowFontScaling',
+      false,
+    );
+  });
 });
 
 /** How long a new Word's meanings, or «Next» once it shows, take no tap, in milliseconds. */
@@ -139,18 +154,36 @@ describe('DueQuizSheet', () => {
 
   it('writes the Lemma with its Stress, which VoiceOver names', async () => {
     const [meek, gaunt] = questions;
-    if (meek === undefined || gaunt === undefined) throw new Error('two questions');
+    if (meek?.kind !== 'word' || gaunt === undefined) throw new Error('two questions');
     await renderSheet([{ ...meek, lemma: `me${STRESS_MARK}ek`, stressedVowels: ['e'] }, gaunt]);
 
     expect(screen.getByTestId('due-quiz-lemma')).toHaveTextContent(`Me${STRESS_MARK}ek`);
-    expect(screen.getByRole('header', { name: 'Meek, stress on e' })).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Meek, stress on e' })).toBeOnTheScreen();
+  });
+
+  it('writes an Own Word as the reader wrote it, with no Stress to name', async () => {
+    await renderSheet([
+      {
+        kind: 'ownWord',
+        ownWordId: 'own-1',
+        text: 'nightstand',
+        meanings: ['A cloud.', 'By the bed.', 'A coin.'],
+        right: 1,
+      },
+    ]);
+
+    expect(screen.getByTestId('due-quiz-lemma')).toHaveTextContent('Nightstand');
+    expect(screen.getByRole('header', { name: 'Nightstand' })).toBeOnTheScreen();
+    // The plate says whose word it is, in place of the quiz's own title.
+    expect(screen.getByText('My word')).toBeOnTheScreen();
+    expect(screen.queryByText('Check yourself')).toBeNull();
   });
 
   it('asks the first Word: its place, its Lemma, the question and three meanings', async () => {
     await renderSheet();
 
     expect(screen.getByText('1 of 2')).toBeVisible();
-    expect(screen.getByRole('header', { name: 'Meek' })).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Meek' })).toBeOnTheScreen();
     expect(screen.getByText('What does it mean?')).toBeVisible();
     expect(screen.getByLabelText('A, A cloud.')).toBeVisible();
     expect(screen.getByLabelText('B, Quiet and gentle.')).toBeVisible();

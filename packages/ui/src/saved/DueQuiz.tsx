@@ -1,4 +1,4 @@
-import { askedOutcome, stressLabel, type DueQuestion } from '@slovo/core';
+import { askedOutcome, dueQuestionId, stressLabel, type DueQuestion } from '@slovo/core';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -28,10 +28,18 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
   const { strings, voice, count: countOf } = useEdition();
   const texts = strings.learning.dueQuiz;
   const line = countOf(texts.count, count);
+  const digits = String(count).length;
   return (
     <View
       testID="due-quiz-card"
-      style={[styles.card, { borderRadius: radii.card, backgroundColor: colors.accent }]}
+      style={[
+        styles.card,
+        {
+          borderRadius: radii.card,
+          backgroundColor: colors.accent,
+          paddingRight: digits > 1 ? dueQuiz.count.wideRoom : dueQuiz.count.room,
+        },
+      ]}
     >
       <View pointerEvents="none" style={styles.countPlace}>
         <DigitText
@@ -43,7 +51,8 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
             typeStyle('dueQuizCount', tokens),
             roleAt(
               'dueQuizCount',
-              String(count).length > 2 ? dueQuiz.count.longSize : dueQuiz.count.size,
+              tokens,
+              digits > 2 ? dueQuiz.count.longSize : dueQuiz.count.size,
             ),
             { color: keyColors.background, opacity: dueQuiz.count.opacity },
           ]}
@@ -63,12 +72,12 @@ export function DueQuizCard({ count, onStart }: { count: number; onStart: () => 
           {...voice}
           text={texts.title}
           typeRole="dueQuizTitle"
-          style={[typeStyle('dueQuizTitle', tokens), { color: keyColors.ink }]}
+          style={[typeStyle('dueQuizTitle', tokens), { color: colors.onAccent }]}
         />
         <Text
           {...roleTextSize('dueQuizLine')}
           {...voice}
-          style={[typeStyle('dueQuizLine', tokens), { color: keyColors.ink }]}
+          style={[typeStyle('dueQuizLine', tokens), { color: colors.onAccent }]}
         >
           {line}
         </Text>
@@ -103,7 +112,7 @@ function useResultText(): (known: number, count: number) => string {
 
 /**
  * The Due Quiz sheet (board 09): «1 з N» and a segment per Word,
- * the Lemma, «Що це означає?» and its three meanings marked «А», «Б», «В».
+ * the Lemma, or an Own Word under the title «Моє слово», «Що це означає?» and its three meanings marked «А», «Б», «В».
  * The first pick is the answer, told to `onAnswer`: the right meaning lights
  * red and pops, a wrong pick turns ink, struck through, and shakes, the
  * right one lit too; then «Далі» fades in, or «Готово» after the last Word,
@@ -201,7 +210,7 @@ export function DueQuizSheet({
   return (
     <TitledSheet
       visible={visible}
-      title={texts.title}
+      title={question?.kind === 'ownWord' ? strings.ownWords.one : texts.title}
       cancelLabel={texts.cancel}
       onClose={onClose}
       onDismissed={onDismissed}
@@ -229,7 +238,7 @@ export function DueQuizSheet({
           <View style={styles.segments} importantForAccessibility="no-hide-descendants">
             {questions.map((each, at) => (
               <View
-                key={each.wordId}
+                key={dueQuestionId(each)}
                 style={[
                   styles.segment,
                   {
@@ -245,10 +254,10 @@ export function DueQuizSheet({
               const at = firstLayer + index;
               return (
                 <DueQuizFade
-                  key={each.wordId}
+                  key={dueQuestionId(each)}
                   shown={at === place}
                   style={layerStyle(index === 0)}
-                  testID={`due-quiz-word-${each.wordId}`}
+                  testID={`due-quiz-word-${dueQuestionId(each)}`}
                 >
                   <DueQuestionFace
                     question={each}
@@ -306,19 +315,27 @@ function DueQuestionFace({
     if (option === question.right) return 'right';
     return option === picked ? 'wrong' : 'dimmed';
   };
-  const lemma = capitalised(question.lemma, voice.accessibilityLanguage);
+  const lemma = capitalised(
+    question.kind === 'word' ? question.lemma : question.text,
+    voice.accessibilityLanguage,
+  );
   return (
     <View style={styles.question}>
-      <Text
+      {/* A long Lemma shrinks to its line and never breaks inside a word, as on the Word page. */}
+      <WholeWordsText
         {...roleTextSize('dueQuizLemma')}
         {...voice}
         accessibilityRole="header"
         testID={asked ? 'due-quiz-lemma' : undefined}
-        accessibilityLabel={stressLabel(strings.wordCard, lemma, question.stressedVowels)}
+        accessibilityLabel={stressLabel(
+          strings.wordCard,
+          lemma,
+          question.kind === 'word' ? question.stressedVowels : [],
+        )}
+        text={lemma}
+        typeRole="dueQuizLemma"
         style={[typeStyle('dueQuizLemma', tokens), { color: colors.ink }]}
-      >
-        {lemma}
-      </Text>
+      />
       <Text
         {...roleTextSize('dueQuizQuestion')}
         {...voice}
@@ -329,7 +346,7 @@ function DueQuestionFace({
       <View style={styles.options}>
         {question.meanings.map((meaning, option) => (
           <QuizOption
-            key={`${question.wordId}-${String(option)}`}
+            key={`${dueQuestionId(question)}-${String(option)}`}
             testID={
               asked ? `due-quiz-option-${String(option)}` : `due-quiz-aside-${String(option)}`
             }
@@ -359,7 +376,6 @@ const styles = StyleSheet.create({
     gap: dueQuiz.card.gap,
     padding: dueQuiz.card.padding,
     paddingLeft: dueQuiz.card.paddingLeft,
-    paddingRight: dueQuiz.count.room,
     overflow: 'hidden',
   },
   // The count stands at the card's right, centred on its height, clear of the text and the button.

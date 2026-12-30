@@ -29,9 +29,12 @@ export default {
     '^slovo-editions$': '<rootDir>/jest.editions.cjs',
     // The fonts load in Expo Go only, so the tests need none.
     '^slovo-editions/fonts$': '<rootDir>/jest.fonts.cjs',
+    // The Word Fonts by family, as asset ids.
+    '^slovo-editions/word-fonts$': '<rootDir>/jest.word-fonts.cjs',
     // The AppConfig and the splash it names (ADR 0065).
     '^slovo-app/config$': '<rootDir>/../../app/app.json',
     '^slovo-app/splash$': `${EDITION}/decor/splash.json`,
+    '^slovo-app/icons$': '<rootDir>/jest.app-icons.cjs',
   },
   resolver: '@slovo/jest-resolver',
   setupFiles: ['./jest.setup.js'],

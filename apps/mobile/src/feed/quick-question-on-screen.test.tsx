@@ -13,6 +13,7 @@ import {
   type UserStateFacts,
   loadEdition,
 } from '@slovo/core/testing';
+import { motion } from '@slovo/ui/tokens';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
@@ -230,9 +231,14 @@ describe('the Quick Question on the Feed', () => {
     );
     const { entry, sheet } = answerAt(position);
     const definition = 'primaryDefinition' in entry ? entry.primaryDefinition : '';
-    expect(screen.getByTestId('game-answer-card-line', hidden)).toHaveTextContent(
-      sheet.explanation ?? definition,
-    );
+    // The right option is the Definition itself, so a right answer does not repeat it (board 03).
+    if (right) expect(screen.queryByTestId('game-answer-card-line', hidden)).toBeNull();
+    else
+      expect(screen.getByTestId('game-answer-card-line', hidden)).toHaveTextContent(
+        sheet.explanation ?? definition,
+      );
+    // «Далі →» takes a tap once the panel has risen.
+    await act(() => jest.advanceTimersByTimeAsync(motion.answerPanel.duration));
     await settle(() => fireEvent.press(screen.getByTestId('game-next', hidden)));
     await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(screen.queryByTestId('game-answer-card', hidden)).toBeNull();
@@ -248,7 +254,7 @@ describe('the Quick Question on the Feed', () => {
         .slice(0, longest);
     // A draw that walks through the Quick Question's sources rather than always taking the first.
     let draws = 0;
-    const random = { next: () => ((draws += 1) * 0.37) % 1 };
+    const random = { next: () => ((draws += 1) * 0.61803) % 1 };
     await open(
       { onboardingFinished: '2026-09-01T09:00:00Z', mixQuickQuestion: 6 },
       { definition, random },

@@ -8,6 +8,7 @@ import { openFeed, type Feed } from './feed/feed';
 import type { WordOfTheDay } from './feed/word-of-the-day';
 import { openMoodCheckIns, type MoodCheckIns } from './mood/mood';
 import { openNotifications } from './notifications/notifications';
+import type { OwnWords } from './own-words/own-words';
 import { openQuestionnaire } from './questionnaire/questionnaire';
 import type { History, HistoryRecorder } from './saved/history';
 import { openWordOfTheDayArchive, type WordOfTheDayArchive } from './saved/word-of-the-day-archive';
@@ -168,12 +169,14 @@ export async function openFeedParts({
   xpLog,
   activeDays,
   knowledge,
+  ownWords,
   entryEvents: { withEntryProperties },
   scheduling,
   feedNotices,
   backend,
   signedIn,
   weeklyRecap,
+  favoriteIds,
   modes,
 }: {
   session: CompositionSession;
@@ -190,6 +193,7 @@ export async function openFeedParts({
   xpLog: XpLog;
   activeDays: ActiveDays;
   knowledge: Knowledge;
+  ownWords: OwnWords;
   entryEvents: EntryEvents;
   scheduling: NotificationScheduling | undefined;
   feedNotices: FeedNotices;
@@ -197,6 +201,8 @@ export async function openFeedParts({
   signedIn: (() => boolean) | undefined;
   /** The Weekly Recap, read only when asked: it opens after the Feed. */
   weeklyRecap: () => WeeklyRecap;
+  /** The Entries in Favorites, newest first, read only when asked: Favorites open after the Feed. */
+  favoriteIds: () => readonly string[];
   modes: readonly GameMode[];
 }): Promise<FeedParts> {
   const {
@@ -204,8 +210,18 @@ export async function openFeedParts({
     userState,
     clock,
     random,
+    comparison,
     analytics,
-    subjects: { eligibility, seen, dayTurned, opened, returned },
+    subjects: {
+      eligibility,
+      seen,
+      dayStarted,
+      dayTurned,
+      dayTurnFailed,
+      opened,
+      returned,
+      planned,
+    },
   } = session;
   // On a day turned to, the plan is made again before the Feed opens the day
   // and the Game plans its offers; on a change of eligibility, before the Feed
@@ -215,6 +231,7 @@ export async function openFeedParts({
     userState,
     cycle,
     entries,
+    ownWords,
     clock,
     random,
     wordOfTheDay,
@@ -222,11 +239,16 @@ export async function openFeedParts({
     scheduling,
     eligibility,
     seen,
+    dayStarted,
     dayTurned,
+    dayTurnFailed,
     returned,
+    planned,
     xpLog,
     activeDays,
+    history,
     analytics,
+    lists: { favorites: favoriteIds, learning: () => knowledge.state.learning },
   });
   const later = openQuestionnaire({
     edition,
@@ -247,7 +269,7 @@ export async function openFeedParts({
   });
   // The Feed keeps a day in the archive, which the Dashboard and the Spotlight read.
   const { archive: wordOfTheDayArchive, recorder: archiveRecorder } = await openWordOfTheDayArchive(
-    { content, edition, userState, clock, dayTurned },
+    { content, edition, comparison, userState, clock, dayTurned },
   );
   const feed = await openFeed({
     entries,
@@ -255,6 +277,7 @@ export async function openFeedParts({
     clock,
     cycle,
     knowledge,
+    ownWords,
     wordOfTheDay,
     history: recorder,
     seenBefore: (entryId) =>

@@ -104,11 +104,20 @@ export function shellAnalytics({
       if (feature !== undefined)
         await analytics.track('featureUsed', { feature }).catch(() => undefined);
     },
+    async subcategoryViewed(categoryId, subcategoryId) {
+      await analytics
+        .track('subcategoryViewed', { categoryId, subcategoryId })
+        .catch(() => undefined);
+    },
     async controlTapped(screen, control) {
       if (isControlId(control))
         await analytics.track('controlTapped', { screen, control }).catch(() => undefined);
     },
     shareCardShared: (card) => analytics.track('shareCardShared', { card }).catch(() => undefined),
+    shareCardSaved: (card, format) =>
+      analytics.track('shareCardSaved', { card, format }).catch(() => undefined),
+    appIconChosen: (icon) =>
+      analytics.track('settingChanged', { setting: 'appIcon', value: icon }).catch(() => undefined),
     notificationOpened: (kind) =>
       analytics.track('notificationOpened', { kind }).catch(() => undefined),
     async sessionStarted() {

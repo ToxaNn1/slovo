@@ -164,6 +164,7 @@ async function openApp(appState: ReturnType<typeof fakeAppState>['source']) {
     clock,
     appState,
     writeWidgetSnapshot: () => undefined,
+    takeWidgetWishes: () => Promise.resolve([]),
     spotlight: { replace: () => Promise.resolve() },
   });
   await settle();

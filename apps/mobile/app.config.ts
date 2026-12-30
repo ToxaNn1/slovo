@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 
 import type * as EditionFolders from '@slovo/language-pack/edition';
@@ -9,6 +9,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 import type * as ConfigPlugins from 'expo/config-plugins';
 import { require as tsxRequire } from 'tsx/cjs/api';
 
+import type * as AppIcons from './plugins/app-icons';
 import type * as AppIntents from './plugins/app-intents';
 import type * as FontFamily from './plugins/font-family';
 import type * as NotificationSound from './plugins/notification-sound';
@@ -37,7 +38,11 @@ const { loadDecor } = tsxRequire('@slovo/core', import.meta.url) as typeof Core;
 const { UpdateChannelSchema } = tsxRequire('@slovo/contracts', import.meta.url) as typeof Contracts;
 const { AndroidConfig, IOSConfig, withAndroidStyles, withDangerousMod, withXcodeProject } =
   tsxRequire('expo/config-plugins', import.meta.url) as typeof ConfigPlugins;
-const { appIntentTitles, writeAppIntents } = tsxRequire(
+const { alternateIconBuildSettings, alternateIconSets, readAppIcons } = tsxRequire(
+  './plugins/app-icons.ts',
+  import.meta.url,
+) as typeof AppIcons;
+const { appIntentTitles, dailyWallpaperIntentTexts, writeAppIntents } = tsxRequire(
   './plugins/app-intents.ts',
   import.meta.url,
 ) as typeof AppIntents;
@@ -375,6 +380,42 @@ function withAppIntents(config: ExpoConfig, edition: AppIntents.AppIntentsEditio
   });
 }
 
+/**
+ * Adds the app icons the reader may choose (Settings › «Іконка застосунку»)
+ * to the app's asset catalog as alternate icons, and names them to Xcode in
+ * the app target's build settings, at prebuild.
+ */
+function withAlternateIcons(config: ExpoConfig, listFile: string): ExpoConfig {
+  const { list, icons } = readAppIcons(listFile);
+  const written = withDangerousMod(config, [
+    'ios',
+    (modConfig) => {
+      const { platformProjectRoot, projectName = '' } = modConfig.modRequest;
+      const catalog = join(platformProjectRoot, projectName, 'Images.xcassets');
+      for (const [path, contents] of alternateIconSets(icons, list.default)) {
+        const file = join(catalog, path);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, contents);
+      }
+      return Promise.resolve(modConfig);
+    },
+  ]);
+  return withXcodeProject(written, (modConfig) => {
+    const { projectName = '' } = modConfig.modRequest;
+    const settings = alternateIconBuildSettings(icons, list.default);
+    for (const configuration of Object.values(
+      modConfig.modResults.pbxXCBuildConfigurationSection(),
+    )) {
+      // The app target's own configurations: those that read its Info.plist.
+      if (typeof configuration === 'string') continue;
+      const plistFile = String(configuration.buildSettings['INFOPLIST_FILE'] ?? '');
+      if (plistFile.includes(`${projectName}/Info.plist`))
+        Object.assign(configuration.buildSettings, settings);
+    }
+    return modConfig;
+  });
+}
+
 /** The build's Google client id for iOS, as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` names it (ADR 0047). */
 const GOOGLE_CLIENT_ID_VARIABLE = 'EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID';
 const GOOGLE_CLIENT_ID_SUFFIX = '.apps.googleusercontent.com';
@@ -606,10 +647,11 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   const [language] = edition.config.locale.split('-');
 
   const widget = widgetEdition(edition, app.config);
+  const strings = edition.read('strings');
   const appIntents: AppIntents.AppIntentsEdition = {
     editionId: edition.config.id,
     displayName: edition.config.displayName,
-    strings: edition.read('strings').appIntents,
+    strings: strings.appIntents,
   };
 
   const expoConfig: ExpoConfig = {
@@ -617,7 +659,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
     name,
     slug: 'slovo',
     owner: 'slovo-app',
-    version: '1.0.1',
+    version: '1.1.0',
     // Named outright: Expo otherwise adds 'web' when it finds react-dom (used by
     // the site), which differs between this Mac and EAS and breaks the fingerprint.
     platforms: ['ios', 'android'],
@@ -641,6 +683,12 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         // The local Spotlight module (`modules/spotlight`) opens a
         // tapped search result as the link `<scheme>://<route>`.
         SlovoLinkScheme: scheme,
+        // «Шпалери зі словом дня» (`modules/spotlight/app-intents`) reads the
+        // daily wallpaper file from this App Group.
+        SlovoAppGroup: appGroup,
+        // The local Photos module (`modules/photos`) adds a Share Card's image to
+        // the photo library; the app never reads it, so it has no text for that.
+        NSPhotoLibraryAddUsageDescription: strings.share.photosPermission,
         // `<StatusBar>` follows the Theme through the view controllers: an app
         // built with the iOS 27 SDK can no longer set the status bar app-wide,
         // so with NO it kept the system's style under a forced Theme.
@@ -656,10 +704,15 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       },
     },
     android: androidConfig(app, projectRoot, listEditions(join(repoDir, 'editions'))),
-    // The App Intents' titles, which their Swift code names by key.
+    // The App Intents' titles and texts, which their Swift code names by key.
     locales: {
       [language ?? edition.config.locale]: {
-        ios: { 'Localizable.strings': appIntentTitles(appIntents.strings) },
+        ios: {
+          'Localizable.strings': {
+            ...appIntentTitles(appIntents.strings),
+            ...dailyWallpaperIntentTexts(strings.share.wallpaper.daily),
+          },
+        },
       },
     },
     plugins: [
@@ -706,8 +759,11 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   return withAppIntents(
     withWidgetExtension(
       // The launch screen in the splash colour, once expo-splash-screen has written it.
-      withSplashBackground(
-        withMeasuredTextView(withClockDialogAccent(expoConfig, editionAccent(edition))),
+      withAlternateIcons(
+        withSplashBackground(
+          withMeasuredTextView(withClockDialogAccent(expoConfig, editionAccent(edition))),
+        ),
+        app.path('appIcons'),
       ),
       join(projectRoot, '../widget'),
       widget,

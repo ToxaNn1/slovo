@@ -1,27 +1,24 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { RailHeader } from '../dashboard/RailHeader';
 import { useEdition } from '../providers/EditionProvider';
-import { categoryRailBox, categoryTile, dashboard } from '../tokens';
-import { CategoryTile, shapeAt, toneByPosition, type CategoryTone } from './CategoryTile';
+import { categoryCover, categoryTile, dashboard } from '../tokens';
+import { CategoryCover } from './CategoryCover';
 import type { GridTile } from './CategoryGrid';
+
+const { rail } = categoryCover;
 
 /**
  * The Categories rail of the Dashboard (spec #1604): «Категорії» with the
  * number of Categories, a button that opens the grid of them all, over a
- * horizontal row of the Dashboard's tiles, one per Category, the tones and
- * shape pairs by position unless `toneAt` gives a tile's tone (a quiet
- * Category's quiet one). A tile opens its Category; it shows no count.
+ * horizontal row of tiles, one per Category, each with its picture. A tile opens its Category; it shows no count.
  */
 export function CategoriesRail({
   tiles,
-  toneAt = toneByPosition,
   onOpenAll,
   onOpen,
 }: {
   tiles: readonly GridTile[];
-  /** A tile's tone by its place; the boards' tones by position unless given. */
-  toneAt?: (index: number) => CategoryTone;
   onOpenAll: () => void;
   onOpen: (id: string) => void;
 }) {
@@ -42,19 +39,20 @@ export function CategoriesRail({
         horizontal
         contentContainerStyle={styles.rail}
       >
-        {tiles.map(({ id, name, accessibilityLabel }, index) => (
-          <CategoryTile
-            key={id}
-            testID={`dashboard-category-${id}`}
-            name={name}
-            accessibilityLabel={accessibilityLabel ?? name}
-            tone={toneAt(index)}
-            shapes={shapeAt(categoryTile.shapes, index)}
-            box={categoryRailBox}
-            onPress={() => {
-              onOpen(id);
-            }}
-          />
+        {tiles.map(({ id, name, accessibilityLabel }) => (
+          <View key={id} style={{ width: rail.width }}>
+            <CategoryCover
+              testID={`dashboard-category-${id}`}
+              categoryId={id}
+              name={name}
+              accessibilityLabel={accessibilityLabel}
+              height={rail.height}
+              radius={rail.radius}
+              onPress={() => {
+                onOpen(id);
+              }}
+            />
+          </View>
         ))}
       </ScrollView>
     </>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import { smallerTextSize } from '@slovo/core';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -12,6 +12,8 @@ import {
 import { useTaps } from '../providers/TapsProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
+import { TextsSettling, useTextsSettling } from '../primitives/TextFit';
+import { useToastFloorRef } from '../primitives/UndoToast';
 import { PagerScrollView } from '../primitives/VerticalPager';
 import { Wedge } from '../primitives/Wedge';
 import { useDrawnLines, WholeLinesText, WholeLinesView } from '../primitives/WholeLines';
@@ -50,7 +52,8 @@ interface Fit {
  * in a `FitPanel`, and at the card's foot a `tablist` of `tab`s by their
  * names, a red slanted mark over the selected one (board p1), the first
  * selected on opening. A card with one tab draws no tab bar. Nothing moves between
- * tabs, so Reduce Motion has nothing to stop. Under Self-check the tabs are
+ * tabs, so Reduce Motion has nothing to stop: the tab left stays in sight until
+ * the one tapped is measured, and the two change places in one frame (owner 27.12). Under Self-check the tabs are
  * there but disabled, and the panel shows nothing, until the reveal. Given
  * `sources` (while `sourceTab` is on) that are not empty, the last tab is
  * «Джерело», naming each source on its own line, `<testID>-source-<n>`.
@@ -88,34 +91,51 @@ export function CardTabs<Tab extends { readonly key: string }>({
   ];
   const [selectedKey, setSelectedKey] = useState(tabs[0].key);
   const selected = tabs.find((tab) => tab.key === selectedKey) ?? tabs[0];
+  // The tab in sight: the one tapped before stays until the selected one can be seen whole.
+  const [shownKey, setShownKey] = useState<string>();
+  const left =
+    disabled || shownKey === selected.key ? undefined : tabs.find((tab) => tab.key === shownKey);
   const stampCover = useStampCover();
+  const toastFloorRef = useToastFloorRef();
   const tapped = useTaps();
   const nameOfTab = (tab: CardTab<Tab>) =>
     tab.own === undefined ? strings.wordCard.tabSource : nameOf(tab.own);
   return (
     <View style={styles.tabs}>
       {/* Another tab starts afresh: at the user's font size, not opened. */}
-      <FitPanel key={selected.key} testID={testID} fitKey={selected.key}>
-        {disabled
-          ? null
-          : selected.own === undefined
-            ? sources.map((source, index) => (
-                <WholeLinesText
-                  {...roleTextSize('meta')}
-                  key={index}
-                  testID={`${testID}-source-${String(index)}`}
-                  {...voice}
-                  style={[typeStyle('meta', tokens), { color: colors.muted }]}
-                >
-                  {capitalised(source, voice.accessibilityLanguage)}
-                </WholeLinesText>
-              ))
-            : children(selected.own)}
-      </FitPanel>
+      {(left === undefined ? [selected] : [left, selected]).map((tab) => (
+        <FitPanel
+          key={tab.key}
+          testID={tab === left ? `${testID}-left` : testID}
+          fitKey={tab.key}
+          place={left === undefined ? 'alone' : tab === left ? 'left' : 'coming'}
+          onShown={setShownKey}
+        >
+          {disabled
+            ? null
+            : tab.own === undefined
+              ? sources.map((source, index) => (
+                  <WholeLinesText
+                    {...roleTextSize('meta')}
+                    key={index}
+                    testID={`${testID}-source-${String(index)}`}
+                    {...voice}
+                    style={[typeStyle('meta', tokens), { color: colors.muted }]}
+                  >
+                    {capitalised(source, voice.accessibilityLanguage)}
+                  </WholeLinesText>
+                ))
+              : children(tab.own)}
+        </FitPanel>
+      ))}
       {/* The room a raised Knowledge Mark stamp covers stays empty, so it hides no line. */}
       {stampCover > 0 && <View testID={`${testID}-stamp-room`} style={{ height: stampCover }} />}
       {tabs.length === 1 ? null : (
-        <View accessibilityRole="tablist" style={[styles.bar, { borderTopColor: colors.line }]}>
+        <View
+          ref={toastFloorRef}
+          accessibilityRole="tablist"
+          style={[styles.bar, { borderTopColor: colors.line }]}
+        >
           {tabs.map((tab) => {
             const on = tab.key === selected.key;
             return (
@@ -191,7 +211,8 @@ const SOURCE_TAB = { key: 'source', own: undefined } as const;
  * (`<testID>-tab-scroll-more`); content whose clamp would show one line at
  * most opens so at once, with no link; «Сховати» takes «Детальніше»'s place
  * in the room under the scroll, which fills the rest of the room, and clamps
- * the content to the frame again at once. The card measures the
+ * the content to the frame again at once: the clip stays drawn under the opened scroll, in sight
+ * until every text of the scroll is measured, so neither tap hides a headword (owner 27.12). The card measures the
  * drawn height against the room once both are laid out, on the render after
  * they arrive, so two heights reported in one layout pass are both read. Each
  * size draws its content in a new view, which the device always lays out and
@@ -199,16 +220,25 @@ const SOURCE_TAB = { key: 'source', own: undefined } as const;
  * fixed type role). A new `fitKey` (another tab) or text size starts at the
  * user's text size again, clamped. Its parts are `<testID>-tab-panel`,
  * `<testID>-tab-content` and, while clamped, `<testID>-tab-clip` and `<testID>-tab-more`, or once
- * opened, `<testID>-tab-scroll` and `<testID>-tab-less`.
+ * opened, `<testID>-tab-scroll` and `<testID>-tab-less`. It tells `onShown` its
+ * `fitKey` once its content is settled and every text in it measured.
  */
 function FitPanel({
   testID,
   fitKey,
+  place,
+  onShown,
   children,
 }: {
   /** The kind of the Entry, which names the panel's parts. */
   testID: string;
   fitKey: string;
+  /**
+   * Where it stands as another tab takes its place: `coming` is laid out unseen under the tab
+   * `left`, which stays over its room, out of reach, until the coming one is shown.
+   */
+  place: 'alone' | 'coming' | 'left';
+  onShown: (fitKey: string) => void;
   children: ReactNode;
 }) {
   const tokens = useTokens();
@@ -240,9 +270,21 @@ function FitPanel({
   }
   // «Детальніше» opens the tab at the size it was tapped on, until «Сховати», another tab or font size;
   // `auto` when the clamp would show too little to offer it (below).
-  const [opened, setOpened] = useState<{ at: string; auto: boolean } | undefined>(undefined);
+  // `laid` once its scroll's content is laid out.
+  const [opened, setOpened] = useState<{ at: string; auto: boolean; laid: boolean } | undefined>(
+    undefined,
+  );
   const open = fitNow.clamped && opened?.at === drawnAt;
+  const texts = useTextsSettling();
+  const openedTexts = useTextsSettling();
+  // The opened scroll takes the clip's place in sight once every text in it is measured.
+  // A coming tab draws no scroll yet: the page has one scroll, the one of the tab still in sight.
+  const scrolls = open && place !== 'coming';
+  const openShown = scrolls && opened.laid && !openedTexts.waiting;
   const clamped = fitNow.clamped && !open;
+  // A tab that opens by itself has no link to leave room for: until its scroll shows, the clip
+  // takes the whole room, as the cut would leave one line at most of it in sight.
+  const opensItself = open && opened.auto;
   // Clamped content shows whole lines only, «Детальніше» right under the last of them.
   const { lines, report } = useDrawnLines();
   const [linkHeight, setLinkHeight] = useState(0);
@@ -259,7 +301,8 @@ function FitPanel({
   // text on the SE) opens into its scroll at once, with no link, so the whole room is text
   // (app pass 07.12, B-30).
   const shownLines = cut === undefined ? 0 : lines.filter((line) => line.bottom <= cut).length;
-  if (withMore && lines.length > 0 && shownLines <= 1) setOpened({ at: drawnAt, auto: true });
+  if (withMore && lines.length > 0 && shownLines <= 1)
+    setOpened({ at: drawnAt, auto: true, laid: false });
   // The opened scroll shows that more of it lies below (app pass 07.12, B-19).
   const scrollMore = useScrollMore();
   // The last line shown fades out at the end of its text, which goes on under «Детальніше»; a block never fades.
@@ -274,35 +317,37 @@ function FitPanel({
       was?.at === drawnAt && was.depth >= depth ? was : { at: drawnAt, depth },
     );
   };
+  const openedDepth = scrolls && scrolled?.at === drawnAt ? scrolled.depth : 0;
   const seenDepth =
-    room === undefined
+    room === undefined || place === 'coming'
       ? 0
-      : open
-        ? scrolled?.at === drawnAt
-          ? scrolled.depth
-          : 0
-        : withMore
-          ? cut
-          : clamped || (drawn?.at === drawnAt && drawn.height <= room)
-            ? Number.POSITIVE_INFINITY
-            : 0;
-  // The content stays unseen until its size settles: it fits the room, is clamped at the floor
-  // or opened, so a tab switch never shows each size it tries (owner's phone 09.12).
+      : fitNow.clamped && hides
+        ? cut
+        : fitNow.clamped || (drawn?.at === drawnAt && drawn.height <= room)
+          ? Number.POSITIVE_INFINITY
+          : 0;
+  // The content stays unseen until its size settles: it fits the room or is clamped at the floor,
+  // so a tab switch never shows each size it tries (owner's phone 09.12).
   const settled =
-    open ||
-    (room !== undefined && drawn?.at === drawnAt && (fitNow.clamped || drawn.height <= room));
+    room !== undefined && drawn?.at === drawnAt && (fitNow.clamped || drawn.height <= room);
+  const shown = settled && !texts.waiting;
+  useEffect(() => {
+    if (shown) onShown(fitKey);
+  }, [shown, onShown, fitKey]);
   const content = (
     <WholeLinesView
       key={drawnAt}
       report={report}
-      testID={`${testID}-tab-content`}
-      style={[styles.content, !open && styles.overlay, !settled && styles.unseen]}
+      testID={open ? undefined : `${testID}-tab-content`}
+      style={[styles.content, styles.overlay, !settled && styles.unseen]}
       onLayout={({ nativeEvent }) => {
         setDrawn({ at: drawnAt, height: nativeEvent.layout.height });
       }}
     >
       <FontSizeProvider size={fitNow.size}>
-        <SeenDepthContext value={seenDepth}>{children}</SeenDepthContext>
+        <TextsSettling tell={texts.tell}>
+          <SeenDepthContext value={seenDepth}>{children}</SeenDepthContext>
+        </TextsSettling>
       </FontSizeProvider>
     </WholeLinesView>
   );
@@ -311,6 +356,7 @@ function FitPanel({
     <Pressable
       testID={`${testID}-tab-${name}`}
       accessibilityRole="button"
+      accessibilityLabel={expanded ? strings.wordCard.tabLess : strings.wordCard.tabMore}
       accessibilityState={{ expanded }}
       {...voice}
       hitSlop={{
@@ -334,51 +380,45 @@ function FitPanel({
   return (
     <View
       testID={`${testID}-tab-panel`}
-      style={open || withMore ? [styles.room, styles.linkRoom] : styles.room}
+      pointerEvents={place === 'left' ? 'none' : 'auto'}
+      accessibilityElementsHidden={place === 'left'}
+      importantForAccessibility={place === 'left' ? 'no-hide-descendants' : 'auto'}
+      style={[
+        styles.room,
+        (open || withMore) && styles.linkRoom,
+        place === 'coming' && styles.unseen,
+        place === 'left' && [styles.overlay, { height: room }],
+      ]}
       onLayout={({ nativeEvent }) => {
         setRoom(nativeEvent.layout.height);
       }}
     >
-      {/* Only the card scrolls: the opened tab scrolls in the room, which keeps the frame's height;
-          in the Feed a swipe scrolls it and turns the page at its ends. «Сховати» takes
-          «Детальніше»'s place under it, so the scroll fills the room down to the link (owner 13.11). */}
-      {open ? (
-        <>
-          <View style={styles.scrollBox}>
-            <PagerScrollView
-              testID={`${testID}-tab-scroll`}
-              contentContainerStyle={styles.scrolled}
-              onLayout={scrollMore.onLayout}
-              onContentSizeChange={scrollMore.onContentSizeChange}
-              onScrolledTo={onScrolledTo}
-            >
-              {content}
-            </PagerScrollView>
-            {ground !== undefined && (
-              <ScrollMoreHint
-                more={scrollMore.more}
-                color={ground}
-                ink={tokens.colors.muted}
-                testID={`${testID}-tab-scroll-more`}
-              />
-            )}
-          </View>
-          {!opened.auto &&
-            link('less', true, () => {
-              setOpened(undefined);
-            })}
-        </>
-      ) : clamped ? (
-        // The clip stays while clamped, so the content keeps its lines whether «Детальніше» shows or not.
-        <>
-          <View
-            testID={`${testID}-tab-clip`}
-            style={[styles.clip, { height: withMore ? cut : room }]}
-          >
-            {content}
-            {withMore && lastShown?.kind === 'text' && ground !== undefined && fadeWidth > 0 && (
+      {!fitNow.clamped && content}
+      {/* The clip stays while clamped, so the content keeps its lines whether «Детальніше» shows or
+          not, and under the opened scroll, so «Сховати» finds it as it was; only a scroll with no
+          «Сховати» lets it go once it shows. */}
+      {fitNow.clamped && !(openShown && opened.auto) && (
+        <View
+          key="clip"
+          testID={open ? undefined : `${testID}-tab-clip`}
+          pointerEvents={open ? 'none' : 'auto'}
+          accessibilityElementsHidden={open}
+          importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
+          style={[
+            styles.clip,
+            { height: hides && !opensItself ? cut : room },
+            open && styles.overlay,
+            openShown && styles.unseen,
+          ]}
+        >
+          {content}
+          {hides &&
+            !opensItself &&
+            lastShown?.kind === 'text' &&
+            ground !== undefined &&
+            fadeWidth > 0 && (
               <LineEndFade
-                testID={`${testID}-tab-fade`}
+                testID={open ? undefined : `${testID}-tab-fade`}
                 top={lastShown.top}
                 left={lastShown.end - fadeWidth}
                 width={fadeWidth}
@@ -386,15 +426,53 @@ function FitPanel({
                 color={ground}
               />
             )}
-          </View>
-          {withMore &&
-            link('more', false, () => {
-              setOpened({ at: drawnAt, auto: false });
-            })}
-        </>
-      ) : (
-        content
+        </View>
       )}
+      {/* Only the card scrolls: the opened tab scrolls in the room, which keeps the frame's height;
+          in the Feed a swipe scrolls it and turns the page at its ends. «Сховати» takes
+          «Детальніше»'s place under it, so the scroll fills the room down to the link (owner 13.11). */}
+      {scrolls && (
+        <View key="scroll" style={[styles.scrollBox, !openShown && styles.unseen]}>
+          <PagerScrollView
+            testID={`${testID}-tab-scroll`}
+            contentContainerStyle={styles.scrolled}
+            onLayout={scrollMore.onLayout}
+            onContentSizeChange={scrollMore.onContentSizeChange}
+            onScrolledTo={onScrolledTo}
+          >
+            <View
+              testID={`${testID}-tab-content`}
+              style={styles.content}
+              onLayout={() => {
+                setOpened((now) => (now === undefined || now.laid ? now : { ...now, laid: true }));
+              }}
+            >
+              <FontSizeProvider size={fitNow.size}>
+                <TextsSettling tell={openedTexts.tell}>
+                  <SeenDepthContext value={openedDepth}>{children}</SeenDepthContext>
+                </TextsSettling>
+              </FontSizeProvider>
+            </View>
+          </PagerScrollView>
+          {ground !== undefined && (
+            <ScrollMoreHint
+              more={scrollMore.more}
+              color={ground}
+              ink={tokens.colors.muted}
+              testID={`${testID}-tab-scroll-more`}
+            />
+          )}
+        </View>
+      )}
+      {open &&
+        !opened.auto &&
+        link('less', true, () => {
+          setOpened(undefined);
+        })}
+      {withMore &&
+        link('more', false, () => {
+          setOpened({ at: drawnAt, auto: false, laid: false });
+        })}
     </View>
   );
 }
@@ -413,7 +491,7 @@ function LineEndFade({
   height,
   color,
 }: {
-  testID: string;
+  testID: string | undefined;
   top: number;
   left: number;
   width: number;
@@ -423,7 +501,7 @@ function LineEndFade({
   const gradient = useId();
   return (
     <Svg
-      testID={testID}
+      {...(testID === undefined ? {} : { testID })}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

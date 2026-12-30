@@ -373,13 +373,20 @@ test('a record passed by is answered later from «Назад» with «Так», 
   expect(screen.getByText('2 з 3')).toBeTruthy();
 });
 
-test('the card names the Category as the app does, by its display name', async () => {
-  unchecked(word('w_a1', 'обруч', 'Зігнута кільцем смуга.'));
+test('the card names the Category and the Subcategory as the app does, by their display names', async () => {
+  const { fields, ...rest } = word('w_a1', 'обруч', 'Зігнута кільцем смуга.');
+  unchecked({ ...rest, fields: { ...fields, subcategoryId: 'pottery' } });
   server.use(
     override('editionCard', () => ({
       ...FIXTURES.editionCard,
       categories: [
-        { id: 'old-crafts', displayName: 'Старі ремесла', description: 'Ремесла.', tone: 'loud' },
+        {
+          id: 'old-crafts',
+          displayName: 'Старі ремесла',
+          description: 'Ремесла.',
+          tone: 'loud',
+          subcategories: [{ id: 'pottery', displayName: 'Гончарство' }],
+        },
       ],
     })),
   );
@@ -388,6 +395,7 @@ test('the card names the Category as the app does, by its display name', async (
   const shown = await card();
   expect(await within(shown).findByText('Старі ремесла')).toBeTruthy();
   expect(within(shown).queryByText('old-crafts')).toBeNull();
+  expect(within(shown).getByText('Гончарство')).toBeTruthy();
 });
 
 test('«Позначити перевіреними всі (N)» checks them all at one confirmation with a reason', async () => {

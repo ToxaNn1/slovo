@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { breakCard, typeStyle, roleTextSize } from '../tokens';
-import { CalendarDayTile } from './ActiveDaysCalendar';
+import { CalendarStripDay } from './ActiveDaysCalendar';
 
 /**
  * The Profile's Break card while a Break runs (p1, board 10): the paused
@@ -82,7 +82,7 @@ export function BreakCard({
         {weeks.map((week, index) => (
           <View key={week[0]?.date ?? index} style={styles.week}>
             {week.map((day) => (
-              <CalendarDayTile key={day.date} day={day} onPress={undefined} square />
+              <CalendarStripDay key={day.date} day={day} />
             ))}
           </View>
         ))}

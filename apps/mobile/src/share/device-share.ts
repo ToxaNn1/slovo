@@ -1,5 +1,5 @@
 import { requireNativeModule } from 'expo';
-import { PixelRatio, Platform, Share } from 'react-native';
+import { Dimensions, PixelRatio, Platform, Share } from 'react-native';
 
 import { nativeModules } from '../device/device-native-modules';
 import { logError } from '../diagnostics/log';
@@ -67,8 +67,13 @@ export const shareCardOnDevice: ShareCard | undefined =
     ? undefined
     : (view, fileName, format, onShared) => {
         const { viewShot, fileSystem } = modules;
+        const screen = Dimensions.get('screen');
         return shareCardImage(
           {
+            screen: {
+              width: screen.width * PixelRatio.get(),
+              height: screen.height * PixelRatio.get(),
+            },
             // The capture takes its size in points and draws at the screen's scale; the
             // share sheet lays the card out at exactly this size, so nothing is stretched.
             capture: ({ width, height }) =>

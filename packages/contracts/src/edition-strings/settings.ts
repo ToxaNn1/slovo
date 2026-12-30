@@ -4,6 +4,24 @@ import { TextSizeSchema, ThemeSchema } from '../edition';
 import { TextSchema } from '../shared';
 import { PluralLabelSchema, PluralSchema, pluralOf, templateOf } from './shared';
 
+/**
+ * A sentence of a guide to another app, in parts: its words, and the buttons of that app, drawn
+ * in the sentence where they are named. A button is its label, with an icon where it has one, or
+ * an icon alone, which VoiceOver reads as `spoken`. A part that starts with a punctuation mark
+ * closes up to the button before it.
+ */
+const GuideSentenceSchema = z
+  .array(
+    z.union([
+      TextSchema,
+      z.strictObject({ button: TextSchema, icon: z.literal('search').optional() }),
+      z.strictObject({ icon: z.enum(['plus', 'down']), spoken: TextSchema }),
+    ]),
+  )
+  .min(1);
+
+export type GuideSentence = z.infer<typeof GuideSentenceSchema>;
+
 export const SettingsStringsSchema = z.strictObject({
   /** The Settings screen title. */
   title: TextSchema,
@@ -21,21 +39,35 @@ export const SettingsStringsSchema = z.strictObject({
   reduceMotion: z.strictObject({ title: TextSchema, explanation: TextSchema }),
   /** The switch that shares the Community Counters, and the explanation under it. */
   anonymousStats: z.strictObject({ title: TextSchema, explanation: TextSchema }),
-  /** The Daily Goal choice, a goal of Words Seen in its plural form («25 слів»), and «Без цілі», which turns the Daily Goal off from today. */
+  /**
+   * The screen «Ціль і серія» (ADR 0244): the Daily Goal or the Weekly Goal in Words
+   * Seen, or «Без цілі», then «Показувати серію» and the row to «Перерва».
+   */
   dailyGoal: z.strictObject({
     title: TextSchema,
-    /** A goal as its option and the Settings row name it, e.g. «25 слів». */
+    /** A Daily Goal as the Settings row names it, e.g. «25 слів». */
     goal: PluralSchema,
+    /** A Weekly Goal as the Settings row names it, e.g. «50 слів на тиждень». */
+    weekGoal: PluralSchema,
     none: TextSchema,
-    /** The line under the Daily Goal screen's title. */
-    subtitle: TextSchema,
-    /** The explaining line under the big number, for each goal of Words Seen and for «Без цілі». */
-    explanations: z.strictObject({
-      '10': TextSchema,
-      '25': TextSchema,
-      '50': TextSchema,
-      none: TextSchema,
-    }),
+    /** The group of the goal and its three segments. */
+    goalGroup: TextSchema,
+    per: z.strictObject({ day: TextSchema, week: TextSchema, none: TextSchema }),
+    /** What VoiceOver reads for the stepper and its − and + tiles. */
+    stepper: TextSchema,
+    fewer: TextSchema,
+    more: TextSchema,
+    /** The line under the stepper: a Daily Goal and a Weekly Goal, each takes `{count}`. */
+    dayLine: PluralSchema,
+    weekLine: PluralSchema,
+    /** The line under «Без цілі». */
+    noneLine: TextSchema,
+    /** The group of the Streak: its switch with its line, and the Break's row with its line. */
+    streakGroup: TextSchema,
+    showStreak: TextSchema,
+    showStreakLine: TextSchema,
+    breakRow: TextSchema,
+    breakLine: TextSchema,
   }),
   /**
    * «Рідкість», the Rarity Range (ADR 0156): its label and the picker's range, `{from}` to `{to}`,
@@ -81,10 +113,16 @@ export const SettingsStringsSchema = z.strictObject({
     textSize: TextSchema,
     /** The row that opens the Widgets screen, e.g. «Віджети». */
     widgets: TextSchema,
+    /** The row that opens the app icon screen, e.g. «Іконка застосунку». */
+    appIcon: TextSchema,
+    /** The row that opens the daily wallpaper screen, e.g. «Шпалери». */
+    wallpaper: TextSchema,
     /** The row that opens the Account screen, e.g. «Акаунт і синхронізація». */
     account: TextSchema,
     /** The row that opens the privacy screen, e.g. «Конфіденційність». */
     privacy: TextSchema,
+    /** The row that opens the Help screen, e.g. «Допомога». */
+    help: TextSchema,
   }),
   /** The line under each Settings row's title, as board 11 draws it; a row the board does not draw has one of its own. */
   rowSubtitles: z.strictObject({
@@ -94,6 +132,8 @@ export const SettingsStringsSchema = z.strictObject({
     notifications: TextSchema,
     widgets: TextSchema,
     textSize: TextSchema,
+    appIcon: TextSchema,
+    wallpaper: TextSchema,
     dailyGoal: TextSchema,
     selfCheck: TextSchema,
     myMix: TextSchema,
@@ -106,6 +146,7 @@ export const SettingsStringsSchema = z.strictObject({
     gesturesHint: TextSchema,
     profile: TextSchema,
     privacy: TextSchema,
+    help: TextSchema,
     /** The Account row while signed out. */
     signedOut: TextSchema,
     /** The Account row while signed in. */
@@ -122,6 +163,15 @@ export const SettingsStringsSchema = z.strictObject({
     /** The sample Word, drawn at the size chosen. */
     preview: z.strictObject({ lemma: TextSchema, definition: TextSchema }),
   }),
+  /**
+   * The app icon screen: its title, the line under the icons and each
+   * icon's name by its id in the AppConfig's list of app icons.
+   */
+  appIcons: z.strictObject({
+    title: TextSchema,
+    note: TextSchema,
+    names: z.record(z.string(), TextSchema),
+  }),
   /** The Widgets screen: its title, the line under it and the names of the view-only previews. */
   widgets: z.strictObject({
     title: TextSchema,
@@ -131,6 +181,44 @@ export const SettingsStringsSchema = z.strictObject({
       medium: TextSchema,
       large: TextSchema,
       lockScreen: TextSchema,
+    }),
+    /** The heading over the Word widget's preview, the name it has in the widget gallery, e.g. «Рідкісне слово». */
+    word: TextSchema,
+    /** The heading over the Widget Quiz's preview, the name it has in the widget gallery, e.g. «Вікторина «Яке це слово?»». */
+    quiz: TextSchema,
+    /** Under the Word widget's preview: how to choose its Word Category, how often a new Word comes and its «Тло». */
+    editHint: TextSchema,
+    /** The same under its lock-screen preview, which has no «Тло». */
+    lockScreenHint: TextSchema,
+    /** Under the Widget Quiz's preview: how to change its «Тло», all it lets the reader choose. */
+    quizHint: TextSchema,
+  }),
+  /**
+   * The daily wallpaper guide «Шпалери» (board 16 Б): what comes out of it, the steps of the
+   * Shortcuts automation, one to a screen, and the check at its end.
+   */
+  wallpaper: z.strictObject({
+    /** The name of the screen, over its last page. */
+    title: TextSchema,
+    /** The first page: what the reader gets, why it takes Shortcuts, and the button that starts the steps. */
+    intro: z.strictObject({ title: TextSchema, text: TextSchema, start: TextSchema }),
+    /** The day on the drawn lock screen, e.g. «неділя, 27 грудня». Takes `{weekday}`, one of `weekdays`, `{day}` and `{month}`. */
+    day: templateOf('weekday', 'day', 'month'),
+    /** The full weekday names as `day` takes them, Monday first. */
+    weekdays: z.array(TextSchema).length(7),
+    steps: z.array(GuideSentenceSchema).min(1),
+    /** Where the reader is, beside the bar, e.g. «1 з 4». */
+    progress: templateOf('n', 'total'),
+    /** The same as VoiceOver reads it, e.g. «Крок 1 з 4». */
+    progressLabel: templateOf('n', 'total'),
+    /** The button to the next step; its arrow is drawn. */
+    next: TextSchema,
+    openShortcuts: TextSchema,
+    /** The last page: its heading, what to look over, and the button that closes the guide. */
+    check: z.strictObject({
+      title: TextSchema,
+      items: z.array(TextSchema).min(1),
+      done: TextSchema,
     }),
   }),
   /** The privacy screen «Конфіденційність» (ADR 0135): the one switch of ADR 0068 and the Data export. */
@@ -175,10 +263,10 @@ export const SettingsStringsSchema = z.strictObject({
       rightAnswers: pluralOf('current'),
       level: pluralOf('current'),
     }),
-    /** A card's status on the Badges screen, earned, e.g. «Отримано»; the date shows in the sheet. */
-    cardEarned: TextSchema,
-    /** A card's status while not earned, e.g. «Ще ні · 77%». Takes `{percent}`, how far its condition has come. */
-    cardNotYet: templateOf('percent'),
+    /** The status on the Badges screen of a Badge not started, or waiting for an easier one, e.g. «Закрита». */
+    cardLocked: TextSchema,
+    /** The status on the Badges screen of a Badge in progress, e.g. «12 з 30». */
+    cardProgress: templateOf('current', 'target'),
     /** The Badge families overview heading the Badges screen. */
     families: z.strictObject({
       /** How many Badges a family holds, e.g. «5 відзнак». */
@@ -225,15 +313,19 @@ export const SettingsStringsSchema = z.strictObject({
       /** Takes `{max}`. */
       tooLong: templateOf('max'),
     }),
-    /** The word under the Level's number in its ring, e.g. «Рівень». */
-    levelLabel: TextSchema,
-    /** The word under the XP in the ring before the first Level, e.g. «XP». */
-    xpLabel: TextSchema,
+    /** The Level on the card's slanted label, e.g. «Рівень 7 · Читач». Takes `{level}` and `{name}`. */
+    levelChip: templateOf('level', 'name'),
     /**
      * The line under the Active Days calendar while today waits for its Daily Goal, by the goal's
      * plural form: `{seen}` Words Seen today of `{count}`, e.g. «Сьогодні зарахується, коли виконаєш ціль: 3 з 10 слів».
      */
     todayPending: pluralOf('seen'),
+    /** The goal's card: its title by the goal's length and the Words seen, e.g. «142 з 350 слів». */
+    goal: z.strictObject({
+      day: TextSchema,
+      week: TextSchema,
+      words: pluralOf('seen'),
+    }),
     /** The XP towards the next Level, e.g. «40 з 120 XP до наступного рівня». */
     toNext: templateOf('progress', 'toNext'),
     /** All XP ever earned, e.g. «Усього XP: 860». */
@@ -242,8 +334,19 @@ export const SettingsStringsSchema = z.strictObject({
     confirmed: TextSchema,
     /** The confirmed Entries of one rarity, e.g. «Рідкість 3: 14». */
     confirmedOfRarity: templateOf('rarity', 'count'),
-    /** The heading over the Badges. */
-    badges: TextSchema,
+    /** The two tabs under the card: the Badges, and the calendar with the Streak's cards. */
+    tabs: z.strictObject({ badges: TextSchema, streak: TextSchema }),
+    /** The Badges' tab. */
+    badgeShelf: z.strictObject({
+      /** The label over the name of the Badge nearest to earned, e.g. «Наступна». */
+      next: TextSchema,
+      /** The heading over the Badges earned. */
+      earned: TextSchema,
+      /** The heading over a few Badges not earned yet. */
+      ahead: TextSchema,
+      /** The button that opens the Badges screen. */
+      all: TextSchema,
+    }),
     /** The heading over each Game Mode's Best result. */
     gameBest: TextSchema,
     /** A Game Mode with no finished Game yet. */
@@ -254,11 +357,11 @@ export const SettingsStringsSchema = z.strictObject({
     shareMessage: templateOf('level', 'name'),
     /** The Level card's title, e.g. «7 · Читач». Takes `{level}` and `{name}`, the Level's Edition name. */
     level: templateOf('level', 'name'),
-    /** The Level card's XP into the Level, e.g. «40 / 120 XP». */
-    levelProgress: templateOf('progress', 'toNext'),
-    /** The Level card's XP still to go, e.g. «ще 80 XP до 8-го рівня». Takes `{left}` and `{next}`, the next Level. */
-    levelLeft: templateOf('left', 'next'),
-    /** The word under the Best Streak's number in its tile beside the Streak, e.g. «рекорд». */
+    /** The XP still to go, e.g. «Ще 320 XP до рівня 8». Takes `{xp}`, which is `levelLeftXp`, and `{next}`, the next Level. */
+    levelLeft: templateOf('xp', 'next'),
+    /** The amount in `levelLeft`, set bold, e.g. «320 XP». */
+    levelLeftXp: templateOf('left'),
+    /** The word under the Best Streak's number in its tile beside the Streak, e.g. «Найдовша». */
     record: TextSchema,
     /** The Best Streak beside the Streak as VoiceOver reads its tile, e.g. «найдовша 12 днів». */
     bestStreak: PluralSchema,
@@ -274,8 +377,6 @@ export const SettingsStringsSchema = z.strictObject({
       current: TextSchema,
       /** A name still ahead, e.g. «ПОПЕРЕДУ». */
       ahead: TextSchema,
-      /** The XP to the next name's first Level, e.g. «ДО ЗНАВЦЯ 340 XP». Takes `{name}` and `{xp}`. */
-      toNext: templateOf('name', 'xp'),
     }),
     /** The new Level screen (p6); the Mascot says the Edition's `newLevel` line. */
     newLevel: z.strictObject({
@@ -297,8 +398,14 @@ export const SettingsStringsSchema = z.strictObject({
       /** The first day the next Break may start, e.g. «Наступну перерву можна почати з 12 грудня.» */
       next: templateOf('date'),
     }),
-    /** The Streak freeze card (p2). */
+    /** The Streak freeze card (p2), in the sheet its row opens. */
     freezeCard: z.strictObject({
+      /** The row's name, e.g. «Заморозка». */
+      row: TextSchema,
+      /** The freezes held, at the row's end, e.g. «1 в запасі». */
+      rowHeld: templateOf('count'),
+      /** The sheet's close button. */
+      close: TextSchema,
       title: TextSchema,
       /** The chip of the freezes held, e.g. «2 У ЗАПАСІ». */
       held: templateOf('count'),
@@ -377,6 +484,32 @@ export const SettingsStringsSchema = z.strictObject({
     play: TextSchema,
     /** The same button while the voice reads. */
     pause: TextSchema,
+  }),
+  /** The «Кольори» row and its screen: the Colour Sets and the Word Fonts (CONTEXT.md, Colour Set, Word Font). */
+  colors: z.strictObject({
+    /** The row's title, and the screen's. */
+    row: TextSchema,
+    /** The row's line under the title. */
+    rowSub: TextSchema,
+    /** The name of every Colour Set, by its id in the Edition tokens, e.g. «Кіновар». */
+    sets: z.record(z.string(), TextSchema),
+    /** The label over the Word Font choice. */
+    font: TextSchema,
+    /** The name of every Word Font, by its id in the Edition tokens, e.g. «Книжний». */
+    fonts: z.record(z.string(), TextSchema),
+  }),
+  /** Settings › «Допомога»: its rows and the toast of the copied Support code (ADR 0245). */
+  help: z.strictObject({
+    /** Opens the Feedback form, e.g. «Написати нам». */
+    write: TextSchema,
+    /** Opens the store's review page, e.g. «Оцінити в App Store». */
+    rate: TextSchema,
+    /** The row of the Support code, e.g. «Код для підтримки». */
+    supportCode: TextSchema,
+    /** The line under it, e.g. «Торкнись, щоб скопіювати». */
+    supportCodeLine: TextSchema,
+    /** The toast once the code is copied. */
+    copied: TextSchema,
   }),
   /** The About screen. */
   about: z.strictObject({

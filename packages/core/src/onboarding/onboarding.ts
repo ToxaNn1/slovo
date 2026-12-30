@@ -12,7 +12,7 @@ import type { Analytics } from '../analytics/analytics';
 import type { Edition } from '../edition/edition';
 import type { Entries } from '../entries/entries';
 import type { Mix } from '../entries/mix';
-import type { Notifications } from '../notifications/notifications';
+import type { Notifications, TimesPickedAt } from '../notifications/notifications';
 import { buildWordCard, type WordCardModel } from '../entries/word-card';
 import type { Feed } from '../feed/feed';
 import type { WordOfTheDay } from '../feed/word-of-the-day';
@@ -43,6 +43,7 @@ const STEP_SWITCH: Partial<Record<OnboardingStepKind, FeatureSwitch>> = {
   source: 'questionnaire',
   dailyGoal: 'dailyGoal',
   notificationTime: 'notificationTimeStep',
+  widgetStep: 'widgetStep',
 };
 
 /** The buckets of the times «Коли нагадати?» offers, in time order. */
@@ -92,8 +93,20 @@ export type OnboardingStep =
       readonly goals: readonly DailyGoal[];
       readonly highlighted: DailyGoal;
     })
-  /** «Коли нагадати?», with the times it offers; «Інший час» picks any other. */
-  | (StepPlace & { readonly kind: 'notificationTime'; readonly times: readonly string[] })
+  /**
+   * «Коли нагадати?», with the times it offers, the first the Word's, and the
+   * Reminder's it offers while its switch is on: the Edition's evening time.
+   */
+  | (StepPlace & {
+      readonly kind: 'notificationTime';
+      readonly times: readonly string[];
+      readonly reminder: string;
+    })
+  /**
+   * «НА ВИДУ!», the widget drawn, on a device with home-screen widgets; going
+   * on from it, for «Показати, як» too, finishes the onboarding.
+   */
+  | (StepPlace & { readonly kind: 'widgetStep' })
   /**
    * The Rarity Test, opened by «Не знаю» on «Рівень» and numbered as that
    * step; going on from it goes to the step after «Рівень».
@@ -157,12 +170,19 @@ export interface Onboarding {
   /**
    * Answers «Коли нагадати?» with the reader's time, or with nothing for «Без
    * нагадувань», through Notifications, and goes on once the device answered
-   * the permission, a refusal too. The time is counted as `answer` is, by its
+   * the permission, a refusal too. With `reminder`, the step's switch on, it
+   * sets the Reminder's time too; one at or before the Word is answered
+   * `order` and the step stays. The time is counted as `answer` is, by its
    * bucket (`morning`, `midday`, `evening` for the times offered, `other`, or
    * `none` for nothing or the step left unanswered). Another step on screen
-   * does nothing.
+   * does nothing. `pickedAt` says when each time was picked, for one picked in
+   * its own minute to come today.
    */
-  chooseNotificationTime(time: string | undefined): Promise<void>;
+  chooseNotificationTime(
+    time: string | undefined,
+    reminder?: string,
+    pickedAt?: TimesPickedAt,
+  ): Promise<'order' | undefined>;
   /**
    * Answers the Statistics consent and goes on: sets «Ділитися анонімною
    * статистикою» to the reader's choice, on or off, which «Конфіденційність»
@@ -239,6 +259,7 @@ export async function openOnboarding({
   notifications,
   consent,
   reportError,
+  homeScreenWidgets = false,
 }: {
   edition: Pick<
     Edition,
@@ -262,6 +283,8 @@ export async function openOnboarding({
   consent?: StatisticsConsent | undefined;
   /** Where the error of a step viewed that failed to be kept goes. */
   reportError: (error: unknown) => void;
+  /** Whether the device has home-screen widgets, which «НА ВИДУ!» shows; none, it is left out. */
+  homeScreenWidgets?: boolean | undefined;
 }): Promise<Onboarding> {
   const subscribers = createSubscribers();
   const finished = await userState.read(onboardingFinished);
@@ -273,9 +296,17 @@ export async function openOnboarding({
     time === undefined
       ? 'none'
       : (OFFERED.find((bucket) => onboardingNotificationTimes[bucket] === time) ?? 'other');
-  const wordId = wordOfTheDay.chosen()?.wordId;
+  // Read only while the onboarding is open: a launch after it shows no step.
+  const wordId = finished === undefined ? wordOfTheDay.chosen()?.wordId : undefined;
   const word = wordId === undefined ? undefined : await entries.get(wordId);
-  const firstWord = word?.kind === 'word' ? await buildWordCard({ word, entries }) : undefined;
+  const firstWord =
+    word?.kind === 'word'
+      ? await buildWordCard({
+          word,
+          // The step's card opens no Word, so the launch reads no Lemmas to link its Synonyms.
+          entries: { ...entries, wordIdOfLemma: () => Promise.resolve(undefined) },
+        })
+      : undefined;
   // The same answer as the switch on «Конфіденційність»: with nothing it governs, no one is asked or told.
   const governed = statisticsGoverned(edition);
   const asksConsent = governed && (await statisticsConsentPending(userState, consent));
@@ -290,6 +321,7 @@ export async function openOnboarding({
       (kind !== 'statisticsConsent' || asksConsent) &&
       (kind !== 'firstWord' || firstWord !== undefined) &&
       (kind !== 'source' || questionnaire.source !== undefined) &&
+      (kind !== 'widgetStep' || homeScreenWidgets) &&
       (feature === undefined || edition.isFeatureEnabled(feature))
     );
   });
@@ -299,7 +331,12 @@ export async function openOnboarding({
     const kind = steps[index];
     if (kind === undefined) return undefined;
     if (kind === 'welcome') return { kind, ...place, statisticsLine };
-    if (kind === 'statisticsConsent' || kind === 'voiceStep' || kind === 'playStep')
+    if (
+      kind === 'statisticsConsent' ||
+      kind === 'voiceStep' ||
+      kind === 'playStep' ||
+      kind === 'widgetStep'
+    )
       return { kind, ...place };
     if (kind === 'firstWord' && firstWord !== undefined) return { kind, ...place, word: firstWord };
     if (kind === 'dailyGoal') {
@@ -310,7 +347,9 @@ export async function openOnboarding({
         highlighted: edition.dailyGoals.highlighted,
       };
     }
-    if (kind === 'notificationTime') return { kind, ...place, times: offeredTimes };
+    if (kind === 'notificationTime') {
+      return { kind, ...place, times: offeredTimes, reminder: onboardingNotificationTimes.evening };
+    }
     if (kind === 'level') {
       const options = questionnaire.level.filter(
         (option) => !('rarityTest' in option) || edition.isFeatureEnabled('rarityTest'),
@@ -464,13 +503,17 @@ export async function openOnboarding({
         await count(kind, String(goal));
         await goOn(kind);
       }),
-    chooseNotificationTime: (time) =>
-      endStep(async ({ kind }) => {
+    async chooseNotificationTime(time, reminder, pickedAt) {
+      let refused: 'order' | undefined;
+      await endStep(async ({ kind }) => {
         if (kind !== 'notificationTime') return;
-        await notifications.chooseOnboardingTime(time);
+        refused = await notifications.chooseOnboardingTime(time, reminder, pickedAt);
+        if (refused !== undefined) return;
         await count(kind, bucketOf(time));
         await goOn(kind);
-      }),
+      });
+      return refused;
+    },
     chooseStatistics: (share) =>
       endStep(async ({ kind }) => {
         if (kind !== 'statisticsConsent') return;

@@ -22,6 +22,7 @@ import QuestionnaireScreen from '../app/settings/questionnaire';
 import { LaterQuestionNotice } from '../feed/later-question-notice';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { screenSettled } from '../use-open-screen';
+import { wordIn } from '../mix/test-support';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 
 const { config } = activeEditionFiles;
@@ -78,7 +79,7 @@ async function openWith(edition: Edition) {
         { id: 'nature', displayName: 'Природа', description: 'Природа.', tone: 'loud' },
         { id: 'food', displayName: 'Їжа', description: 'Їжа.', tone: 'loud' },
       ],
-      words: [],
+      words: [wordIn('nature'), wordIn('food')],
     }),
     edition,
     userState: await seedUserState(),

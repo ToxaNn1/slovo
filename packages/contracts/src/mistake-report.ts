@@ -61,6 +61,11 @@ export const ReportedRoundSchema = z
 
 export type ReportedRound = z.output<typeof ReportedRoundSchema>;
 
+/** The app version a report or a Feedback comes from, the release it belongs to (ADR 0044). */
+export const ReportedAppVersionSchema = z
+  .string()
+  .regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/, 'Expected a version such as 0.8.14');
+
 /** What every Mistake Report carries, whatever it is about. */
 const reportFields = {
   editionId: EditionIdSchema,
@@ -69,7 +74,7 @@ const reportFields = {
   /** The reader's comment, trimmed; empty when there is none. */
   comment: z.string().trim().max(REPORT_COMMENT_LENGTH),
   /** The app version, the release it belongs to (ADR 0044). */
-  appVersion: z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/, 'Expected a version such as 0.8.14'),
+  appVersion: ReportedAppVersionSchema,
   /** The content version of the Language Pack open when the reader reported. */
   contentVersion: PackMetadataSchema.shape.contentVersion,
 };

@@ -80,10 +80,15 @@ describe('CollectionWordRow', () => {
   it('opens the Entry, and takes it out of the Collection once its row has folded away', async () => {
     jest.useFakeTimers();
     const open = jest.fn();
-    const remove = jest.fn();
+    const remove = jest.fn(() => Promise.resolve());
     await within(
       <CollectionWordRow
-        entry={{ entryId: 'w1', row: word, addedAt: new Date('2026-10-13T09:00:00Z') }}
+        item={{
+          kind: 'entry',
+          entryId: 'w1',
+          row: word,
+          addedAt: new Date('2026-10-13T09:00:00Z'),
+        }}
         collectionName="For essays"
         onPress={open}
         onRemove={remove}
@@ -101,6 +106,64 @@ describe('CollectionWordRow', () => {
       await jest.advanceTimersByTimeAsync(300);
     });
     expect(remove).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+    expect(remove).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  /** The row of `word`, whose «Remove» has just been chosen. */
+  async function removed(remove: () => Promise<void>) {
+    await within(
+      <CollectionWordRow
+        item={{
+          kind: 'entry',
+          entryId: 'w1',
+          row: word,
+          addedAt: new Date('2026-10-13T09:00:00Z'),
+        }}
+        collectionName="For essays"
+        onPress={jest.fn()}
+        onRemove={remove}
+      />,
+    );
+    await fireEvent(screen.getByTestId('collection-row-w1-open'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'remove' },
+    });
+  }
+
+  it('takes the Entry out also when the screen goes before the row has folded away', async () => {
+    jest.useFakeTimers();
+    const remove = jest.fn(() => Promise.resolve());
+    await removed(remove);
+    expect(remove).not.toHaveBeenCalled();
+
+    await screen.unmount();
+
+    expect(remove).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  it('stays folded and out of touch until the removal is done, and is back when it failed', async () => {
+    jest.useFakeTimers();
+    let done!: () => void;
+    await removed(() => new Promise<void>((resolve) => (done = resolve)));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(300);
+    });
+    const around = () => {
+      let view = screen.getByTestId('collection-row-w1').parent;
+      while (view !== null && !['none', 'auto'].includes(String(view.props['pointerEvents'])))
+        view = view.parent;
+      return view;
+    };
+    expect(around()).toHaveProp('pointerEvents', 'none');
+
+    // Still listed once it is over: it could not be taken out.
+    await act(async () => {
+      done();
+      await Promise.resolve();
+    });
+    expect(around()).toHaveProp('pointerEvents', 'auto');
     jest.useRealTimers();
   });
 });

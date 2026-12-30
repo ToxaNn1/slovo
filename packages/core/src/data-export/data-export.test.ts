@@ -32,6 +32,7 @@ async function exportOf(records: Map<string, string>) {
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
   });
   const exported = await app.dataExport();
@@ -68,6 +69,12 @@ describe('the Data export', () => {
       source: 'seen-word',
     },
     'game.bestRight.classic': 7,
+    'vocabularySize.result.2026-11-07T10:00:00.000Z': {
+      estimate: 7000,
+      total: 17_969,
+      top: 3,
+      date: '2026-11-07',
+    },
     'edition.installId': INSTALL_ID,
     'sync.cursor': 42,
   });
@@ -107,6 +114,15 @@ describe('the Data export', () => {
       { entryId: 'w_ava', lemma: 'ava', confirmedAt: '2026-11-06T10:00:00.000Z' },
     ]);
     expect(exported.progress.gameBest).toEqual({ classic: 7 });
+    expect(exported.progress.vocabularySize).toEqual([
+      {
+        takenAt: '2026-11-07T10:00:00.000Z',
+        estimate: 7000,
+        total: 17_969,
+        top: 3,
+        date: '2026-11-07',
+      },
+    ]);
   });
 
   it('never holds the Install id, the Sync state or the Entries’ content', async () => {
@@ -199,7 +215,8 @@ describe('the Data export', () => {
         'game.bestRight.classic': 7,
       }),
     );
-    const ids = (list: readonly { entryId: string }[]) => list.map(({ entryId }) => entryId);
+    const ids = (list: readonly ({ entryId: string } | { ownWordId: string })[]) =>
+      list.map((item) => ('entryId' in item ? item.entryId : item.ownWordId));
 
     expect(ids(exported.favorites)).toEqual(['w_gone', 'w_bura', 'w_vyr']);
     expect(exported.collections.map(({ id, entries }) => [id, ids(entries)])).toEqual([
@@ -218,6 +235,45 @@ describe('the Data export', () => {
     expect(Object.entries(exported.progress.gameBest)).toEqual([
       ['classic', 7],
       ['speed', 3],
+    ]);
+  });
+
+  it('holds the Own Words whole with their marks, and names one in a Collection by its id', async () => {
+    const at = '2026-11-01T10:00:00.000Z';
+    const later = '2026-11-02T10:00:00.000Z';
+    const word = { text: 'тремпель', meaning: 'Вішак.', partOfSpeech: 'noun', editedAt: later };
+    const mark = { mark: 'unknown', step: 1, reviewDay: '2026-11-15', learned: false };
+    const exported = await exportOf(
+      kept({
+        'ownWords.own-b': { ...word, addedAt: later },
+        'ownWords.own-a': { ...word, text: 'кавувати', addedAt: at },
+        'ownWordKnowledge.own-a': { ...mark, markedAt: at },
+        'collections.c1': { name: 'Мої', createdAt: at },
+        'collectionEntries.c1.own-a': later,
+        'collectionEntries.c1.own-gone': at,
+        'collectionEntries.c1.w_ava': at,
+      }),
+    );
+
+    expect(DATA_EXPORT_VERSION).toBe(4);
+    expect(exported.ownWords).toEqual([
+      {
+        ownWordId: 'own-a',
+        ...word,
+        text: 'кавувати',
+        addedAt: at,
+        knowledgeMark: {
+          mark: 'unknown',
+          learned: false,
+          reviewDay: '2026-11-15',
+          markedAt: at,
+        },
+      },
+      { ownWordId: 'own-b', ...word, addedAt: later, knowledgeMark: null },
+    ]);
+    expect(exported.collections[0]?.entries).toEqual([
+      { entryId: 'w_ava', lemma: 'ava', addedAt: at },
+      { ownWordId: 'own-a', addedAt: later },
     ]);
   });
 
@@ -241,9 +297,29 @@ describe('the Data export', () => {
       settings: {},
       favorites: [],
       collections: [],
+      ownWords: [],
       history: [],
       knowledgeMarks: [],
-      progress: { activeDays: [], xpLog: [], confirmed: [], gameBest: {} },
+      progress: { activeDays: [], xpLog: [], confirmed: [], gameBest: {}, vocabularySize: [] },
+      unsentFeedback: [],
     });
+  });
+
+  it('holds the Feedbacks still waiting to be sent, with their reply email, and nothing of their Support code', async () => {
+    const feedback = {
+      editionId: 'uk',
+      kind: 'idea',
+      text: 'Додайте темну іконку.',
+      replyEmail: 'anna@example.com',
+      appVersion: '1.1.0',
+      deviceModel: 'iPhone 15',
+      supportCode: '7F3K-92QD',
+    };
+
+    const exported = await exportOf(kept({ 'feedback.queue': [feedback] }));
+
+    expect(exported.unsentFeedback).toEqual([
+      { kind: 'idea', text: 'Додайте темну іконку.', replyEmail: 'anna@example.com' },
+    ]);
   });
 });

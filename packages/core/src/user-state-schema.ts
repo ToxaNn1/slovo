@@ -10,18 +10,22 @@ import { editionRecords } from './edition/records';
 import { feedRecords } from './feed/records';
 import { gameRecords } from './game/records';
 import { knowledgeRecords } from './knowledge/records';
+import { feedbackRecords } from './feedback/records';
 import { mistakeReportRecords } from './mistake-reports/records';
 import { storeReviewRecords } from './store-review/records';
 import { mixKindRecords, mixRecords } from './mix/records';
 import { moodRecords } from './mood/records';
 import { notificationRecords } from './notifications/records';
 import { onboardingRecords } from './onboarding/records';
+import { ownWordRecords } from './own-words/records';
 import { progressRecords } from './progress/records';
 import { questionnaireRecords } from './questionnaire/records';
 import { savedRecords } from './saved/records';
 import { searchRecords } from './search/records';
 import { settingsRecords } from './settings/records';
+import { widgetRecords } from './widget/records';
 import { syncRecords } from './sync/records';
+import { vocabularySizeRecords } from './vocabulary-size/records';
 import {
   declareRecord,
   parseJson,
@@ -102,6 +106,7 @@ const domains = [
   savedRecords,
   mixRecords,
   knowledgeRecords,
+  ownWordRecords,
   progressRecords,
   notificationRecords,
   onboardingRecords,
@@ -112,10 +117,13 @@ const domains = [
   syncRecords,
   communityCounterRecords,
   mistakeReportRecords,
+  feedbackRecords,
   storeReviewRecords,
   moodRecords,
   dashboardRecords,
   analyticsRecords,
+  vocabularySizeRecords,
+  widgetRecords,
 ] as const;
 
 checkUserStateRecords(domains);
@@ -130,6 +138,7 @@ export const userStateRecords = {
   ...savedRecords,
   ...mixRecords,
   ...knowledgeRecords,
+  ...ownWordRecords,
   ...progressRecords,
   ...notificationRecords,
   ...onboardingRecords,
@@ -140,10 +149,13 @@ export const userStateRecords = {
   ...syncRecords,
   ...communityCounterRecords,
   ...mistakeReportRecords,
+  ...feedbackRecords,
   ...storeReviewRecords,
   ...moodRecords,
   ...dashboardRecords,
   ...analyticsRecords,
+  ...vocabularySizeRecords,
+  ...widgetRecords,
 };
 
 /** Every declared record and kind of record, for finding the one a key belongs to. */

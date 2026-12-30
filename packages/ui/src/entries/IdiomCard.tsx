@@ -77,6 +77,7 @@ function IdiomTabContent({ tab, sourceTab }: { tab: IdiomTab; sourceTab: boolean
               // «Суть» is larger than a Definition, and grows with it at the user's font size.
               roleAt(
                 'idiomEssence',
+                tokens,
                 (sizes.definition.fontSize * typeRoles.idiomEssence.size) /
                   typeRoles.definition.size,
               ),

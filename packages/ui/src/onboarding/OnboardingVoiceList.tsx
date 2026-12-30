@@ -57,7 +57,7 @@ export function OnboardingVoiceList({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  // The design's black on red is the light Theme's ink in both Themes.
+  // The mark's plate on the chosen row is the light Theme's ink in both Themes.
   const light = useSchemeColors('light');
   const { voice } = useEdition();
   const reduceMotion = useReduceMotion();
@@ -81,7 +81,7 @@ export function OnboardingVoiceList({
           {voices.map((option, index) => {
             const on = option.id === chosen;
             const reading = on && playing;
-            const ink = on ? light.ink : colors.ink;
+            const ink = on ? colors.onAccent : colors.ink;
             const markFill = silent
               ? on
                 ? withAlpha(light.ink, layout.silent.fill)
@@ -136,8 +136,8 @@ export function OnboardingVoiceList({
                           text={at === 0 ? syllable : `-${syllable}`}
                           index={at}
                           moving={moving}
-                          color={ink}
-                          lit={light.background}
+                          color={moving ? withAlpha(ink, layout.silent.glyph) : ink}
+                          lit={ink}
                         />
                       ))}
                       {rest}

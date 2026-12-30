@@ -13,13 +13,15 @@ import type { Feed } from './feed/feed';
 import type { AnyEntryCard } from './feed/feed-card';
 import type { WeeklyRecap } from './feed/weekly-recap';
 import type { DailyCrossword } from './game/daily-crossword';
+import type { Flashcards } from './game/flashcards';
 import type { Game } from './game/game';
-import type { DueQuiz } from './knowledge/due-quiz';
+import type { DueQuiz } from './due-quiz/due-quiz';
 import type { Knowledge } from './knowledge/knowledge';
 import type { ChosenMix } from './mix/chosen-mix';
 import type { HiddenEntries } from './mix/hidden-entries';
 import type { Hiding } from './mix/hiding';
 import type { RarityTest } from './mix/rarity-test';
+import type { VocabularySize } from './vocabulary-size/vocabulary-size';
 import type { MoodCheckIns } from './mood/mood';
 import type { Notifications } from './notifications/notifications';
 import type { Onboarding } from './onboarding/onboarding';
@@ -27,8 +29,10 @@ import type { NotificationKind } from './ports';
 import type { Badges } from './progress/badges';
 import type { Progress } from './progress/progress';
 import type { StreakBreak } from './progress/streak-break';
+import type { StreakReturn } from './progress/streak-return';
 import type { XpLog } from './progress/xp-log';
 import type { Questionnaire } from './questionnaire/questionnaire';
+import type { OwnWords } from './own-words/own-words';
 import type { Collections } from './saved/collections';
 import type { Favorites } from './saved/favorites';
 import type { History } from './saved/history';
@@ -38,7 +42,8 @@ import type { Search } from './search/search';
 import type { ReaderName } from './settings/reader-name';
 import type { ProgressShareCards } from './share/progress-share-cards';
 import type { StoreReview } from './store-review/store-review';
-import type { ShareCardKind } from './analytics/analytics';
+import type { ShareCardFormat, ShareCardKind } from './analytics/analytics';
+import type { DailyWallpaper } from './share/daily-wallpaper';
 import type { Spotlight } from './spotlight/spotlight';
 import type { Widget } from './widget/widget';
 
@@ -65,6 +70,8 @@ export interface Composition extends Hiding {
   readonly favorites: Favorites;
   /** Collections, which the sheet and the Collections screens change. */
   readonly collections: Collections;
+  /** The reader's Own Words; none with `ownWords` off. */
+  readonly ownWords: OwnWords;
   /** The recipient's side of a Collection Link: its preview and «Додати собі». */
   readonly collectionLinkCopy: CollectionLinkCopy;
   /** The sender's side of a Collection Link: «Поділитися посиланням» of a Collection's menu. */
@@ -112,6 +119,8 @@ export interface Composition extends Hiding {
   readonly badges: Badges;
   /** The Break: a pause of the Streak the reader starts, up to 7 days, once every 30 days (ADR 0066). */
   readonly streakBreak: StreakBreak;
+  /** The Streak return: a Streak one missed day broke, offered back once in any 30 days (ADR 0244). */
+  readonly streakReturn: StreakReturn;
   /** The reader's optional name on the Profile, which syncs and reaches no Analytics. */
   readonly readerName: ReaderName;
   /** The Weekly Recap, whose numbers its Feed Notice shows on a local Monday. */
@@ -140,6 +149,8 @@ export interface Composition extends Hiding {
    * may stop or let start, and the Game in play, kept in memory for the session.
    */
   readonly game: Game;
+  /** Flashcards: a deal of Words answered with Knowledge Marks, kept in memory for the session. */
+  readonly flashcards: Flashcards;
   /**
    * The onboarding, which opens on launch until the reader finishes it: its
    * steps, with SLOVO ID last when the Edition has the Account, the ask for
@@ -158,6 +169,12 @@ export interface Composition extends Hiding {
   readonly recentQueries: RecentQueries;
   /** The Rarity Test, which draws the Words it asks about and sets the Rarity Range by the answers. */
   readonly rarityTest: RarityTest;
+  /**
+   * The Vocabulary Size Test «Скільки слів ти знаєш?», which estimates how
+   * many Words of the Language Pack the reader knows and sets the top of the
+   * Rarity Range.
+   */
+  readonly vocabularySize: VocabularySize;
   /** The Rarity Range, the one «Рідкість» setting every surface obeys. */
   readonly rarityRange: RarityRangeSetting;
   /**
@@ -214,6 +231,8 @@ export interface Composition extends Hiding {
     pronunciationPlayed(entryId: string): Promise<void>;
     wordHistoryOpened(entryId: string): Promise<void>;
     screenViewed(screen: string): Promise<void>;
+    /** Tells of a Subcategory's screen viewed (ADR 0239); it never fails. */
+    subcategoryViewed(categoryId: string, subcategoryId: string): Promise<void>;
     /** The reader tapped the named control on the screen; a control id that is no plain name sends nothing. */
     controlTapped(screen: string, control: string): Promise<void>;
     /**
@@ -221,6 +240,10 @@ export interface Composition extends Hiding {
      * Share Card names its Entry, which the Community Counters count shared.
      */
     shareCardShared(card: ShareCardKind, entryId?: string): Promise<void>;
+    /** The reader saved a Share Card to Photos in this format; no Community Counter counts it. */
+    shareCardSaved(card: ShareCardKind, format: ShareCardFormat): Promise<void>;
+    /** The reader put this app icon on the home screen: `settingChanged` with the setting `appIcon`. */
+    appIconChosen(icon: string): Promise<void>;
     /** The reader opened the app from a notification of this kind. */
     notificationOpened(kind: NotificationKind): Promise<void>;
     /** The app came to the foreground: a Visit begins. */
@@ -230,6 +253,8 @@ export interface Composition extends Hiding {
   };
   /** The iPhone search: the Spotlight Snapshot the app hands its native module. */
   readonly spotlight: Spotlight;
+  /** The daily wallpaper: the Words of the Day the app writes ahead for the App Intent «Шпалери зі словом дня». */
+  readonly dailyWallpaper: DailyWallpaper;
   /**
    * Takes a change of the user state made outside the composition: a sync
    * pull that wrote, a Patch or a changed Feature Switch (ADR 0237). Each

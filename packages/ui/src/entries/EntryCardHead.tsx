@@ -17,7 +17,7 @@ import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotionKnown } from '../providers/useReduceMotion';
 import {
   entryCardFrame,
@@ -35,9 +35,12 @@ import { useCardFeatures } from './card-features';
 import { CategoryChip } from './CategoryChip';
 import { CorrectionStruckForm } from './CorrectionCard';
 import { CardKicker, EntryKicker } from './EntryKicker';
-import { KickerRow } from './KickerRow';
+import { KickerRow, ReviewKickerRows } from './KickerRow';
 import { useOnAccent } from './on-accent';
+import { ReviewLabel } from './ReviewLabel';
 import { RevealDetail, useFlyingText } from './reveal';
+import { useWordChips } from './word-chips';
+import { WordChipTile, wordChipRow } from './WordChipTile';
 import { WordOfTheDayBadge, WordOfTheDayKicker } from './WordOfTheDayBadge';
 
 /**
@@ -47,7 +50,7 @@ import { WordOfTheDayBadge, WordOfTheDayKicker } from './WordOfTheDayBadge';
  * title VoiceOver reads as a header and turns the page from, at its step of
  * the cards' one title scale, and the slanted red rule under it; a
  * Correction's struck form, a Word's Lemma with its grammar line. In Entry
- * details' red panel (`look="panel"`) the same Entry is headed in the key ink
+ * details' panel (`look="panel"`) the same Entry is headed in the key ink
  * at `panelHeadline`'s size, as a Word's Lemma and part of speech stand there
  * (owner 15.11), with the name of its kind under it. The kind's body follows
  * the head and draws only its tabs.
@@ -175,15 +178,17 @@ function OnCard({
     return (
       <>
         {/* A Word draws its kicker beside its corner. */}
-        <KickerRow testID="word-kicker-row" corner={corner}>
-          {card.wordOfTheDay === undefined ? (
-            kicker === undefined ? null : (
+        <TagRow
+          card={card}
+          corner={corner}
+          tag={
+            card.wordOfTheDay !== undefined ? (
+              <WordOfTheDayKicker day={card.wordOfTheDay} />
+            ) : kicker !== undefined ? (
               <CardKicker testID="word-card-kicker" text={kicker} />
-            )
-          ) : (
-            <WordOfTheDayKicker day={card.wordOfTheDay} />
-          )}
-        </KickerRow>
+            ) : undefined
+          }
+        />
         <WordHeadline
           card={card.model}
           lemmaSize={lemmaSize}
@@ -198,15 +203,49 @@ function OnCard({
     <>
       {/* The other kinds draw it over their own kicker. */}
       {kicker !== undefined && <CardKicker testID={`${card.kind}-card-kicker`} text={kicker} />}
-      <KickerRow testID={`${card.kind}-kicker-row`} corner={corner}>
-        <EntryKicker testID={plate.testID} label={plate.label} />
-      </KickerRow>
+      <TagRow
+        card={card}
+        corner={corner}
+        tag={<EntryKicker testID={plate.testID} label={plate.label} />}
+      />
       {card.kind === 'correction' ? (
         <CorrectionStruckForm card={card.model} concealed={concealed} />
       ) : (
         <CardTitle card={card} lemmaSize={lemmaSize} concealed={concealed} />
       )}
     </>
+  );
+}
+
+/**
+ * The card's top row: its `tag`, the kind plate or a Word's kicker, if it has
+ * one, beside the corner tiles; on a Review the Review label takes that place,
+ * or shares one row with the tag under the tiles.
+ */
+function TagRow({
+  card,
+  corner,
+  tag,
+}: {
+  card: AnyEntryCard;
+  corner: ReactNode | undefined;
+  tag: ReactNode | undefined;
+}) {
+  if (card.review !== true)
+    return (
+      <KickerRow testID={`${card.kind}-kicker-row`} corner={corner}>
+        {tag}
+      </KickerRow>
+    );
+  const testID = `${card.kind}-review-row`;
+  return tag === undefined ? (
+    <KickerRow testID={testID} corner={corner}>
+      <ReviewLabel />
+    </KickerRow>
+  ) : (
+    <ReviewKickerRows testID={testID} corner={corner} tag={tag}>
+      <ReviewLabel />
+    </ReviewKickerRows>
   );
 }
 
@@ -263,7 +302,7 @@ function CardTitle({
 }
 
 /** The slanted red rule under a card's title (board XEntry2). */
-function TitleRule({ testID }: { testID: string }) {
+export function TitleRule({ testID }: { testID: string }) {
   const { colors } = useTokens();
   return (
     <Wedge
@@ -276,7 +315,7 @@ function TitleRule({ testID }: { testID: string }) {
   );
 }
 
-/** The head in Entry details' red panel. */
+/** The head in Entry details' panel. */
 function InPanel({ card, lemmaSize }: Extract<EntryCardHeadProps, { look: 'panel' }>) {
   if (card.kind === 'word')
     return (
@@ -295,14 +334,14 @@ function InPanel({ card, lemmaSize }: Extract<EntryCardHeadProps, { look: 'panel
 }
 
 /**
- * The headline of an Entry of another kind in Entry details' red panel: its
- * expression, dominant or title in the key ink at `panelHeadline`'s size, on
+ * The headline of an Entry of another kind in Entry details' panel: its
+ * expression, dominant or title in `onAccent` at `panelHeadline`'s size, on
  * at most two lines, or a Correction's struck form; under it, the name of its
  * kind where a Word names its part of speech.
  */
 function PanelHeadline({ card }: { card: OtherKindCard }) {
   const tokens = useTokens();
-  const keyInk = useSchemeColors('light').ink;
+  const { onAccent } = tokens.colors;
   const fontSize = panelHeadline.size * useTitleFactor();
   const { strings, voice } = useEdition();
   const kind = plateOf(card, strings).label;
@@ -323,7 +362,7 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
           accessibilityRole="header"
           accessibilityLabel={titleOf(card, strings, false).heading}
           {...voice}
-          style={[typeStyle('panelHeroWord', tokens), { color: keyInk }]}
+          style={[typeStyle('panelHeroWord', tokens), { color: onAccent }]}
         />
       )}
       <Text
@@ -333,7 +372,7 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
         accessibilityElementsHidden={card.kind !== 'correction'}
         importantForAccessibility={card.kind === 'correction' ? 'auto' : 'no-hide-descendants'}
         {...voice}
-        style={[typeStyle('partOfSpeech', tokens), { color: keyInk }]}
+        style={[typeStyle('partOfSpeech', tokens), { color: onAccent }]}
       >
         {capitalised(kind, voice.accessibilityLanguage)}
       </Text>
@@ -346,7 +385,7 @@ function PanelHeadline({ card }: { card: OtherKindCard }) {
  * register chips, and the Pronunciation button beside them; on the tabbed
  * card (`tabbed`) the Category chip ends the grammar line and the button
  * sits at its right end (board p1). Off the red ground the stressed letter is red over a red rule under the Lemma (board
- * p1); on it (`useOnAccent`) it is set in the key ink of both Themes.
+ * p1); on it (`useOnAccent`) it takes `onAccent` whole, and no rule.
  */
 export function WordHeadline({
   card,
@@ -367,9 +406,10 @@ export function WordHeadline({
   const tokens = useTokens();
   const { fontFamilies } = tokens;
   const { stressFalls, wordOfTheDayFont } = useCardFeatures();
-  const keyInk = useSchemeColors('light').ink;
   const onAccent = useOnAccent();
-  const colors = onAccent ? { ink: keyInk, muted: keyInk } : tokens.colors;
+  const colors = onAccent
+    ? { ink: tokens.colors.onAccent, muted: tokens.colors.onAccent }
+    : tokens.colors;
   const edition = useEdition();
   const { voice, Pronunciation } = edition;
   const strings = edition.strings.wordCard;
@@ -383,38 +423,79 @@ export function WordHeadline({
     stressFalls && reduceMotion !== true && card.stressedVowels.length > 0
       ? { mark: STRESS_MARK, playing: onScreen && reduceMotion === false }
       : undefined;
-  const lemmaFont = (wordOfTheDay ? wordOfTheDayFont : undefined) ?? fontFamilies.word;
+  // The reader's Word Font sets the Word of the Day too; the calligraphic font goes with the Edition's own.
+  const lemmaFont =
+    wordOfTheDay && typeof fontFamilies.word !== 'object'
+      ? (wordOfTheDayFont ?? fontFamilies.word)
+      : fontFamilies.word;
   const grammar = (form: 'short' | 'full') => partOfSpeechText(strings, card, form);
   // The tabbed card keeps its Category chip in the grammar line, even under Self-check.
-  const category = tabbed ? card.categoryName : undefined;
+  // Its chips turn the card; the panel then names the Category too, as a chip.
+  const chips = useWordChips();
+  const category = tabbed || chips !== undefined ? card.categoryName : undefined;
+  const grammarRow = chips === undefined ? styles.grammar : wordChipRow;
   const pronunciation =
     Pronunciation === undefined ? null : <Pronunciation lemma={card.lemma} entryId={card.wordId} />;
   const grammarLine = (
     <>
-      <Text
-        {...roleTextSize('cardPartOfSpeech')}
-        testID="word-part-of-speech"
-        accessibilityLabel={grammar('full')}
-        {...voice}
-        // The card's head is capped at the largest text sizes, so the card keeps room for its definition.
-        style={[typeStyle('cardPartOfSpeech', tokens), { color: colors.muted }]}
-      >
-        {capitalised(grammar('short'), voice.accessibilityLanguage)}
-      </Text>
+      {chips !== undefined ? (
+        <WordChipTile
+          chip={{ kind: 'partOfSpeech' }}
+          chips={chips}
+          testID="word-part-of-speech"
+          text={capitalised(grammar('short'), voice.accessibilityLanguage)}
+          label={grammar('full')}
+        />
+      ) : (
+        <Text
+          {...roleTextSize('cardPartOfSpeech')}
+          testID="word-part-of-speech"
+          accessibilityLabel={grammar('full')}
+          {...voice}
+          // The card's head is capped at the largest text sizes, so the card keeps room for its definition.
+          style={[typeStyle('cardPartOfSpeech', tokens), { color: colors.muted }]}
+        >
+          {capitalised(grammar('short'), voice.accessibilityLanguage)}
+        </Text>
+      )}
       {!concealed &&
-        card.registers.map((register) => (
-          <LabelChip
-            key={register}
-            testID={`word-register-${register}`}
-            text={capitalised(
-              registerText(strings, register, card.region, 'short'),
-              voice.accessibilityLanguage,
-            )}
-            accessibilityLabel={registerText(strings, register, card.region, 'full')}
-            size="tight"
-          />
-        ))}
-      {category === undefined ? null : <CategoryChip testID="word-category" name={category} />}
+        card.registers.map((register) => {
+          const testID = `word-register-${register}`;
+          const text = capitalised(
+            registerText(strings, register, card.region, 'short'),
+            voice.accessibilityLanguage,
+          );
+          const label = registerText(strings, register, card.region, 'full');
+          return chips === undefined ? (
+            <LabelChip
+              key={register}
+              testID={testID}
+              text={text}
+              accessibilityLabel={label}
+              size="tight"
+            />
+          ) : (
+            <WordChipTile
+              key={register}
+              chip={{ kind: 'register', register }}
+              chips={chips}
+              testID={testID}
+              text={text}
+              label={label}
+            />
+          );
+        })}
+      {category === undefined ? null : chips === undefined ? (
+        <CategoryChip testID="word-category" name={category} />
+      ) : (
+        <WordChipTile
+          chip={{ kind: 'category' }}
+          chips={chips}
+          testID="word-category"
+          text={capitalised(category, voice.accessibilityLanguage)}
+          label={fill(strings.category, { category })}
+        />
+      )}
     </>
   );
   return (
@@ -446,11 +527,11 @@ export function WordHeadline({
         <RevealDetail step={0} testID="word-details">
           {tabbed ? (
             <View testID="word-grammar" style={styles.grammarRow}>
-              <View style={[styles.grammar, styles.grammarLine]}>{grammarLine}</View>
+              <View style={[grammarRow, styles.grammarLine]}>{grammarLine}</View>
               {pronunciation}
             </View>
           ) : (
-            <View testID="word-grammar" style={styles.grammar}>
+            <View testID="word-grammar" style={grammarRow}>
               {grammarLine}
             </View>
           )}

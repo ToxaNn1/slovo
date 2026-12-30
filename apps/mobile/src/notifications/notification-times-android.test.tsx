@@ -71,6 +71,7 @@ beforeEach(async () => {
       scheduler: createFakeNotificationScheduler({ permission: 'allowed' }),
       ellipsis: '…',
       titles: ['{word}'],
+      noWordToday: 'No word today',
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',

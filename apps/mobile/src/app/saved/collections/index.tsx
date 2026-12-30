@@ -1,46 +1,25 @@
-import { BackLink, space, useTokens } from '@slovo/ui';
-import { useRouter } from 'expo-router';
+import { space } from '@slovo/ui';
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
-import { CollectionsList } from '@/saved/collections-list';
+import { CollectionsBoard } from '@/saved/collections-board';
+import { SavedListScreen } from '@/saved/saved-list-screen';
 
-/**
- * Collections on their own screen: a back link to Saved and «+», the title,
- * then the grid, which carries the title with the count.
- */
+/** Collections on their own screen, where a link opens them: a back link to Saved, the title, then the grid. */
 export default function CollectionsScreen() {
-  const { colors } = useTokens();
-  const router = useRouter();
-
   return (
-    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.background }]}>
-      <CollectionsList
-        header={(add) => (
-          <View style={styles.bar}>
-            <BackLink
-              testID="collections-back"
-              label={editionStrings.tabs.saved}
-              onPress={() => {
-                router.back();
-              }}
-            />
-            {add}
-          </View>
-        )}
-      />
-    </SafeAreaView>
+    <SavedListScreen
+      name="collections"
+      title={editionStrings.collections.title}
+      aside={{ kind: 'none' }}
+      list={(header) => (
+        <CollectionsBoard header={(tool) => <View style={styles.header}>{header(tool)}</View>} />
+      )}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space[3],
-    paddingTop: space[2],
-  },
+  // Air between the title and the cards.
+  header: { paddingBottom: space[3] },
 });

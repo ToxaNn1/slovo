@@ -7,6 +7,7 @@ import { sendLink } from '../shell/test-render';
 import { Pressable, Text } from 'react-native';
 
 import EntryLayout from '../app/entry/_layout';
+import SavedLayout, { unstable_settings } from '../app/saved/_layout';
 import { noTabButton } from '../shell/edition-tabs';
 import { createOutsideLinks } from './entry-link';
 import { NotificationTaps } from './notification-taps';
@@ -125,12 +126,17 @@ async function renderApp(
           <Tabs screenOptions={{ headerShown: false }}>
             <Tabs.Screen name="index" />
             <Tabs.Screen name="entry" options={noTabButton} />
+            <Tabs.Screen name="saved" />
+            <Tabs.Screen name="own-word/[ownWordId]" options={noTabButton} />
           </Tabs>
         </>
       ),
       index: FeedStandIn,
       'entry/_layout': EntryLayout,
       'entry/[entryId]': EntryScreenStandIn,
+      'saved/_layout': { default: SavedLayout, unstable_settings },
+      'saved/index': FeedStandIn,
+      'own-word/[ownWordId]': FeedStandIn,
     },
     { initialUrl: '/', nativeIntent },
   );
@@ -221,6 +227,37 @@ describe('a tapped notification opens its Entry', () => {
     expect(app.pathname()).toBe('/entry/w_khalamydnyk');
     expect(app.entryStack()).toEqual(['w_khalamydnyk']);
     await back('w_khalamydnyk');
+    expect(app.pathname()).toBe('/');
+  });
+});
+
+describe('the widget’s Own Word', () => {
+  it('opens its screen over the one the reader is on, so the way back is that one', async () => {
+    const app = await renderApp(fakeNotificationTaps());
+
+    await app.openFromWidget('own-abc');
+    expect(app.pathname()).toBe('/own-word/own-abc');
+    expect(app.entryStack()).toEqual([]);
+
+    await settle(() => {
+      router.back();
+    });
+    expect(app.pathname()).toBe('/');
+  });
+});
+
+describe('a tapped notification of an Own Word', () => {
+  it('opens its screen over the one the reader is on, so the way back is that one', async () => {
+    const taps = fakeNotificationTaps();
+    const app = await renderApp(taps);
+
+    await taps.tap('/own-word/own-abc');
+    expect(app.pathname()).toBe('/own-word/own-abc');
+    expect(app.entryStack()).toEqual([]);
+
+    await settle(() => {
+      router.back();
+    });
     expect(app.pathname()).toBe('/');
   });
 });

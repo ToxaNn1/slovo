@@ -3,12 +3,12 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CardGroundContext } from './CardTabs';
+import { CardTurn } from './CardTurn';
 import { CardPage, type EntryCardPage } from './CardPage';
 import { CorrectionCardBody } from './CorrectionCard';
 import { IdiomCardBody } from './IdiomCard';
 import { useCardFeatures } from './card-features';
 import { EntryCardHead } from './EntryCardHead';
-import { KickerRow } from './KickerRow';
 import { ConcealedProvider, useSelfCheck } from './self-check';
 import { SynonymRowCardBody } from './SynonymRowCard';
 import { TipCardBody } from './TipCard';
@@ -16,13 +16,14 @@ import { Button } from '../primitives/Button';
 import { useOverCardFrameRef } from '../primitives/UndoToast';
 import { SwipeMarks, type EntrySwipe } from './SwipeMarks';
 import { useEdition } from '../providers/EditionProvider';
-import { ReviewLabel } from './ReviewLabel';
 import { EntryReveal, RevealFrame } from './reveal';
 import { useCompactLayout, useLemmaSize } from '../providers/FontSizeProvider';
 import { compactCardPadding, entryCardFrame, wordHero } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { WordTabs } from './WordTabs';
 import { WordHero } from './WordHero';
+import { WordChipStage } from './WordChipStage';
+import type { WordChipsSlot } from './word-chips';
 
 export interface EntryCardProps {
   /** The card of a Word, a Correction, an Idiom, a Synonym Row or a Tip, as the Core built it. */
@@ -60,13 +61,15 @@ export interface EntryCardProps {
 export interface EntryCardSlots {
   corner: ReactNode;
   swipe: EntrySwipe | undefined;
+  /** A Word's chips that turn its card, while `wordChips` is on; else they are plain labels. */
+  chips?: WordChipsSlot | undefined;
 }
 
 /**
  * The Entry card: a Word's, a Correction's, an Idiom's, a Synonym Row's or a Tip's card in the one card frame, at
  * the user's font size, with the compact layout on narrow screens, the Decor
  * slots and the corner in its top row. A card brought back for Review carries
- * the Review label on top. Under Self-check the card conceals its meaning
+ * the Review label on top, in one row with its kind plate. Under Self-check the card conceals its meaning
  * until the reader reveals it. Each time the card comes on screen its
  * headline's letters fly in and its details rise after them (the design's
  * reveal); under Reduce Motion it fades in once. The Edition's strings and language come
@@ -84,18 +87,22 @@ export function EntryCard({
 }: EntryCardProps) {
   const { concealed, reveal } = useSelfCheck(useCardFeatures().selfCheck);
   const framed = fixedFrame(card, concealed);
+  // The red card of the closed Word of the Day keeps its plain labels.
+  const chips = framed ? slots?.chips : undefined;
   const face = (
-    <EntryCardFace
-      card={card}
-      onOpenCorrection={onOpenCorrection}
-      onOpenWord={onOpenWord}
-      onOpenSynonymRow={onOpenSynonymRow}
-      onWordHistoryShown={onWordHistoryShown}
-      slots={slots}
-      kicker={kicker}
-      concealed={concealed}
-      reveal={reveal}
-    />
+    <CardTurn fill={framed} onOpenWord={onOpenWord}>
+      <EntryCardFace
+        card={card}
+        onOpenCorrection={onOpenCorrection}
+        onOpenWord={onOpenWord}
+        onOpenSynonymRow={onOpenSynonymRow}
+        onWordHistoryShown={onWordHistoryShown}
+        slots={slots}
+        kicker={kicker}
+        concealed={concealed}
+        reveal={reveal}
+      />
+    </CardTurn>
   );
   const entry =
     slots?.swipe === undefined ? (
@@ -110,10 +117,15 @@ export function EntryCard({
         {face}
       </SwipeMarks>
     );
-  if (page === undefined) return entry;
+  const staged = (
+    <WordChipStage card={card} chips={chips}>
+      {entry}
+    </WordChipStage>
+  );
+  if (page === undefined) return staged;
   return (
     <CardPage page={page} framed={framed}>
-      {entry}
+      {staged}
     </CardPage>
   );
 }
@@ -147,22 +159,19 @@ function EntryCardFace({
       </View>
     ) : undefined;
 
-  // A card brought back for Review sets its corner beside the Review label, on the card's top row.
-  const bodyCorner = card.review === true ? undefined : corner;
-
   // The Word of the Day is the red shout card, which draws its own reveal button;
   // only while it is closed, and once open it is the tabbed card (board p1).
   if (card.kind === 'word' && card.wordOfTheDay !== undefined && !framed)
     return (
       <EntryReveal>
         <RevealFrame testID="word-card" style={styles.hero}>
-          {card.review === true && <ReviewLabel />}
           <WordHero
             card={card.model}
             day={card.wordOfTheDay}
             lemmaSize={lemmaSize}
             onReveal={reveal}
             corner={corner}
+            review={card.review === true}
           />
         </RevealFrame>
       </EntryReveal>
@@ -198,17 +207,12 @@ function EntryCardFace({
             },
           ]}
         >
-          {card.review === true && (
-            <KickerRow testID={`${card.kind}-review-row`} corner={corner}>
-              <ReviewLabel />
-            </KickerRow>
-          )}
           <EntryCardHead
             look="card"
             card={card}
             lemmaSize={lemmaSize}
             concealed={concealed}
-            corner={bodyCorner}
+            corner={corner}
             kicker={kicker}
           />
           {card.kind === 'word' ? (
@@ -217,6 +221,7 @@ function EntryCardFace({
               key={card.entryId}
               card={card.model}
               onOpenCorrection={onOpenCorrection}
+              onOpenWord={onOpenWord}
               onOpenSynonymRow={onOpenSynonymRow}
               onHistoryShown={onWordHistoryShown}
               sources={sourceTab ? card.model.sourceNames : undefined}

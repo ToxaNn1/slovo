@@ -4,6 +4,7 @@ import { systemSchedule } from '@slovo/ui';
 import { solveCrossingWord } from './crossing-crossword.test-support';
 import {
   composition,
+  mockRouted,
   open,
   sendingShareCard,
   renderScreen,
@@ -56,53 +57,100 @@ describe('the Game screen', () => {
     });
   });
 
-  it("leads with «Вгадай слово» above every group, with no group title, then lists the modes on offer under the board's five groups, in the board's order", async () => {
+  it("opens with the new games under «Нове», then lists the old ones: the leading rows with no group title, then the board's groups in the board's order", async () => {
     await renderScreen();
 
     expect(shape()).toEqual([
       'Ігри',
+      'Нове',
+      'game-mode-word-definition',
+      'game-mode-synonyms',
+      'game-mode-fill-gap',
+      'game-mode-flashcards',
       'game-mode-guess-word',
+      'game-mode-survival',
       'Звук',
       'game-mode-stress',
       'Значення',
       'game-mode-correction',
       'game-mode-pairs',
       'game-mode-idiom-meaning',
-      'Букви',
-      'game-mode-anagram',
-      'Швидкість',
-      'game-mode-timed',
-      'Нове',
-      'game-mode-by-letters',
       'game-mode-type-word',
       'game-mode-origin',
       'game-mode-anglicism',
       'game-mode-build-idiom',
-      'game-mode-survival',
+      'Букви',
+      'game-mode-anagram',
+      'game-mode-by-letters',
+      'Швидкість',
+      'game-mode-timed',
     ]);
+    // The group's own title says it: no badge «нове» beside it.
+    expect(screen.queryByText('нове')).toBeNull();
   });
 
-  it('leaves out a switched-off mode and its group', async () => {
+  it('leaves out the switched-off modes', async () => {
     await open({ switchedOff: ['corrections'] });
     await renderScreen();
 
     expect(shape()).toEqual([
       'Ігри',
+      'Нове',
+      'game-mode-word-definition',
+      'game-mode-synonyms',
+      'game-mode-fill-gap',
+      'game-mode-flashcards',
       'game-mode-guess-word',
       'Звук',
       'game-mode-stress',
       'Значення',
       'game-mode-pairs',
       'game-mode-idiom-meaning',
-      'Букви',
-      'game-mode-anagram',
-      'Швидкість',
-      'game-mode-timed',
-      'Нове',
-      'game-mode-by-letters',
       'game-mode-origin',
       'game-mode-build-idiom',
+      'Букви',
+      'game-mode-anagram',
+      'game-mode-by-letters',
+      'Швидкість',
+      'game-mode-timed',
     ]);
+  });
+
+  describe('Flashcards', () => {
+    it('deals them from their row and opens their screen', async () => {
+      await renderScreen();
+
+      await startMode('flashcards');
+
+      expect(mockRouted).toEqual(['push /game/flashcards']);
+      expect(composition.flashcards.state?.status).toBe('playing');
+      expect(composition.game.state.current).toBeUndefined();
+    });
+
+    it('says how many Words they need while there are fewer, and opens nothing', async () => {
+      // 4 of the 15 Words are left.
+      for (let index = 0; index < 11; index += 1) {
+        await composition.hiddenEntries.hide(`w_test${String(index)}`);
+      }
+      await renderScreen();
+      expect(screen.getByText('Потрібно щонайменше 5 слів')).toBeTruthy();
+
+      await startMode('flashcards');
+
+      expect(screen.getByTestId('undo-toast-message')).toHaveTextContent(
+        'Потрібно щонайменше 5 слів',
+      );
+      expect(mockRouted).toEqual([]);
+      expect(composition.flashcards.state).toBeUndefined();
+    });
+
+    it('have no row with their Feature Switch off', async () => {
+      await open({ switchedOff: ['flashcards'] });
+      await renderScreen();
+
+      expect(shape()).toContain('game-mode-guess-word');
+      expect(shape()).not.toContain('game-mode-flashcards');
+    });
   });
 
   describe('as board 06 «Хаб ігор»', () => {
@@ -123,7 +171,8 @@ describe('the Game screen', () => {
     });
 
     it("shows the owner's glyphs and hub lines where the board's ones did not fit", async () => {
-      await open({ corrections: 15, idioms: 15 });
+      // The Vocabulary Size Test's card says «Дві хвилини» of itself; the mode rows must not.
+      await open({ corrections: 15, idioms: 15, switchedOff: ['vocabularySize'] });
       await renderScreen();
 
       const rows: readonly (readonly [string, string, string])[] = [
@@ -138,7 +187,9 @@ describe('the Game screen', () => {
         expect(row.getByText(glyph)).toBeTruthy();
         expect(row.getByText(line)).toBeTruthy();
       }
-      expect(screen.queryByText(/[Хх]вилин/)).toBeNull();
+      for (const mode of screen.getAllByTestId(/^game-mode-[a-z-]+$/)) {
+        expect(within(mode).queryByText(/[Хх]вилин/)).toBeNull();
+      }
     });
 
     it('shows the toast on a tap of a mode that cannot be played, and starts nothing', async () => {
@@ -315,6 +366,30 @@ describe('the Game screen', () => {
 
     await screen.findByTestId('game-modes');
     expect(screen.queryByTestId('daily-crossword')).toBeNull();
+  });
+
+  it('puts the Vocabulary Size Test’s card «Скільки слів ти знаєш?» above the Daily Crossword’s, and opens the test', async () => {
+    await open({ crossing: true });
+    await renderScreen();
+
+    const card = await screen.findByTestId('vocabulary-size-card');
+    expect(within(card).getByText('Скільки слів ти знаєш?')).toBeOnTheScreen();
+    expect(within(card).getByText('Перевірити')).toBeOnTheScreen();
+    const cards = within(screen.getByTestId('game-modes'))
+      .getAllByTestId(/^(vocabulary-size-card|daily-crossword)$/)
+      .map((node): unknown => node.props['testID']);
+    expect(cards).toEqual(['vocabulary-size-card', 'daily-crossword']);
+
+    await fireEvent.press(card);
+    expect(mockRouted.at(-1)).toMatch(/\/game\/vocabulary-size$/);
+  });
+
+  it('leaves out the Vocabulary Size Test’s card with its Feature Switch off', async () => {
+    await open({ switchedOff: ['vocabularySize'] });
+    await renderScreen();
+
+    await screen.findByTestId('game-modes');
+    expect(screen.queryByTestId('vocabulary-size-card')).toBeNull();
   });
 
   it('shows the XP earned in all, over every day, beside the title', async () => {

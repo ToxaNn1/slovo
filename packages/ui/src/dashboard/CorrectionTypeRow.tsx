@@ -19,7 +19,7 @@ import { useCascade, type Cascade } from '../primitives/useCascade';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { hardShadow, motion, railScreen as place, typeStyle, roleTextSize } from '../tokens';
 
 /** The cards rise in one after another, the first a moment after the screen opens. */
@@ -62,7 +62,6 @@ export function CorrectionTypeRow({
   const shown = useCascade(index, cascade);
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { strings, voice } = useEdition();
   const { id, correctionType, nonStandardForm, standardEquivalents, explanation } = correction;
   const [main, ...others] = standardEquivalents;
@@ -104,7 +103,7 @@ export function CorrectionTypeRow({
             <Text
               {...roleTextSize('railLabel')}
               {...voice}
-              style={[typeStyle('railLabel', tokens), { color: keyInk }]}
+              style={[typeStyle('railLabel', tokens), { color: colors.onAccent }]}
             >
               {card.standard}
             </Text>
@@ -112,7 +111,7 @@ export function CorrectionTypeRow({
               {...roleTextSize('railStandard')}
               {...voice}
               accessibilityLabel={withoutStress(main)}
-              style={[typeStyle('railStandard', tokens), { color: keyInk }]}
+              style={[typeStyle('railStandard', tokens), { color: colors.onAccent }]}
             >
               {main}
             </Text>
@@ -120,7 +119,7 @@ export function CorrectionTypeRow({
               <Text
                 {...roleTextSize('railNote')}
                 {...voice}
-                style={[typeStyle('railNote', tokens), { color: keyInk }]}
+                style={[typeStyle('railNote', tokens), { color: colors.onAccent }]}
               >
                 {fill(card.otherEquivalents, { equivalents: others.join(', ') })}
               </Text>
@@ -128,7 +127,7 @@ export function CorrectionTypeRow({
             <Text
               {...roleTextSize('railNote')}
               {...voice}
-              style={[typeStyle('railNote', tokens), { color: keyInk }]}
+              style={[typeStyle('railNote', tokens), { color: colors.onAccent }]}
             >
               {explanation}
             </Text>

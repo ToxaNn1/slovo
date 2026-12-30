@@ -16,7 +16,9 @@ import SettingsScreen from '../app/settings';
 import DailyGoalScreen from '../app/settings/daily-goal';
 import TextSizeScreen from '../app/settings/text-size';
 import NarratorVoiceScreen from '../app/settings/narrator-voice';
+import ColorsScreen from '../app/settings/colors';
 import PrivacyScreen from '../app/settings/privacy';
+import HelpScreen from '../app/settings/help';
 import WidgetGuideScreen from '../app/settings/widgets';
 import { activeEditionFiles, edition, editionStrings } from '../edition/edition';
 import { type ShareFile } from '../shell-value';
@@ -172,9 +174,11 @@ async function renderSettings(
       'settings/index': SettingsScreen,
       'settings/widgets': WidgetGuideScreen,
       'settings/narrator-voice': NarratorVoiceScreen,
+      'settings/colors': ColorsScreen,
       'settings/daily-goal': DailyGoalScreen,
       'settings/text-size': TextSizeScreen,
       'settings/privacy': PrivacyScreen,
+      'settings/help': HelpScreen,
     },
     { shell, initialUrl },
   );
@@ -204,7 +208,12 @@ describe('Settings, as the board', () => {
     });
 
     const groups: Record<string, string[]> = {
-      look: ['settings-theme-light', 'settings-reduce-motion', 'settings-row-text-size'],
+      look: [
+        'settings-theme-light',
+        'settings-row-colors',
+        'settings-reduce-motion',
+        'settings-row-text-size',
+      ],
       sound: [
         'settings-sounds',
         'settings-row-narrator-voice',
@@ -216,14 +225,14 @@ describe('Settings, as the board', () => {
         'settings-row-daily-goal',
         'settings-rarity',
         'settings-row-my-mix',
-        'settings-row-rarity-test',
+        'settings-row-vocabulary-size',
         'settings-row-questionnaire',
         'settings-row-streak-break',
         'settings-no-counters',
         'settings-self-check',
         'settings-row-hidden',
       ],
-      account: ['settings-row-privacy', 'settings-row-about'],
+      account: ['settings-row-privacy', 'settings-row-help', 'settings-row-about'],
     };
     for (const [key, rows] of Object.entries(groups)) {
       const group = screen.getByTestId(`settings-group-${key}`);
@@ -441,47 +450,70 @@ describe('Settings › ЗВУК І СПОВІЩЕННЯ', () => {
   });
 });
 
-describe('Settings › «Ціль дня»', () => {
-  it('opens the screen of the Daily Goal from its row: the number, the explaining line and four options', async () => {
+describe('Settings › «Ціль і серія»', () => {
+  it('opens «Ціль і серія» from its row: the goal three ways, then the Streak group', async () => {
     await renderSettings({ dailyGoal: true });
     await fireEvent.press(screen.getByTestId('settings-row-daily-goal'));
 
     const goalScreen = await screen.findByTestId('daily-goal-screen');
-    expect(within(goalScreen).getByRole('header', { name: 'Ціль дня' })).toBeOnTheScreen();
-    expect(within(goalScreen).getByText('Скільки нових слів відкривати щодня.')).toBeOnTheScreen();
-    const options = ['10 слів', '25 слів', '50 слів', 'Без цілі'].map((name) =>
-      within(goalScreen).getByRole('radio', { name }),
-    );
-    expect(within(goalScreen).getAllByRole('radio')).toEqual(options);
+    expect(within(goalScreen).getByRole('header', { name: 'Ціль і серія' })).toBeOnTheScreen();
+    for (const name of ['Ціль: На день', 'Ціль: На тиждень', 'Ціль: Без цілі']) {
+      expect(within(goalScreen).getByRole('button', { name })).toBeOnTheScreen();
+    }
+    expect(within(goalScreen).getByRole('header', { name: 'Серія' })).toBeOnTheScreen();
   });
 
   it('keeps the goal chosen on the screen and names it on the row', async () => {
     const composition = await testShell().composition.opened();
     await renderSettings({ dailyGoal: true }, undefined, composition);
-    expect(screen.getByRole('button', { name: 'Ціль дня, Без цілі' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Ціль і серія, Без цілі' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('settings-row-daily-goal'));
 
-    await fireEvent.press(await screen.findByTestId('daily-goal-none'));
-    expect(screen.getByTestId('daily-goal-sample')).toHaveTextContent(
-      '—Без цілі — гортай у власному темпі.',
-    );
-    expect(composition.xpLog.state.dailyGoal).toBeNull();
-
-    await fireEvent.press(screen.getByTestId('daily-goal-25'));
-    expect(screen.getByTestId('daily-goal-25')).toBeSelected();
-    expect(screen.getByTestId('daily-goal-sample')).toHaveTextContent(
-      '25Двадцять пʼять слів — золота середина.',
-    );
-    expect(composition.xpLog.state.dailyGoal?.goal).toBe(25);
+    await fireEvent.press(await screen.findByTestId('daily-goal-per-day'));
+    expect(screen.getByTestId('daily-goal-line')).toHaveTextContent('10 нових слів щодня.');
+    expect(composition.xpLog.state.dailyGoal?.goal).toBe(10);
     await fireEvent.press(screen.getByTestId('daily-goal-back'));
-
-    expect(await screen.findByRole('button', { name: 'Ціль дня, 25 слів' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Ціль і серія, 10 слів' })).toBeOnTheScreen();
   });
 
   it('leaves the row out while its Feature Switch is off', async () => {
     await renderSettings({ dailyGoal: false });
 
     expect(screen.queryByTestId('settings-row-daily-goal')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Settings › «Кольори»', () => {
+  it('names the Colour Set in effect on its row right after «Тема»: «Кіновар» as it ships', async () => {
+    await renderSettings();
+    const rows = within(screen.getByTestId('settings-group-look'))
+      .getAllByTestId(/^settings-/)
+      .map((row): unknown => row.props['testID']);
+
+    expect(rows.indexOf('settings-row-colors')).toBe(rows.indexOf('settings-theme-system') + 1);
+    expect(screen.getByRole('button', { name: 'Кольори, Кіновар' })).toBeOnTheScreen();
+  });
+
+  it('keeps the set and the Word Font the reader taps, and names the set on the row', async () => {
+    const settings = await renderSettings();
+    await fireEvent.press(screen.getByTestId('settings-row-colors'));
+    const colorsScreen = await screen.findByTestId('colors-screen');
+    expect(within(colorsScreen).getByRole('header', { name: 'Кольори' })).toBeOnTheScreen();
+    expect(within(colorsScreen).getByRole('button', { name: 'Кіновар' })).toBeSelected();
+
+    await fireEvent.press(within(colorsScreen).getByRole('button', { name: 'Малахіт' }));
+    await fireEvent.press(within(colorsScreen).getByTestId('colors-font-book'));
+
+    expect(await settings.read()).toMatchObject({ colorSet: 'malakhit', wordFont: 'book' });
+    expect(within(colorsScreen).getByRole('button', { name: 'Малахіт' })).toBeSelected();
+    await fireEvent.press(screen.getByTestId('colors-back'));
+    expect(await screen.findByRole('button', { name: 'Кольори, Малахіт' })).toBeOnTheScreen();
+  });
+
+  it('offers no row while both switches are off', async () => {
+    await renderSettings({ colorSets: false, wordFonts: false });
+
+    expect(screen.queryByTestId('settings-row-colors')).toBeNull();
   });
 });
 
@@ -582,6 +614,22 @@ describe('Settings › «Менше руху»', () => {
   });
 });
 
+// Plan point 11 (owner 26.12); ADR 0245.
+describe('Settings › «Допомога»', () => {
+  it('has a row, «Написати нам, код для підтримки» under it, that opens the Help screen', async () => {
+    await renderSettings();
+
+    const row = screen.getByTestId('settings-row-help');
+    expect(
+      within(row).getByText('Написати нам, код для підтримки', { includeHiddenElements: true }),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Допомога' }));
+
+    expect(await screen.findByTestId('help')).toBeTruthy();
+  });
+});
+
 describe('Settings › «Конфіденційність»', () => {
   it('replaces the privacy switch with a row that opens the privacy screen', async () => {
     await renderSettings();
@@ -654,7 +702,7 @@ describe('Settings › Значки', () => {
   it('shows no «Відзнаки» row, no «Показати підказку жестів» row and no «Профіль» row', async () => {
     await renderSettings();
 
-    expect(screen.getByTestId('settings-row-rarity-test')).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-row-vocabulary-size')).toBeOnTheScreen();
     expect(screen.queryByTestId('settings-row-badges')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('settings-row-gestures-hint')).not.toBeOnTheScreen();
     // The back tile names the Profile; no row of the list opens it.

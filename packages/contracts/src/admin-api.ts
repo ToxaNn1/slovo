@@ -12,6 +12,8 @@ import { ADMIN_WRITE_HEADER } from './api/admin';
 import { EditionIdSchema } from './edition';
 
 export { EditionIdSchema };
+export { readSupportCode, supportCodeOf, type SupportCode } from './support-code';
+export { type FeedbackKind } from './feedback';
 export {
   SERVICE_BLOCK,
   SERVICE_KINDS,
@@ -22,7 +24,13 @@ export {
   type ServiceCosts,
   type ServiceMoneyField,
 } from './api/services';
-export type { LimitUsage, RailwaySpendPart, ServiceReading, ServiceUsage } from './api/services';
+export type {
+  BilledUsage,
+  LimitUsage,
+  RailwaySpendPart,
+  ServiceReading,
+  ServiceUsage,
+} from './api/services';
 export { type UsdRate } from './api/services';
 export { NEAR_LIMIT_SHARE, nearLimit } from './api/services';
 export {
@@ -101,6 +109,8 @@ export {
   ANONYMOUS_READERS_PAGE_SIZE,
   type AnonymousReader,
   type AnonymousReaderDetail,
+  FEEDBACK_PAGE_SIZE,
+  type KeptFeedback,
   PERIOD_DAYS,
   SIGN_IN_LIMITS,
   COUNTER_LIMITS,

@@ -32,18 +32,13 @@ import {
   typeRoles,
   typeStyle,
 } from '../tokens';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import type { OnboardingStepArtPlace } from './OnboardingStepLayout';
 
 const { shout: shoutAt, dot, side } = onboardingLayout;
 
 type AnimatedViewStyle = StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>;
-
-/** The design's black on red is the light Theme's ink in both Themes. */
-function useInkOnRed() {
-  return useSchemeColors('light').ink;
-}
 
 /**
  * The step's dots over its content, which say its number to VoiceOver; an
@@ -172,8 +167,7 @@ export function OnboardingStepArt({
   place?: { art: AnimatedViewStyle; mascot: AnimatedViewStyle } | undefined;
   onShoutHeight: (height: number) => void;
 }) {
-  const { fontFamilies } = useTokens();
-  const inkOnRed = useInkOnRed();
+  const { colors, fontFamilies } = useTokens();
   const mascotShown = useMascotShown();
   return (
     <Animated.View
@@ -191,14 +185,15 @@ export function OnboardingStepArt({
         }}
         style={[styles.shout, { top: at.shoutTop }, besideMascot && styles.shoutBeside, flyIn]}
       >
-        {/* Scaled down until the whole word fits across the top, never cut. */}
+        {/* Scaled down until the whole shout fits across the top on one line, never cut: a
+            second line of «НА ВИДУ!» ran under the wedge on the smallest phone. */}
         <WholeWordsText
           {...roleTextSize('stepShout')}
-          text={shout}
+          text={shout.replaceAll(' ', '\u00A0')}
           typeRole="stepShout"
           testID="onboarding-shout-word"
           accessible={false}
-          style={[typeStyle('stepShout', { fontFamilies }), { color: inkOnRed }]}
+          style={[typeStyle('stepShout', { fontFamilies }), { color: colors.onAccent }]}
         />
       </Animated.View>
       {mascotShown && mascot !== undefined && (
@@ -220,8 +215,7 @@ export function OnboardingStepSkipRow({
   onSkip: () => void;
   onExit: (() => void) | undefined;
 }) {
-  const { fontFamilies } = useTokens();
-  const inkOnRed = useInkOnRed();
+  const { colors, fontFamilies } = useTokens();
   const { voice, strings } = useEdition();
   const { onboarding } = strings;
   return (
@@ -239,7 +233,7 @@ export function OnboardingStepSkipRow({
           {/* Lighter than «Пропустити»: it leaves every step after it. */}
           <Text
             {...roleTextSize('onboardingMeta')}
-            style={[typeStyle('onboardingMeta', { fontFamilies }), { color: inkOnRed }]}
+            style={[typeStyle('onboardingMeta', { fontFamilies }), { color: colors.onAccent }]}
           >
             {onboarding.exit}
           </Text>
@@ -256,7 +250,7 @@ export function OnboardingStepSkipRow({
       >
         <Text
           {...roleTextSize('quietAction')}
-          style={[typeStyle('quietAction', { fontFamilies }), { color: inkOnRed }]}
+          style={[typeStyle('quietAction', { fontFamilies }), { color: colors.onAccent }]}
         >
           {onboarding.skip}
         </Text>

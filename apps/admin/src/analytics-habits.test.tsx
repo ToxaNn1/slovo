@@ -108,7 +108,7 @@ test('«Звички й поступ» shows the median time of the Daily Crossw
 
   expect(time.getByText('Медіана 2 хв 32 с')).toBeDefined();
   expect(
-    time.getByText('Половина розв’язків — від 1 хв 32 с до 4 хв 0 с · 24 розв’язки'),
+    time.getByText('Половина розв’язків — від 1 хв 32 с до 4 хв · 24 розв’язки'),
   ).toBeDefined();
 });
 

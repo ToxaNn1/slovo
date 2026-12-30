@@ -91,6 +91,17 @@ const StoredXpRecordSchema = z.discriminatedUnion('kind', [
     at: InstantSchema,
     goal: DailyGoalSchema.nullable(),
   }),
+  /**
+   * The Weekly Goal in Words set from a local day on (ADR 0244): written with
+   * a `word-goal` of `null` at the same instant, so an app that does not know
+   * this kind reads the days as days with no goal and keeps the same Streak.
+   */
+  z.object({
+    kind: z.literal('week-goal'),
+    date: LocalDateKeySchema,
+    at: InstantSchema,
+    goal: DailyGoalSchema,
+  }),
   /** The day's Seen Words reached its Daily Goal; one per local date by its id. */
   z.object({ kind: z.literal('goal-met'), date: LocalDateKeySchema, at: InstantSchema }),
   z.object({
@@ -168,6 +179,14 @@ export const progressRecords = {
    * break is reported yet. It stays on the device, like the events.
    */
   streakBrokenReported: declareRecord('progress.streakBrokenReported', LocalDateKeySchema, {
+    sync: 'device-only',
+  }),
+  /**
+   * The missed day of the last Streak return offer the reader was shown, so
+   * the sheet «Повернути серію?» shows once for a break (ADR 0244). Without
+   * it, none was shown. It stays on the device.
+   */
+  streakReturnOffered: declareRecord('progress.streakReturnOffered', LocalDateKeySchema, {
     sync: 'device-only',
   }),
 };

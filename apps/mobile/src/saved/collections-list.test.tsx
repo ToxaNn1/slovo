@@ -135,6 +135,13 @@ describe('Collections', () => {
     expect(screen.getByRole('button', { name: 'Осінь, 0 слів' })).toBeOnTheScreen();
   });
 
+  it('opens «Мої слова» on their own screen where there are no tabs', async () => {
+    await composition.ownWords.add({ text: 'бамбетель', meaning: 'Лава.', partOfSpeech: 'noun' });
+    await renderScreen();
+    await fireEvent.press(screen.getByTestId('collection-card-own-words'));
+    expect(mockPush.mock.calls.map(([href]) => href)).toEqual(['/saved/own-words']);
+  });
+
   it('opens the Collection from its card', async () => {
     const autumn = await collection('Осінь');
     await renderScreen();
@@ -235,6 +242,21 @@ describe('Collections', () => {
     expect(composition.collections.list).toEqual(before);
     expect(composition.collections.has(autumn, 'w_kvasha')).toBe(true);
     expect(card(autumn)).toBeOnTheScreen();
+  });
+
+  it('deletes the Collection also when the screen goes before its card has shrunk away', async () => {
+    const autumn = await collection('Осінь');
+    await renderScreen();
+    await longPress(autumn);
+    await fireEvent.press(screen.getByTestId('collections-menu-delete'));
+    await settle();
+    await fireEvent.press(screen.getByTestId('collections-delete-confirm'));
+    expect(composition.collections.list).toHaveLength(1);
+
+    await screen.unmount();
+    await settle();
+
+    expect(composition.collections.list).toEqual([]);
   });
 
   it('offers the undo of a Collection deleted on its own screen', async () => {

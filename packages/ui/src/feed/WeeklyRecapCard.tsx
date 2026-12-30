@@ -16,7 +16,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { fill, useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { IconButton } from '../primitives/IconButton';
 import { PressedTile } from '../primitives/PressedTile';
@@ -323,15 +323,14 @@ function RecapNumber({
   testID: string;
   /** The tile's place on the card, which it pops in after (the board's `slPop`). */
   index: number;
-  /** The Streak's tile: red, with the key ink. */
+  /** The Streak's tile: red, with `onAccent` on it. */
   marked: boolean;
 }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const { voice, count } = useEdition();
   const popped = usePop(index);
-  const ink = marked ? keyInk : colors.ink;
+  const ink = marked ? colors.onAccent : colors.ink;
   return (
     // VoiceOver reads the number and its label as one element, in the Edition's words.
     <Animated.View

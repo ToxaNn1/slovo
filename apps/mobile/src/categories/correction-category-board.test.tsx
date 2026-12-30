@@ -107,7 +107,7 @@ async function settle(action: () => unknown = () => undefined) {
 
 /** The app on a Category of Corrections' screen, with the Search route its cards open. */
 async function renderCategory(categoryId: string) {
-  await renderApp(
+  const app = await renderApp(
     {
       index: () => null,
       'correction-category/[categoryId]': CorrectionCategoryScreen,
@@ -116,6 +116,7 @@ async function renderCategory(categoryId: string) {
     { shell: shellOf(), initialUrl: `/correction-category/${categoryId}` },
   );
   await settle();
+  return app;
 }
 
 const hiddenIds = () =>
@@ -142,13 +143,12 @@ describe('the Category screen of Corrections', () => {
     ).toBeTruthy();
   });
 
-  it('shows the hero and no cards for an empty Category', async () => {
+  it('is no screen for a Category with no live Correction: its route returns to the Dashboard', async () => {
     await open();
-    await renderCategory('empty');
+    const app = await renderCategory('empty');
 
-    const hero = screen.getByTestId('category-hero');
-    expect(within(hero).getByText('КАТЕГОРІЯ · 0 виправлень')).toBeTruthy();
-    expect(screen.queryAllByTestId(/^category-entry-/)).toEqual([]);
+    expect(app.getPathname()).toBe('/');
+    expect(screen.queryByTestId('category-hero')).toBeNull();
   });
 
   it('lists a card per live Correction in pack order: the standard forms, the Correction Type, «замість» the non-standard form, «ЗНАЮ» once Known', async () => {
@@ -196,11 +196,10 @@ describe('the Category screen of Corrections', () => {
   it('keeps the last Category of Corrections in the Mix and says why, as the Mix screen does', async () => {
     await open();
     await composition.mix.setCategory('work', false, 'correction');
-    await composition.mix.setCategory('empty', false, 'correction');
     await renderCategory('everyday');
 
     await settle(() => fireEvent.press(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })));
-    expect(hiddenIds()).toEqual(['work', 'empty']);
+    expect(hiddenIds()).toEqual(['work']);
     expect(screen.getByRole('togglebutton', { name: 'У ТЕМАХ' })).toBeTruthy();
     expect(screen.getByText(editionStrings.mix.corrections.lastCategoryHint)).toBeTruthy();
   });

@@ -238,6 +238,13 @@ describe.each(adapters)('the content read port %s', (_, open) => {
     expect(await content.listLinkedWordIds('c_fx0004')).toEqual([]);
   });
 
+  it('lists the Lemma of every live Word under its id, a Retired Word left out', async () => {
+    const lemmas = await content.listLemmas();
+    const words = await content.listWords();
+    expect(words.length).toBeGreaterThan(0);
+    expect(lemmas).toEqual(words.map(({ id, lemma }) => ({ id, lemma })));
+  });
+
   it('lists the live Synonym Rows linking a live Word as a member, leaving out a Retired row and a Retired Word', async () => {
     expect(await content.listLinkingSynonymRowIds('w_fx0002')).toEqual(['r_fx0002', 'r_fx0003']);
     // Linked only from a Retired Word, and named nowhere.
@@ -260,7 +267,7 @@ describe('the Ukrainian Language Pack', { timeout: PACK_TIMEOUT_MS }, () => {
     expect(result.ok).toBe(true);
   });
 
-  it('lists the 12 Categories in their order, keeping the ids its Words already use', async () => {
+  it('lists the Categories in their order, keeping the ids its Words already use', async () => {
     const pack = openUkrainianPack();
     try {
       const categories = await pack.listCategories();
@@ -282,11 +289,53 @@ describe('the Ukrainian Language Pack', { timeout: PACK_TIMEOUT_MS }, () => {
         'Старі ремесла',
         'Розстріляна лексика',
         'Слова-хамелеони',
+        'Дії та рухи',
+        'Якості й ознаки',
+        'Право, гроші, громада',
         'Різне',
       ]);
       expect(categories.map(({ id }) => id)).toEqual(
         expect.arrayContaining(['nature-weather', 'household-crafts', 'language-speech']),
       );
+    } finally {
+      pack.close();
+    }
+  });
+
+  it('lists each Subcategory with a live Word once, with its Category, and none of Retired Words only', async () => {
+    const [first, second] = ukrainianFolder.config.categories.filter(
+      ({ subcategories = [] }) => subcategories.length > 1,
+    );
+    const [filled, retiredOnly] = first?.subcategories ?? [];
+    const other = second?.subcategories?.[0];
+    if (!first || !second || !filled || !retiredOnly || !other)
+      throw new Error('The UA Edition has no two Categories with Subcategories');
+    const snapshot = ukrainianSnapshot();
+    const liveOf = (categoryId: string) =>
+      snapshot.words.filter((word) => !word.retired && word.categoryId === categoryId);
+    const [one, twin, retired] = liveOf(first.id);
+    const [apart] = liveOf(second.id);
+    if (!one || !twin || !retired || !apart) throw new Error('The UA seed has too few Words');
+    const changed = new Map([
+      [one.id, { ...one, subcategoryId: filled.id }],
+      [twin.id, { ...twin, subcategoryId: filled.id }],
+      [retired.id, { ...retired, subcategoryId: retiredOnly.id, retired: true }],
+      [apart.id, { ...apart, subcategoryId: other.id }],
+    ]);
+    const words = snapshot.words.map((word) => changed.get(word.id) ?? word);
+
+    const pack = openPack(ukrainianFolder.dir, { ...snapshot, words });
+    try {
+      for (const content of [pack, createMemoryContentPort({ words })]) {
+        const listed = await content.listSubcategoriesWithWords();
+        expect(listed).toHaveLength(2);
+        expect(listed).toEqual(
+          expect.arrayContaining([
+            { categoryId: first.id, subcategoryId: filled.id },
+            { categoryId: second.id, subcategoryId: other.id },
+          ]),
+        );
+      }
     } finally {
       pack.close();
     }

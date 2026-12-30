@@ -144,9 +144,10 @@ const ogImage = new URL('/og.png', Astro.site).href;
     <style is:global set:html={css}></style>
   </head>
   <body class="m-0 min-h-screen overflow-x-hidden text-ink">
+    <!-- Clipped away until the keyboard reaches it: moved off the top, it showed blurred under the status bar of iOS 26. -->
     <a
       href={skipTo}
-      class="fixed top-3 left-3 z-50 -translate-y-[200%] rounded-xl bg-coal px-4 py-3 text-[15px] font-bold text-cream no-underline focus:translate-y-0 hover:text-cream"
+      class="fixed top-3 left-3 z-50 rounded-xl bg-coal px-4 py-3 text-[15px] font-bold text-cream no-underline not-focus:sr-only hover:text-cream"
     >
       Перейти до змісту
     </a>

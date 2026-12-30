@@ -2,6 +2,7 @@ import type { ReportedRound } from '@slovo/contracts';
 
 import type { AskableEntry, AskableKind, EligibleOfKind } from '../entries/entries';
 import type { TextComparison } from '../text/text-comparison';
+import type { Asked } from './answer-form';
 import {
   entriesIn,
   judge,
@@ -72,8 +73,8 @@ export type Round = {
 
 /** A Round the reader answered: what the Game Review lists. */
 export type PlayedRound = Round & {
-  /** The Entry the Round asked about: of a pairs grid, the Word tapped. */
-  readonly entry: AskableEntry;
+  /** What the Round asked about: of a pairs grid, the Word tapped, which may be an Own Word. */
+  readonly entry: Asked;
   readonly answer: RoundAnswer;
   /** Whether the reader answered right. */
   readonly right: boolean;
@@ -119,6 +120,11 @@ export interface GameRounds {
   readonly roundsPassed: number;
   /** The mode's Round limit (`GAME_ROUNDS` by default); none in a mode without one. */
   readonly roundLimit: number | undefined;
+  /**
+   * The ids of the list a List Game asks about, as it started: a Collection,
+   * Favorites or History; none in a Game from the Games hub.
+   */
+  readonly list?: readonly string[];
   /** The Lives left, from the Lives the Game started with to 0; none in a mode without Lives. */
   readonly lives: number | undefined;
   /** The mode's Lives, which the Game starts with; none in a mode without Lives. */
@@ -141,7 +147,13 @@ export interface GameRounds {
  */
 export type AnsweredRound =
   | { readonly kind: 'right'; readonly xp: number | undefined }
-  | { readonly kind: 'wrong'; readonly answer: string; readonly lastLife: boolean };
+  | {
+      readonly kind: 'wrong';
+      readonly answer: string;
+      readonly lastLife: boolean;
+      /** The play time the mistake took, in milliseconds, in a mode where a mistake costs time. */
+      readonly timeLost?: number;
+    };
 
 /**
  * A pick Round answered, as a report of its options names it (ticket #2697):
@@ -160,12 +172,20 @@ export type PlayingGame = GameRounds & {
   /** A Game in play has no end yet. */
   readonly end?: never;
 } & (
-    | { readonly status: 'playing'; readonly answered?: never }
+    | {
+        readonly status: 'playing';
+        readonly answered?: never;
+        /**
+         * The countdown before the first Round, while it lasts, in a mode
+         * with one: the Round takes no answer and the play time stands until
+         * it ends.
+         */
+        readonly countdown?: GameTime;
+      }
     | {
         readonly status: 'answered';
         readonly answered: AnsweredRound;
-        /** The answered pick Round for a report of its options, «Погане питання?»; none for a Round in another form. */
-        readonly reportable?: ReportableRound;
+        readonly countdown?: never;
         /**
          * Whether the answered Round shows the answer banner and moves on by
          * itself after its delay, in place of the sheet and its «Далі»: always, but never after a pair of a pairs grid or in a Game
@@ -192,6 +212,8 @@ export interface RoundRules {
   readonly planRounds: RoundPlanner;
   /** How the Edition compares a typed answer. */
   readonly comparison: TextComparison;
+  /** The ids of the list a List Game asks about; none in a Game from the Games hub. */
+  readonly list?: readonly string[];
 }
 
 /**
@@ -280,9 +302,9 @@ export function plannedAt(
 
 /** The Game at its first Round, with every Life; nothing without a Round planned. */
 export function firstGame(
-  { mode, lives }: RoundRules,
+  { mode, lives, list }: RoundRules,
   { rounds }: RoundsPlan,
-): PlayingGame | undefined {
+): (PlayingGame & { readonly status: 'playing' }) | undefined {
   const first = rounds[0];
   if (first === undefined) return undefined;
   return {
@@ -295,6 +317,7 @@ export function firstGame(
     livesAtStart: lives,
     played: [],
     status: 'playing',
+    ...(list === undefined ? {} : { list }),
   };
 }
 
@@ -312,7 +335,7 @@ export function nextRound(
 ): RoundMove | undefined {
   if (game.status !== 'answered') return undefined;
   // The banner's answer goes with the Round it answered.
-  const { answered: _answered, banner: _banner, reportable: _reportable, ...onward } = game;
+  const { answered: _answered, banner: _banner, ...onward } = game;
   if (game.lives === 0) return { game: { ...onward, status: 'lost' }, plan };
   const roundLimit = roundLimitOf(mode);
   const roundsPassed = game.roundsPassed + 1;
@@ -362,9 +385,10 @@ export function answerRound(
   if (judged === undefined) return undefined;
   const { answer, entry } = judged;
   const lives = answer.right || game.lives === undefined ? game.lives : game.lives - 1;
-  const reportable = reportableOf(mode.id, at.planned.content, entry.id, answer);
+  const reportable = reportableOf(mode.id, at.planned.content, at.planned.entry.id, answer);
+  const { countdown: _countdown, ...asked } = game;
   const answered: PlayingGame = {
-    ...game,
+    ...asked,
     round: { ...game.round, answer },
     played: [...game.played, { ...game.round, answer, entry, right: answer.right, ...reportable }],
     lives,
@@ -373,7 +397,6 @@ export function answerRound(
       ? { kind: 'right', xp: undefined }
       : { kind: 'wrong', answer: answer.sheet.answer.text, lastLife: lives === 0 },
     banner: banner && showsBanner(answer),
-    ...reportable,
   };
   const movesOn = mode.movesOn === true && !banner;
   return movesOn ? nextRound(rules, plan, answered) : { game: answered, plan };
@@ -416,6 +439,15 @@ export function openRoundLetter(plan: RoundsPlan, game: PlayingGame): PlayingGam
   const at = plannedAt(plan.rounds, round.number);
   const opened = at && openLetter(at.planned.content, round);
   return opened && { ...game, round: { ...round, ...opened } };
+}
+
+/** What the pairs of the grids built past the one the Game shows ask about, in order. */
+export function askedAfter({ rounds }: RoundsPlan, game: PlayingGame): readonly Asked[] {
+  const at = plannedAt(rounds, game.round.number);
+  return rounds
+    .slice((at?.place ?? rounds.length) + 1)
+    .flatMap(({ content }) => (content.form === 'pairs' ? content.pairs : []))
+    .map(({ entry }) => entry);
 }
 
 /**

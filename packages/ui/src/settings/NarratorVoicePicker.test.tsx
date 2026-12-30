@@ -114,12 +114,12 @@ describe('NarratorVoicePicker', () => {
     expect(onToggle).toHaveBeenCalledTimes(2);
   });
 
-  it('lights the stressed syllable in cream, the others in the ink', async () => {
+  it('sets the stressed syllable apart in ink, the others in the text colour of the red', async () => {
     await draw();
 
-    const { ink, background } = coreTokens.colors.light;
-    expect(screen.getByText('af')).toHaveStyle({ color: background });
-    expect(screen.getByText('ter')).toHaveStyle({ color: ink });
-    expect(screen.getByText('glow')).toHaveStyle({ color: ink });
+    const { ink, onAccent } = coreTokens.colors.light;
+    expect(screen.getByText('af')).toHaveStyle({ color: ink });
+    expect(screen.getByText('ter')).toHaveStyle({ color: onAccent });
+    expect(screen.getByText('glow')).toHaveStyle({ color: onAccent });
   });
 });

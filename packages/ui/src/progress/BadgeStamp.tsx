@@ -17,6 +17,7 @@ import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { Button } from '../primitives/Button';
 import { shortWordsHeld } from '../primitives/unwidowed';
+import { useCelebrationOnScreen } from '../primitives/sheets-on-screen';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
@@ -174,7 +175,7 @@ export function BadgeStamp({
           {...voice}
           adjustsFontSizeToFit
           numberOfLines={1}
-          style={[typeStyle('shout', tokens), styles.kicker, { color: key.background }]}
+          style={[typeStyle('shout', tokens), styles.kicker, { color: tokens.colors.onAccent }]}
         >
           {kicker}
         </Text>
@@ -216,7 +217,10 @@ export function BadgeStamp({
         style={[
           typeStyle('screenTitle', tokens),
           styles.name,
-          { marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle'), color: key.ink },
+          {
+            marginTop: gap(badgeStamp.nameTop) - capitalMarkRoom('screenTitle', tokens),
+            color: tokens.colors.onAccent,
+          },
         ]}
       >
         {/* A one-letter word, «ПЕРЕМОГА У», never ends a line (QA 10.12). */}
@@ -228,7 +232,10 @@ export function BadgeStamp({
         style={[
           typeStyle('stampName', tokens),
           styles.line,
-          { marginTop: gap(badgeStamp.lineTop), color: key.ink },
+          {
+            marginTop: gap(badgeStamp.lineTop) - capitalMarkRoom('stampName', tokens),
+            color: tokens.colors.onAccent,
+          },
         ]}
       >
         {line}
@@ -258,6 +265,8 @@ export function BadgeStamp({
       </Animated.View>
     </>
   );
+
+  useCelebrationOnScreen();
 
   function ribbonView(text: string) {
     return (
@@ -333,6 +342,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dotted',
   },
   name: {
+    lineHeight: badgeStamp.nameLine,
     textAlign: 'center',
     textTransform: 'uppercase',
   },

@@ -11,6 +11,8 @@ import { MaybeByMixPlaceSchema, PluralSchema, pluralOf, templateOf } from './sha
 const GameModeStringsSchema = z.strictObject({
   /** The few characters on the mode's tile on the mode screen, e.g. «АЯ». */
   glyph: TextSchema,
+  /** Its sign in the sheet «Грати зі списку», e.g. «Аа», where the glyph is not the one drawn there. */
+  listSign: TextSchema.optional(),
   title: TextSchema,
   description: TextSchema,
   /** The mode's one line under its name in a Games hub row, e.g. «Визначення є. Яке це слово?». */
@@ -30,6 +32,11 @@ const GameModeStringsSchema = z.strictObject({
     /** Tips out of the reader's Mix; only a mode that asks about Tips alone meets it. */
     'tips-out-of-mix': MaybeByMixPlaceSchema.optional(),
   }),
+  /**
+   * The mode's rules, one short line each, e.g. «60 секунд, без життів.»: shown
+   * once before its first Game and on its card's «i»; a mode without them shows none.
+   */
+  rules: z.array(TextSchema).min(1).optional(),
 });
 
 /** The texts of the Game: the mode screen, a Round, its answer sheet and the result screen. */
@@ -38,7 +45,7 @@ export const GameStringsSchema = z.strictObject({
   title: TextSchema,
   /** The XP earned in all, beside the mode screen's title, e.g. «45 XP». Takes `{count}`. */
   xp: templateOf('count'),
-  /** The titles of the Games hub's five groups of mode cards. */
+  /** The titles of the Games hub's groups of mode cards. */
   groups: z.strictObject({
     /** The modes that ask about sound, e.g. «Звук». */
     sound: TextSchema,
@@ -175,8 +182,10 @@ export const GameStringsSchema = z.strictObject({
     answerCard: z.strictObject({
       /** Over a right answer, e.g. «Влучно!». */
       right: TextSchema,
-      /** Over a wrong answer, e.g. «Майже. Наступне вийде.». */
+      /** Over a wrong answer, e.g. «Мимо!». */
       wrong: TextSchema,
+      /** Under the verdict of a wrong answer, e.g. «Тепер знатимеш.». */
+      wrongNote: TextSchema,
       /** Its button to the next Round, e.g. «Далі →». */
       next: TextSchema,
     }),
@@ -184,7 +193,7 @@ export const GameStringsSchema = z.strictObject({
     banner: z.strictObject({
       /** Its head after a right answer, in turn, e.g. «Влучив!». */
       right: z.array(TextSchema).min(1),
-      /** Its head after a wrong answer, e.g. «Мимо». */
+      /** What VoiceOver says before its line after a wrong answer, which shows no head, e.g. «Мимо». */
       wrong: TextSchema,
       /** Its head after the answer that took the last Life, e.g. «Життя все». */
       lastLife: TextSchema,
@@ -253,6 +262,21 @@ export const GameStringsSchema = z.strictObject({
     timer: PluralSchema,
     /** The seconds left as the timer shows them, e.g. «40 с». Takes `{seconds}`. */
     timerShown: TextSchema,
+    /** The play time a mistake took, beside the timer, e.g. «−3 с». Takes `{seconds}`. */
+    timeLost: templateOf('seconds'),
+    /** What VoiceOver reads of the play time a mistake took, e.g. «мінус 3 секунди». Takes `{count}`, the seconds. */
+    timeLostLabel: PluralSchema,
+    /** What VoiceOver reads as the countdown before a Game starts, e.g. «Старт через 3». Takes `{seconds}`. */
+    countdown: templateOf('seconds'),
+  }),
+  /** The rules of a mode that has them: the sheet before its first Game and its card's «i». */
+  rules: z.strictObject({
+    /** The sheet's title, e.g. «Як грати». */
+    title: TextSchema,
+    /** The one button, which starts the Game, e.g. «Почати». */
+    start: TextSchema,
+    /** What VoiceOver reads for the «i» on the opened card, e.g. «Правила». */
+    open: TextSchema,
   }),
   /** The ✕ that leaves a Game and its confirmation, a system alert. */
   exit: z.strictObject({
@@ -289,6 +313,65 @@ export const GameStringsSchema = z.strictObject({
     xpCount: templateOf('count'),
     /** The label over the Best result, e.g. «Рекорд». */
     best: TextSchema,
+  }),
+  /** «Грати» on a Collection, Favorites or History and the sheet of what can start a List Game of it. */
+  listPlay: z.strictObject({
+    /** The button over the list, e.g. «Грати». */
+    button: TextSchema,
+    /** What VoiceOver reads after it, e.g. «Обрати гру зі словами цього списку». */
+    hint: TextSchema,
+    /** The sheet's title, e.g. «Грати зі списку». */
+    title: TextSchema,
+    /** The sheet's cancel button. */
+    cancel: TextSchema,
+  }),
+  /** Flashcards: their row on the Games hub, the card, its swipes and their end. */
+  flashcards: z.strictObject({
+    /** The few characters in their hub node, e.g. «▢». */
+    glyph: TextSchema,
+    title: TextSchema,
+    /** Their one line under the name on the hub and in the sheet. */
+    oneLiner: TextSchema,
+    /** Their note on the hub while they can't start, e.g. «Потрібно щонайменше 5 слів». */
+    tooFew: TextSchema,
+    /** The label in the header, e.g. «Картки · 4/15». Takes `{at}`, the card on show, and `{total}`. */
+    progress: templateOf('at', 'total'),
+    /** The same for VoiceOver, e.g. «Картка 4 з 15». */
+    progressLabel: templateOf('at', 'total'),
+    /** Under the Lemma on the front, e.g. «Торкнись, щоб перевернути». */
+    flip: TextSchema,
+    /** What a tap on the front does, for VoiceOver, with no gesture named, e.g. «Показує значення». */
+    flipHint: TextSchema,
+    /** The flip as a VoiceOver action, e.g. «Перевернути картку». */
+    flipAction: TextSchema,
+    /** The two buttons under the card, e.g. «Не знаю» and «Знаю». */
+    answers: z.strictObject({ unknown: TextSchema, known: TextSchema }),
+    /** The guide over the first deal on the device: three steps, each its title over a moving picture. */
+    guide: z.strictObject({
+      /** Closes the guide from any step, e.g. «Пропустити». */
+      skip: TextSchema,
+      /** The button to the next step, e.g. «Далі», and the last step's, e.g. «Почати». */
+      next: TextSchema,
+      start: TextSchema,
+      /** The step for VoiceOver, e.g. «Крок 1 з 3». Takes `{step}` and `{total}`. */
+      stepLabel: templateOf('step', 'total'),
+      /** The titles: the tap that flips, the swipe right and the swipe left. */
+      steps: z.strictObject({ flip: TextSchema, known: TextSchema, unknown: TextSchema }),
+      /** The Word on the picture's card, its Lemma with its Stress mark and its short meaning. */
+      example: z.strictObject({ lemma: TextSchema, meaning: TextSchema }),
+    }),
+    /** The end screen. */
+    end: z.strictObject({
+      /** The tiles, e.g. «Знаю» and «Не знаю». */
+      known: TextSchema,
+      unknown: TextSchema,
+      /** The title over the unknown Lemmas, e.g. «Повторити». */
+      unknownList: TextSchema,
+      /** Deals the unknown again, e.g. «Повторити ці 4», «Повторити 1 слово». */
+      again: PluralSchema,
+      /** Goes back to the list they came from, e.g. «До списку». */
+      toList: TextSchema,
+    }),
   }),
   /** The texts both final screens share (spec #1674). */
   finals: z.strictObject({

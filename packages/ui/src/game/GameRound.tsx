@@ -1,53 +1,32 @@
-import type {
-  CurrentGame,
-  GivenAnswer,
-  QuickQuestionAnswer,
-  QuickQuestionRound as AskedRound,
-  ReportableRound,
-  Round,
-  RoundAnswer,
-} from '@slovo/core';
-import { answerBanner, answerOutcome, askedOutcome, sentences } from '@slovo/core';
+import type { CurrentGame, GivenAnswer, Round, RoundAnswer } from '@slovo/core';
+import { answerBanner, answerOutcome } from '@slovo/core';
 import type { MascotState } from '@slovo/contracts';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import {
-  type LayoutChangeEvent,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConfirmationDialog } from '../primitives/ConfirmationDialog';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { useTapHold } from '../primitives/useTapHold';
+import { motion, roundBanner, roundMascotWidth, roundShort, space } from '../tokens';
 import {
-  entryCardFrame,
-  motion,
-  quickQuestionCard,
-  roundBanner,
-  roundMascotWidth,
-  roundShort,
-  space,
-  swipeStampLayout,
-  typeStyle,
-  roleTextSize,
-} from '../tokens';
-import { AnswerBanner, BannerRoom, bannerFoot, GivingBannerRoom, RoundLabel } from './AnswerBanner';
+  AnswerBanner,
+  BannerRoom,
+  bannerFoot,
+  bannerSeen,
+  GivingBannerRoom,
+  RoundLabel,
+} from './AnswerBanner';
 import { useShortRound } from './round-short';
-import { AnswerSheet, cardLine } from './AnswerSheet';
+import { AnswerSheet, cardLine, unrepeated } from './AnswerSheet';
 import { ChipsRound } from './ChipsRound';
+import { GameCountdown } from './GameCountdown';
 import { GameHeader } from './GameHeader';
 import { PairsRound } from './PairsRound';
-import { PagerScrollView } from '../primitives/VerticalPager';
-import { useOverCardFrameRef } from '../primitives/UndoToast';
-import { AnswerOptions, PickRound } from './PickRound';
-import { RoundCard, RoundKicker } from './RoundCard';
+import { PickRound } from './PickRound';
+import { RoundKicker } from './RoundCard';
 import { RoundLookContext } from './round-look';
 import { askedAs, cardOf, RoundHead, type CardText } from './RoundPrompt';
 import { TypedRound } from './TypedRound';
@@ -74,6 +53,10 @@ import { VowelRound } from './VowelRound';
  * without the Round's number and none in the modes the board
  * heads in ink, the options at the bottom; the Mascot, when given, stands
  * beside the question, waiting, glad, wincing or sad at the last Life lost.
+ * In a mode with a countdown, it stands in the Round's room, 3, 2, 1, under
+ * the header with its ✕, before the first Round shows; in a mode where a
+ * mistake costs time, the time it took, «−3 с», stands by the timer while
+ * its answer shows.
  */
 export function GameRound({
   game,
@@ -85,9 +68,9 @@ export function GameRound({
   onOpenLetter,
   title,
   timeLeft,
+  countdownLeft,
   mascot,
   onWaitFor = noWait,
-  onReportRound,
   backPresses,
 }: {
   game: CurrentGame;
@@ -105,15 +88,12 @@ export function GameRound({
   onOpenLetter: () => void;
   /** The play time left now in a timed Game, as the screen ticks it; the Game's own when none. */
   timeLeft?: number | undefined;
+  /** The countdown left now before the Game's first Round, as the screen ticks it; the Game's own when none. */
+  countdownLeft?: number | undefined;
   /** Draws the Mascot beside the question in a state at a width (`gameRoundMascot`); no Mascot if none. */
   mascot?: ((look: { state: MascotState; width: number }) => ReactNode) | undefined;
   /** Hands the Game what the banner waits for besides its delay: VoiceOver reading it. */
   onWaitFor?: (done: Promise<unknown>) => void;
-  /**
-   * «Погане питання?» on the banner of an answered pick Round: reports its
-   * options (ticket #2697); none while Mistake Reports are off.
-   */
-  onReportRound?: ((round: ReportableRound) => void) | undefined;
   /**
    * The device's Back presses (Android's): each asks «Вийти з гри?» as the ✕
    * does. Subscribes a taker that returns true when it took the press, and
@@ -138,9 +118,14 @@ export function GameRound({
     return true;
   });
   useEffect(() => backPresses?.(() => askOnBack()), [backPresses]);
+  // The countdown before the first Round, in a mode with one: no Round shows until it ends.
+  const counting = game.status === 'playing' ? game.countdown : undefined;
   // The options of a new Round take no tap while they rise in, so a fast tap meant for the Round
-  // before, or its «Далі», never answers this one (app pass 06.12).
-  const holdOptions = useTapHold(motion.cascade.duration, round.number);
+  // before, its «Далі» or the countdown never answers this one (app pass 06.12).
+  const holdOptions = useTapHold(
+    motion.cascade.duration,
+    counting === undefined ? round.number : 'countdown',
+  );
   const answerRound = (given: GivenAnswer) => {
     if (given.form === 'pick') {
       holdOptions(() => {
@@ -154,6 +139,8 @@ export function GameRound({
   // How tall the Round's scroll is, and where its question starts in it: a Round taller than the
   // screen rises over the banner no further than its question's top (app pass 06.12, iPhone SE).
   const [viewport, setViewport] = useState(0);
+  /** How tall the answer panel is, once one has shown. */
+  const [sheet, setSheet] = useState(0);
   const short = useShortRound();
   const insets = useSafeAreaInsets();
   // The banner's height before the Game has measured one: a one-line answer's.
@@ -161,10 +148,26 @@ export function GameRound({
   const [banner, setBanner] = useState<{ round: number; height: number; own: number }>();
   // The Core says whether the banner shows over the answered Round or is still ahead of it: every form
   // but pairs answers with it when the Game moves on by itself, as it does in the app, a timed Game too:
-  // its room keeps a fitted Round's options clear of «Мимо» (owner pass 08.12, iPhone SE).
+  // its room keeps a fitted Round's options clear of the banner (owner pass 08.12, iPhone SE).
   const bannerAt = answerBanner(game);
-  const bannerShown = bannerAt.at === 'shown';
   const bannerAhead = bannerAt.at !== 'none';
+  // The banner over the answered Round, and the last one shown, kept as the next Round starts under
+  // it until it has slid away (owner 27.12).
+  const bannerNow =
+    game.status === 'answered' && bannerAt.at === 'shown'
+      ? {
+          round: round.number,
+          answered: game.answered,
+          answerInOptions: round.form === 'pick',
+          praise: game.played.filter(({ right }) => right).length - 1,
+          onNext: bannerAt.movesOn === 'on-next',
+        }
+      : undefined;
+  // With no banner to see, nothing in the Round moves for one (owner 26.12).
+  const bannerShown = bannerNow !== undefined && bannerSeen(bannerNow);
+  const [lastBanner, setLastBanner] = useState(bannerNow);
+  if (bannerNow !== undefined && lastBanner?.round !== bannerNow.round) setLastBanner(bannerNow);
+  const bannerDrawn = bannerNow ?? lastBanner;
   const timed = game.time !== undefined;
   // A timed pick Round fits the screen: its question scrolls in itself over options always in sight (app pass 07.12, A-19).
   const fitted = timed && round.form === 'pick' && viewport > 0;
@@ -223,11 +226,16 @@ export function GameRound({
   // A place it already rises to is not asked again, so a slide under way never starts over.
   const reduceMotion = useReduceMotion();
   const risenTo = useRef<{ round: number; y: number }>(undefined);
+  /** How much of the scroll's foot what answered the Round covers: the banner, or the answer panel. */
+  const cover = bannerMeasured
+    ? banner.own
+    : bannerNow === undefined && answer !== undefined
+      ? sheet
+      : 0;
   const rise = () => {
-    if (!bannerMeasured) return;
+    if (cover === 0) return;
     const end = Math.max(0, contentHeight.current - viewport);
-    const overBanner =
-      rightFoot?.round === round.number ? rightFoot.foot - (viewport - banner.own) : 0;
+    const overBanner = rightFoot?.round === round.number ? rightFoot.foot - (viewport - cover) : 0;
     const y = Math.min(end, Math.max(riseTop ?? end, overBanner));
     if (labelShown && questionTop !== undefined && y > questionTop) setLabelGoneIn(round.number);
     if (risenTo.current?.round === round.number && risenTo.current.y === y) return;
@@ -237,7 +245,7 @@ export function GameRound({
   const riseNow = useEffectEvent(rise);
   useEffect(() => {
     riseNow();
-  }, [bannerMeasured, viewport, riseTop, rightFoot, banner?.own]);
+  }, [cover, viewport, riseTop, rightFoot]);
 
   // A new Round starts at its top, whatever the Round before scrolled to (app pass 07.12, A-13).
   useEffect(() => {
@@ -260,129 +268,161 @@ export function GameRound({
                 left: timeLeft ?? game.time.left,
                 limit: game.timeLimit,
                 running: game.time.endsAt !== undefined,
+                lost:
+                  game.status === 'answered' &&
+                  game.answered.kind === 'wrong' &&
+                  game.answered.timeLost !== undefined
+                    ? { ms: game.answered.timeLost, round: round.number }
+                    : undefined,
               }
         }
         onExit={() => {
           setAsking(true);
         }}
       />
-      {/* The answer banner's tap anywhere covers the body alone, never the ✕ over it (app pass 06.12). */}
-      <View testID="game-round-body" style={styles.screen}>
-        {/* The mode and the Round stand still over the scroll, so no answer moves them out of sight (app pass 07.12, A-13). */}
-        {kickerPinned && (
-          <View style={[styles.kickerBar, short && styles.shortKickerBar]}>
-            <RoundKicker kicker={look.kicker} />
-          </View>
-        )}
-        <ScrollView
-          ref={scroll}
-          testID="game-round-scroll"
-          onLayout={({ nativeEvent }) => {
-            setViewport(nativeEvent.layout.height);
-          }}
-          onContentSizeChange={(_, height) => {
-            contentHeight.current = height;
-            rise();
-          }}
-          showsVerticalScrollIndicator={false}
-          showsHorizontalScrollIndicator={false}
-          // A typed Round's «Перевірити» checks at the first tap, the keyboard still up (app pass 07.12, B-12).
-          keyboardShouldPersistTaps="handled"
-          scrollEnabled={!fitted}
-          contentContainerStyle={[
-            styles.round,
-            round.form !== 'pick' && styles.roundWithoutOptions,
-            short && styles.shortRound,
-            short && round.form !== 'pick' && styles.shortRoundWithoutOptions,
-            kickerPinned && (short ? styles.shortUnderKicker : styles.underKicker),
-            fitted && { height: viewport },
-          ]}
-        >
-          {/* The question of a pick Round stands in the middle of the room over its options (owner 06.12). */}
-          {round.form === 'pick' && (
-            <View testID="game-room-over" style={[styles.room, short && styles.shortRoom]} />
+      {/* The countdown stands in the Round's room; its ✕ leaves as in a Round. */}
+      {counting !== undefined ? (
+        <GameCountdown
+          testID="game-countdown"
+          remainingMs={countdownLeft ?? counting.left}
+          spoken={(seconds) => fill(strings.game.round.countdown, { seconds: String(seconds) })}
+        />
+      ) : (
+        /* The answer banner's tap anywhere covers the body alone, never the ✕ over it (app pass 06.12). */
+        <View testID="game-round-body" style={styles.screen}>
+          {/* The mode and the Round stand still over the scroll, so no answer moves them out of sight (app pass 07.12, A-13). */}
+          {kickerPinned && (
+            <View style={[styles.kickerBar, short && styles.shortKickerBar]}>
+              <RoundKicker kicker={look.kicker} />
+            </View>
           )}
-          {/* Where the question's label starts: a Round that rises past it hides it. */}
-          <View
-            testID="game-question-top"
+          <ScrollView
+            ref={scroll}
+            testID="game-round-scroll"
             onLayout={({ nativeEvent }) => {
-              setQuestionTop(nativeEvent.layout.y);
+              setViewport(nativeEvent.layout.height);
             }}
-            style={[styles.questionTop, short && styles.shortQuestionTop]}
-          />
-          {labelShown && (
-            <RoundLabel gone={bannerMeasured && labelGoneIn === round.number} onFoot={setLabelFoot}>
-              <RoundHead
-                label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
-                heading={round.form === 'vowel' || round.form === 'pairs'}
-                testID={round.form === 'pairs' ? 'game-prompt' : undefined}
+            onContentSizeChange={(_, height) => {
+              contentHeight.current = height;
+              rise();
+            }}
+            showsVerticalScrollIndicator={false}
+            showsHorizontalScrollIndicator={false}
+            // A typed Round's «Перевірити» checks at the first tap, the keyboard still up (app pass 07.12, B-12).
+            keyboardShouldPersistTaps="handled"
+            scrollEnabled={!fitted}
+            contentContainerStyle={[
+              styles.round,
+              round.form !== 'pick' && styles.roundWithoutOptions,
+              short && styles.shortRound,
+              short && round.form !== 'pick' && styles.shortRoundWithoutOptions,
+              kickerPinned && (short ? styles.shortUnderKicker : styles.underKicker),
+              fitted && { height: viewport },
+            ]}
+          >
+            {/* The question of a pick Round stands in the middle of the room over its options (owner 06.12). */}
+            {round.form === 'pick' && (
+              <View testID="game-room-over" style={[styles.room, short && styles.shortRoom]} />
+            )}
+            {/* Where the question's label starts: a Round that rises past it hides it. */}
+            <View
+              testID="game-question-top"
+              onLayout={({ nativeEvent }) => {
+                setQuestionTop(nativeEvent.layout.y);
+              }}
+              style={[styles.questionTop, short && styles.shortQuestionTop]}
+            />
+            {labelShown && (
+              <RoundLabel
+                gone={bannerMeasured && labelGoneIn === round.number}
+                onFoot={setLabelFoot}
+              >
+                <RoundHead
+                  label={round.form === 'pairs' ? strings.game.round.pairsHint : asked.label}
+                  heading={round.form === 'vowel' || round.form === 'pairs'}
+                  testID={round.form === 'pairs' ? 'game-prompt' : undefined}
+                />
+              </RoundLabel>
+            )}
+            <RoundLookContext.Provider value={look}>
+              <FormRound
+                round={round}
+                label={asked.label}
+                card={card}
+                onAnswer={answerRound}
+                onOpenLetter={onOpenLetter}
+                onRightFoot={(foot) => {
+                  setRightFoot({ round: round.number, foot });
+                }}
               />
-            </RoundLabel>
-          )}
-          <RoundLookContext.Provider value={look}>
-            <FormRound
-              round={round}
-              label={asked.label}
-              card={card}
-              onAnswer={answerRound}
-              onOpenLetter={onOpenLetter}
-              onRightFoot={(foot) => {
-                setRightFoot({ round: round.number, foot });
+            </RoundLookContext.Provider>
+            {/* The Round's own padding at its foot already keeps the options off the banner's top. */}
+            {bannerRoom !== undefined &&
+              (timed && round.form === 'pick' ? (
+                <GivingBannerRoom
+                  key={round.number}
+                  height={Math.max(0, bannerRoom - roundPadding)}
+                  shown={bannerShown}
+                  needed={bannerMeasured ? Math.max(0, banner.own - roundPadding) : 0}
+                />
+              ) : (
+                <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
+              ))}
+            {/* The answer panel covers nothing the Round cannot scroll clear of it. */}
+            {bannerNow === undefined && answer !== undefined && (
+              <View
+                testID="game-sheet-room"
+                style={{ height: Math.max(0, sheet - roundPadding) }}
+              />
+            )}
+          </ScrollView>
+          {bannerDrawn !== undefined && (
+            <AnswerBanner
+              key={bannerDrawn.round}
+              answered={bannerDrawn.answered}
+              answerInOptions={bannerDrawn.answerInOptions}
+              praise={bannerDrawn.praise}
+              onWaitFor={onWaitFor}
+              onNext={bannerDrawn.onNext ? onNext : undefined}
+              onTap={onNext}
+              leaving={bannerNow === undefined}
+              onGone={() => {
+                setLastBanner(undefined);
+              }}
+              onHeight={(height) => {
+                // The room never shrinks in a Game: a shorter banner leaves the next
+                // taller one its room, so it moves nothing (app pass 07.12, A-13).
+                setBanner((last) => ({
+                  round: round.number,
+                  height: Math.max(height, last?.height ?? bannerGuess),
+                  own: height,
+                }));
               }}
             />
-          </RoundLookContext.Provider>
-          {/* The Round's own padding at its foot already keeps the options off the banner's top. */}
-          {bannerRoom !== undefined &&
-            (timed && round.form === 'pick' ? (
-              <GivingBannerRoom
-                key={round.number}
-                height={Math.max(0, bannerRoom - roundPadding)}
-                shown={bannerShown}
-              />
-            ) : (
-              <BannerRoom height={Math.max(0, bannerRoom - roundPadding)} />
-            ))}
-        </ScrollView>
-        {game.status === 'answered' && bannerShown ? (
-          <AnswerBanner
-            key={round.number}
-            answered={game.answered}
-            answerInOptions={round.form === 'pick'}
-            praise={game.played.filter(({ right }) => right).length - 1}
-            onWaitFor={onWaitFor}
-            onNext={bannerAt.movesOn === 'on-next' ? onNext : undefined}
-            onTap={onNext}
-            onReport={
-              onReportRound === undefined || game.reportable === undefined
-                ? undefined
-                : () => {
-                    if (game.reportable !== undefined) onReportRound(game.reportable);
-                  }
-            }
-            onHeight={(height) => {
-              // The room never shrinks in a Game: a right answer's shorter banner leaves the next
-              // wrong one its room, so it moves nothing (app pass 07.12, A-13).
-              setBanner((last) => ({
-                round: round.number,
-                height: Math.max(height, last?.height ?? bannerGuess),
-                own: height,
-              }));
-            }}
-          />
-        ) : (
-          <AnswerSheet
-            answer={answer}
-            line={
-              answer === undefined ? undefined : cardLine(answer.sheet, game.played.at(-1)?.entry)
-            }
-            onNext={onNext}
-          />
-        )}
-      </View>
+          )}
+          {bannerNow === undefined && (
+            <AnswerSheet
+              answer={answer}
+              line={
+                answer === undefined
+                  ? undefined
+                  : unrepeated(
+                      cardLine(answer.sheet, game.played.at(-1)?.entry),
+                      answer.right,
+                      inSight(round),
+                    )
+              }
+              onNext={onNext}
+              onHeight={setSheet}
+            />
+          )}
+        </View>
+      )}
       <ConfirmationDialog
         visible={asking}
         title={exit.title}
-        message={exit.message}
+        // A List Game keeps no Best result, so it has no record to miss.
+        message={game.list === undefined ? exit.message : undefined}
         destructiveLabel={exit.confirm}
         cancelLabel={exit.cancel}
         onDestructive={() => {
@@ -401,6 +441,18 @@ export function GameRound({
 /** Waits for nothing besides the banner's delay. */
 function noWait(): void {
   // Nothing to wait for.
+}
+
+/** The texts the Round shows besides its answer, which the panel of a right answer never repeats. */
+function inSight(round: Round): readonly (string | undefined)[] {
+  switch (round.form) {
+    case 'pick':
+      return [round.prompt, round.definition, ...round.options.map(({ text }) => text)];
+    case 'pairs':
+      return round.definitions.map(({ shown }) => shown);
+    default:
+      return [round.prompt];
+  }
 }
 
 /**
@@ -465,187 +517,12 @@ function FormRound({
   }
 }
 
-/**
- * A Quick Question in the Feed, one card as board f3 draws it: its label on
- * an ink tag, the prompt asked as the Game asks it (a Tip's question under the
- * Tip's label, the non-standard form the Tip replaces under it, «замість
- * «…»»), and the four options with their keys. VoiceOver reads the tag as
- * the card's heading, its label and then the title. Once
- * answered, the options show the right one and the one picked, and the
- * Game's sheet after an answer explains it, right or wrong, until «Далі»
- * closes it; the reader turns on to the next card.
- */
-export function QuickQuestionRound({
-  title,
-  round,
-  label,
-  answer,
-  onAnswer,
-}: {
-  title: string;
-  /** The Round as the reader sees it before the pick, the right option kept out. */
-  round: AskedRound;
-  /** The Game Mode's label, over the prompt of a Round asked under the mode's label. */
-  label: string;
-  /** The pick as the Core judged it; none yet. */
-  answer: QuickQuestionAnswer | undefined;
-  onAnswer: (option: number) => void;
-}) {
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const { strings, voice } = useEdition();
-  const asked = askedAs(round, label, strings.game.round);
-  const instead =
-    round.nonStandardForm === undefined
-      ? undefined
-      : fill(strings.game.round.prompts.instead, { wrong: round.nonStandardForm });
-  // Only the answer given now plays, not one kept from an earlier visit.
-  useOutcomeFeedback(answer && askedOutcome(answer));
-  // The sheet explains the answer picked on this card, not one kept from an earlier visit; a card
-  // drawn again while the sheet is open shows the same answer, which VoiceOver does not hear again.
-  const [picked, setPicked] = useState(false);
-  const explained = picked ? answer : undefined;
-  // A toast raised over the card spans it, just above the tab bar (owner, 09.12).
-  const frameRef = useOverCardFrameRef();
-  const fit = useQuickQuestionFit();
-  return (
-    <View
-      testID="quick-question"
-      style={[styles.quickQuestion, fit.stretched && styles.quickQuestionStretched]}
-    >
-      <View
-        ref={frameRef}
-        testID="quick-question-card"
-        style={[
-          styles.quickQuestionCard,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}
-      >
-        {/* The card fills its page and a long question scrolls inside it, never the page (owner, 16.11). */}
-        <PagerScrollView
-          testID="quick-question-scroll"
-          contentContainerStyle={styles.quickQuestionContent}
-          onLayout={fit.onViewLayout}
-          onContentSizeChange={fit.onContentSize}
-        >
-          <View
-            testID="quick-question-tag"
-            accessible
-            accessibilityRole="header"
-            // The tag's visible label first, so the name VoiceOver reads holds what it shows;
-            // a label that is the title itself, the Word Meaning question's, is read once.
-            accessibilityLabel={asked.label === title ? title : sentences([asked.label, title])}
-            style={[styles.quickQuestionTag, { backgroundColor: colors.ink }]}
-          >
-            <Text
-              {...roleTextSize('quickQuestionTag')}
-              {...voice}
-              style={[typeStyle('quickQuestionTag', tokens), { color: colors.background }]}
-            >
-              {asked.label}
-            </Text>
-          </View>
-          <RoundCard
-            label={asked.label}
-            prompt={asked.prompt}
-            highlight={round.highlight}
-            gap={undefined}
-            definition={round.definition}
-            quickQuestion={{ instead }}
-          />
-          {/* The options stand at the card's foot; a question too long for that pushes them down (owner 06.12). */}
-          <View
-            testID="quick-question-room"
-            style={styles.quickQuestionRoom}
-            onLayout={fit.onRoomLayout}
-          />
-          <AnswerOptions
-            options={round.options}
-            answer={answer}
-            inQuickQuestion
-            onPick={(option) => {
-              setPicked(true);
-              onAnswer(option);
-            }}
-          />
-        </PagerScrollView>
-      </View>
-      <AnswerSheet
-        answer={explained}
-        line={explained === undefined ? undefined : cardLine(explained.sheet, explained.entry)}
-        onNext={() => {
-          setPicked(false);
-        }}
-      />
-    </View>
-  );
-}
-
-/** The room a Quick Question's card leaves under it at the Word card's height. */
-const QUICK_QUESTION_ROOM = swipeStampLayout.room + entryCardFrame.shadow;
-
-/**
- * Whether a Quick Question's card stretches down over the room it leaves under
- * it: only when its question and options would not fit the Word card's height,
- * so a short one keeps the Feed's card height and a long one scrolls only once
- * the full height is not enough (owner 09.12). By what the content needs, the
- * room over the options left out, so the card never swings between the two.
- */
-function useQuickQuestionFit() {
-  const [view, setView] = useState(0);
-  const [content, setContent] = useState(0);
-  const [room, setRoom] = useState(0);
-  const [stretched, setStretched] = useState(false);
-  const needed = content - room;
-  const normal = view - (stretched ? QUICK_QUESTION_ROOM : 0);
-  const shouldStretch = view > 0 && content > 0 && needed > normal + 0.5;
-  if (view > 0 && content > 0 && shouldStretch !== stretched) setStretched(shouldStretch);
-  return {
-    stretched,
-    onViewLayout: (event: LayoutChangeEvent) => {
-      setView(event.nativeEvent.layout.height);
-    },
-    onContentSize: (_width: number, height: number) => {
-      setContent(height);
-    },
-    onRoomLayout: (event: LayoutChangeEvent) => {
-      setRoom(event.nativeEvent.layout.height);
-    },
-  };
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   // Half the room the question of a pick Round leaves, over it; the other half under it.
   room: { flexGrow: 1, marginTop: -space[5] },
   // The Round fills the screen, so its options sit at the bottom.
   round: { flexGrow: 1, gap: space[5], padding: space[6] },
-  // The Feed's page frames the Quick Question's card as it does a Word card (owner 16.11).
-  // Ends where a framed Word card's face ends: over the room it leaves for the swipe stamp
-  // and its offset shadow, so both cards in the Feed are the same height (owner 21.11).
-  quickQuestion: { flex: 1, paddingBottom: QUICK_QUESTION_ROOM },
-  // A question and options too long for that take the room under the card too (owner 09.12).
-  quickQuestionStretched: { paddingBottom: 0 },
-  quickQuestionCard: {
-    flex: 1,
-    borderRadius: quickQuestionCard.radius,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  quickQuestionContent: {
-    flexGrow: 1,
-    gap: quickQuestionCard.gap,
-    paddingVertical: quickQuestionCard.paddingVertical,
-    paddingHorizontal: quickQuestionCard.paddingHorizontal,
-  },
-  // The room left over the options, without the gap it adds of its own.
-  quickQuestionRoom: { flexGrow: 1, marginTop: -quickQuestionCard.gap },
-  quickQuestionTag: {
-    alignSelf: 'flex-start',
-    paddingVertical: quickQuestionCard.tag.paddingVertical,
-    paddingHorizontal: quickQuestionCard.tag.paddingHorizontal,
-    transform: [{ skewX: quickQuestionCard.tag.skew }],
-  },
   // A Round of a form without options keeps one gap more under its content than a pick Round.
   roundWithoutOptions: { paddingBottom: space[6] + space[5] },
   // A short window (iPhone SE): a tighter Round, so the question, the options and «МИМО» show together.

@@ -13,6 +13,7 @@ import MixTabScreen from '../app/mix';
 import MixScreen from '../app/settings/mix';
 import HiddenScreen from '../app/settings/hidden';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
+import { correctionIn, wordIn } from './test-support';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { screenSettled } from '../use-open-screen';
 
@@ -25,6 +26,22 @@ const shippedEdition = loadEdition(config);
 
 /** The composition the Mix screen reads, opened afresh for each test. */
 let composition: Composition;
+
+/** The Language Pack's Categories, in its order. */
+const categories: Category[] = [
+  {
+    id: 'human-body',
+    displayName: 'Людина і тіло',
+    description: 'Людина.',
+    tone: 'loud',
+  },
+  {
+    id: 'emotions-character',
+    displayName: 'Емоції та характер',
+    description: 'Емоції.',
+    tone: 'loud',
+  },
+];
 
 /** The Language Pack's Categories of Corrections, in its order. */
 const correctionCategories: Category[] = [
@@ -63,21 +80,13 @@ async function openCorrectionCategories() {
 beforeEach(async () => {
   composition = await openComposition({
     content: createMemoryContentPort({
-      categories: [
-        {
-          id: 'human-body',
-          displayName: 'Людина і тіло',
-          description: 'Людина.',
-          tone: 'loud',
-        },
-        {
-          id: 'emotions-character',
-          displayName: 'Емоції та характер',
-          description: 'Емоції.',
-          tone: 'loud',
-        },
-      ],
+      categories,
+      words: categories.flatMap(({ id }) => [
+        wordIn(id),
+        ...(shippedEdition.subcategories[id] ?? []).map((one) => wordIn(id, one.id)),
+      ]),
       correctionCategories,
+      corrections: correctionCategories.map(({ id }) => correctionIn(id)),
     }),
     edition: shippedEdition,
     userState: await seedUserState(),
@@ -115,35 +124,39 @@ const mixStrings = editionStrings.mix;
 const selected = (count: number) => fill(mixStrings.count, { selected: String(count), total: '2' });
 
 const hidden = { includeHiddenElements: true };
-const cover = (id: string) => screen.getByTestId(`mix-chip-${id}`, hidden);
+/** The strip «Слова» at the foot of a Category's cover, which opens it. */
+const strip = (id: string) => screen.getByTestId(`mix-chip-${id}`, hidden);
+/** A Category's cover over its strip, the checkbox that says whether it is in the Mix. */
+const box = (id: string) => screen.getByTestId(`mix-chip-${id}-toggle`, hidden);
 
 describe('the Category covers on the Мій Мікс screen', () => {
   it('shows a cover for each Category, every one chosen, in its group, under «N з M»', async () => {
     await renderChoices();
-    expect(screen.getByRole('button', { name: 'Людина і тіло' })).toBeSelected();
-    expect(screen.getByRole('button', { name: 'Емоції та характер' })).toBeSelected();
+    expect(screen.getByRole('checkbox', { name: 'Людина і тіло' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Емоції та характер' })).toBeChecked();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(2));
     expect(screen.getByRole('header', { name: 'Про людину' })).toBeOnTheScreen();
-    expect(screen.getByTestId('mix-group-0')).toHaveTextContent(
-      fill(mixStrings.group.toggle, { selected: '2', total: '2', action: mixStrings.group.none }),
+    expect(screen.getByTestId('mix-group-0-count')).toHaveTextContent('2 з 2');
+    expect(screen.getByRole('button', { name: 'Зняти всі: Про людину' })).toHaveTextContent(
+      'Зняти всі',
     );
   });
 
   it('counts the choice as a cover turns off and on', async () => {
     await renderChoices();
-    await press('mix-chip-emotions-character');
-    expect(screen.getByRole('button', { name: 'Емоції та характер' })).not.toBeSelected();
+    await press('mix-chip-emotions-character-toggle');
+    expect(screen.getByRole('checkbox', { name: 'Емоції та характер' })).not.toBeChecked();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
-    await press('mix-chip-emotions-character');
+    await press('mix-chip-emotions-character-toggle');
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(2));
   });
 
   it('counts the choice beside the title in the same frame as the cover, before the Mix keeps it', async () => {
     await renderChoices();
 
-    await press('mix-chip-emotions-character');
+    await press('mix-chip-emotions-character-toggle');
 
-    expect(cover('emotions-character')).not.toBeSelected();
+    expect(box('emotions-character')).not.toBeChecked();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
     expect(screen.getByTestId('mix-selected')).toHaveAccessibleName('Вибрано 1 з 2 тем');
     expect(composition.mix.state.categoryIds).toContain('emotions-character');
@@ -152,7 +165,7 @@ describe('the Category covers on the Мій Мікс screen', () => {
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
   });
 
-  it('counts a group’s «зняти» beside the title before the Mix keeps it', async () => {
+  it('counts a group’s «Зняти всі» beside the title before the Mix keeps it', async () => {
     await renderChoices();
     const write = composition.mix.setCategories.bind(composition.mix);
     let written: () => void = () => undefined;
@@ -173,8 +186,8 @@ describe('the Category covers on the Мій Мікс screen', () => {
 
   it('keeps the last Category in the Mix and says why', async () => {
     await renderChoices();
-    await press('mix-chip-emotions-character');
-    const last = screen.getByRole('button', { name: 'Людина і тіло' });
+    await press('mix-chip-emotions-character-toggle');
+    const last = screen.getByRole('checkbox', { name: 'Людина і тіло' });
     // Not disabled: a disabled cover drops the tap on the device, and the toast with it (app pass 06.12).
     expect(last).toBeEnabled();
     expect(last.props['accessibilityHint']).toBe(mixStrings.lastCategoryHint);
@@ -182,8 +195,8 @@ describe('the Category covers on the Мій Мікс screen', () => {
     expect(last).not.toHaveStyle({ opacity: disabledOpacity });
     // No line under the grid: the toast alone says it, never twice (app pass 07.12, B-35).
     expect(screen.queryByText(mixStrings.lastCategoryHint, hidden)).not.toBeOnTheScreen();
-    await press('mix-chip-human-body');
-    expect(last).toBeSelected();
+    await press('mix-chip-human-body-toggle');
+    expect(last).toBeChecked();
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(1));
     // The tap is never silent: a toast says why (app pass 06.12).
     expect(screen.getByTestId('undo-toast-message', hidden)).toHaveTextContent(
@@ -191,17 +204,16 @@ describe('the Category covers on the Мій Мікс screen', () => {
     );
   });
 
-  it('puts every Category of a group back in with «усі»', async () => {
+  it('puts every Category of a group back in with «Вибрати всі»', async () => {
     await renderChoices();
-    await press('mix-chip-emotions-character');
-    expect(screen.getByTestId('mix-group-0')).toHaveTextContent(
-      fill(mixStrings.group.toggle, { selected: '1', total: '2', action: mixStrings.group.all }),
-    );
+    await press('mix-chip-emotions-character-toggle');
+    expect(screen.getByTestId('mix-group-0-count')).toHaveTextContent('1 з 2');
+    expect(screen.getByTestId('mix-group-0')).toHaveTextContent('Вибрати всі');
     await press('mix-group-0');
     expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(2));
   });
 
-  it('keeps one cover lit at once when «зняти» takes out a group that holds the last Categories', async () => {
+  it('keeps one cover lit at once when «Зняти всі» takes out a group that holds the last Categories', async () => {
     await renderChoices();
     const write = composition.mix.setCategories.bind(composition.mix);
     let written: () => void = () => undefined;
@@ -215,19 +227,19 @@ describe('the Category covers on the Мій Мікс screen', () => {
 
     await press('mix-group-0');
 
-    expect(cover('emotions-character')).toBeSelected();
-    expect(cover('human-body')).not.toBeSelected();
+    expect(box('emotions-character')).toBeChecked();
+    expect(box('human-body')).not.toBeChecked();
     written();
     await settle();
-    expect(cover('emotions-character')).toBeSelected();
-    expect(cover('human-body')).not.toBeSelected();
+    expect(box('emotions-character')).toBeChecked();
+    expect(box('human-body')).not.toBeChecked();
   });
 
-  it('opens a Category’s screen on a long press of its cover, and leaves it in the Mix', async () => {
+  it('opens a Category’s screen on a tap of its strip «Слова», and leaves it in the Mix', async () => {
     await renderChoices('/mix');
     screenSettled();
 
-    await fireEvent(cover('emotions-character'), 'longPress');
+    await fireEvent.press(strip('emotions-character'));
     await settle();
 
     expect(screen).toHavePathname('/mix/category/emotions-character');
@@ -238,31 +250,101 @@ describe('the Category covers on the Мій Мікс screen', () => {
     await renderChoices('/settings/mix');
     screenSettled();
 
-    await fireEvent(cover('emotions-character'), 'longPress');
+    await fireEvent.press(strip('emotions-character'));
     await settle();
 
     expect(screen).toHavePathname('/settings/category/emotions-character');
   });
 
-  it('opens the last Category’s screen on a long press, though its cover takes no tap', async () => {
+  it('opens the last Category’s screen by its strip, though its cover takes nothing out', async () => {
     await renderChoices('/mix');
-    await press('mix-chip-emotions-character');
+    await press('mix-chip-emotions-character-toggle');
     screenSettled();
 
-    await fireEvent(cover('human-body'), 'longPress');
+    await fireEvent.press(strip('human-body'));
     await settle();
 
     expect(screen).toHavePathname('/mix/category/human-body');
   });
 
+  it('takes a Category out on a tap of its cover and stays on the screen', async () => {
+    await renderChoices('/mix');
+    screenSettled();
+
+    await press('mix-chip-emotions-character-toggle');
+
+    expect(box('emotions-character')).not.toBeChecked();
+    expect(screen).toHavePathname('/mix');
+  });
+
+  it('names the strip «Слова: …» to VoiceOver, apart from the checkbox', async () => {
+    await renderChoices();
+
+    expect(screen.getByRole('button', { name: 'Слова: Людина і тіло' })).toBe(strip('human-body'));
+    expect(strip('human-body')).toHaveTextContent('Слова');
+  });
+
+  it('says which Category went and puts it back with «Скасувати»', async () => {
+    await renderChoices();
+    await press('mix-chip-emotions-character-toggle');
+    expect(screen.getByTestId('undo-toast-message', hidden)).toHaveTextContent(
+      'Прибрано: Емоції та характер',
+    );
+
+    await press('undo-toast-action');
+
+    expect(box('emotions-character')).toBeChecked();
+    await tapsSettled();
+    expect(composition.mix.state.categoryIds).toContain('emotions-character');
+  });
+
+  it('puts a Category that was in only in part back with the same Subcategories out', async () => {
+    const [first] = shippedEdition.subcategories['emotions-character'] ?? [];
+    if (first === undefined) throw new Error('The Edition has no Subcategory to take out');
+    await composition.mix.setSubcategory('emotions-character', first.id, false);
+    await renderChoices();
+    await press('mix-chip-emotions-character-toggle');
+    // Kept before the undo: the Mix forgets the Subcategories of a Category that is out.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(700);
+    });
+    expect(composition.mix.state.categoryIds).not.toContain('emotions-character');
+
+    await press('undo-toast-action');
+    await tapsSettled();
+
+    expect(composition.mix.state.categoryIds).toContain('emotions-character');
+    expect(composition.mix.state.subcategoriesOut).toEqual({ 'emotions-character': [first.id] });
+  });
+
+  it('says how many a group’s «Зняти всі» took out, that one stays, and puts them back', async () => {
+    await renderChoices();
+    await press('mix-group-0');
+    expect(screen.getByTestId('undo-toast-message', hidden)).toHaveTextContent(
+      'Прибрано тем: 1. Одна лишається завжди.',
+    );
+
+    await press('undo-toast-action');
+
+    expect(screen.getByTestId('mix-selected')).toHaveTextContent(selected(2));
+  });
+
+  it('takes the toast away once the Category is back in by its cover', async () => {
+    await renderChoices();
+    await press('mix-chip-emotions-character-toggle');
+    await press('mix-chip-emotions-character-toggle');
+
+    expect(screen.queryByTestId('undo-toast', hidden)).toBeNull();
+  });
+
   it('has VoiceOver read «N з M» as the Categories in the Mix', async () => {
     await renderChoices();
-    await press('mix-chip-emotions-character');
+    await press('mix-chip-emotions-character-toggle');
 
     expect(screen.getByTestId('mix-selected')).toHaveAccessibleName('Вибрано 1 з 2 тем');
   });
 
-  it('gives a group’s «усі» / «зняти» a tap area of the full touch target', async () => {
+  it('gives a group’s «Вибрати всі» / «Зняти всі» a tap area of the full touch target', async () => {
     await renderChoices();
 
     expect(StyleSheet.flatten(screen.getByTestId('mix-group-0').props['style'])).toHaveProperty(
@@ -293,7 +375,7 @@ describe('the Categories of Corrections on the Мій Мікс screen', () => {
     await press('mix-correction-chip-work');
     expect(chipOf('work')).not.toBeSelected();
     expect(chipOf('shop')).toBeSelected();
-    expect(cover('human-body')).toBeSelected();
+    expect(box('human-body')).toBeChecked();
     expect(composition.mix.state.correctionCategories.categoryIds).toEqual(['shop']);
 
     await press('mix-correction-chip-work');
@@ -364,7 +446,7 @@ describe('eligibility on the Мій Мікс screen', () => {
     spyOnEntering(events);
     await renderChoices();
 
-    await press('mix-chip-emotions-character');
+    await press('mix-chip-emotions-character-toggle');
     await tapsSettled();
 
     expect(events).toEqual(['held', 'mix human-body']);
@@ -375,7 +457,7 @@ describe('eligibility on the Мій Мікс screen', () => {
     spyOnEntering(events);
     await renderChoices();
 
-    await press('mix-chip-emotions-character');
+    await press('mix-chip-emotions-character-toggle');
     await act(async () => {
       router.push('/settings/hidden');
       await Promise.resolve();

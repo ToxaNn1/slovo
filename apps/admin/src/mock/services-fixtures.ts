@@ -230,10 +230,10 @@ export const SERVICE_USAGE = [
       state: 'read',
       reading: {
         kind: 'metered',
-        usage: [
-          { name: 'compute', unit: 'CU-hours', used: 38.4, limit: 100 },
-          { name: 'storage', unit: 'GB', used: 0.31, limit: 0.5 },
-          { name: 'egress', unit: 'GB', used: 4.6, limit: 5 },
+        usage: [{ name: 'egress', unit: 'GB', used: 45.3, limit: 500 }],
+        billed: [
+          { name: 'compute', unit: 'CU-hours', used: 118.9, usd: 12.6 },
+          { name: 'storage', unit: 'GB', used: 0.46, usd: 0.16 },
         ],
       },
       readAt: '2026-11-17T07:30:00.000Z',

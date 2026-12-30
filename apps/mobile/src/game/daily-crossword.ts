@@ -19,7 +19,7 @@ import { solveTimeText } from './crossword-share';
 /** What the Daily Crossword's card draws: the crossing one's card in board 08's states. */
 export interface DailyCrosswordCardContent {
   readonly title: string;
-  /** The red tag over its name while unsolved, «Щодня нове». */
+  /** The filled tag over its name while unsolved, «Щодня нове». */
   readonly kicker: string;
   readonly state: CrosswordDayCardState;
 }

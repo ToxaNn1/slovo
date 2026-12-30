@@ -13,6 +13,7 @@
     "monochrome": "editions/uk/assets/android-icon-monochrome.png"
   },
   "notificationIcon": "editions/uk/assets/notification-icon.png",
+  "appIcons": "editions/uk/assets/app-icons/app-icons.json",
   "splash": "editions/uk/decor/splash.json",
   "defaultEdition": "uk",
   "buildProfiles": {

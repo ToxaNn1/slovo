@@ -20,13 +20,13 @@ import type {
   PlayedRound,
   QuickQuestionAnswer,
   QuickQuestionRound as AskedRound,
-  ReportableRound,
   RoundAnswer,
   RoundBlank,
 } from '@slovo/core';
 import {
   coreTokens,
   EditionProvider,
+  FeedPage,
   fill,
   GameRound,
   HapticsProvider,
@@ -50,10 +50,13 @@ import {
 import { useState } from 'react';
 import {
   AccessibilityInfo,
+  BackHandler,
   Dimensions,
   Platform,
+  processColor,
   ScrollView,
   StyleSheet,
+  View,
   type ViewStyle,
 } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -61,19 +64,18 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 import {
+  answerPanelFill,
   entryCardFrame,
   roundBanner,
   roundShort,
   space,
   swipeStampLayout,
-  typeRoles,
 } from '../tokens';
 
 /** What a Game takes from the registered Game Mode it is played in. */
 const inMode = ({ id, presentation = {} }: GameMode) => ({ modeId: id, presentation });
 
 const strings = testStrings({
-  mistakeReport: { roundAction: 'Bad question?' },
   game: {
     round: {
       header: '{mode} · {n}/{total}',
@@ -101,6 +103,9 @@ const strings = testStrings({
       typed: { label: 'Your answer', submit: 'Check' },
       timer: { one: '{count} second left', other: '{count} seconds left' },
       timerShown: '{seconds} s',
+      timeLost: '−{seconds} s',
+      timeLostLabel: { one: 'minus {count} second', other: 'minus {count} seconds' },
+      countdown: 'Starts in {seconds}',
       prompts: {
         meaning: '“{word}” means…',
         instead: 'instead of “{wrong}”',
@@ -188,11 +193,14 @@ function answered(game: PlayingGame, given: GivenAnswer): PlayingGame {
   return answeredPick(game, given);
 }
 
+/** The Game with the countdown, which an answered Game never holds, left out. */
+const counted = ({ countdown: _countdown, ...game }: PlayingGame) => game;
+
 /** The Game with its pick Round answered with the option at that place. */
 function answeredPick(game: PlayingGame, given: GivenAnswer): PlayingGame {
   const chosen = given.form === 'pick' ? given.option : -1;
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -274,7 +282,7 @@ function answeredVowel(game: PlayingGame, chosen: number): PlayingGame {
   if (held === undefined) throw new Error(`No vowel Round is «${round.prompt}»`);
   const right = held.stressed.includes(chosen);
   return {
-    ...game,
+    ...counted(game),
     round: { ...round, answer: { form: 'vowel', chosen, right, ...held } },
     lives: right || game.lives === undefined ? game.lives : game.lives - 1,
     status: 'answered',
@@ -353,7 +361,7 @@ function answeredPair(game: PlayingGame, word: number, definition: number): Play
   const correct = OWN_DEFINITION[word] ?? -1;
   const right = definition === correct;
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -399,7 +407,7 @@ const typedRound: PlayingGame = {
 function answeredTyped(game: PlayingGame, typed: string): PlayingGame {
   const right = typed === TYPED;
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -459,7 +467,7 @@ const chipsRound: PlayingGame = {
 function answeredChips(game: PlayingGame, chosen: readonly number[]): PlayingGame {
   const right = chosen.every((place, index) => CHIPS[place] === ANAGRAM[index]);
   return {
-    ...game,
+    ...counted(game),
     round: {
       ...game.round,
       answer: {
@@ -1060,6 +1068,23 @@ describe('GameRound', () => {
       expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Lives: 5 of 5');
     });
 
+    it('rises over the answer panel, so no pair stays under it', async () => {
+      await renderRound(jest.fn(), jest.fn(), answeredPair(pairsRound, 1, 1));
+      const at = (y: number, height: number) => ({
+        nativeEvent: { layout: { x: 0, y, width: 375, height } },
+      });
+      const scroll = screen.getByTestId('game-round-scroll');
+      await fireEvent(scroll, 'layout', at(0, 560));
+      await fireEvent(screen.getByTestId('game-question-top'), 'layout', at(150, 0));
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', at(0, 207));
+      const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+      await fireEvent(scroll, 'contentSizeChange', 375, 640);
+
+      // To the content's foot, which keeps the panel's room.
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 80, animated: true });
+      scrollTo.mockRestore();
+    });
+
     it('takes a Life for a wrong pair', async () => {
       await renderRound(jest.fn(), jest.fn(), pairsRound);
 
@@ -1146,6 +1171,9 @@ describe('GameRound', () => {
 
       expect(onAnswer).toHaveBeenCalledWith({ form: 'typed', text: TYPED });
       expect(screen.getByRole('header', { name: 'Spot on!' })).toBeTruthy();
+      expect(screen.getByTestId('game-typed-box')).toHaveStyle({
+        backgroundColor: coreTokens.colors.light.accent,
+      });
     });
 
     it('takes a Life for a wrong Word and says it is wrong', async () => {
@@ -1156,6 +1184,9 @@ describe('GameRound', () => {
 
       expect(screen.getByRole('header', { name: 'Close. Next one will land.' })).toBeTruthy();
       expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Lives: 4 of 5');
+      expect(screen.getByTestId('game-typed-box')).toHaveStyle({
+        backgroundColor: coreTokens.colors.light.tile,
+      });
     });
   });
 
@@ -1207,6 +1238,40 @@ describe('GameRound', () => {
       };
     }
 
+    it('shows the countdown in place of the Round until it ends, with its ✕', async () => {
+      const counting: PlayingGame = {
+        ...timed,
+        time: { left: 60_000, endsAt: undefined },
+        countdown: { left: 3000, endsAt: new Date('2026-10-26T09:00:03Z') },
+      };
+      await render(<TimedRound game={counting} timeLeft={60_000} />);
+
+      expect(screen.getByTestId('game-countdown')).toHaveTextContent('3');
+      expect(screen.queryByText('open and honest')).not.toBeOnTheScreen();
+      expect(screen.queryByText('candid')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Leave the Game' })).toBeOnTheScreen();
+
+      await screen.rerender(<TimedRound game={timed} timeLeft={60_000} />);
+
+      expect(screen.queryByTestId('game-countdown')).not.toBeOnTheScreen();
+      expect(screen.getByText('open and honest')).toBeOnTheScreen();
+    });
+
+    it('shows the time a mistake took by the timer while its answer shows', async () => {
+      const wrong = answeredPick(timed, { form: 'pick', option: 0 });
+      const lost: PlayingGame =
+        wrong.status === 'answered' && wrong.answered.kind === 'wrong'
+          ? { ...wrong, answered: { ...wrong.answered, timeLost: 3000 } }
+          : wrong;
+      await render(<TimedRound game={lost} timeLeft={37_000} />);
+
+      expect(screen.getByTestId('game-timer-lost')).toHaveTextContent('−3 s');
+
+      await screen.rerender(<TimedRound game={movedOn(timed, false)} timeLeft={37_000} />);
+
+      expect(screen.queryByTestId('game-timer-lost')).not.toBeOnTheScreen();
+    });
+
     it('shows the time left in its own row under the Rounds passed, and no Lives', async () => {
       await render(<TimedRound game={timed} timeLeft={39_200} />);
 
@@ -1235,7 +1300,7 @@ describe('GameRound', () => {
       expect(screen.queryByTestId('game-next')).not.toBeOnTheScreen();
     });
 
-    // Owner pass 08.12 (iPhone SE): «Мимо» covered the right answer, the 4th option, in «На час».
+    // Owner pass 08.12 (iPhone SE): the banner covered the right answer, the 4th option, in «На час».
     it('keeps the banner’s room under its options from the Round’s start, as an untimed Round does', async () => {
       await render(<TimedRound game={timed} timeLeft={60_000} />);
       await act(async () => {
@@ -1309,8 +1374,16 @@ describe('GameRound', () => {
       await act(async () => {
         await new Promise((done) => setTimeout(done, 1000));
       });
+      // The room given to the question stays its own until the banner is measured and needs it.
+      expect(animated().minHeight).toBe(0);
+      await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 90 } },
+      });
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 1000));
+      });
       expect(animated().minHeight).toBeGreaterThan(0);
-      expect(animated().minHeight).toBe(animated().height);
+      expect(animated().minHeight).toBeLessThan(90);
     });
 
     it('ends a question whose room the banner took on a whole line', async () => {
@@ -1326,9 +1399,10 @@ describe('GameRound', () => {
       });
       await fireEvent(question, 'contentSizeChange', 343, 200);
 
-      expect(screen.getByText('open and honest')).toHaveStyle({ fontSize: 17 });
-      // Two lines of the 100 points, at the text's largest scale, 1.5.
-      expect(screen.getByTestId('game-question-scroll')).toHaveStyle({ maxHeight: 2 * 22.9 * 1.5 });
+      // It fitted until the answer, so its face never shrinks under the reader (iPhone SE, 27.12).
+      expect(screen.getByText('open and honest')).toHaveStyle({ fontSize: 26 });
+      // One line of the 100 points, at the text's largest scale, 1.5.
+      expect(screen.getByTestId('game-question-scroll')).toHaveStyle({ maxHeight: 34 * 1.5 });
     });
 
     it('plays no lost Life after a wrong answer: the Game has no Lives', async () => {
@@ -1463,7 +1537,7 @@ describe('GameRound', () => {
     });
 
     it('slides the answer banner in once it is measured, so its slab rises with its text', async () => {
-      const shown = answeredPick(first, { form: 'pick', option: CORRECT });
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
       if (shown.status !== 'answered') throw new Error('Not answered');
       await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
       const banner = () => styleOf(screen.getByTestId('game-answer-banner')).translateY;
@@ -1494,6 +1568,83 @@ describe('GameRound', () => {
       expect(banner()).toBeLessThanOrEqual(240);
       await wait(1000);
       expect(banner()).toBe(0);
+    });
+
+    // Owner 27.12 (24.5): after «Далі» the banner was gone in one frame.
+    describe('once the Game moves on from a wrong answer', () => {
+      const next: PlayingGame = { ...first, round: { ...first.round, number: 2 }, roundsPassed: 1 };
+      const banner = () =>
+        screen.queryByTestId('game-answer-banner', { includeHiddenElements: true });
+      const round = (game: PlayingGame, onAnswer: (given: GivenAnswer) => void) => (
+        <SafeAreaProvider initialMetrics={metrics}>
+          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+            <HapticsProvider haptics={haptics}>
+              <InterfaceSoundsProvider sounds={{ play }}>
+                <GameRound
+                  game={game}
+                  title="Guess the word"
+                  label="Definition"
+                  onAnswer={onAnswer}
+                  onNext={jest.fn()}
+                  onLeave={jest.fn()}
+                  onOpenLetter={jest.fn()}
+                />
+              </InterfaceSoundsProvider>
+            </HapticsProvider>
+          </EditionProvider>
+        </SafeAreaProvider>
+      );
+      async function movedOn(onAnswer: (given: GivenAnswer) => void = jest.fn()) {
+        const shown = answeredPick(first, { form: 'pick', option: 0 });
+        if (shown.status !== 'answered') throw new Error('Not answered');
+        const view = await render(round({ ...shown, banner: true }, onAnswer));
+        await fireEvent(screen.getByTestId('game-answer-banner'), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 240 } },
+        });
+        await wait(1000);
+        await view.rerender(round(next, onAnswer));
+      }
+
+      it('slides the banner down in 0.2 s over the next Round, which shows at once', async () => {
+        await movedOn();
+        expect(screen.getByRole('button', { name: 'brittle' })).toBeOnTheScreen();
+        expect(screen.queryByTestId('game-answer-banner')).toBeNull();
+
+        await wait(100);
+        const sinking = banner();
+        if (sinking === null) throw new Error('The banner is gone in one frame');
+        expect(styleOf(sinking)).toMatchObject({ opacity: 1 });
+        expect(styleOf(sinking).translateY).toBeGreaterThan(0);
+        expect(styleOf(sinking).translateY).toBeLessThan(240);
+        await wait(100);
+
+        expect(banner()).toBeNull();
+      });
+
+      it('takes no tap while it leaves', async () => {
+        await movedOn();
+
+        expect(
+          screen.getByTestId('game-answer-banner', { includeHiddenElements: true }),
+        ).toHaveProp('pointerEvents', 'none');
+        const tap = screen.queryByTestId('game-answer-banner-tap');
+        if (tap !== null) expect(tap).toHaveProp('pointerEvents', 'none');
+      });
+
+      it('only fades with Reduce Motion', async () => {
+        jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+        await movedOn();
+
+        await wait(150);
+        const fading = banner();
+        if (fading === null) throw new Error('The banner is gone in one frame');
+        expect(styleOf(fading).translateY).toBe(0);
+        expect(styleOf(fading).opacity).toBeGreaterThan(0);
+        expect(styleOf(fading).opacity).toBeLessThan(1);
+        await wait(150);
+
+        expect(banner()).toBeNull();
+      });
     });
 
     // Speed list 26.12: at a Game's start the options drifted up while the room grew from nothing.
@@ -1672,7 +1823,7 @@ describe('GameRound', () => {
             answer = resolve;
           }),
         );
-        const shown = answeredPick(first, { form: 'pick', option: CORRECT });
+        const shown = answeredPick(first, { form: 'pick', option: 0 });
         if (shown.status !== 'answered') throw new Error('Not answered');
         await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
         const banner = () => styleOf(screen.getByTestId('game-answer-banner')).translateY;
@@ -1763,6 +1914,26 @@ describe('GameRound', () => {
       expect(onAnswer).toHaveBeenCalledTimes(1);
     });
 
+    // Review 25.12: an impatient tap on «1» answered the first Round of «На час» and cost 3 seconds.
+    it('takes no answer on the first Round while its options rise in after the countdown', async () => {
+      const wait = clock();
+      const onAnswer = jest.fn();
+      const counting: PlayingGame = {
+        ...first,
+        countdown: { left: 3000, endsAt: new Date('2026-10-26T09:00:03Z') },
+      };
+      const view = await render(round(counting, onAnswer));
+      wait(3000);
+
+      await view.rerender(round(first, onAnswer));
+      await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
+      expect(onAnswer).not.toHaveBeenCalled();
+
+      wait(ROUND_HOLD);
+      await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
+      expect(onAnswer).toHaveBeenCalledTimes(1);
+    });
+
     it('takes an answer on the first Round at once', async () => {
       clock();
       const onAnswer = jest.fn();
@@ -1775,12 +1946,13 @@ describe('GameRound', () => {
   });
 
   describe('the answered Round', () => {
-    it('shows the answer banner, with no sheet and its button, when the Core says it moves on by itself', async () => {
+    it('marks a right answer on its option alone, with no banner and no sheet (owner 26.12)', async () => {
       const shown = answeredPick(first, { form: 'pick', option: CORRECT });
       if (shown.status !== 'answered') throw new Error('Not answered');
       await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
 
-      expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'candid, Right' })).toBeOnTheScreen();
+      expect(screen.queryByTestId('game-answer-banner')).toBeNull();
       expect(screen.queryByTestId('game-sheet')).toBeNull();
     });
 
@@ -1804,10 +1976,6 @@ describe('GameRound', () => {
       ).toMatchObject({
         maxHeight: height / 2,
       });
-      expect(screen.getByTestId('game-answer-banner-title')).toHaveProp(
-        'maxFontSizeMultiplier',
-        1.3,
-      );
       const line = screen.getByTestId('game-answer-banner-line');
       expect(line).toHaveProp('maxFontSizeMultiplier', 1.3);
       expect(
@@ -1815,6 +1983,60 @@ describe('GameRound', () => {
           'game-answer-banner-line',
         ),
       ).toBe(line);
+    });
+
+    // Owner 27.12 (8): «Мимо» said nothing the options and the right answer do not.
+    it('heads the banner of a wrong answer with nothing but the right answer, and VoiceOver still says it was wrong', async () => {
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+      const reader = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), {
+        ...shown,
+        banner: true,
+        answered: { kind: 'wrong', answer: 'candid', lastLife: false },
+      });
+
+      expect(screen.queryByTestId('game-answer-banner-title')).toBeNull();
+      expect(screen.queryByText('Miss')).toBeNull();
+      const line = screen.getByTestId('game-answer-banner-line');
+      expect(line).toHaveTextContent(/candid/);
+      expect(line).toHaveProp('accessibilityLabel', expect.stringMatching(/^Miss .*candid/));
+      expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Miss .*candid/), {
+        queue: true,
+      });
+      announce.mockClear();
+      reader.mockResolvedValue(false);
+    });
+
+    it('still heads the banner of the answer that took the last Life', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), {
+        ...shown,
+        banner: true,
+        answered: { kind: 'wrong', answer: 'candid', lastLife: true },
+      });
+
+      const title = screen.getByTestId('game-answer-banner-title');
+      expect(title).toHaveProp('maxFontSizeMultiplier', 1.3);
+      expect(screen.getByTestId('game-answer-banner-line')).toHaveTextContent(/candid/);
+    });
+
+    it('shows no empty banner when a timed Round’s options show the long right answer', async () => {
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
+      if (shown.status !== 'answered') throw new Error('Not answered');
+      await renderRound(jest.fn(), jest.fn(), {
+        ...shown,
+        banner: true,
+        answered: { kind: 'wrong', answer: 'a person who says what they think', lastLife: false },
+        timeLimit: 20_000,
+        time: { left: 20_000, endsAt: undefined },
+      });
+
+      expect(screen.queryByTestId('game-answer-banner')).toBeNull();
+      // Nor does the Round give a banner that is not there its room back.
+      expect(getAnimatedStyle(screen.getByTestId('game-banner-room')).minHeight ?? 0).toBe(0);
     });
 
     // Owner 24.12 (iPhone SE): «МИМО» repeated a long right answer and covered the lower options.
@@ -1852,14 +2074,6 @@ describe('GameRound', () => {
       expect(screen.getByRole('button', { name: 'candid, Right' })).toBeTruthy();
     });
 
-    it('lights the right option under the banner of a right answer', async () => {
-      const shown = answeredPick(first, { form: 'pick', option: CORRECT });
-      if (shown.status !== 'answered') throw new Error('Not answered');
-      await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
-
-      expect(screen.getByRole('button', { name: 'candid, Right' })).toBeTruthy();
-    });
-
     it('shows no button on the banner of a wrong answer in a Game with a time limit', async () => {
       const shown = answeredPick(first, { form: 'pick', option: 0 });
       if (shown.status !== 'answered') throw new Error('Not answered');
@@ -1874,7 +2088,7 @@ describe('GameRound', () => {
     });
 
     it('draws the banner’s slab over the whole banner as it is measured, not at a size in percents', async () => {
-      const shown = answeredPick(first, { form: 'pick', option: CORRECT });
+      const shown = answeredPick(first, { form: 'pick', option: 0 });
       if (shown.status !== 'answered') throw new Error('Not answered');
       await renderRound(jest.fn(), jest.fn(), { ...shown, banner: true });
       const banner = screen.getByTestId('game-answer-banner');
@@ -1925,74 +2139,8 @@ describe('GameRound', () => {
     await view.rerender(round(next));
     await view.rerender(round(answered(next, { form: 'pick', option: CORRECT })));
 
-    expect(announce.mock.calls.filter(([said]) => said === 'Spot on!')).toHaveLength(2);
+    expect(announce.mock.calls.filter(([said]) => said.startsWith('Spot on!'))).toHaveLength(2);
     announce.mockRestore();
-  });
-
-  describe('the report of a Round on the answer banner (#2697)', () => {
-    const reportable: ReportableRound = {
-      entryId: 'w_candid',
-      round: {
-        mode: 'guess-word',
-        options: OPTIONS.map((text, place) => ({ key: `k${String(place)}`, text })),
-        right: `k${String(CORRECT)}`,
-        chosen: 'k0',
-      },
-    };
-
-    /** The pick Round answered with its banner, reportable unless told otherwise. */
-    async function renderReportable(
-      onReportRound: ((round: ReportableRound) => void) | undefined,
-      { right = false, withRound = true } = {},
-    ) {
-      const shown = answeredPick(first, { form: 'pick', option: right ? CORRECT : 0 });
-      if (shown.status !== 'answered') throw new Error('Not answered');
-      await render(
-        <SafeAreaProvider initialMetrics={metrics}>
-          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-            <HapticsProvider haptics={haptics}>
-              <InterfaceSoundsProvider sounds={{ play }}>
-                <GameRound
-                  game={{ ...shown, banner: true, ...(withRound ? { reportable } : {}) }}
-                  title="Definitions"
-                  label="Definition"
-                  onAnswer={jest.fn()}
-                  onNext={jest.fn()}
-                  onLeave={jest.fn()}
-                  onOpenLetter={jest.fn()}
-                  onReportRound={onReportRound}
-                />
-              </InterfaceSoundsProvider>
-            </HapticsProvider>
-          </EditionProvider>
-        </SafeAreaProvider>,
-      );
-    }
-
-    it('hands the answered Round to the report once the banner takes taps, after a wrong answer', async () => {
-      const tick = clock();
-      const onReportRound = jest.fn();
-      await renderReportable(onReportRound);
-
-      tick(BANNER_HOLD);
-      await fireEvent.press(screen.getByRole('button', { name: 'Bad question?' }));
-
-      expect(onReportRound).toHaveBeenCalledWith(reportable);
-    });
-
-    it('offers it after a right answer too', async () => {
-      await renderReportable(jest.fn(), { right: true });
-
-      expect(screen.getByRole('button', { name: 'Bad question?' })).toBeOnTheScreen();
-    });
-
-    it('offers nothing while Mistake Reports are off, or for a Round with no options to report', async () => {
-      await renderReportable(undefined);
-      expect(screen.queryByRole('button', { name: 'Bad question?' })).toBeNull();
-
-      await renderReportable(jest.fn(), { withRound: false });
-      expect(screen.queryByRole('button', { name: 'Bad question?' })).toBeNull();
-    });
   });
 
   describe('VoiceOver reading the answer banner', () => {
@@ -2247,48 +2395,24 @@ describe('the answer sheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: option }));
   }
 
-  it.each(['light', 'dark'] as const)(
-    'draws the answer card of a right answer red with ink on it in the %s Theme, apart from the Round under it',
-    async (colorScheme) => {
-      await answerIn(colorScheme, 'candid');
+  const laidOut = { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 207 } } };
 
-      expect(screen.getByTestId('game-sheet-fill')).toHaveStyle({ backgroundColor: RED });
-      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({ color: DARK });
-    },
-  );
+  it.each([
+    ['light', 'candid', DARK],
+    ['light', 'brittle', DARK],
+    ['dark', 'candid', CREAM],
+    ['dark', 'brittle', CREAM],
+  ] as const)(
+    'rises on one quiet slab in the %s Theme after the answer «%s», right or wrong',
+    async (colorScheme, option, ink) => {
+      await answerIn(colorScheme, option);
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', laidOut);
 
-  it.each(['light', 'dark'] as const)(
-    'draws the answer card of a wrong answer on the Theme’s ink in the %s Theme, apart from the Round under it',
-    async (colorScheme) => {
-      const { ink: fill, background: text } = boardTokens.colors[colorScheme];
-      await answerIn(colorScheme, 'brittle');
-
-      expect(screen.getByTestId('game-sheet-fill')).toHaveStyle({ backgroundColor: fill });
-      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({ color: text });
-    },
-  );
-
-  it('spaces the answer card’s verdict so a wrapped line’s capital marks clear the line over it', async () => {
-    await answerIn('light', 'brittle');
-
-    // The banner type at its size, each line tall enough for Ї over a capital (1.255 em), so a wrapped line clears the one above.
-    const { size, lineHeight } = typeRoles.answerVerdict;
-    const title = screen.getByTestId('game-answer-card-title');
-    expect(title).toHaveStyle({ fontSize: size, lineHeight });
-    expect(lineHeight).toBeGreaterThanOrEqual(1.255 * size);
-  });
-
-  it.each(['candid', 'brittle'])(
-    'titles the answer to «%s» in the board’s big uppercase banner type',
-    async (option) => {
-      await answerIn('light', option);
-
-      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({
-        fontSize: typeRoles.answerVerdict.size,
-        textTransform: 'uppercase',
-        fontWeight: '900',
-        fontFamily: boardTokens.fontFamilies.word,
-      });
+      const slab = answerPanelFill(boardTokens.colors[colorScheme], colorScheme);
+      expect(JSON.stringify(screen.getByTestId('game-sheet-fill').toJSON())).toContain(
+        `"payload":${String(processColor(slab))}`,
+      );
+      expect(screen.getByTestId('game-answer-card-title')).toHaveStyle({ color: ink });
     },
   );
 });
@@ -2387,6 +2511,8 @@ describe('QuickQuestionRound', () => {
       content: number;
       room: number;
     }) => {
+      // The card's two borders and the room at rest under it, which the page's height counts too.
+      await fireEvent(screen.getByTestId('quick-question'), 'layout', layout(500 + 3 + ROOM));
       await fireEvent(screen.getByTestId('quick-question-scroll'), 'layout', layout(view));
       await fireEvent(
         screen.getByTestId('quick-question-scroll'),
@@ -2396,22 +2522,79 @@ describe('QuickQuestionRound', () => {
       );
       await fireEvent(screen.getByTestId('quick-question-room'), 'layout', layout(room));
     };
-    const roomUnder = () =>
-      (StyleSheet.flatten(screen.getByTestId('quick-question').props['style']) as ViewStyle)
-        .paddingBottom;
+    const roomUnder = async () => {
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 400));
+      });
+      return getAnimatedStyle(screen.getByTestId('quick-question')).paddingBottom;
+    };
 
     it('keeps the Word card’s height while the question and options fit it', async () => {
       await renderTip(tip);
       await lay({ view: 500, content: 500, room: 120 });
 
-      expect(roomUnder()).toBe(ROOM);
+      expect(await roomUnder()).toBe(ROOM);
     });
 
     it('takes the room under the card once they would scroll at that height', async () => {
       await renderTip(tip);
       await lay({ view: 500, content: 560, room: 0 });
 
-      expect(roomUnder()).toBe(0);
+      expect(await roomUnder()).toBe(0);
+    });
+
+    it('takes its height at once as the card opens, and moves only with the panel', async () => {
+      jest.useFakeTimers();
+      await render(<Feed tick={0} />);
+      await lay({ view: 500, content: 700, room: 0 });
+      await act(() => {
+        jest.advanceTimersByTime(34);
+      });
+      const { paddingBottom } = getAnimatedStyle(screen.getByTestId('quick-question'));
+      jest.useRealTimers();
+      expect(paddingBottom).toBe(0);
+    });
+
+    it('measures how far it stands over the window’s foot once its page has settled', async () => {
+      const windowHeight = Dimensions.get('window').height;
+      const page = 500 + 3 + ROOM;
+      // The page's foot is 56 over the window's, the tab bar's height; it is measured 300 too high on its way.
+      let y = windowHeight - 56 - page - 300;
+      const measure = jest.spyOn(View.prototype, 'measureInWindow').mockImplementation((tell) => {
+        (tell as (...at: number[]) => void)(0, y, 375, page);
+      });
+      const app = (towards: 'heading' | 'settled') => (
+        <FeedPage
+          page={{ inPager: true, motion: { inView: { value: true }, towards: { value: towards } } }}
+        >
+          <Feed tick={0} />
+        </FeedPage>
+      );
+      const { rerender } = await render(app('heading'));
+      await lay({ view: 500, content: 500, room: 0 });
+      await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', layout(300));
+      // On its way the panel's whole height is left, never less than it covers.
+      expect(await roomUnder()).toBe(300);
+
+      y += 300;
+      await rerender(app('settled'));
+      // Measured once it rests, then the card moves.
+      await roomUnder();
+      expect(await roomUnder()).toBe(300 - 56);
+      measure.mockRestore();
+    });
+
+    it('draws the card up to its content once answered, clear of the panel, so no option is covered', async () => {
+      await render(<Feed tick={0} />);
+      await lay({ view: 500, content: 500, room: 120 });
+      await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', layout(120));
+      // 380 of content in its borders is all the card keeps.
+      expect(await roomUnder()).toBe(500 + 3 + ROOM - 383);
+
+      await fireEvent(screen.getByTestId('game-sheet'), 'layout', layout(300));
+      expect(await roomUnder()).toBe(300);
     });
 
     it('stays stretched once the taller card fits them, so it never swings back', async () => {
@@ -2419,8 +2602,60 @@ describe('QuickQuestionRound', () => {
       await lay({ view: 500, content: 530, room: 0 });
       await lay({ view: 500 + ROOM, content: 500 + ROOM, room: 500 + ROOM - 530 });
 
-      expect(roomUnder()).toBe(0);
+      expect(await roomUnder()).toBe(0);
     });
+  });
+
+  it('marks a wrong pick with ✕ and the right option with ✓, and says which is right', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockReturnValue();
+    announce.mockClear();
+    await render(<Feed tick={0} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'brittle' }));
+
+    const wrong = OPTIONS.findIndex((text) => text === 'brittle');
+    expect(screen.getByTestId(`game-option-${String(wrong)}-wrong-mark`)).toBeOnTheScreen();
+    expect(screen.getByText('brittle')).toHaveStyle({ textDecorationLine: 'line-through' });
+    expect(screen.getByTestId(`game-option-${String(CORRECT)}-stamp`)).toBeOnTheScreen();
+    expect(announce.mock.calls[0]?.[0]).toContain('candid');
+    announce.mockRestore();
+  });
+
+  it('closes the answer panel on the system’s back gesture, as «Next» does', async () => {
+    const listen = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockReturnValue({ remove: jest.fn() });
+    await render(<Feed tick={0} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'candid' }));
+    expect(screen.getByTestId('game-sheet')).toBeOnTheScreen();
+
+    const back = listen.mock.calls.at(-1)?.[1] as (() => boolean) | undefined;
+    await act(() => {
+      back?.();
+    });
+    expect(screen.queryByTestId('game-sheet')).toBeNull();
+    listen.mockRestore();
+  });
+
+  it('reads the gap of an Example aloud as a gap, not as a highlight', async () => {
+    const prompt = 'She gave a … account of the evening.';
+    const gap = { start: 11, end: 12 };
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <GestureHandlerRootView>
+          <HapticsProvider haptics={haptics}>
+            <QuickQuestionRound
+              title="Quick question"
+              round={{ ...askedOf(tip), prompt, highlight: gap, gap, nonStandardForm: undefined }}
+              label="Fill the gap"
+              answer={undefined}
+              onAnswer={jest.fn()}
+            />
+          </HapticsProvider>
+        </GestureHandlerRootView>
+      </EditionProvider>,
+    );
+
+    expect(screen.getByLabelText(/She gave a gap account of the evening\./)).toBeOnTheScreen();
   });
 
   it('asks a Tip its own question under the Tip’s label, not the mode’s', async () => {
@@ -2441,22 +2676,20 @@ describe('QuickQuestionRound', () => {
     ).toBeOnTheScreen();
   });
 
+  it('keeps the right option’s own view as it is answered, so VoiceOver keeps its place', async () => {
+    await render(<Feed tick={0} />);
+    const before = screen.getByTestId(`game-option-${String(CORRECT)}`);
+    await fireEvent.press(before);
+    expect(screen.getByTestId(`game-option-${String(CORRECT)}`)).toBe(before);
+  });
+
   it('sets a long question, such as a Definition, in the text face at full size, never shrunk', async () => {
     await renderTip(tip);
 
-    const text = typeStyle('roundPrompt', coreTokens);
+    const text = typeStyle('quickQuestionPrompt', coreTokens);
     const drawn = screen.getByText(tip.gameQuestion.prompt);
     expect(drawn).toHaveStyle({ fontSize: text.fontSize, fontFamily: text.fontFamily });
     expect(drawn).not.toHaveProp('adjustsFontSizeToFit', true);
-  });
-
-  it('sets a short question in the display face', async () => {
-    await renderTip({ ...tip, gameQuestion: { ...tip.gameQuestion, prompt: 'Frank or candid?' } });
-    const display = typeStyle('quickQuestionPrompt', coreTokens);
-    expect(screen.getByText('Frank or candid?')).toHaveStyle({
-      fontSize: display.fontSize,
-      fontFamily: display.fontFamily,
-    });
   });
 
   it('sets one-word options in the text face, as heavy as options of several words', async () => {

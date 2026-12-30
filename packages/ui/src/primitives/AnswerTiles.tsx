@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { PressedTile } from './PressedTile';
 import { WholeWordsText } from './WholeWordsText';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { answerOption, roundLayout, space, typeStyle, roleTextSize } from '../tokens';
 
 /** One answer of `AnswerTiles`. */
@@ -28,7 +28,6 @@ export function AnswerTiles({
   onPick: (id: string) => void;
 }) {
   const tokens = useTokens();
-  const keyInk = useSchemeColors('light').ink;
   return (
     <View style={styles.tiles}>
       {options.map(({ id, label, testID }) => {
@@ -52,7 +51,7 @@ export function AnswerTiles({
               typeRole="roundOptionSentence"
               style={[
                 typeStyle('roundOptionSentence', tokens),
-                { color: on ? keyInk : tokens.colors.ink },
+                { color: on ? tokens.colors.onAccent : tokens.colors.ink },
               ]}
             />
           </PressedTile>

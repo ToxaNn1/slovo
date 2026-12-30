@@ -1,6 +1,6 @@
-# Knowledge Marks and the «Вчу» list: the card's «⋯» menu offers the marks the
-# Entry has not got, «Не знаю» marks it, «Знаю» changes the mark, «Скинути»
-# removes it, and an Entry marked «Не знаю» is in the «Вчу» list with its
+# Knowledge Marks and the «Вчу» list: the card's «⋯» menu shows the Entry's
+# mark as the chosen half of its switch, «Не знаю» marks it, «Знаю» changes the
+# mark, «Зняти позначку» removes it, and an Entry marked «Не знаю» is in the «Вчу» list with its
 # Review «завтра» and opens from there.
 # A subflow of `smoke.yaml`; run it from there. It leaves the card on screen
 # marked «Не знаю», so a run on a later day finds it due (`review.yaml`).
@@ -29,26 +29,30 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: entry-menu-unknown
 - runFlow: ../close-entry-menu.yaml
-# Marked «Не знаю», the menu offers «Знаю» and «Скинути».
+# Marked «Не знаю», the menu shows it chosen and offers «Зняти позначку».
 - runFlow: ../open-entry-menu.yaml
 - assertVisible:
+    id: entry-menu-unknown
+    selected: true
+- assertVisible:
     id: entry-menu-known
+    selected: false
 - assertVisible:
     id: entry-menu-clear
-- assertNotVisible:
-    id: entry-menu-unknown
 - takeScreenshot: knowledge-unknown
 - tapOn:
     id: entry-menu-known
 - runFlow: ../close-entry-menu.yaml
-# Marked «Знаю», it offers «Не знаю» and «Скинути», which removes the mark.
+# Marked «Знаю», it shows that chosen; «Зняти позначку» removes the mark.
 - runFlow: ../open-entry-menu.yaml
 - assertVisible:
+    id: entry-menu-known
+    selected: true
+- assertVisible:
     id: entry-menu-unknown
+    selected: false
 - assertVisible:
     id: entry-menu-clear
-- assertNotVisible:
-    id: entry-menu-known
 - tapOn:
     id: entry-menu-clear
 - runFlow: ../close-entry-menu.yaml
@@ -92,11 +96,13 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - waitForAnimationToEnd
 - runFlow: ../open-entry-menu.yaml
 - assertVisible:
+    id: entry-menu-unknown
+    selected: true
+- assertVisible:
     id: entry-menu-known
+    selected: false
 - assertVisible:
     id: entry-menu-clear
-- assertNotVisible:
-    id: entry-menu-unknown
 - runFlow: ../close-entry-menu.yaml
 - tapOn:
     id: entry-screen-back

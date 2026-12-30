@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import { Button } from './Button';
+import type { IconName } from './Icon';
 import { emptyState, space, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 
@@ -24,7 +25,12 @@ export function EmptyState({
   title: string;
   message: string;
   /** The button under the text, such as the way back to the Feed. */
-  action?: { readonly label: string; readonly onPress: () => void; readonly testID?: string };
+  action?: {
+    readonly label: string;
+    readonly icon?: IconName;
+    readonly onPress: () => void;
+    readonly testID?: string;
+  };
   /** The Mascot at the width the state gives it (board 09: 140), drawn on top, if the app shows it. */
   mascot?: (width: number) => ReactNode;
   /** What goes under the text and over the button, such as chips that run a search. */
@@ -60,7 +66,12 @@ export function EmptyState({
       {children}
       {action !== undefined && (
         <View style={styles.action}>
-          <Button testID={action.testID} label={action.label} onPress={action.onPress} />
+          <Button
+            testID={action.testID}
+            label={action.label}
+            icon={action.icon}
+            onPress={action.onPress}
+          />
         </View>
       )}
     </View>
