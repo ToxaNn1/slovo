@@ -1,0 +1,18 @@
+# #2834: Settings › «Віджети» on Android: the three sizes and Android's own steps.
+appId: app.slovo.uk
+---
+- openLink: slovo://settings
+- assertVisible:
+    id: settings
+- runFlow:
+    file: ../open-settings-row.yaml
+    env:
+      ROW: settings-row-widgets
+- tapOn:
+    id: settings-row-widgets
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: widgets-guide
+- scrollUntilVisible:
+    element: Перетягни віджет на екран
+- takeScreenshot: widgets-guide-steps

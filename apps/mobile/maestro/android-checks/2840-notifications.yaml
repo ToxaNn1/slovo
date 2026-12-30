@@ -43,6 +43,9 @@ appId: app.slovo.uk
     when:
       true: ${output.late}
     commands:
+      - scrollUntilVisible:
+          element:
+            id: notifications-reminder
       - tapOn:
           id: notifications-reminder
       - waitForAnimationToEnd
