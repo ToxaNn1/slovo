@@ -16,6 +16,7 @@ import {
   disabledOpacity,
   gameHub,
   pressedFade,
+  space,
   typeStyle,
   withAlpha,
   roleTextSize,
@@ -59,20 +60,17 @@ export function GamesTitle({ children }: { children: string }) {
  * A group of Game Modes on the hub (board «Таймлайн + клини»): a band whose
  * top is cut by a slant, over the band above it, on the surface or the sunken
  * ground by turns, with the timeline's line running down through the nodes of
- * its rows. Its title, if it has one, stands after the line with a red tag
- * beside it («нове») when given.
+ * its rows. Its title, if it has one, stands after the line.
  */
 export function GameHubBand({
   index,
   title,
-  tag,
   children,
   testID,
 }: {
   /** The band's place on the hub, from 0: it picks the ground and what shows through the slant. */
   index: number;
   title: string | undefined;
-  tag?: string | undefined;
   children: ReactNode;
   testID?: string;
 }) {
@@ -106,7 +104,6 @@ export function GameHubBand({
           >
             {title}
           </Text>
-          {tag !== undefined && <HubTag text={tag} />}
         </View>
       )}
       {children}
@@ -114,17 +111,16 @@ export function GameHubBand({
   );
 }
 
-/** A red slanted tag of the hub, such as «нове» or «Щодня нове». */
+/** A red slanted tag of the hub, such as «Щодня нове». */
 export function HubTag({ text }: { text: string }) {
   const tokens = useTokens();
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   return (
     <View style={[styles.tag, { backgroundColor: tokens.colors.accent }]}>
       <Text
         {...roleTextSize('hubTag')}
         {...voice}
-        style={[typeStyle('hubTag', tokens), { color: keyInk }]}
+        style={[typeStyle('hubTag', tokens), { color: tokens.colors.onAccent }]}
       >
         {text}
       </Text>
@@ -152,6 +148,7 @@ export function GameHubMode({
   play,
   onChoose,
   onPlay,
+  rules,
   testID,
   cascadeIndex,
 }: {
@@ -167,13 +164,14 @@ export function GameHubMode({
   play: string;
   onChoose: () => void;
   onPlay: () => void;
+  /** The «i» on the chosen card, which opens the mode's rules, with what VoiceOver reads for it; none for a mode without rules. */
+  rules?: { label: string; onOpen: () => void } | undefined;
   testID?: string;
   /** The row's place among the rows that cascade in; it shows at once without one. */
   cascadeIndex?: number;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const light = useSchemeColors('light');
   const { voice } = useEdition();
   const chosen = mark === 'chosen';
   // One tile for every mode not chosen: its texts tell played, fresh and
@@ -183,7 +181,7 @@ export function GameHubMode({
         backgroundColor: colors.accent,
         borderColor: colors.accent,
         shadowColor: colors.accentEdge,
-        ink: light.ink,
+        ink: colors.onAccent,
         depth: gameHub.node.depth,
       }
     : {
@@ -232,6 +230,7 @@ export function GameHubMode({
           note={note}
           play={play}
           onPlay={onPlay}
+          rules={rules}
           testID={testID}
         />
       ) : (
@@ -269,13 +268,14 @@ export function GameHubMode({
   return cascadeIndex === undefined ? row : <CascadeIn index={cascadeIndex}>{row}</CascadeIn>;
 }
 
-/** The chosen mode's red card under its halftone, with its texts and «ГРАТИ». */
+/** The chosen mode's red card under its halftone, with its texts, «ГРАТИ» and, given rules, the «i» that opens them. */
 function ChosenCard({
   title,
   line,
   note,
   play,
   onPlay,
+  rules,
   testID,
 }: {
   title: string;
@@ -283,6 +283,7 @@ function ChosenCard({
   note: string | undefined;
   play: string;
   onPlay: () => void;
+  rules: { label: string; onOpen: () => void } | undefined;
   testID: string | undefined;
 }) {
   const tokens = useTokens();
@@ -303,24 +304,52 @@ function ChosenCard({
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${dots})`} />
       </Svg>
-      <Text
-        {...roleTextSize('hubCardName')}
-        {...voice}
-        style={[typeStyle('hubCardName', tokens), styles.slanted, { color: light.ink }]}
-      >
-        {title}
-      </Text>
+      <View style={styles.cardHead}>
+        <Text
+          {...roleTextSize('hubCardName')}
+          {...voice}
+          style={[
+            typeStyle('hubCardName', tokens),
+            styles.slanted,
+            styles.cardName,
+            { color: colors.onAccent },
+          ]}
+        >
+          {title}
+        </Text>
+        {rules !== undefined && (
+          <Pressable
+            testID={testID === undefined ? undefined : `${testID}-rules`}
+            accessibilityRole="button"
+            accessibilityLabel={sentences([rules.label, title])}
+            {...voice}
+            hitSlop={card.rules.hitSlop}
+            onPress={rules.onOpen}
+            style={({ pressed }) => [
+              styles.rules,
+              { borderColor: colors.onAccent, opacity: pressed ? pressedFade : 1 },
+            ]}
+          >
+            <Text
+              {...roleTextSize('hubButton')}
+              style={[typeStyle('hubButton', tokens), styles.rulesMark, { color: colors.onAccent }]}
+            >
+              i
+            </Text>
+          </Pressable>
+        )}
+      </View>
       <Text
         {...roleTextSize('hubCardLine')}
         {...voice}
-        style={[typeStyle('hubCardLine', tokens), { color: light.ink }]}
+        style={[typeStyle('hubCardLine', tokens), { color: colors.onAccent }]}
       >
         {line}
       </Text>
       {note !== undefined && (
         <DigitText
           {...roleTextSize('hubModeNote')}
-          style={[typeStyle('hubModeNote', tokens), { color: light.ink }]}
+          style={[typeStyle('hubModeNote', tokens), { color: colors.onAccent }]}
         >
           {note}
         </DigitText>
@@ -411,6 +440,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: card.gap,
   },
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+  cardName: { flex: 1 },
+  rules: {
+    width: card.rules.side,
+    height: card.rules.side,
+    borderRadius: card.rules.side / 2,
+    borderWidth: card.rules.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // The buttons' face sets caps, in which an «i» reads as a bare stroke.
+  rulesMark: { textTransform: 'none' },
   play: {
     alignSelf: 'flex-start',
     marginTop: card.button.marginTop,

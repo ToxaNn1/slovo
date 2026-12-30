@@ -7,7 +7,7 @@ import { Dimensions, Pressable } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useConcealed } from './self-check';
 import { testStrings } from '../test-strings';
-import { typeRoles } from '../tokens';
+import { coreTokens, typeRoles } from '../tokens';
 import { CardFeaturesProvider, noCardFeatures } from './card-features';
 
 const strings = testStrings({
@@ -103,6 +103,9 @@ const correctionCard: CorrectionCardModel = {
 };
 
 const card: EntryFeedCard = { kind: 'correction', entryId: 'c1', model: correctionCard };
+
+/** A Synonym SLOVO has no Word for. */
+const plain = (text: string) => ({ text, wordId: undefined });
 
 /** A stress trap: the Correction Type `wrongStress`, its forms marked. */
 const stressTrap: EntryFeedCard = {
@@ -337,7 +340,7 @@ const wordWithEverything: WordFeedCard = {
   model: {
     ...wordCard.model,
     example: { text: 'An example.' },
-    synonyms: ['alike'],
+    synonyms: [plain('alike')],
     categoryName: 'Rare',
   },
 };
@@ -897,7 +900,7 @@ describe('VoiceOver on Entry texts with a Stress mark', () => {
       primaryDefinition: 'Same as adónis.',
       example: { text: 'The adónis bloomed.', author: 'A poét' },
       history: 'Named after Adónis.',
-      synonyms: ['pheasant́ eye'],
+      synonyms: [plain('pheasant́ eye')],
       details: {
         extraDefinitions: ['A handsome yóuth.'],
         examples: [{ text: 'He was an adónis.' }],
@@ -1043,6 +1046,84 @@ describe('the corner of an Entry card', () => {
       expect(screen.getAllByTestId(`${kind}-corner`)).toHaveLength(1);
     },
   );
+
+  it.each<[string, EntryFeedCard, string]>([
+    ['correction', { ...card, review: true }, 'correction-kicker'],
+    ['idiom', { kind: 'idiom', entryId: 'i1', model: idiomCard(), review: true }, 'idiom-type'],
+    [
+      'word',
+      { ...wordWithEverything, wordOfTheDay: { year: 2026, month: 12, day: 28 }, review: true },
+      'word-of-the-day-kicker',
+    ],
+  ])(
+    'sets the tag of a %s card on the left and its Review label on the right of one row, which wraps',
+    async (kind, entry, tag) => {
+      // Owner 28.12: «ПОВТОРЕННЯ» stood on a row of its own over «СИНОНІМИ».
+      await render(
+        inEdition(<EntryCard card={entry} slots={{ corner: cornerMarks, swipe: undefined }} />),
+      );
+
+      const row = screen.getByTestId(`${kind}-review-row-tags`);
+      expect(row).toHaveStyle({
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+      });
+      expect(
+        within(row)
+          .getAllByTestId(/-kicker$|^idiom-type$|^review-label$/)
+          .map((each) => String(each.props['testID'])),
+      ).toEqual([tag, 'review-label']);
+      expect(within(row).queryByTestId(`${kind}-corner`)).toBeNull();
+    },
+  );
+
+  it('keeps the stressed letter off the accent on the panel, whose giant letter behind it is in it', async () => {
+    await render(
+      inEdition(
+        <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
+          <EntryCard
+            card={{
+              ...wordWithEverything,
+              model: {
+                ...wordWithEverything.model,
+                lemma: 'he\u0301ro',
+                stressedVowels: ['e'],
+              },
+              wordOfTheDay: { year: 2026, month: 12, day: 28 },
+            }}
+            slots={{ corner: cornerMarks, swipe: undefined }}
+          />
+        </CardFeaturesProvider>,
+      ),
+    );
+
+    // One run of text: a letter in a colour of its own would be a text inside it.
+    expect(screen.getByTestId('word-lemma').children).toEqual(['He\u0301ro']);
+  });
+
+  it('sets both on one row of the closed panel of the Word of the Day too, outlined in the text colour of the red', async () => {
+    await render(
+      inEdition(
+        <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
+          <EntryCard
+            card={{
+              ...wordWithEverything,
+              wordOfTheDay: { year: 2026, month: 12, day: 28 },
+              review: true,
+            }}
+            slots={{ corner: cornerMarks, swipe: undefined }}
+          />
+        </CardFeaturesProvider>,
+      ),
+    );
+
+    const row = within(within(screen.getByTestId('word-hero')).getByTestId('word-review-row-tags'));
+    expect(row.getByTestId('word-of-the-day-badge')).toBeOnTheScreen();
+    expect(row.getByTestId('review-label')).toHaveStyle({
+      borderColor: coreTokens.colors.light.onAccent,
+    });
+  });
 
   it('drops the Review label whole under the corner when it does not fit beside it', async () => {
     // Flow 25.12: on the iPhone SE a fourth corner tile broke «ПОВТОРЕННЯ» mid-word.
@@ -1241,7 +1322,7 @@ describe('the texts of a Word card', () => {
         ...wordCard.model,
         primaryDefinition: 'what it means.',
         example: { text: 'an example.' },
-        synonyms: ['alike'],
+        synonyms: [plain('alike')],
         history: 'a story.',
         categoryName: 'rare',
       },
@@ -1261,7 +1342,7 @@ describe('the texts of a Word card', () => {
   it('keep the Synonyms and antonyms on the links tab as the content has them (app pass 06.12)', async () => {
     const lowercase: WordFeedCard = {
       ...wordCard,
-      model: { ...wordCard.model, synonyms: ['alike', 'Kyiv'], antonyms: ['unlike'] },
+      model: { ...wordCard.model, synonyms: [plain('alike'), plain('Kyiv')], antonyms: ['unlike'] },
     };
     await render(inEdition(<EntryCard card={lowercase} />));
 
@@ -1269,5 +1350,47 @@ describe('the texts of a Word card', () => {
     expect(screen.getByTestId('word-synonyms-alike')).toHaveTextContent(/^alike$/);
     expect(screen.getByTestId('word-synonyms-Kyiv')).toHaveTextContent(/^Kyiv$/);
     expect(screen.getByTestId('word-antonyms-unlike')).toHaveTextContent(/^unlike$/);
+  });
+});
+
+describe('the Synonyms of a Word card', () => {
+  const linked: WordFeedCard = {
+    ...wordCard,
+    model: {
+      ...wordCard.model,
+      synonyms: [{ text: 'alike', wordId: 'w_alike' }, plain('akin')],
+      antonyms: ['unlike'],
+    },
+  };
+  const openLinks = async (onOpenWord?: (wordId: string) => void) => {
+    await render(inEdition(<EntryCard card={linked} onOpenWord={onOpenWord} />));
+    await fireEvent.press(screen.getByTestId('word-tab-links'));
+  };
+
+  it('open the Word of the one SLOVO has, a button for VoiceOver', async () => {
+    const onOpenWord = jest.fn();
+    await openLinks(onOpenWord);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'alike' }));
+
+    expect(onOpenWord.mock.calls).toEqual([['w_alike']]);
+  });
+
+  it('are flat and no button where SLOVO has no Word, as an antonym', async () => {
+    await openLinks(jest.fn());
+
+    for (const name of ['akin', 'unlike']) {
+      expect(screen.getByLabelText(name)).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(screen.getByTestId('word-synonyms-alike-face')).toBeOnTheScreen();
+    expect(screen.queryByTestId('word-synonyms-akin-face')).toBeNull();
+  });
+
+  it('are all flat where nothing opens a Word', async () => {
+    await openLinks();
+
+    expect(screen.getByLabelText('alike')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'alike' })).toBeNull();
   });
 });

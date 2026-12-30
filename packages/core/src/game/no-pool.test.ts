@@ -94,7 +94,13 @@ describe('no Distractor pool anywhere', () => {
     );
 
     expect(rounds.filter(Boolean).length).toBeGreaterThan(rounds.length * 0.8);
-    expect(digestOf(rounds)).toBe('71f389b4');
+    // The sheet names the Word asked since the digest was taken; everything else is as it was.
+    const asItWas = rounds.map((round) => {
+      if (round === undefined) return undefined;
+      const { asked: _asked, ...sheet } = round.sheet;
+      return { ...round, sheet };
+    });
+    expect(digestOf(asItWas)).toBe('71f389b4');
   });
 
   it('asks the meaning quiz exactly as before', () => {

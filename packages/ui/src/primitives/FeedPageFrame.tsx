@@ -115,6 +115,7 @@ const layouts = StyleSheet.create({
   hero: { flexGrow: 1, paddingHorizontal: space[3], paddingBottom: space[6] },
   // The end-of-Cycle card and a Feed Notice but Yesterday sit in the middle of the page.
   centred: { paddingHorizontal: space[6], paddingBottom: space[6] },
-  // The goal-reached card fills its page to the board's 12 points from its sides (XFeed f4).
-  goal: { paddingHorizontal: space[3], paddingBottom: space[3] },
+  // A Feed Notice that fills its page to 12 points from its sides and foot: the goal-reached
+  // card (board XFeed f4), and Yesterday with the Weekly Recap over it (owner 28.12).
+  whole: { paddingHorizontal: space[3], paddingBottom: space[3] },
 });

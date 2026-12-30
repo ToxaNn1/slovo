@@ -8,6 +8,7 @@ import { useComposition } from '../composition';
 import { logError } from '../diagnostics/log';
 import { editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
+import { useCollectionList } from './collections';
 
 const strings = editionStrings.collections.link;
 
@@ -48,6 +49,8 @@ export interface CollectionShareSheetProps {
   readonly visible: boolean;
   readonly busy: ShareAction | undefined;
   readonly copy: (typeof editionStrings)['collections']['shareSheet'];
+  /** That the Collection's Own Words stay out of the link, when it holds any. */
+  readonly note: string | undefined;
   readonly onCopy: (() => void) | undefined;
   readonly onShare: () => void;
   readonly onClose: () => void;
@@ -84,6 +87,9 @@ export function useCollectionShareSheet(): {
   }, [sharing]);
   /** The Collection whose share sheet is open. */
   const [opened, setOpened] = useState<string>();
+  /** Kept from the last one opened, so the note stays drawn while the sheet slides away. */
+  const [last, setLast] = useState<string>();
+  const shown = useCollectionList().find(({ id }) => id === last);
   const [busy, setBusy] = useState<ShareAction>();
   /** The request on its way, read at the tap: a second tap before the render after the first asks nothing, and a closed sheet drops its answer. */
   const asking = useRef<object>(undefined);
@@ -98,6 +104,7 @@ export function useCollectionShareSheet(): {
     asking.current = undefined;
     setBusy(undefined);
     setOpened(collectionId);
+    setLast(collectionId);
   }, []);
   const ask = (action: ShareAction) => {
     if (opened === undefined || asking.current !== undefined) return;
@@ -132,6 +139,10 @@ export function useCollectionShareSheet(): {
       visible: opened !== undefined,
       busy,
       copy: editionStrings.collections.shareSheet,
+      note:
+        shown !== undefined && shown.count > shown.entryCount
+          ? editionStrings.ownWords.notShared
+          : undefined,
       onCopy: canCopy
         ? () => {
             ask('copy');

@@ -21,7 +21,7 @@ describe('«Показати» on the Hidden screen', () => {
     if (row === undefined) throw new Error('The Category is not listed');
 
     await settled(() => {
-      hook.result.current.show(row);
+      void hook.result.current.show(row);
     });
 
     expect(hook.result.current.mix.categoryIds).toContain(nature.id);
@@ -36,7 +36,7 @@ describe('«Показати» on the Hidden screen', () => {
     if (row === undefined) throw new Error('The kind is not listed');
 
     await settled(() => {
-      hook.result.current.show(row);
+      void hook.result.current.show(row);
     });
 
     expect(hook.result.current.mix.kinds.idiom).toBe(true);

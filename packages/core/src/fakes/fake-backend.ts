@@ -6,6 +6,7 @@ import {
   SYNC_BATCH_SIZE,
   type CollectionLink,
   type ForceUpdateMinimums,
+  type Feedback,
   type MistakeReport,
   type Rule,
 } from '@slovo/contracts';
@@ -140,6 +141,13 @@ export interface FakeBackend {
     /** The Session token each report taken came with, in the same order; none for an anonymous one. */
     readonly sessions: readonly (string | undefined)[];
   };
+  /** The Feedback procedure: it keeps the Feedbacks it takes. */
+  readonly feedback: {
+    /** The Feedbacks the backend took, in order. */
+    readonly received: readonly Feedback[];
+    /** The Session token each came with, in the same order; none for an anonymous one. */
+    readonly sessions: readonly (string | undefined)[];
+  };
   /**
    * The Collection Link procedures: a link gets the next id,
    * `link000001` on, and its URL on the link domain; it reads back as it was
@@ -268,6 +276,8 @@ export function createFakeBackend({
   // Mistake Reports, Collection Links, content, counters, switches.
   const received: MistakeReport[] = [];
   const reportSessions: (string | undefined)[] = [];
+  const feedbackReceived: Feedback[] = [];
+  const feedbackSessions: (string | undefined)[] = [];
   const made: CollectionLink[] = [];
   const linksById = new Map<string, CollectionLink>();
   const patchesAsked: FakePatchAsk[] = [];
@@ -518,6 +528,13 @@ export function createFakeBackend({
         reportSessions.push(context.headers.get('authorization')?.replace(/^Bearer /, ''));
       },
     },
+    feedback: {
+      async send({ input, context }) {
+        await arrive('feedback.send', context);
+        feedbackReceived.push(input);
+        feedbackSessions.push(context.headers.get('authorization')?.replace(/^Bearer /, ''));
+      },
+    },
     collectionLinks: {
       async create({ input, context }) {
         await arrive('collectionLinks.create', context);
@@ -680,6 +697,7 @@ export function createFakeBackend({
       recordsOf: (email) => records.get(email) ?? new Map(),
     },
     reports: { received, sessions: reportSessions },
+    feedback: { received: feedbackReceived, sessions: feedbackSessions },
     collectionLinks: { made },
     content: {
       patchesAsked,

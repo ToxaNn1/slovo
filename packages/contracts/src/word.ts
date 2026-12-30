@@ -5,6 +5,7 @@ import { OriginLanguageSchema } from './origin-language';
 import {
   distractorIdsSchema,
   DistractorsCheckedOnSchema,
+  KebabCaseIdSchema,
   OutOfGameSchema,
   hasNoRepeats,
   refuseOwnDistractor,
@@ -119,6 +120,12 @@ const wordShape = (
     .regex(/^[^./\\][^/\\]*$/, 'Expected a file name in the illustrations, not a path')
     .optional(),
   categoryId: z.string().min(1),
+  /**
+   * The Word's Subcategory within its Category (ADR 0239), one of the
+   * Category's `subcategories` in the Edition config; none leaves the Word
+   * in its Category alone. The content rule `subcategory` checks it.
+   */
+  subcategoryId: KebabCaseIdSchema.optional(),
   rarity: RaritySchema,
   sources: z.array(source).min(1),
   correctionIds: z

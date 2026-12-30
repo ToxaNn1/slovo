@@ -4,7 +4,6 @@ import type { Category, Word } from '@slovo/contracts';
 
 import {
   buildGameReview,
-  GAME_ROUNDS,
   openComposition,
   type Composition,
   type ContentReadPort,
@@ -13,7 +12,7 @@ import {
   type Random,
   type RoundBlank,
 } from '../index';
-import { createMemoryContentPort } from '../testing';
+import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
 import { seededRandom, testEdition, word } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
@@ -165,7 +164,7 @@ describe('«За літерами» on offer', () => {
     expect(byLettersOffer(app)).toEqual({
       modeId: 'by-letters',
       entryKind: 'word',
-      group: 'new',
+      group: 'letters',
       canStart: true,
     });
   });
@@ -184,7 +183,7 @@ describe('«За літерами» on offer', () => {
     expect(byLettersOffer(app)).toEqual({
       modeId: 'by-letters',
       entryKind: 'word',
-      group: 'new',
+      group: 'letters',
       canStart: false,
       refusal: 'too-few-entries',
     });

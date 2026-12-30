@@ -37,6 +37,7 @@ async function open(stored: Record<string, string>) {
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
   });
   return { knowledge: app.knowledge, records };

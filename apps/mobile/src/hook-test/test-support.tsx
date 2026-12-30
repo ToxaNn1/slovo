@@ -3,6 +3,7 @@ import {
   openComposition,
   type Clock,
   type Composition,
+  type DueQuizPicksPort,
   type Schedule,
   type UserStateFacts,
 } from '@slovo/core';
@@ -67,12 +68,13 @@ const content = createMemoryContentPort({
  * `startReopen` holds such a reopen in flight: the new composition has read
  * the user state, the Shell's opening still gives the old one, and its
  * `latest` waits until the test calls `finish`.
- * With `schedule`, as in the app, the composition runs what waits on it.
+ * With `schedule`, as in the app, the composition runs what waits on it; with
+ * `dueQuizPicks`, each one opens over the same picks of the Due Quiz.
  */
 export async function renderOverComposition<T>(
   hook: () => T,
   facts: UserStateFacts = {},
-  { schedule }: { schedule?: Schedule } = {},
+  { schedule, dueQuizPicks }: { schedule?: Schedule; dueQuizPicks?: DueQuizPicksPort } = {},
 ) {
   const clock: Clock = {
     now: () => new Date('2026-10-13T09:00:00Z'),
@@ -87,6 +89,7 @@ export async function renderOverComposition<T>(
       clock,
       random: { next: () => 0.25 },
       ...(schedule === undefined ? {} : { schedule }),
+      ...(dueQuizPicks === undefined ? {} : { dueQuizPicks }),
     });
   const composition = await open();
   let current = opened(composition);

@@ -99,3 +99,94 @@ describe('BadgeMark', () => {
     expect(screen.queryByTestId('badge-checker')).toBeNull();
   });
 });
+
+/** The Edition's Badges, one of them the design has not drawn. */
+const drawnEdition: ComponentProps<typeof EditionProvider>['edition'] = {
+  locale: 'en',
+  badgeFamilies: [
+    { id: 'streak', name: 'Streak', description: 'Days.', shape: 'hexagon', tone: 'red' },
+  ],
+  badges: [
+    ['streak-7', '7'],
+    ['streak-3', '3'],
+    ['streak-8', '8'],
+  ].map(([id = '', symbol = '']) => ({
+    id,
+    name: id,
+    symbol,
+    family: 'streak',
+    condition: { kind: 'streak', days: 7 },
+    conditionText: 'Days.',
+  })),
+};
+
+async function drawOf(
+  symbol: string,
+  state: ComponentProps<typeof BadgeMark>['state'],
+  given: Partial<ComponentProps<typeof BadgeMark>> = {},
+  scheme: ComponentProps<typeof TokensProvider>['colorScheme'] = 'light',
+) {
+  await render(
+    <TokensProvider tokens={tokens} colorScheme={scheme}>
+      <EditionProvider
+        edition={drawnEdition}
+        strings={testStrings({ settings: { badges: { newTag: 'NEW' } } })}
+      >
+        <BadgeMark
+          testID="badge"
+          shape="hexagon"
+          tone="red"
+          symbol={symbol}
+          state={state}
+          size={108}
+          {...given}
+        />
+      </EditionProvider>
+    </TokensProvider>,
+  );
+}
+
+/** The colour of the hard shadow under an earned card. */
+function shadowColor() {
+  const fill: unknown = screen.getByTestId('badge-drawing').props['fill'];
+  return typeof fill === 'object' && fill !== null && 'payload' in fill ? fill.payload : fill;
+}
+
+describe('BadgeMark with a drawing (board Usheet)', () => {
+  it('draws the Badge in place of its symbol, and tags it only while it is new', async () => {
+    await drawOf('7', { kind: 'earned', isNew: true });
+    expect(screen.getByTestId('badge-drawing')).toBeOnTheScreen();
+    expect(screen.queryByText('7')).toBeNull();
+    expect(screen.getByTestId('badge-new')).toHaveTextContent('NEW');
+
+    await drawOf('7', { kind: 'earned', isNew: false });
+    expect(screen.queryByTestId('badge-new')).toBeNull();
+  });
+
+  it('tells a locked Badge from one in progress and an earned one', async () => {
+    await drawOf('7', { kind: 'locked' });
+    expect(screen.getByTestId('badge-locked')).toBeOnTheScreen();
+    expect(screen.queryByTestId('badge-drawing')).toBeNull();
+
+    await drawOf('7', { kind: 'progress', fraction: 0.4 });
+    expect(screen.getByTestId('badge-progress')).toBeOnTheScreen();
+    expect(screen.queryByTestId('badge-locked')).toBeNull();
+    expect(screen.queryByTestId('badge-drawing')).toBeNull();
+  });
+
+  it('keeps the symbol of a Badge the design has not drawn', async () => {
+    await drawOf('8', { kind: 'earned', isNew: false });
+    expect(screen.getByTestId('badge-symbol')).toHaveTextContent('8');
+    expect(screen.queryByTestId('badge-drawing')).toBeNull();
+  });
+
+  it('casts an accent shadow from the paper card on a dark ground, where ink would not show', async () => {
+    const earned = { kind: 'earned', isNew: false } as const;
+    await drawOf('3', earned);
+    expect(shadowColor()).toBe(processColor('#140C0A'));
+    await drawOf('3', earned, {}, 'dark');
+    expect(shadowColor()).toBe(processColor('#FF3B2F'));
+    await drawOf('3', earned, { onRed: true });
+    expect(shadowColor()).toBe(processColor('#FF3B2F'));
+  });
+});

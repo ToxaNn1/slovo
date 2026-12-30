@@ -188,6 +188,12 @@ describe('An onboarding step', () => {
     expect(stepNow().opacity).toBeLessThan(1);
   });
 
+  it('shows its content from its first frame, so no empty one stands between two steps', async () => {
+    await renderWelcome();
+
+    expect(stepNow().opacity).toBeGreaterThan(0.2);
+  });
+
   it('fades in where it is, with Reduce Motion', async () => {
     reduceMotion(true);
     await renderWelcome();
@@ -214,7 +220,7 @@ describe('An onboarding step', () => {
     expect(shoutAside()).toBeCloseTo(0);
   });
 
-  it("draws its shout word in the board's ink on the red in the dark Theme too", async () => {
+  it("draws its shout word in the Theme's text colour of the red", async () => {
     await render(
       <TokensProvider tokens={coreTokens} colorScheme="dark">
         <SafeAreaProvider initialMetrics={metrics}>
@@ -232,7 +238,7 @@ describe('An onboarding step', () => {
       </TokensProvider>,
     );
 
-    expect(screen.getByText('WORD')).toHaveStyle({ color: coreTokens.colors.light.ink });
+    expect(screen.getByText('WORD')).toHaveStyle({ color: coreTokens.colors.dark.onAccent });
   });
 
   it('keeps its shout word in place, with Reduce Motion', async () => {
@@ -274,6 +280,20 @@ describe('An onboarding step', () => {
     expect(word).not.toHaveStyle({ opacity: 0 });
   });
 
+  it('keeps a shout of two words on one line, held by a no-break space', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+          <OnboardingStep step={1} total={4} shout="ON SHOW!" onSkip={jest.fn()} footer={null}>
+            <Text>Content</Text>
+          </OnboardingStep>
+        </EditionProvider>
+      </SafeAreaProvider>,
+    );
+
+    expect(screen.getByTestId('onboarding-shout-word').props['children']).toBe('ON\u00A0SHOW!');
+  });
+
   // Shot pass on #1512: under a notch the turned word rose into the skip button and covered it.
   it.each([
     ['under a notch', notched],
@@ -295,7 +315,10 @@ describe('An onboarding step', () => {
     await fireEvent(screen.getByTestId('onboarding-shout'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 151 / 2 } },
     });
-    const room = capitalMarkRoom('stepShout', { fontSize: 168 / 2, lineHeight: 151 / 2 });
+    const room = capitalMarkRoom('stepShout', coreTokens, {
+      fontSize: 168 / 2,
+      lineHeight: 151 / 2,
+    });
     const { scale, highest } = shoutOnScreen();
     expect(room).toBeGreaterThan(0);
     expect(highest - scale * room).toBeGreaterThan(on.insets.top + 44 - 0.01);

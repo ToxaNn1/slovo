@@ -1,5 +1,6 @@
 import type { Account } from '@slovo/core';
 import {
+  capitalMarkRoom,
   BackHeader,
   type RowIcon,
   SettingsGroup,
@@ -41,7 +42,10 @@ const profileIcons: Record<TestProfileName, RowIcon> = {
 export function TestProfileList({ guest, load }: { readonly guest: boolean; readonly load: Load }) {
   const tokens = useTokens();
   const [loading, setLoading] = useState(false);
-  const note = [typeStyle('rowSub', tokens), { color: tokens.colors.muted }, styles.note];
+  const note = [
+    typeStyle('rowSub', tokens),
+    { marginTop: space[3] - capitalMarkRoom('rowSub', tokens), color: tokens.colors.muted },
+  ];
   if (!guest) {
     return (
       <Text testID="test-profile-signed-in" style={note}>
@@ -143,5 +147,4 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   bar: { paddingHorizontal: space[5], paddingTop: space[2] },
   content: { paddingHorizontal: space[5], paddingBottom: space[8] },
-  note: { marginTop: space[3] },
 });

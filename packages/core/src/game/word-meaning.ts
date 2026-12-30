@@ -1,6 +1,7 @@
 import type { Word } from '@slovo/contracts';
 
 import { definitionAmongSeveral } from '../entries/definition-among-several';
+import { renderStress, stressedVowelsOf } from '../entries/stress';
 import type { Random } from '../ports';
 import type { TextComparison } from '../text/text-comparison';
 import {
@@ -52,7 +53,8 @@ export const asksWordMeaning = (word: Word, comparison: TextComparison): boolean
  * out against the right one's (`lengthsFit`). Nothing when four distinct
  * Definitions cannot be found. A Word with a Distractor pool takes its
  * Distractors from the pool first, at random (see `poolFirst`, ADR 0232). Its sheet
- * shows the primary Definition and the Word's first Example, if it has one.
+ * shows the primary Definition and the Word's first Example, if it has one,
+ * and names the Word asked for the Game Review.
  */
 export function wordMeaningRound({
   answer,
@@ -74,10 +76,9 @@ export function wordMeaningRound({
     word.id !== answer.id &&
     !comparison.same(word.lemma, answer.lemma, 'typedAnswer') &&
     !areSynonyms(comparison, answer, word);
-  const others = eligible.filter(offered);
   /** Another Word's shown Definition, ruled out where its primary Definition is one of the answer's. */
   const offers = function* () {
-    const order = distractorOrder(answer, others, random, comparison);
+    const order = distractorOrder(answer, eligible, random, comparison, (word) => !offered(word));
     for (const other of poolFirst(answer, eligible, offered, order, random)) {
       const shown = definitionAmongSeveral(other);
       yield [
@@ -118,6 +119,10 @@ export function wordMeaningRound({
     options: options.map(({ shown }) => optionOf(shown)),
     keys: options.map(({ id }) => id),
     correct,
-    sheet: { answer: optionOf(answer.primaryDefinition), example: answer.examples[0] },
+    sheet: {
+      asked: { text: renderStress(answer), stressedVowels: stressedVowelsOf(answer) },
+      answer: optionOf(answer.primaryDefinition),
+      example: answer.examples[0],
+    },
   };
 }

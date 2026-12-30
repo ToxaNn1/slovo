@@ -1,3 +1,4 @@
+import { ChoiceMark } from '../primitives/ChoiceMark';
 import { withoutStress, type EntryRowModel } from '@slovo/core';
 import type { ReactNode } from 'react';
 import { WholeWordsText } from '../primitives/WholeWordsText';
@@ -32,55 +33,97 @@ export interface EntryRowDay {
 /**
  * One Entry in a list (Favorites, Collections, History, Hidden and «Вчу»),
  * built from the Core's Entry row: its title over its second line, in the
- * Edition's words (a Correction's «замість …»), on one line. The trailing
- * text is what the screen puts on the right (a kind, a time). A row of the
- * Saved lists carries its `day` on a chip on the right instead (board 09),
- * and its second line wraps. A tap opens the Entry; the actions slide out
- * from the right and are VoiceOver actions too.
- *
- * A screen can put its own line under the title (`subtitle`) and a button
- * after the text (`accessory`, the Hidden screen's «Повернути»). A row with no
- * `onPress` is read, not opened. Needs a `GestureHandlerRootView` above it.
+ * Edition's words (a Correction's «замість …»). A screen can put its own line
+ * under the title (`subtitle`). The rest is the `ListRow` it is drawn as.
  */
 export function EntryRow({
   row,
-  day,
-  trailing,
-  subtitle: ownSubtitle,
-  accessibilityLabel: ownAccessibilityLabel,
-  accessory,
-  onPress,
-  actions = [],
+  subtitle,
   testID = `entry-row-${row.entryId}`,
+  ...rest
 }: {
   row: EntryRowModel;
-  /** The day on a chip on the right, read last; the second line then wraps. */
-  day?: EntryRowDay;
-  trailing?: string;
   /** The line under the title, in place of the row's second line. */
   subtitle?: string;
+  testID?: string;
+} & Omit<ListRowProps, 'title' | 'spokenTitle' | 'subtitle' | 'subtitleLines' | 'testID'>) {
+  const { strings, voice } = useEdition();
+  return (
+    <ListRow
+      {...rest}
+      testID={testID}
+      title={lowercased(row.title, voice.accessibilityLanguage)}
+      spokenTitle={row.title}
+      subtitle={subtitle ?? entryRowSubtitle(strings.correctionCard, row)}
+    />
+  );
+}
+
+interface ListRowProps {
+  title: string;
+  /** How VoiceOver reads the title, when it is not as drawn. */
+  spokenTitle?: string;
+  /** The line under the title. */
+  subtitle: string;
+  /** The most lines of the second line, its last cut short with «…»; VoiceOver reads it whole. */
+  subtitleLines?: number;
+  /** The day on a chip on the right, read last; the second line then wraps. */
+  day?: EntryRowDay | undefined;
+  trailing?: string;
   /** What VoiceOver reads for the row, in place of the title, subtitle and trailing text. */
   accessibilityLabel?: string;
   /** A button after the text, outside the row's own tap. */
   accessory?: ReactNode;
   onPress?: () => void;
-  actions?: readonly EntryRowAction[];
-  testID?: string;
-}) {
+  actions?: readonly EntryRowAction[] | undefined;
+  /**
+   * Whether the row is ticked, while its list picks several: a checkbox takes
+   * the day's place, a tap ticks it and the swipe actions rest.
+   */
+  choice?: boolean | undefined;
+  testID: string;
+}
+
+/**
+ * A row of a word list: a title over a second line, on one line. The trailing
+ * text is what the screen puts on the right (a kind, a time). A row of the
+ * Saved lists carries its `day` on a chip on the right instead (board 09),
+ * and its second line wraps. A tap opens what the row stands for; the actions
+ * slide out from the right and are VoiceOver actions too.
+ *
+ * A screen can put a button after the text (`accessory`, the Hidden screen's
+ * «Повернути»). A row with no `onPress` is read, not opened. Needs a
+ * `GestureHandlerRootView` above it.
+ */
+export function ListRow({
+  title,
+  spokenTitle = title,
+  subtitle,
+  subtitleLines,
+  day,
+  trailing,
+  accessibilityLabel: ownAccessibilityLabel,
+  accessory,
+  onPress,
+  actions: ownActions = [],
+  choice,
+  testID,
+}: ListRowProps) {
+  const choosing = choice !== undefined;
+  const actions = choosing ? [] : ownActions;
   const tokens = useTokens();
   const { colors } = tokens;
-  const { strings, voice } = useEdition();
+  const { voice } = useEdition();
   const fontScale = useTextScale();
   // «Шрифт і розмір» grows the Lemma, its second line and its day, as it grows the Word card.
   const listFactor = useListTextFactor();
   const titleSize = scaled(roleSize('listWord'), listFactor);
   const subStyle = typeStyle('rowSub', tokens);
   const dayStyle = typeStyle('rowTrailing', tokens);
-  const subtitle = ownSubtitle ?? entryRowSubtitle(strings.correctionCard, row);
   // The voices break a word at the Stress mark, so VoiceOver reads the row without it.
   const accessibilityLabel = withoutStress(
     ownAccessibilityLabel ??
-      [row.title, subtitle, trailing, day?.label]
+      [spokenTitle, subtitle, trailing, day?.label]
         .filter((part) => part !== undefined && part !== '')
         .join(', '),
   );
@@ -96,7 +139,7 @@ export function EntryRow({
           <WholeWordsText
             {...roleTextSize('listWord')}
             size={titleSize}
-            text={lowercased(row.title, voice.accessibilityLanguage)}
+            text={title}
             typeRole="listWord"
             style={[typeStyle('listWord', tokens), { color: colors.ink }]}
           />
@@ -117,38 +160,39 @@ export function EntryRow({
           scaled({ fontSize: subStyle.fontSize, lineHeight: subStyle.lineHeight }, listFactor),
           { color: colors.muted },
         ]}
-        numberOfLines={hasAccessory || day !== undefined ? undefined : 1}
+        numberOfLines={subtitleLines ?? (hasAccessory || day !== undefined ? undefined : 1)}
       >
         {subtitle}
       </Text>
     </>
   );
-  const text =
-    day === undefined ? (
-      lines
-    ) : (
-      <View style={dayBelow ? styles.dayBelow : styles.withDay}>
-        <View style={dayBelow ? styles.linesAbove : styles.lines}>{lines}</View>
-        <View
-          testID={`${testID}-day`}
+  const text = choosing ? (
+    <View style={styles.withDay}>
+      <View style={styles.lines}>{lines}</View>
+      <ChoiceMark kind="checkbox" on={choice} testID={`${testID}-choice`} />
+    </View>
+  ) : day === undefined ? (
+    lines
+  ) : (
+    <View style={dayBelow ? styles.dayBelow : styles.withDay}>
+      <View style={dayBelow ? styles.linesAbove : styles.lines}>{lines}</View>
+      <View
+        testID={`${testID}-day`}
+        style={[styles.day, { backgroundColor: day.today ? colors.accent : colors.surfaceSunken }]}
+      >
+        <Text
+          {...roleTextSize('rowTrailing')}
           style={[
-            styles.day,
-            { backgroundColor: day.today ? colors.accent : colors.surfaceSunken },
+            dayStyle,
+            scaled({ fontSize: dayStyle.fontSize, lineHeight: dayStyle.lineHeight }, listFactor),
+            { color: day.today ? colors.onAccent : colors.ink },
           ]}
         >
-          <Text
-            {...roleTextSize('rowTrailing')}
-            style={[
-              dayStyle,
-              scaled({ fontSize: dayStyle.fontSize, lineHeight: dayStyle.lineHeight }, listFactor),
-              { color: day.today ? colors.onAccent : colors.ink },
-            ]}
-          >
-            {day.label}
-          </Text>
-        </View>
+          {day.label}
+        </Text>
       </View>
-    );
+    </View>
+  );
   const textStyle = [
     styles.row,
     hasAccessory && styles.rowBesideAccessory,
@@ -181,7 +225,8 @@ export function EntryRow({
         ) : (
           <Pressable
             testID={`${testID}-open`}
-            accessibilityRole="button"
+            accessibilityRole={choosing ? 'checkbox' : 'button'}
+            {...(choosing && { accessibilityState: { checked: choice } })}
             accessibilityLabel={accessibilityLabel}
             {...rowActionProps(actions)}
             {...voice}

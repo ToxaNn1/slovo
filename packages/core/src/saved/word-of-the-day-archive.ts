@@ -6,6 +6,7 @@ import { createEntryRows, type EntryRowModel } from '../entries/entry-row';
 import { createInTurn, createSubscribers } from '../in-turn';
 import { dateKeyOf, parseLocalDate, todayDate, type LocalDate } from '../local-date';
 import type { Clock, ContentReadPort } from '../ports';
+import type { TextComparison } from '../text/text-comparison';
 import { type StagedPiece } from '../user-state/staged-write';
 import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
@@ -81,6 +82,7 @@ function withoutYearSuffix(format: Intl.DateTimeFormat, instant: number): string
 export async function openWordOfTheDayArchive({
   content,
   edition,
+  comparison,
   userState,
   clock,
   dayTurned,
@@ -88,13 +90,16 @@ export async function openWordOfTheDayArchive({
   content: ContentReadPort;
   /** Its `locale` writes the dates. */
   edition: Pick<Edition, 'isFeatureEnabled' | 'locale'>;
+  comparison: Pick<TextComparison, 'key'>;
   userState: Pick<UserState, 'list'>;
   /** Tells the current year, whose dates go without it. */
   clock: Clock;
   /** Each new day, the first of a year among them. */
   dayTurned: { subscribe(listener: (day: LocalDate) => unknown): unknown };
 }): Promise<{ archive: WordOfTheDayArchive & ReadsAgain; recorder: WordOfTheDayArchiveRecorder }> {
-  const rows = createEntryRows(createEntries({ content, edition, choices: EVERYTHING_IN }));
+  const rows = createEntryRows(
+    createEntries({ content, edition, comparison, choices: EVERYTHING_IN }),
+  );
   // The date as a calendar day, the same in every time zone.
   const thisYearFormat = new Intl.DateTimeFormat(edition.locale, {
     day: 'numeric',

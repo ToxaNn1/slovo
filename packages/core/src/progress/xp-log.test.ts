@@ -1267,7 +1267,7 @@ function expectFresh(app: Composition): void {
     bestStreak: 0,
     freezesHeld: 2,
     freezesUsed: 0,
-    bestResult: undefined,
+    gameBests: [],
   });
   expect(app.badges.state.filter((badge) => badge.earned)).toEqual([]);
   expect(app.streakBreak.state.kind).toBe('available');
@@ -1286,7 +1286,7 @@ describe('the Progress reset', () => {
     expect(before.xpLog.state.total).toBeGreaterThan(0);
     expect(before.progress.state.streak).toBeGreaterThan(0);
     expect(before.badges.state.some((badge) => badge.earned)).toBe(true);
-    expect(before.progress.state.bestResult).toBeGreaterThan(0);
+    expect(before.progress.state.gameBests).not.toEqual([]);
     const kept = new Map([...phone.records].filter(([key]) => !key.startsWith('xp.')));
 
     time.advance(60_000);
@@ -1311,7 +1311,7 @@ describe('the Progress reset', () => {
     await playGame(app);
 
     expect(app.xpLog.state.total).toBeGreaterThan(0);
-    expect(app.progress.state.bestResult).toBeGreaterThan(0);
+    expect(app.progress.state.gameBests).not.toEqual([]);
     expect(app.badges.state.filter((badge) => badge.earned).map(({ id }) => id)).toEqual([
       'win-words',
     ]);

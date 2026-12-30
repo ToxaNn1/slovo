@@ -65,6 +65,8 @@
 
   /* The landing's motion: a strong ease-out for anything entering or answering a press. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* A part rising as the reader scrolls: gentler at the start, so the eye catches it. */
+  --ease-rise: cubic-bezier(0.33, 0.7, 0.3, 1);
 
   @keyframes ray {
     50% {
@@ -103,6 +105,12 @@
     html {
       scroll-padding-top: 66px;
     }
+  }
+  /* The lines of a heading are even, so its last word never stands alone. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   body {
     font-size: 17px;
@@ -167,27 +175,28 @@
  */
 [data-rise] {
   transition:
-    opacity 320ms var(--ease-out),
-    translate 320ms var(--ease-out);
-  transition-delay: calc(var(--rise-i, 0) * 60ms);
+    opacity 700ms var(--ease-rise),
+    translate 700ms var(--ease-rise);
+  transition-delay: calc(var(--rise-i, 0) * 80ms);
 }
 /* Hiding is instant: only the rise itself moves. */
 [data-rise='hidden'] {
   opacity: 0;
-  translate: 0 16px;
+  translate: 0 28px;
   transition: none;
+}
+/* What the keyboard reaches is seen at once. */
+[data-rise='hidden']:focus-within {
+  opacity: 1;
+  translate: none;
 }
 
 /*
- * A heading or a word (`data-appear`) fades in and rises a little, more
- * slowly than a part: by CSS alone on load, and by src/rise.ts when it waits
- * below the first screen.
+ * A heading or a word (`data-appear`) in the first screen fades in and rises
+ * a little on load, by CSS alone; below it, src/rise.ts raises it as a part.
  */
 [data-appear] {
   animation: appear 500ms var(--ease-out) backwards;
-}
-[data-appear][data-rise] {
-  transition-duration: 500ms;
 }
 @keyframes appear {
   from {

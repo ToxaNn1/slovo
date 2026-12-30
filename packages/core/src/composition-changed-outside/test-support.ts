@@ -103,6 +103,7 @@ export async function open(
       farewell: 'Farewell',
       streakWarning: 'Streak warning',
       goalNotMet: 'Goal not met',
+      noWordToday: 'No word today',
     },
     ...(writeWidgetSnapshot === undefined ? {} : { writeWidgetSnapshot }),
   });

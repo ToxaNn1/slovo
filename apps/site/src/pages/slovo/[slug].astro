@@ -14,11 +14,11 @@ import { siteSynonymRows, siteWords, wordPagePath } from '../../site-words';
 import {
   grammarLine,
   lemmaParts,
-  longestRun,
   metaDescription,
   rarityBars,
   similarWords,
   synonymLinks,
+  widestRun,
 } from '../../word-page';
 import { alphabetNeighbours, letterOf } from '../../word-index';
 import { wordStructuredData, wordTitles } from '../../word-seo';
@@ -114,12 +114,12 @@ const heading = 'font-word font-black tracking-[-0.03em]';
         </nav>
         <WordSearch />
       </div>
-      <div class="flex flex-col gap-[clamp(16px,2vw,24px)]">
-        {/* Sized by the longest run so a long Lemma fits one line; on a phone a run too long still breaks, with a hyphen. */}
+      <div class="@container flex flex-col gap-[clamp(16px,2vw,24px)]">
+        {/* Sized by the widest run so no run of a Lemma breaks: it has the whole line on a phone, 62vw from 720 px. */}
         <h1
           data-appear
-          style={`--run:${String(longestRun(word.lemma))}`}
-          class="m-0 max-w-[min(62vw,25vw_+_560px)] py-2 font-word text-[length:clamp(32px,min(max(52px,9vw),calc(min(62vw,25vw_+_560px)/(var(--run)*0.95))),150px)] leading-[0.95] font-black tracking-[-0.05em] hyphens-auto [overflow-wrap:break-word]"
+          style={`--run:${String(widestRun(word.lemma))}`}
+          class="m-0 max-w-(--line) py-2 font-word text-[length:clamp(14px,min(max(52px,9vw),calc(var(--line)/var(--run))),150px)] leading-[0.95] font-black tracking-[-0.05em] [--line:100cqi] [overflow-wrap:break-word] wide:[--line:min(62vw,25vw_+_560px)]"
         >
           {lemmaParts(word).map((part) =>
             part.stressed ? <span class="text-red glow">{part.text}</span> : part.text,
@@ -148,6 +148,7 @@ const heading = 'font-word font-black tracking-[-0.03em]';
 
   <main
     id="main"
+    data-rise-page
     class="mx-auto max-w-[1312px] px-[clamp(20px,4vw,56px)] pt-[clamp(56px,7vw,104px)]"
   >
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,460px),1fr))] items-start gap-x-[clamp(40px,6vw,96px)] gap-y-12">
@@ -319,7 +320,7 @@ const heading = 'font-word font-black tracking-[-0.03em]';
 
     <section class="mt-[clamp(88px,10vw,152px)] mb-[clamp(72px,9vw,136px)] grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] items-end gap-x-[clamp(40px,6vw,96px)] gap-y-6">
       <h2 class="m-0 max-w-[16ch] font-word text-[clamp(26px,3vw,42px)] leading-[1.05] font-black tracking-[-0.03em]">
-        Рідкісні українські слова — щодня в кишені.
+        Рідкісні українські слова&nbsp;—&nbsp;щодня в&nbsp;кишені.
       </h2>
       <div class="flex flex-col items-start gap-5">
         <p class="m-0 max-w-[40ch] text-lg">

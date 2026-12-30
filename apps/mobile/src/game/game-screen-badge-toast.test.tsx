@@ -5,7 +5,12 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { composition, editionInEffect, open, resetGameScreen, startMode } from './test-support';
 
 import GameScreen from '../app/game';
-import { CELEBRATION_MS, MascotCelebrations, POSTER_BEAT_MS } from '../mascot/mascot';
+import {
+  CELEBRATION_MS,
+  CLEAR_SCREEN_MS,
+  MascotCelebrations,
+  POSTER_BEAT_MS,
+} from '../mascot/mascot';
 import { editionStrings } from '../edition/edition';
 import { renderApp } from '../shell/test-app';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
@@ -55,7 +60,11 @@ describe('a Badge earned in a Game with the answer banner', () => {
   it('toasts only once the banner has gone, so the banner’s verdict stays in sight, then goes after a while', async () => {
     await renderGameWithCelebrations();
     await startMode('stress');
-    await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
+    const wrong = screen
+      .getAllByRole('button', { name: /^о, / })
+      .find((vowel) => vowel.props['accessibilityLabel'] !== 'о, третя літера');
+    if (wrong === undefined) throw new Error('No wrong vowel');
+    await fireEvent.press(wrong);
     expect(screen.getByTestId('game-answer-banner')).toBeOnTheScreen();
 
     // A Badge earned while the banner shows.
@@ -68,6 +77,8 @@ describe('a Badge earned in a Game with the answer banner', () => {
     expect(screen.queryByTestId('badge-toast', hidden)).toBeNull();
 
     await advance(950);
+    await fireEvent.press(screen.getByRole('button', { name: 'Далі →' }));
+    await advance(0);
     expect(screen.queryByTestId('game-answer-banner')).toBeNull();
     expect(screen.getByTestId('badge-toast', hidden)).toBeOnTheScreen();
 
@@ -191,7 +202,7 @@ describe('a Badge earned in a Game with the answer banner', () => {
     await startMode('stress');
     await fireEvent.press(screen.getByRole('button', { name: 'о, третя літера' }));
 
-    // The 50th XP reaches Level 1 while the banner shows.
+    // The 50th XP reaches Level 1 as a right answer shows, which has no banner to wait for.
     await act(async () => {
       for (let round = 0; round < 50; round += 1)
         composition.xpLog
@@ -199,12 +210,9 @@ describe('a Badge earned in a Game with the answer banner', () => {
           .commit();
       await jest.advanceTimersByTimeAsync(0);
     });
-    expect(screen.queryByRole('header', { name: title })).toBeNull();
-    expect(screen.queryByTestId('level-toast', hidden)).toBeNull();
-
-    await advance(950);
     expect(screen.getByTestId('level-toast', hidden)).toHaveTextContent(new RegExp(title));
     expect(screen.queryByRole('header', { name: title })).toBeNull();
+    await advance(950);
 
     // Plays the Game out: each right answer moves on once its banner has gone.
     for (let round = 2; round <= 15; round += 1) {
@@ -217,6 +225,9 @@ describe('a Badge earned in a Game with the answer banner', () => {
     }
 
     expect(screen.getByTestId('game-end-finished')).toBeOnTheScreen();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(CLEAR_SCREEN_MS);
+    });
     expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
   });
 });

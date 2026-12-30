@@ -80,9 +80,11 @@ export const CollectionsStringsSchema = z.strictObject({
     title: TextSchema,
     /** A Collection's row, as VoiceOver reads it, with its state as a checkbox. Takes `{name}` and `{count}`, the Entries in words. */
     rowLabel: templateOf('name', 'count'),
-    /** The text button that opens the name field. */
+    /** What stands in place of the Collections while the reader has none. */
+    empty: TextSchema,
+    /** The tile or button that opens the naming step, and that step's title. */
     newCollection: TextSchema,
-    /** The name field's placeholder, which VoiceOver reads as its label. */
+    /** The label over the name field, or its placeholder in the sheets that name a Collection; VoiceOver reads it as the field's name. */
     namePlaceholder: TextSchema,
     /** The button that makes the Collection with the Entry in it. */
     create: TextSchema,

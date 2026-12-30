@@ -1,6 +1,7 @@
 import type { Knowledge } from '../knowledge/knowledge';
+import type { OwnWords } from '../own-words/own-words';
 import type { GivenAnswer } from './answer-forms';
-import { markAnswer } from './answer-mark';
+import { markRound } from './answer-mark';
 import type { GameAnalytics } from './game-analytics';
 import type { GameAwards } from './game-awards';
 import type { FinishGame } from './game-finish';
@@ -31,6 +32,12 @@ export interface GameMoves {
    */
   timeUp(ran: GameTime): Promise<void>;
   /**
+   * Shows the first Round and runs the clock of the Game in play once the
+   * countdown that `ran` started has ended, unless the Game paused or ended
+   * since. Call it in turn.
+   */
+  countedDown(ran: GameTime): void;
+  /**
    * The move on from an answered Round by itself, unless the Game moved on,
    * ended or was left since. A move on that fails to write takes the banner
    * down, so the sheet's «Далі» tries again. Call it in turn.
@@ -44,6 +51,7 @@ export interface GameMoves {
 
 export function createGameMoves({
   knowledge,
+  ownWords,
   awards,
   analytics,
   time,
@@ -53,9 +61,10 @@ export function createGameMoves({
   inTurn,
 }: {
   knowledge: Pick<Knowledge, 'answer' | 'confirm'>;
+  ownWords: Pick<OwnWords, 'mark'>;
   awards: Pick<GameAwards, 'round' | 'writeRound' | 'earned'>;
-  analytics: Pick<GameAnalytics, 'abandoned' | 'pickAnswered'>;
-  time: Pick<PlayTime, 'stop' | 'isOut' | 'clocked'>;
+  analytics: Pick<GameAnalytics, 'abandoned' | 'countedDown' | 'pickAnswered'>;
+  time: Pick<PlayTime, 'run' | 'stop' | 'isOut' | 'clocked' | 'lose'>;
   moveOn: Pick<MoveOn, 'later' | 'stop'>;
   finish: FinishGame;
   session: GameSession;
@@ -78,6 +87,16 @@ export function createGameMoves({
     }
   }
 
+  function countedDown(ran: GameTime): void {
+    const game = session.state.current;
+    if (game?.status !== 'playing' || game.countdown !== ran) return;
+    const { countdown: _countdown, ...counted } = game;
+    analytics.countedDown();
+    session.changeCurrent(
+      counted.time === undefined ? counted : { ...counted, time: time.run(counted.time.left) },
+    );
+  }
+
   /** The move of the Round machine kept: the Rounds planned after it; the Game it made is for the caller to show. */
   function moved(move: RoundMove | undefined): RoundMove['game'] | undefined {
     const { played } = session;
@@ -88,6 +107,12 @@ export function createGameMoves({
   async function answer(given: GivenAnswer): Promise<void> {
     const game = session.state.current;
     if (game === undefined || !inPlay(game) || ending.has(game)) return;
+    // The Round shows only after the countdown; with the schedule late, its end comes first.
+    const counting = game.countdown;
+    if (counting !== undefined) {
+      if (time.isOut(counting)) countedDown(counting);
+      return;
+    }
     const ran = game.time;
     if (ran !== undefined && time.isOut(ran)) {
       await inTurn(() => timeUp(ran));
@@ -97,23 +122,31 @@ export function createGameMoves({
     const answered = moved(played && answerRound(played.rules, played.plan, game, given));
     if (answered === undefined) return;
     const round = answered.played.at(-1);
-    const content = played && plannedAt(played.plan.rounds, game.round.number)?.planned.content;
-    if (round?.answer.form === 'pick' && content?.form === 'pick')
+    const planned = played && plannedAt(played.plan.rounds, game.round.number)?.planned;
+    if (round?.answer.form === 'pick' && planned?.content.form === 'pick')
       analytics.pickAnswered({
         mode: game.modeId,
-        entryId: round.entry.id,
-        keys: content.keys,
+        entryId: planned.entry.id,
+        keys: planned.content.keys,
         chosen: round.answer.chosen,
         right: round.answer.right,
       });
     const award = round && awards.round(game.modeId, round);
     if (inPlay(answered)) {
       const xpShown = award !== undefined && award.amount > 0 ? award.amount : undefined;
-      const shown = time.clocked(
-        answered.status === 'answered' && answered.answered.kind === 'right'
-          ? { ...answered, answered: { kind: 'right', xp: xpShown } }
-          : answered,
-      );
+      // A mistake takes play time in a mode where it costs some, which its banner says.
+      const cost = round?.right === false ? played?.rules.mode.mistakeCost : undefined;
+      const lost = cost !== undefined && answered.time !== undefined ? cost : undefined;
+      const verdict: PlayingGame =
+        answered.status !== 'answered'
+          ? answered
+          : answered.answered.kind === 'right'
+            ? { ...answered, answered: { kind: 'right', xp: xpShown } }
+            : lost === undefined
+              ? answered
+              : { ...answered, answered: { ...answered.answered, timeLost: lost } };
+      const clocked = time.clocked(verdict);
+      const shown = lost === undefined ? clocked : time.lose(clocked, lost);
       session.changeCurrent(shown);
       moveOn.later(shown);
       try {
@@ -123,8 +156,7 @@ export function createGameMoves({
         }
       } catch (error) {
         // The answer is given and its Life taken: its Knowledge Mark is written all the same.
-        if (round !== undefined)
-          await inTurn(() => markAnswer(knowledge, round.entry.id, round.right));
+        if (round !== undefined) await inTurn(() => markRound({ knowledge, ownWords }, round));
         throw error;
       }
     } else {
@@ -139,12 +171,24 @@ export function createGameMoves({
     }
     if (round === undefined) return;
     // The Knowledge Mark of the answer, written in the background of the Game going on.
-    await inTurn(() => markAnswer(knowledge, round.entry.id, round.right));
+    await inTurn(() => markRound({ knowledge, ownWords }, round));
   }
 
   async function next(): Promise<void> {
     const game = session.state.current;
     if (game === undefined || !inPlay(game)) return;
+    // A mistake took the last of the play time: the Game ends as its banner is done.
+    if (game.status === 'answered' && game.time?.endsAt === undefined && game.time?.left === 0) {
+      // The answered Round counts as passed, as a time up between Rounds counts it.
+      const { answered: _answered, banner: _banner, ...over } = game;
+      await finish(game, {
+        ...over,
+        roundsPassed: game.roundsPassed + 1,
+        time: TIME_UP,
+        status: 'time-up',
+      });
+      return;
+    }
     const { played } = session;
     const after = moved(played && nextRound(played.rules, played.plan, game));
     if (after === undefined) return;
@@ -156,6 +200,7 @@ export function createGameMoves({
     answer,
     next,
     timeUp,
+    countedDown,
     async moveOn(shown) {
       const game = session.state.current;
       if (game?.status !== 'answered' || game.round !== shown.round) return;
@@ -171,7 +216,7 @@ export function createGameMoves({
       const game = session.state.current;
       const { played } = session;
       const opened =
-        played && game && inPlay(game) && !ending.has(game)
+        played && game && inPlay(game) && game.countdown === undefined && !ending.has(game)
           ? openRoundLetter(played.plan, game)
           : undefined;
       if (opened !== undefined) session.changeCurrent(opened);

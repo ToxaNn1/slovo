@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
-import { MascotAs } from '../mascot/mascot';
+import { MascotAs } from '../mascot-as';
 import { dayText } from './day-text';
 
 const strings = editionStrings.settings.badges;
@@ -40,22 +40,43 @@ function progressForms({ condition }: BadgeState) {
   }
 }
 
+/** A Badge of the Badges screen: `waits` while an easier one of the same count is not earned. */
+export type ListedBadge = BadgeState & { readonly waits: boolean };
+
 /**
- * What a Badge's card says under its mark and to VoiceOver:
- * «Отримано», or while not earned how far its condition has come, rounded
- * down so it never reads the whole («Ще ні · 77%»); and the sheet's line,
- * which keeps the date («Отримано 13 жовтня») and the exact progress
- * («Ще ні · 23 з 30 днів», or «Ще не отримано» for a condition of one first
- * time).
+ * The Badges of a count, such as the Streak's days, come one after another
+ * (`Uall`): the next one shows its progress and the harder ones stay locked.
+ */
+export const listedBadges = (badges: readonly BadgeState[]): readonly ListedBadge[] =>
+  badges.map((badge) => ({
+    ...badge,
+    waits:
+      !badge.earned &&
+      badges.some(
+        (other) =>
+          !other.earned &&
+          other.family === badge.family &&
+          other.condition.kind === badge.condition.kind &&
+          other.progress.target < badge.progress.target,
+      ),
+  }));
+
+/**
+ * What the Badges screen says under a Badge's name and to VoiceOver: the day
+ * it was earned («13 жовтня»), how far its condition has come («12 з 30»), or
+ * «Закрита» while not started or waiting; and the sheet's line, which keeps
+ * the date («Отримано 13 жовтня») and the exact progress («Ще ні · 23 з 30
+ * днів», or «Ще не отримано» for a condition of one first time).
  */
 export function useBadgeStatus() {
   const { count } = useEdition();
   return {
-    statusOf: (badge: BadgeState) => {
-      if (badge.earned) return strings.cardEarned;
+    statusOf: (badge: ListedBadge) => {
+      if (badge.earned) return dayText(badge.date);
       const { current, target } = badge.progress;
-      const percent = Math.floor((100 * Math.min(current, target)) / target);
-      return fill(strings.cardNotYet, { percent: String(percent) });
+      return badge.waits || current === 0
+        ? strings.cardLocked
+        : fill(strings.cardProgress, { current: String(current), target: String(target) });
     },
     /** The sheet's line: the date, or «Ще ні · 1 з 3 днів» while not earned. */
     sheetStatusOf: (badge: BadgeState) => {
@@ -63,6 +84,8 @@ export function useBadgeStatus() {
       const progress = progressOf(badge);
       return progress === undefined ? strings.notYet : fill(strings.sheet.notYet, { progress });
     },
+    /** How far a Badge not earned has come, «12 з 30 днів»; none for a condition of one first time. */
+    progressOf,
   };
 
   function progressOf(badge: BadgeState & { earned: false }) {
@@ -144,7 +167,7 @@ export function useBadgeOpening(): {
           line={stamp.line}
           ribbon={stamp.ribbon}
           doneLabel={stamp.done}
-          mascot={(width) => <MascotAs state="celebrates" onRed width={width} />}
+          mascot={(width) => <MascotAs state="celebrates" ground="accent" width={width} />}
           isNew={opened.badge.isNew}
           onClose={() => {
             take(opened.badge);

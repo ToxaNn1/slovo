@@ -14,6 +14,7 @@ import {
   createCommunityCounters,
   createDevelopment,
   createMistakeReports,
+  createFeedbackInbox,
   createSync,
   createServiceMoneyBook,
   createUsdRates,
@@ -43,6 +44,7 @@ import { createCounterStore } from './counters/counter-store';
 import { createEditions } from './edition/editions';
 import { createRateLimits } from './rate-limits';
 import { createMistakeReportStore } from './reports/mistake-report-store';
+import { createFeedbackStore } from './feedback/feedback-store';
 import { createUserRecords } from './sync/user-records';
 import { createStudioAdmin } from './studio/admin/studio-admin';
 import { createStudioAuth } from './studio/auth/studio-auth';
@@ -125,6 +127,7 @@ export function createAppApi({
     rateLimits,
     clock,
   });
+  const feedbackStore = createFeedbackStore(database);
   const mistakeReports = createMistakeReports({
     editions: editionRegistry,
     store: createMistakeReportStore(database),
@@ -187,6 +190,15 @@ export function createAppApi({
     collectionLinks,
     communityCounters,
     contentQueue: createContentQueue({ database, clock }),
+    feedback: {
+      inbox: createFeedbackInbox({
+        editions: editionRegistry,
+        store: feedbackStore,
+        rateLimits,
+        clock,
+      }),
+      list: feedbackStore,
+    },
     contentStore,
     contentWrites,
     rateLimits,

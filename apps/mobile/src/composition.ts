@@ -7,6 +7,7 @@ import {
 } from '@slovo/core';
 import type { PackReader } from '@slovo/language-pack/reader';
 import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { logError } from './diagnostics/log';
 import { deviceNotificationScheduler } from './notifications/device-notifications';
@@ -14,6 +15,7 @@ import { activeEditionFiles, editionStrings } from './edition/edition';
 import type { LaunchPack } from './content-update/launch-pack';
 import { gameModeStrings } from './game/game-modes';
 import { openOnce, useOpened, type Opening, type OpeningState, type Source } from './opening';
+import { deviceDueQuizPicks } from './saved/device-due-quiz-picks';
 import { useShell, type DevicePorts } from './shell-value';
 
 /** What the composition opens over. */
@@ -39,8 +41,15 @@ async function openOver(
     starterWords: activeEditionFiles.starterWords,
     // A Collection can't take the name of Favorites, which the Saved tab keeps itself.
     reservedCollectionNames: [editionStrings.favorites.title],
+    // «НА ВИДУ!» shows a widget: the iPhone has home-screen widgets, the Android build none yet.
+    homeScreenWidgets: Platform.OS === 'ios',
     // The app run's Visit, so a reopen in the foreground still ends the Visit begun before it.
     visit,
+    // One for the app run, so a pick made before a reopen is marked once after it.
+    dueQuizPicks: deviceDueQuizPicks,
+    reportDueQuizError: (error) => {
+      logError('Could not ask the Due Quiz', error);
+    },
     // A write through it, also once a reopen replaced it, is read again in the composition open by then.
     written,
     scheduling: {
@@ -50,6 +59,7 @@ async function openOver(
       farewell: editionStrings.notificationTemplates.farewell,
       streakWarning: editionStrings.notificationTemplates.streakWarning,
       goalNotMet: editionStrings.notificationTemplates.goalNotMet,
+      noWordToday: editionStrings.notificationTemplates.noWordToday,
     },
     // Until the Account is open the reader counts as signed in, so no offer to save comes too early.
     signedIn: () =>

@@ -1,5 +1,12 @@
 import type { ProgressState } from '@slovo/core';
-import { EditionProvider, StatsPill, StatsSheet } from '@slovo/ui';
+import {
+  EditionProvider,
+  StatsPill,
+  StatsSheet,
+  StreakReturnSheet,
+  TokensProvider,
+} from '@slovo/ui';
+import { coreTokens } from '@slovo/ui/tokens';
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -18,7 +25,13 @@ const forms = (noun: string) => ({
 });
 
 const strings = testStrings({
-  game: { round: { progress: '{passed} of {total}' } },
+  game: {
+    round: { progress: '{passed} of {total}' },
+    modes: {
+      'guess-word': { title: 'Guess the word' },
+      timed: { title: 'Timed' },
+    },
+  },
   stats: {
     title: 'Stats',
     close: 'Close',
@@ -29,8 +42,9 @@ const strings = testStrings({
     seenToday: plural('seen today'),
     favorites: 'favorites',
     inCollections: plural('in collections'),
-    gameBest: plural('best game'),
-    gameBestLabel: plural('best game'),
+    gameBests: 'Best games',
+    gameBestOf: '{n} of {total}',
+    playNow: 'Play now',
     known: 'know {counts}',
     knownJoiner: ' · ',
     knownByKind: {
@@ -43,6 +57,13 @@ const strings = testStrings({
     dueToday: 'due today: {count}',
     moods: 'moods: {counts}',
     moodDays: forms('day'),
+    streakReturn: {
+      title: 'Return the streak?',
+      until: 'until yesterday',
+      text: 'No word yesterday.',
+      accept: forms('days back'),
+      startNew: 'Start anew',
+    },
   },
 });
 
@@ -54,7 +75,7 @@ const progress: ProgressState = {
   seenToday: 4,
   favorites: 7,
   inCollections: 3,
-  bestResult: undefined,
+  gameBests: [],
   known: { word: 0, correction: 0, idiom: 0, synonymRow: 0, tip: 0 },
   dueToday: 0,
 };
@@ -94,6 +115,119 @@ describe('StatsPill', () => {
   });
 });
 
+describe('StatsPill with a goal', () => {
+  const goal = { seen: 3, goal: 10, met: false, label: 'Goal: 3 of 10' };
+
+  it('shows the goal beside the Streak and reads it after the Streak', async () => {
+    await renderInEdition(<StatsPill streak={12} goal={goal} onPress={() => undefined} />);
+
+    expect(screen.getByText('3/10')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Stats: streak 12. Goal: 3 of 10' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps the goal while the Streak is hidden, and a tap opens the sheet', async () => {
+    const onPress = jest.fn();
+    await renderInEdition(<StatsPill streak={12} hideStreak goal={goal} onPress={onPress} />);
+
+    expect(screen.queryByText('12')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Stats. Goal: 3 of 10' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the looks of the StatsPill', () => {
+  const tokens = coreTokens;
+  const { accentEdge, background } = tokens.colors.light;
+  const goal = { seen: 142, goal: 350, met: false, label: 'Today: 142 of 350' };
+  const draw = (pill: ReactNode, colorScheme: 'light' | 'dark' = 'light') =>
+    renderInEdition(
+      <TokensProvider tokens={tokens} colorScheme={colorScheme}>
+        {pill}
+      </TokensProvider>,
+    );
+
+  it.each(['light', 'dark'] as const)(
+    'sets the Streak and a goal met in cream on the deep accent in the %s Theme',
+    async (scheme) => {
+      await draw(
+        <StatsPill streak={128} goal={{ ...goal, met: true }} onPress={() => undefined} />,
+        scheme,
+      );
+
+      expect(screen.getByTestId('stats-pill-streak-ground')).toHaveStyle({
+        backgroundColor: accentEdge,
+      });
+      expect(screen.getByText('128')).toHaveStyle({ color: background });
+      // Met, the goal stands alone beside a check.
+      expect(screen.getByText('350')).toHaveStyle({ color: background });
+      expect(screen.getByTestId('stats-pill-met')).toBeOnTheScreen();
+      expect(screen.queryByTestId('stats-pill-progress')).toBeNull();
+    },
+  );
+
+  it.each([
+    [0, '0%'],
+    [175, '50%'],
+  ])('fills the strip with the goal: %i of 350', async (seen, width) => {
+    await draw(<StatsPill streak={2} goal={{ ...goal, seen }} onPress={() => undefined} />);
+
+    expect(screen.getByTestId('stats-pill-progress')).toHaveStyle({ width });
+  });
+
+  it('draws the rest of the bar too, and no first mark before the first Word', async () => {
+    await draw(<StatsPill streak={2} goal={{ ...goal, seen: 0 }} onPress={() => undefined} />);
+    expect(screen.getByTestId('stats-pill-progress')).not.toHaveStyle({ minWidth: 4 });
+
+    await screen.unmount();
+    await draw(<StatsPill streak={2} goal={{ ...goal, seen: 1 }} onPress={() => undefined} />);
+    expect(screen.getByTestId('stats-pill-progress')).toHaveStyle({ minWidth: 4 });
+  });
+
+  it('is quiet on a Streak of 0, but not while the Streak is hidden, which would tell it', async () => {
+    await draw(<StatsPill streak={0} onPress={() => undefined} />);
+    expect(screen.getByTestId('stats-pill-streak-ground')).toHaveStyle({
+      backgroundColor: tokens.colors.light.surfaceSunken,
+    });
+
+    await screen.unmount();
+    await draw(<StatsPill streak={0} hideStreak onPress={() => undefined} />);
+    expect(screen.getByTestId('stats-pill-streak-ground')).toHaveStyle({
+      backgroundColor: accentEdge,
+    });
+  });
+});
+
+describe('StreakReturnSheet', () => {
+  it('draws the broken Streak and returns it', async () => {
+    const onReturn = jest.fn();
+    const onStartNew = jest.fn();
+    await renderInEdition(
+      <StreakReturnSheet visible streak={23} onReturn={onReturn} onStartNew={onStartNew} />,
+    );
+
+    expect(screen.getByTestId('streak-return-streak')).toHaveProp(
+      'accessibilityLabel',
+      '23, days in a row, until yesterday',
+    );
+    expect(screen.getByText('No word yesterday.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('23 days back (other)'));
+    expect(onReturn).toHaveBeenCalledTimes(1);
+    expect(onStartNew).not.toHaveBeenCalled();
+  });
+
+  it('starts anew from its second button', async () => {
+    const onStartNew = jest.fn();
+    await renderInEdition(
+      <StreakReturnSheet visible streak={23} onReturn={() => undefined} onStartNew={onStartNew} />,
+    );
+
+    await fireEvent.press(screen.getByText('Start anew'));
+    expect(onStartNew).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('StatsSheet', () => {
   it('draws the Streak and the counts', async () => {
     await renderInEdition(<StatsSheet visible stats={progress} onClose={() => undefined} />);
@@ -120,6 +254,53 @@ describe('StatsSheet', () => {
     expect(screen.queryByTestId('stats-streak')).not.toBeOnTheScreen();
     expect(screen.queryByText('best streak 30')).not.toBeOnTheScreen();
     expect(screen.getByTestId('stats-favorites')).toBeOnTheScreen();
+  });
+
+  it('draws a row of each Game Mode with a Best result, out of its Round limit or bare', async () => {
+    await renderInEdition(
+      <StatsSheet
+        visible
+        stats={{
+          ...progress,
+          gameBests: [
+            { modeId: 'guess-word', best: { result: 12, of: 15 } },
+            { modeId: 'timed', best: { result: 16 } },
+          ],
+        }}
+        onClose={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText('Best games')).toBeOnTheScreen();
+    expect(screen.getByTestId('stats-game-best-guess-word')).toHaveAccessibleName(
+      'Guess the word: 12 of 15',
+    );
+    // «На час» has no Round limit: its record is no part of 15.
+    expect(screen.getByTestId('stats-game-best-timed')).toHaveAccessibleName('Timed: 16');
+    expect(screen.queryByText('16 of 15')).not.toBeOnTheScreen();
+  });
+
+  it('draws no Best results before a Game has finished', async () => {
+    await renderInEdition(<StatsSheet visible stats={progress} onClose={() => undefined} />);
+
+    expect(screen.queryByText('Best games')).not.toBeOnTheScreen();
+  });
+
+  it('plays from «Play now», and draws no such button without a way to play', async () => {
+    const onPlay = jest.fn();
+    await renderInEdition(
+      <StatsSheet visible stats={progress} onClose={() => undefined} onPlay={onPlay} />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Play now' }));
+
+    expect(onPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws no «Play now» while the Game is off', async () => {
+    await renderInEdition(<StatsSheet visible stats={progress} onClose={() => undefined} />);
+
+    expect(screen.queryByRole('button', { name: 'Play now' })).not.toBeOnTheScreen();
   });
 
   // Spec #461: the knowledge rows, in the plural forms of Ukrainian.

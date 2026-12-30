@@ -23,6 +23,11 @@ export interface UserSettings {
    * (ADR 0066).
    */
   readonly noCounters: boolean;
+  /**
+   * Whether «Показувати серію» is on: off, the Streak is hidden wherever the
+   * reader sees it while it keeps counting (ADR 0244).
+   */
+  readonly streakShown: boolean;
   /** Whether Self-check hides the answer on an Entry card until the reader taps. */
   readonly selfCheck: boolean;
   /** Whether «Сезонний декор» is on: slots 1 and 2 of the Decor follow the local date. */
@@ -45,6 +50,18 @@ export interface UserSettings {
    * default.
    */
   readonly narratorVoice: string;
+  /**
+   * The id of the Colour Set the app is drawn in: the reader's choice, else
+   * the Edition's default. The app draws the default for an id the Edition no
+   * longer declares.
+   */
+  readonly colorSet: string;
+  /**
+   * The id of the Word Font an Entry's headword is set in: the reader's
+   * choice, else the Edition's default, which is also drawn for an id the
+   * Edition no longer declares.
+   */
+  readonly wordFont: string;
 }
 
 /**
@@ -56,8 +73,18 @@ export interface UserSettings {
  */
 export type SettingsDefaults = Omit<
   UserSettings,
-  'noCounters' | 'selfCheck' | 'seasonalDecor' | 'shareCounters' | 'sounds' | 'reduceMotion'
->;
+  | 'noCounters'
+  | 'streakShown'
+  | 'selfCheck'
+  | 'seasonalDecor'
+  | 'shareCounters'
+  | 'sounds'
+  | 'reduceMotion'
+  | 'colorSet'
+  | 'wordFont'
+> &
+  /** The Edition's first Colour Set and Word Font; without them, `default`, which draws its default look. */
+  Partial<Pick<UserSettings, 'colorSet' | 'wordFont'>>;
 
 /** The user's settings: their own choices over the Edition's defaults. */
 export interface Settings {
@@ -122,11 +149,14 @@ export function createSettings({
   const all: UserSettings = {
     ...defaults,
     noCounters: false,
+    streakShown: true,
     selfCheck: false,
     seasonalDecor: true,
     shareCounters: consent?.asks() !== true,
     sounds: true,
     reduceMotion: false,
+    colorSet: defaults.colorSet ?? 'default',
+    wordFont: defaults.wordFont ?? 'default',
   };
 
   const keys: ReadonlySet<string> = new Set(
@@ -136,11 +166,14 @@ export function createSettings({
       userStateRecords.vibration,
       userStateRecords.sounds,
       userStateRecords.noCounters,
+      userStateRecords.streakShown,
       userStateRecords.selfCheck,
       userStateRecords.seasonalDecor,
       userStateRecords.shareCounters,
       userStateRecords.reduceMotion,
       userStateRecords.narratorVoice,
+      userStateRecords.colorSet,
+      userStateRecords.wordFont,
     ].map(({ key }) => key),
   );
 
@@ -151,11 +184,14 @@ export function createSettings({
       vibration: (await userState.read(userStateRecords.vibration)) ?? all.vibration,
       sounds: (await userState.read(userStateRecords.sounds)) ?? all.sounds,
       noCounters: (await userState.read(userStateRecords.noCounters)) ?? all.noCounters,
+      streakShown: (await userState.read(userStateRecords.streakShown)) ?? all.streakShown,
       selfCheck: (await userState.read(userStateRecords.selfCheck)) ?? all.selfCheck,
       seasonalDecor: (await userState.read(userStateRecords.seasonalDecor)) ?? all.seasonalDecor,
       shareCounters: await sharesStatistics(userState, consent),
       reduceMotion: (await userState.read(userStateRecords.reduceMotion)) ?? all.reduceMotion,
       narratorVoice: (await userState.read(userStateRecords.narratorVoice)) ?? all.narratorVoice,
+      colorSet: (await userState.read(userStateRecords.colorSet)) ?? all.colorSet,
+      wordFont: (await userState.read(userStateRecords.wordFont)) ?? all.wordFont,
     };
   }
 
@@ -184,6 +220,9 @@ export function createSettings({
             ...('noCounters' in changes
               ? userStateRecords.noCounters.change(changes.noCounters)
               : []),
+            ...('streakShown' in changes
+              ? userStateRecords.streakShown.change(changes.streakShown)
+              : []),
             ...('selfCheck' in changes ? userStateRecords.selfCheck.change(changes.selfCheck) : []),
             ...('seasonalDecor' in changes
               ? userStateRecords.seasonalDecor.change(changes.seasonalDecor)
@@ -197,6 +236,8 @@ export function createSettings({
             ...('narratorVoice' in changes
               ? userStateRecords.narratorVoice.change(changes.narratorVoice)
               : []),
+            ...('colorSet' in changes ? userStateRecords.colorSet.change(changes.colorSet) : []),
+            ...('wordFont' in changes ? userStateRecords.wordFont.change(changes.wordFont) : []),
             ...(changes.shareCounters === false ? await forgetUnsentCounters(userState) : []),
           ]),
         ),

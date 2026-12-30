@@ -13,10 +13,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sheetGrabber, sheetLayout, space, type Wedge as WedgePoints } from '../tokens';
 import { InvertedTokens, SchemeTokens, useTokens } from '../providers/TokensProvider';
+import type { SheetPlace } from './use-bottom-sheet-slide';
 import { Wedge } from './Wedge';
 
 /** The colour role a sheet is drawn on. */
-export type SheetTone = 'surface' | 'ink' | 'accent';
+export type SheetTone = 'surface' | 'surfaceSunken' | 'ink' | 'accent';
 
 /**
  * The top of a sheet: the slant of most sheets, or the round top with a
@@ -34,37 +35,43 @@ const SLANT: WedgePoints = [
 /** The sheet itself, in the tokens in effect where it is drawn, with the strip that drags it away when it can be. */
 export function BottomSheetPanel({
   onClose,
+  onBack,
   testID,
-  onHeight,
+  onPlace,
   sheetStyle,
   strip,
   tone,
   top,
+  full,
   children,
 }: {
   onClose: (() => void) | undefined;
+  /** What VoiceOver's escape gesture asks. */
+  onBack: (() => void) | undefined;
   testID: string | undefined;
-  onHeight: (height: number) => void;
+  onPlace: (place: SheetPlace) => void;
   sheetStyle: AnimatedStyle<ViewStyle>;
   strip: ComposedGesture;
   tone: SheetTone;
   top: SheetTop;
+  full: boolean;
   children: ReactNode;
 }) {
-  const { colors } = useTokens();
+  const { colors, colorScheme } = useTokens();
   const fill = colors[tone];
   const insets = useSafeAreaInsets();
   return (
     <Animated.View
       accessibilityViewIsModal
-      onAccessibilityEscape={onClose}
+      onAccessibilityEscape={onBack}
       testID={testID === undefined ? undefined : `${testID}-panel`}
       onLayout={({ nativeEvent }) => {
-        onHeight(nativeEvent.layout.height);
+        onPlace(nativeEvent.layout);
       }}
       style={[
         styles.sheet,
         top === 'grabber' && styles.roundSheet,
+        full && styles.fullSheet,
         // The last control stays inside the safe area, clear of the home indicator: the inset
         // less its padding left a pinned button touching the edge (#2257).
         { paddingBottom: Math.max(insets.bottom, space[4]) },
@@ -81,7 +88,13 @@ export function BottomSheetPanel({
         testID={testID === undefined ? undefined : `${testID}-fill`}
       />
       {top === 'grabber' ? (
-        <View style={[styles.grabber, { backgroundColor: colors.tileEdge }]} />
+        <View
+          testID={testID === undefined ? undefined : `${testID}-grabber`}
+          style={[
+            styles.grabber,
+            { backgroundColor: colorScheme === 'light' ? colors.tileEdge : colors.muted },
+          ]}
+        />
       ) : null}
       {tone === 'ink' ? (
         <InvertedTokens>{children}</InvertedTokens>
@@ -123,6 +136,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   // The round top of the action menus, from the design: 10 above the grabber, 28 round.
   roundSheet: { paddingTop: sheetGrabber.top },
+  fullSheet: { height: '100%' },
   roundBody: {
     top: 0,
     borderTopLeftRadius: sheetGrabber.radius,

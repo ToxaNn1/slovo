@@ -95,36 +95,62 @@ describe('the usage sources', () => {
     });
   });
 
-  it('reads the compute, storage and egress of the Neon project from its API, not the database', async () => {
-    const { fetch, asked } = fetchAnswering(200, {
-      project: {
-        id: 'quiet-leaf-123',
-        compute_time_seconds: 90_000,
-        synthetic_storage_size: 250_000_000,
-        data_transfer_bytes: 4_500_000_000,
-      },
-    });
-    const neon = createNeonUsage({
-      apiKey: 'a-fake-key',
-      projectId: 'quiet-leaf-123',
-      logger,
-      fetch,
-    });
+  /** Neon's API: the project, whose own size reads 0 on Launch, and its branches. */
+  function neonAnswering(branches: Response) {
+    const asked: Request[] = [];
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      const request = new Request(input, init);
+      asked.push(request);
+      return Promise.resolve(
+        request.url.endsWith('/branches')
+          ? branches
+          : Response.json({
+              project: {
+                compute_time_seconds: 90_000,
+                synthetic_storage_size: 0,
+                data_transfer_bytes: 45_000_000_000,
+              },
+            }),
+      );
+    };
+    const neon = createNeonUsage({ apiKey: 'a-fake-key', projectId: 'quiet-leaf', logger, fetch });
+    return { neon, asked };
+  }
+
+  it('reads what Neon bills and the egress of its plan from its API, not the database', async () => {
+    const { neon, asked } = neonAnswering(
+      Response.json({
+        branches: [
+          { default: false, logical_size: 900_000_000 },
+          { default: true, logical_size: 400_000_000 },
+        ],
+      }),
+    );
 
     expect(await neon.read()).toEqual({
       ok: true,
       value: {
         kind: 'metered',
-        usage: [
-          { name: 'compute', unit: 'CU-hours', used: 25, limit: 100 },
-          { name: 'storage', unit: 'GB', used: 0.25, limit: 0.5 },
-          { name: 'egress', unit: 'GB', used: 4.5, limit: 5 },
+        usage: [{ name: 'egress', unit: 'GB', used: 45, limit: 500 }],
+        billed: [
+          { name: 'compute', unit: 'CU-hours', used: 25, usd: 2.65 },
+          { name: 'storage', unit: 'GB', used: 0.4, usd: 0.14 },
         ],
       },
     });
-    expect(asked).toHaveLength(1);
-    expect(asked[0]?.url).toBe('https://console.neon.tech/api/v2/projects/quiet-leaf-123');
-    expect(asked[0]?.headers.get('authorization')).toBe('Bearer a-fake-key');
+    expect(asked.map(({ url }) => url)).toEqual([
+      'https://console.neon.tech/api/v2/projects/quiet-leaf',
+      'https://console.neon.tech/api/v2/projects/quiet-leaf/branches',
+    ]);
+    expect(asked[1]?.headers.get('authorization')).toBe('Bearer a-fake-key');
+  });
+
+  it('leaves out a database size Neon did not answer, never 0', async () => {
+    const { neon } = neonAnswering(new Response('', { status: 500 }));
+    expect(await neon.read()).toMatchObject({
+      ok: true,
+      value: { billed: [{ name: 'compute', unit: 'CU-hours', used: 25, usd: 2.65 }] },
+    });
   });
 
   it('sums the Actions minutes of this month from the GitHub billing usage', async () => {
@@ -330,6 +356,7 @@ describe('the usage sources', () => {
         fetch: refused.fetch,
       }).read(),
     ).toEqual(unavailable);
-    expect(refused.asked).toHaveLength(1);
+    // Neon alone asks: the project and its branches.
+    expect(refused.asked).toHaveLength(2);
   });
 });

@@ -34,10 +34,10 @@ function neonOnAPlan() {
             ...SENTRY_USAGE.read,
             reading: {
               kind: 'metered',
-              usage: [
-                { name: 'compute', unit: 'CU-hours', used: 25, limit: 100 },
-                { name: 'storage', unit: 'GB', used: 0.25, limit: 0.5 },
-                { name: 'egress', unit: 'GB', used: 4.5, limit: 5 },
+              usage: [{ name: 'egress', unit: 'GB', used: 45.3, limit: 500 }],
+              billed: [
+                { name: 'compute', unit: 'CU-hours', used: 118.9, usd: 12.6 },
+                { name: 'storage', unit: 'GB', used: 0.46, usd: 0.16 },
               ],
             },
           },
@@ -69,12 +69,16 @@ test('a Service opens its window with the money, the usage and the entries side 
   expect(money.getByText('Наступне 30 листопада')).toBeDefined();
 
   const usage = within(window.getByRole('region', { name: 'Використання' }));
-  expect(usage.getByText('25 з 100 CU-год')).toBeDefined();
-  expect(usage.getByText('256 з 512 МБ')).toBeDefined();
-  expect(usage.getByText('4,5 з 5 ГБ')).toBeDefined();
-  expect(usage.getByText('лишилося 256 МБ')).toBeDefined();
+  expect(usage.getByText('118,9 CU-год')).toBeDefined();
+  expect(usage.getByText('≈ $12.60')).toBeDefined();
+  expect(usage.getByText('460 МБ')).toBeDefined();
+  expect(usage.getByText('45,3 з 500 ГБ')).toBeDefined();
+  expect(usage.getByText('лишилося 454,7 ГБ')).toBeDefined();
+  expect(usage.queryByText(/Ліміт/)).toBeNull();
+  // What is billed with no limit has no bar: there is nothing to fill.
   expect(usage.getByText('Оновлено 17 листопада, 09:30')).toBeDefined();
-  expect(usage.getAllByRole('meter')).toHaveLength(3);
+  expect(usage.getAllByRole('meter')).toHaveLength(1);
+  expect(money.getByText('≈ $12.76')).toBeDefined();
 
   const entries = within(window.getByRole('region', { name: 'Записи' }));
   expect(await entries.findByText('owner@example.com')).toBeDefined();

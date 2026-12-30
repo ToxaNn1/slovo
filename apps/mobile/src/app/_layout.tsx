@@ -8,10 +8,10 @@ import { MascotCelebrations } from '@/mascot/mascot';
 import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
-import { phoneColumnWidth } from '@slovo/ui';
+import { phoneColumnWidth, useTokens } from '@slovo/ui';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { editionDecor, editionTokens } from '@/edition/edition';
+import { editionDecor } from '@/edition/edition';
 import { ScreenViews } from '@/analytics/screen-views';
 import { deviceClock } from '@/device/device-clock';
 import { deviceFacts } from '@/device/device-facts';
@@ -24,6 +24,7 @@ import { DecorInEffect } from '@/shell/decor-in-effect';
 import { InterfaceSoundsInEffect, soundEngine } from '@/sounds/interface-sounds';
 import { appShell } from '@/shell/app-shell';
 import { LaunchSplash } from '@/shell/launch-splash';
+import { DailyWallpaperWriter } from '../wallpaper/daily-wallpaper-writer';
 import { Lifecycle } from '@/shell/lifecycle';
 import { useShell } from '@/shell-value';
 import { NotificationTaps } from '@/entries/notification-taps';
@@ -68,7 +69,8 @@ export default function RootLayout() {
 function Tabs() {
   const { composition } = useShell();
   const colorScheme = useColorSchemeInEffect();
-  const colors = editionTokens.colors[colorScheme];
+  // Under the app's tokens, so the tab bar follows the reader's Colour Set.
+  const { colors } = useTokens();
 
   return (
     <>
@@ -110,6 +112,8 @@ function Tabs() {
                   </BehindOnboarding>
                   {/* Over the tabs until the reader finishes or skips it. */}
                   <MascotCelebrations />
+                  {/* Off screen: draws the daily wallpaper for the App Intent, one day at a time. */}
+                  <DailyWallpaperWriter />
                   <Onboarding />
                 </DecorInEffect>
               </InterfaceSoundsInEffect>

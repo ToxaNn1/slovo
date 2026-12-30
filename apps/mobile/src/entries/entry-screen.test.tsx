@@ -3,6 +3,7 @@ import type { Correction, Word } from '@slovo/contracts';
 import { openComposition, type Composition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { renderApp } from '../shell/test-app';
+import { router, Slot } from 'expo-router';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { State } from 'react-native-gesture-handler';
 import { Text } from 'react-native';
@@ -27,17 +28,25 @@ import {
   type RecordedAnalytics,
   analyticsInto,
 } from '../shell/test-support';
+import { openOnce, type Opening } from '../opening';
 import { screenSettled } from '../use-open-screen';
+import { NotificationTaps } from './notification-taps';
+import { createLinkRelay } from './widget-entry-links';
 
 // The Entry card's corner has its own tests; here they are stand-ins to find on the screen.
 jest.mock('./entry-actions', () => {
+  const { useState } = jest.requireActual<typeof import('react')>('react');
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   const { entrySwipe, useEntryMarks } =
     jest.requireActual<typeof import('./entry-actions')>('./entry-actions');
   return {
-    useEntrySlots: (card: { entryId: string }) => {
+    useEntrySlots: (card: { entryId: string }, askedToShare?: { readonly asked: boolean }) => {
       const marks = useEntryMarks(card.entryId);
-      return { corner: <View testID="entry-corner" />, swipe: entrySwipe(marks) };
+      const [sharing] = useState(askedToShare?.asked === true);
+      return {
+        corner: <View testID={sharing ? 'entry-corner-sharing' : 'entry-corner'} />,
+        swipe: entrySwipe(marks),
+      };
     },
   };
 });
@@ -105,7 +114,10 @@ beforeEach(async () => {
         { id: 'everyday', displayName: 'Щоденне', description: 'Як кажуть щодня.', tone: 'loud' },
       ],
       words: [
-        word('w_sumyrnyi', 'сумирний', 'Колись означало лише «покірний».'),
+        {
+          ...word('w_sumyrnyi', 'сумирний', 'Колись означало лише «покірний».'),
+          synonyms: ['лагідний'],
+        },
         word('w_lahidnyi', 'лагідний'),
         { ...word('w_chemnyi', 'чемний'), correctionIds: ['c_vezhlyvyi'] },
       ],
@@ -131,13 +143,24 @@ async function settle() {
 }
 
 /** The Entry screen of `entryId`, as a link opens it over the composition, or as `url` opens it. */
-async function renderEntry(entryId: string, url = `/entry/${entryId}`) {
+async function renderEntry(
+  entryId: string,
+  url = `/entry/${entryId}`,
+  opening: Opening<Composition> = opened(composition),
+) {
   const shell = testShell({
-    composition: opened(composition),
+    composition: opening,
     remoteSwitches: switchedTo(editionInEffect()),
   });
+  const widgetLinks = createLinkRelay();
   const app = await renderApp(
     {
+      _layout: () => (
+        <>
+          <NotificationTaps onTap={() => () => undefined} onWidgetLink={widgetLinks.listen} />
+          <Slot />
+        </>
+      ),
       feed: () => <Text>The Feed's cards</Text>,
       'entry/_layout': EntryLayout,
       'entry/[entryId]': EntryFromLinkScreen,
@@ -153,7 +176,16 @@ async function renderEntry(entryId: string, url = `/entry/${entryId}`) {
     { shell, initialUrl: url },
   );
   await settle();
-  return { pathname: () => app.getPathname() };
+  return {
+    pathname: () => app.getPathname(),
+    /** Opens a link of the widget while the app runs. */
+    openFromWidget: async (link: string) => {
+      await act(() => {
+        widgetLinks.open(link);
+      });
+      await settle();
+    },
+  };
 }
 
 /** The back tile of the Entry screen on top of the stack. */
@@ -344,7 +376,7 @@ describe('the tabs of an Entry card on the Entry screen', () => {
 
     expect(tabsOnScreen()[0]).toEqual({ name: 'Суть', selected: true });
     // No etymology, so no «Історія».
-    expect(tabsOnScreen().map(({ name }) => name)).toEqual(['Суть', 'Джерело']);
+    expect(tabsOnScreen().map(({ name }) => name)).toEqual(['Суть', 'Звʼязки', 'Джерело']);
     expect(screen.getByTestId('word-definition')).toBeOnTheScreen();
   });
 
@@ -438,6 +470,25 @@ describe('the Entry screen of each stack', () => {
     },
   );
 
+  it('goes nowhere while the tabs keep it in hiding without its id, and draws the Entry it gets (26.12)', async () => {
+    const app = await renderEntry('w_chemnyi');
+    await act(async () => {
+      router.push('/entry/c_vezhlyvyi');
+      await jest.runAllTimersAsync();
+    });
+    await act(async () => {
+      router.setParams({ entryId: undefined });
+      await jest.runAllTimersAsync();
+    });
+    expect(app.pathname()).not.toBe('/entry/w_chemnyi');
+
+    await act(async () => {
+      router.setParams({ entryId: 'c_vezhlyvyi' });
+      await jest.runAllTimersAsync();
+    });
+    expect(app.pathname()).toBe('/entry/c_vezhlyvyi');
+  });
+
   it('opened by a link at launch, with nothing under it, goes to the Feed on «Стрічка» (QA 10.12)', async () => {
     const app = await renderEntry('w_chemnyi');
     expect(backOnTop()).toHaveProp('accessibilityLabel', editionStrings.tabs.home);
@@ -449,6 +500,19 @@ describe('the Entry screen of each stack', () => {
 
     expect(app.pathname()).toBe('/feed');
     expect(screen.getByText("The Feed's cards")).toBeOnTheScreen();
+  });
+
+  it('opens the Word of a Synonym over the Word, whose name its way back takes (owner 27.12)', async () => {
+    const app = await renderEntry('w_sumyrnyi', '/saved/history/w_sumyrnyi');
+    await fireEvent.press(screen.getByTestId('word-tab-links'));
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('word-synonyms-лагідний'));
+      await jest.runAllTimersAsync();
+    });
+
+    expect(app.pathname()).toBe('/saved/history/w_lahidnyi');
+    expect(backOnTop()).toHaveProp('accessibilityLabel', 'су\u0301мирний');
   });
 
   it('opens a linked Correction once its card is read, and draws it with no read of its own (27.11 pass)', async () => {
@@ -488,5 +552,72 @@ describe('the Entry screen of each stack', () => {
     await renderEntry('w_chemnyi', `/saved/collections/${created.collection.id}/w_chemnyi`);
 
     expect(backOnTop()).toHaveProp('accessibilityLabel', 'Ввічливі');
+  });
+});
+
+describe("the widget's share button", () => {
+  const link = '/entry/w_sumyrnyi?from=widget&share=1';
+
+  it('opens the share sheet again for the Entry already open', async () => {
+    const app = await renderEntry('w_sumyrnyi', link);
+    expect(screen.getByTestId('entry-corner-sharing')).toBeOnTheScreen();
+
+    await app.openFromWidget('/entry/w_sumyrnyi?from=widget');
+    expect(screen.queryByTestId('entry-corner-sharing')).toBeNull();
+
+    await app.openFromWidget(link);
+    expect(screen.getByTestId('entry-corner-sharing')).toBeOnTheScreen();
+  });
+
+  it('keeps the card in view while a composition opened again reads it, so nothing it reads aloud is cut', async () => {
+    let opens = 0;
+    const opening = openOnce(
+      () => {
+        opens += 1;
+        return Promise.resolve(
+          opens === 1
+            ? { ...composition }
+            : {
+                ...composition,
+                widget: {
+                  ...composition.widget,
+                  opened: () => new Promise<never>(() => undefined),
+                },
+              },
+        );
+      },
+      {
+        onError: (error) => {
+          throw error;
+        },
+      },
+    );
+    await renderEntry('w_sumyrnyi', '/entry/w_sumyrnyi?from=widget', opening);
+    expect(screen.getByTestId('entry-corner')).toBeOnTheScreen();
+
+    await act(async () => {
+      await opening.reopen();
+      await jest.runAllTimersAsync();
+    });
+
+    expect(opens).toBe(2);
+    expect(screen.getByTestId('entry-corner')).toBeOnTheScreen();
+  });
+
+  it('keeps the share sheet open over a composition opened again, as on a return to the foreground', async () => {
+    const opening = openOnce(() => Promise.resolve({ ...composition }), {
+      onError: (error) => {
+        throw error;
+      },
+    });
+    await renderEntry('w_sumyrnyi', link, opening);
+    expect(screen.getByTestId('entry-corner-sharing')).toBeOnTheScreen();
+
+    await act(async () => {
+      await opening.reopen();
+      await jest.runAllTimersAsync();
+    });
+
+    expect(screen.getByTestId('entry-corner-sharing')).toBeOnTheScreen();
   });
 });

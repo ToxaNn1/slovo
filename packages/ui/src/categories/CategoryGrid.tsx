@@ -9,7 +9,14 @@ import type { ListScroll } from '../primitives/ScrollToTop';
 import { CascadeList, useCascade } from '../primitives/useCascade';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { categoryGrid as place, typeStyle, roleTextSize } from '../tokens';
+import {
+  categoryCover,
+  categoryGrid as place,
+  curatedGridBox,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
+import { CategoryCover } from './CategoryCover';
 import {
   CategoryTile,
   shapeAt,
@@ -32,48 +39,112 @@ export interface GridTile {
 }
 
 /**
- * A full-screen grid of tiles (board 05.2): the title with its count on one
- * baseline, then the tiles in `columns` columns, each in the tone `toneAt`
- * gives its position and the shape pair at its position, wrapping past the
- * set, unless `shapes` gives each tile's pair by its position, or none. The tiles cascade in one after another; under Reduce Motion they only
- * fade in. A tile opens its id. A `header` goes over the title,
- * across the whole width from the top, as a list's header would, and `empty`
- * shows in place of the tiles while there are none.
+ * A `TileGrid` of tiles with pictograms: each in the tone `toneAt` gives its
+ * position and the shape pair at its position, wrapping past the set, unless
+ * `shapes` gives each tile's pair by its position, or none.
  */
 export function CategoryGrid({
-  title,
-  count,
-  tiles,
-  columns,
   box,
   shapes,
   toneAt = toneByPosition,
-  stagger = place.cascade.stagger,
-  header,
-  empty,
   onOpen,
-  scroll,
   testID,
-}: {
-  title: string;
-  count: string;
-  tiles: readonly GridTile[];
-  columns: GridColumns;
+  ...grid
+}: Omit<TileGridProps, 'drawTile'> & {
   /** The tile's box; its width is the column's. */
   box: Omit<CategoryTileBox, 'width'>;
   shapes: readonly CategoryShapes[] | ((index: number) => CategoryShapes | undefined);
   toneAt?: (index: number) => CategoryTone;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <TileGrid
+      {...grid}
+      testID={testID}
+      drawTile={({ id, name, accessibilityLabel, count, mark }, index) => (
+        <CategoryTile
+          testID={`${testID}-${id}`}
+          name={name}
+          accessibilityLabel={accessibilityLabel ?? name}
+          count={count}
+          mark={mark}
+          tone={toneAt(index)}
+          shapes={typeof shapes === 'function' ? shapes(index) : shapeAt(shapes, index)}
+          box={box}
+          onPress={() => {
+            onOpen(id);
+          }}
+        />
+      )}
+    />
+  );
+}
+
+/** k1, the grid of the Categories of Words: a `TileGrid` of three columns, each tile with its Category's picture. */
+export function CategoryCoverGrid({
+  onOpen,
+  testID,
+  ...grid
+}: Omit<TileGridProps, 'drawTile' | 'columns'> & { onOpen: (id: string) => void }) {
+  return (
+    <TileGrid
+      {...grid}
+      columns={3}
+      testID={testID}
+      drawTile={({ id, name, accessibilityLabel }) => (
+        <CategoryCover
+          testID={`${testID}-${id}`}
+          categoryId={id}
+          name={name}
+          accessibilityLabel={accessibilityLabel}
+          height={categoryCover.grid.height}
+          radius={categoryCover.grid.radius}
+          onPress={() => {
+            onOpen(id);
+          }}
+        />
+      )}
+    />
+  );
+}
+
+interface TileGridProps {
+  title: string;
+  count: string;
+  tiles: readonly GridTile[];
+  columns: GridColumns;
+  /** The tile at `index`; its width is the column's. */
+  drawTile: (tile: GridTile, index: number) => ReactElement;
   /** How long after the one before a tile starts to rise in, in ms. */
   stagger?: number;
   /** What goes over the title, such as the screen's back link and its tool. */
   header?: ReactElement | undefined;
   /** What shows while there are no tiles. */
   empty?: ReactElement | undefined;
-  onOpen: (id: string) => void;
   /** The grid's scroll, for its «Нагору» button. */
   scroll?: ListScroll<FlatList<GridTile>> | undefined;
   testID: string;
-}) {
+}
+
+/**
+ * A full-screen grid of tiles (board 05.2): the title with its count on one
+ * baseline, then the tiles in `columns` columns. The tiles cascade in one
+ * after another; under Reduce Motion they only fade in. A `header` goes over
+ * the title, across the whole width from the top, as a list's header would,
+ * and `empty` shows in place of the tiles while there are none.
+ */
+function TileGrid({
+  title,
+  count,
+  tiles,
+  columns,
+  drawTile,
+  stagger = place.cascade.stagger,
+  header,
+  empty,
+  scroll,
+  testID,
+}: TileGridProps) {
   const { colors } = useTokens();
   const width = columnWidth[columns];
   return (
@@ -101,27 +172,65 @@ export function CategoryGrid({
         // try, and the header moves over the keyboard.
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        renderItem={({ item: { id, name, accessibilityLabel, count: line, mark }, index }) => (
-          <Cascade testID={`${testID}-${id}-cascade`} index={index} stagger={stagger} width={width}>
-            <CategoryTile
-              testID={`${testID}-${id}`}
-              name={name}
-              accessibilityLabel={accessibilityLabel ?? name}
-              count={line}
-              mark={mark}
-              tone={toneAt(index)}
-              shapes={typeof shapes === 'function' ? shapes(index) : shapeAt(shapes, index)}
-              box={box}
-              onPress={() => {
-                onOpen(id);
-              }}
-            />
+        renderItem={({ item, index }) => (
+          <Cascade
+            testID={`${testID}-${item.id}-cascade`}
+            index={index}
+            stagger={stagger}
+            width={width}
+          >
+            {drawTile(item, index)}
           </Cascade>
         )}
         contentContainerStyle={styles.content}
         style={{ backgroundColor: colors.background }}
       />
     </CascadeList>
+  );
+}
+
+/**
+ * A few tiles in two columns, under a hero in place of a board-style screen's
+ * cards (`RailBoard`'s `empty`), as a Category's Subcategories (ADR 0239):
+ * each in the tone and the shape pair of its position, as in k1, with its
+ * count, cascading in one after another. A tile opens its id.
+ */
+export function HeroTiles({
+  tiles,
+  onOpen,
+  testID,
+}: {
+  tiles: readonly GridTile[];
+  onOpen: (id: string) => void;
+  /** A tile's is `${testID}-${id}`. */
+  testID: string;
+}) {
+  return (
+    <View testID={testID} style={styles.heroTiles}>
+      {tiles.map(({ id, name, accessibilityLabel, count, mark }, index) => (
+        <Cascade
+          key={id}
+          testID={`${testID}-${id}-cascade`}
+          index={index}
+          stagger={place.cascade.stagger}
+          width={columnWidth[2]}
+        >
+          <CategoryTile
+            testID={`${testID}-${id}`}
+            name={name}
+            accessibilityLabel={accessibilityLabel ?? name}
+            count={count}
+            mark={mark}
+            tone={toneByPosition(index)}
+            shapes={shapeAt(place.shapes, index)}
+            box={curatedGridBox}
+            onPress={() => {
+              onOpen(id);
+            }}
+          />
+        </Cascade>
+      ))}
+    </View>
   );
 }
 
@@ -216,6 +325,8 @@ const styles = StyleSheet.create({
   // Room for the last letter's overhang, pulled back so the count keeps its place.
   titleText: { paddingRight: place.titleTail, marginRight: -place.titleTail },
   cell: { padding: place.gap / 2 },
+  // The cells' own padding is the gap, pulled out at the edges to the list's side.
+  heroTiles: { flexDirection: 'row', flexWrap: 'wrap', margin: -place.gap / 2 },
   // Out of the grid's own padding: a header spans the screen as over a list.
   header: {
     marginTop: -place.padding.top,

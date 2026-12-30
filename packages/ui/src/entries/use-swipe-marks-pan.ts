@@ -1,6 +1,7 @@
 'use no memo';
 // Reanimated or gesture code: the React Compiler skips this module.
 
+import type { KnowledgeMark } from '@slovo/core';
 import { useMemo } from 'react';
 import { usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
 import { withSpring, withTiming } from 'react-native-reanimated';
@@ -20,6 +21,10 @@ export interface SwipeMarksPanInput {
   readonly turnToNextOnUI: FeedPageState['turnToNextOnUI'];
   readonly card: SwipeMarksCard;
   readonly marking: Pick<SwipeMarksMarking, 'release' | 'showToastAfterTurn'>;
+  /** The longest a marked card flies off for, in milliseconds; the Feed's when left out. */
+  readonly longestFly?: number;
+  /** The mark whose release springs the card back rather than flying it off. */
+  readonly springsBack?: KnowledgeMark | undefined;
 }
 
 /**
@@ -33,6 +38,8 @@ export function useSwipeMarksPan({
   turnToNextOnUI,
   card,
   marking,
+  longestFly,
+  springsBack,
 }: SwipeMarksPanInput) {
   const { offset, drag, markDistance, flying } = card;
   const { release, showToastAfterTurn } = marking;
@@ -64,7 +71,8 @@ export function useSwipeMarksPan({
               ? 'unknown'
               : undefined;
         // A swipe past the threshold flies the card off when the pager has a next page and motion is on.
-        const flew = to !== undefined && !reduceMotion && turnToNextOnUI !== undefined;
+        const flew =
+          to !== undefined && to !== springsBack && !reduceMotion && turnToNextOnUI !== undefined;
         if (to !== undefined) scheduleOnRN(release, to, flew);
         if (flew) {
           flying.set(true);
@@ -78,6 +86,7 @@ export function useSwipeMarksPan({
               flyFrom(
                 swipeMarkLayout.offScreen - side * translationX,
                 Math.max(0, side * velocityX),
+                longestFly,
               ),
               () => {
                 scheduleOnRN(showToastAfterTurn);
@@ -96,11 +105,13 @@ export function useSwipeMarksPan({
       concealed,
       drag,
       flying,
+      longestFly,
       markDistance,
       offset,
       reduceMotion,
       release,
       showToastAfterTurn,
+      springsBack,
       turnToNextOnUI,
     ],
   );

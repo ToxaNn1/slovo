@@ -9,7 +9,7 @@ import type { AccountRows, ProgressResetAsk } from '@/settings/settings-list-sta
 const strings = editionStrings.settings;
 const subtitles = strings.rowSubtitles;
 
-/** «Акаунт»: the Account, «Конфіденційність» and «Про SLOVO» with the installed version. */
+/** «Акаунт»: the Account, «Конфіденційність», «Допомога» and «Про SLOVO» with the installed version. */
 export function AccountGroup({
   rows,
   openScreen,
@@ -37,6 +37,18 @@ export function AccountGroup({
             }}
           />
         )}
+        <SettingsRow
+          testID="settings-row-help"
+          icon="help"
+          label={strings.rows.help}
+          subtitle={subtitles.help}
+          end={{
+            kind: 'chevron',
+            onPress: () => {
+              openScreen('/settings/help');
+            },
+          }}
+        />
         <SettingsRow
           testID="settings-row-about"
           icon="about"

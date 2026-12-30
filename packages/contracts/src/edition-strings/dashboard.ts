@@ -114,6 +114,10 @@ export const DashboardStringsSchema = z.strictObject({
     add: TextSchema,
     /** The right button while the Category is in the Mix, «У МІКСІ». */
     inMix: TextSchema,
+    /** The right button while only some of the Category's Subcategories are in the Mix, «ЧАСТКОВО» (ADR 0239). */
+    partlyInMix: TextSchema,
+    /** The last tile among a Category's Subcategories, which opens all its Words, «Усі слова». */
+    allWords: TextSchema,
     /** The hero's progress, «ЗНАЮ {x} З {n}». Takes `{x}`, the Entries marked Known, and `{n}`, the live ones. */
     known: templateOf('x', 'n'),
     /** The stamp on a card marked Known, «ЗНАЮ». */
@@ -123,7 +127,9 @@ export const DashboardStringsSchema = z.strictObject({
      * Takes `{name}`, the Category's display name, `{place}`, the card's place from the tapped Word, and `{of}`, the Category's Words.
      */
     feedKicker: templateOf('name', 'place', 'of'),
-    /** The toasts of the right button. Each takes `{name}`, the Category's display name. */
+    /** The same kicker in a Subcategory's Feed, «Підкатегорія · {name} · {place} з {of}», of the Subcategory's name and Words. */
+    subcategoryFeedKicker: templateOf('name', 'place', 'of'),
+    /** The toasts of the right button. Each takes `{name}`, the display name of the Category or the Subcategory. */
     toasts: z.strictObject({
       /** «„{name}“ тепер у твоєму Міксі.» */
       added: templateOf('name'),

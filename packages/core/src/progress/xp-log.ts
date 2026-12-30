@@ -56,6 +56,12 @@ export interface XpLog {
    */
   freeze(dates: readonly string[]): StagedPiece;
   /**
+   * The record of a Streak return that covers the missed local date, for
+   * another write (ADR 0244): a freeze record under a return's id made of that
+   * date, so two devices that return the same Streak merge into one record.
+   */
+  returnStreak(missed: string): StagedPiece;
+  /**
    * The Break-started record of a Break of `days` from today, for another
    * write. A date has one such record by its id, so two devices that start a
    * Break on the same day merge into one.
@@ -113,6 +119,12 @@ export interface XpLog {
    * the Daily Goal is off.
    */
   setDailyGoal(goal: DailyGoal | null): Promise<void>;
+  /**
+   * Sets a Weekly Goal of `goal` Words a week from today on (ADR 0244): the
+   * Daily Goal turns to none, so every day is an Active Day at 5 XP, and the
+   * Words Seen this week count toward it. Nothing while the Daily Goal is off.
+   */
+  setWeeklyGoal(goal: DailyGoal): Promise<void>;
   /**
    * Whether the reader ever chose a Daily Goal, «Без цілі» included: a
    * `word-goal` record is in the log, whatever its date (CONTEXT.md, XP).

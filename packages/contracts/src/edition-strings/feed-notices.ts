@@ -164,5 +164,10 @@ export const FeedNoticesStringsSchema = z.strictObject({
     title: TextSchema,
     /** How many readers added the Entry to Favorites last week, `{count}`. */
     added: pluralOf(),
+    /** In its place while too few readers did to tell their number, e.g. «Вибір читачів». */
+    chosen: TextSchema,
+    /** The button that opens the Entry: of a Word, and of any other Entry. */
+    openWord: TextSchema,
+    openEntry: TextSchema,
   }),
 });

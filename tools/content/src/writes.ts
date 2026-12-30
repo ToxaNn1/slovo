@@ -27,7 +27,8 @@ interface Written {
   readonly needsNewRecording?: boolean | undefined;
 }
 
-const writtenLine = ({
+/** A write's answer as the CLI prints it. */
+export const writtenLine = ({
   status,
   id,
   recordVersion,

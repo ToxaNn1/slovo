@@ -60,8 +60,8 @@ const MESSAGE_MS = 8000;
  * The Pronunciation button of the Word card: an outlined accent circle with a
  * speaker, filled while the Lemma is spoken and faded while the Word has no
  * Recording to play. When a tap reads nothing, a message under it says why;
- * a tap on it closes it, and the app closes it at a touch anywhere else. On the red ground the circle and speaker take the key ink
- * instead of the accent.
+ * a tap on it closes it, and the app closes it at a touch anywhere else. On the red ground the circle and speaker take the text
+ * colour of the accent, and the speaker the accent while it plays.
  */
 export function PronunciationButton({
   state,
@@ -73,7 +73,12 @@ export function PronunciationButton({
   const key = useSchemeColors('light');
   const onAccent = useOnAccent();
   const colors = onAccent
-    ? { ...tokens.colors, accent: key.ink, ink: key.ink, surface: key.background }
+    ? {
+        ...tokens.colors,
+        accentText: tokens.colors.onAccent,
+        ink: key.ink,
+        surface: key.background,
+      }
     : tokens.colors;
   const { strings: editionStrings, voice } = useEdition();
   const strings = editionStrings.wordCard.pronunciation;
@@ -103,13 +108,16 @@ export function PronunciationButton({
         style={({ pressed }) => [
           styles.button,
           {
-            borderColor: playing ? colors.accent : withAlpha(colors.accent, 0.45),
-            backgroundColor: playing ? colors.accent : 'transparent',
+            borderColor: playing ? colors.accentText : withAlpha(colors.accentText, 0.45),
+            backgroundColor: playing ? colors.accentText : 'transparent',
             opacity: unavailable ? disabledOpacity : pressed ? 0.7 : 1,
           },
         ]}
       >
-        <SpeakerIcon color={playing ? colors.surface : colors.accent} filled={playing} />
+        <SpeakerIcon
+          color={!playing ? colors.accentText : onAccent ? colors.accent : colors.surface}
+          filled={playing}
+        />
       </Pressable>
       {message !== undefined && text !== undefined ? (
         <Pressable

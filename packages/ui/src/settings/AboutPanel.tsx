@@ -50,7 +50,7 @@ export function AboutPanel({
       <View style={styles.name}>
         <Wedge
           points={wedges.logo}
-          color={light.ink}
+          color={tokens.colors.onAccent}
           width={aboutPanel.wedge.width}
           height={aboutPanel.wedge.height}
         />
@@ -58,7 +58,7 @@ export function AboutPanel({
           {...roleTextSize('aboutName')}
           accessibilityRole="header"
           {...voice}
-          style={[typeStyle('aboutName', tokens), { color: light.ink }]}
+          style={[typeStyle('aboutName', tokens), { color: tokens.colors.onAccent }]}
         >
           {name}
         </Text>

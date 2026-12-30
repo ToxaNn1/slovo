@@ -5,6 +5,7 @@ import {
   DecorProvider,
   EditionProvider,
   Mascot,
+  type MascotGround,
   MascotShownProvider,
   TokensProvider,
 } from '@slovo/ui';
@@ -63,15 +64,16 @@ async function renderMascot(
   state: MascotState,
   {
     decor = withMascot,
-    onRed = false,
+    ground = 'screen',
     shown = true,
-  }: { decor?: Decor; onRed?: boolean; shown?: boolean } = {},
+    still = false,
+  }: { decor?: Decor; ground?: MascotGround; shown?: boolean; still?: boolean } = {},
 ) {
   await render(
     <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
       <DecorProvider decor={decor}>
         <MascotShownProvider shown={shown}>
-          <Mascot state={state} line="A line" onRed={onRed} />
+          <Mascot state={state} line="A line" ground={ground} still={still} />
         </MascotShownProvider>
       </DecorProvider>
     </EditionProvider>,
@@ -165,12 +167,25 @@ describe('Mascot', () => {
     expect(await extras('waits')).toEqual([]);
   });
 
-  it('paints the figure red with the ink, and cream on red with black in the on-red variant', async () => {
+  it('paints the figure red with the ink, and with cream marks on an ink plate', async () => {
     await renderMascot('waits');
     expect(drawn('body')?.[0]?.fill).toBe(argb(light.accent));
     expect(drawn('eyes')?.[0]?.fill).toBe(argb(light.ink));
 
-    await renderMascot('waits', { onRed: true });
+    await renderMascot('waits', { ground: 'ink' });
+    expect(drawn('body')?.[0]?.fill).toBe(argb(light.accent));
+    expect(drawn('eyes')?.[0]?.fill).toBe(argb(light.background));
+  });
+
+  it('paints the figure cream with dark marks on the accent, where a red one would melt', async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <DecorProvider decor={withMascot}>
+          <Mascot state="waits" ground="accent" />
+        </DecorProvider>
+      </EditionProvider>,
+    );
+
     expect(drawn('body')?.[0]?.fill).toBe(argb(light.background));
     expect(drawn('hat')?.[0]?.fill).toBe(argb(light.ink));
   });
@@ -196,8 +211,8 @@ describe('Mascot', () => {
     expect(drawn('hat')).toBeUndefined();
   });
 
-  it('stays muted with its hat off on red too, as the design draws it on any ground', async () => {
-    await renderMascot('hatOff', { onRed: true });
+  it('stays muted with its hat off on a panel too, as the design draws it on any ground', async () => {
+    await renderMascot('hatOff', { ground: 'ink' });
 
     expect(drawn('body')?.[0]?.fill).toBe(argb(light.muted));
   });
@@ -328,6 +343,17 @@ describe('Mascot', () => {
 
     expect(figureNow()).toEqual({ up: 0, opacity: 1, moving: false });
   });
+
+  it.each([false, true])(
+    'is whole and at rest at once as a still figure, Reduce Motion %s',
+    async (reduced) => {
+      reduceMotion(reduced);
+      await renderMascot('happy', { still: true });
+      await pass(320);
+
+      expect(figureNow()).toEqual({ up: 0, opacity: 1, moving: false });
+    },
+  );
 
   it('only fades in, without moving, under Reduce Motion', async () => {
     reduceMotion(true);

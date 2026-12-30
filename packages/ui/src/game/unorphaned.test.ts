@@ -4,10 +4,14 @@ import { unorphaned } from './unorphaned';
 const NBSP = ' ';
 
 describe('unorphaned', () => {
-  it('keeps a dash with the words on both sides, so it never stands alone on a line', () => {
+  it('keeps a dash with the word before it, so no line starts with one', () => {
     expect(unorphaned('Tadpole — the young of a frog')).toBe(
-      `Tadpole${NBSP}—${NBSP}the young of a${NBSP}frog`,
+      `Tadpole${NBSP}— the young of a${NBSP}frog`,
     );
+  });
+
+  it('keeps a dash with the last word too, so the two never stand alone on the last line', () => {
+    expect(unorphaned('«Tadpole» — is…')).toBe(`«Tadpole»${NBSP}—${NBSP}is…`);
   });
 
   it('keeps a one-letter word with the word after it, at the start, in a quote or mid-line', () => {

@@ -1,5 +1,5 @@
 import type { Entries } from '../entries/entries';
-import type { WordCardModel } from '../entries/word-card';
+import { linkedSynonyms, type WordCardModel } from '../entries/word-card';
 import type { Knowledge } from '../knowledge/knowledge';
 import { buildEntryCard } from './build-entry-card';
 import type { Cycle } from './cycle';
@@ -24,6 +24,12 @@ export interface EntryCardLinks {
    * Cycle covers again, which the Entries name.
    */
   refresh(): Promise<void>;
+  /**
+   * Links the Synonyms of the session's Word cards to their Words, for the
+   * cards the Feed opened on, which are built without: only a card with a
+   * Synonym SLOVO has is replaced, in its place, and nobody is told when none has.
+   */
+  linkSynonyms(): Promise<void>;
   /** `Feed.openLinkedCorrection`, out of turn. */
   openLinkedCorrection(position: number, correctionId: string): Promise<number | undefined>;
 }
@@ -47,28 +53,43 @@ export function createEntryCardLinks({
   /** What the Cycle covered of them when the links were last followed. */
   let linkableBefore = linkable();
 
+  /** Puts the card `freshOf` gives in place of each card it gives one for, and tells when there is one. */
+  async function rebuild(freshOf: (card: FeedCard) => Promise<FeedCard | undefined>) {
+    const pairs = await Promise.all(
+      session.all.map(async (card) => [card, await freshOf(card)] as const),
+    );
+    const rebuilt = new Map(pairs);
+    if (pairs.every(([, fresh]) => fresh === undefined)) return;
+    session.renew((card) => rebuilt.get(card) ?? card);
+    tell();
+  }
+
   return {
     async refresh() {
       const now = linkable();
       const back = [...now].filter((id) => !linkableBefore.has(id));
       linkableBefore = now;
       const linking = await entries.wordsLinking(back);
-      const pairs = await Promise.all(
-        session.all.map(async (card): Promise<readonly [FeedCard, FeedCard] | undefined> => {
-          if (card.kind !== 'word') return undefined;
-          if (!linking.has(card.entryId) && linkedIds(card.model).every((id) => now.has(id)))
-            return undefined;
-          const entry = await entries.get(card.entryId);
-          if (entry?.kind !== 'word') return undefined;
-          const fresh = await buildEntryCard(entries, entry, card.wordOfTheDay);
-          return sameLinks(card.model, fresh.model) ? undefined : [card, fresh];
-        }),
-      );
-      const rebuilt = new Map(pairs.filter((pair) => pair !== undefined));
-      if (rebuilt.size === 0) return;
-      session.renew((card) => rebuilt.get(card) ?? card);
-      tell();
+      await rebuild(async (card) => {
+        if (card.kind !== 'word') return undefined;
+        if (!linking.has(card.entryId) && linkedIds(card.model).every((id) => now.has(id)))
+          return undefined;
+        const entry = await entries.get(card.entryId);
+        if (entry?.kind !== 'word') return undefined;
+        const fresh = await buildEntryCard(entries, entry, card.wordOfTheDay);
+        return sameLinks(card.model, fresh.model) ? undefined : fresh;
+      });
     },
+
+    linkSynonyms: () =>
+      rebuild(async (card) => {
+        if (card.kind !== 'word') return undefined;
+        const texts = card.model.synonyms.map(({ text }) => text);
+        const synonyms = await linkedSynonyms(card.entryId, texts, entries);
+        return synonyms.some(({ wordId }) => wordId !== undefined)
+          ? { ...card, model: { ...card.model, synonyms } }
+          : undefined;
+      }),
 
     async openLinkedCorrection(position, correctionId) {
       const card = session.cards[position];

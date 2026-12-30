@@ -1,4 +1,12 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   PixelRatio,
   Platform,
@@ -191,6 +199,45 @@ export function useTextFit(key: string): {
       if (Number.isFinite(width)) setMeasure({ key, width });
     },
   };
+}
+
+type TellWaiting = (id: string, waiting: boolean) => void;
+
+/** Where the fitting texts of content drawn anew tell that they still wait for their measure. */
+const WaitingTextsContext = createContext<TellWaiting | undefined>(undefined);
+
+/** Tells the `TextsSettling` around a text whether the text still waits, unseen, for its measure. */
+export function useWaitingText(waiting: boolean): void {
+  const tell = useContext(WaitingTextsContext);
+  const id = useId();
+  useLayoutEffect(() => {
+    if (!waiting) return;
+    tell?.(id, true);
+    return () => tell?.(id, false);
+  }, [tell, id, waiting]);
+}
+
+/**
+ * Whether any text of the content drawn in `TextsSettling` with this `tell`
+ * still waits for its measure, so what the content takes the place of stays in
+ * sight until every text of it shows. Known once the content is laid out.
+ */
+export function useTextsSettling(): { readonly waiting: boolean; readonly tell: TellWaiting } {
+  const [texts, setTexts] = useState<ReadonlySet<string>>(() => new Set());
+  const tell = useCallback<TellWaiting>((id, waiting) => {
+    setTexts((now) => {
+      const next = new Set(now);
+      if (waiting) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  return { waiting: texts.size > 0, tell };
+}
+
+/** The content whose texts `useTextsSettling` waits for. */
+export function TextsSettling({ tell, children }: { tell: TellWaiting; children: ReactNode }) {
+  return <WaitingTextsContext value={tell}>{children}</WaitingTextsContext>;
 }
 
 /** A line wide enough that no measured line of a fitting text wraps in it. */

@@ -1,6 +1,7 @@
 import type { AdminApiOutputs } from '@slovo/contracts/admin-api';
 import type { ReactNode } from 'react';
 
+import { countText } from '../count';
 import { cssGradient, type Gradient } from './charts';
 import { NoData } from './no-data';
 import { Panel } from './panel';
@@ -12,7 +13,10 @@ type Content = AdminApiOutputs['analyticsContent'];
 interface Row {
   readonly entryId: string;
   readonly text: string;
-  readonly count: string;
+  /** What is counted: a number at the row's end. */
+  readonly count?: string;
+  /** A longer line, under the text so it never pushes the text out. */
+  readonly detail?: string;
 }
 
 /** A card of Entries, numbered, the most first; «Немає даних» when none is counted. */
@@ -31,7 +35,7 @@ export function EntryList({
         <NoData />
       ) : (
         <ol aria-label={label} className="flex flex-col gap-3">
-          {rows.map(({ entryId, text, count }, at) => (
+          {rows.map(({ entryId, text, count, detail }, at) => (
             <li
               key={entryId}
               className="grid grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2.5"
@@ -42,7 +46,12 @@ export function EntryList({
               >
                 {at + 1}
               </span>
-              <span className="truncate text-sm font-medium">{text}</span>
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm font-medium">{text}</span>
+                {detail === undefined ? null : (
+                  <span className="text-[11px] text-subtle">{detail}</span>
+                )}
+              </span>
               <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
                 {count}
               </span>
@@ -76,7 +85,7 @@ export function EntryUse({
   const hardest = content.hardest.map(({ entryId, lemma, right, wrong, rightPercent }) => ({
     entryId,
     text: lemma,
-    count: `${String(rightPercent)} % правильних · ${String(right + wrong)} відповідей`,
+    detail: `${String(rightPercent)} % правильних · ${countText(right + wrong, { one: 'відповідь', few: 'відповіді', many: 'відповідей' })}`,
   }));
   return (
     <section

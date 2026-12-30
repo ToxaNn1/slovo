@@ -20,6 +20,11 @@ export interface FeedSession {
   readonly readerCard: FeedCard | undefined;
   /** The card a landing put right before the reader's card (`visitBefore`), while the session holds it. */
   readonly visit: FeedCard | undefined;
+  /**
+   * The reader's card while it is held (`hold`): it stays though its Entry is
+   * out of the Mix, until the reader is on another card.
+   */
+  readonly held: FeedCard | undefined;
   /** The reader's position: the position of the card at the reader's place, see `Feed.position`. */
   readonly position: number;
   /** The place of the card at `position`, or of the card that will come there. */
@@ -65,6 +70,16 @@ export interface FeedSession {
    * Returns whether it did.
    */
   leaveVisit(): boolean;
+  /** Holds the reader's card, until `letGo` or until the reader is on another card. */
+  hold(): void;
+  /** Holds no card any more. */
+  letGo(): void;
+  /**
+   * Lets the held card go once the reader is on another card. Returns whether
+   * it did: the card is still in the session, for the Feed to follow
+   * eligibility again.
+   */
+  leaveHeld(): boolean;
   /** Puts the card `renewed` gives in place of each card of the session, each keeping its place. */
   renew(renewed: (card: FeedCard) => FeedCard): void;
   /**
@@ -93,6 +108,8 @@ export function createFeedSession(): FeedSession {
   let droppedFromPlace: FeedCard | undefined;
   /** The card a landing put right before the reader's card, while the session holds it. */
   let visit: FeedCard | undefined;
+  /** The card held, kept until `leaveHeld` once the reader is on another card. */
+  let held: FeedCard | undefined;
   /** The card `renew` put in place of each card it replaced. */
   const renewedTo = new WeakMap<FeedCard, FeedCard>();
 
@@ -147,6 +164,9 @@ export function createFeedSession(): FeedSession {
     get visit() {
       return visit;
     },
+    get held() {
+      return held === session[place] ? held : undefined;
+    },
     get position() {
       return session.slice(0, place).filter((card) => !dropped.has(card)).length;
     },
@@ -190,6 +210,17 @@ export function createFeedSession(): FeedSession {
       set(without(left), new Set([...dropped].filter((card) => card !== left)));
       return true;
     },
+    hold() {
+      held = session[place];
+    },
+    letGo() {
+      held = undefined;
+    },
+    leaveHeld() {
+      if (held === undefined || held === session[place]) return false;
+      held = undefined;
+      return true;
+    },
     renew(given) {
       const renewed = (card: FeedCard): FeedCard => {
         const next = given(card);
@@ -198,6 +229,7 @@ export function createFeedSession(): FeedSession {
       };
       if (droppedFromPlace !== undefined) droppedFromPlace = renewed(droppedFromPlace);
       if (visit !== undefined) visit = renewed(visit);
+      if (held !== undefined) held = renewed(held);
       set(session.map(renewed), new Set([...dropped].map(renewed)));
     },
     drop(out) {
@@ -205,6 +237,7 @@ export function createFeedSession(): FeedSession {
       const to = readerPlace(out);
       if (left !== undefined && out.has(left)) droppedFromPlace = left;
       else if (session[to] === droppedFromPlace) droppedFromPlace = undefined;
+      if (held !== undefined && out.has(held)) held = undefined;
       const moved = to !== place;
       const sameDropped = out.size === dropped.size && [...out].every((card) => dropped.has(card));
       if (!moved && sameDropped) return undefined;

@@ -13,12 +13,15 @@ export function useGameState(): GameState {
 }
 
 /**
- * Whether a Game is on, kept up to date. It changes only when a Game starts or
+ * Whether a Game of the Games hub is on, kept up to date; a List Game is on over
+ * its list in Saved, so it is none. It changes only when a Game starts or
  * ends, so what reads it alone, such as the tabs, never draws again on an answer
  * while its feedback starts.
  */
 export function useGameOn(): boolean {
-  return useSubscribed(useComposition().game, ({ state }) => state.current !== undefined);
+  return useSubscribed(useComposition().game, ({ state }) => {
+    return state.current !== undefined && state.current.list === undefined;
+  });
 }
 
 /**
@@ -33,11 +36,15 @@ export function useGameInPlay(): boolean {
   });
 }
 
-/** Whether the answered Round's banner shows now, kept up to date. */
+/** Whether the banner of a wrong answer shows now, kept up to date; a right one shows none (owner 26.12). */
 export function useAnswerBannerShown(): boolean {
   return useSubscribed(useComposition().game, ({ state }) => {
     const game = state.current;
-    return game !== undefined && answerBanner(game).at === 'shown';
+    return (
+      game?.status === 'answered' &&
+      game.answered.kind === 'wrong' &&
+      answerBanner(game).at === 'shown'
+    );
   });
 }
 
@@ -55,6 +62,11 @@ export function useGameActions() {
       await keep('the Game start', game.start(modeId));
       return game.state.current !== undefined;
     },
+    /** Starts a List Game of the list's Entries, and says whether one started. */
+    startList: async (modeId: string, list: readonly string[]): Promise<boolean> => {
+      await keep('the List Game start', game.startList(modeId, list));
+      return game.state.current?.list !== undefined;
+    },
     answer: (given: GivenAnswer) => {
       void keep('the Knowledge Mark', game.answer(given));
     },
@@ -71,6 +83,10 @@ export function useGameActions() {
     hold: () => game.hold(),
     leave: () => {
       game.leave();
+    },
+    /** Leaves the List Game, if it is the Game on. */
+    leaveList: () => {
+      if (game.state.current?.list !== undefined) game.leave();
     },
   };
 }

@@ -27,7 +27,6 @@ import { useMascotShown } from '../decor/MascotShown';
 import { useInterfaceSounds } from '../providers/InterfaceSoundsProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import {
-  capitalMarkRoom,
   dashboard,
   roleSize,
   space,
@@ -123,8 +122,14 @@ function HeroOfTheDay({
         <RevealedWord hero={hero} plays={plays} />
       ) : (
         <>
-          <HeroText role="dashboardShout" style={styles.shout}>
-            {strings.wordOfTheDay.shout}
+          {/* Always two lines, as the board: left to wrap, a narrow Word Font set both on one
+              line, whose «!» the card cut on a large phone (owner, 29.12). */}
+          <HeroText
+            role="dashboardShout"
+            style={styles.shout}
+            accessibilityLabel={strings.wordOfTheDay.shout}
+          >
+            {strings.wordOfTheDay.shout.replace(/ (?=\S+$)/, '\n')}
           </HeroText>
           <HeroText role="dashboardSubtitle" style={styles.subtitle}>
             {strings.dashboard.subtitle}
@@ -134,7 +139,7 @@ function HeroOfTheDay({
       {sparks && <HeroSparks />}
       {mascotShown && (
         <View style={styles.mascot}>
-          <Mascot state={mascot} onRed width={place.mascot.width} />
+          <Mascot state={mascot} ground="accent" width={place.mascot.width} />
         </View>
       )}
       {revealed ? (
@@ -186,8 +191,7 @@ function RevealedWord({
   const rarity = fill(strings.dashboard.rarity, { rarity: String(hero.rarity) });
   const rarityLabel = fill(strings.dashboard.rarityLabel, { rarity: String(hero.rarity) });
   const lemma = withoutStress(hero.lemmaWithStress);
-  const lemmaStyle = [typeStyle('dashboardLemma', tokens), { color: keyInk }];
-  const room = capitalMarkRoom('dashboardLemma');
+  const lemmaStyle = [typeStyle('dashboardLemma', tokens), { color: tokens.colors.onAccent }];
   // Once its letters have landed, the flying Lemma gives way to the Lemma under it, which
   // VoiceOver reads: iOS skips a view drawn see-through (app pass 06.12).
   const [landed, setLanded] = useState(false);
@@ -276,6 +280,7 @@ function RevealedWord({
           above «Ще про слово →», and at the largest text sizes keeps its size (audit 9.M1). */}
       <HeroText
         role="dashboardDefinition"
+        color={keyInk}
         numberOfLines={card.definitionLines}
         adjustsFontSizeToFit
         minimumFontScale={card.definitionMinScale}
@@ -322,7 +327,7 @@ function RevealedWord({
         {flies && (
           <FlyingLemma
             text={lemma.toLocaleUpperCase(voice.accessibilityLanguage)}
-            style={[...lemmaStyle, { paddingTop: room, marginTop: -room }]}
+            style={[typeStyle('dashboardLemma', tokens), { color: tokens.colors.onAccent }]}
           />
         )}
       </View>
@@ -388,29 +393,33 @@ function Kicker({ hero }: { hero: WordOfTheDayHero }) {
 }
 
 /**
- * A text of the hero in the key ink, at its place on the red ground. The hero
- * keeps its height, so its roles hold its text to the number cap, or, on its
- * fixed board, to its size.
+ * A text of the hero at its place, in `onAccent` on the red or, on the cream
+ * card, in the `color` its caller gives. The hero keeps its height, so its
+ * roles hold its text to the number cap, or, on its fixed board, to its size.
  */
 function HeroText({
   role,
+  color,
   style,
   children,
   ...fit
 }: {
   role: TypeRole;
+  color?: string;
   style?: StyleProp<TextStyle>;
   children: string;
-} & Pick<TextProps, 'numberOfLines' | 'adjustsFontSizeToFit' | 'minimumFontScale'>) {
+} & Pick<
+  TextProps,
+  'accessibilityLabel' | 'numberOfLines' | 'adjustsFontSizeToFit' | 'minimumFontScale'
+>) {
   const tokens = useTokens();
-  const keyInk = useSchemeColors('light').ink;
   const { voice } = useEdition();
   return (
     <Text
       {...voice}
       {...fit}
       {...roleTextSize(role)}
-      style={[typeStyle(role, tokens), style, { color: keyInk }]}
+      style={[typeStyle(role, tokens), style, { color: color ?? tokens.colors.onAccent }]}
     >
       {children}
     </Text>

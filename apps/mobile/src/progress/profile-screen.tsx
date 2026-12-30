@@ -3,51 +3,57 @@ import {
   READER_NAME_AT_MOST,
   readerNameLength,
   type Account,
+  type CalendarDay,
   type CalendarWeek,
   type LevelState,
   type ProgressState,
 } from '@slovo/core';
 import {
+  paddedTypeStyle,
   ActiveDaysCalendar,
-  IconButton,
-  BadgeGrid,
+  BadgeShelf,
   BreakCard,
+  Button,
   fill,
-  roleTextSize,
-  LevelCard,
+  FreezeRow,
+  GoalCard,
+  IconButton,
   LevelLadder,
   NameSheet,
-  NavigationRow,
-  ProfileHeader,
+  NextBadgeCard,
+  ProfileCard,
+  ProfileTabs,
   ScreenTitle,
-  shortWordsHeld,
   SettingsGroup,
-  StreakFreezeCard,
-  Button,
+  shortWordsHeld,
   space,
+  StreakFreezeCard,
+  TitledSheet,
   typeStyle,
   UndoToastProvider,
   useEdition,
   useTokens,
   useUndoToast,
-  WholeWordsText,
+  type ProfileCardLevel,
 } from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { iconButton, profileScreen, roleSize, tabTitleTop } from '@slovo/ui/tokens';
+import { badgeShelf, iconButton, profileScreen, roleSize, tabTitleTop } from '@slovo/ui/tokens';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAccountInEffect, useSignedOut } from '../account/account';
 import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import { bestText, gameModeStrings } from '../game/game-modes';
+import { MascotAs } from '../mascot-as';
 import { type Opening, useSubscribed } from '../opening';
 import { ShareCardSheet } from '../share/share-card-sheet';
 import { useWordOfTheDayOn } from '../saved/word-of-the-day-archive';
 import { useShell } from '../shell-value';
 import { useShown } from '../shown-in-effect';
-import { useBadgeOpening } from './badge-opening';
+import { useOpenScreen } from '../use-open-screen';
+import { listedBadges, useBadgeOpening, useBadgeStatus, type ListedBadge } from './badge-opening';
 import { dayText } from './day-text';
 import { useEditionInEffect } from '../edition/remote-switches';
 
@@ -73,15 +79,38 @@ function calendarOf(progress: {
   return weeks;
 }
 
+/** The last 7 days of each Progress state, read once per state for the same reason. */
+const lastWeeks = new WeakMap<ProgressState, readonly CalendarDay[]>();
+
+/** The last 7 days as of Progress's state, as `calendarOf` reads the calendar. */
+function lastWeekOf(progress: {
+  readonly state: ProgressState;
+  lastWeek(): readonly CalendarDay[];
+}): readonly CalendarDay[] {
+  const kept = lastWeeks.get(progress.state);
+  if (kept !== undefined) return kept;
+  const days = progress.lastWeek();
+  lastWeeks.set(progress.state, days);
+  return days;
+}
+
+/** The Profile's tabs under its card. */
+type ProfileTab = 'badges' | 'streak';
+
+/** How many Badges not earned yet «Ще попереду» shows; the Badges screen has them all. */
+const AHEAD = 3;
+
 /**
- * The Profile tab, as the board: the title, the Level card (its
- * ring, its name, the XP to the next), the giant Streak and the Best Streak,
- * the Active Days calendar, whose day tapped shows its text in a toast, and
- * the Badges as marks by family (each opened at a tap). Below them the blocks
- * the board does not draw, each behind its Feature Switch: the reader's name
- * header, the Level ladder, the share of the Level, the Break card while a
- * Break runs, the Streak freeze card, the offer to save progress while no one
- * is signed in, the confirmed Entries by rarity and each Game Mode's Best.
+ * The Profile tab, as the boards of 28.12.2026 (`Uphone`): the title, the
+ * card of the Level, the reader's name and the Streaks under the Mascot, and
+ * two tabs. «Відзнаки»: the Badge nearest to earned, those earned, a few
+ * ahead and the way to all of them, then the blocks the board does not draw,
+ * each behind its Feature Switch: the Level ladder, the confirmed Entries by
+ * rarity and each Game Mode's Best. «Серія»: the Active Days calendar, whose
+ * day tapped shows its text in a toast, the Break card while a Break runs,
+ * the Streak freezes, whose sheet explains them, and the goal. Under both,
+ * the share of the Level and the offer to save progress while no one is
+ * signed in.
  */
 export function ProfileScreen() {
   return (
@@ -95,49 +124,33 @@ export function ProfileScreen() {
 function ProfileBlocks() {
   const tokens = useTokens();
   const { colors } = tokens;
-  const { voice, count } = useEdition();
+  const { voice } = useEdition();
   const router = useRouter();
-  const toast = useUndoToast();
   const composition = useComposition();
   const xp = useSubscribed(composition.xpLog, ({ state }) => state);
-  const streakBreak = useSubscribed(composition.streakBreak, ({ state }) => state);
-  const progress = useSubscribed(composition.progress, ({ state }) => state);
-  // Progress makes a new state for each change it tells of, so each draws the calendar again.
-  const weeks = useSubscribed(composition.progress, calendarOf);
-  const confirmed = useSubscribed(composition.knowledge, ({ state }) => state.confirmed);
-  const badges = useSubscribed(composition.badges, ({ state }) => state);
-  const { onPress, opening } = useBadgeOpening();
-  const modes = useSubscribed(composition.game, ({ state }) => state.modes);
   const account = useAccountInEffect();
   const shown = useShown();
-  const inEffect = useEditionInEffect();
   const { shareCard } = useShell();
-  /** The share port of the Level Share Card, while the progress Share Cards are shown. */
-  const share = shown.progressShareCards ? shareCard : undefined;
+  const [tab, setTab] = useState<ProfileTab>('badges');
   const [sharing, setSharing] = useState(false);
-  const textStyle = [typeStyle('profileText', tokens), { color: colors.ink }];
-  /** A row of a card: one line of words. */
-  const line = (testID: string, text: string) => (
-    <Text
-      key={testID}
-      {...voice}
-      testID={testID}
-      style={[typeStyle('rowLabel', tokens), styles.row, { color: colors.ink }]}
-    >
-      {text}
-    </Text>
-  );
   const { level } = xp;
-  // The Streak shows under the stats sheet's rule: not while the reader hides the counters.
-  const streakShown = shown.stats?.streak === true;
   /** The day the Level was reached, `YYYY-MM-DD`, which its Share Card shows; none before the first Level. */
   const reachedOn =
     level !== undefined && level.level > 0
       ? composition.xpLog.reachedOn(xp.total - level.progress)
       : undefined;
-  const today = weeks.flat().find(({ state }) => state === 'today');
-  /** The Lemma of today's Word of the Day, once the archive keeps it. */
-  const todayWord = useWordOfTheDayOn(today?.date)?.row.title;
+  /** The Level's Share Card and its port, once there is a Level to share and the cards are shown. */
+  const shared =
+    shown.xpBar &&
+    shown.progressShareCards &&
+    shareCard !== undefined &&
+    level !== undefined &&
+    reachedOn !== undefined
+      ? { subject: { level, date: reachedOn }, port: shareCard }
+      : undefined;
+  const share = () => {
+    setSharing(true);
+  };
 
   return (
     <SafeAreaView
@@ -167,369 +180,423 @@ function ProfileBlocks() {
             />
           </View>
         </View>
-        {shown.xpBar && level !== undefined && (
-          <View style={styles.card}>
-            <LevelCard testID="profile-level" {...levelCardOf(level, xp.total)} />
-          </View>
-        )}
+        <Hero share={shared === undefined ? undefined : share} />
         {shown.xpBar && level === undefined && (
-          <View style={styles.section}>
-            <Text {...voice} testID="profile-total-xp" style={textStyle}>
-              {fill(strings.totalXp, { count: String(xp.total) })}
-            </Text>
-          </View>
+          <Text
+            {...voice}
+            testID="profile-total-xp"
+            style={[typeStyle('profileText', tokens), styles.totalXp, { color: colors.ink }]}
+          >
+            {fill(strings.totalXp, { count: String(xp.total) })}
+          </Text>
         )}
-        {streakShown && <StreakLine streak={progress.streak} bestStreak={progress.bestStreak} />}
-        <View style={styles.calendar}>
-          <ActiveDaysCalendar
-            weeks={weeks}
-            onDayText={
-              inEffect.isFeatureEnabled('calendarDayLines')
-                ? (message) => {
-                    toast({ message });
-                  }
-                : undefined
-            }
-            todayWord={todayWord}
+        <View style={styles.tabs}>
+          <ProfileTabs<ProfileTab>
+            tabs={[
+              { id: 'badges', label: strings.tabs.badges },
+              { id: 'streak', label: strings.tabs.streak },
+            ]}
+            open={tab}
+            onOpen={setTab}
           />
         </View>
-        {shown.todayPending &&
-          xp.dailyGoal !== null &&
-          !xp.dailyGoal.met &&
-          today?.state === 'today' &&
-          !today.active && (
-            <Text {...voice} testID="profile-today-pending" style={[textStyle, styles.pending]}>
-              {/* «1 з 10 слів» stays whole: no line ends on «з» or a number (QA 10.12). */}
-              {shortWordsHeld(
-                fill(count(strings.todayPending, xp.dailyGoal.goal), {
-                  seen: String(xp.dailyGoal.seen),
-                }),
-              )}
-            </Text>
+        <View style={styles.tab}>{tab === 'badges' ? <BadgesTab /> : <StreakTab />}</View>
+        <View style={styles.foot}>
+          {shared !== undefined && (
+            <>
+              <Button
+                testID="profile-share-level"
+                icon="share"
+                label={strings.shareLevel}
+                onPress={share}
+              />
+              {/* Mounted while closed, so it slides away; it builds its card only while open. */}
+              <ShareCardSheet
+                subject={shared.subject}
+                kind="level"
+                share={shared.port}
+                visible={sharing}
+                onClose={() => {
+                  setSharing(false);
+                }}
+              />
+            </>
           )}
-        <View style={styles.badges}>
-          <View style={styles.badgesHead}>
-            <Text
-              accessibilityRole="header"
-              {...voice}
-              style={[typeStyle('profileBadgesHeading', tokens), { color: colors.ink }]}
-            >
-              {strings.badges}
-            </Text>
-            {shown.badgeCounts && (
-              <Text
-                {...voice}
-                testID="profile-badges-count"
-                style={[typeStyle('progressCount', tokens), { color: colors.muted }]}
-              >
-                {fill(editionStrings.settings.badges.earnedOf, {
-                  earned: String(badges.filter(({ earned }) => earned).length),
-                  total: String(badges.length),
-                })}
-              </Text>
-            )}
-          </View>
-          <BadgeGrid
-            families={edition.badgeFamilies}
-            badges={badges}
-            counts={shown.badgeCounts}
-            onPress={onPress}
-          />
-          {opening}
+          {account !== undefined && (
+            <SaveProgressOffer
+              opening={account}
+              onSave={() => {
+                router.push('/settings/account');
+              }}
+            />
+          )}
         </View>
-        <ReaderNameHead />
-        {shown.xpBar && level !== undefined && shown.levelLadder && (
-          <View style={styles.section}>
-            <ProfileLadder level={level} />
-          </View>
-        )}
-        {shown.xpBar && level !== undefined && share !== undefined && reachedOn !== undefined && (
-          <View style={styles.section}>
-            <Button
-              variant="neutral"
-              testID="profile-share-level"
-              label={strings.shareLevel}
-              onPress={() => {
-                setSharing(true);
-              }}
-            />
-            {/* Mounted while closed, so it slides away; it builds its card only while open. */}
-            <ShareCardSheet
-              subject={{ level, date: reachedOn }}
-              kind="level"
-              share={share}
-              visible={sharing}
-              onClose={() => {
-                setSharing(false);
-              }}
-            />
-          </View>
-        )}
-        {shown.breakCard && streakBreak.kind === 'running' && (
-          <View style={[styles.section, styles.card]}>
-            <BreakCard
-              testID="profile-break"
-              streak={progress.streak}
-              kicker={strings.breakCard.kicker}
-              paused={fill(strings.breakCard.paused, { count: String(progress.streak) })}
-              until={fill(strings.breakCard.until, { date: dayText(streakBreak.lastDay) })}
-              strip={streakBreak.strip}
-              next={fill(strings.breakCard.next, { date: dayText(streakBreak.nextStart) })}
-            />
-          </View>
-        )}
-        {shown.streakFreezeCard && (
-          <View style={[styles.section, styles.card]}>
-            <StreakFreezeCard
-              testID="profile-freeze-card"
-              held={progress.freezesHeld}
-              streak={progress.streak}
-              saved={progress.freezesUsed}
-              days={composition.progress.lastWeek()}
-            />
-          </View>
-        )}
-        {account !== undefined && (
-          <SaveProgressOffer
-            opening={account}
-            onSave={() => {
-              router.push('/settings/account');
-            }}
-          />
-        )}
-        {inEffect.isFeatureEnabled('profileConfirmedByRarity') && (
-          <View style={styles.section}>
-            <SettingsGroup title={strings.confirmed}>
-              {RARITIES.map((rarity) =>
-                line(
-                  `profile-confirmed-${String(rarity)}`,
-                  fill(strings.confirmedOfRarity, {
-                    rarity: String(rarity),
-                    count: String(confirmed.byRarity[rarity]),
-                  }),
-                ),
-              )}
-            </SettingsGroup>
-          </View>
-        )}
-        {inEffect.isFeatureEnabled('profileGameBest') && modes.length > 0 && (
-          <View style={styles.section}>
-            <SettingsGroup title={strings.gameBest}>
-              {modes.map(({ modeId, best }) =>
-                line(
-                  `profile-best-${modeId}`,
-                  `${gameModeStrings(editionStrings.game.modes, modeId).title} — ${
-                    best === undefined
-                      ? strings.noGameBest
-                      : bestText(best, editionStrings.game.modeBest)
-                  }`,
-                ),
-              )}
-            </SettingsGroup>
-          </View>
-        )}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-/** The giant red Streak and its words as the board, and the Best Streak's tile at the far end (owner, 16.11). */
-function StreakLine({ streak, bestStreak }: { streak: number; bestStreak: number }) {
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const { voice, count } = useEdition();
-  const words = editionStrings.stats;
-  return (
-    <View style={styles.streak}>
-      {/* VoiceOver reads the number and its words as one, «12 днів поспіль»; the words beside it stay silent. */}
-      <Text
-        testID="profile-streak"
-        {...voice}
-        accessibilityLabel={`${String(streak)} ${count(words.streak, streak)}`}
-        {...roleTextSize('profileStreak')}
-        style={[typeStyle('profileStreak', tokens), { color: colors.accent }]}
-      >
-        {String(streak)}
-      </Text>
-      {/* A heading beside the giant number: at a large text size it stops growing, and beside a
-          long Streak it shrinks just enough for its widest word, so «поспіль» stays whole. */}
-      <View
-        style={styles.streakWords}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <WholeWordsText
-          {...voice}
-          testID="profile-streak-words"
-          {...roleTextSize('profileStreakLabel')}
-          text={onTwoLines(count(words.streak, streak))}
-          typeRole="profileStreakLabel"
-          style={[typeStyle('profileStreakLabel', tokens), { color: colors.ink }]}
-        />
-      </View>
-      <View style={styles.best}>
-        <View
-          testID="profile-best-streak"
-          accessible
-          accessibilityLabel={count(strings.bestStreak, bestStreak)}
-          {...voice}
-          style={[styles.recordEdge, { backgroundColor: colors.tileEdge }]}
-        >
-          <View style={[styles.recordFace, { backgroundColor: colors.tile }]}>
-            <Text
-              {...roleTextSize('profileRecordNumber')}
-              style={[typeStyle('profileRecordNumber', tokens), { color: colors.ink }]}
-            >
-              {String(bestStreak)}
-            </Text>
-            <Text
-              {...roleTextSize('profileRecordLabel')}
-              style={[typeStyle('profileRecordLabel', tokens), { color: colors.muted }]}
-            >
-              {strings.record}
-            </Text>
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** Breaks a short line after its first word, as the board sets «дні / поспіль». */
-function onTwoLines(text: string): string {
-  return text.replace(' ', '\n');
-}
-
 const nameStrings = strings.readerName;
 
-/**
- * The Profile's header below the Badges: the reader's name
- * with its avatar letter, or the neutral avatar and the invitation, and the
- * «Імʼя» row that opens the name sheet. The Level stays on its card alone, so
- * with the reader's name switched off there is no header.
- */
-function ReaderNameHead() {
+/** The Profile's card over what the reader has, and the sheet its name opens. */
+function Hero({ share }: { share: (() => void) | undefined }) {
+  const { count } = useEdition();
   const composition = useComposition();
-  const inEffect = useEditionInEffect();
+  const xp = useSubscribed(composition.xpLog, ({ state }) => state);
+  const progress = useSubscribed(composition.progress, ({ state }) => state);
   const name = useSubscribed(composition.readerName, ({ state }) => state);
+  const shown = useShown();
+  const nameShown = useEditionInEffect().isFeatureEnabled('readerName');
   const [naming, setNaming] = useState(false);
-  if (!inEffect.isFeatureEnabled('readerName')) return null;
   return (
-    <View style={styles.section}>
-      <ProfileHeader
+    <>
+      <ProfileCard
+        mascot={(width) => <MascotAs state="happy" width={width} />}
+        level={shown.xpBar && xp.level !== undefined ? cardLevelOf(xp.level) : undefined}
+        share={share === undefined ? undefined : { label: strings.shareLevel, onPress: share }}
         reader={
-          name === undefined
-            ? { kind: 'unnamed', invitation: nameStrings.placeholder }
-            : { kind: 'named', name }
+          nameShown
+            ? {
+                name,
+                invitation: nameStrings.placeholder,
+                accessibilityLabel: `${nameStrings.row}: ${name ?? nameStrings.empty}`,
+                onPress: () => {
+                  setNaming(true);
+                },
+              }
+            : undefined
+        }
+        // The Streak shows under the stats sheet's rule: not while the reader hides the counters.
+        streak={
+          shown.stats?.streak === true
+            ? {
+                days: progress.streak,
+                words: count(editionStrings.stats.streak, progress.streak),
+                best: progress.bestStreak,
+                bestWord: strings.record,
+                bestLabel: count(strings.bestStreak, progress.bestStreak),
+              }
+            : undefined
         }
       />
-      <SettingsGroup>
-        <NavigationRow
-          testID="profile-reader-name"
-          label={nameStrings.row}
-          value={name ?? nameStrings.empty}
+      {nameShown && (
+        <NameSheet
+          visible={naming}
+          title={nameStrings.title}
+          placeholder={nameStrings.placeholder}
+          submitLabel={nameStrings.save}
+          cancelLabel={editionStrings.collections.nameSheet.cancel}
+          counter={nameStrings.counter}
+          max={READER_NAME_AT_MOST}
+          lengthOf={(typed) => readerNameLength(typed.trim())}
+          initialName={name}
+          onSubmit={async (typed) => {
+            const { kind } = await composition.readerName.change(typed);
+            if (kind === 'tooLong')
+              return fill(nameStrings.tooLong, { max: String(READER_NAME_AT_MOST) });
+            setNaming(false);
+            return undefined;
+          }}
+          onClose={() => {
+            setNaming(false);
+          }}
+          failure="Could not keep the reader name"
+          testID="reader-name"
+        />
+      )}
+    </>
+  );
+}
+
+/** The Level as the card shows it. Before the first Level the label holds the name alone, never «Рівень 0». */
+function cardLevelOf({ level, name, progress, toNext }: LevelState): ProfileCardLevel {
+  const xp = fill(strings.levelLeftXp, { left: String(toNext - progress) });
+  return {
+    chip: level > 0 ? fill(strings.levelChip, { level: String(level), name }) : name,
+    fraction: progress / toNext,
+    left: { text: fill(strings.levelLeft, { xp, next: String(level + 1) }), xp },
+  };
+}
+
+/** A Badge not earned yet. */
+type BadgeAhead = ListedBadge & { readonly earned: false };
+
+/** How much of its way a Badge has come, 0 to 1; none while it waits for an easier one, as its mark is locked. */
+const wayOf = ({ waits, progress: { current, target } }: BadgeAhead) =>
+  waits ? 0 : Math.min(1, current / target);
+
+/** The Badges not earned, the nearest to earned first; those as near keep the Edition's order. */
+function badgesAhead(badges: readonly ListedBadge[]): readonly BadgeAhead[] {
+  return badges
+    .filter((badge): badge is BadgeAhead => !badge.earned)
+    .sort((one, other) => wayOf(other) - wayOf(one));
+}
+
+/** «Відзнаки»: the next Badge, those earned, a few ahead and the way to them all, then the quieter blocks. */
+function BadgesTab() {
+  const router = useRouter();
+  const composition = useComposition();
+  const badges = useSubscribed(composition.badges, ({ state }) => state);
+  const { level } = useSubscribed(composition.xpLog, ({ state }) => state);
+  const confirmed = useSubscribed(composition.knowledge, ({ state }) => state.confirmed);
+  const modes = useSubscribed(composition.game, ({ state }) => state.modes);
+  const { onPress: open, opening } = useBadgeOpening();
+  const { progressOf, statusOf } = useBadgeStatus();
+  const shown = useShown();
+  const inEffect = useEditionInEffect();
+  const listed = listedBadges(badges);
+  const earned = listed.filter((badge) => badge.earned);
+  const [next, ...ahead] = badgesAhead(listed);
+  const families = edition.badgeFamilies;
+  const words = strings.badgeShelf;
+  /** Under a Badge ahead: how far it has come, or that it is closed; no count while the reader hides them. */
+  const aheadNote = (badge: BadgeAhead) =>
+    shown.badgeCounts || wayOf(badge) === 0 ? statusOf(badge) : undefined;
+  const onPress = (badge: ListedBadge) => {
+    // The sheet draws the Badge's own progress, whichever comes first in the list.
+    open(badges.find(({ id }) => id === badge.id) ?? badge);
+  };
+  return (
+    <View>
+      {next !== undefined && (
+        <NextBadgeCard
+          badge={next}
+          families={families}
+          label={words.next}
+          note={shown.badgeCounts ? progressOf(next) : undefined}
+          onPress={onPress}
+        />
+      )}
+      {earned.length > 0 && (
+        <BadgeShelf
+          testID="profile-badges"
+          heading={words.earned}
+          count={
+            shown.badgeCounts
+              ? fill(editionStrings.settings.badges.earnedOf, {
+                  earned: String(earned.length),
+                  total: String(badges.length),
+                })
+              : undefined
+          }
+          badges={earned}
+          families={families}
+          noteOf={statusOf}
+          onPress={onPress}
+        />
+      )}
+      {ahead.length > 0 && (
+        <BadgeShelf
+          testID="profile-badges-ahead"
+          heading={words.ahead}
+          badges={ahead.slice(0, AHEAD)}
+          families={families}
+          noteOf={aheadNote}
+          onPress={onPress}
+        />
+      )}
+      {opening}
+      <View style={styles.all}>
+        <Button
+          variant="neutral"
+          testID="profile-all-badges"
+          label={words.all}
           onPress={() => {
-            setNaming(true);
+            router.push('/settings/badges');
           }}
         />
-      </SettingsGroup>
-      <NameSheet
-        visible={naming}
-        title={nameStrings.title}
-        placeholder={nameStrings.placeholder}
-        submitLabel={nameStrings.save}
-        cancelLabel={editionStrings.collections.nameSheet.cancel}
-        counter={nameStrings.counter}
-        max={READER_NAME_AT_MOST}
-        lengthOf={(typed) => readerNameLength(typed.trim())}
-        initialName={name}
-        onSubmit={async (typed) => {
-          const { kind } = await composition.readerName.change(typed);
-          if (kind === 'tooLong')
-            return fill(nameStrings.tooLong, { max: String(READER_NAME_AT_MOST) });
-          setNaming(false);
-          return undefined;
-        }}
-        onClose={() => {
-          setNaming(false);
-        }}
-        failure="Could not keep the reader name"
-        testID="reader-name"
-      />
+      </View>
+      {shown.xpBar && level !== undefined && shown.levelLadder && (
+        <View style={styles.section}>
+          <ProfileLadder level={level} />
+        </View>
+      )}
+      {inEffect.isFeatureEnabled('profileConfirmedByRarity') && (
+        <View style={styles.section}>
+          <SettingsGroup title={strings.confirmed}>
+            {RARITIES.map((rarity) => (
+              <Line
+                key={rarity}
+                testID={`profile-confirmed-${String(rarity)}`}
+                text={fill(strings.confirmedOfRarity, {
+                  rarity: String(rarity),
+                  count: String(confirmed.byRarity[rarity]),
+                })}
+              />
+            ))}
+          </SettingsGroup>
+        </View>
+      )}
+      {inEffect.isFeatureEnabled('profileGameBest') && modes.length > 0 && (
+        <View style={styles.section}>
+          <SettingsGroup title={strings.gameBest}>
+            {modes.map(({ modeId, best }) => (
+              <Line
+                key={modeId}
+                testID={`profile-best-${modeId}`}
+                text={`${gameModeStrings(editionStrings.game.modes, modeId).title} — ${
+                  best === undefined
+                    ? strings.noGameBest
+                    : bestText(best, editionStrings.game.modeBest)
+                }`}
+              />
+            ))}
+          </SettingsGroup>
+        </View>
+      )}
     </View>
   );
 }
 
-/** The offer to save progress, in the save-progress Feed Notice's words, while no one is signed in. */
-function SaveProgressOffer({ opening, onSave }: { opening: Opening<Account>; onSave: () => void }) {
+/** A row of a card: one line of words. */
+function Line({ testID, text }: { testID: string; text: string }) {
   const tokens = useTokens();
-  const { colors } = tokens;
   const { voice } = useEdition();
-  if (!useSignedOut(opening)) return null;
-  const { title, message, save } = editionStrings.feedNotices.saveProgress;
   return (
-    <View testID="profile-save-progress" style={styles.section}>
-      <Text {...voice} style={[typeStyle('heading', tokens), { color: colors.ink }]}>
-        {title}
-      </Text>
-      <Text {...voice} style={[typeStyle('sub', tokens), { color: colors.muted }]}>
-        {message}
-      </Text>
-      <Button testID="profile-save-progress-button" label={save} onPress={onSave} />
+    <Text
+      {...voice}
+      testID={testID}
+      style={[paddedTypeStyle('rowLabel', tokens), styles.row, { color: tokens.colors.ink }]}
+    >
+      {text}
+    </Text>
+  );
+}
+
+/** «Серія»: the calendar and its legend, the Break while one runs, the freezes and the goal. */
+function StreakTab() {
+  const tokens = useTokens();
+  const { voice, count } = useEdition();
+  const toast = useUndoToast();
+  const composition = useComposition();
+  const { dailyGoal } = useSubscribed(composition.xpLog, ({ state }) => state);
+  const streakBreak = useSubscribed(composition.streakBreak, ({ state }) => state);
+  const progress = useSubscribed(composition.progress, ({ state }) => state);
+  // Progress makes a new state for each change it tells of, so each draws the calendar again.
+  const weeks = useSubscribed(composition.progress, calendarOf);
+  const shown = useShown();
+  const inEffect = useEditionInEffect();
+  const today = weeks.flat().find(({ state }) => state === 'today');
+  /** The Lemma of today's Word of the Day, once the archive keeps it. */
+  const todayWord = useWordOfTheDayOn(today?.date)?.row.title;
+  return (
+    <View style={styles.streakTab}>
+      <ActiveDaysCalendar
+        legend
+        weeks={weeks}
+        onDayText={
+          inEffect.isFeatureEnabled('calendarDayLines')
+            ? (message) => {
+                toast({ message });
+              }
+            : undefined
+        }
+        todayWord={todayWord}
+      />
+      {shown.todayPending &&
+        dailyGoal !== null &&
+        !dailyGoal.met &&
+        today?.state === 'today' &&
+        !today.active && (
+          <Text
+            {...voice}
+            testID="profile-today-pending"
+            style={[typeStyle('profileText', tokens), { color: tokens.colors.ink }]}
+          >
+            {/* «1 з 10 слів» stays whole: no line ends on «з» or a number (QA 10.12). */}
+            {shortWordsHeld(
+              fill(count(strings.todayPending, dailyGoal.goal), { seen: String(dailyGoal.seen) }),
+            )}
+          </Text>
+        )}
+      {shown.breakCard && streakBreak.kind === 'running' && (
+        <BreakCard
+          testID="profile-break"
+          streak={progress.streak}
+          kicker={strings.breakCard.kicker}
+          paused={fill(strings.breakCard.paused, { count: String(progress.streak) })}
+          until={fill(strings.breakCard.until, { date: dayText(streakBreak.lastDay) })}
+          strip={streakBreak.strip}
+          next={fill(strings.breakCard.next, { date: dayText(streakBreak.nextStart) })}
+        />
+      )}
+      {shown.streakFreezeCard && <Freezes />}
+      {shown.todayPending && <Goal />}
     </View>
   );
 }
 
-/**
- * The Level card's one goal. From Level 1 it is the next name's
- * first Level, in total XP, as the board; under the last name, the next
- * Level. Before Level 1 the ring holds the XP and measures to Level 1.
- */
-function levelCardOf(level: LevelState, total: number) {
-  const { next } = level;
-  if (level.level > 0 && next !== undefined) {
-    const mark = total + next.xp;
-    return {
-      number: level.level,
-      label: strings.levelLabel,
-      name: level.name,
-      progress: total,
-      toNext: mark,
-      lines: [
-        {
-          testID: 'profile-level-progress',
-          text: fill(strings.levelProgress, { progress: String(total), toNext: String(mark) }),
-        },
-        {
-          testID: 'profile-level-left',
-          text: fill(strings.ladder.toNext, { name: next.name, xp: String(next.xp) }),
-        },
-      ],
-    };
-  }
-  return {
-    number: level.level > 0 ? level.level : total,
-    label: level.level > 0 ? strings.levelLabel : strings.xpLabel,
-    name: level.name,
-    progress: level.progress,
-    toNext: level.toNext,
-    lines: [
-      {
-        testID: 'profile-level-progress',
-        text: fill(strings.levelProgress, {
-          progress: String(level.progress),
-          toNext: String(level.toNext),
-        }),
-      },
-      {
-        testID: 'profile-level-left',
-        text: fill(strings.levelLeft, {
-          left: String(level.toNext - level.progress),
-          next: String(level.level + 1),
-        }),
-      },
-    ],
+/** The freezes held as a row; a tap opens the sheet that says what a freeze does and the days it saved. */
+function Freezes() {
+  const composition = useComposition();
+  const progress = useSubscribed(composition.progress, ({ state }) => state);
+  const lastWeek = useSubscribed(composition.progress, lastWeekOf);
+  const [open, setOpen] = useState(false);
+  const words = strings.freezeCard;
+  const close = () => {
+    setOpen(false);
   };
+  return (
+    <>
+      <FreezeRow
+        title={words.row}
+        held={fill(words.rowHeld, { count: String(progress.freezesHeld) })}
+        onPress={() => {
+          setOpen(true);
+        }}
+      />
+      <TitledSheet
+        testID="profile-freeze-sheet"
+        visible={open}
+        title={words.row}
+        cancelLabel={words.close}
+        onClose={close}
+      >
+        <StreakFreezeCard
+          testID="profile-freeze-card"
+          held={progress.freezesHeld}
+          streak={progress.streak}
+          saved={progress.freezesUsed}
+          days={lastWeek}
+        />
+      </TitledSheet>
+    </>
+  );
+}
+
+/** The goal in force, daily or weekly, with the Words seen of it; a tap opens «Ціль і серія». None, no card. */
+function Goal() {
+  const { count } = useEdition();
+  const openScreen = useOpenScreen();
+  const { dailyGoal, weeklyGoal } = useSubscribed(useComposition().xpLog, ({ state }) => state);
+  const goal = dailyGoal ?? weeklyGoal;
+  if (goal === null) return null;
+  return (
+    <GoalCard
+      title={dailyGoal === null ? strings.goal.week : strings.goal.day}
+      words={fill(count(strings.goal.words, goal.goal), { seen: String(goal.seen) })}
+      seen={goal.seen}
+      goal={goal.goal}
+      onPress={() => {
+        openScreen('/settings/daily-goal');
+      }}
+    />
+  );
+}
+
+/** The offer to save progress while no one is signed in: its button, read with the reason to press it. */
+function SaveProgressOffer({ opening, onSave }: { opening: Opening<Account>; onSave: () => void }) {
+  if (!useSignedOut(opening)) return null;
+  const { message, save } = editionStrings.feedNotices.saveProgress;
+  return (
+    <Button
+      variant="neutral"
+      testID="profile-save-progress"
+      label={save}
+      accessibilityHint={message}
+      onPress={onSave}
+    />
+  );
 }
 
 /** The row of the Level names under the Level card, captioned by range of Levels (owner decisions 12, 16). */
@@ -562,51 +629,14 @@ const styles = StyleSheet.create({
     paddingBottom: profileScreen.headBottom,
   },
   settings: { marginTop: (roleSize('screenTitle').lineHeight - iconButton.side) / 2 },
-  card: { marginHorizontal: -profileScreen.cardOutdent },
-  streak: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: space[3],
-    paddingTop: profileScreen.streakTop,
-  },
-  // All the room between the number and the record tile, whatever its words take: a room as wide
-  // as its words would narrow as they shrink to fit it, and they would shrink on without end.
-  streakWords: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 0,
-    paddingBottom: profileScreen.streakWordsLift,
-  },
-  // Never shrinks under the record tile's own width.
-  best: { flexShrink: 0, alignItems: 'flex-end' },
-  recordEdge: {
-    borderRadius: profileScreen.record.radius,
-    paddingBottom: profileScreen.record.edge,
-  },
-  recordFace: {
-    alignItems: 'center',
-    gap: profileScreen.record.gap,
-    paddingHorizontal: profileScreen.record.padX,
-    paddingVertical: profileScreen.record.padY,
-    borderRadius: profileScreen.record.radius,
-  },
-  calendar: { paddingTop: profileScreen.calendarTop },
-  pending: { paddingTop: space[3] },
-  badges: {
-    gap: profileScreen.badgesGap,
-    paddingTop: profileScreen.badgesTop,
-    paddingBottom: space[5],
-  },
-  // At the largest text sizes «3 з 21» goes under the heading rather than past the screen's edge.
-  badgesHead: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    columnGap: space[3],
-  },
+  totalXp: { paddingTop: space[3] },
+  tabs: { paddingTop: profileScreen.tabsTop },
+  tab: { paddingTop: profileScreen.tabTop },
+  streakTab: { gap: profileScreen.gap },
+  all: { paddingTop: badgeShelf.allTop },
+  foot: { gap: profileScreen.footGap, paddingTop: profileScreen.footTop },
   row: { paddingHorizontal: space[4], paddingVertical: space[3] },
   screen: { flex: 1 },
   content: { paddingHorizontal: space[5], paddingBottom: space[8] },
-  section: { gap: space[3], paddingTop: space[2], paddingBottom: space[5] },
+  section: { paddingTop: profileScreen.gap },
 });

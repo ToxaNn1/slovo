@@ -212,7 +212,8 @@ async function swipeBy(distance: number) {
       { state: State.END, translationX: distance, velocityX: 0 },
     ]);
   });
-  await settle();
+  // The router's test renderer fakes the timers the card's motion runs on.
+  await act(() => jest.advanceTimersByTimeAsync(500));
 }
 
 /** The card of the Entry, as the Entry screen a list opens draws it, with its action row. */
@@ -220,9 +221,13 @@ async function renderCard(entryId: string): Promise<AnyEntryCard> {
   const card = await composition.entryCard(entryId);
   if (card === undefined) throw new Error(`No card for ${entryId}`);
   await renderApp(
-    <UndoToastProvider>
-      <SwipedCard card={card} />
-    </UndoToastProvider>,
+    {
+      index: () => (
+        <UndoToastProvider>
+          <SwipedCard card={card} />
+        </UndoToastProvider>
+      ),
+    },
     { shell: shell() },
   );
   return card;
@@ -263,14 +268,14 @@ describe.each([
     expect(composition.favorites.list.map((favorite) => favorite.row.title)).toEqual([title]);
   });
 
-  it('files it in a new Collection from the «До колекції» sheet, titled with it', async () => {
+  it('files it in a new Collection from the «До колекції» sheet, which leaves its title out', async () => {
     await renderCard(entryId);
 
-    // The card may show the title starting with a capital (owner decision 11).
     const onCard = screen.queryAllByText(title).length;
     await fireEvent.press(screen.getByTestId('collection-button'));
-    // The sheet leads with the Entry's title as it is, under the card.
-    expect(screen.getAllByText(title)).toHaveLength(onCard + 1);
+    expect(screen.getByTestId('collection-sheet')).toBeOnTheScreen();
+    expect(screen.queryAllByText(title)).toHaveLength(onCard);
+    await fireEvent.press(screen.getByTestId('collection-new'));
     await fireEvent.changeText(screen.getByTestId('collection-name'), 'Мої');
     await fireEvent.press(screen.getByTestId('collection-create'));
     await settle();
@@ -484,9 +489,13 @@ async function renderSlotted(
   if (found === undefined) throw new Error(`No card for ${entryId}`);
   const card = found.kind === 'word' && !asWordOfTheDay ? ordinaryWordCard(found) : found;
   await renderApp(
-    <UndoToastProvider>
-      <SlottedCard card={card} selfCheck={selfCheck} />
-    </UndoToastProvider>,
+    {
+      index: () => (
+        <UndoToastProvider>
+          <SlottedCard card={card} selfCheck={selfCheck} />
+        </UndoToastProvider>
+      ),
+    },
     { shell: shell() },
   );
   return card;
@@ -591,10 +600,21 @@ describe('the corner of an Entry card', () => {
     await pressItem('Знаю');
 
     expect(composition.knowledge.state.shown.get('w_test')).toBe('known');
+    // The sheet stays until its switch is seen over; the toast comes once it is gone.
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+    await pass(250);
+    expect(screen.getByTestId('entry-menu')).not.toHaveStyle({ pointerEvents: 'none' });
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+    await pass(50);
+    expect(screen.getByTestId('entry-menu')).toHaveStyle({ pointerEvents: 'none' });
+    await pass(250);
+    expect(screen.queryByTestId('entry-menu')).toBeNull();
     expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('Позначено: знаю');
     await pass(2100);
     expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('Позначено: знаю');
     await pass(100);
+    // Then it fades away in 0.4 s.
+    await pass(400);
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
 
@@ -606,7 +626,7 @@ describe('the corner of an Entry card', () => {
 
     await openMenu();
     const menu = within(screen.getByTestId('entry-menu'));
-    expect(menu.queryByRole('button', { name: 'Знаю' })).toBeNull();
+    expect(menu.getByRole('button', { name: 'Знаю', selected: true })).toBeOnTheScreen();
     await pressItem('Не знаю');
     await menuGone();
     expect(composition.knowledge.state.shown.get('w_test')).toBe('unknown');
@@ -616,7 +636,10 @@ describe('the corner of an Entry card', () => {
 
     await openMenu();
     expect(
-      within(screen.getByTestId('entry-menu')).getByRole('button', { name: 'Знаю' }),
+      within(screen.getByTestId('entry-menu')).getByRole('button', {
+        name: 'Не знаю',
+        selected: true,
+      }),
     ).toBeOnTheScreen();
     await pressItem('Зняти позначку');
     expect(composition.knowledge.state.shown.get('w_test')).toBeUndefined();
@@ -669,6 +692,43 @@ describe('the corner of an Entry card', () => {
     await waitFor(() => {
       expect(composition.hiddenEntries.has('w_test')).toBe(false);
     });
+  });
+
+  it('keeps a Word hidden after a fast double tap on «Не подобається»', async () => {
+    await renderSlotted('w_test');
+    await fireEvent.press(screen.getByTestId('dislike-button'));
+    await waitFor(() => {
+      expect(composition.hiddenEntries.has('w_test')).toBe(true);
+    });
+    await fireEvent.press(screen.getByTestId('dislike-button'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(composition.hiddenEntries.has('w_test')).toBe(true);
+    expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('«сло́во» приховано');
+  });
+
+  it('shows «Не подобається» pressed on a Hidden Word, and a tap shows the Word again', async () => {
+    await composition.hiddenEntries.hide('w_test');
+    await renderSlotted('w_test');
+    const pressed = (): unknown => screen.getByTestId('dislike-button').props['accessibilityState'];
+    expect(pressed()).toMatchObject({ selected: true });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Показати «слово»' }));
+
+    await waitFor(() => {
+      expect(composition.hiddenEntries.has('w_test')).toBe(false);
+    });
+    expect(screen.getByRole('button', { name: 'Не подобається' })).toBeOnTheScreen();
+    expect(pressed()).toMatchObject({ selected: false });
+    expect(screen.getByTestId('undo-toast-message')).toHaveTextContent('«сло́во» знову в Стрічці');
+
+    await fireEvent.press(screen.getByTestId('undo-toast-undo'));
+    await waitFor(() => {
+      expect(composition.hiddenEntries.has('w_test')).toBe(true);
+    });
+    expect(pressed()).toMatchObject({ selected: true });
   });
 
   it('hides a Correction in one tap too', async () => {

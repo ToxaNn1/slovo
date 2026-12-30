@@ -8,6 +8,7 @@ import { markAnswer } from './answer-mark';
 import { pickForm, type PickAnswer, type PickRound as PickShown } from './pick-form';
 import type { GameEdition, GameMode, RoundContent, RoundLabelKind, TextRange } from './game-mode';
 import { WORD_MEANING_ID, asksWordMeaning, wordMeaningRound } from './word-meaning';
+import { wordDefinitionMode } from './word-definition-mode';
 import type { GameXp } from './game-xp';
 import { eligibleInGames } from '../entries/in-games';
 import type { TextComparison } from '../text/text-comparison';
@@ -63,8 +64,9 @@ export const quickQuestionSourceId = (source: QuickQuestionSource): string =>
   source.kind === 'game-mode' ? source.modeId : WORD_MEANING_ID;
 
 /**
- * The most characters a Quick Question prompt may hold: a Feed card fits no
- * longer one, so an Entry whose prompt runs past it is not asked.
+ * The most characters a Quick Question prompt may hold, the Definition shown
+ * under it counted: a Feed card fits no longer one, so an Entry whose prompt
+ * runs past it is not asked.
  */
 const QUICK_QUESTION_PROMPT_LIMIT = 140;
 
@@ -79,7 +81,9 @@ export interface QuickQuestion {
    * Feature Switch is on, tried in one random order so each has
    * the same chance, over a random Eligible Entry other than `avoid`; only a
    * mode whose Round is a pick of options with a prompt of at most
-   * `QUICK_QUESTION_PROMPT_LIMIT` characters can give one. Nothing when none can.
+   * `QUICK_QUESTION_PROMPT_LIMIT` characters can give one, and never
+   * «Значення слова», whose Round is the Word Meaning question's own.
+   * Nothing when none can.
    */
   build(avoid?: string): Promise<AskedQuickQuestion | undefined>;
   /**
@@ -129,6 +133,7 @@ export function createQuickQuestion({
         const round = mode.buildRound({
           answer,
           eligible: eligible.entries,
+          live: eligible.live,
           next: [],
           weakNext: new Set(),
           upTo: 1,
@@ -140,7 +145,8 @@ export function createQuickQuestion({
         // An Entry the Game Mode cannot ask gives its place to the next.
         if (round === undefined) continue;
         if (round.form !== 'pick') return undefined;
-        if (round.prompt.length <= QUICK_QUESTION_PROMPT_LIMIT)
+        const shown = round.prompt.length + (round.definition?.length ?? 0);
+        if (shown <= QUICK_QUESTION_PROMPT_LIMIT)
           return { entry: answer, source: { kind: 'game-mode', modeId: mode.id }, round };
       }
       return undefined;
@@ -161,7 +167,9 @@ export function createQuickQuestion({
   };
 
   const candidates: readonly Candidate[] = [
-    ...registered.filter((mode) => mode.isOn(edition)).map(ofMode),
+    ...registered
+      .filter((mode) => mode.isOn(edition) && mode.id !== wordDefinitionMode.id)
+      .map(ofMode),
     ...(edition.isFeatureEnabled('quickQuestionWordMeaning') ? [wordMeaning] : []),
   ];
 

@@ -1,9 +1,11 @@
+import type { FontFiles } from '@slovo/contracts';
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { makeMutable } from 'react-native-reanimated';
 
 import { FontSizeProvider } from '../providers/FontSizeProvider';
+import { TokensProvider } from '../providers/TokensProvider';
 import { coreTokens, titleScale, typeRoles, typeStyle } from '../tokens';
 import { layOutRoom, measureLines } from './text-fit.testing';
 import { widthScale } from './TextFit';
@@ -32,6 +34,31 @@ async function countLines(testID: string, count: number) {
 }
 
 describe('WholeWordsText', () => {
+  it('draws and measures in the Word Font in effect, tracked as it asks', async () => {
+    const book: FontFiles = { files: [{ weight: '800', family: 'Book' }], trackingScale: 0.5 };
+    const tokens = { ...coreTokens, fontFamilies: { word: book, ui: undefined } };
+    await render(
+      <TokensProvider tokens={tokens} colorScheme="light">
+        <WholeWordsText
+          testID="word"
+          text="Hedgehog"
+          typeRole="heroWord"
+          stepped
+          style={typeStyle('heroWord', tokens)}
+        />
+      </TokensProvider>,
+    );
+    // The role tracks its 44 points by -1.3, of which this font keeps half.
+    const inBook: TextStyle = {
+      fontFamily: 'Book',
+      fontWeight: '800',
+      fontSize: 44,
+      letterSpacing: -0.65,
+    };
+    expect(screen.getByTestId('word')).toHaveStyle(inBook);
+    expect(screen.getByTestId('word-words', { includeHiddenElements: true })).toHaveStyle(inBook);
+  });
+
   it('holds a one-letter word to the word after it, so it never ends a line (QA 10.12)', async () => {
     await render(
       <WholeWordsText testID="tile" text="Body a mind" typeRole="heroWord" style={{}} />,
@@ -43,7 +70,7 @@ describe('WholeWordsText', () => {
 
   it('gives a capital mark room at the size it draws a word role at', async () => {
     // The hero word, drawn at 58 on a 58-point line:
-    // Ї needs 1.255 × 58 = 72.8 points, so 15 above the line.
+    // the Stress mark over «ї» needs 1.325 × 58 = 76.9 points, so 19 above the line.
     await render(
       <WholeWordsText
         testID="word"
@@ -53,17 +80,17 @@ describe('WholeWordsText', () => {
         style={typeStyle('heroWord', coreTokens)}
       />,
     );
-    expect(screen.getByTestId('word')).toHaveStyle({ paddingTop: 15, marginTop: -15 });
+    expect(screen.getByTestId('word')).toHaveStyle({ paddingTop: 19, marginTop: -19 });
   });
 
   it('adds no room when the line already holds the marks', async () => {
-    // The Lemma's own line, 1.3 × its size, already clears the marks.
+    // A line 1.4 × its size already clears the marks.
     await render(
       <WholeWordsText
         testID="word"
         text="Hedgehog"
         typeRole="heroWord"
-        size={{ fontSize: 51, lineHeight: 66.3 }}
+        size={{ fontSize: 51, lineHeight: 71.4 }}
         style={typeStyle('heroWord', coreTokens)}
       />,
     );
@@ -241,7 +268,56 @@ describe('WholeWordsText', () => {
     expect(phrase.props).toMatchObject({ numberOfLines: 3 });
   });
 
-  it('shrinks to 0.7 of the smallest step when even that is too wide', async () => {
+  it('gives a phrase too long at the smallest step the lines it takes, never a native shrink (26.12)', async () => {
+    await render(
+      <WholeWordsText
+        testID="phrase"
+        text="Beat the bushes all day"
+        typeRole="heroWord"
+        size={{ fontSize: 20, lineHeight: 26 }}
+        lines={2}
+        stepped
+        style={typeStyle('heroWord', coreTokens)}
+      />,
+    );
+    await layOut('phrase', 300);
+    await measureWords('phrase', 200);
+    await countLines('phrase', 3);
+
+    const phrase = screen.getByTestId('phrase');
+    expect(phrase).toHaveStyle({ fontSize: 20 });
+    expect(phrase).not.toHaveStyle({ opacity: 0 });
+    // iOS ignores `minimumFontScale` and would shrink it to a few points.
+    expect(phrase).not.toHaveProp('adjustsFontSizeToFit', true);
+    expect(phrase.props['numberOfLines']).toBeUndefined();
+  });
+
+  it('draws a phrase at the smallest step just small enough for its widest word', async () => {
+    await render(
+      <WholeWordsText
+        testID="phrase"
+        text="Beat thelongestwordintheworld"
+        typeRole="heroWord"
+        size={{ fontSize: 20, lineHeight: 26 }}
+        lines={2}
+        stepped
+        style={typeStyle('heroWord', coreTokens)}
+      />,
+    );
+    await layOut('phrase', 300);
+    await measureWords('phrase', 320);
+
+    const phrase = screen.getByTestId('phrase');
+    expect(phrase).toHaveStyle({ fontSize: 20 * widthScale(300, 320) });
+    expect(phrase).not.toHaveStyle({ opacity: 0 });
+    expect(phrase).not.toHaveProp('adjustsFontSizeToFit', true);
+    // The words are still measured at the step itself, so the measure settles.
+    expect(screen.getByTestId('phrase-words', { includeHiddenElements: true })).toHaveStyle({
+      fontSize: 20,
+    });
+  });
+
+  it('shrinks a single word to 0.7 of the smallest step when even that is too wide', async () => {
     await render(
       <WholeWordsText
         testID="word"
@@ -369,6 +445,30 @@ describe('WholeWordsText', () => {
     const label = screen.getByTestId('label');
     expect(label).toHaveTextContent('Known');
     expect(label).toHaveStyle({ fontSize: role.size * widthScale(100, 160) });
+  });
+
+  // iOS reports the measure again only when what it measures changes, and the shared words do not:
+  // «ДОДАТИ» stayed unseen on a Card back once a tap changed its button (release look 29.12).
+  it('shows a label that changes among the same shared words without a new measure', async () => {
+    const label = (text: string) => (
+      <WholeWordsText
+        testID="label"
+        text={text}
+        sharedWords={['In', 'Add', 'Partly']}
+        typeRole="buttonLabel"
+        lines={1}
+        style={typeStyle('buttonLabel', coreTokens)}
+      />
+    );
+    await render(label('In'));
+    await layOut('label', 100);
+    await measureWords('label', 125);
+    await screen.rerender(label('Add'));
+
+    const shown = screen.getByTestId('label');
+    expect(shown).toHaveTextContent('Add');
+    expect(shown).not.toHaveStyle({ opacity: 0 });
+    expect(shown).toHaveStyle({ fontSize: typeRoles.buttonLabel.size * widthScale(100, 125) });
   });
 
   // Owner's video, 26.12: on the onboarding's first Word the red stressed letter stood in place

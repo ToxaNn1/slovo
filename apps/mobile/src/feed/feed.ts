@@ -38,6 +38,8 @@ export interface FeedState {
   readonly answerQuickQuestion: (position: number, option: number) => void;
   /** Keeps the meaning the reader picked first on the Yesterday quiz at `position`. */
   readonly answerYesterday: (position: number, option: number) => void;
+  /** Gives the Yesterday that does not fit under the Weekly Recap at `position` a page of its own. */
+  readonly splitYesterday: (position: number) => void;
   /** «Готово»: folds the Weekly Recap at `position` away for its week. */
   readonly foldWeeklyRecap: (position: number) => void;
   /** «Повернути»: brings back the Weekly Recap folded this session, also when its page left the Feed. */
@@ -109,6 +111,12 @@ export function useFeed(
     [feed],
   );
 
+  const splitYesterday = useCallback(
+    (position: number) => {
+      void keep('the page of Yesterday', feed.splitYesterday(position));
+    },
+    [feed],
+  );
   const foldWeeklyRecap = useCallback(
     (position: number) => {
       void keep('the folded Weekly Recap', feed.foldWeeklyRecap(position));
@@ -164,6 +172,7 @@ export function useFeed(
     openCorrection,
     answerQuickQuestion,
     answerYesterday,
+    splitYesterday,
     foldWeeklyRecap,
     restoreWeeklyRecap,
   };

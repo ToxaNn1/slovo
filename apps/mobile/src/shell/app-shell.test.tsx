@@ -87,7 +87,12 @@ function shellOverFakes({
     schedule: atOnce,
     random,
     userState,
-    device: { appVersion: '1.2.3', platform, updateChannel: undefined },
+    device: {
+      appVersion: '1.2.3',
+      platform,
+      updateChannel: undefined,
+      deviceModel: '',
+    },
     writeWidgetSnapshot: () => undefined,
   });
   /** Turns `features` off on the backend, and the Shell asks for the switches as at a return to the foreground. */

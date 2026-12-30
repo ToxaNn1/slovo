@@ -15,7 +15,7 @@ import {
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 
-import { edition } from '../edition/edition';
+import { edition, editionTokenFile } from '../edition/edition';
 import { logError } from '../diagnostics/log';
 import { keep } from '../keep';
 import { openOnce, useSubscribed, type Opening } from '../opening';
@@ -27,7 +27,15 @@ function applyToNativeViews({ theme }: UserSettings): void {
 }
 
 const { theme, textSize, vibration, narratorVoice } = edition.userSettingDefaults;
-const defaults: SettingsDefaults = { theme, textSize, vibration, narratorVoice };
+const defaults: SettingsDefaults = {
+  theme,
+  textSize,
+  vibration,
+  narratorVoice,
+  // The first Colour Set and Word Font are the Edition's defaults (`EditionTokensSchema`).
+  colorSet: editionTokenFile.colorSets?.[0]?.id ?? 'default',
+  wordFont: editionTokenFile.wordFonts?.[0]?.id ?? 'default',
+};
 
 /** The settings with those in effect, which native views follow from the start. */
 function opened(settings: Settings, current: UserSettings): OpenedSettings {

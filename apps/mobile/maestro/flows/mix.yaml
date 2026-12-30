@@ -1,6 +1,6 @@
 # Мої Теми, the centre tab: the Categories as covers in four groups, a count
 # beside the title. Taking a Category out applies at once and is kept across
-# tabs; a group's «N з M · зняти» takes its Categories out and «· усі» puts them
+# tabs; a group's «Зняти всі» takes its Categories out and «Вибрати всі» puts them
 # back; the last Category in stays in. A subflow of `smoke-2.yaml`; run it from
 # there. It starts from the whole Mix (`mix-reset.yaml`) and leaves it so.
 appId: ${APP_ID || 'app.slovo.uk'}
@@ -19,21 +19,19 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - assertVisible:
     id: mix-tile-quickQuestion
 - assertVisible:
-    id: mix-group-1
-    text: 5 з 5 · зняти
+    id: mix-group-1-count
+    text: Вибрано 8 з 8 тем
 - takeScreenshot: mix-all
-# Taking a Category out applies at once: its cover, its group and the count.
+# A tap on its cover takes a Category out, at once (its strip «Слова» opens it): its group and the count.
+# The counts tell it, as iOS gives Maestro no `checked` of a box.
 - tapOn:
-    id: mix-chip-technology
+    id: mix-chip-technology-toggle
 - assertVisible:
-    id: mix-chip-technology
-    selected: false
-- assertVisible:
-    id: mix-group-1
-    text: 4 з 5 · усі
+    id: mix-group-1-count
+    text: Вибрано 7 з 8 тем
 - assertVisible:
     id: mix-selected
-    text: Вибрано 16 з 17 тем
+    text: Вибрано 19 з 20 тем
 - takeScreenshot: mix-category-out
 # The Mix is kept: after another tab, the screen opens as it was left.
 - tapOn:
@@ -41,28 +39,28 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - tapOn:
     id: tab-mix
 - assertVisible:
-    id: mix-chip-technology
-    selected: false
-# «· усі» puts the group back whole; «· зняти» takes it out.
-- tapOn:
-    id: mix-group-1
-- assertVisible:
-    id: mix-group-1
-    text: 5 з 5 · зняти
-- assertVisible:
-    id: mix-chip-technology
-    selected: true
-- tapOn:
-    id: mix-group-1
-- assertVisible:
-    id: mix-group-1
-    text: 0 з 5 · усі
-- assertVisible:
-    id: mix-chip-nature-weather
-    selected: false
+    id: mix-group-1-count
+    text: Вибрано 7 з 8 тем
 - assertVisible:
     id: mix-selected
-    text: Вибрано 12 з 17 тем
+    text: Вибрано 19 з 20 тем
+# «Вибрати всі» puts the group back whole; «Зняти всі» takes it out.
+- tapOn:
+    id: mix-group-1
+- assertVisible:
+    id: mix-group-1-count
+    text: Вибрано 8 з 8 тем
+- assertVisible:
+    id: mix-selected
+    text: Вибрано 20 з 20 тем
+- tapOn:
+    id: mix-group-1
+- assertVisible:
+    id: mix-group-1-count
+    text: Вибрано 0 з 8 тем
+- assertVisible:
+    id: mix-selected
+    text: Вибрано 12 з 20 тем
 # Take the rest out until one is left: it stays in, and a tap on it changes nothing.
 - tapOn:
     id: mix-group-0
@@ -74,30 +72,24 @@ appId: ${APP_ID || 'app.slovo.uk'}
     id: mix-group-2
 - scrollUntilVisible:
     element:
-      id: mix-chip-repressed-words
+      id: mix-chip-repressed-words-toggle
     centerElement: true
 - tapOn:
-    id: mix-chip-arts-culture
+    id: mix-chip-arts-culture-toggle
 - tapOn:
-    id: mix-chip-history-antiquity
+    id: mix-chip-history-antiquity-toggle
 - tapOn:
-    id: mix-chip-military
+    id: mix-chip-military-toggle
 - tapOn:
-    id: mix-chip-old-crafts
+    id: mix-chip-old-crafts-toggle
 - assertVisible:
     id: mix-selected
-    text: Вибрано 1 з 17 тем
-- assertVisible:
-    id: mix-chip-repressed-words
-    selected: true
+    text: Вибрано 1 з 20 тем
 - tapOn:
-    id: mix-chip-repressed-words
-- assertVisible:
-    id: mix-chip-repressed-words
-    selected: true
+    id: mix-chip-repressed-words-toggle
 - assertVisible:
     id: mix-selected
-    text: Вибрано 1 з 17 тем
+    text: Вибрано 1 з 20 тем
 - takeScreenshot: mix-last-category
 # The Feed still has a card, from the one Category left.
 - tapOn:

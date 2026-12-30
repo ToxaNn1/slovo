@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
+import { useTapHold } from '../primitives/useTapHold';
 import {
   blockGap,
   gameMotion,
@@ -22,7 +23,7 @@ import {
   typeStyle,
   roleTextSize,
 } from '../tokens';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { ResultNumber, ResultPanel } from './ResultPanel';
 import { ToReviewLine } from './ToReviewLine';
@@ -31,12 +32,12 @@ import { FlyIn } from './FlyIn';
 import { useCountUp } from './useCountUp';
 import { useOutcomeFeedback } from './useGameFeedback';
 
-/** The huge «ФІНІШ» on the red panel (board 06): the result title's face, over twice its size. */
+/** The huge «ФІНІШ» on the panel (board 06): the result title's face, over twice its size. */
 const FINISH_SIZE = Math.round(typeRoles.resultTitle.size * 2.2);
 
 /**
  * The end poster of a Game (spec #1674, brought to the board by spec #1880),
- * over the red panel of the result screen. A finished Game and a time-up get
+ * over the panel of the result screen. A finished Game and a time-up get
  * the huge turned «ФІНІШ» flying in (a time-up goes straight to it, ADR 0197),
  * then «ВЛУЧНО!» at 60% right or more, else «НЕ ЗДАВАЙСЯ!»; the right answers out of those played;
  * the framed «НОВИЙ РЕКОРД!» stamp once the Game beat the record; the XP and
@@ -74,24 +75,30 @@ export function GameEndPoster({
   /** The best result, the Game just over included. */
   bestResult: number | undefined;
   onAgain: () => void;
-  /** Opens the Games hub. */
+  /** Opens the Games hub, or the list a List Game came from («До списку»). */
   onToGames: () => void;
   /** Whether the Game Review follows the result (`gameReview`); none, heading included, when no Round was played. */
   review: boolean;
   /** «Погане питання?» on a pick Round's row of the Game Review; none while Mistake Reports are off. */
   onReportRound?: ((round: ReportableRound) => void) | undefined;
-  /** The Mascot at the Game's end, drawn for the red panel; none without it. */
+  /** The Mascot at the Game's end, drawn for the panel; none without it. */
   mascot?: ReactNode;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { strings, voice, form } = useEdition();
-  const keyInk = useSchemeColors('light').ink;
   const words = strings.game;
   // The Core says whether the Game was won on target; the win plays once, as the poster arrives.
   const won = gameEndOutcome(end);
   const onTarget = won !== undefined;
   useOutcomeFeedback(won);
+
+  // The buttons stand where the last Round's «Далі» and options stood: a fast second tap on «Далі»,
+  // or one meant for an option as time runs out, never leaves this result unseen.
+  const hold = useTapHold(gameMotion.endHold.duration, true, true);
+  const unlessHeld = (act: () => void) => () => {
+    hold(act);
+  };
 
   const shownRight = useCountUp(end.right, gameMotion.countUp.duration);
   const reduceMotion = useReduceMotion();
@@ -174,11 +181,11 @@ export function GameEndPoster({
       {...(panelHeight === undefined ? {} : { minHeight: panelHeight })}
       overTitle={
         end.newBest ? (
-          <View testID="game-end-new-best" style={[styles.stamp, { borderColor: keyInk }]}>
+          <View testID="game-end-new-best" style={[styles.stamp, { borderColor: colors.onAccent }]}>
             <Text
               {...roleTextSize('eyebrow')}
               {...voice}
-              style={[typeStyle('eyebrow', tokens), { color: keyInk }]}
+              style={[typeStyle('eyebrow', tokens), { color: colors.onAccent }]}
             >
               {upper(finish.newBest)}
             </Text>
@@ -196,7 +203,7 @@ export function GameEndPoster({
               style={[
                 typeStyle('posterResultTitle', tokens),
                 { fontSize: finishSize, lineHeight: finishSize },
-                { color: keyInk },
+                { color: colors.onAccent },
               ]}
             >
               {upper(finish.title)}
@@ -308,12 +315,12 @@ export function GameEndPoster({
       {/* «Ще раз!» the main action across the screen, «До ігор» across under it (owner, 15.11),
           under the poster as it scrolls, so a short screen shows both (app pass 06.12). */}
       <View testID="game-end-actions" style={styles.actions}>
-        <Button testID="game-again" label={words.finals.again} onPress={onAgain} />
+        <Button testID="game-again" label={words.finals.again} onPress={unlessHeld(onAgain)} />
         <Button
           variant="neutral"
           testID="game-to-games"
-          label={words.finals.toGames}
-          onPress={onToGames}
+          label={game.list === undefined ? words.finals.toGames : words.flashcards.end.toList}
+          onPress={unlessHeld(onToGames)}
         />
       </View>
     </View>

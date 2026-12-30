@@ -14,7 +14,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useComposition } from '../composition';
-import { conditionOf, useBadgeOpening, useBadgeStatus } from './badge-opening';
+import { listedBadges, useBadgeOpening, useBadgeStatus } from './badge-opening';
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { useSubscribed } from '../opening';
@@ -24,10 +24,9 @@ const strings = editionStrings.settings.badges;
 
 /**
  * The Badge families overview, while its Feature Switch is on, then every
- * Badge of the Edition as a card, by the Edition's Badge families, under how
- * many of all are earned (left out with «Без лічильників»); each card shows its name, its condition and its
- * status, «Отримано» or «Ще ні · N%». A tap opens it
- * (`useBadgeOpening`).
+ * Badge of the Edition by family (`Uall`), over its name and its status: its
+ * day, «12 з 30» or «Закрита». A tap opens it (`useBadgeOpening`), and its
+ * sheet shows what its condition asks and how far it has come.
  */
 function Badges() {
   const badges = useSubscribed(useComposition().badges, ({ state }) => state);
@@ -40,17 +39,19 @@ function Badges() {
     <>
       {familiesShown && (
         <View style={styles.families}>
-          <BadgeFamilies families={edition.badgeFamilies} badges={badges} inset={space[4]} />
+          <BadgeFamilies families={edition.badgeFamilies} badges={badges} inset={space[5]} />
         </View>
       )}
       <BadgeGrid
         families={edition.badgeFamilies}
-        badges={badges}
+        badges={listedBadges(badges)}
         size="screen"
         counts={shown.badgeCounts}
         statusOf={statusOf}
-        conditionOf={conditionOf}
-        onPress={onPress}
+        onPress={(badge) => {
+          // The sheet draws the Badge's own progress, whichever comes first in the list.
+          onPress(badges.find(({ id }) => id === badge.id) ?? badge);
+        }}
       />
       {opening}
     </>
@@ -67,24 +68,29 @@ function BadgesCount() {
   const badges = useSubscribed(useComposition().badges, ({ state }) => state);
   const shown = useShown();
   if (!shown.badgeCounts) return null;
+  const [before, after] = strings.earnedOf.split('{earned}');
   return (
     <Text
       {...voice}
       testID="badges-count"
       numberOfLines={1}
       // Beside the title it stops growing at 1.3×, so the title keeps the room for whole words.
-      {...roleTextSize('progressCount')}
-      style={[typeStyle('progressCount', tokens), styles.count, { color: tokens.colors.muted }]}
+      {...roleTextSize('badgesTotal')}
+      style={[typeStyle('badgesTotal', tokens), styles.count, { color: tokens.colors.muted }]}
     >
-      {fill(strings.earnedOf, {
-        earned: String(badges.filter(({ earned }) => earned).length),
-        total: String(badges.length),
-      })}
+      {before}
+      <Text
+        {...roleTextSize('badgesEarned')}
+        style={[typeStyle('badgesEarned', tokens), { color: tokens.colors.ink }]}
+      >
+        {badges.filter(({ earned }) => earned).length}
+      </Text>
+      {fill(after ?? '', { total: String(badges.length) })}
     </Text>
   );
 }
 
-/** Settings › Відзнаки (ADR 0066), as `XBadges`: the Badge families, then the Badges' cards by family. */
+/** Settings › Відзнаки (ADR 0066), as `Uall`: the Badges by family. */
 export function BadgesScreen() {
   const { colors } = useTokens();
   const router = useRouter();
@@ -98,7 +104,7 @@ export function BadgesScreen() {
       <View style={styles.bar}>
         <View style={styles.title}>
           <BackHeader
-            titleRole="settingsSubTitle"
+            titleRole="badgesTitle"
             title={strings.title}
             back={{
               label: editionStrings.settings.title,
@@ -128,16 +134,15 @@ const styles = StyleSheet.create({
   // The back header stays above the list, so the list scrolls under it, not the header under the status bar.
   bar: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     gap: space[3],
-    paddingHorizontal: space[4],
+    paddingHorizontal: space[5],
     paddingTop: space[2],
     paddingBottom: space[2],
   },
   title: { flex: 1, minWidth: 0 },
-  content: { paddingHorizontal: space[4], paddingBottom: space[8] },
-  section: { gap: space[3], paddingTop: space[2], paddingBottom: space[2] },
+  content: { paddingTop: space[4], paddingHorizontal: space[5], paddingBottom: space[8] },
   families: { paddingBottom: space[6] },
   // On the title's line, as the Mix's count sits (my-mix-screen).
-  count: { flexShrink: 0, paddingBottom: space[1] },
+  count: { flexShrink: 0 },
 });

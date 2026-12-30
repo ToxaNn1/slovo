@@ -7,7 +7,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import {
-  GAME_ROUNDS,
   openComposition,
   type Composition,
   type CurrentGame,
@@ -18,7 +17,13 @@ import {
   type TrackedUserState,
   withoutStress,
 } from '@slovo/core';
-import { readFact, seedUserState, renderStress, type UserStateChanges } from '@slovo/core/testing';
+import {
+  GAME_ROUNDS,
+  readFact,
+  seedUserState,
+  renderStress,
+  type UserStateChanges,
+} from '@slovo/core/testing';
 
 import { type ContentReport, openLanguagePack, type NodeLanguagePack } from './index';
 import { buildUkrainianPack, ukrainian } from './test-support';
@@ -193,10 +198,13 @@ const wordsReading = (text: string) => words.filter((word) => renderStress(word)
  * Plays a Game of «Вгадай слово» to its end, always right, and tells what
  * each Round asked. The answer is the option whose Word the Round asks
  * about, by its primary Definition or its Example with a gap, as the reader
- * would find it; of two homonyms that read alike, the one it asks about.
+ * would find it; of two homonyms that read alike, the one it asks about. With
+ * a list, a List Game of it.
  */
-async function playGame(app: Composition): Promise<Asked[]> {
-  await app.game.start('guess-word');
+async function playGame(app: Composition, list?: readonly string[]): Promise<Asked[]> {
+  await (list === undefined
+    ? app.game.start('guess-word')
+    : app.game.startList('guess-word', list));
   const asked: Asked[] = [];
   while (current(app).status === 'playing') {
     const { round } = current(app);
@@ -228,6 +236,10 @@ async function playGame(app: Composition): Promise<Asked[]> {
   return asked;
 }
 
+/** The id of what a Round asked: an Entry's, or an Own Word's in a grid of «Пари». */
+const askedId = (asked: PlayedRound['entry']): string =>
+  asked.kind === 'ownWord' ? asked.ownWordId : asked.id;
+
 describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
   it('offers the mode to a new reader and plays a full Game of 15 different Words', async () => {
     const app = await runWords(7);
@@ -235,7 +247,6 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
       { modeId: 'guess-word', entryKind: 'word', group: 'lead', canStart: true },
       { modeId: 'correction', entryKind: 'correction', group: 'meaning', canStart: true },
       { modeId: 'stress', entryKind: 'word', group: 'sound', canStart: true },
-      { modeId: 'anglicism', entryKind: 'correction', group: 'new', canStart: true },
       {
         modeId: 'idiom-meaning',
         entryKind: 'idiom',
@@ -243,6 +254,10 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
         canStart: false,
         refusal: 'idioms-out-of-mix',
       },
+      { modeId: 'anglicism', entryKind: 'correction', group: 'meaning', canStart: true },
+      { modeId: 'word-definition', entryKind: 'word', group: 'meaning', canStart: true },
+      { modeId: 'synonyms', entryKind: 'word', group: 'meaning', canStart: true },
+      { modeId: 'fill-gap', entryKind: 'word', group: 'meaning', canStart: true },
       { modeId: 'timed', entryKind: 'word', group: 'speed', canStart: true },
     ]);
 
@@ -276,15 +291,15 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
     const shared = (definition: string) =>
       words.filter((word) => definitionOf(word.primaryDefinition) === definition).length > 1;
     const app = await humanBodyOnly(1);
-    const asked: Asked[] = [];
-    // Play Games until one asks a shared Definition, so new content never hides the case.
-    for (
-      let game = 1;
-      game <= 20 && !asked.some(({ round }) => shared(definitionOf(round.prompt)));
-      game += 1
-    ) {
-      asked.push(...(await playGame(app)));
-    }
+    // A List Game of the Words that share one, with others up to the 5 it needs: a new
+    // reader's own Games leave such rare Words out.
+    const ofBody = words.filter(({ categoryId }) => categoryId === 'human-body');
+    const sharing = ofBody.filter((word) => shared(definitionOf(word.primaryDefinition)));
+    const others = ofBody.filter((word) => !sharing.includes(word));
+    const asked = await playGame(
+      app,
+      [...sharing, ...others.slice(0, 5)].map(({ id }) => id),
+    );
 
     expect(asked.some(({ round }) => shared(definitionOf(round.prompt)))).toBe(true);
     for (const { answer, round } of asked.filter(({ round }) => round.form === 'pick')) {
@@ -335,7 +350,9 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
       [...write.keys()].every((key) => key.startsWith('confirmed.')),
     );
     expect(new Set(confirmed.flatMap((write) => [...write.keys()]))).toEqual(
-      new Set(played.filter(({ right }) => right).map(({ entry }) => `confirmed.${entry.id}`)),
+      new Set(
+        played.filter(({ right }) => right).map(({ entry }) => `confirmed.${askedId(entry)}`),
+      ),
     );
     // The XP of a right Round goes in its own write; the XP of the finished
     // Game and of the new Best result share the Best result's write.
@@ -360,7 +377,7 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
     }
     const expected = new Map<string, GameUses>();
     for (const { entry, right: isRight } of played) {
-      const key = `counters.unsent.${entry.id}`;
+      const key = `counters.unsent.${askedId(entry)}`;
       const uses = expected.get(key) ?? {};
       const use = isRight ? 'gameRight' : 'gameWrong';
       expected.set(key, { ...uses, [use]: (uses[use] ?? 0) + 1 });

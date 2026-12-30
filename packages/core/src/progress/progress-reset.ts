@@ -40,6 +40,9 @@ export function progressReset({
         at: at.toISOString(),
         goal: inForce.goal,
       });
+    const weekly = log.folded.weekGoalOf(date);
+    if (goalOn && weekly !== undefined)
+      added.set(log.newId(at), { kind: 'week-goal', date, at: at.toISOString(), goal: weekly });
     await writes.write(added, 'progress-reset');
   };
 }

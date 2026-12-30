@@ -11,7 +11,7 @@ export {
   COLLECTION_NAME_MAX_LENGTH,
   collectionNameLength,
   type Collection,
-  type CollectionEntry,
+  type CollectionItem,
   type CollectionNameRefusal,
   type RenameResult,
   type Collections,
@@ -29,22 +29,34 @@ export {
   type ShareCardContent,
   type ShareCardSubject,
 } from './share/share-card';
+export { type DailyWallpaperDay } from './share/daily-wallpaper';
 export { type ShareCardKind } from './analytics/analytics';
 export { partOfSpeechText, registerText } from './entries/part-of-speech';
 export { stressLabel } from './entries/stress-label';
 export { sentences } from './sentences';
 export { coreDecor, loadDecor, type Decor } from './edition/decor';
-export { type AskableEntry } from './entries/entries';
 export {
   linkFromOutside,
   linkPlays,
+  linkShares,
   linkSourceOf,
   linkTo,
   parseLink,
   type EntryLinkSource,
 } from './entries/entry-links';
 export { buildEntryRow, type EntryRowModel } from './entries/entry-row';
-export { type Favorite } from './saved/favorites';
+export { OWN_WORD_PARTS_OF_SPEECH } from './own-words/records';
+export {
+  isOwnWordId,
+  type DeletedOwnWord,
+  type OwnWord,
+  type OwnWordDraft,
+  type OwnWordPartOfSpeech,
+  type OwnWordPlace,
+  type OwnWordPlaces,
+  type OwnWordRefusal,
+} from './own-words/own-words';
+export { type Favorite, type FavoritesOrder, type RemovedFavorite } from './saved/favorites';
 export {
   createReaderPlace,
   type FeedOpener,
@@ -87,6 +99,7 @@ export {
   type RoundAnswer,
   type RoundBlank,
 } from './game/game';
+export { type FlashcardsDeck } from './game/flashcards';
 export {
   GAME_HUB_GROUPS,
   type AnswerSheet,
@@ -100,7 +113,6 @@ export { buildGameReview } from './game/game-review';
 export { wordGameOptions } from './game/word-game-options';
 export { poolCandidates } from './game/pool-candidates';
 export { type QuickQuestionAnswer, type QuickQuestionRound } from './game/quick-question';
-export { GAME_ROUNDS } from './game/round-plan';
 export { type SearchResults } from './search/search';
 export { createGameHaptics, LIFE_LOST_DELAY, type GameHaptics } from './game/game-haptics';
 export { createHaptics, type HapticEngine, type Haptics } from './game/haptics';
@@ -117,7 +129,9 @@ export { HISTORY_CAP, type HistoryEntry } from './saved/history';
 export { type WordOfTheDayArchiveDay } from './saved/word-of-the-day-archive';
 export { type KnowledgeMark } from './knowledge/knowledge-record';
 export { type KnownCounts, type LearningEntry } from './knowledge/knowledge';
-export type { DueQuestion } from './knowledge/due-quiz';
+export type { DueQuizState } from './due-quiz/due-quiz';
+export { dueQuestionId, type DueQuestion } from './due-quiz/held-picks';
+export { learningWithOwnWords, type LearningItem } from './own-words/learning-list';
 export { openCounterSending } from './community-counters/counter-sending';
 export {
   createAnalytics,
@@ -173,7 +187,10 @@ export { READER_NAME_AT_MOST, readerNameLength } from './settings/reader-name';
 export { smallerTextSize } from './settings/text-size-ladder';
 export { STRESS_MARK, withoutStress } from './entries/stress';
 export { createGesturesHint, type GesturesHint } from './feed/gestures-hint';
-export { type WordCardModel } from './entries/word-card';
+export { createWordChipsOpened } from './feed/word-chips-opened';
+export { chipHop, type WordChipKind } from './entries/chip-hop';
+export { chipWords, type ChipWordsLike } from './entries/chip-words';
+export { type WordCardModel, type WordCardSynonym } from './entries/word-card';
 export { createContentUpdate, type ContentUpdate } from './content-update/content-update';
 export type {
   CachedMediaFile,
@@ -197,6 +214,7 @@ export {
   categoryTarget,
   kindsShown,
   mixGroupToggle,
+  type CategoryShare,
   type EntryToHide,
   type HideOption,
   type HideTarget,
@@ -212,17 +230,37 @@ export {
   type RarityTestResult,
   type RarityTestWord,
 } from './mix/rarity-test';
+export type {
+  VocabularySizeKept,
+  VocabularySizeResult,
+  VocabularySizeRun,
+} from './vocabulary-size/vocabulary-size';
+export {
+  changeText as vocabularySizeChangeText,
+  estimateText as vocabularySizeEstimateText,
+  totalText as vocabularySizeTotalText,
+} from './vocabulary-size/vocabulary-size-texts';
 // The shell keeps the Session in memory on a development client without the Keychain.
 export { createMemorySessionStore } from './account/memory-session-store';
 export { type CollectionShareRefusal } from './collection-links/share-collection';
 export { openMistakeReports, type MistakeReports } from './mistake-reports/mistake-reports';
+export { openFeedback, type FeedbackDraft, type FeedbackModule } from './feedback/feedback';
 export type { StoreReviewMoment } from './store-review/store-review';
 export { openSync, type Sync, type SyncState } from './sync/sync';
 export {
+  type NotificationChoiceRefusal,
   type NotificationSlot,
   type NotificationTimeRefusal,
+  type TimesPickedAt,
   type NotificationsState,
 } from './notifications/notifications';
+export {
+  WEEKDAYS,
+  WORD_SOURCES,
+  type Weekday,
+  type WordSource,
+} from './notifications/notification-plan';
+export { WORD_NOTIFICATIONS_A_DAY_AT_MOST } from './notifications/records';
 export {
   systemClock,
   systemRandom,
@@ -230,6 +268,7 @@ export {
   type Backend,
   type Clock,
   type ContentReadPort,
+  type DueQuizPicksPort,
   type GoogleSignInSheet,
   type KeptSession,
   type NotificationPermission,

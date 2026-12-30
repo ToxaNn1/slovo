@@ -172,22 +172,29 @@ const GB = 1_000_000_000;
 /** A quantity to two decimals, as a bar reads it. */
 const hundredths = (value: number) => Math.round(value * 100) / 100;
 
-/** Neon's free plan, per project and month: CU-hours of compute, storage and egress. */
-const NEON_LIMITS = { computeHours: 100, storageGb: 0.5, egressGb: 5 } as const;
+/**
+ * Neon's Launch plan, as neon.com/pricing gives it on 2026-12-29: compute and
+ * storage billed by use with no limit, egress included up to 500 GB a month.
+ */
+const NEON_LAUNCH = { usdPerCuHour: 0.106, usdPerGbMonth: 0.35, egressGb: 500 } as const;
 
 /** The project as Neon's API answers it: this period's consumption. */
 const NeonProjectSchema = z.object({
   project: z.object({
     compute_time_seconds: z.number().min(0),
-    synthetic_storage_size: z.number().min(0),
     data_transfer_bytes: z.number().min(0),
   }),
 });
 
+/** The project's branches with their sizes: the project's own size field reads 0 on Launch. */
+const NeonBranchesSchema = z.object({
+  branches: z.array(z.object({ default: z.boolean(), logical_size: z.number().min(0).optional() })),
+});
+
 /**
- * Neon's usage: the project's compute, storage and egress of this
- * period, from Neon's management API with `NEON_API_KEY`. One request a read;
- * it never connects to the database, so it neither wakes the compute nor
+ * Neon's usage: the project's compute and egress of this period and the size
+ * of its default branch, from Neon's management API with `NEON_API_KEY`. Two
+ * requests a read; it never connects to the database, so it neither wakes the compute nor
  * counts against the egress it reports.
  */
 export function createNeonUsage({
@@ -204,38 +211,48 @@ export function createNeonUsage({
   if (apiKey === undefined || projectId === undefined) return { read: unavailableRead };
   return {
     async read() {
-      const answer = await readJson(
-        fetch,
-        logger,
-        `https://console.neon.tech/api/v2/projects/${encodeURIComponent(projectId)}`,
-        { headers: { authorization: `Bearer ${apiKey}`, accept: 'application/json' } },
-        NeonProjectSchema,
-      );
+      const url = `https://console.neon.tech/api/v2/projects/${encodeURIComponent(projectId)}`;
+      const init = { headers: { authorization: `Bearer ${apiKey}`, accept: 'application/json' } };
+      const [answer, sizes] = await Promise.all([
+        readJson(fetch, logger, url, init, NeonProjectSchema),
+        readJson(fetch, logger, `${url}/branches`, init, NeonBranchesSchema),
+      ]);
       if (!answer.ok) return answer;
       const { project } = answer.value;
+      const cuHours = project.compute_time_seconds / 3600;
+      // A size Neon did not answer is left out, never shown as 0.
+      const bytes = sizes.ok
+        ? sizes.value.branches.find((branch) => branch.default)?.logical_size
+        : undefined;
       return {
         ok: true,
         value: {
           kind: 'metered',
           usage: [
             {
-              name: 'compute',
-              unit: 'CU-hours',
-              used: hundredths(project.compute_time_seconds / 3600),
-              limit: NEON_LIMITS.computeHours,
-            },
-            {
-              name: 'storage',
-              unit: 'GB',
-              used: hundredths(project.synthetic_storage_size / GB),
-              limit: NEON_LIMITS.storageGb,
-            },
-            {
               name: 'egress',
               unit: 'GB',
               used: hundredths(project.data_transfer_bytes / GB),
-              limit: NEON_LIMITS.egressGb,
+              limit: NEON_LAUNCH.egressGb,
             },
+          ],
+          billed: [
+            {
+              name: 'compute',
+              unit: 'CU-hours',
+              used: hundredths(cuHours),
+              usd: hundredths(cuHours * NEON_LAUNCH.usdPerCuHour),
+            },
+            ...(bytes === undefined
+              ? []
+              : [
+                  {
+                    name: 'storage',
+                    unit: 'GB',
+                    used: hundredths(bytes / GB),
+                    usd: hundredths((bytes / GB) * NEON_LAUNCH.usdPerGbMonth),
+                  },
+                ]),
           ],
         },
       };

@@ -1,6 +1,7 @@
 import { MistakeReportSchema } from '@slovo/contracts';
 import { z } from 'zod';
 
+import { queuedSchemaOf } from '../send-queue-record';
 import { declareRecord } from '../user-state/user-state-record';
 
 /** How many unsent Mistake Reports the device keeps at most. */
@@ -15,7 +16,7 @@ export const mistakeReportRecords = {
    */
   mistakeReportQueue: declareRecord(
     'reports.queue',
-    z.array(MistakeReportSchema).max(MISTAKE_REPORT_QUEUE_SIZE),
+    z.array(queuedSchemaOf(MistakeReportSchema)).max(MISTAKE_REPORT_QUEUE_SIZE),
     { sync: 'device-only' },
   ),
 };

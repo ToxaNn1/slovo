@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type {
   Category,
@@ -22,6 +22,7 @@ import {
   readerFacts,
   switchStatesOf,
   testEdition,
+  testComparison,
 } from '../test-support';
 import { createMemoryUserStatePort, openUserState } from '../user-state/user-state';
 
@@ -152,6 +153,7 @@ const open = ({ correctionsSwitch = true, idiomsSwitch = true } = {}) =>
   createEntries({
     content: openContent(),
     edition: editionWith(correctionsSwitch, idiomsSwitch),
+    comparison: testComparison,
     choices: EVERYTHING_IN,
   });
 
@@ -170,6 +172,8 @@ async function openOver(records: Record<string, unknown>, edition = editionWith(
     userState: await openUserState({ port }),
   });
 }
+
+type Live = Awaited<ReturnType<typeof openOver>>;
 
 const ids = (entries: readonly { id: string }[]) => entries.map(({ id }) => id);
 
@@ -199,17 +203,55 @@ describe('the Entries', () => {
       });
     });
 
+    it('tell at once of the same Entries, whatever the reader chose', async () => {
+      const every = [...words, ...corrections, ...idioms, ...synonymRows, ...tips].map(
+        ({ id }) => id,
+      );
+      const off = editionWith(false, true, ['placeNames', 'synonymRows']);
+      for (const { entries, change } of [
+        { ...(await openOver({})), change: () => Promise.resolve() },
+        { ...(await openOver({}, off)), change: () => Promise.resolve() },
+        ...(await Promise.all(
+          [
+            (open: Live) => open.hiddenEntries.hide('w_always'),
+            (open: Live) => open.mix.setCategory('nature', false),
+            (open: Live) => open.mix.setKind('idiom', false),
+            (open: Live) => open.mix.setKind('correction', false),
+            (open: Live) => open.rarityRange.set({ from: 2, to: 5 }),
+          ].map(async (make) => {
+            const open = await openOver({});
+            return { ...open, change: () => make(open) };
+          }),
+        )),
+      ]) {
+        await change();
+        expect(entries.eligibleAmong(every)).toEqual([]);
+        expect(entries.eligibleOfKindNow('word')).toBeUndefined();
+        await entries.getManyOfAnyKind(every);
+        const eligible = Object.values(await entries.eligible()).flat();
+        expect(ids(entries.eligibleAmong(every)).sort()).toEqual([...eligible].sort());
+        for (const kind of ['word', 'correction', 'idiom'] as const) {
+          const told = await entries.eligibleOfKind(kind, ['synonymRow']);
+          const now = entries.eligibleOfKindNow(kind, ['synonymRow']);
+          if (now === undefined) throw new Error('The live Entries are read');
+          expect(ids(entriesOf(now)).sort()).toEqual(ids(entriesOf(told)).sort());
+          expect('refusal' in now).toBe('refusal' in told);
+        }
+      }
+    });
+
     it('hold no Idiom when the Edition turns Idioms off', async () => {
       const entries = open({ idiomsSwitch: false });
 
       expect((await entries.eligible()).idioms).toEqual([]);
-      expect(await entries.eligibleOfKind('idiom')).toEqual({ entries: [] });
+      expect(entriesOf(await entries.eligibleOfKind('idiom'))).toEqual([]);
     });
 
     it('hold no place-name Idiom when the Edition turns place names off, the other Idioms kept', async () => {
       const entries = createEntries({
         content: openContent(),
         edition: editionWith(true, true, ['placeNames']),
+        comparison: testComparison,
         choices: EVERYTHING_IN,
       });
 
@@ -259,7 +301,7 @@ describe('the Entries', () => {
       });
 
       expect((await entries.eligible()).idioms).toEqual([]);
-      expect(await entries.eligibleOfKind('idiom')).toEqual({ entries: [] });
+      expect(entriesOf(await entries.eligibleOfKind('idiom'))).toEqual([]);
     });
 
     it('leave out every Hidden Entry, read afresh on every call', async () => {
@@ -275,7 +317,7 @@ describe('the Entries', () => {
         synonymRows: ['r_walk'],
         tips: ['t_comma'],
       });
-      expect(await entries.eligibleOfKind('idiom')).toEqual({ entries: [idioms[1]] });
+      expect(entriesOf(await entries.eligibleOfKind('idiom'))).toEqual([idioms[1]]);
 
       await hiddenEntries.restore('w_talkative');
 
@@ -326,7 +368,11 @@ describe('the Entries', () => {
         synonymRows: ['r_walk'],
         tips: ['t_comma'],
       });
-      expect(asked).toEqual(['word nature', 'word speech', 'correction everyday']);
+      // The Mix opens over every Category with a live Entry, so each is asked for once.
+      expect(new Set(asked).size).toBe(asked.length);
+      expect(asked).toEqual(
+        expect.arrayContaining(['word nature', 'word speech', 'correction everyday']),
+      );
 
       await mix.takeOut('nature');
       await mix.setKind('correction', false);
@@ -349,7 +395,7 @@ describe('the Entries', () => {
       await mix.setKind('idiom', true);
 
       expect((await entries.eligible()).idioms).toEqual(['i_lazy', 'i_place']);
-      expect(await entries.eligibleOfKind('idiom')).toEqual({ entries: idioms.slice(0, 2) });
+      expect(entriesOf(await entries.eligibleOfKind('idiom'))).toEqual(idioms.slice(0, 2));
     });
 
     it('say that Idioms are out of the Mix whether or not the Edition turns them on', async () => {
@@ -486,6 +532,7 @@ describe('the Entries', () => {
       const entries = createEntries({
         content: createMemoryContentPort(),
         edition: editionWith(true),
+        comparison: testComparison,
         choices: EVERYTHING_IN,
       });
 
@@ -549,6 +596,7 @@ describe('the Entries', () => {
       const entries = createEntries({
         content: counted.content,
         edition: editionWith(true),
+        comparison: testComparison,
         choices: EVERYTHING_IN,
       });
 
@@ -582,6 +630,7 @@ describe('the Entries', () => {
           tips,
         }),
         edition: editionWith(true),
+        comparison: testComparison,
         choices: EVERYTHING_IN,
       });
 
@@ -593,6 +642,30 @@ describe('the Entries', () => {
         new Set(),
       );
       expect(await entries.wordsLinking([])).toEqual(new Set());
+    });
+
+    it('read the Lemmas of the Language Pack once for every Synonym, and again for new Entries', async () => {
+      const memory = openContent();
+      const listLemmas = vi.fn(() => memory.listLemmas());
+      const openOnPack = () =>
+        createEntries({
+          content: { ...memory, listLemmas },
+          edition: editionWith(true),
+          comparison: testComparison,
+          choices: EVERYTHING_IN,
+        });
+      const entries = openOnPack();
+      expect(listLemmas).not.toHaveBeenCalled();
+
+      expect(
+        await Promise.all([talkative.lemma, 'немає'].map((text) => entries.wordIdOfLemma(text))),
+      ).toEqual([talkative.id, undefined]);
+      expect(await entries.wordIdOfLemma(talkative.lemma)).toBe(talkative.id);
+      expect(listLemmas).toHaveBeenCalledTimes(1);
+
+      // A Patch makes new Entries.
+      await openOnPack().wordIdOfLemma(talkative.lemma);
+      expect(listLemmas).toHaveBeenCalledTimes(2);
     });
 
     it('lead from a Word to its live Corrections in its order, past Retired and missing ones', async () => {

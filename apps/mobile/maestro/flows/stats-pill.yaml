@@ -7,4 +7,4 @@ appId: ${APP_ID || 'app.slovo.uk'}
     file: ../fresh-install.yaml
 - assertVisible:
     id: stats-pill
-    text: 'Статистика: серія 0 днів'
+    text: 'Серія: 0 днів'

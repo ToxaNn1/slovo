@@ -38,6 +38,8 @@ export type FieldControl =
   | { readonly type: 'toggle' }
   | { readonly type: 'choice'; readonly options: readonly Option[] }
   | { readonly type: 'category'; readonly of: 'categories' | 'correctionCategories' }
+  /** A Subcategory of the Category the field `of` holds, cleared when that Category changes (ADR 0239). */
+  | { readonly type: 'subcategory'; readonly of: string }
   /**
    * A Curated Collection's pictogram: a Category or Correction Category whose
    * pictogram its tile draws; empty means the Edition's default.
@@ -92,24 +94,38 @@ const DISTRACTOR_POOL = field('distractorIds', 'Пул хибних варіан
 const OUT_OF_GAME = field('outOfGame', 'Не брати в ігри: не питати й не давати хибним варіантом', {
   type: 'toggle',
 });
-/** The Categories of the Edition a Category field picks from. */
+/** The Categories of the Edition a Category field picks from, and the Subcategories of each by its id. */
 export type CategoryOptions = Readonly<
   Record<'categories' | 'correctionCategories', readonly Option[]>
->;
+> & { readonly subcategories: ReadonlyMap<string, readonly Option[]> };
 
 type Named = readonly { readonly id: string; readonly displayName: string }[];
+type NamedWithParts = readonly (Named[number] & { readonly subcategories?: Named | undefined })[];
 
 /**
- * An Edition's Categories as options, each by the display name the app shows
+ * An Edition's Categories and their Subcategories as options, each by the display name the app shows
  * for it; none while the Edition card is loading.
  */
 export function categoryOptionsOf(
-  card: { readonly categories: Named; readonly correctionCategories: Named } | undefined,
+  card: { readonly categories: NamedWithParts; readonly correctionCategories: Named } | undefined,
 ): CategoryOptions {
   const of = (list: Named = []) =>
     list.map(({ id, displayName }) => ({ value: id, label: displayName }));
-  return { categories: of(card?.categories), correctionCategories: of(card?.correctionCategories) };
+  return {
+    categories: of(card?.categories),
+    correctionCategories: of(card?.correctionCategories),
+    subcategories: new Map(
+      (card?.categories ?? []).map(({ id, subcategories }) => [id, of(subcategories)]),
+    ),
+  };
 }
+
+/** The Subcategories of the Category `categoryId`; none for a Category without them or for no Category. */
+export const subcategoryOptionsOf = (
+  { subcategories }: CategoryOptions,
+  categoryId: unknown,
+): readonly Option[] =>
+  (typeof categoryId === 'string' ? subcategories.get(categoryId) : undefined) ?? [];
 
 const optionsOf = (labels: Readonly<Record<string, string>>): readonly Option[] =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -272,6 +288,7 @@ export const CONTENT_KINDS: readonly KindEditor[] = [
       field('origin', 'Походження', TEXT),
       field('illustration', 'Ілюстрація', TEXT),
       field('categoryId', 'Категорія', { type: 'category', of: 'categories' }),
+      field('subcategoryId', 'Підкатегорія', { type: 'subcategory', of: 'categoryId' }),
       rarityField(RARITY_LINES),
       SOURCES,
       field('correctionIds', 'Виправлення', TEXTS),
@@ -438,7 +455,8 @@ export const isVowel = (vowels: readonly string[], letter: string) =>
 /**
  * The fields' values with one field set to `value`: a Stress of that field's
  * text keeps only the positions that still fall on a vowel of the new text,
- * since a position the text no longer has cannot be drawn or removed.
+ * since a position the text no longer has cannot be drawn or removed; a
+ * Subcategory of that field's Category is cleared once the Category changes.
  */
 export function withFieldValue(
   fields: readonly EditorField[],
@@ -448,6 +466,14 @@ export function withFieldValue(
   vowels: readonly string[],
 ): FormObject {
   const letters = Array.from(typeof value === 'string' ? value : '');
+  const cleared = Object.fromEntries(
+    fields
+      .filter(
+        ({ control }) =>
+          control.type === 'subcategory' && control.of === name && values[name] !== value,
+      )
+      .map((subcategory) => [subcategory.name, '']),
+  );
   const stresses = fields.filter(({ control }) => control.type === 'stress' && control.of === name);
   return stresses.reduce<FormObject>(
     (next, stress) => {
@@ -458,7 +484,7 @@ export function withFieldValue(
       );
       return { ...next, [stress.name]: kept };
     },
-    { ...values, [name]: value },
+    { ...values, ...cleared, [name]: value },
   );
 }
 

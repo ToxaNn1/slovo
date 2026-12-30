@@ -12,13 +12,27 @@ import {
 
 import { WholeLinesText } from './WholeLines';
 import { shortWordsHeld } from './unwidowed';
-import { fontPixelsPerPoint, shrunkFontSize, UnseenMeasure, useTextFit } from './TextFit';
+import {
+  fontPixelsPerPoint,
+  shrunkFontSize,
+  UnseenMeasure,
+  useTextFit,
+  useWaitingText,
+} from './TextFit';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
 import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './FallingMarks';
 import { FlyingText, type FlyingTextOf } from './FlyingText';
-import { capitalMarkRoom, roleSize, titleScale, typeRoles, type TypeRole } from '../tokens';
+import { useTokens } from '../providers/TokensProvider';
+import {
+  capitalMarkRoom,
+  roleSize,
+  titleScale,
+  trackingScale,
+  typeRoles,
+  type TypeRole,
+} from '../tokens';
 
-/** How far a text still too big at the smallest step of the scale may shrink to fit its lines. */
+/** How far a single word still too wide at the smallest step of the scale may shrink to fit its line. */
 const FLOOR_SHRINK = 0.7;
 
 /** How far any other text with `lines` may shrink to fit them. */
@@ -32,12 +46,14 @@ const LINES_SHRINK = 0.5;
  * A card's title (`stepped`) is tried at `size`, then at each lower
  * step of `titleScale` (grown as the Lemma is at the user's text size), and
  * drawn at the largest step at which its widest word fits the line and the
- * whole text its lines; one too big even at the smallest step shrinks there,
+ * whole text its lines. A phrase too long even at the smallest step is drawn
+ * there on as many lines as it takes: iOS ignores `minimumFontScale` and would
+ * shrink it to a few points (26.12). A single word too wide even there shrinks,
  * down to 0.7 of it, and with `ellipsis` ends in «…» if it still does not
  * fit. Any other text is drawn just small enough for its widest word to fit a
  * line, and with `lines` shrinks down to half its size rather than run past
  * them. `lines` is the rule for an Entry card's title: a phrase takes at most
- * that many lines, a single word one.
+ * that many lines above the smallest step, a single word one.
  * A `highlight` draws one stretch of the text in a style of its own, or
  * `falling` lets the text's marks fall into place over it, and `stressed`
  * sets the letters a mark sits on, with the mark, in a style of their own. `flying` lets it
@@ -49,7 +65,7 @@ export function WholeWordsText({
   text: raw,
   typeRole,
   size = roleSize(typeRole),
-  tracking = typeRoles[typeRole].letterSpacing / typeRoles[typeRole].size,
+  tracking: roleTracking = typeRoles[typeRole].letterSpacing / typeRoles[typeRole].size,
   style,
   highlight,
   falling,
@@ -69,14 +85,14 @@ export function WholeWordsText({
    * name does, rather than shrink to fit whole on one line (QA 10.12). A Lemma keeps it whole.
    */
   hyphenBreaks?: boolean | undefined;
-  /** The most lines a phrase takes; a single word takes one. */
+  /** The most lines a phrase takes, a stepped one above its smallest step; a single word takes one. */
   lines?: number | undefined;
   /**
    * Whether the text is a card's title, drawn at a step of `titleScale`;
    * any other text too wide for its line shrinks just enough for its widest word.
    */
   stepped?: boolean | undefined;
-  /** Whether a text that does not fit even shrunk at the smallest step ends in «…». */
+  /** Whether a single word that does not fit even shrunk at the smallest step ends in «…». */
   ellipsis?: boolean | undefined;
   /**
    * The least share of its size a phrase off the scale shrinks to for its `lines`: one too long
@@ -93,7 +109,7 @@ export function WholeWordsText({
   typeRole: TypeRole;
   /** The size to start from, the largest it is drawn at: the role's own unless given. */
   size?: TextSize | undefined;
-  /** The letter spacing as a share of the font size: the role's own unless given. */
+  /** The letter spacing as a share of the font size, the role's own unless given; a Word Font keeps its share of it. */
   tracking?: number | undefined;
   /** Everything but the size and letter spacing: colour, font and weight. */
   style: StyleProp<TextStyle>;
@@ -116,7 +132,10 @@ export function WholeWordsText({
   )) {
   // A one-letter word is held to the next one, so «Людина і / тіло» never leaves it at a line's end (QA 10.12).
   const text = shortWordsHeld(raw);
+  const tokens = useTokens();
+  const family = tokens.fontFamilies[typeRoles[typeRole].family];
   const factor = useTitleFactor();
+  const tracking = roleTracking * trackingScale(typeRole, tokens);
   // A compound may break after its hyphen, as iOS breaks it: each part counts as a word.
   const words = hyphenBreaks
     ? text.split(' ').flatMap((word) => word.replace(/-(?=\p{L})/gu, '-\n').split('\n'))
@@ -130,10 +149,17 @@ export function WholeWordsText({
       ]
     : [size.fontSize];
   const floor = steps.length - 1;
-  // The step tried counts only for the text, start size and lines it was tried for.
   // The words measured for the size: the text's own, or those of the texts sharing its size.
   const measured = sharedWords ?? words;
-  const fitKey = [text, size.fontSize, lines ?? '', measured.join(' ')].join('|');
+  // The measure counts for what it is taken of and nothing more: iOS reports it again only when
+  // that changes, so a text that changes among the same shared words keeps it (release look 29.12).
+  const measureKey = [
+    size.fontSize,
+    typeof family === 'object' ? family.files[0]?.family : family,
+    measured.join(' '),
+  ].join('|');
+  // The step tried counts only for the text, start size and lines it was tried for.
+  const fitKey = [text, lines ?? '', measureKey].join('|');
   const [fit, setFit] = useState({ key: fitKey, step: 0 });
   const step = fit.key === fitKey ? fit.step : 0;
   const triedAt = [fitKey, step].join('|');
@@ -145,7 +171,7 @@ export function WholeWordsText({
     scale,
     onRoomLayout,
     onMeasureLayout,
-  } = useTextFit(stepped ? triedAt : fitKey);
+  } = useTextFit(stepped ? [measureKey, step].join('|') : measureKey);
   const [lineCount, setLineCount] = useState<{ at: string; count: number }>();
   // A phrase with `lines`, stepped or with a least scale, must also fit them; a single word fits
   // its one line when it fits the width.
@@ -191,9 +217,13 @@ export function WholeWordsText({
     ? wordFits !== undefined &&
       (linesFit === true || (linesFit === false && (step > 0 || !floorBelow)))
     : fits === true || (fits === false && (!stepped || step >= floor));
-  // A text off the scale too wide for its line shrinks just enough for its widest word.
+  useWaitingText(!settled);
+  const stepRatio = (steps[step] ?? size.fontSize) / size.fontSize;
+  // A phrase too big at the smallest step takes the lines it needs there.
+  const freed = atFloor && phrase;
+  // A text off the scale too wide for its line, or such a phrase, shrinks just enough for its widest word.
   const ratio = stepped
-    ? (steps[step] ?? size.fontSize) / size.fontSize
+    ? stepRatio * (freed ? wordRatio : 1)
     : floored && step > 0 && floorBelow
       ? leastScale
       : wordRatio;
@@ -204,10 +234,9 @@ export function WholeWordsText({
       ? // No native shrink: iOS would ignore the least scale. The scale is set here, and what
         // still runs past the lines ends in «…».
         { numberOfLines: phrase ? (lines ?? words.length) : 1 }
-      : lines === undefined && !atFloor
+      : freed || (lines === undefined && !atFloor)
         ? {}
         : {
-            // Without `lines`, a phrase too big at the floor shrinks to a line per word at most.
             numberOfLines: phrase ? (lines ?? words.length) : 1,
             adjustsFontSizeToFit: true,
             minimumFontScale: stepped ? FLOOR_SHRINK : LINES_SHRINK,
@@ -220,7 +249,7 @@ export function WholeWordsText({
       fontSize: shrunkFontSize(size.fontSize, at, pixelsPerPoint),
       lineHeight: size.lineHeight * at,
     };
-    const room = capitalMarkRoom(typeRole, drawn);
+    const room = capitalMarkRoom(typeRole, tokens, drawn);
     return {
       ...drawn,
       letterSpacing: drawn.fontSize * tracking,
@@ -306,7 +335,7 @@ export function WholeWordsText({
           allowFontScaling={props.allowFontScaling}
           maxFontSizeMultiplier={props.maxFontSizeMultiplier}
           onTextLayout={onMeasureLayout}
-          style={[style, sized(stepped ? ratio : 1)]}
+          style={[style, sized(stepped ? stepRatio : 1)]}
         >
           {measured.join('\n')}
         </Text>
@@ -324,7 +353,7 @@ export function WholeWordsText({
                 count: event.nativeEvent.lines.length,
               });
             }}
-            style={[style, sized(ratio)]}
+            style={[style, sized(stepped ? stepRatio : ratio)]}
           >
             {broken}
           </Text>

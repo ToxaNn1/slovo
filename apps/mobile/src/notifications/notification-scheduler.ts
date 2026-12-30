@@ -92,6 +92,10 @@ const channelIds = { edition: 'edition-sound', system: 'system-sound', silent: '
  * asked, as Android 13 asks only once the app has a channel. expo-notifications
  * sets an exact alarm once the reader allows it (`modules/exact-alarm`, #2888);
  * without it, Android may deliver a notification up to an hour late.
+ *
+ * One the plan brings at once has no moment, so it is delivered now and no
+ * later plan can cancel it: iOS never fires a calendar trigger in the past.
+ * On Android it names its channel, as every other does.
  */
 export function createNotificationScheduler(
   notifications: NotificationsModule | undefined,
@@ -129,6 +133,12 @@ function schedulerOn(
     return sound === 'system' || inExpoGo ? 'default' : sound.file;
   }
 
+  /** What a tap opens: a Word or an Own Word, and nothing for the others. */
+  function targetOf(planned: PlannedNotification) {
+    if (planned.kind === 'word') return { wordId: planned.wordId };
+    return planned.kind === 'ownWord' ? { ownWordId: planned.ownWordId } : {};
+  }
+
   function channelOf(sound: PlannedSound): string {
     if (sound === 'silent') return channelIds.silent;
     return sound !== 'system' && editionSound !== undefined
@@ -145,9 +155,10 @@ function schedulerOn(
   function triggerOf({
     date,
     time,
+    atOnce,
     sound,
-  }: PlannedNotification):
-    ExpoNotifications.CalendarTriggerInput | ExpoNotifications.DateTriggerInput {
+  }: PlannedNotification): ExpoNotifications.NotificationTriggerInput {
+    if (atOnce) return environment.platform === 'ios' ? null : { channelId: channelOf(sound) };
     const { year, month, day } = parseLocalDate(date);
     const { hour, minute } = parseTimeOfDay(time);
     if (environment.platform === 'ios')
@@ -197,17 +208,15 @@ function schedulerOn(
   function schedule(planned: PlannedNotification) {
     const { date, time, body, sound } = planned;
     return notifications.scheduleNotificationAsync({
-      identifier: `${date}T${time}`,
+      // A Word and the evening Reminder may share a time (ADR 0243): each kind but the Word's names itself.
+      identifier: planned.kind === 'word' ? `${date}T${time}` : `${date}T${time}-${planned.kind}`,
       content: {
         // The farewell and the evening notification have no title, so the
         // device shows the app's name, and carry no Word: a tap on it only opens the app.
-        title: planned.kind === 'word' ? planned.title : '',
+        title: 'title' in planned ? planned.title : '',
         body,
         sound: soundOf(sound),
-        data:
-          planned.kind === 'word'
-            ? { editionId: planned.editionId, kind: planned.kind, wordId: planned.wordId }
-            : { editionId: planned.editionId, kind: planned.kind },
+        data: { editionId: planned.editionId, kind: planned.kind, ...targetOf(planned) },
       },
       trigger: triggerOf(planned),
     });
@@ -258,7 +267,15 @@ function wordOf(data: Record<string, unknown>): string | undefined {
   return typeof wordId === 'string' ? wordId : undefined;
 }
 
-const notificationKinds: readonly NotificationKind[] = ['word', 'evening', 'farewell'];
+/** The link a tapped notification opens, a Word's or an Own Word's screen, if it has one. */
+function linkOf(data: Record<string, unknown>): string | undefined {
+  const wordId = wordOf(data);
+  if (wordId !== undefined) return linkTo(wordId, 'notification');
+  const ownWordId = data['ownWordId'];
+  return typeof ownWordId === 'string' ? `/own-word/${encodeURIComponent(ownWordId)}` : undefined;
+}
+
+const notificationKinds: readonly NotificationKind[] = ['word', 'ownWord', 'evening', 'farewell'];
 
 /**
  * The kind of a tapped notification. One planned before notifications
@@ -287,7 +304,7 @@ function activeDataOf(
 }
 
 /**
- * Calls `open` with the link of the Word of each notification of the active
+ * Calls `open` with the link of the Word or the Own Word of each notification of the active
  * Edition the reader taps: the one that launched the app, once, and each tap
  * while it runs. A tap on another Edition's notification opens the app as it
  * is: its Word is not in this Edition. Calls `opened` with the kind of each
@@ -309,8 +326,8 @@ export function onNotificationTap(
     const data = activeDataOf(response, activeEditionId);
     if (data === undefined) return;
     opened(kindOf(data));
-    const wordId = wordOf(data);
-    if (wordId !== undefined) open(linkTo(wordId, 'notification'));
+    const link = linkOf(data);
+    if (link !== undefined) open(link);
   }
   tapped(notifications.getLastNotificationResponse());
   const subscription = notifications.addNotificationResponseReceivedListener(tapped);

@@ -24,6 +24,7 @@ export {
   createFakeNotificationScheduler,
   type FakeNotificationScheduler,
 } from './fakes/fake-notification-scheduler';
+export { createMemoryDueQuizPicks } from './due-quiz/held-picks';
 export { createMemoryContentPort } from './fakes/memory-content';
 export { loadEdition } from './edition/edition';
 export { LATER_QUESTIONS } from './feed-notice';
@@ -52,16 +53,21 @@ export { anagramMode } from './game/anagram-mode';
 export { anglicismMode } from './game/anglicism-mode';
 export { byLettersMode } from './game/by-letters-mode';
 export { correctionMode } from './game/correction-mode';
+export { fillGapMode } from './game/fill-gap-mode';
 export { guessWord } from './game/guess-word';
 export { originMode } from './game/origin-mode';
 export { pairsMode } from './game/pairs-mode';
+export { GAME_ROUNDS } from './game/round-plan';
 export { stressMode } from './game/stress-mode';
 export { survivalMode } from './game/survival-mode';
+export { synonymsMode } from './game/synonyms-mode';
 export { timedMode } from './game/timed-mode';
 export { typeWordMode } from './game/type-word-mode';
+export { wordDefinitionMode } from './game/word-definition-mode';
 export { relativeTimeOf } from './saved/history-time';
 export { renderStress } from './entries/stress';
 export { buildWordCard } from './entries/word-card';
+export { createTextComparison } from './text/text-comparison';
 export type { XpRecord } from './progress/records';
 export { ALL_KINDS, ENTRY_KINDS } from './entries/entry-kinds';
 export { NOTIFICATION_BODY_LENGTH } from './notifications/notification-text';

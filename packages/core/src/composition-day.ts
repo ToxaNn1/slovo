@@ -35,7 +35,7 @@ export async function openDayParts({
     clock,
     random,
     analytics,
-    subjects: { eligibility, dayStarted, opened, dayTurned, returned },
+    subjects: { eligibility, dayStarted, opened, dayTurned, dayTurnFailed, returned },
     reportError,
   },
   starterWords,
@@ -75,6 +75,7 @@ export async function openDayParts({
     dayStarted,
     opened,
     dayTurned,
+    dayTurnFailed,
     returned,
   });
   return { cycle, wordOfTheDay, history, recorder, xpLog, readerName, activeDays, day };

@@ -16,7 +16,7 @@ import {
   wedges,
   roleTextSize,
 } from '../tokens';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useColumnWidth } from '../primitives/useColumnWidth';
 
@@ -25,7 +25,7 @@ const TITLE_TRACKING = typeRoles.resultTitle.letterSpacing / typeRoles.resultTit
 const MASCOT_COLUMN = mascotWidth + 2 * space[4];
 
 /**
- * The Mascot beside the title on the red panel, no wider than its figure, as
+ * The Mascot beside the title on the panel, no wider than its figure, as
  * the board sets it. Its line wraps under the figure: unbounded, the line
  * would take its whole width on one line, run off the screen and squeeze the
  * title and line beside it until their words break.
@@ -39,7 +39,7 @@ function PanelMascot({ children }: { children: ReactNode }) {
 }
 
 /**
- * The red panel's ground, across the screen's width and the panel's height:
+ * The panel's ground, across the screen's width and the panel's height:
  * the accent cut by its slanted bottom edge, under the halftone raster. The
  * panel is at least the board's height and grows with its text, at the
  * largest text sizes too, so the ground follows the height it is laid out at.
@@ -88,7 +88,7 @@ function PanelGround({ color }: { color: string }) {
 }
 
 /**
- * The red panel over a result: the ground, the title and its `line` read as
+ * The panel over a result: the ground, the title and its `line` read as
  * one heading, and the Mascot beside them.
  */
 export function ResultPanel({
@@ -129,7 +129,6 @@ export function ResultPanel({
   const { colors } = tokens;
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
-  const keyInk = useSchemeColors('light').ink;
   const { top } = useSafeAreaInsets();
   return (
     <View style={[styles.panel, minHeight === undefined ? null : { minHeight, paddingTop: top }]}>
@@ -148,13 +147,13 @@ export function ResultPanel({
               text={title}
               typeRole="resultTitle"
               tracking={TITLE_TRACKING}
-              style={[typeStyle('resultTitle', tokens), { color: keyInk }]}
+              style={[typeStyle('resultTitle', tokens), { color: colors.onAccent }]}
             />
             {line === undefined ? null : (
               <Text
                 {...roleTextSize('resultLine')}
                 testID={lineTestID}
-                style={[typeStyle('resultLine', tokens), { color: keyInk }]}
+                style={[typeStyle('resultLine', tokens), { color: colors.onAccent }]}
               >
                 {line}
               </Text>

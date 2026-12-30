@@ -34,6 +34,7 @@ export const USAGE = [
   '       pnpm content write-pools [ids] | --all --kind word|idiom --edition <id> [--snapshot <file>] [--batch <n>] [--via api|subscription] [--solver <model>] [--writer <model>] [--seed <n>] [--out <dir>]',
   '       pnpm content conveyor words --edition <id> --target <n> [--chunk 25] [--pos noun:55,adj:20,verb:20,adv:5] [--rarity 2:1,3:1,4:1,5:1] [--rounds 2] [--letters <letters>] [--exclude <list file>]...',
   '       pnpm content dedupe words --edition <id> [--apply]',
+  '       pnpm content subcategories <file.json> --edition <id> [--apply] [--description <text>]',
   '       pnpm content word-depth <review.json> --edition <id> [--apply] [--description <text>]',
 ].join('\n');
 

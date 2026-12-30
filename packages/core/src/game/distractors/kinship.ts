@@ -2,7 +2,7 @@ import type { TextComparison } from '../../text/text-comparison';
 import { nearlyAlike } from './letters';
 
 /** What the kinship of two texts reads of the Edition's text comparison. */
-export type KinshipComparison = Pick<TextComparison, 'lowerCase'>;
+export type KinshipComparison = Pick<TextComparison, 'lowerCase' | 'withoutReflexiveEnding'>;
 
 /** The fewest letters in a row two words share for one to carry the other's root. */
 const ROOT_LETTERS = 4;
@@ -25,15 +25,18 @@ function longestSharedRun(one: string, other: string): number {
 }
 
 /**
- * Whether two words read as sharing a root: in lower case they share a run
- * of at least four letters that is at least half the shorter word
+ * Whether two words read as sharing a root: in lower case, the Edition's
+ * reflexive endings left out («знатися» and «боятися» share none), they share
+ * a run of at least four letters that is at least half the shorter word
  * («ойконім», «епонім»; «кобза», «кобзар»). A rough, language-agnostic sign:
  * it takes a long common ending for a root too («-ування»), so a Round only
  * puts two such words side by side when nothing else is left.
  */
 export function sharesRoot(comparison: KinshipComparison, one: string, other: string): boolean {
-  const run = longestSharedRun(comparison.lowerCase(one), comparison.lowerCase(other));
-  return run >= ROOT_LETTERS && run * 2 >= Math.min(one.length, other.length);
+  const plainOne = comparison.withoutReflexiveEnding(one);
+  const plainOther = comparison.withoutReflexiveEnding(other);
+  const run = longestSharedRun(plainOne, plainOther);
+  return run >= ROOT_LETTERS && run * 2 >= Math.min(plainOne.length, plainOther.length);
 }
 
 /** The fewest letters of the shorter word for a letter or two apart to read as a look-alike, not as two short words. */

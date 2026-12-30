@@ -27,9 +27,7 @@ describe('the Favorites hooks', () => {
     await settled(() => composition.favorites.add('w_one'));
     expect(hook.result.current.one.inFavorites).toBe(true);
 
-    await settled(() => {
-      hook.result.current.one.remove();
-    });
+    await settled(() => hook.result.current.one.remove());
 
     expect(hook.result.current.one.inFavorites).toBe(false);
     expect(hook.result.current.list).toEqual([]);

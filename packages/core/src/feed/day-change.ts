@@ -30,7 +30,9 @@ import type { WordOfTheDay } from './word-of-the-day';
  *    read again, then the Feed opens the day with its Word of the Day, then
  *    the Game plans its offers again if every try had failed.
  *
- * A step that fails leaves the day to turn again on the next report. A later
+ * A step that fails leaves the day to turn again on the next report; one
+ * that fails after `dayStarted` publishes `dayTurnFailed`, so nobody goes on
+ * waiting for a `dayTurned` that does not come. A later
  * report the same day records the Active Day again, which writes nothing once
  * it is kept, and only the app's return publishes `returned`, so the plan is
  * made again, since the reader may have changed the permission in the
@@ -70,6 +72,8 @@ interface DaySubjects {
   opened: Pick<Subject<OpenedEntry>, 'publish'>;
   /** The composition turned to the new local day: today is an Active Day. */
   dayTurned: Pick<Subject<LocalDate>, 'publish'>;
+  /** The turn failed after `dayStarted`: no `dayTurned` follows it, and the next report turns again. */
+  dayTurnFailed: Pick<Subject<void>, 'publish'>;
   /** The app came back on a day the composition had turned to. */
   returned: Pick<Subject<void>, 'publish'>;
 }
@@ -81,6 +85,7 @@ export function createDayChange({
   dayStarted,
   opened,
   dayTurned,
+  dayTurnFailed,
   returned,
 }: {
   clock: Clock;
@@ -99,16 +104,22 @@ export function createDayChange({
   async function follow(recordActiveDay: () => Promise<void>, isReturn: boolean): Promise<void> {
     const today = todayKey(clock);
     const day = parseLocalDate(today);
-    const newDay = today !== turnedTo;
-    if (newDay) {
-      await wordOfTheDay.takeMorningWord();
-      await dayStarted.publish(day);
+    if (today === turnedTo) {
+      await recordActiveDay();
+      if (isReturn) await returned.publish();
+      return;
     }
-    await recordActiveDay();
-    if (newDay) {
+    await wordOfTheDay.takeMorningWord();
+    try {
+      await dayStarted.publish(day);
+      await recordActiveDay();
       await dayTurned.publish(day);
-      turnedTo = today;
-    } else if (isReturn) await returned.publish();
+    } catch (error) {
+      // The failure of the turn is the one to report, whatever a listener of this makes of it.
+      await dayTurnFailed.publish().catch(() => undefined);
+      throw error;
+    }
+    turnedTo = today;
   }
 
   return {

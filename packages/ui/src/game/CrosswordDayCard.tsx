@@ -2,7 +2,7 @@ import { sentences } from '@slovo/core';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import {
   crosswordDayCard,
   crosswordHubCard,
@@ -82,7 +82,7 @@ export function CrosswordDayCard({
 }: {
   /** Its name, such as «Кросворд дня»; on the solved card with the day, «Кросворд дня · 2 листопада». */
   title: string;
-  /** The red tag over the name while unsolved, such as «Щодня нове». */
+  /** The filled tag over the name while unsolved, such as «Щодня нове». */
   kicker: string;
   state: CrosswordDayCardState;
   /** Opens the crossword's screen. */
@@ -154,7 +154,6 @@ function HubBody({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
-  const keyInk = useSchemeColors('light').ink;
   const stacked = useTextScale() > STACK_AT_FONT_SCALE;
   return (
     <>
@@ -165,7 +164,7 @@ function HubBody({
             <View style={[styles.kicker, { backgroundColor: colors.accent }]}>
               <Text
                 {...roleTextSize('hubTag')}
-                style={[typeStyle('hubTag', tokens), { color: keyInk }]}
+                style={[typeStyle('hubTag', tokens), { color: colors.onAccent }]}
               >
                 {kicker}
               </Text>
@@ -212,7 +211,7 @@ function HubBody({
           >
             <DigitText
               {...roleTextSize('hubButton')}
-              style={[typeStyle('hubButton', tokens), { color: keyInk }]}
+              style={[typeStyle('hubButton', tokens), { color: colors.onAccent }]}
             >
               {state.action}
             </DigitText>

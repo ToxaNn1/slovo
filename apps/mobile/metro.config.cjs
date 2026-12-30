@@ -152,20 +152,48 @@ const pluralRulesModule = () =>
  * The fonts of every bundled Edition by file name without the extension, for
  * Expo Go, which lacks the fonts the `expo-font` plugin embeds in a build.
  */
-const fontsModule = () =>
+const fontsModule = () => fontFilesModule('fonts.js', (edition) => edition.fonts());
+
+/** The Word Fonts besides the default, which every build loads from JavaScript. */
+const wordFontsModule = () => fontFilesModule('word-fonts.js', (edition) => edition.wordFonts());
+
+/** A module of font files by name without the extension. */
+const fontFilesModule = (fileName, filesOf) =>
   generated(
-    'fonts.js',
+    fileName,
     `module.exports = {\n${editions
-      .flatMap((edition) => edition.fonts())
+      .flatMap(filesOf)
       .map((font) => `  ${JSON.stringify(basename(font, extname(font)))}: ${required(font)},`)
       .join('\n')}\n};\n`,
   );
+
+/**
+ * The app icons the reader may choose, from the AppConfig's list: the
+ * default one's id and each icon's id with its small preview picture, never
+ * the 1024 one (plugins/app-icons.ts draws both).
+ */
+const appIconsModule = () => {
+  const listFile = app.path('appIcons');
+  const list = JSON.parse(require('node:fs').readFileSync(listFile, 'utf8'));
+  const icons = list.icons
+    .map(
+      ({ id }) =>
+        `    { id: ${JSON.stringify(id)}, preview: ${required(join(dirname(listFile), `${id}-preview.png`))} },`,
+    )
+    .join('\n');
+  return generated(
+    'app-icons.js',
+    `module.exports = {\n  default: ${JSON.stringify(list.default)},\n  icons: [\n${icons}\n  ],\n};\n`,
+  );
+};
 
 /** The generated modules, written once when Metro starts. */
 const generatedModules = {
   'slovo-editions': registryModule(),
   'slovo-editions/plural-rules': pluralRulesModule(),
   'slovo-editions/fonts': fontsModule(),
+  'slovo-editions/word-fonts': wordFontsModule(),
+  'slovo-app/icons': appIconsModule(),
 };
 
 module.exports = appMetroConfig(__dirname, { ...appModules, ...generatedModules });

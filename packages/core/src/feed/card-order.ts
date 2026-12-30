@@ -42,11 +42,11 @@ const REVIEW_EVERY = 3;
 export type OrderedCard = Pick<FeedCard, 'kind' | 'entryId'>;
 
 /**
- * Whether the card is no Feed Notice and no Quick Question, so it counts in
+ * Whether the card is no Feed Notice, no Quick Question and no Own Word, so it counts in
  * the turns and the Review slots.
  */
 export const takesTurns = (card: OrderedCard): boolean =>
-  card.kind !== 'notice' && card.kind !== 'quick-question';
+  card.kind !== 'notice' && card.kind !== 'quick-question' && card.kind !== 'own-word';
 
 /** Everything the next card's Entry follows. */
 export interface CardOrder {

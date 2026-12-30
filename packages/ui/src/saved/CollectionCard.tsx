@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
+import { Icon } from '../primitives/Icon';
 import { rowActionProps, type RowAction } from '../primitives/SwipeableRow';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
@@ -13,7 +13,8 @@ const FILLS = ['accent', 'ink', 'sunken'] as const;
 
 type Fill = (typeof FILLS)[number];
 
-function fillAt(index: number): Fill {
+/** The fill of the Collection at a place among the Collections, on its card and on its cover. */
+export function collectionFillAt(index: number): Fill {
   return FILLS[index % FILLS.length] ?? 'accent';
 }
 
@@ -22,14 +23,12 @@ function fillAt(index: number): Fill {
  * ink of its text and the colour of its mark, in turn: red, ink, then sunken.
  */
 function useCollectionPaint(index: number): { ground: string; ink: string; mark: string } {
-  const { colors, colorScheme } = useTokens();
-  // The design's dark ink, the same in both Themes: the light ink, the dark ground.
-  const darkInk = colorScheme === 'light' ? colors.ink : colors.background;
+  const { colors } = useTokens();
   return {
-    accent: { ground: colors.accent, ink: darkInk, mark: darkInk },
+    accent: { ground: colors.accent, ink: colors.onAccent, mark: colors.onAccent },
     ink: { ground: colors.ink, ink: colors.background, mark: colors.accent },
     sunken: { ground: colors.surfaceSunken, ink: colors.ink, mark: colors.accent },
-  }[fillAt(index)];
+  }[collectionFillAt(index)];
 }
 
 /** An action a card offers to VoiceOver as a custom action, such as rename or delete. */
@@ -40,14 +39,15 @@ export type CollectionCardAction = Pick<RowAction, 'name' | 'accessibilityLabel'
  * lines at most and how many Entries it holds. The cards take their fill in
  * turn by their place, red, ink, then sunken, and their mark in turn too. A
  * tap opens the Collection, a long press its menu; the actions go to
- * VoiceOver as custom actions.
+ * VoiceOver as custom actions. «Мої слова» wears the card too, with neither: it
+ * cannot be renamed, deleted or shared.
  */
 export function CollectionCard({
   index,
   name,
   count,
   accessibilityLabel,
-  actions,
+  actions = [],
   onPress,
   onLongPress,
   testID,
@@ -59,11 +59,11 @@ export function CollectionCard({
   count: string;
   /** The Collection as VoiceOver reads it, e.g. «Для листів, 17 слів». */
   accessibilityLabel: string;
-  actions: readonly CollectionCardAction[];
+  actions?: readonly CollectionCardAction[];
   /** Opens the Collection. */
   onPress: () => void;
   /** Opens the Collection's menu. */
-  onLongPress: () => void;
+  onLongPress?: () => void;
   testID?: string;
 }) {
   const tokens = useTokens();
@@ -115,9 +115,6 @@ export function CollectionCard({
   );
 }
 
-/** The board's «+»: two bars crossing, in a 26 box. */
-const PLUS = '11,0 15,0 15,11 26,11 26,15 15,15 15,26 11,26 11,15 0,15 0,11 11,11';
-
 /**
  * The first card of the Collections grid (board 09): a dashed outline as tall
  * as a Collection's card, the red «+» tile at the top and «Нова колекція» at
@@ -153,9 +150,7 @@ export function NewCollectionCard({
     >
       <View style={[styles.plusEdge, { backgroundColor: colors.accentEdge }]}>
         <View style={[styles.plus, { backgroundColor: colors.accent }]}>
-          <Svg width={plus.glyph} height={plus.glyph} viewBox="0 0 26 26">
-            <Polygon points={PLUS} fill={colors.onAccent} />
-          </Svg>
+          <Icon name="plus" size={plus.glyph} color={colors.onAccent} />
         </View>
       </View>
       <WholeWordsText

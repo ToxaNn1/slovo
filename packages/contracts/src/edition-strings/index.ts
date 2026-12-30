@@ -17,13 +17,16 @@ import { HistoryStringsSchema } from './history';
 import { IdiomCardStringsSchema } from './idiom-card';
 import { KnowledgeStringsSchema } from './knowledge';
 import { LearningStringsSchema } from './learning';
+import { FeedbackStringsSchema } from './feedback';
 import { MistakeReportStringsSchema } from './mistake-report';
 import { MixStringsSchema } from './mix';
 import { NotificationBodyStringsSchema } from './notification-body';
 import { NotificationTemplatesStringsSchema } from './notification-templates';
 import { NotificationsStringsSchema } from './notifications';
 import { OnboardingStringsSchema } from './onboarding';
+import { OwnWordsStringsSchema } from './own-words';
 import { RarityTestStringsSchema } from './rarity-test';
+import { VocabularySizeStringsSchema } from './vocabulary-size';
 import { SearchStringsSchema } from './search';
 import { SettingsStringsSchema } from './settings';
 import { ShareStringsSchema } from './share';
@@ -58,12 +61,14 @@ export const EditionStringsSchema = z.strictObject({
   synonymRowCard: SynonymRowCardStringsSchema,
   tipCard: TipCardStringsSchema,
   favorites: FavoritesStringsSchema,
+  ownWords: OwnWordsStringsSchema,
   collections: CollectionsStringsSchema,
   history: HistoryStringsSchema,
   hiding: HidingStringsSchema,
   knowledge: KnowledgeStringsSchema,
   learning: LearningStringsSchema,
   mistakeReport: MistakeReportStringsSchema,
+  feedback: FeedbackStringsSchema,
   mix: MixStringsSchema,
   hidden: HiddenStringsSchema,
   stats: StatsStringsSchema,
@@ -73,6 +78,7 @@ export const EditionStringsSchema = z.strictObject({
   notificationTemplates: NotificationTemplatesStringsSchema,
   search: SearchStringsSchema,
   rarityTest: RarityTestStringsSchema,
+  vocabularySize: VocabularySizeStringsSchema,
   feedNotices: FeedNoticesStringsSchema,
   wordOfTheDayArchive: WordOfTheDayArchiveStringsSchema,
   dashboard: DashboardStringsSchema,
@@ -101,3 +107,4 @@ export {
 } from './shared';
 
 export { dateParts, type DateRoom, type DatesStrings } from './dates';
+export type { GuideSentence } from './settings';

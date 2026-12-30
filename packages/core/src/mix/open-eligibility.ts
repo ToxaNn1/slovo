@@ -33,10 +33,40 @@ export interface Eligibility {
 }
 
 /**
+ * The Rarity Range as the Vocabulary Size Test sets it: the new range
+ * stands and is kept once `set` resolves, so the result shows at once. The
+ * Cycle, the plan, the Feed and the Game, which read the whole pack to follow
+ * it, do so after `pause`, which lets the result draw first; without it, as in
+ * tools and tests, right after.
+ */
+export function setBeforeFollowed({
+  rarityRange,
+  hold,
+  pause = () => Promise.resolve(),
+}: Pick<Eligibility, 'rarityRange' | 'hold'> & {
+  pause?: (() => Promise<void>) | undefined;
+}): Pick<RarityRangeSetting, 'set' | 'state'> {
+  return {
+    get state() {
+      return rarityRange.state;
+    },
+    async set(range) {
+      const release = hold();
+      try {
+        await rarityRange.set(range);
+      } finally {
+        void pause().then(release);
+      }
+    },
+  };
+}
+
+/**
  * Opens the Entries over the reader's choices, read live: the Mix, then the
  * Rarity Range, then the Hidden Entries, each over the user state and
  * telling `eligibility` after each change. The Entries are made first, as
- * the Mix opens over their Categories; nothing reads an eligible Entry until
+ * the Mix opens over their Categories and Subcategories with a live Entry, so
+ * an empty one is never the only one in; nothing reads an eligible Entry until
  * all three are open. The one wiring the Core composition and its tests share.
  *
  * Each of the three makes its change and writes it before it publishes, so
@@ -47,6 +77,7 @@ export interface Eligibility {
 export async function openEligibility({
   content,
   edition,
+  comparison,
   userState,
   clock,
   eligibility,
@@ -54,6 +85,7 @@ export async function openEligibility({
 }: {
   content: ContentReadPort;
   edition: Parameters<typeof createEntries>[0]['edition'] & MixEdition & RarityRangeEdition;
+  comparison: Parameters<typeof createEntries>[0]['comparison'];
   userState: UserState;
   clock: Clock;
   eligibility: Subject<void>;
@@ -87,6 +119,7 @@ export async function openEligibility({
   const entries = createEntries({
     content,
     edition,
+    comparison,
     choices: {
       mix: () => mix.state,
       rarityRange: () => rarityRange.state,
@@ -94,12 +127,21 @@ export async function openEligibility({
     },
   });
   const rows = createEntryRows(entries);
-  const [word, correction] = await Promise.all([
-    entries.categories(),
-    entries.correctionCategories(),
+  const [word, correction, withWords] = await Promise.all([
+    entries.categoriesWithEntries('word'),
+    entries.categoriesWithEntries('correction'),
+    content.listSubcategoriesWithWords(),
   ]);
+  const subcategories = Object.fromEntries(
+    Object.entries(edition.subcategories).map(([categoryId, all]) => [
+      categoryId,
+      all.filter(({ id }) =>
+        withWords.some((one) => one.categoryId === categoryId && one.subcategoryId === id),
+      ),
+    ]),
+  );
   const mix = await openMix({
-    edition,
+    edition: { ...edition, subcategories },
     categories: { word, correction },
     userState,
     eligibility: followed,

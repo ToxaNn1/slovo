@@ -14,11 +14,19 @@ import Animated, {
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../primitives/Button';
+import { useCelebrationOnScreen } from '../primitives/sheets-on-screen';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens, type Tokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import { capitalMarkRoom, newLevelStamp, typeRoles, typeStyle, roleTextSize } from '../tokens';
+import {
+  capitalMarkRoom,
+  newLevelStamp,
+  trackingScale,
+  typeRoles,
+  typeStyle,
+  roleTextSize,
+} from '../tokens';
 import { StampHalftone } from './StampHalftone';
 import { bezierFn, REDUCED_FADE } from '../primitives/timing';
 
@@ -61,8 +69,6 @@ export function NewLevelScreen({
   const tokens = useTokens();
   const { voice } = useEdition();
   const mascotShown = useMascotShown();
-  // Every red face carries the light Theme's ink and cream, in both Themes.
-  const key = useSchemeColors('light');
   const reduceMotion = useReduceMotion();
   const { height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
@@ -74,6 +80,7 @@ export function NewLevelScreen({
       ? withTiming(1, REDUCED_FADE)
       : withDelay(land.delay, withTiming(1, LAND));
   }, [landed, reduceMotion]);
+  useCelebrationOnScreen();
   const numberStyle = useAnimatedStyle(() => {
     const t = landed.value;
     if (reduceMotion)
@@ -118,7 +125,7 @@ export function NewLevelScreen({
           style={[
             typeStyle('newLevelKicker', tokens),
             styles.kicker,
-            { top: gap(newLevelStamp.kicker.top), color: key.background },
+            { top: gap(newLevelStamp.kicker.top), color: tokens.colors.onAccent },
           ]}
         >
           {kicker}
@@ -137,7 +144,11 @@ export function NewLevelScreen({
           >
             <Text
               {...roleTextSize('newLevelNumber')}
-              style={[typeStyle('newLevelNumber', tokens), numberSize(fit), { color: key.ink }]}
+              style={[
+                typeStyle('newLevelNumber', tokens),
+                numberSize(fit, tokens),
+                { color: tokens.colors.onAccent },
+              ]}
             >
               {String(level)}
             </Text>
@@ -150,8 +161,8 @@ export function NewLevelScreen({
               typeStyle('newLevelTitle', tokens),
               styles.title,
               {
-                marginTop: gap(newLevelStamp.titleTop) - capitalMarkRoom('newLevelTitle'),
-                color: key.ink,
+                marginTop: gap(newLevelStamp.titleTop) - capitalMarkRoom('newLevelTitle', tokens),
+                color: tokens.colors.onAccent,
               },
             ]}
           >
@@ -164,7 +175,7 @@ export function NewLevelScreen({
             style={[
               typeStyle('newLevelLine', tokens),
               styles.line,
-              { marginTop: gap(newLevelStamp.lineTop), color: key.ink },
+              { marginTop: gap(newLevelStamp.lineTop), color: tokens.colors.onAccent },
             ]}
           >
             {line}
@@ -190,13 +201,13 @@ export function NewLevelScreen({
 }
 
 /** The number's type role drawn `fit` of its size, its capital mark kept in room. */
-function numberSize(fit: number) {
+function numberSize(fit: number, tokens: Tokens) {
   const { size, lineHeight, letterSpacing } = typeRoles.newLevelNumber;
   const drawn = { fontSize: Math.round(size * fit), lineHeight: Math.round(lineHeight * fit) };
-  const room = capitalMarkRoom('newLevelNumber', drawn);
+  const room = capitalMarkRoom('newLevelNumber', tokens, drawn);
   return {
     ...drawn,
-    letterSpacing: letterSpacing * fit,
+    letterSpacing: letterSpacing * trackingScale('newLevelNumber', tokens) * fit,
     paddingTop: room,
     marginTop: -room,
   };

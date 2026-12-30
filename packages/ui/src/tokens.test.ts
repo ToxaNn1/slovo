@@ -1,12 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
 
-import { EditionTokensSchema } from '@slovo/contracts';
+import { EditionTokensSchema, type FontFiles } from '@slovo/contracts';
 import {
+  appearanceTokens,
+  capitalMarkRoom,
+  paddedTypeStyle,
+  stressMarkRise,
   categoryTile,
   coreTokens,
   curatedGridBox,
   designTokens,
+  digitFace,
   fontScaleCap,
   roleTextSize,
   textSizeSteps,
@@ -58,6 +63,124 @@ describe('designTokens', () => {
   });
 });
 
+describe('appearanceTokens', () => {
+  const edition = EditionTokensSchema.parse(
+    JSON.parse(readFileSync(new URL('../../../editions/uk/tokens.json', import.meta.url), 'utf8')),
+  );
+  const malakhit = edition.colorSets?.find(({ id }) => id === 'malakhit');
+
+  it('draws today’s look while the reader has chosen nothing', () => {
+    expect(appearanceTokens(edition, {})).toEqual(designTokens(edition));
+  });
+
+  it('draws the default colour set and Word Font exactly as today’s look', () => {
+    expect(appearanceTokens(edition, { colorSet: 'kinovar', wordFont: 'poster' })).toEqual(
+      designTokens(edition),
+    );
+  });
+
+  it('draws both looks of the chosen colour set, and keeps the fonts and the radii', () => {
+    const tokens = appearanceTokens(edition, { colorSet: 'malakhit' });
+
+    expect(tokens.colors).toEqual({ light: malakhit?.light, dark: malakhit?.dark });
+    expect(tokens.fontFamilies).toEqual(designTokens(edition).fontFamilies);
+    expect(tokens.radii).toEqual(designTokens(edition).radii);
+  });
+
+  it('draws the default for an id the Edition does not declare', () => {
+    expect(appearanceTokens(edition, { colorSet: 'removed', wordFont: 'gone' })).toEqual(
+      designTokens(edition),
+    );
+  });
+
+  it('sets the whole app in the chosen Word Font, and keeps the Edition’s own families for the brand', () => {
+    const tokens = appearanceTokens(edition, { wordFont: 'book' });
+    const face = (name: TypeRole) => {
+      const { fontFamily, fontWeight } = typeStyle(name, tokens);
+      return [fontFamily, fontWeight];
+    };
+
+    expect(face('heroWord')).toEqual(['LiterataWord-ExtraBold', '800']);
+    expect(face('definition')).toEqual(['LiterataText-Regular', '400']);
+    expect(face('soonTag')).toEqual(['LiterataText-SemiBold', '600']);
+    expect(tokens.brandFontFamilies).toEqual(designTokens(edition).fontFamilies);
+  });
+});
+
+describe('a Word Font', () => {
+  const text: FontFiles = {
+    files: [
+      { weight: '600', family: 'Semi' },
+      { weight: '400', family: 'Regular' },
+    ],
+    trackingScale: 0.5,
+  };
+  const title: FontFiles = { files: [{ weight: '800', family: 'Title' }], trackingScale: 0.25 };
+  const tokens = { fontFamilies: { word: title, ui: text } };
+
+  it('draws a weight in the nearest file, the lighter of two as near, and states that file’s weight', () => {
+    // The Definition asks for 500, between the two; the «soon» tag for 700.
+    expect(typeRoles.definition.weight).toBe('500');
+    expect(typeStyle('definition', tokens)).toMatchObject({
+      fontFamily: 'Regular',
+      fontWeight: '400',
+    });
+    expect(typeStyle('soonTag', tokens)).toMatchObject({ fontFamily: 'Semi', fontWeight: '600' });
+  });
+
+  it('keeps its own share of each role’s tracking, and the role’s size', () => {
+    expect(typeStyle('heroWord', tokens)).toMatchObject({
+      fontFamily: 'Title',
+      fontSize: 44,
+      lineHeight: 46,
+      letterSpacing: -1.3 * 0.25,
+    });
+    expect(typeStyle('soonTag', tokens).letterSpacing).toBe(0.75);
+  });
+
+  it('gets room for its taller marks without moving the line', () => {
+    // The tallest mark rises 1.4 em and the deepest letter falls 0.302: 1.702 × 44 − 46 = 28.89.
+    expect(capitalMarkRoom('heroWord', tokens)).toBe(29);
+    expect(typeStyle('heroWord', tokens)).toMatchObject({ paddingTop: 29, marginTop: -29 });
+    expect(capitalMarkRoom('definition', tokens)).toBe(0);
+  });
+
+  it('keeps the tops of a small UI text on a line as tall as its size, in every font', () => {
+    // «3 з 10 · Чи знаєш ти це слово?», 15 on 15: iOS keeps 0.305 em of descent at the line's foot.
+    const above = (families: Parameters<typeof typeStyle>[1]) => {
+      const {
+        fontSize,
+        lineHeight,
+        paddingTop = 0,
+        marginTop = 0,
+      } = typeStyle('rarityTestCount', families);
+      expect(paddingTop + marginTop).toBe(0);
+      return (lineHeight + paddingTop) / fontSize - 0.305;
+    };
+    // The Stress mark over «і» in the notebook font; a capital «Й» in Onest.
+    expect(above(tokens)).toBeGreaterThanOrEqual(1.062);
+    expect(above({ fontFamilies: { word: 'Word', ui: 'Text' } })).toBeGreaterThanOrEqual(0.924);
+  });
+
+  it('leaves a text with a padding of its own without that room', () => {
+    const field = paddedTypeStyle('fieldText', tokens);
+    expect([field.paddingTop, field.marginTop]).toEqual([undefined, undefined]);
+  });
+
+  it('tells how far a Stress mark rises over the Lemma’s line, for the text above it', () => {
+    // Over «ї» the mark reaches 1.19 em, and the line holds its size less 0.302: 1.492 × 76 − 76.
+    expect(stressMarkRise('heroLemma', tokens)).toBe(38);
+    expect(stressMarkRise('heroLemma', { fontFamilies: { word: 'Word', ui: 'Text' } })).toBe(25);
+  });
+
+  it('draws its own digits, where the Edition’s word family takes the UI family’s', () => {
+    const brand = { fontFamilies: { word: 'Word', ui: 'Text' } };
+
+    expect(digitFace(brand, typeStyle('heroWord', brand))).toMatchObject({ fontFamily: 'Text' });
+    expect(digitFace(tokens, typeStyle('heroWord', tokens))).toBeUndefined();
+  });
+});
+
 describe('the UA Edition’s design tokens', () => {
   const tokens = designTokens(
     EditionTokensSchema.parse(
@@ -85,7 +208,7 @@ describe('the UA Edition’s design tokens', () => {
       tabBar: 'rgba(255, 244, 230, 0.94)',
       accent: '#FF3B2F',
       accentEdge: '#C4271D',
-      onAccent: '#140C0A',
+      onAccent: '#FFFFFF',
     });
   });
 
@@ -104,7 +227,7 @@ describe('the UA Edition’s design tokens', () => {
       tabBar: 'rgba(20, 12, 10, 0.94)',
       accent: '#FF3B2F',
       accentEdge: '#C4271D',
-      onAccent: '#140C0A',
+      onAccent: '#FFFFFF',
     });
   });
 
@@ -124,8 +247,8 @@ describe('the UA Edition’s design tokens', () => {
       lineHeight: 46,
       letterSpacing: -1.3,
       textTransform: 'none',
-      paddingTop: 10,
-      marginTop: -10,
+      paddingTop: 13,
+      marginTop: -13,
     });
     expect(typeStyle('definition', tokens)).toMatchObject({
       fontFamily: 'Onest',
@@ -175,24 +298,24 @@ describe('the Core’s shape, type and motion roles', () => {
   });
 
   it('gives a word role drawn at another size room for its capital marks at that size', () => {
-    // The Share Card's giant glyph, 320 points on a 320-point line, drawn at
-    // three times the size: Ї needs 1.255 × 960 = 1204.8 points of line.
-    expect(roleAt('shareGiant', 960)).toEqual({
+    // The poster's watermark, 32 points on a 32-point line, drawn at thirty
+    // times the size: the Stress mark over «ї» needs 1.325 × 960 = 1272 points of line, rounded up.
+    expect(roleAt('posterWatermark', coreTokens, 960)).toEqual({
       fontSize: 960,
       lineHeight: 960,
-      paddingTop: 245,
-      marginTop: -245,
+      paddingTop: 313,
+      marginTop: -313,
     });
-    // A role outside the word family needs no room at any size.
-    expect(roleAt('definition', 57)).toEqual({ fontSize: 57, lineHeight: 81 });
+    // A role whose line already holds its letters needs no room at any size.
+    expect(roleAt('definition', coreTokens, 57)).toEqual({ fontSize: 57, lineHeight: 81 });
   });
 
   it('keeps the button label’s 15-point line on the board', () => {
     expect(typeStyle('buttonLabel', coreTokens)).toMatchObject({
       fontSize: 15,
       lineHeight: 15,
-      paddingTop: 4,
-      marginTop: -4,
+      paddingTop: 5,
+      marginTop: -5,
     });
   });
 
@@ -254,19 +377,15 @@ describe('a type role’s Text size rule', () => {
   });
 
   it('never grows a giant number above its size, and keeps a streak-freeze number in its tile', () => {
-    expect(roleTextSize('levelNumber')).toEqual({ maxFontSizeMultiplier: fontScaleCap.fixed });
+    expect(roleTextSize('profileStreak')).toEqual({ maxFontSizeMultiplier: fontScaleCap.fixed });
     expect(roleTextSize('freezeNumber')).toEqual({ maxFontSizeMultiplier: fontScaleCap.tile });
   });
 
-  it('keeps the Best Streak tile’s number and label at their size, set as the title and eyebrow', () => {
+  it('keeps the Best Streak tile’s number and label at their size, so the tile keeps its box', () => {
     expect([roleTextSize('profileRecordNumber'), roleTextSize('profileRecordLabel')]).toEqual([
       { maxFontSizeMultiplier: fontScaleCap.fixed },
       { maxFontSizeMultiplier: fontScaleCap.fixed },
     ]);
-    expect(typeStyle('profileRecordNumber', coreTokens)).toEqual(
-      typeStyle('screenTitle', coreTokens),
-    );
-    expect(typeStyle('profileRecordLabel', coreTokens)).toEqual(typeStyle('eyebrow', coreTokens));
   });
 
   it("keeps a word set as a picture at its size at every phone text size (the hero word, a tip's title)", () => {

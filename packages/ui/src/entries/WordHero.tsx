@@ -7,11 +7,12 @@ import { Mascot } from '../primitives/Mascot';
 import { useEdition } from '../providers/EditionProvider';
 import { useMascotShown } from '../decor/MascotShown';
 import type { TextSize } from '../providers/FontSizeProvider';
-import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTokens } from '../providers/TokensProvider';
 import { typeStyle, wordHero, roleTextSize } from '../tokens';
 import { AccentGround } from './AccentGround';
 import { CategoryChip } from './CategoryChip';
-import { KickerRow } from './KickerRow';
+import { KickerRow, ReviewKickerRows } from './KickerRow';
+import { ReviewLabel } from './ReviewLabel';
 import { RevealDetail } from './reveal';
 import { WordHeadline } from './EntryCardHead';
 import { WordOfTheDayBadge } from './WordOfTheDayBadge';
@@ -34,6 +35,7 @@ export function WordHero({
   lemmaSize,
   onReveal,
   corner,
+  review = false,
 }: {
   card: WordCardModel;
   day: LocalDate;
@@ -41,9 +43,10 @@ export function WordHero({
   onReveal: () => void;
   /** The corner actions, set in one row beside the card's kicker (`KickerRow`). */
   corner: ReactNode | undefined;
+  /** Whether the Word is due for Review: «ПОВТОРЕННЯ» stands in one row with the kicker. */
+  review?: boolean;
 }) {
   const tokens = useTokens();
-  const key = useSchemeColors('light');
   const { strings, voice } = useEdition();
   const mascotShown = useMascotShown();
   return (
@@ -55,15 +58,25 @@ export function WordHero({
       letterAt={wordHero.letter.closed}
       style={styles.hero}
     >
-      <KickerRow testID="word-kicker-row" corner={corner}>
-        <WordOfTheDayBadge day={day} />
-      </KickerRow>
+      {review ? (
+        <ReviewKickerRows
+          testID="word-review-row"
+          corner={corner}
+          tag={<WordOfTheDayBadge day={day} />}
+        >
+          <ReviewLabel />
+        </ReviewKickerRows>
+      ) : (
+        <KickerRow testID="word-kicker-row" corner={corner}>
+          <WordOfTheDayBadge day={day} />
+        </KickerRow>
+      )}
       <RevealDetail step={0}>
         <Text
           {...roleTextSize('heroShout')}
           testID="word-hero-shout"
           {...voice}
-          style={[typeStyle('heroShout', tokens), styles.shout, { color: key.ink }]}
+          style={[typeStyle('heroShout', tokens), styles.shout, { color: tokens.colors.onAccent }]}
         >
           {strings.wordOfTheDay.shout}
         </Text>
@@ -75,7 +88,7 @@ export function WordHero({
       <View style={styles.spacer} />
       {/* Without the Mascot the button keeps its place at the right. */}
       <View style={[styles.closedFoot, !mascotShown && styles.footWithoutMascot]}>
-        <Mascot state="shouts" onRed width={wordHero.mascot} />
+        <Mascot state="shouts" ground="accent" width={wordHero.mascot} />
         <Button
           variant="onAccent"
           testID="word-reveal"

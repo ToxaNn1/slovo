@@ -1,6 +1,8 @@
 import { fill, inMixPlace, type EditionStrings, type MixPlace } from '@slovo/contracts';
 import { GAME_HUB_GROUPS, insteadOf, type GameModeOffer, type OfferedBest } from '@slovo/core';
-import type { GameHubMark } from '@slovo/ui';
+import type { GameHubMark, GameRule } from '@slovo/ui';
+
+import { FLASHCARDS_ROW, NEW_GAMES } from './new-games';
 
 /** The Edition's texts of the Game. */
 type GameStrings = EditionStrings['game'];
@@ -35,11 +37,34 @@ export function gameModeStrings(modes: GameModesStrings, modeId: string): GameMo
 }
 
 /**
+ * The pictures of each mode's rules, in the order of the Edition's lines. The
+ * numbers are the ones the lines name; the texts on them are the Edition's.
+ */
+const rulePictures = (
+  strings: GameStrings,
+): Readonly<Record<string, readonly GameRule['picture'][]>> => ({
+  timed: [
+    { kind: 'timeWithoutLives', seconds: 60 },
+    { kind: 'pickedWord' },
+    { kind: 'timeLost', label: fill(strings.round.timeLost, { seconds: '3' }) },
+  ],
+});
+
+/** The rules of the Game Mode, each line with its picture; `undefined` for a mode without rules. */
+export function gameRules(modeId: string, strings: GameStrings): readonly GameRule[] | undefined {
+  const pictures = rulePictures(strings)[modeId];
+  return gameModeStrings(strings.modes, modeId).rules?.map((text, index) => ({
+    text,
+    picture: pictures?.[index],
+  }));
+}
+
+/**
  * A Game Mode's row on the hub, in the Edition's texts: its one line and
  * its note. A mode that can't start is `locked` and says why («Виправлення
  * вимкнено. …») or, without a reason, «Ще розминається»; a mode played has its
- * record («Рекорд: 12 з 15», «Рекорд: 23») and is `played`; else it is
- * `fresh`, with no note. It throws for a mode without texts, or without a
+ * record («Рекорд: 12 з 15», «Рекорд: 23»), unless it is nought, and is
+ * `played`; else it is `fresh`, with no note. It throws for a mode without texts, or without a
  * text for the reason it can't start. A reason that names where the Mix is
  * reads its version for `mixPlace`.
  */
@@ -55,7 +80,8 @@ export function gameHubMode(
     return { ...base, note: refusalText(offer.modeId, reason, strings, mixPlace), mark: 'locked' };
   }
   if (offer.best === undefined) return { ...base, note: undefined, mark: 'fresh' };
-  return { ...base, note: recordText(offer.best, strings.hubRow), mark: 'played' };
+  const note = offer.best.result === 0 ? undefined : recordText(offer.best, strings.hubRow);
+  return { ...base, note, mark: 'played' };
 }
 
 /** Why the mode can't start, in the Edition's texts, or «Ще розминається» while no reason is known. */
@@ -138,29 +164,54 @@ export function bestText({ result, of }: OfferedBest, texts: GameStrings['modeBe
   return of === undefined ? fill(texts.count, { n }) : fill(texts.outOf, { n, total: String(of) });
 }
 
+/** A row of the mode screen: a Game Mode on offer, or Flashcards. */
+export type GameHubRow =
+  | { readonly kind: 'mode'; readonly id: string; readonly offer: GameModeOffer }
+  | { readonly kind: 'flashcards'; readonly id: typeof FLASHCARDS_ROW };
+
 /**
  * A group of the mode screen: its title in the Edition's texts, none for the
- * leading row, and its modes on offer.
+ * leading rows, and its rows.
  */
-export interface GameModeGroup {
-  readonly group: (typeof GAME_HUB_GROUPS)[number];
+export interface GameHubGroupRows {
+  readonly group: 'new' | (typeof GAME_HUB_GROUPS)[number];
   readonly title: string | undefined;
-  readonly offers: readonly GameModeOffer[];
+  readonly rows: readonly GameHubRow[];
 }
 
 /**
- * The modes on offer in the mode screen's groups, each under the group its
- * offer names: the leading row first, with no title, then the board's five in
- * the board's order, and the modes in the order they register; a group with no
- * mode on offer is left out.
+ * The mode screen's groups: the new games first, in the order of `newGames`,
+ * then the rest, each mode under the group its offer names: the leading rows
+ * with no title, closed by Flashcards, then the board's four in the board's
+ * order. The modes of a group keep the order they register in; a group with no
+ * row is left out.
  */
-export function gameModeGroups(
+export function gameHubGroups(
   offers: readonly GameModeOffer[],
   strings: GameStrings,
-): GameModeGroup[] {
-  return GAME_HUB_GROUPS.map((group) => ({
-    group,
-    title: group === 'lead' ? undefined : strings.groups[group],
-    offers: offers.filter((offer) => offer.group === group),
-  })).filter(({ offers: inGroup }) => inGroup.length > 0);
+  {
+    flashcards,
+    newGames = NEW_GAMES,
+  }: { readonly flashcards: boolean; readonly newGames?: readonly string[] },
+): GameHubGroupRows[] {
+  const modeRow = (offer: GameModeOffer): GameHubRow => ({ kind: 'mode', id: offer.modeId, offer });
+  const flashcardsRow: readonly GameHubRow[] = flashcards
+    ? [{ kind: 'flashcards', id: FLASHCARDS_ROW }]
+    : [];
+  const all = [...offers.map(modeRow), ...flashcardsRow];
+  const old = all.filter(({ id }) => !newGames.includes(id));
+  const groupOf = (row: GameHubRow) => (row.kind === 'mode' ? row.offer.group : 'lead');
+  const groups: GameHubGroupRows[] = [
+    {
+      group: 'new',
+      title: strings.groups.new,
+      rows: newGames.flatMap((game) => all.filter(({ id }) => id === game)),
+    },
+    ...GAME_HUB_GROUPS.map((group) => ({
+      group,
+      title: group === 'lead' ? undefined : strings.groups[group],
+      rows: old.filter((row) => groupOf(row) === group),
+    })),
+  ];
+  return groups.filter(({ rows }) => rows.length > 0);
 }

@@ -8,16 +8,31 @@ import { testStrings } from '../test-strings';
 const texts = {
   remaining: (seconds: number) => `${String(seconds)} seconds left`,
   shown: (seconds: number) => `${String(seconds)} s`,
+  lostSpoken: (seconds: number) => `minus ${String(seconds)} seconds`,
+  lostShown: (seconds: number) => `−${String(seconds)} s`,
 };
 
-function Timer({ remainingMs, running = false }: { remainingMs: number; running?: boolean }) {
+function Timer({
+  remainingMs,
+  running = false,
+  lost,
+  fresh = false,
+  totalMs = 60_000,
+}: {
+  remainingMs: number;
+  totalMs?: number;
+  running?: boolean;
+  lost?: { ms: number; round: number };
+  fresh?: boolean;
+}) {
   return (
     <EditionProvider edition={{ locale: 'uk' }} strings={testStrings({})}>
       <GameTimer
         remainingMs={remainingMs}
-        totalMs={60_000}
+        totalMs={totalMs}
         running={running}
-        texts={texts}
+        lost={lost}
+        texts={fresh ? { ...texts, lostSpoken: (seconds) => texts.lostSpoken(seconds) } : texts}
         testID="timer"
       />
     </EditionProvider>
@@ -25,12 +40,21 @@ function Timer({ remainingMs, running = false }: { remainingMs: number; running?
 }
 
 describe('GameTimer', () => {
-  let announce: jest.SpiedFunction<typeof AccessibilityInfo.announceForAccessibility>;
+  /** What VoiceOver was told, in order; a queued text ends with «(queued)», as it waits for the one before. */
+  let announced: string[];
   beforeEach(() => {
-    announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockReturnValue();
+    announced = [];
+    jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation((text) => {
+      announced.push(text);
+    });
+    jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
+      .mockImplementation((text, { queue }) => {
+        announced.push(queue === true ? `${text} (queued)` : text);
+      });
   });
   afterEach(() => {
-    announce.mockRestore();
+    jest.restoreAllMocks();
   });
 
   it('shows the whole seconds left, counted up, and reads them by name', async () => {
@@ -38,6 +62,29 @@ describe('GameTimer', () => {
 
     expect(screen.getByText('40 s')).toBeTruthy();
     expect(screen.getByLabelText('40 seconds left')).toBeTruthy();
+  });
+
+  it('shows the time a mistake took and reads it once a mistake', async () => {
+    const view = await render(<Timer remainingMs={40_000} lost={{ ms: 3000, round: 4 }} />);
+    // Drawn again with new texts, as the header draws them each time.
+    await view.rerender(<Timer remainingMs={39_000} lost={{ ms: 3000, round: 4 }} fresh />);
+
+    expect(screen.getByText('−3 s')).toBeTruthy();
+    expect(announced).toEqual(['minus 3 seconds']);
+
+    await view.rerender(<Timer remainingMs={39_000} />);
+    expect(screen.queryByText('−3 s')).toBeNull();
+
+    await view.rerender(<Timer remainingMs={36_000} lost={{ ms: 3000, round: 6 }} />);
+    expect(announced).toEqual(['minus 3 seconds', 'minus 3 seconds']);
+  });
+
+  // Review 25.12: 41 → 38 told both at once, and the time left cut the mistake's off.
+  it('reads the time left after the time a mistake took, not over it, when the mistake passes a ten', async () => {
+    const view = await render(<Timer remainingMs={41_000} />);
+    await view.rerender(<Timer remainingMs={38_000} lost={{ ms: 3000, round: 4 }} />);
+
+    expect(announced).toEqual(['minus 3 seconds', '38 seconds left (queued)']);
   });
 
   it('never shows less than none', async () => {
@@ -50,12 +97,12 @@ describe('GameTimer', () => {
     const view = await render(<Timer remainingMs={60_000} />);
     for (let ms = 59_500; ms >= 0; ms -= 500) await view.rerender(<Timer remainingMs={ms} />);
 
-    expect(announce.mock.calls.map(([text]) => text)).toEqual([
-      '50 seconds left',
-      '40 seconds left',
-      '30 seconds left',
-      '20 seconds left',
-      '10 seconds left',
+    expect(announced).toEqual([
+      '50 seconds left (queued)',
+      '40 seconds left (queued)',
+      '30 seconds left (queued)',
+      '20 seconds left (queued)',
+      '10 seconds left (queued)',
     ]);
   });
 
@@ -65,7 +112,7 @@ describe('GameTimer', () => {
     await view.rerender(<Timer remainingMs={38_000} />);
     await view.rerender(<Timer remainingMs={37_500} />);
 
-    expect(announce.mock.calls.map(([text]) => text)).toEqual(['38 seconds left']);
+    expect(announced).toEqual(['38 seconds left (queued)']);
   });
 
   describe('its bar', () => {
@@ -89,15 +136,17 @@ describe('GameTimer', () => {
     });
 
     it('empties on its own at the pace of the clock while it runs, with no new time drawn', async () => {
+      // A short whole time keeps the frames the test steps through few (each 16 ms frame runs the
+      // animation in JS), so it holds on a loaded machine; the pace it proves is the same share.
       jest.useFakeTimers();
-      await render(<Timer remainingMs={30_000} running />);
+      await render(<Timer remainingMs={1_000} totalMs={2_000} running />);
       await act(async () => {
-        await jest.advanceTimersByTimeAsync(15_000);
+        await jest.advanceTimersByTimeAsync(500);
       });
 
       expect(barLeft()).toBeCloseTo(0.25, 1);
       await act(async () => {
-        await jest.advanceTimersByTimeAsync(15_000);
+        await jest.advanceTimersByTimeAsync(500);
       });
       expect(barLeft()).toBe(0);
     });

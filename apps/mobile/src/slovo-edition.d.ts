@@ -47,8 +47,23 @@ declare module 'slovo-app/splash' {
   export default splash;
 }
 
+/** The app icons the reader may choose: the default one's id and each icon's id with its preview picture. */
+declare module 'slovo-app/icons' {
+  const icons: {
+    readonly default: string;
+    readonly icons: readonly { readonly id: string; readonly preview: number | { uri: string } }[];
+  };
+  export default icons;
+}
+
 /** The asset id of every bundled Edition's font, by file name without the extension. */
 declare module 'slovo-editions/fonts' {
   const fonts: Readonly<Record<string, number>>;
   export default fonts;
+}
+
+/** The asset id of every Word Font besides the default, by its family in `tokens.json`. */
+declare module 'slovo-editions/word-fonts' {
+  const wordFonts: Readonly<Record<string, number>>;
+  export default wordFonts;
 }

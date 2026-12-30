@@ -5,6 +5,7 @@ import { ShareSheet } from '@slovo/ui';
 import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import type { ShareCard } from '../shell-value';
+import { useDevicePhotos } from './device-photos';
 import { sessionShareFormat, shareCardFileName } from './share-card';
 
 /**
@@ -27,6 +28,9 @@ export function ShareCardSheet({
 }) {
   const composition = useComposition();
   const content = buildShareCardContent(subject, editionStrings, edition.locale, deviceClock);
+  const photos = useDevicePhotos((format) => {
+    void composition.analytics.shareCardSaved(kind, format);
+  });
   const badge = 'badge' in subject ? subject.badge : undefined;
   const family =
     badge === undefined ? undefined : edition.badgeFamilies.find(({ id }) => id === badge.family);
@@ -54,6 +58,7 @@ export function ShareCardSheet({
         })
       }
       onClose={onClose}
+      photos={photos}
     />
   );
 }

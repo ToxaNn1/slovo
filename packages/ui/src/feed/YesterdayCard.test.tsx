@@ -11,7 +11,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { Dimensions, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
-import { entryCardFrame, feedShort, quizOption, swipeStampLayout, yesterdayCard } from '../tokens';
+import { feedShort, noticeOverrunSettles, quizOption, yesterdayCard } from '../tokens';
 
 const strings = testStrings({
   feedNotices: {
@@ -66,7 +66,8 @@ async function renderFeed({
   given = quiz,
   reduceMotion = false,
   fill = false,
-}: { given?: YesterdayQuiz; reduceMotion?: boolean; fill?: boolean } = {}) {
+  onOverrun,
+}: { given?: YesterdayQuiz; reduceMotion?: boolean; fill?: boolean; onOverrun?: () => void } = {}) {
   const onAnswer = jest.fn();
   await render(
     <ReduceMotionProvider reduceMotion={reduceMotion}>
@@ -78,7 +79,13 @@ async function renderFeed({
             onIndexChange={jest.fn()}
             renderPage={(page) =>
               page === 'yesterday' ? (
-                <YesterdayCard word={word} quiz={given} fill={fill} onAnswer={onAnswer} />
+                <YesterdayCard
+                  word={word}
+                  quiz={given}
+                  fill={fill}
+                  onAnswer={onAnswer}
+                  onOverrun={onOverrun}
+                />
               ) : (
                 <Text>Next</Text>
               )
@@ -147,12 +154,12 @@ describe('the Yesterday card', () => {
     expect(within(card).getByTestId('yesterday-options')).toBeTruthy();
   });
 
-  it('filled, on its own page or under the Weekly Recap, ends where a framed Word card ends, the question on top and the answers at the bottom (owner, 23.11)', async () => {
+  it('filled, on its own page or under the Weekly Recap, leaves no room under it, the question on top and the answers at the bottom (owner, 28.12)', async () => {
     await renderFeed({ fill: true });
 
-    expect(screen.getByTestId('yesterday')).toHaveStyle({
-      paddingBottom: swipeStampLayout.room + entryCardFrame.shadow,
-    });
+    expect(screen.getByTestId('yesterday')).toHaveStyle({ flex: 1 });
+    const { style } = screen.getByTestId('yesterday').props as { style: StyleProp<ViewStyle> };
+    expect(StyleSheet.flatten(style)?.paddingBottom).toBeUndefined();
     expect(screen.getByTestId('yesterday-answers')).toHaveStyle({ marginTop: 'auto' });
   });
 
@@ -216,6 +223,25 @@ describe('the Yesterday card', () => {
         },
       });
       expect(more()).toBeNull();
+    });
+
+    it('says so once its texts have settled, also when only its blank foot is cut', async () => {
+      const onOverrun = jest.fn();
+      await renderFeed({ fill: true, onOverrun });
+      await layOut({ height: 370, content: 380 });
+      await pass(noticeOverrunSettles - 1);
+      expect(onOverrun).not.toHaveBeenCalled();
+      await pass(1);
+      expect(onOverrun).toHaveBeenCalledTimes(1);
+    });
+
+    it('says nothing when it was too short for a moment only', async () => {
+      const onOverrun = jest.fn();
+      await renderFeed({ fill: true, onOverrun });
+      await layOut({ height: 240, content: 380 });
+      await layOut({ height: 380, content: 380 });
+      await pass(noticeOverrunSettles);
+      expect(onOverrun).not.toHaveBeenCalled();
     });
 
     it('shows no sign when every option fits', async () => {
