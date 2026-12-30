@@ -1,5 +1,5 @@
 import { FEEDBACK_TEXT_LENGTH, FeedbackEmailSchema, type FeedbackKind } from '@slovo/contracts';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   ScrollView,
@@ -14,6 +14,7 @@ import { BottomSheet } from '../primitives/BottomSheet';
 import { Button } from '../primitives/Button';
 import { SegmentedControl } from '../primitives/SegmentedControl';
 import { SheetTitle } from '../primitives/SheetParts';
+import { useFieldOverKeyboard } from '../primitives/use-field-over-keyboard';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
@@ -93,20 +94,11 @@ export function FeedbackSheet({
   // As in the Mistake Report's sheet: once the keyboard settles, up or down,
   // the field typed in would sit below the fold of the shrunk sheet. The end
   // shows the email; on the smallest phone the text is above it, out of sight.
-  const toField = useCallback(() => {
+  const toField = () => {
     if (inText.current) scroll.current?.scrollTo({ y: textTop.current, animated: true });
     else scroll.current?.scrollToEnd({ animated: true });
-  }, []);
-  useEffect(() => {
-    if (!visible) return undefined;
-    const listeners = [
-      Keyboard.addListener('keyboardDidShow', toField),
-      Keyboard.addListener('keyboardDidHide', toField),
-    ];
-    return () => {
-      for (const listener of listeners) listener.remove();
-    };
-  }, [visible, toField]);
+  };
+  const onScrollLayout = useFieldOverKeyboard(visible, toField);
 
   const fieldStyle = [
     paddedTypeStyle('fieldText', tokens),
@@ -127,6 +119,7 @@ export function FeedbackSheet({
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         ref={scroll}
+        onLayout={onScrollLayout}
         testID={`${testID}-content`}
         bounces={false}
         keyboardDismissMode="on-drag"

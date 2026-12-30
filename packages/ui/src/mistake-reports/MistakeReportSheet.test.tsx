@@ -1,7 +1,7 @@
 import { EditionProvider, MistakeReportSheet } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Keyboard, ScrollView, type KeyboardEvent } from 'react-native';
+import { Keyboard, Platform, ScrollView, type KeyboardEvent } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 import { typeRoles } from '../tokens';
@@ -191,6 +191,39 @@ describe('MistakeReportSheet', () => {
     expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
     listen.mockRestore();
     scrollToEnd.mockRestore();
+  });
+
+  it('on Android scrolls to the comment again as the sheet shrinks after the keyboard, not as it opens', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const listen = jest.spyOn(Keyboard, 'addListener');
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+    const laidOut = (height: number) =>
+      fireEvent(screen.getByTestId('mistake-report-content'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 327, height } },
+      });
+    await renderSheet();
+    await laidOut(400);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+
+    await act(() => {
+      for (const [name, handler] of listen.mock.calls) {
+        if (name === 'keyboardDidShow')
+          handler({
+            duration: 0,
+            easing: 'keyboard',
+            endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 344 },
+          });
+      }
+    });
+    const asked = scrollToEnd.mock.calls.length;
+    await laidOut(210);
+    expect(scrollToEnd).toHaveBeenCalledTimes(asked + 1);
+    await laidOut(210);
+    expect(scrollToEnd).toHaveBeenCalledTimes(asked + 1);
+
+    listen.mockRestore();
+    scrollToEnd.mockRestore();
+    os.restore();
   });
 
   it('brings the comment field back above «Send» once a drag has closed the keyboard (QA 10.12)', async () => {
