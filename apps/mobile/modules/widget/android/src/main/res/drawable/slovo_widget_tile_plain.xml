@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The plain tile with a dashed edge: an empty widget, or the sleeping one. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item>
+    <shape>
+      <solid android:color="@color/slovo_widget_empty_background" />
+      <corners android:radius="@dimen/slovo_widget_radius" />
+    </shape>
+  </item>
+  <item>
+    <shape>
+      <stroke
+        android:width="2dp"
+        android:color="@color/slovo_widget_edge"
+        android:dashWidth="6dp"
+        android:dashGap="4dp" />
+      <corners android:radius="@dimen/slovo_widget_radius" />
+    </shape>
+  </item>
+</layer-list>

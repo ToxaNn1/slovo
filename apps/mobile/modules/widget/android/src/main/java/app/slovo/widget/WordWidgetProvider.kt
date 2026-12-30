@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Receives what changes the widget: a widget placed, its own turn, and what
+ * Receives what changes the widget: a widget placed or resized, its own turn, and what
  * ends or shifts that turn's alarm, namely a restart of the phone, an update
  * of the app and a change of the time, the date or the time zone.
  */
@@ -23,6 +23,7 @@ class WordWidgetProvider : AppWidgetProvider() {
   companion object {
     private val REDRAWS = setOf(
       AppWidgetManager.ACTION_APPWIDGET_UPDATE,
+      AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED,
       WordWidget.TURN,
       Intent.ACTION_BOOT_COMPLETED,
       Intent.ACTION_MY_PACKAGE_REPLACED,

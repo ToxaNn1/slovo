@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- `updatePeriodMillis` is 0: the system's own period wakes the phone; `WordWidget` draws each turn. -->
+<!-- One widget, 4×2 when placed, from 2×2 up: `WidgetFamily` picks the look of its size.
+     `updatePeriodMillis` is 0: the system's own period wakes the phone; `WordWidget` draws each turn. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools"
   android:description="@string/slovo_widget_description"
-  android:initialLayout="@layout/slovo_widget"
-  android:minWidth="180dp"
-  android:minHeight="80dp"
-  android:previewLayout="@layout/slovo_widget"
+  android:initialLayout="@layout/slovo_widget_empty"
+  android:minWidth="250dp"
+  android:minHeight="110dp"
+  android:minResizeWidth="110dp"
+  android:minResizeHeight="110dp"
+  android:previewImage="@drawable/slovo_widget_preview"
   android:resizeMode="horizontal|vertical"
+  android:targetCellWidth="4"
+  android:targetCellHeight="2"
   android:updatePeriodMillis="0"
   android:widgetCategory="home_screen"
   tools:targetApi="s" />

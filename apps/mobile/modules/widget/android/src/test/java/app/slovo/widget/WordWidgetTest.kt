@@ -7,8 +7,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
 import android.os.Looper
-import android.widget.TextView
+import android.util.SizeF
+import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.util.TimeZone
@@ -25,7 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-private val EDITION = WidgetEdition(id = "uk", scheme = "slovo", openApp = "Відкрий SLOVO")
+private val EDITION = WidgetEdition(id = "uk", scheme = "slovo")
 
 /** 30.12.2026, 21:31 in Kyiv. */
 private val NOW = checkNotNull(WidgetClock.instant("2026-12-30T19:31:00Z"))
@@ -49,7 +51,7 @@ class WordWidgetTest {
 
   /** Places a widget and waits for the draw the system asks for then, by the real clock. */
   private fun place(): Int {
-    val widget = widgets.createWidget(WordWidgetProvider::class.java, R.layout.slovo_widget)
+    val widget = widgets.createWidget(WordWidgetProvider::class.java, R.layout.slovo_widget_empty)
     val drawn = CountDownLatch(1)
     WordWidget.draw(context) { drawn.countDown() }
     assertTrue(drawn.await(10, TimeUnit.SECONDS))
@@ -59,11 +61,17 @@ class WordWidgetTest {
   private fun draw(now: Long = NOW, cadence: WidgetCadence = WordWidget.CADENCE) =
     WordWidget.drawNow(context, EDITION, cadence, now)
 
-  private fun text(widget: Int, id: Int): String =
-    widgets.getViewFor(widget).findViewById<TextView>(id).text.toString()
+  private fun spoken(widget: Int): String =
+    widgets.getViewFor(widget).findViewById<View>(WidgetFrame.ROOT).contentDescription.toString()
+
+  private fun resize(widget: Int, vararg sizes: SizeF) {
+    val options = Bundle()
+    options.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(*sizes))
+    AppWidgetManager.getInstance(context).updateAppWidgetOptions(widget, options)
+  }
 
   private fun tapped(widget: Int): Intent {
-    widgets.getViewFor(widget).findViewById<android.view.View>(R.id.slovo_widget).performClick()
+    widgets.getViewFor(widget).findViewById<View>(WidgetFrame.ROOT).performClick()
     shadowOf(Looper.getMainLooper()).idle()
     return shadowOf(context).nextStartedActivity
   }
@@ -76,8 +84,7 @@ class WordWidgetTest {
     val shown = checkNotNull(WidgetSnapshot.decode(snapshot()))
     val id = WidgetDay.picks(shown.allEntries, listOf(NOW), 3_600_000, "allEntries", kyiv).single()
     val entry = shown.entries(listOf(id)).single()
-    assertEquals(entry.headline, text(widget, R.id.slovo_widget_headline))
-    assertEquals(entry.secondLine, text(widget, R.id.slovo_widget_second_line))
+    assertEquals("РІДКІСНЕ СЛОВО. ${entry.voiceOver}", spoken(widget))
     val tap = tapped(widget)
     assertEquals("slovo://entry/$id?from=widget&key=KEY&edition=uk", tap.dataString)
     assertEquals(context.packageName, tap.`package`)
@@ -93,7 +100,7 @@ class WordWidgetTest {
     for (text in texts) {
       if (text != null) write(text)
       draw()
-      assertEquals("Відкрий SLOVO", text(widget, R.id.slovo_widget_headline))
+      assertEquals("РІДКІСНЕ СЛОВО. Відкрий SLOVO", spoken(widget))
       assertEquals("slovo://?edition=uk", tapped(widget).dataString)
     }
   }
@@ -121,7 +128,33 @@ class WordWidgetTest {
     draw(now = late)
     val shown = checkNotNull(WidgetSnapshot.decode(snapshot()))
     val id = WidgetDay.picks(shown.allEntries, listOf(late), 3_600_000, "allEntries", kyiv).single()
-    assertEquals(shown.entries(listOf(id)).single().headline, text(widget, R.id.slovo_widget_headline))
+    assertEquals("РІДКІСНЕ СЛОВО. ${shown.entries(listOf(id)).single().voiceOver}", spoken(widget))
+  }
+
+  @Test
+  fun `each widget takes the look of its own size, and a new one once it is resized`() {
+    write(snapshot())
+    val (first, second) = place() to place()
+    resize(first, SizeF(150f, 170f))
+    resize(second, SizeF(330f, 360f))
+    draw()
+    fun shows(widget: Int, id: Int) = widgets.getViewFor(widget).findViewById<View>(id) != null
+    assertFalse(shows(first, R.id.slovo_widget_second_line))
+    assertTrue(shows(second, R.id.slovo_widget_example))
+    resize(first, SizeF(330f, 170f))
+    draw()
+    assertTrue(shows(first, R.id.slovo_widget_play))
+  }
+
+  @Test
+  fun `the medium widget sleeps on the day its Word of the Day was Seen, and wakes on the next`() {
+    write(snapshot { put("wordOfTheDaySeenOn", "2026-12-30") })
+    val widget = place()
+    draw()
+    assertEquals("РІДКІСНЕ СЛОВО. Слово дня переглянуто", spoken(widget))
+    assertEquals("slovo://?edition=uk", tapped(widget).dataString)
+    draw(now = NOW + 3 * 3_600_000)
+    assertTrue(checkNotNull(tapped(widget).dataString).startsWith("slovo://entry/"))
   }
 
   @Test
@@ -164,6 +197,7 @@ class WordWidgetTest {
       assertTrue(action, WordWidgetProvider.redraws(action))
     }
     assertTrue(WordWidgetProvider.redraws(WordWidget.TURN))
+    assertTrue(WordWidgetProvider.redraws(AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED))
   }
 
   @Test

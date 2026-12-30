@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The medium widget's play square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="44dp"
+  android:height="44dp"
+  android:viewportWidth="44"
+  android:viewportHeight="44">
+  <path android:pathData="M12,0 L32,0 A12,12 0 0 1 44,12 L44,32 A12,12 0 0 1 32,44 L12,44 A12,12 0 0 1 0,32 L0,12 A12,12 0 0 1 12,0 Z" android:fillColor="@color/slovo_widget_accent" />
+  <path android:pathData="M16.5,14.5 L29.7,22 L16.5,29.5 Z" android:fillColor="@color/slovo_widget_on_accent" />
+</vector>

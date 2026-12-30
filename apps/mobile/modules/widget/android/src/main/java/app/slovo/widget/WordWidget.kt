@@ -6,30 +6,32 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.util.Log
-import android.view.View
+import android.util.SizeF
 import android.widget.RemoteViews
 import java.util.TimeZone
 import java.util.concurrent.Executors
 
-/** What the widget takes from the Edition and the AppConfig, which the prebuild writes into the app's strings. */
-data class WidgetEdition(val id: String, val scheme: String, val openApp: String) {
+/** What the widget takes from the Edition and the AppConfig, which the prebuild writes into its resources. */
+data class WidgetEdition(val id: String, val scheme: String) {
   /**
    * The link that opens `entry` as the widget's, with the snapshot's `key`, or
    * without an Entry the app's root: the links of iOS's `EditionInfo.url`.
+   * With `play`, the app also reads the Entry's Word once as it opens.
    */
-  fun link(entry: WidgetEntry?, key: String?): String {
+  fun link(entry: WidgetEntry?, key: String?, play: Boolean = false): String {
     if (entry == null) return "$scheme://?edition=$id"
     val keyParam = key?.let { "&key=$it" } ?: ""
-    return "$scheme://entry/${entry.id}?from=widget$keyParam&edition=$id"
+    val playParam = if (play) "&play=1" else ""
+    return "$scheme://entry/${entry.id}?from=widget$keyParam$playParam&edition=$id"
   }
 
   companion object {
     fun of(context: Context) = WidgetEdition(
       id = context.getString(R.string.slovo_widget_edition_id),
       scheme = context.getString(R.string.slovo_widget_scheme),
-      openApp = context.getString(R.string.slovo_widget_open_app),
     )
   }
 }
@@ -51,6 +53,9 @@ object WordWidget {
 
   /** The shortest window Android lets an inexact alarm have. */
   private const val SHORTEST_WINDOW = 10 * 60 * 1000L
+
+  /** The size of a launcher that names none: the one the widget is placed in, 4×2. */
+  private val PLACED = SizeF(250f, 110f)
 
   private val drawing = Executors.newSingleThreadExecutor()
 
@@ -84,26 +89,35 @@ object WordWidget {
     setTurn(context, now, moments[1])
 
     val picked = WidgetDay.picks(entries.map { it.id }, listOf(now), cadence.step, SHUFFLE_KEY, zone)
-    val entry = pinned?.entry ?: entries.firstOrNull { it.id == picked.firstOrNull() }
-    manager.updateAppWidget(placed, views(context, edition, entry, edition.link(entry, snapshot?.linkKey)))
+    val moment = WidgetMoment(
+      date = now,
+      entry = pinned?.entry ?: entries.firstOrNull { it.id == picked.firstOrNull() },
+      pinned = pinned != null,
+      linkKey = snapshot?.linkKey,
+      streak = WidgetDay.streakDays(snapshot?.streak, now, zone),
+      wordOfTheDaySeen = snapshot?.wordOfTheDaySeenOn == WidgetDay.localDate(now, zone),
+    )
+    val frame = WidgetFrame(context, edition)
+    for (id in placed) {
+      manager.updateAppWidget(id, views(frame, moment, manager.getAppWidgetOptions(id)))
+    }
   }
 
-  private fun views(context: Context, edition: WidgetEdition, entry: WidgetEntry?, link: String) =
-    RemoteViews(context.packageName, R.layout.slovo_widget).apply {
-      setTextViewText(R.id.slovo_widget_headline, entry?.headline ?: edition.openApp)
-      setTextViewText(R.id.slovo_widget_second_line, entry?.secondLine)
-      setViewVisibility(R.id.slovo_widget_second_line, if (entry == null) View.GONE else View.VISIBLE)
-      setContentDescription(R.id.slovo_widget, entry?.voiceOver ?: edition.openApp)
-      val open = Intent(Intent.ACTION_VIEW, Uri.parse(link))
-        .setPackage(context.packageName)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      setOnClickPendingIntent(
-        R.id.slovo_widget,
-        PendingIntent.getActivity(
-          context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        ),
-      )
+  /** The widget in each size its launcher may show it in, which then picks one by itself. */
+  private fun views(frame: WidgetFrame, moment: WidgetMoment, options: Bundle): RemoteViews {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      @Suppress("DEPRECATION") // The typed getter is Android 13's.
+      val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty()
+      if (sizes.isNotEmpty()) return RemoteViews(sizes.distinct().associateWith { frame.views(moment, it) })
     }
+    fun size(width: String, height: String) =
+      SizeF(options.getInt(width).toFloat(), options.getInt(height).toFloat())
+        .takeIf { it.width > 0 && it.height > 0 } ?: PLACED
+    val portrait = size(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+    val landscape = size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+    if (portrait == landscape) return frame.views(moment, portrait)
+    return RemoteViews(frame.views(moment, landscape), frame.views(moment, portrait))
+  }
 
   /**
    * Sets the next draw for `next` by the wall clock, without waking the phone:
