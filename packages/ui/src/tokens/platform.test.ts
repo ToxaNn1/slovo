@@ -106,3 +106,10 @@ describe('the tabs over the bar under them', () => {
     expect(platformDrawing('android').homeIndicatorOverlap).toBe(0);
   });
 });
+
+describe('the room under a card that fills its page', () => {
+  it('goes to the card on an Android phone shorter than the iPhone SE, never on iOS', () => {
+    expect(platformDrawing('ios').cardFillsBelow).toBe(0);
+    expect(platformDrawing('android').cardFillsBelow).toBe(667);
+  });
+});

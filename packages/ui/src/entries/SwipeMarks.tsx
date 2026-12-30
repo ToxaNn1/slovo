@@ -10,7 +10,7 @@ import Animated from 'react-native-reanimated';
 
 import { FeedPageActions, useFeedPage } from '../primitives/FeedPage';
 import { useSwipeDemo } from './swipe-demo';
-import { StampCoverContext } from './stamp-cover';
+import { StampCoverContext, useStampRoom } from './stamp-cover';
 import { useEdition } from '../providers/EditionProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { swipeStampLayout } from '../tokens';
@@ -104,6 +104,7 @@ export function SwipeMarks({
   const [stampHeight, setStampHeight] = useState(0);
   const stampCover =
     fill && mark !== undefined && stampHeight > 0 ? stampHeight + swipeStampLayout.coverReach : 0;
+  const stampRoom = useStampRoom();
   const { markDistance, drag } = card;
   useHoldsRestWhile('swipe', () => {
     'worklet';
@@ -113,7 +114,10 @@ export function SwipeMarks({
   return (
     <FeedPageActions actions={markActions} onAction={onAction}>
       {/* A card that fills its page leaves room under it for the stamp, which the page would cut. */}
-      <View testID="swipe-frame" style={[styles.frame, fill && styles.filled]}>
+      <View
+        testID="swipe-frame"
+        style={[styles.frame, fill && [styles.fill, { paddingBottom: stampRoom }]]}
+      >
         <GestureDetector gesture={pan}>
           <Animated.View
             testID="swipe-card"
@@ -149,5 +153,4 @@ export function SwipeMarks({
 const styles = StyleSheet.create({
   frame: { flexShrink: 1 },
   fill: { flexGrow: 1 },
-  filled: { flexGrow: 1, paddingBottom: swipeStampLayout.room },
 });

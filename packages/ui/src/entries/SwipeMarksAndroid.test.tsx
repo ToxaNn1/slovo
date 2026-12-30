@@ -1,0 +1,107 @@
+import type { EntryFeedCard, Haptics } from '@slovo/core';
+import { EditionProvider, EntryCard, HapticsProvider, UndoToastProvider } from '@slovo/ui';
+import { entryCardFrame } from '@slovo/ui/tokens';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { render, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import { testStrings } from '../test-strings';
+
+// Drawn as on Android, whose file Metro alone takes (`platform-os.ts`).
+jest.mock('../tokens/platform-os', () => ({ drawnOn: 'android' }));
+
+const strings = testStrings({
+  idiomCard: {
+    tabs: { essence: 'Essence', origin: 'Origin', example: 'Example' },
+    idiomTypes: { idiom: 'idiom', placeName: 'place name', proverb: 'proverb' },
+    heading: '{expression}, {type}',
+    etymology: 'Origin',
+    source: 'Source: {source}',
+  },
+  knowledge: {
+    known: 'Known',
+    unknown: 'Unknown',
+    review: 'Review',
+    swipe: {
+      edges: { known: 'KNOW', unknown: "DON'T KNOW" },
+      stamps: { known: '✓ KNOW', unknown: '✗ NEW', correctionKnown: '✓ I SAY IT RIGHT' },
+      toasts: {
+        known: 'Marked: known',
+        unknown: 'Marked: unknown',
+        correctionKnown: 'Marked: I say it right',
+      },
+      undo: 'Undo',
+    },
+  },
+});
+
+const card: EntryFeedCard = {
+  kind: 'idiom',
+  entryId: 'c1',
+  model: {
+    kind: 'idiom',
+    idiomId: 'c1',
+    expression: 'Berdychiv',
+    idiomType: 'placeName',
+    primaryDefinition: 'A town in the Zhytomyr region.',
+    extraDefinitions: [],
+    examples: [],
+    etymology: 'Named after the Berdy tribe.',
+    sourceNames: [],
+  },
+};
+
+const haptics: Haptics = {
+  selection: jest.fn(),
+  impactLight: jest.fn(),
+  impactMedium: jest.fn(),
+  success: jest.fn(),
+  warning: jest.fn(),
+};
+
+const window = Dimensions.get('window');
+
+async function renderMarked(size: { width: number; height: number }) {
+  Dimensions.set({ window: { ...window, ...size } });
+  await render(
+    <GestureHandlerRootView>
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <HapticsProvider haptics={haptics}>
+          <UndoToastProvider>
+            <EntryCard
+              card={card}
+              slots={{
+                corner: null,
+                swipe: { mark: 'known', onMark: () => undefined, onUndo: () => undefined },
+              }}
+            />
+          </UndoToastProvider>
+        </HapticsProvider>
+      </EditionProvider>
+    </GestureHandlerRootView>,
+  );
+}
+
+afterEach(() => {
+  Dimensions.set({ window });
+});
+
+/** How high the stamp's box stands over the card's tab bar, whatever room lies under the card. */
+const OVER_THE_BAR = 10;
+
+// «Суфлер» on a 360 × 640 phone: its tab had room for one line, and opened into its scroll.
+describe('a card that fills its page on Android', () => {
+  it.each([
+    { phone: 'shorter than the iPhone SE', size: { width: 360, height: 640 }, room: 0 },
+    { phone: 'as tall as the iPhone SE', size: { width: 375, height: 667 }, room: 40 },
+  ])('leaves $room points under it on a phone $phone', async ({ size, room }) => {
+    await renderMarked(size);
+
+    expect(screen.getByTestId('swipe-frame')).toHaveStyle({ paddingBottom: room });
+    // The stamp keeps its place on the card, over the tab names.
+    expect(screen.getByTestId('swipe-stamp')).toHaveStyle({
+      bottom: room + entryCardFrame.padding.bottom + entryCardFrame.tabBar.height + OVER_THE_BAR,
+    });
+  });
+});
