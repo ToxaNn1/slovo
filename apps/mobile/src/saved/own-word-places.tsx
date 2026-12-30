@@ -1,6 +1,7 @@
 import type { OwnWordPlace } from '@slovo/core';
 import { NavigationRow, OwnWordPlacesSheet, SettingsGroup } from '@slovo/ui';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 
 import { useComposition } from '@/composition';
 import { editionStrings } from '@/edition/edition';
@@ -23,7 +24,8 @@ const PLACES = [
  * Own Words besides Review, Collections and Search, with a picture of the
  * reader's newest word there and one line of what it does. A switch takes
  * effect at once; «Готово» only closes the sheet. «Ігри» stands there only
- * while «Пари», the one Game Mode that asks Own Words, is on.
+ * while «Пари», the one Game Mode that asks Own Words, is on, and «Віджет»
+ * only on iOS, as Android has no widget.
  */
 export function OwnWordPlacesRow() {
   const { places, setPlace } = useOwnWordPlaces();
@@ -45,7 +47,9 @@ export function OwnWordPlacesRow() {
       </SettingsGroup>
       <OwnWordPlacesSheet
         visible={visible}
-        places={PLACES.filter((place) => place !== 'games' || pairs).map((place) => ({
+        places={PLACES.filter(
+          (place) => (place !== 'games' || pairs) && (place !== 'widget' || Platform.OS === 'ios'),
+        ).map((place) => ({
           place,
           shown: places[place],
           ...strings[place],

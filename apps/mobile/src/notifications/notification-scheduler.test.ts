@@ -353,6 +353,18 @@ describe('the notification scheduler on Android', () => {
     ]);
   });
 
+  it('delivers what the plan brings at once immediately, on the channel of its sound', async () => {
+    const { module, notifications } = mockNotifications();
+
+    await createNotificationScheduler(notifications, android).replacePlan([
+      planned({ date: '2020-10-15', atOnce: true, sound: 'silent' }),
+    ]);
+
+    expect(module.scheduleNotificationAsync.mock.calls.map(([{ trigger }]) => trigger)).toEqual([
+      { channelId: 'silent' },
+    ]);
+  });
+
   it("creates one channel per sound, named from the Edition's strings, each shown at the top of the screen, before it asks for permission", async () => {
     const { module, notifications } = mockNotifications({ status: 'undetermined' });
     const scheduler = createNotificationScheduler(notifications, android);

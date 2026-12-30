@@ -10,7 +10,7 @@ import {
 import { router, Tabs } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 
 import SavedLayout from '../app/saved/_layout';
 import SavedScreen from '../app/saved/index';
@@ -255,6 +255,22 @@ describe('the Saved tab', () => {
     await settle(() => fireEvent.press(screen.getByText('Бабусині')));
     const collectionId = created.ok ? created.collection.id : '';
     expect(composition.collections.has(collectionId, id)).toBe(true);
+  });
+
+  it('offers no «Віджет» under «Де показувати» on Android, which has no widget', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      await openApp('/saved?list=own-words', [], ['gamePairs']);
+      await settle(() =>
+        composition.ownWords.add({ text: 'накастлик', meaning: 'Тумбочка.', partOfSpeech: 'noun' }),
+      );
+      await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Де показувати' })));
+
+      expect(screen.getByRole('switch', { name: 'Сповіщення' })).toBeOnTheScreen();
+      expect(screen.queryByRole('switch', { name: 'Віджет' })).toBeNull();
+    } finally {
+      platform.restore();
+    }
   });
 
   it('lets the reader choose under «Де показувати» where Own Words are shown, each place off at first', async () => {
