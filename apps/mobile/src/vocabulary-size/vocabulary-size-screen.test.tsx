@@ -10,6 +10,7 @@ import GameScreen from '../app/game';
 import VocabularySizeGameRoute from '../app/game/vocabulary-size';
 import SettingsScreen from '../app/settings';
 import VocabularySizeSettingsRoute from '../app/settings/vocabulary-size';
+import { watchBackHandler } from '../device/test-back-handler';
 import { activeEditionFiles, editionStrings } from '../edition/edition';
 import { opened, settingsAt, switchedTo, testShell } from '../shell/test-support';
 import { renderApp } from '../shell/test-app';
@@ -144,6 +145,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
@@ -193,6 +195,24 @@ describe('the Vocabulary Size Test in the app', () => {
     expect(composition.rarityRange.state).toEqual({ from: 1, to: 4 });
     expect(await composition.vocabularySize.last()).toBeUndefined();
     expect(screen.getByTestId('vocabulary-size-card')).toBeOnTheScreen();
+  });
+
+  it('leaves on Android’s Back as its ✕ does: back on the hub, nothing kept', async () => {
+    const back = watchBackHandler();
+    await composition.rarityRange.set({ from: 1, to: 4 });
+    const app = await renderAt('/game');
+    await press('vocabulary-size-card');
+    await press('vocabulary-size-list-next');
+
+    await act(() => {
+      expect(back.press()).toBe(true);
+    });
+    await settle();
+
+    expect(app.getPathname()).toBe('/game');
+    expect(screen.getByTestId('vocabulary-size-card')).toBeOnTheScreen();
+    expect(composition.rarityRange.state).toEqual({ from: 1, to: 4 });
+    expect(await composition.vocabularySize.last()).toBeUndefined();
   });
 
   it('offers to try again, and sets nothing, when nothing can be told from the taps', async () => {
