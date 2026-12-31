@@ -77,11 +77,11 @@ Every variable the server reads at start, with the value it takes in the Deploym
 
 **Neon.** One Neon project in Frankfurt (`aws-eu-central-1`) holds the Deployment's Postgres; its default branch `main` is the live database. Neon restores `main` to any point inside its history window, and it scales to zero while idle (about half a second on the first query after sleep).
 
-| Setting                           | Value                                                                                                                                                     |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Railway variable `DATABASE_URL`   | The pooled connection string of `main`, on the backend and on the Cron services. The pre-deploy command `pnpm db:migrate` runs the migrations against it. |
-| Neon API key                      | Secret. Lives only in Neon's GitHub integration (the GitHub secret `NEON_API_KEY`), never in the repository.                                              |
-| GitHub variable `NEON_PROJECT_ID` | The GitHub Actions variable naming the project, for the branch per pull request.                                                                          |
+| Setting                           | Value                                                                                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Railway variable `DATABASE_URL`   | The pooled connection string of `main`, on the backend and on the Cron services. The pre-deploy command `pnpm db:migrate` runs the migrations against it.                 |
+| Neon API key                      | Secret. Set on the Railway `backend` service, referenced by the `alerts` Cron, and kept as the GitHub secret `NEON_API_KEY` for "Staging reset"; never in the repository. |
+| GitHub variable `NEON_PROJECT_ID` | The GitHub Actions variable naming the project, for the branch per pull request.                                                                                          |
 
 **The move from Railway's Postgres.** Once, before `DATABASE_URL` changes: stop writes (no admin saves, the Cron services paused), copy the database with `pg_dump --format=custom --no-owner '<DATABASE_PUBLIC_URL of the Railway Postgres>' > slovo.dump` and `pg_restore --no-owner --dbname='<the Neon connection string, unpooled>' slovo.dump`, point `DATABASE_URL` at Neon, deploy, check `/health`, then remove the Railway Postgres service.
 
@@ -235,7 +235,7 @@ Run it until it prints `0 Words recorded`. A batch of 1500 Words in Соломі
 
 ## The Backup Cron service
 
-Neon's own history (the restore window) keeps 6 hours on the Free plan, and nothing else keeps a copy of the database. The `backup` service does: once a day at 01:30 UTC it runs `apps/backend/backup/backup.sh` on `backup.Dockerfile` (Postgres 18's image plus curl). The script dumps Neon's `main` branch with `pg_dump --format=custom --no-owner --no-privileges` over the direct connection (`DATABASE_URL` without `-pooler`, since pg_dump does not go through PgBouncer), checks the file with `pg_restore --list`, and puts it into the private Backups bucket in R2 as `slovo-<UTC date>.dump`. A failed run sends the owner one Telegram message («Бекап бази … не вдався»); a good one stays quiet and logs the file's size and SHA-256.
+Neon's own history (the restore window) keeps 6 hours (the project's setting on the Launch plan, read 30.12.2026), and nothing else keeps a copy of the database. The `backup` service does: once a day at 01:30 UTC it runs `apps/backend/backup/backup.sh` on `backup.Dockerfile` (Postgres 18's image plus curl). The script dumps Neon's `main` branch with `pg_dump --format=custom --no-owner --no-privileges` over the direct connection (`DATABASE_URL` without `-pooler`, since pg_dump does not go through PgBouncer), checks the file with `pg_restore --list`, and puts it into the private Backups bucket in R2 as `slovo-<UTC date>.dump`. A failed run sends the owner one Telegram message («Бекап бази … не вдався»); a good one stays quiet and logs the file's size and SHA-256.
 
 Its variables are references to the backend's `DATABASE_URL`, `R2_ACCOUNT_ID`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, and three of its own, set once in Railway: `BACKUP_R2_BUCKET`, `BACKUP_R2_ACCESS_KEY_ID` and `BACKUP_R2_SECRET_ACCESS_KEY`. The Backups bucket is never the Media Store's: that one serves its files publicly behind the CDN, and a Backup holds every account.
 

@@ -2080,13 +2080,41 @@ describe('the rarity of a Game', () => {
     );
   }
 
-  it('asks Words of rarity 1 and 2 first, then up to 3, then any', async () => {
+  it('asks Words of rarity 1 and 2 first, then up to 3, then rarer ones too', async () => {
     const asked = await raritiesAsked({ level: 5 });
 
     expect(asked).toHaveLength(GAME_ROUNDS);
     expect(Math.max(...asked.slice(0, 5))).toBeLessThanOrEqual(2);
     expect(Math.max(...asked.slice(5, 10))).toBe(3);
     expect(Math.max(...asked.slice(10))).toBe(5);
+  });
+
+  it('asks at most two Words of rarity 4 or 5 in the last third, and no other rarer than 3', async () => {
+    const rare = (asked: readonly number[]) => asked.filter((rarity) => rarity > 3);
+
+    const asked = await raritiesAsked({ level: 5 });
+    expect(rare(asked.slice(0, 10))).toEqual([]);
+    expect(rare(asked.slice(10))).toHaveLength(2);
+
+    const weak = ofRarity(5).slice(0, 5);
+    const weakAsked = await raritiesAsked({ level: 9, weak });
+    expect(rare(weakAsked.slice(0, 10))).toEqual([]);
+    expect(rare(weakAsked.slice(10))).toHaveLength(2);
+  });
+
+  it('asks no more rare Words for each five Rounds of a Game that goes on past its plan', async () => {
+    const { game } = await start(pick, { roundLimit: 'none' }, byRarity, { level: 9 });
+    const asked: number[] = [];
+    for (let current = now(game); asked.length < 25; current = await play(game, true)) {
+      const { prompt } = current.round;
+      asked.push(
+        byRarity.find(({ primaryDefinition }) => primaryDefinition === prompt)?.rarity ?? 0,
+      );
+    }
+
+    for (const from of [10, 15, 20]) {
+      expect(asked.slice(from, from + 5).filter((rarity) => rarity > 3)).toHaveLength(2);
+    }
   });
 
   it('asks a reader below Level 5 no Word of rarity 4 or 5', async () => {
