@@ -2,14 +2,14 @@ import { ReduceMotionProvider, UndoToastProvider, useSheetOnScreen, useUndoToast
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { editionStrings } from '../edition/edition';
-import { editionAtLaunch } from '../edition/edition-at-launch';
-import { CLEAR_SCREEN_MS } from '../mascot/mascot';
-import { useSubscribed } from '../opening';
-import { useSettings } from '../settings/settings';
-import { useTabBarHeight } from '../shell/edition-tabs';
-import { useSplashOver } from '../shell/splash-over';
-import type { FullDisk } from './full-disk';
+import { editionStrings } from './edition/edition';
+import { editionAtLaunch } from './edition/edition-at-launch';
+import { CLEAR_SCREEN_MS } from './mascot/mascot';
+import { useSubscribed } from './opening';
+import { useSettings } from './settings/settings';
+import { useTabBarHeight } from './shell/edition-tabs';
+import { useSplashOver } from './shell/splash-over';
+import type { FullDisk } from './user-state/full-disk';
 
 /**
  * Tells the reader once per app run that the phone has no room left, so

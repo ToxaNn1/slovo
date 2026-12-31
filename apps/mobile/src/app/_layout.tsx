@@ -30,7 +30,7 @@ import { BehindOnboarding, Onboarding } from '@/onboarding/onboarding';
 import { useColorSchemeInEffect } from '@/settings/settings';
 import { EditionTabs } from '@/shell/edition-tabs';
 import { deviceFullDisk } from '@/user-state/full-disk';
-import { FullDiskToast } from '@/user-state/full-disk-toast';
+import { FullDiskToast } from '@/full-disk-toast';
 import { useEditionFontsReady } from '@/shell/expo-go-fonts';
 
 // Before the first screen, so a crash at launch is reported too.

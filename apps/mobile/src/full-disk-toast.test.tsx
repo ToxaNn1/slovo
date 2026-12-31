@@ -3,14 +3,14 @@ import { BottomSheet } from '@slovo/ui';
 import { screen } from '@testing-library/react-native';
 import { act } from 'react';
 
-import { editionStrings } from '../edition/edition';
-import { setSplashPlaying } from '../shell/splash-over';
-import { CLEAR_SCREEN_MS } from '../mascot/mascot';
-import { renderApp } from '../shell/test-app';
-import { createFullDisk } from './full-disk';
+import { editionStrings } from './edition/edition';
+import { setSplashPlaying } from './shell/splash-over';
+import { CLEAR_SCREEN_MS } from './mascot/mascot';
+import { renderApp } from './shell/test-app';
+import { createFullDisk } from './user-state/full-disk';
 import { FullDiskToast } from './full-disk-toast';
-import { storedUserStateOpening, type OpenDatabase } from './stored-user-state';
-import type { UserStateDatabase } from './user-state-sqlite';
+import { storedUserStateOpening, type OpenDatabase } from './user-state/stored-user-state';
+import type { UserStateDatabase } from './user-state/user-state-sqlite';
 
 /** How a write reads when it fails on a full disk: as `execAsync` says it, and as a statement does. */
 const fullDiskErrors = [
