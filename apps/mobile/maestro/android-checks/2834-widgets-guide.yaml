@@ -16,6 +16,13 @@ appId: app.slovo.uk
 - scrollUntilVisible:
     element: Перетягни віджет на екран
 - takeScreenshot: widgets-guide-steps
+# Out of the guide and of Settings first: the Profile tab keeps the screen left
+# open in it, and that screen has no tabs for the next check.
+- pressKey: back
+- assertVisible:
+    id: settings
+- pressKey: back
+- waitForAnimationToEnd
 # Back to the Feed, where the next check starts.
 - openLink: slovo://feed
 - assertVisible:
