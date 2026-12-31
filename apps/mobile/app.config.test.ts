@@ -350,6 +350,10 @@ describe('app config', () => {
       expect(appConfig(context).android?.softwareKeyboardLayoutMode).toBe('resize');
     });
 
+    it('keeps what the app stores on the phone out of the system backup', () => {
+      expect(appConfig(context).android?.allowBackup).toBe(false);
+    });
+
     it('asks only for what the app uses: the network, notifications, their return after a restart, vibration and their exact time', () => {
       expect(appConfig(context).android?.permissions).toEqual([
         'android.permission.INTERNET',

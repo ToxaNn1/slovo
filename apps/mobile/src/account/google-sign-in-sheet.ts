@@ -41,7 +41,7 @@ function isNetworkError(client: GoogleClient, error: unknown): boolean {
 /**
  * The Core's Google sign-in sheet port (ADR 0047) on Google's sign-in SDK for
  * React Native, as the app loads it, for the app's OAuth client on the
- * platform: Google's own native sheet, configured at its first showing. On
+ * platform: Google's own native sheet, configured at its first use. On
  * Android it first asks for Google Play services, without which a sign-in
  * fails as unexpected and no sheet opens. The SDK answers a dismissed sheet
  * as cancelled; an error of the network is offline, and any other error, or a
@@ -89,6 +89,8 @@ export function createGoogleSignInSheet(
       }
     },
     async forget({ revoke }) {
+      // Android's SDK signs out only once configured; the iOS one needs no configuring for it.
+      if (client.platform === 'android') configure();
       if (revoke) await revokeGrant().catch(() => undefined);
       await sdk.signOut().catch(() => undefined);
     },

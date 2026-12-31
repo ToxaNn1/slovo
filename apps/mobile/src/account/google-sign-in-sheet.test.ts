@@ -144,6 +144,14 @@ describe("Google's own sign-in sheet behind «Увійти через Google»",
     expect(googleSdk.told).toEqual(['revokeAccess', 'signOut']);
   });
 
+  it('signs out of Google after a restart with no configuring, which iOS does not need', async () => {
+    const afterRestart = createGoogleSignInSheet(GoogleSignin, IOS);
+
+    await afterRestart.forget({ revoke: false });
+
+    expect(googleSdk.told).toEqual(['signOut']);
+  });
+
   it('restores the sign-in kept from before a restart, then revokes the grant and signs out', async () => {
     const afterRestart = createGoogleSignInSheet(GoogleSignin, IOS);
     googleSdk.previousSignIn = true;
@@ -215,6 +223,15 @@ describe('«Увійти через Google» on Android', () => {
     googleSdk.signIn = () => Promise.reject(androidError('10'));
 
     await expect(googleSheet.signIn()).resolves.toEqual({ ok: false, reason: 'unexpected' });
+  });
+
+  it('configures the SDK before it signs out of Google when the Session ends after a restart', async () => {
+    const afterRestart = createGoogleSignInSheet(GoogleSignin, ANDROID);
+
+    await afterRestart.forget({ revoke: false });
+
+    expect(googleSdk.told).toEqual(['configure', 'signOut']);
+    expect(googleSdk.configured).toEqual([{ webClientId: WEB_CLIENT_ID }]);
   });
 
   it('signs out of Google when the Session ends, and revokes the grant too when the Account is deleted', async () => {
