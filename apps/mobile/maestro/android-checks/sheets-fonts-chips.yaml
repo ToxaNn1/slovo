@@ -68,6 +68,18 @@ appId: app.slovo.uk
     id: collection-name|collection-new|collection-done
 
 # The card turned to its Category, with the Words of it, and back.
+# The check before may leave the Feed on a card with no Category, as a Toponym.
+- repeat:
+    while:
+      notVisible:
+        id: word-category
+    times: 8
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 20%
+          duration: 300
+      - waitForAnimationToEnd
 - tapOn:
     id: word-category
 - waitForAnimationToEnd
