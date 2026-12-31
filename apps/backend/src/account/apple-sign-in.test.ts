@@ -163,6 +163,61 @@ describe('one email reaches one Account (ADR 0047)', () => {
   });
 });
 
+describe('an Apple identity whose email Apple does not host', () => {
+  /** An Apple sign-in of the email under the identity, which Apple does not host. */
+  const signIn = (backend: ReturnType<typeof signingIn>, email: string, subject: string) =>
+    backend.client.account.signInWithApple({
+      idToken: backend.apple.token({ email, subject, emailHosted: false }),
+      editionId: 'uk',
+    });
+
+  it('is EMAIL_NOT_VERIFIED for an Account a Sign-in code made, and starts no Session and records nothing', async () => {
+    const backend = signingIn();
+    const email = newEmail();
+    await backend.signInWithCode(email);
+
+    await expect(signIn(backend, email, `apple-${randomUUID()}`)).rejects.toMatchObject({
+      code: 'EMAIL_NOT_VERIFIED',
+      status: 403,
+      defined: true,
+    });
+
+    const rows = await backend.rowsOf(email);
+    expect(rows.sessions).toHaveLength(1);
+    expect(rows.signInMethods).toEqual([]);
+    // The mailbox itself still opens the Account.
+    passTime(MINUTE);
+    await expect((await backend.signInWithCode(email)).me()).resolves.toMatchObject({ email });
+  });
+
+  it('is EMAIL_NOT_VERIFIED for an Account Google or another Apple identity made', async () => {
+    const backend = signingIn();
+    const [byGoogle, byApple] = [newEmail(), newEmail()];
+    await backend.signInWithGoogle(byGoogle);
+    await signIn(backend, byApple, `apple-${randomUUID()}`);
+
+    for (const email of [byGoogle, byApple]) {
+      await expect(signIn(backend, email, `apple-${randomUUID()}`)).rejects.toMatchObject({
+        code: 'EMAIL_NOT_VERIFIED',
+      });
+    }
+  });
+
+  it('makes the Account of a new email, and opens it again', async () => {
+    const backend = signingIn();
+    const email = newEmail();
+    const subject = `apple-${randomUUID()}`;
+
+    await expect(signIn(backend, email, subject)).resolves.toMatchObject({ email });
+    await expect(signIn(backend, email, subject)).resolves.toMatchObject({ email });
+
+    expect(await backend.rowsOf(email)).toMatchObject({
+      accountRows: 1,
+      signInMethods: [{ providerId: 'apple' }],
+    });
+  });
+});
+
 describe('an Apple identity token', () => {
   /** The refusal a token gets, and that no Account comes of it. */
   async function refusalOf(idToken: string, backend = signingIn(), email?: string) {

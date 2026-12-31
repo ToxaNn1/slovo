@@ -28,22 +28,14 @@ RUN pnpm install --frozen-lockfile --prod \
 # Content lives in Postgres (ADR 0090): the image keeps none of an Edition's
 # content folder.
 RUN find editions -path '*/content/*' -type f -delete
-# The free-style runtime's build, baked into apps/backend: the image keeps no
-# packages/studio-scenes, and a new build renders free-style videos anew.
-RUN cd apps/backend && node --import tsx src/studio/freestyle/runtime-build-command.ts
 
 # The owner admin (ADR 0088), built by Vite with the development dependencies
 # it needs; the image keeps its dist alone, which the backend serves at /admin.
+# The postponed Студія Рупора is not built here; ADR 0219 says how to bring it back.
 FROM base AS admin
 COPY . .
 RUN NODE_ENV=development pnpm install --frozen-lockfile --filter @slovo/admin... \
     && pnpm --filter @slovo/admin build
-
-# Студія Рупора (ADR 0219), built the same way; the backend serves its dist on the studio's host.
-FROM base AS studio
-COPY . .
-RUN NODE_ENV=development pnpm install --frozen-lockfile --filter @slovo/studio... \
-    && pnpm --filter @slovo/studio build
 
 # The image keeps the backend, the workspace packages it imports, the Editions
 # it serves, the built admin and their installs: no other app, no tools, no package store. The
@@ -64,7 +56,6 @@ COPY --from=install /app/app app
 COPY --from=install /app/editions editions
 COPY --from=install /app/apps/backend apps/backend
 COPY --from=admin /app/apps/admin/dist apps/admin/dist
-COPY --from=studio /app/apps/studio/dist apps/studio/dist
 
 WORKDIR /app/apps/backend
 USER node

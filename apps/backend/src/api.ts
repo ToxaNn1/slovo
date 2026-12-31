@@ -41,6 +41,7 @@ import type { StudioAdmin } from './studio/admin/studio-admin';
 import { collectionLinksProcedures } from './collection-links/collection-links-procedures';
 import { contentProcedures } from './content/content-procedures';
 import type { ContentStore } from './content/content-store';
+import { ReadyAnswer } from './content/ready-bytes';
 import type { ContentQueue } from './content/content-queue';
 import type { ContentWrites } from './content/content-writes';
 import { countersProcedures } from './counters/counters-procedures';
@@ -214,6 +215,10 @@ export function createApiHandler({
         try {
           return await options.next();
         } catch (error) {
+          if (error instanceof ReadyAnswer) {
+            const { status, headers, body } = error;
+            return { matched: true, response: { status, headers: { ...headers }, body } };
+          }
           // A refused request (4xx), or a failure the contract lists, is an answer.
           if (error instanceof ORPCError && (error.status < 500 || error.defined)) throw error;
           onUnexpectedFailure(options.context, error);

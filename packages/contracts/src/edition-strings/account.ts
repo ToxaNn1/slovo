@@ -26,7 +26,7 @@ const AccountProblemsSchema = z.strictObject({
   'maybe-sent': TextSchema,
   /** Too many requests, for this email or from this network, when the backend didn't say until when. */
   'too-many-requests': TextSchema,
-  /** The backend refused the Google or Apple sign-in: the token didn't check, or Google hasn't verified the email (ADR 0047). */
+  /** The backend refused the Google or Apple sign-in: the token didn't check, or the provider can't vouch for the email (ADR 0047). */
   refused: TextSchema,
   /** The backend answered what the request never expects, such as an Edition it doesn't serve. */
   unexpected: TextSchema,

@@ -117,6 +117,20 @@ export function adminCommandDeps(admin: AdminAccess, database: Database): Comman
 
 export const silentLogger = pino({ enabled: false });
 
+/** A logger that keeps the message of each line it writes, oldest first. */
+export function keptMessages() {
+  const messages: string[] = [];
+  const logger = pino(
+    {},
+    {
+      write: (line: string) => {
+        messages.push((JSON.parse(line) as { msg: string }).msg);
+      },
+    },
+  );
+  return { messages, logger };
+}
+
 interface TestDatabase {
   /** The name of the new database. */
   readonly name: string;
@@ -490,10 +504,11 @@ export interface FakeApple extends AppleVerifier {
 
 export function createFakeApple(): FakeApple {
   return {
-    token({ email, subject = `apple-${email}` }, options = {}) {
+    token({ email, subject = `apple-${email}`, emailHosted = true }, options = {}) {
       const token: FakeAppleToken = {
         subject,
         email,
+        emailHosted,
         issuer: options.issuer ?? APPLE_ISSUER,
         audience: options.audience ?? UK_BUNDLE_ID,
         expiresAt: (options.expiresAt ?? new Date(Date.now() + APPLE_TOKEN_MS)).getTime(),
@@ -518,8 +533,8 @@ export function createFakeApple(): FakeApple {
       if (token.audience !== bundleId) {
         return Promise.resolve({ ok: false, reason: 'foreign-audience' });
       }
-      const { subject, email } = token;
-      return Promise.resolve({ ok: true, identity: { subject, email } });
+      const { subject, email, emailHosted } = token;
+      return Promise.resolve({ ok: true, identity: { subject, email, emailHosted } });
     },
   };
 }

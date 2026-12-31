@@ -10,8 +10,8 @@ import type { createSnapshotRead } from './content-store-snapshot';
 import { atCurrentVersion, readKinds, type Reader } from './content-store-content-version';
 import { readMediaRows } from './media-rows';
 
-/** What the tables give a Patch; the handler adds the format and the media base. */
-type PatchRecords = Omit<Patch, 'patchFormat' | 'mediaBase'>;
+/** What the tables give a Patch; the format and the media base are added as it is served. */
+export type PatchRecords = Omit<Patch, 'patchFormat' | 'mediaBase'>;
 
 /**
  * The records from which a Patch is a large one, as a device far behind gets:
@@ -42,21 +42,6 @@ async function countChanged(
   return row.records;
 }
 
-/** How many records and media rows the Patch holds. */
-function recordsIn(patch: PatchRecords): number {
-  return [
-    patch.words,
-    patch.idioms,
-    patch.corrections,
-    patch.tips,
-    patch.synonymRows,
-    patch.curatedCollections,
-    patch.crosswordDays,
-    patch.recordings,
-    patch.illustrations,
-  ].reduce((records, { length }) => records + length, 0);
-}
-
 /** The Patch a device fetches, read from the Edition's tables. */
 export function createPatchRead({
   database,
@@ -70,8 +55,6 @@ export function createPatchRead({
 }) {
   /** The reads under way, by Edition, content version and `since`, which the same requests share. */
   const reading = new Map<string, Promise<PatchRecords | undefined>>();
-  /** The last large Patch read of each Edition: the devices far behind mostly hold one version, the installed pack's. */
-  const kept = new Map<string, PatchRecords>();
 
   /** Every record changed after the content version, in one view of the tables. */
   function readChanged(
@@ -111,8 +94,7 @@ export function createPatchRead({
    * refuses a Category with a field it does not know (ADR 0239).
    *
    * Every write raises the content version (ADR 0090, 0099), so a Patch stands
-   * for its version: the same reads that come together are one, and a large
-   * Patch is kept until the version moves.
+   * for its version: the same reads that come together are one.
    */
   async function patch(editionId: string, since: number) {
     const served = await editions.serving(editionId, 'contentUpdates');
@@ -124,34 +106,19 @@ export function createPatchRead({
     );
     if (contentVersion === undefined) return { ok: false, reason: 'not-imported' } as const;
 
-    /** The large Patch kept for this content version and `since`, if it is the last one read. */
-    const keptPatch = () => {
-      const last = kept.get(editionId);
-      return last?.contentVersion === contentVersion && last.since === since ? last : undefined;
-    };
-
     /** Whether the Patch holds `LARGE_PATCH_RECORDS` or more. */
     const isLarge = async (): Promise<boolean> => {
       if (since >= contentVersion) return false;
-      if (keptPatch() !== undefined) return true;
       return (await countChanged(database.db, editionId, since)) >= LARGE_PATCH_RECORDS;
     };
 
     /** The Patch's records, at this content version or one written since; none once the Edition's content is gone. */
     async function read(): Promise<PatchRecords | undefined> {
       if (since === 0) return readWhole(editionId, lists);
-      const last = keptPatch();
-      if (last !== undefined) return { ...last, ...lists };
       const key = JSON.stringify([editionId, contentVersion, since]);
       let underWay = reading.get(key);
       if (underWay === undefined) {
-        underWay = readChanged(editionId, since, lists)
-          .then((changed) => {
-            if (changed !== undefined && recordsIn(changed) >= LARGE_PATCH_RECORDS)
-              kept.set(editionId, changed);
-            return changed;
-          })
-          .finally(() => reading.delete(key));
+        underWay = readChanged(editionId, since, lists).finally(() => reading.delete(key));
         reading.set(key, underWay);
       }
       return underWay;

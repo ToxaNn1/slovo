@@ -4,7 +4,6 @@ import { bodyLimit } from 'hono/body-limit';
 import { adminApp, privateApiHeaders } from './admin/admin-app';
 import { INTERNAL_FAILURE, onUnexpectedFailure } from './api';
 import { createAppApi } from './app-api';
-import { routeContentSnapshot } from './content/snapshot-response';
 import { useClientIp } from './app-client-ip';
 import {
   routeAppSiteAssociation,
@@ -64,7 +63,7 @@ export function createApp(dependencies: AppDependencies) {
     adminDist,
     studio,
   } = dependencies;
-  const { api, admin, collectionLinks, contentStore, snapshotBodies, rateLimits, studioAuth } =
+  const { api, admin, collectionLinks, contentStore, rateLimits, studioAuth } =
     createAppApi(dependencies);
 
   const app = new Hono<AppEnv>();
@@ -103,8 +102,12 @@ export function createApp(dependencies: AppDependencies) {
     app.use(path, ...privateApiHeaders);
   }
 
-  // The content snapshot from its built bytes, ahead of the API's handler.
-  routeContentSnapshot(app, snapshotBodies, { rateLimits, clock });
+  // A HEAD of the snapshot is its GET with no body: the API's handler knows no HEAD.
+  app.get('/v1/editions/:editionId/content/snapshot', async (c, next) => {
+    if (c.req.raw.method !== 'HEAD') return next();
+    const { matched, response } = await handleApi(new Request(c.req.raw, { method: 'GET' }), c.var);
+    return matched ? c.newResponse(response.body, response) : next();
+  });
 
   // The API contract at `/v1`, its description at `/docs`.
   for (const path of ['/v1/*', '/docs', '/docs/*']) {

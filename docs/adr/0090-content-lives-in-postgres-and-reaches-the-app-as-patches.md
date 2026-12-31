@@ -4,59 +4,31 @@ summary: Content lives in the Deployment's Postgres: seven kinds (no Categories)
 
 # Content lives in Postgres and reaches the app as Patches
 
-**Amended by ADR 0146.** An agent shows its content to the owner first and writes it only after the owner's yes.
+Content used to be files in the repo. A fixed Definition needed a pull request, a pack build, a 2 MB download and a relaunch. The owner wants to fix it in the browser and see it in the app in minutes, to let agents write through the same backend, and to roll a bad batch back in one click (spec #1708). Supersedes ADR 0032.
 
-**Amended by ADR 0220.** An Агент's writes no longer publish at once: they are held as drafts of a Batch until the owner publishes the ticked records in the Content queue. The agent parts below («Every save publishes», «Agents write through the backend», «Approve before publish») describe the route before 0220.
+**Amended by** ADR 0146 (an agent writes only after the owner's yes), ADR 0195 (with `recordedOnly` on, no Recording means no sound) and ADR 0220 (an Агент's writes wait as Drafts of a Batch until the owner publishes them).
 
-The site is built daily from the content snapshot instead of rendering on a server, and picks its own Слово дня.
+## Decision
 
-The Content queue reviews or rolls back the batches ticked at once, at one confirmation.
+- **The Deployment's Postgres is the one source of content**: one table per kind, partitioned by Edition. Categories, UI strings, legal pages and assets are Edition configuration and stay in the repo.
+- **The database issues ids.** An id never changes meaning and is never reused. A record is Retired, never deleted, so History, Favorites and Collections keep their meaning.
+- **A save in the admin is live at once.** Each publish raises the Edition's content version, which only grows: two different contents never share one, and a rollback is a publish too. An edit names the record version it saw and is refused over a newer one.
+- **One package of rules**, `packages/content-rules`, checks a record on the backend's save, in the CLI and in the pack build, so what one takes they all take. The quote check is slow and needs the network, so it runs in the background and flags.
+- **The app gets Patches only**: whole changed records since the version it holds, applied in one transaction under the open reader, so a reader never sees half a Patch. An app refuses a Patch of a newer format and keeps what it has. A device far behind gets one bigger Patch.
+- **Every build bundles a Language Pack** made from the backend's content snapshot, so a fresh install works offline. A build with the backend down fails rather than ships old content.
+- **The site is a static build**, made daily from the same snapshot, with its own Слово дня: no CORS and no blank first paint, for a lag of up to a day.
+- **A rollback skips a record changed after the batch** and lists it: the later edit is the newer truth.
+- **A published Crossword day never changes**: the editor touches only days after the Edition's today.
+- **Tests and `pnpm dev` seed from `seed-snapshot.json`**, a fixture whose ids tests name; it is never the live content.
+- `content.latest` and `content.download` stay in `/v1` for old apps and answer no pack (ADR 0031).
 
-Content was files: `editions/<edition>/content/**` (2556 files of seven kinds), checked by `pnpm content check` and `verify` in CI, built into a SQLite Language Pack whose version followed the content checksum, published whole by a local `pnpm publish-pack` (ADR 0032) and opened by the app at its next launch, since a pack never changes while open. Every fix was a pull request, a coordinator recording ids and a version, a 2 MB download and a relaunch. The owner wants to fix a Definition in the browser and see it in the app in minutes, let coding agents add Words through the same backend, review them afterwards and roll a bad batch back in one click, and give the site the same content without a build (admin grill 08.11, rounds 1–14, spec #1708). This ADR supersedes ADR 0032 and the whole-pack parts of the earlier content rules (manifest, checksum, `--record`), and changes their content route.
+## Rejected
 
-**The Deployment's Postgres is the source of content; every save publishes on its own; the app keeps its bundled Language Pack as the offline base and applies Patches of changed records as they arrive.**
-
-- **Seven kinds in tables.** Words, Corrections, Idioms, Synonym Rows, Tips, Curated Collections and Crossword days are imported from the repo files into Postgres, one table per kind, partitioned by `edition_id` (ADR 0030), with the ids they have today: Entry ids never change meaning and an id is never reused. Categories, with their `description` and `tone`, stay in `edition.json`: they are Edition config, not content. UI strings, legal pages and assets stay in the repo and ship in the build and the image.
-- **The database issues ids.** A new record gets its id from a sequence per kind and Edition, and an id is never reused (merged from ADR 0010, whose repo registry `content/ids.json` went with the files).
-- **Every save publishes.** A save in the admin, or a write by an Агент token, is live for the app, the site and the next pack build at once: no batching, no pull request, no coordinator. The content version is a number the database raises on every publish, per Edition, and only grows; each record also carries its own version. Two different contents never share a version (the earlier rule, without its manifest). A rollback is a publish too, so the version grows.
-- **Checks on save, quotes in the background.** The fast rules of `pnpm content check` (schema, stress, ids, cross-references, dependencies) run on the backend at every save and refuse a record that fails, with the reasons; the CLI shows them. The quote check, slow and network-bound, runs as a background job (the Cron service of ADR 0088) over records added or changed since its last run, keeps its sourcing cache in a Postgres table, and flags a failing record in the Content queue, like an agent's flag.
-- **One package of content rules.** The rules live in `packages/content-rules`, a language-agnostic package that imports only contracts and Zod: the Language Pack build calls `checkContentSet`, and the backend's save and `pnpm content check` call the same `checkWrite` (`checkWrites` for the drafts of one input, in turn) with the Edition's day, so a record the backend takes is one the build and the CLI take.
-- **Version check per record.** An edit names the record version it saw; a save over a newer version is refused with a diff and asks again.
-- **Retire, never delete.** A record leaves the app as Retired (Retired Word, Retired Correction, Retired Idiom); rows are never deleted.
-- **Needs new recording.** A change to a Word's text or stress marks it «потребує нового запису»; the Recordings service generates the new Recording (ADR 0099), and the device voice reads the Word until then. Amended by ADR 0195: with `recordedOnly` on (the UA Edition ships it on) the sound button is disabled until the Recording exists, and the device voice reads the Word only while that switch is off.
-- **Patches only.** The app asks, at launch, on each return to the foreground and every 15 minutes while open, for the records changed since the content version it holds, and applies them at once over its open pack. A device far behind gets one bigger Patch of everything changed since its version; there is no whole-pack path. A Patch carries a format number; an app refuses a Patch of a format newer than it reads and keeps what it has, as `PACK_FORMAT` did for packs. An Entry on screen keeps its old text until the reader moves on. Offline, the next open with network catches up.
-- **A pack changes under its open reader.** «A pack never changes while open» gives way to: a Patch is written into the open pack inside one transaction, so a reader sees the records before it or after it, never half of them, and the Entries module reads the live Entries per Patch, not once per session (the earlier once-per-session read is replaced). The shell still opens the pack once per app run; it no longer keeps a newer pack beside the bundled one, and a Patch is a change under the one reader, not a reopening.
-- **The bundled pack is built from the database.** At EAS build time the build fetches a snapshot of the Edition's content from the backend API and builds the SQLite Language Pack from it, stamped with the content version of the snapshot, so a fresh install and an offline device have every Entry without network and the first Patch is small. `contentUpdates` off means no Patches, the bundled pack alone (ADR 0089).
-- **The repo files went.** The import is done: `editions/*/content/**`, `ids.json`, `manifest.json`, `publish-pack` and the `content_packs` table are gone, and the content targets live in `edition.json`.
-- **The site** (`apps/site`, Astro on Cloudflare Pages, ADR 0049) is built daily from the content snapshot instead of rendering on a server, so the browser calls no API and no CORS opens, and it picks its own Слово дня.
-- **Agents write through the backend.** `pnpm content add|edit|retire|flag <edition>` calls the admin API with the Агент token. One CLI run is one batch; the batch publishes at once and lands in the Content queue (Черга контенту) marked «не перевірено». A content wave is such a run per implementer: no version bump, no recording of ids or manifest, no PR; this replaces the earlier wave route. The owner reviews afterwards: accepts, edits, or «Відкотити пачку», which reverts the whole batch, new records to Retired and edits to their previous versions, skipping a record anyone changed after the batch and listing the skipped ones. A batch that changes more records than a set limit (200 for a start) fires a Telegram alert. An agent can also flag a record with an explanation; the owner accepts or rejects the flag in the admin.
-- **The content editor** belongs to the admin (ADR 0088, spec #1709): every kind, search and filters, every field editable, add, retire; a save is one click with an optional reason, and every write is in the action log with before and after. A Crossword day is known by its date, its id: the editor adds a day and edits or retires only a day after the Edition's today (its time zone, Kyiv for the UA Edition), keeping its date, since a published day never changes; a Retired day goes out of the pack, and a Crossword day takes no flag, so the Content queue's flags in `/v1` keep their kinds (ADR 0031).
-
-## Consequences
-
-- ADR 0032 is superseded: whole-pack Content updates, `pnpm publish-pack`, the `content_packs` table, the `not-recorded` and manifest checksum refusals and the once-a-day check go. The earlier manifest, checksum and `--record` go with them; its one rule, two contents never share a version, lives on in the database counter. `content.latest` and `content.download` stay in `/v1` for apps in the field (ADR 0031): `latest` answers no pack to an Edition it serves, `download` answers NOT_FOUND.
-- The earlier route for agent content, pull request, `content check`, CI, a coordinator's `build:pack --record`, no longer applies to content: the fast gates run on the backend at save, the quote check as a background job; CI ran `content check` and `verify` until the files went; it runs neither now. `docs/agents/content-wave.md` is rewritten around `pnpm content add`.
-- Repo docs change: CLAUDE.md «An Edition is configuration plus content and assets» becomes configuration and assets in the repo, content in Postgres; `docs/agents/map.md` (`editions/<edition>` content, `tools/content`); `docs/deploy.md` lines on the publish command.
-- The backend gains a snapshot endpoint the EAS build reads, and the build profile gains the fetch; a build with the backend down fails rather than ships an old pack. The endpoint's access (a public read of published content or a build token) and the exact command the build profile runs are the spec's.
-- An empty database of CI, Maestro and `pnpm dev` is seeded from `editions/<edition>/seed-snapshot.json`, a saved slice of the snapshot endpoint's answer, by `pnpm content import --edition <id> --snapshot <file>`, not from the content folder. Tests name some of its records by id, so a change to the seed keeps those ids or updates the tests that name them.
-- The Entries module and the pack reader gain a write path for Patches and lose the once-per-session read; a Patch with a Category new to the Mix joins it by the usual Mix rule.
-- Favorites, Collections, History, Hidden Entries and the Mix carry over, since ids never change.
-- A Word changed in text or stress reads in the device voice until its new Recording is generated (ADR 0099).
-- The Collection Link web pages (`apps/backend/src/app-collection-link-pages.ts`) read Entries from the tables, not a stored pack.
-- CONTEXT.md: Content update, Language Pack, Edition and the Retired entries are rewritten; Patch, Content version, Content queue, Batch and Needs new recording are added.
-
-## Considered Options
-
-- **Keep files in the repo and let the admin open pull requests**: rejected. A fix would still wait for CI, a review and a build; two writers (admin, agent) through git would conflict; the owner asked for minutes, not a pipeline.
-- **Whole packs on every save** (ADR 0032 kept, published by the admin): rejected. Every save would push 2 MB to every device and open at the next launch; the owner asked for the Entry to update on screen.
-- **A whole pack as the catch-up for a device far behind**: rejected. Two delivery paths, two formats and two tests for one result; a big Patch is the same records in the same shape.
-- **Patches as deltas of fields**: not chosen; the unit of a Patch is a changed record, whole, so the device replaces a row and merges nothing. ADR 0032 rejected deltas for fear of merge logic; a whole record has none.
-- **Apply a Patch by reopening the pack**: rejected. Reopening would run every gate of a pack release for a one-word fix; a transaction under the open reader changes the rows and nothing else.
-- **Build the bundled pack from the repo files or from a Postgres dump**: rejected. The files are going, and a dump needs database access on the EAS builder; the API snapshot is the same read the Patches use.
-- **Approve before publish for agent batches**: changed by the owner (round 10). Agents published at once; the owner reviewed after, with batch rollback as the safeguard. Reversed by ADR 0220: an Агент's Batch waits for the owner.
-- **Roll back over later edits**: rejected (round 14). A record anyone changed after the batch is the newer truth; the rollback skips it and lists it.
-- **The site fetching content in the browser or at build time**: rejected for the browser (round 14): a browser fetch needs CORS and shows a blank first paint. Server rendering on Pages was chosen first and later replaced by the daily static build (`.github/workflows/pages.yml`), which accepts a lag of up to a day.
-- **The quote check's sourcing cache on the Railway disk or in object storage**: rejected (round 14). A Cron run starts on a fresh container; the Postgres the job already reads keeps the cache across runs.
-- **Keep the files as a mirror the backend writes back**: rejected. Two sources of truth; git would hold a copy nobody reads. The files were deleted once the database-built pack shipped.
-- **Delete rows**: rejected. Retire keeps History, Favorites and Collections meaningful.
-- **Content in object storage or a headless CMS**: rejected. The rules (ids, Retired, versions, the Content queue, roles) are the product's own and belong in the Deployment's Postgres under the server Core.
+- **Files in the repo with the admin opening pull requests, or files as a mirror**: still a pipeline, or two sources of truth.
+- **A whole pack on every save, or as the catch-up**: 2 MB per save, or a second path with the same result.
+- **Patches of fields**: they need merge logic; a whole record needs none.
+- **Reopening the pack to apply a Patch**: every gate of a release for one word.
+- **Building the pack from a Postgres dump**: the builder would need database access.
+- **The site reading content in the browser**: CORS and an empty first paint.
+- **The quote check's cache on disk**: a Cron run starts on a fresh container.
+- **A headless CMS or object storage**: ids, versions, Retired and the Content queue are the product's own rules.

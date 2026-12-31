@@ -151,6 +151,36 @@ describe("a token Apple signed for the Edition's app", () => {
   });
 });
 
+describe('the email of a token', () => {
+  /** Signs in to an Account a Sign-in code made, with a token of the email. */
+  async function openExisting(email: string) {
+    const { key, client, mailer, signIn } = await backendWithApple();
+    await client.account.requestCode({ email, editionId: 'uk' });
+    await client.account.verifyCode({ email, code: mailer.codeSentTo(email.toLowerCase()) });
+    return signIn(await tokenOf(key, email));
+  }
+
+  it.each(['icloud.com', 'me.com', 'mac.com', 'privaterelay.appleid.com', 'iCloud.com'])(
+    'that Apple hosts at %s opens the Account it already has',
+    async (domain) => {
+      const name = `reader-${randomUUID()}`;
+
+      await expect(openExisting(`${name}@${domain}`)).resolves.toMatchObject({
+        email: `${name}@${domain.toLowerCase()}`,
+      });
+    },
+  );
+
+  it.each(['example.com', 'noticloud.com', 'icloud.com.example', 'mail.me.com', 'appleid.com'])(
+    'that Apple does not host, at %s, is EMAIL_NOT_VERIFIED for the Account it already has',
+    async (domain) => {
+      await expect(openExisting(`reader-${randomUUID()}@${domain}`)).rejects.toMatchObject({
+        code: 'EMAIL_NOT_VERIFIED',
+      });
+    },
+  );
+});
+
 describe("Apple's keys", () => {
   it('are fetched again once the time Apple keeps them for has passed', async () => {
     const { key, endpoint, signIn } = await backendWithApple();
