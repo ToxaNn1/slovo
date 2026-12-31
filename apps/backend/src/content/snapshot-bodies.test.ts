@@ -11,6 +11,7 @@ import {
   adminCommandDeps,
   countingProxy,
   importedDatabases,
+  keptMessages,
   newIp,
   publishedAtOnce,
   silentLogger,
@@ -36,7 +37,8 @@ async function snapshotBackend() {
   });
   const database = createDatabase(proxy.url, silentLogger);
   onTestFinished(() => database.close());
-  const backend = testApp({ database });
+  const { messages, logger } = keptMessages();
+  const backend = testApp({ database, logger });
   const admin = createAdminAccess({
     store: createAdminStore(database),
     clock: systemClock,
@@ -64,7 +66,9 @@ async function snapshotBackend() {
       batchId,
       recordVersion: 1,
     });
-  return { ...backend, read: proxy.read, retireWord };
+  /** How many times the backend built the bytes of a snapshot. */
+  const builds = () => messages.filter((message) => message === 'content snapshot built').length;
+  return { ...backend, read: proxy.read, retireWord, builds };
 }
 
 const get = (
@@ -174,6 +178,50 @@ describe('the content snapshot over HTTP', () => {
     });
 
     expect(together).toBeLessThan(one * 1.5);
+  });
+
+  it('gives every address of the snapshot the contract takes the same built bytes', async () => {
+    const backend = await snapshotBackend();
+    const gzip = { headers: { 'accept-encoding': 'gzip' } };
+    const plain = await backend.request(SNAPSHOT, gzip);
+    const bytes = await bytesOf(plain);
+    const etag = plain.headers.get('etag') ?? '';
+
+    for (const address of [
+      `${SNAPSHOT}?editionId=uk`,
+      `${SNAPSHOT}?editionId[]=x`,
+      `${SNAPSHOT}/`,
+    ]) {
+      const answer = await backend.request(address, gzip);
+      expect(answer.status).toBe(200);
+      expect(answer.headers.get('content-encoding')).toBe('gzip');
+      expect(answer.headers.get('etag')).toBe(etag);
+      expect((await bytesOf(answer)).equals(bytes)).toBe(true);
+      const unchanged = await backend.request(address, { headers: { 'if-none-match': etag } });
+      expect(unchanged.status).toBe(304);
+    }
+
+    expect(backend.builds()).toBe(1);
+  });
+
+  it('refuses a query the contract does not name', async () => {
+    const backend = await snapshotBackend();
+
+    expect((await backend.request(`${SNAPSHOT}?fresh=1`)).status).toBe(400);
+    expect(backend.builds()).toBe(0);
+  });
+
+  it('builds the bytes once for the requests that come together', async () => {
+    const backend = await snapshotBackend();
+
+    const answers = await Promise.all(
+      ['gzip', 'br', 'identity', 'gzip'].map((encoding) =>
+        get(backend, { 'accept-encoding': encoding }),
+      ),
+    );
+
+    for (const answer of answers) expect(answer.status).toBe(200);
+    expect(backend.builds()).toBe(1);
   });
 
   it('leaves an Edition the backend does not serve to the contract: NOT_FOUND', async () => {
