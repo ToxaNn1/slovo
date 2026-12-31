@@ -1,9 +1,10 @@
-import { openTrackedUserState, type TrackedUserState } from '@slovo/core';
+import { openTrackedUserState, type TrackedUserState, type UserStatePort } from '@slovo/core';
 import { openDatabaseAsync } from 'expo-sqlite';
 
 import { deviceClock } from '../device/device-clock';
 import { logError } from '../diagnostics/log';
 import { openOnce, type Opening } from '../opening';
+import { deviceFullDisk, type FullDisk } from './full-disk';
 import {
   openSqliteUserState,
   WAIT_WHILE_LOCKED,
@@ -36,16 +37,32 @@ export type StoredUserState =
   | { readonly kind: 'stored'; readonly userState: TrackedUserState }
   | { readonly kind: 'in-memory'; readonly userState: TrackedUserState };
 
+/** The port with each failed write told to `fullDisk`: every write of the user state passes here. */
+function tellingFullDisk(port: UserStatePort, fullDisk: FullDisk): UserStatePort {
+  return {
+    ...port,
+    async write(changes) {
+      try {
+        await port.write(changes);
+      } catch (error) {
+        fullDisk.hear(error);
+        throw error;
+      }
+    },
+  };
+}
+
 async function openStoredUserState(
   editionId: string,
   openDatabase: OpenDatabase,
+  fullDisk: FullDisk,
 ): Promise<StoredUserState> {
   const db = await openDatabase(userStateDatabaseName(editionId));
   // Turning WAL on takes the lock too.
   await db.execAsync(WAIT_WHILE_LOCKED);
   // Reads go on while a write commits on its own connection.
   await db.execAsync('PRAGMA journal_mode = WAL');
-  const port = await openSqliteUserState(db);
+  const port = tellingFullDisk(await openSqliteUserState(db), fullDisk);
   return { kind: 'stored', userState: await openTrackedUserState({ port, clock: deviceClock }) };
 }
 
@@ -54,13 +71,16 @@ async function openStoredUserState(
  * composition, and shared by every feature, so each of their writes is
  * tracked. The app still works without it, on the Edition's defaults: choices
  * last until it quits, and the Shell keeps the Account and Sync closed over it.
+ * `fullDisk` hears why it failed to open and each write that failed.
  */
 export function storedUserStateOpening(
   editionId: string,
   openDatabase: OpenDatabase = openDatabaseAsync,
+  fullDisk: FullDisk = deviceFullDisk,
 ): Opening<StoredUserState> {
-  return openOnce(() => openStoredUserState(editionId, openDatabase), {
+  return openOnce(() => openStoredUserState(editionId, openDatabase, fullDisk), {
     onError(error) {
+      fullDisk.hear(error);
       logError('Could not open the user state; nothing will be kept', error);
     },
     fallback: async () => ({

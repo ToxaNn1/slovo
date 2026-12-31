@@ -33,4 +33,9 @@ export const appStringsShape = {
    * network finds none, e.g. "Немає зʼєднання. Спробуй пізніше.".
    */
   offlinePlate: TextSchema,
+  /**
+   * The toast once per app run when the user state can't be written because the
+   * phone has no room left, e.g. "На телефоні закінчилося місце. Прогрес не зберігається.".
+   */
+  diskFull: TextSchema,
 };
