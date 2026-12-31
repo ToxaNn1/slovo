@@ -1,6 +1,6 @@
 # Google Play kit
 
-Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to paste. The texts are the live App Store copy ([app-store.md](app-store.md)) adapted to Google Play's limits and to the first Android release, which has a home-screen widget but no lock-screen one (ADR 0249). SLOVO is free: no text speaks of payment, a subscription or a price (ADR 0233), so the App Store's «SLOVO безкоштовний.» is left out. Graphics are in [google-play/](google-play/), made by [frames.py](frames.py) from the Android app pass (android.yml run 51793743525, artifact `android-launch`, large emulator, light Theme).
+Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to paste. The texts are the live App Store copy ([app-store.md](app-store.md)) adapted to Google Play's limits and to the first Android release, which has a home-screen widget but no lock-screen one (ADR 0249). The page says the same as the App Store's (owner, 31.12): the description is word for word the live one but for the lock screen, which Android has no widget on. Graphics are in [google-play/](google-play/), made by [frames.py](frames.py) from the Android app pass (android.yml run 51793743525, artifact `android-launch`, large emulator, light Theme).
 
 ## Store listing (Ukrainian, default language `uk-UA`)
 
@@ -14,7 +14,7 @@ Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to 
 
 ### Full description (4000)
 
-1357 characters.
+1243 characters.
 
 ```text
 Мова багатша, ніж ти думаєш. SLOVO повертає рідкісні й забуті українські слова — ті, яких ти ще не чув.
@@ -33,11 +33,12 @@ Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to 
 — Кросворд дня та ігри на наголос і значення
 — «Як правильно?»: наголоси, кальки й суржик без нудних правил
 — Колекції та повторення за розкладом
-— Слово дня в сповіщенні у зручний для тебе час
-— Віджет: рідкісне слово просто на головному екрані
+— Віджети на головному екрані
 — Стрічка, ігри й колекції працюють без інтернету
 
-Акаунт необов’язковий: без нього все працює на телефоні. Увійди поштою або через Google — і колекції, повторення й прогрес не загубляться при зміні телефона.
+Акаунт зберігає колекції, повторення й прогрес, тож нічого не загубиться при зміні телефона.
+
+SLOVO безкоштовний.
 
 Тримай слово.
 ```
@@ -130,7 +131,7 @@ Collected data types:
 
 Ephemeral processing: leave **No** for every type (the data is stored).
 
-Not collected: location, financial info, health, messages, photos and videos, audio, files, calendar, contacts, web browsing (privacy, «Чого SLOVO не робить»; `apps/mobile/app.config.ts` asks only `INTERNET`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and `VIBRATE`, and blocks `RECORD_AUDIO` and storage).
+Not collected: location, financial info, health, messages, photos and videos, audio, files, calendar, contacts, web browsing (privacy, «Чого SLOVO не робить»; `apps/mobile/app.config.ts` asks only `INTERNET`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` and `SCHEDULE_EXACT_ALARM`, and blocks `RECORD_AUDIO` and storage).
 
 ### Store settings
 
