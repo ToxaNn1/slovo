@@ -495,8 +495,7 @@ function FitPanel({
               more={scrollMore.more}
               color={ground}
               ink={tokens.colors.muted}
-              // Over a photo the text fades as far as its scrim covers, never into a solid band.
-              strength={photoScrim?.text}
+              photoScrim={photoScrim?.text}
               testID={`${testID}-tab-scroll-more`}
             />
           )}

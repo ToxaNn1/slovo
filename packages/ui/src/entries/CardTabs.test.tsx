@@ -570,7 +570,7 @@ describe("an Entry card's clamped tab at its limits", () => {
     expect(screen.queryByTestId('word-tab-clip')).toBeNull();
   });
 
-  it('fades the foot of the opened scroll over a photo no further than its scrim', async () => {
+  it('fades the foot of the opened scroll over a photo to its scrim and out again, with no edge', async () => {
     const brightest = 0.85;
     await renderClamped({
       last: 300,
@@ -586,10 +586,11 @@ describe("an Entry card's clamped tab at its limits", () => {
     const sign = screen.getByTestId('word-tab-scroll-more', { includeHiddenElements: true });
     const [gradient] = sign.queryAll((node) => Array.isArray(node.props['gradient']));
     // Each stop is an offset and a colour, whose first byte is how strong it is.
-    const [, from = 0, , to = 0] = (gradient?.props['gradient'] ?? []) as number[];
+    const [, from = 0, , at = 0, , to = 0] = (gradient?.props['gradient'] ?? []) as number[];
     const { text } = photoScrim(coreTokens.colors.dark, brightest);
     expect(from >>> 24).toBe(0);
-    expect((to >>> 24) / 255).toBeCloseTo(text, 2);
+    expect((at >>> 24) / 255).toBeCloseTo(text, 2);
+    expect(to >>> 24).toBe(0);
   });
 
   it('shows a sign at the foot of the opened scroll while more of it lies below (B-19)', async () => {
