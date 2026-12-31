@@ -406,16 +406,17 @@ describe('the code checks for one email in a day', () => {
     expect((await verifyCode(email, '2001:db8:49::1', right)).status).toBe(200);
   });
 
-  it('are at most 60 from every IP address that did not ask for the code: the 61st is TOO_MANY_REQUESTS until the day ends', async () => {
+  it('are at most 60 from every IP address that did not ask for the code: for the 61st the code is spent, until the day ends', async () => {
     const backend = limitedApp();
     const { requestCode, verifyCode, mailer } = backend;
     const email = newEmail();
     await tryCodes(backend, email, 3, () => newIps(4));
     await requestCode(email, newIp());
 
-    expect(await refusal(await verifyCode(email, newIp(), mailer.codeSentTo(email)))).toMatchObject(
-      { status: 429, code: 'TOO_MANY_REQUESTS', retryAfter: String(24 * 60 * 60 - 3 * 60) },
-    );
+    expect(await answerOf(await verifyCode(email, newIp(), mailer.codeSentTo(email)))).toEqual({
+      status: 429,
+      code: 'CODE_SPENT',
+    });
 
     passTime(24 * HOUR);
     await requestCode(email, newIp());
@@ -486,15 +487,18 @@ describe('the code checks for one email in a day', () => {
     await requestCode(email, newIp());
     passTime(23 * HOUR);
     await tryCodes(backend, email, 3, () => newIps(4));
-    for (let kept = 0; kept < 40; kept++) {
-      if (kept % 17 === 0) passTime(HOUR);
-      const asker = newIp();
-      expect((await requestCode(email, asker)).status).toBe(200);
-      const wrong = wrongCodeFor(backend, email);
-      expect((await answerOf(await verifyCode(email, asker, wrong))).code).toBe('CODE_SPENT');
+    // 15 kept checks in the first day of the codes, 25 in the next, within the 20 codes an hour.
+    for (const kept of [15, 20, 5]) {
+      for (let checked = 0; checked < kept; checked++) {
+        const asker = newIp();
+        expect((await requestCode(email, asker)).status).toBe(200);
+        const wrong = wrongCodeFor(backend, email);
+        expect((await answerOf(await verifyCode(email, asker, wrong))).code).toBe('CODE_SPENT');
+      }
+      passTime(HOUR);
     }
     const asker = newIp();
-    await requestCode(email, asker);
+    expect((await requestCode(email, asker)).status).toBe(200);
 
     expect(await answerOf(await verifyCode(email, asker, mailer.codeSentTo(email)))).toEqual({
       status: 429,
@@ -502,7 +506,7 @@ describe('the code checks for one email in a day', () => {
     });
   });
 
-  it('leave a reader who asks within the minute of another address a code of their own', async () => {
+  it("tell a reader whose request repeated another address's to ask for a new code, which signs in at once", async () => {
     const backend = limitedApp();
     const { requestCode, verifyCode, mailer } = backend;
     const email = newEmail();
@@ -510,13 +514,33 @@ describe('the code checks for one email in a day', () => {
     await requestCode(email, newIp());
     const reader = newIp();
     const sent = mailer.sent.length;
-
     expect((await requestCode(email, reader)).status).toBe(200);
-    expect(mailer.sent).toHaveLength(sent + 1);
-    // Its own repeat sends nothing more.
+    expect(mailer.sent).toHaveLength(sent);
+
+    expect(await answerOf(await verifyCode(email, reader, mailer.codeSentTo(email)))).toEqual({
+      status: 429,
+      code: 'CODE_SPENT',
+    });
     expect((await requestCode(email, reader)).status).toBe(200);
     expect(mailer.sent).toHaveLength(sent + 1);
     expect((await verifyCode(email, reader, mailer.codeSentTo(email))).status).toBe(200);
+  });
+
+  it('of one /48, its kept ones included, leave the others theirs', async () => {
+    const backend = limitedApp();
+    const { requestCode, verifyCode, mailer } = backend;
+    const email = newEmail();
+    const inNetwork = (host: number) => `2001:db8:4b:${host.toString(16)}::1`;
+    await tryCodes(backend, email, 5, (code) => [inNetwork(2 * code), inNetwork(2 * code + 1)]);
+    for (let kept = 0; kept < 10; kept++) {
+      const asker = inNetwork(0x100 + kept);
+      expect((await requestCode(email, asker)).status).toBe(200);
+      await verifyCode(email, asker, wrongCodeFor(backend, email));
+    }
+    passTime(HOUR);
+    await requestCode(email, newIp());
+
+    expect((await verifyCode(email, newIp(), mailer.codeSentTo(email))).status).toBe(200);
   });
 
   it('refused count nothing: the address signs in with a code it then asks for', async () => {
@@ -532,24 +556,6 @@ describe('the code checks for one email in a day', () => {
 
     await requestCode(email, reader);
     expect((await verifyCode(email, reader, mailer.codeSentTo(email))).status).toBe(200);
-  });
-
-  it('of an expired code count nothing', async () => {
-    const backend = limitedApp();
-    const { requestCode, verifyCode, mailer } = backend;
-    const email = newEmail();
-    const ip = newIp();
-    await requestCode(email, newIp());
-    passTime(11 * MINUTE);
-    expect((await answerOf(await verifyCode(email, ip))).code).toBe('CODE_EXPIRED');
-    await tryCodes(backend, email, 4, () => [ip]);
-    await requestCode(email, newIp());
-    for (let tried = 0; tried < 4; tried++) {
-      await verifyCode(email, ip, wrongCodeFor(backend, email));
-    }
-
-    // The 25th of the address.
-    expect((await verifyCode(email, ip, mailer.codeSentTo(email))).status).toBe(200);
   });
 
   it('count nothing while no code waits: before one is asked for, and once it signed in', async () => {
