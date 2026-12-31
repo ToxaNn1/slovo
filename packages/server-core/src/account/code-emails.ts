@@ -10,19 +10,22 @@ const HOUR = 60 * 60;
  * mail service, so the total is bounded; both numbers are far above a launch
  * day (`GROWTH_THRESHOLDS.newAccounts` holds 300 new Accounts a day for a
  * flood). The admin's own codes are not among them, so the owner signs in
- * whatever the readers' total is.
+ * whatever the readers' total is. An email with no Account is sent a code
+ * only while the window holds fewer than `newEmails`; the rest of it is kept
+ * for the emails with an Account, so existing readers sign in however many
+ * new emails ask.
  */
 export const CODE_EMAIL_LIMITS: Readonly<
-  Record<CodeEmailWindow, RequestLimit & { readonly alertAt: number }>
+  Record<CodeEmailWindow, RequestLimit & { readonly alertAt: number; readonly newEmails: number }>
 > = {
-  hour: { requests: 1000, windowSeconds: HOUR, alertAt: 200 },
-  day: { requests: 5000, windowSeconds: 24 * HOUR, alertAt: 1000 },
+  hour: { requests: 1000, windowSeconds: HOUR, alertAt: 200, newEmails: 800 },
+  day: { requests: 5000, windowSeconds: 24 * HOUR, alertAt: 1000, newEmails: 4000 },
 };
 
 /** Counts the emails with a Sign-in code sent to every reader together. */
 export interface CodeEmails {
-  /** Counts one more email; none when it may be sent. */
-  take(): Promise<TooManyRequests | undefined>;
+  /** Counts one more email, to an address with an Account or without; none when it may be sent. */
+  take(hasAccount: boolean): Promise<TooManyRequests | undefined>;
 }
 
 /**
@@ -41,11 +44,13 @@ export function createCodeEmails({
   alerts: Alerts;
   onAlertFailed: (error: unknown) => void;
 }): CodeEmails {
-  const count = async (window: CodeEmailWindow) => {
+  const count = async (window: CodeEmailWindow, hasAccount: boolean) => {
     const now = clock.now();
-    const { requests, windowSeconds, alertAt } = CODE_EMAIL_LIMITS[window];
+    const { requests, windowSeconds, alertAt, newEmails } = CODE_EMAIL_LIMITS[window];
     const key = `codeEmails:${window}`;
-    const refused = await countRequest(rateLimits, key, { requests, windowSeconds }, now);
+    // One count with two ceilings, so the part kept apart is never sold twice.
+    const most = hasAccount ? requests : newEmails;
+    const refused = await countRequest(rateLimits, key, { requests: most, windowSeconds }, now);
     if (refused !== undefined) return refused;
     const counted = await rateLimits.peek(key, now);
     if (counted === undefined || counted.count < alertAt) return undefined;
@@ -61,5 +66,7 @@ export function createCodeEmails({
     }
     return undefined;
   };
-  return { take: async () => (await count('hour')) ?? count('day') };
+  return {
+    take: async (hasAccount) => (await count('hour', hasAccount)) ?? count('day', hasAccount),
+  };
 }

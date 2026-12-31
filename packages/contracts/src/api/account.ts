@@ -44,7 +44,8 @@ export const accountContract = {
       method: 'POST',
       path: '/account/sign-in-codes',
       summary: 'Send a Sign-in code to an email',
-      description: 'The answer is the same whether or not the email has an Account.',
+      description:
+        'The answer is the same whether or not the email has an Account, except while the code emails of the hour or the day run short: the last of them are kept for the emails with one.',
       tags: ['account'],
     })
     .errors({
