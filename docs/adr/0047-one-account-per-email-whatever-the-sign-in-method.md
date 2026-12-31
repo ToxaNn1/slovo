@@ -10,6 +10,7 @@ A reader signs in with a code by email, with Google (spec #603) or with Apple (s
 
 - **An email has one Account, and every method reaches it.** The email is the identity the reader sees. The first sign-in of an email creates its Account, whichever method it uses, and nothing after the sign-in depends on the method.
 - **A Google identity opens an existing Account only when Google hosts the email** (Gmail or a Workspace). For another address `email_verified` tells of a check in the past, and the address may be someone else's since. Such a reader is asked for a Sign-in code, which the mailbox itself proves. The cost: they go on signing in with a code.
+- **An Apple identity follows the same rule** (owner, 31.12.2026): it opens an existing Account only when Apple hosts the email, that is iCloud Mail or a private relay address. A custom domain at iCloud Mail counts as not hosted, since Apple's token does not name it.
 - **An Apple private relay address is an email like any other**: mail to it reaches the reader.
 - **The backend verifies the token**: signature, issuer, audience, expiry, age, and that the provider verified the email. The rule sits in the server Core behind ports, the check in adapters on `jose`. A refused token makes no Account.
 - **The provider's keys that cannot be fetched are our failure**, reported as one, never a bad token.

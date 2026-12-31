@@ -1,9 +1,18 @@
+import { gunzipSync } from 'node:zlib';
+
 import { PATCH_FORMAT } from '@slovo/contracts/api';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { createDatabase, type Database } from '../database/database';
-import { countingProxy, importedDatabases, newIp, silentLogger, testApp } from '../test-support';
+import {
+  countingProxy,
+  importedDatabases,
+  keptMessages,
+  newIp,
+  silentLogger,
+  testApp,
+} from '../test-support';
 
 const importedDatabase = importedDatabases();
 
@@ -38,13 +47,18 @@ async function patchBackend() {
   });
   const database = createDatabase(proxy.url, silentLogger);
   onTestFinished(() => database.close());
-  const backend = testApp({ database });
+  const { messages, logger } = keptMessages();
+  const backend = testApp({ database, logger });
   const { contentVersion } = await backend.client.content.snapshot({ editionId: 'uk' });
   const get = async (path: string, headers: Record<string, string> = {}, ip = newIp()) => {
     const response = await backend.request(path, { headers }, ip);
-    return { response, text: await response.text() };
+    const body = Buffer.from(await response.arrayBuffer());
+    const isGzip = response.headers.get('content-encoding') === 'gzip';
+    return { response, body, text: (isGzip ? gunzipSync(body) : body).toString('utf8') };
   };
-  return { database, read: proxy.read, contentVersion, get };
+  /** How many times the backend built the bytes of a large Patch. */
+  const builds = () => messages.filter((message) => message === 'large Patch built').length;
+  return { database, read: proxy.read, contentVersion, get, builds };
 }
 
 /** Leaves every window running with one request to go under the limit. */
@@ -111,6 +125,58 @@ describe('the Patch reads', () => {
 
     expect(new Set(answers).size).toBe(1);
     expect(together).toBeLessThan(one * 1.5);
+  });
+
+  it('serve a large Patch from the bytes built once, whatever Patch format the app reads', async () => {
+    const { database, contentVersion, get, builds } = await patchBackend();
+    await addRecordings(database);
+    for (const since of [0, contentVersion]) {
+      const plain = await get(patchPath(since));
+      const gzip = await get(patchPath(since), { 'accept-encoding': 'gzip, br' });
+      const above = await get(patchPath(since, PATCH_FORMAT + 7), { 'accept-encoding': 'gzip' });
+
+      expect(plain.response.headers.get('content-encoding')).toBeNull();
+      expect(Number(plain.response.headers.get('content-length'))).toBe(plain.body.length);
+      expect(JSON.parse(plain.text)).toMatchObject({
+        status: 'patch',
+        patch: { since, contentVersion: contentVersion + 1, patchFormat: PATCH_FORMAT },
+      });
+      for (const { response, body, text } of [gzip, above]) {
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toBe('application/json');
+        expect(response.headers.get('content-encoding')).toBe('gzip');
+        expect(response.headers.get('vary')).toMatch(/accept-encoding/i);
+        expect(response.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=60');
+        expect(response.headers.get('etag')).toBe(plain.response.headers.get('etag'));
+        expect(Number(response.headers.get('content-length'))).toBe(body.length);
+        expect(body.length).toBeLessThan(plain.body.length / 2);
+        expect(text).toBe(plain.text);
+      }
+    }
+
+    expect(builds()).toBe(2);
+  });
+
+  it('keep the large Patches of several versions, and build one once for the requests that come together', async () => {
+    const { database, read, contentVersion, get, builds } = await patchBackend();
+    await addRecordings(database);
+    // The Recordings change once more, so both versions before are far behind.
+    await database.db.execute(
+      sql`update content_versions set content_version = content_version + 1 where edition_id = 'uk'`,
+    );
+    await database.db.execute(
+      sql`update media_recordings set content_version = content_version + 1`,
+    );
+    const versions = [0, contentVersion, contentVersion + 1];
+    await Promise.all([...versions, ...versions].map((since) => get(patchPath(since))));
+    expect(builds()).toBe(3);
+
+    const kept = await read(async () => {
+      for (const since of versions) await get(patchPath(since));
+    });
+
+    expect(builds()).toBe(3);
+    expect(kept).toBeLessThan(10_000);
   });
 
   it('answer 304 from the content version, reading no content table', async () => {

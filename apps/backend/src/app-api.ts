@@ -28,7 +28,6 @@ import { adminCodeEmail } from './admin/admin-mail';
 import { createAdminStore, createSecretVault, hashToken, hmacSha1 } from './admin/admin-store';
 import { createContentStore } from './content/content-store';
 import { createContentQueue } from './content/content-queue';
-import { createSnapshotBodies } from './content/snapshot-response';
 import { createContentWrites } from './content/content-writes';
 import { createOwnerCheckStore } from './admin/owner-check-store';
 import { createServiceEntryStore } from './services/service-entry-store';
@@ -245,7 +244,6 @@ export function createAppApi({
     admin,
     collectionLinks,
     contentStore,
-    snapshotBodies: createSnapshotBodies(contentStore, mediaBase),
     rateLimits,
     studioAuth,
   };
