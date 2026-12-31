@@ -141,6 +141,7 @@ export function SwipeMarks({
               <SwipeMarksStamp
                 text={markText(texts.stamps, mark, correction)}
                 fill={fill}
+                concealed={concealed}
                 motion={stampStyle}
                 onHeight={setStampHeight}
               />

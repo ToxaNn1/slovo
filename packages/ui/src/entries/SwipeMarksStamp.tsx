@@ -12,11 +12,14 @@ import { swipeStampLayout, typeStyle, roleTextSize } from '../tokens';
 export function SwipeMarksStamp({
   text,
   fill,
+  concealed,
   motion,
   onHeight,
 }: {
   text: string;
   fill: boolean;
+  /** Self-check keeps the card closed: its reveal button stands under its tab bar. */
+  concealed: boolean;
   /** The stamp's landing, from `useSwipeMarksStamp`. */
   motion: StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>;
   /** The stamp's box height as laid out, which its tilt does not change. */
@@ -36,6 +39,7 @@ export function SwipeMarksStamp({
         styles.stamp,
         fill && styles.stampRaised,
         fill && onPhoto && styles.stampOverPhoto,
+        fill && concealed && styles.stampOverReveal,
         {
           borderColor: colors.ink,
           backgroundColor: colors.surface,
@@ -65,4 +69,5 @@ const styles = StyleSheet.create({
   },
   stampRaised: { bottom: swipeStampLayout.raised },
   stampOverPhoto: { bottom: swipeStampLayout.raisedOverPhoto },
+  stampOverReveal: { bottom: swipeStampLayout.raisedOverReveal },
 });

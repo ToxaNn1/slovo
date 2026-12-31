@@ -412,6 +412,39 @@ describe('SwipeMarks', () => {
     expect(under('page-frame') + under('swipe-frame') + under('correction-card')).toBe(room);
   });
 
+  it.each([
+    { over: 'a photo', photo: { source: 7, brightest: 0.85 } },
+    { over: 'no photo', photo: undefined },
+  ])(
+    'stands clear above the tabs of a card Self-check keeps closed over $over',
+    async ({ photo }) => {
+      const swipe = { mark: 'unknown' as const, onMark: jest.fn(), onUndo: jest.fn() };
+      await render(
+        providers(
+          <FeedGround photo={photo}>
+            <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
+              <EntryCard
+                card={correction}
+                page={{ testID: 'page' }}
+                slots={{ corner: undefined, swipe }}
+              />
+            </CardFeaturesProvider>
+          </FeedGround>,
+        ),
+      );
+      const bottom = () =>
+        Number(
+          StyleSheet.flatten(screen.getByTestId('swipe-stamp').props['style'] as ViewStyle)?.bottom,
+        );
+      // The card's shadow, padding and outline, the button, the gap and the tab bar, then the tilt's drop.
+      expect(bottom()).toBeGreaterThanOrEqual(8 + 18 + 2.5 + 44 + 16 + 50 + 10);
+
+      const closed = bottom();
+      await fireEvent.press(screen.getByTestId('correction-reveal'));
+      expect(bottom()).toBeLessThan(closed);
+    },
+  );
+
   it("shows the stamp of a mark set from the card's menu", async () => {
     const swipe = { onMark: jest.fn(), onUndo: jest.fn() };
     await render(
