@@ -1,9 +1,11 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { BottomSheet } from '@slovo/ui';
 import { screen } from '@testing-library/react-native';
 import { act } from 'react';
 
 import { editionStrings } from '../edition/edition';
 import { setSplashPlaying } from '../shell/splash-over';
+import { CLEAR_SCREEN_MS } from '../mascot/mascot';
 import { renderApp } from '../shell/test-app';
 import { createFullDisk } from './full-disk';
 import { FullDiskToast } from './full-disk-toast';
@@ -31,7 +33,7 @@ function phone() {
   return {
     fullDisk,
     /** A write of the reader's Vibration, which rejects with `message`. */
-    async failToWrite(message: string) {
+    failToWrite: async (message: string) => {
       const { userState } = await opening.opened();
       failure = new Error(message);
       await expect(userState.write(new Map([['settings.vibration', 'false']]))).rejects.toThrow(
@@ -45,6 +47,10 @@ const message = editionStrings.diskFull;
 const toasts = () =>
   screen.queryAllByText(message, { normalizer: (text) => text.replace(/\u00a0/g, ' ') });
 
+/** Waits out the moment the screen must be clear of sheets before the toast. */
+const clearScreen = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, CLEAR_SCREEN_MS + 50)));
+
 describe('the toast of a full disk', () => {
   it.each(fullDiskErrors)('shows once a write of the user state fails with «%s»', async (error) => {
     const { fullDisk, failToWrite } = phone();
@@ -53,6 +59,8 @@ describe('the toast of a full disk', () => {
 
     await act(() => failToWrite(error));
 
+    await clearScreen();
+
     expect(toasts()).toHaveLength(1);
   });
 
@@ -60,10 +68,14 @@ describe('the toast of a full disk', () => {
     const { fullDisk, failToWrite } = phone();
     const first = await renderApp(<FullDiskToast fullDisk={fullDisk} />);
     await act(() => failToWrite('database or disk is full'));
+    await clearScreen();
+    expect(toasts()).toHaveLength(1);
     await first.unmount();
 
     await renderApp(<FullDiskToast fullDisk={fullDisk} />);
     await act(() => failToWrite('database or disk is full'));
+
+    await clearScreen();
 
     expect(toasts()).toHaveLength(0);
   });
@@ -75,6 +87,8 @@ describe('the toast of a full disk', () => {
       await renderApp(<FullDiskToast fullDisk={fullDisk} />);
 
       await act(() => failToWrite(error));
+
+      await clearScreen();
 
       expect(toasts()).toHaveLength(0);
     },
@@ -88,11 +102,35 @@ describe('the toast of a full disk', () => {
     expect((await storedUserStateOpening('uk', failing, fullDisk).opened()).kind).toBe('in-memory');
 
     await renderApp(<FullDiskToast fullDisk={fullDisk} />);
+    await clearScreen();
     expect(toasts()).toHaveLength(0);
 
-    await act(() => {
+    await act(async () => {
       setSplashPlaying(false);
+      await Promise.resolve();
     });
+    await clearScreen();
+    expect(toasts()).toHaveLength(1);
+  });
+
+  it('waits for an open sheet, which would cover it, to close', async () => {
+    const { fullDisk, failToWrite } = phone();
+    const under = (open: boolean) => (
+      <>
+        <BottomSheet visible={open} onClose={() => undefined}>
+          {null}
+        </BottomSheet>
+        <FullDiskToast fullDisk={fullDisk} />
+      </>
+    );
+    const { unmount } = await renderApp(under(true));
+    await act(() => failToWrite('database or disk is full'));
+    await clearScreen();
+    expect(toasts()).toHaveLength(0);
+    await unmount();
+
+    await renderApp(under(false));
+    await clearScreen();
     expect(toasts()).toHaveLength(1);
   });
 
@@ -103,6 +141,8 @@ describe('the toast of a full disk', () => {
     await storedUserStateOpening('uk', failing, fullDisk).opened();
 
     await renderApp(<FullDiskToast fullDisk={fullDisk} />);
+
+    await clearScreen();
 
     expect(toasts()).toHaveLength(0);
   });

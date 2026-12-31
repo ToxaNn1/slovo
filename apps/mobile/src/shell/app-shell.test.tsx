@@ -239,7 +239,7 @@ describe('the Shell of the device', () => {
     const write: typeof stored.write = (changes) =>
       diskIsFull ? Promise.reject(new Error('database or disk is full')) : stored.write(changes);
     const userState = openOnce(
-      async () => ({ kind: 'stored', userState: { ...stored, write } }) as const,
+      () => Promise.resolve({ kind: 'stored', userState: { ...stored, write } } as const),
       { onError: () => undefined },
     );
     const { shell } = shellOverFakes({ userState });
