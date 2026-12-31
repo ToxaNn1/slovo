@@ -65,6 +65,10 @@ appId: app.slovo.uk
 - tapOn:
     id: category-entry-.+
     index: 0
+- extendedWaitUntil:
+    visible:
+      id: corner-actions-more
+    timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: list-feed
 # The bars follow the Theme again on a screen with no photo.
@@ -77,7 +81,11 @@ appId: app.slovo.uk
 - tapOn:
     id: text-size-largest
 - openLink: slovo://feed
-- runFlow: ../to-entry-card.yaml
+# Any kind of Entry: the Feed stands where the toast left it.
+- extendedWaitUntil:
+    visible:
+      id: corner-actions-more
+    timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: card-largest
 - openLink: slovo://settings/text-size
@@ -95,5 +103,9 @@ appId: app.slovo.uk
     selected: true
 - pressKey: back
 - openLink: slovo://feed
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: feed-none
