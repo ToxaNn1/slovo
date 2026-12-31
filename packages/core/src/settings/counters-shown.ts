@@ -4,10 +4,9 @@ import { userStateRecords } from '../user-state-schema';
 
 /**
  * Where the reader's counters show, each surface by itself: the screens,
- * the widgets, the evening notifications and the Feed Notices. A counter
- * shows while its Feature Switch is in effect and the reader doesn't hide
- * the counters («Без лічильників», ADR 0066); each surface keeps the
- * switches it went by before this one answer.
+ * the widgets, the evening notifications and the Feed Notices. One rule
+ * hides them (ADR 0238): «Без лічильників» hides every counter everywhere.
+ * A Feature Switch only says whether the counter's feature exists at all.
  */
 export interface CountersShown {
   /** The Streak on Statistics: while statistics are on. */
@@ -28,7 +27,7 @@ export interface CountersShown {
   readonly todayPending: boolean;
   /** The progress share cards. */
   readonly progressShareCards: boolean;
-  /** The Streak and the Daily Goal on the widgets: while the goal ring and statistics are on. */
+  /** The Streak and the Daily Goal on the widgets: while the widget's Streak is on; statistics are not read (ADR 0238). */
   readonly widget: boolean;
   /** The evening notifications, each a nudge by a counter. */
   readonly eveningNotifications: boolean;
@@ -59,7 +58,7 @@ export function countersShownOf({
     badgeCounts: shown,
     todayPending: shown,
     progressShareCards: on('progressShareCards'),
-    widget: on('widgetGoalRing') && on('statistics'),
+    widget: on('widgetGoalRing'),
     eveningNotifications: shown,
     levelMilestoneNotice: shown,
     goalReachedNotice: on('goalReachedCard'),

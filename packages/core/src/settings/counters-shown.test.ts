@@ -32,10 +32,11 @@ describe('the counters shown', () => {
     expect(shown.xpBar).toBe(true);
   });
 
-  it('hides the widget’s counters and the Statistics Streak while statistics are off, and keeps the rest', () => {
+  // Owner, 19.12.2026 (ADR 0238): only «Без лічильників» hides a counter; the widget no longer reads statistics.
+  it('keeps the widget’s counters while statistics are off, as only «Без лічильників» hides them', () => {
     const shown = countersShownOf({ edition: onlyOff('statistics'), noCounters: false });
 
-    expect(shown.widget).toBe(false);
+    expect(shown.widget).toBe(true);
     expect(shown.statisticsStreak).toBe(false);
     expect(shown.xpBar).toBe(true);
     expect(shown.eveningNotifications).toBe(true);

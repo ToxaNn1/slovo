@@ -109,7 +109,7 @@ export const WidgetSnapshotSchema = z
      * local day keeps, since a missed day breaks it only once that day ends
      * (ADR 0066). The widget draws `days` while `on` is today, `tomorrow` on
      * the next local day, and no flame after that. None while the widget's
-     * Streak or statistics are off, or «Без лічильників» hides the counters.
+     * Streak is off, or «Без лічильників» hides the counters (ADR 0238).
      * Optional, so the format stays.
      */
     streak: z
@@ -125,7 +125,7 @@ export const WidgetSnapshotSchema = z
      * Words. The widget draws `seen` while `on` is today and none Seen on a
      * later day, as the goal in force carries over. None before the reader
      * set a goal, with «Без цілі», and as with `streak` while the widget's
-     * Streak or statistics are off or «Без лічильників» hides the counters.
+     * Streak is off or «Без лічильників» hides the counters.
      * Optional, so the format stays.
      */
     dailyGoal: z

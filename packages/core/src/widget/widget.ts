@@ -43,8 +43,8 @@ export interface Widget {
    * the newest Entry History keeps as Seen as the Word of the Day, in the
    * clock's time zone, while the Edition has the Word of the Day. It carries
    * the Streak, which the widget draws as its flame, while the widget's
-   * Streak and statistics are on, with the Streak tomorrow keeps; «Без
-   * лічильників» hides it, and under the same rule today's Daily Goal, which
+   * Streak is on, with the Streak tomorrow keeps; only «Без лічильників»
+   * hides it (ADR 0238), and under the same rule today's Daily Goal, which
    * the round lock-screen widget draws as a ring, once the reader set one. A
    * Word carries its first example for the large widget. It says whether the
    * lock-screen widget is on.

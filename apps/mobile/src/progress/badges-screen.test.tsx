@@ -33,10 +33,13 @@ async function renderScreen({
   switchedOff,
   xpLog,
   reduceMotion = false,
+  noCounters = false,
 }: {
   switchedOff?: FeatureSwitch;
   xpLog?: UserStateFact<'xpLog'>;
   reduceMotion?: boolean;
+  /** Whether the reader hides the counters («Без лічильників»). */
+  noCounters?: boolean;
 } = {}) {
   played = [];
   const remoteSwitches = switchedTo({
@@ -57,7 +60,7 @@ async function renderScreen({
         composition: opened(composition),
         remoteSwitches,
       }),
-      settings: { reduceMotion },
+      settings: { reduceMotion, noCounters },
     },
   );
   return composition;
@@ -315,6 +318,22 @@ describe('the Badges screen', () => {
 
     expect(screen.getByTestId('badge-sheet-status')).toHaveTextContent('Ще ні · 1 з 3 днів');
     expect(screen.queryByText(editionStrings.settings.profile.badgeStamp.line)).toBeNull();
+  });
+
+  // ADR 0238: «Без лічильників» hides every counter, a Badge's progress too.
+  it('shows no share or count of a Badge in progress while the reader hides the counters', async () => {
+    const composition = await renderScreen({ noCounters: true });
+    await earnWinWords(composition);
+
+    expect(screen.getByTestId('badge-streak-3-status')).toHaveTextContent(strings.notYet);
+    expect(screen.getByTestId('badge-streak-3')).toHaveAccessibilityValue({ text: strings.notYet });
+    expect(screen.getByTestId('badge-win-words-status')).toHaveTextContent(strings.cardEarned);
+    expect(screen.queryByText(/\d+%/)).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('badge-streak-3'));
+
+    expect(screen.getByTestId('badge-sheet-status')).toHaveTextContent(strings.notYet);
+    expect(screen.queryByText(/з 3 днів/)).toBeNull();
   });
 
   // Ticket #1645: board 10.5/10.6, a new Badge carries «НОВА» until it is opened.

@@ -758,11 +758,25 @@ describe("the widget's Streak and the lock-screen widget in the Widget Snapshot"
     expect((await snapshotOf(await run({ records, on: ring }))).streak).toMatchObject({ days: 2 });
   });
 
-  it("carries none while the widget's Streak or statistics are off", async () => {
-    for (const off of ['widgetGoalRing', 'statistics']) {
-      const app = await run({ records: earned(), on: ring.filter((feature) => feature !== off) });
-      expect(await snapshotOf(app)).not.toHaveProperty('streak');
-    }
+  it("carries none while the widget's Streak is off", async () => {
+    const app = await run({
+      records: earned(),
+      on: ring.filter((feature) => feature !== 'widgetGoalRing'),
+    });
+
+    expect(await snapshotOf(app)).not.toHaveProperty('streak');
+  });
+
+  // Owner, 19.12.2026 (ADR 0238): only «Без лічильників» hides the counters, so statistics off keeps them.
+  it('carries the Streak and the Daily Goal while statistics are off', async () => {
+    const app = await run({
+      records: earned(),
+      on: ring.filter((feature) => feature !== 'statistics'),
+    });
+    const snapshot = await snapshotOf(app);
+
+    expect(snapshot.streak).toMatchObject({ on: '2026-10-16', days: 2 });
+    expect(snapshot.dailyGoal).toEqual({ on: '2026-10-16', seen: 3, goal: 20 });
   });
 
   it('hides the Streak with «Без лічильників»', async () => {
@@ -803,11 +817,12 @@ describe("the widget's Streak and the lock-screen widget in the Widget Snapshot"
     expect(off).not.toHaveProperty('dailyGoal');
   });
 
-  it("carries no Daily Goal while the widget's Streak or statistics are off, or «Без лічильників» hides the counters", async () => {
-    for (const off of ['widgetGoalRing', 'statistics']) {
-      const app = await run({ records: earned(), on: ring.filter((feature) => feature !== off) });
-      expect(await snapshotOf(app)).not.toHaveProperty('dailyGoal');
-    }
+  it("carries no Daily Goal while the widget's Streak is off, or «Без лічильників» hides the counters", async () => {
+    const app = await run({
+      records: earned(),
+      on: ring.filter((feature) => feature !== 'widgetGoalRing'),
+    });
+    expect(await snapshotOf(app)).not.toHaveProperty('dailyGoal');
     const hidden = earned();
     hidden.set('settings.hideStreak', 'true');
     expect(await snapshotOf(await run({ records: hidden, on: ring }))).not.toHaveProperty(

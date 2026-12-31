@@ -6,6 +6,7 @@ import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import { useEditionInEffect } from '../edition/remote-switches';
 import { MascotAs } from '../mascot/mascot';
+import { useShown } from '../shown-in-effect';
 import { dayText } from './day-text';
 
 const strings = editionStrings.settings.badges;
@@ -46,13 +47,16 @@ function progressForms({ condition }: BadgeState) {
  * down so it never reads the whole («Ще ні · 77%»); and the sheet's line,
  * which keeps the date («Отримано 13 жовтня») and the exact progress
  * («Ще ні · 23 з 30 днів», or «Ще не отримано» for a condition of one first
- * time).
+ * time). While the reader hides the counters («Без лічильників», ADR 0238)
+ * an unearned Badge says only «Ще не отримано», with no share or count.
  */
 export function useBadgeStatus() {
   const { count } = useEdition();
+  const { badgeCounts } = useShown();
   return {
     statusOf: (badge: BadgeState) => {
       if (badge.earned) return strings.cardEarned;
+      if (!badgeCounts) return strings.notYet;
       const { current, target } = badge.progress;
       const percent = Math.floor((100 * Math.min(current, target)) / target);
       return fill(strings.cardNotYet, { percent: String(percent) });
@@ -60,7 +64,7 @@ export function useBadgeStatus() {
     /** The sheet's line: the date, or «Ще ні · 1 з 3 днів» while not earned. */
     sheetStatusOf: (badge: BadgeState) => {
       if (badge.earned) return fill(strings.earned, { date: dayText(badge.date) });
-      const progress = progressOf(badge);
+      const progress = badgeCounts ? progressOf(badge) : undefined;
       return progress === undefined ? strings.notYet : fill(strings.sheet.notYet, { progress });
     },
   };
