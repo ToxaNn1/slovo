@@ -103,6 +103,8 @@ function androidConfig(
   const { foreground, monochrome, backgroundColor } = app.adaptiveIcon();
   return {
     package: app.config.bundleId,
+    // The reader's data stays on the phone, as the privacy policy says.
+    allowBackup: false,
     intentFilters: [
       {
         action: 'VIEW',
