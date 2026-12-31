@@ -218,6 +218,8 @@ export const SettingsStringsSchema = z.strictObject({
     /** The button to the next step; its arrow is drawn. */
     next: TextSchema,
     openShortcuts: TextSchema,
+    /** The toast when Shortcuts did not open, most likely because the reader deleted it. */
+    openShortcutsFailed: TextSchema,
     /** The last page: its heading, what to look over, and the button that closes the guide. */
     check: z.strictObject({
       title: TextSchema,

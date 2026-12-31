@@ -47,6 +47,10 @@ async function openOver(
     visit,
     // One for the app run, so a pick made before a reopen is marked once after it.
     dueQuizPicks: deviceDueQuizPicks,
+    // Such as a write the next launch makes again, on a full disk (MOBILE-6).
+    reportError: (error) => {
+      logError('The Core composition went on past an error', error);
+    },
     reportDueQuizError: (error) => {
       logError('Could not ask the Due Quiz', error);
     },

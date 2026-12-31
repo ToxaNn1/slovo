@@ -155,6 +155,9 @@ export function createShell(
         states: edition.featureSwitches,
         facts: factsOf(await installId.opened()),
         userState: opened,
+        reportError: (error) => {
+          logError('Could not keep the remote Feature Switches', error);
+        },
       }),
   );
   // One Edition whose every read of a switch takes the remote ones as they stand.
@@ -299,7 +302,13 @@ export function createShell(
       account === undefined || !edition.isShippedOn('sync')
         ? undefined
         : whileOn('sync', 'Could not open Sync', async (opened) =>
-            openSync({ ...opened, account: await account.opened() }),
+            openSync({
+              ...opened,
+              account: await account.opened(),
+              reportError: (error) => {
+                logError('Could not keep the time of the last sync', error);
+              },
+            }),
           ),
     // Each report carries the app version the build declares and the content version of the Language Pack,
     // and goes out with the Session while the reader is signed in; an Account off in effect or

@@ -31,6 +31,8 @@ import { closePronunciationMessage } from '@/entries/pronunciation-button';
 import { BehindOnboarding, Onboarding } from '@/onboarding/onboarding';
 import { useColorSchemeInEffect } from '@/settings/settings';
 import { EditionTabs } from '@/shell/edition-tabs';
+import { deviceFullDisk } from '@/user-state/full-disk';
+import { FullDiskToast } from '@/full-disk-toast';
 import { useEditionFontsReady } from '@/shell/expo-go-fonts';
 import { AppStatusBar } from '@/status-bar';
 
@@ -119,6 +121,8 @@ function Tabs() {
               </InterfaceSoundsInEffect>
             </ScreenProviders>
           </ForceUpdateGate>
+          {/* Over the gates and the onboarding: a full disk can keep either from ending. */}
+          <FullDiskToast fullDisk={deviceFullDisk} />
         </View>
       </View>
       <LaunchSplash onShown={crashReports.appLoaded} />

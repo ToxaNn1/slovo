@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackHeader } from '../primitives/BackHeader';
 import { IconButton } from '../primitives/IconButton';
 import { PressedTile } from '../primitives/PressedTile';
+import { useToastFloorRef } from '../primitives/UndoToast';
 import { Wedge } from '../primitives/Wedge';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useCompactLayout } from '../providers/FontSizeProvider';
@@ -72,6 +73,7 @@ export function WallpaperGuide({
   const { strings: all, voice } = useEdition();
   const { at } = useGuideSize();
   const { top, bottom } = useSafeAreaInsets();
+  const toastFloorRef = useToastFloorRef();
   const strings = all.settings.wallpaper;
   const total = strings.steps.length;
   /** The page the reader is on and the one before: 0 is the first, 1 to `total` the steps, and past them the check. */
@@ -156,7 +158,7 @@ export function WallpaperGuide({
         </GuideBubble>
         <GuideMascot state={step === undefined ? 'celebrates' : 'waits'} line={page} />
       </View>
-      <View style={styles.buttons}>
+      <View ref={toastFloorRef} style={styles.buttons}>
         {/* The first step is done in the phone's own settings, so Shortcuts waits for the second. */}
         {page > 1 && (
           <View style={styles.quiet}>

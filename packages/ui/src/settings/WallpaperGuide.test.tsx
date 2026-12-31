@@ -27,6 +27,7 @@ const strings = testStrings({
       progressLabel: 'Step {n} of {total}',
       next: 'Next',
       openShortcuts: 'Open Shortcuts',
+      openShortcutsFailed: 'Could not open Shortcuts.',
       check: { title: 'Look it over', items: ['The time is set'], done: 'Done' },
     },
   },
