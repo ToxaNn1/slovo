@@ -235,8 +235,7 @@ export function createSignInLimits({
     const limit = 'codeChecksPerEmailPerDay';
     const now = clock.now();
     const counted: string[] = [];
-    const take = async (subject: string, requestLimit: RequestLimit) => {
-      const key = `${limit}:${subject}`;
+    const take = async (key: string, requestLimit: RequestLimit) => {
       const refused = await countRequest(rateLimits, key, requestLimit, now);
       if (refused === undefined) counted.push(key);
       return refused;
@@ -247,22 +246,28 @@ export function createSignInLimits({
       return refusal;
     };
 
-    const refused =
-      (await take(`${ipSubject(ip)} ${email}`, PER_EMAIL_PER_IP[limit])) ??
-      (await take(`all ${email}`, CHECKS_WITH_KEPT));
-    if (refused !== undefined) return refuse(refused);
+    const ownOut = await take(`${limit}:${ipSubject(ip)} ${email}`, PER_EMAIL_PER_IP[limit]);
+    if (ownOut !== undefined) return refuse(ownOut);
 
     const network = networkOf(ip);
     const sharedOut =
       (network === undefined
         ? undefined
-        : await take(`network ${network} ${email}`, forNetwork(PER_EMAIL_PER_IP[limit]))) ??
-      (await take(email, SIGN_IN_LIMITS[limit]));
-    if (sharedOut === undefined) return { ok: true, counted, lastOfCode: false };
+        : await take(
+            `${limit}:network ${network} ${email}`,
+            forNetwork(PER_EMAIL_PER_IP[limit]),
+          )) ?? (await take(`${limit}:${email}`, SIGN_IN_LIMITS[limit]));
+    if (sharedOut !== undefined) {
+      const asked = await rateLimits.peek(askedKey(email, ip), now);
+      if (asked === undefined) return refuse(codeSpent);
+      const keptOut = await take(askerCheckKey(email, ip), ASKER_CHECK);
+      if (keptOut !== undefined) return refuse(codeSpent);
+    }
 
-    if ((await rateLimits.peek(askedKey(email, ip), now)) === undefined) return refuse(codeSpent);
-    const { taken } = await rateLimits.take(askerCheckKey(email, ip), ASKER_CHECK, now, 1);
-    return taken ? { ok: true, counted, lastOfCode: true } : refuse(codeSpent);
+    // Last, so a check with no place of its own never holds one of the 100.
+    const dayOut = await take(`${limit}:all ${email}`, CHECKS_WITH_KEPT);
+    if (dayOut !== undefined) return refuse(dayOut);
+    return { ok: true, counted, lastOfCode: sharedOut !== undefined };
   };
 
   return {
