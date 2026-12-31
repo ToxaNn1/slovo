@@ -7,15 +7,20 @@ import { entryCardFrame } from '../tokens';
 /**
  * The look of a card's frame: the surface outlined in ink over the red offset
  * shadow, which lies on the left of a card seen from `behind`. Over a Feed
- * Background the card has no fill, outline or shadow (owner, 31.12). `ground`
- * is what its content fades into.
+ * Background the card has no fill, outline or shadow (owner, 31.12), and no
+ * room beside it for one, so it stands as far from both sides of the page.
+ * `ground` is what its content fades into.
  */
 export function useCardSurface(side: 'front' | 'behind' = 'front'): {
   readonly style: ViewStyle;
   readonly ground: string;
 } {
   const { colors } = useTokens();
-  if (useOnFeedPhoto()) return { style: { borderColor: 'transparent' }, ground: colors.background };
+  if (useOnFeedPhoto())
+    return {
+      style: { borderColor: 'transparent', marginLeft: 0, marginRight: 0 },
+      ground: colors.background,
+    };
   return {
     style: {
       borderColor: colors.ink,

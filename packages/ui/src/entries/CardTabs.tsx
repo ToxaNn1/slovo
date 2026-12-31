@@ -19,7 +19,7 @@ import {
   type TextSizeStep,
 } from '../providers/FontSizeProvider';
 import { useTaps } from '../providers/TapsProvider';
-import { useFeedPhotoScrim } from '../providers/FeedBackgroundProvider';
+import { useFeedPhotoScrim, useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useScrimHole } from '../primitives/FeedPageGround';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
@@ -110,10 +110,13 @@ export function CardTabs<Tab extends { readonly key: string }>({
   const stampCover = useStampCover();
   const toastFloorRef = useToastFloorRef();
   const tapped = useTaps();
+  // Over a Feed Background the card leaves its foot to the tab bar; with no bar its text keeps the card's padding there.
+  const onPhoto = useOnFeedPhoto();
+  const foot = onPhoto && !disabled && tabs.length === 1 ? entryCardFrame.padding.bottom : 0;
   const nameOfTab = (tab: CardTab<Tab>) =>
     tab.own === undefined ? strings.wordCard.tabSource : nameOf(tab.own);
   return (
-    <View style={styles.tabs}>
+    <View testID={`${testID}-tabs`} style={[styles.tabs, { paddingBottom: foot }]}>
       {/* Another tab starts afresh: at the user's font size, not opened. */}
       {(left === undefined ? [selected] : [left, selected]).map((tab) => (
         <FitPanel
@@ -123,6 +126,7 @@ export function CardTabs<Tab extends { readonly key: string }>({
           place={left === undefined ? 'alone' : tab === left ? 'left' : 'coming'}
           onShown={setShownKey}
           concealed={disabled}
+          foot={foot}
         >
           {disabled
             ? null
@@ -242,6 +246,7 @@ function FitPanel({
   place,
   onShown,
   concealed,
+  foot,
   children,
 }: {
   /** The kind of the Entry, which names the panel's parts. */
@@ -255,6 +260,8 @@ function FitPanel({
   onShown: (fitKey: string) => void;
   /** Self-check keeps the content out, so the height drawn is not the content's. */
   concealed: boolean;
+  /** The empty room under the panel down to the page's foot, which the scrim opens over too. */
+  foot: number;
   children: ReactNode;
 }) {
   const tokens = useTokens();
@@ -363,9 +370,9 @@ function FitPanel({
     tellHole?.(
       holeOwner,
       panel.current,
-      textEnd === undefined || room === undefined ? undefined : { from: textEnd, to: room },
+      textEnd === undefined || room === undefined ? undefined : { from: textEnd, to: room + foot },
     );
-  }, [shown, onShown, fitKey, tellHole, holeOwner, textEnd, room]);
+  }, [shown, onShown, fitKey, tellHole, holeOwner, textEnd, room, foot]);
   useEffect(() => () => tellHole?.(holeOwner, null, undefined), [tellHole, holeOwner]);
   const content = (
     <WholeLinesView

@@ -489,6 +489,17 @@ describe('Settings › «Кольори»', () => {
     expect(picker.getByText('Фото: Anna Artiukh, Unsplash')).toBeOnTheScreen();
   });
 
+  it('clears a photo only another phone has with a tap on «Без фону»', async () => {
+    const settings = await renderSettings();
+    await act(() => settings.update({ feedBackground: 'a-newer-photo' }));
+    await fireEvent.press(screen.getByTestId('settings-row-feed-background'));
+    const picker = within(await screen.findByTestId('feed-background-screen'));
+    expect(picker.getByRole('radio', { name: 'Без фону' })).toBeSelected();
+
+    await fireEvent.press(picker.getByRole('radio', { name: 'Без фону' }));
+    expect(await settings.read()).toMatchObject({ feedBackground: 'none' });
+  });
+
   it('has no «Фон Стрічки» row while the switch is off', async () => {
     await renderSettings({ feedBackgrounds: false });
 

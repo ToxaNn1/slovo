@@ -50,7 +50,8 @@ export default function FeedBackgroundScreen() {
           ]}
           chosen={chosenFeedBackground(photos, current.feedBackground)?.id ?? NO_FEED_BACKGROUND}
           onChoose={(feedBackground) => {
-            update({ feedBackground });
+            // «Без фону» is ringed for a photo this app does not have too, and a tap on it clears that one.
+            if (feedBackground !== current.feedBackground) update({ feedBackground });
           }}
         />
       </ScrollView>

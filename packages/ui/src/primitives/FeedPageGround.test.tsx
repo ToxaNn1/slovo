@@ -4,6 +4,7 @@ import {
   EditionProvider,
   FeedGround,
   FeedPageGround,
+  OwnWordFeedCard,
   TokensProvider,
   type ColorScheme,
 } from '@slovo/ui';
@@ -13,7 +14,7 @@ import { Activity } from 'react';
 import { Text, View } from 'react-native';
 
 import { testStrings } from '../test-strings';
-import { coreTokens } from '../tokens';
+import { coreTokens, entryCardFrame } from '../tokens';
 
 const { light, dark } = coreTokens.colors;
 const hidden = { includeHiddenElements: true };
@@ -75,6 +76,53 @@ it("keeps the phone's strip clear under a page only over a photo", async () => {
 
   await rerender(page({ brightest: null }));
   expect(screen.getByTestId('page')).toHaveStyle({ paddingBottom: 0 });
+});
+
+it("keeps the card's padding under a card with no tab bar only over a photo, and opens the scrim there too", async () => {
+  const { padding } = entryCardFrame;
+  const { rerender } = await render(page());
+  expect(screen.getByTestId('word-tabs')).toHaveStyle({ paddingBottom: padding.bottom });
+  await layOut('word-tab-panel', 400);
+  await layOut('word-tab-content', 100);
+  // From the panel's top, 200 down the page: the opening fades out as it reaches the page's foot.
+  const lower = screen.getByTestId('page-scrim', hidden).children[3];
+  expect(lower).toHaveStyle({ top: 200 + 400 + padding.bottom });
+
+  await rerender(page({ brightest: null }));
+  expect(screen.getByTestId('word-tabs')).toHaveStyle({ paddingBottom: 0 });
+});
+
+it('opens the scrim under the meaning of an Own Word', async () => {
+  await render(
+    <EditionProvider
+      edition={{ locale: 'en' }}
+      strings={testStrings({ ownWords: { one: 'My word', partsOfSpeech: { noun: 'Noun' } } })}
+    >
+      <FeedGround photo={{ source: 7, brightest: 0.85 }}>
+        <FeedPageGround testID="page">
+          <OwnWordFeedCard
+            word={{
+              kind: 'ownWord',
+              ownWordId: 'own-1',
+              text: 'bustle',
+              partOfSpeech: 'noun',
+              meaning: 'A fuss.',
+              addedAt: new Date(0),
+              editedAt: new Date(0),
+              daysUntilReview: 1,
+              shown: 'unknown',
+            }}
+            onOpen={jest.fn()}
+          />
+        </FeedPageGround>
+      </FeedGround>
+    </EditionProvider>,
+  );
+  await layOut('feed-own-word', 500);
+  expect(bands()).toBe(0);
+  await layOut('feed-own-word-meaning', 150);
+  expect(bands()).toBe(4);
+  expect(screen.getByTestId('page-scrim', hidden).children[0]).toHaveStyle({ height: 350 });
 });
 
 it('opens the scrim over the empty room of a card, whole under a turned or a full one', async () => {

@@ -25,6 +25,11 @@ const TokensContext = createContext<Tokens>(tokensFor(coreTokens, 'light'));
 /** Both colour schemes, so a part of the screen can be drawn in the other one. */
 const DesignTokensContext = createContext<DesignTokens>(coreTokens);
 
+/** The app's own tokens and Theme under a part drawn as it stands over a Feed Background; undefined anywhere else. */
+const OffPhotoContext = createContext<
+  { readonly tokens: DesignTokens; readonly colorScheme: ColorScheme } | undefined
+>(undefined);
+
 /** Gives every component below the tokens for the colour scheme in effect. */
 export function TokensProvider({
   tokens,
@@ -102,10 +107,16 @@ export function PhotoTokens({
           },
     [brightest, tokens],
   );
+  const own = useMemo(
+    () => (brightest === undefined ? undefined : { tokens, colorScheme }),
+    [brightest, tokens, colorScheme],
+  );
   return (
-    <TokensProvider tokens={drawn} colorScheme={brightest === undefined ? colorScheme : 'dark'}>
-      {children}
-    </TokensProvider>
+    <OffPhotoContext value={own}>
+      <TokensProvider tokens={drawn} colorScheme={brightest === undefined ? colorScheme : 'dark'}>
+        {children}
+      </TokensProvider>
+    </OffPhotoContext>
   );
 }
 
@@ -129,11 +140,17 @@ export function useTokensHere(): (children: ReactNode) => ReactNode {
 /**
  * Draws everything below in the Edition's own families, whichever Word Font
  * the reader chose: what carries the brand (the splash, the Share Cards and
- * wallpapers). What pictures the widget takes `WidgetLook`.
+ * wallpapers). A picture opened from a Feed over a Feed Background keeps the
+ * app's own Theme, not the dark look of what stands on the photo. What
+ * pictures the widget takes `WidgetLook`.
  */
 export function BrandFonts({ children }: { children: ReactNode }) {
-  const tokens = useContext(DesignTokensContext);
-  const { colorScheme } = useTokens();
+  const here = useContext(DesignTokensContext);
+  const { colorScheme: schemeHere } = useTokens();
+  const { tokens, colorScheme } = useContext(OffPhotoContext) ?? {
+    tokens: here,
+    colorScheme: schemeHere,
+  };
   const brand = useMemo(() => ({ ...tokens, fontFamilies: tokens.brandFontFamilies }), [tokens]);
   return (
     <TokensProvider tokens={brand} colorScheme={colorScheme}>

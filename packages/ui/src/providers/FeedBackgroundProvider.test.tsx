@@ -58,13 +58,15 @@ it('puts the photo behind the screen, goes on under the tab bar, and never remou
   expect(mounted).toHaveBeenCalledTimes(1);
 });
 
-it('leaves a card no fill, outline or shadow over a photo', async () => {
+it('leaves a card no fill, outline or shadow over a photo, nor room for one beside it', async () => {
   const Card = () => <Text>{JSON.stringify(useCardSurface().style)}</Text>;
   const { rerender } = await render(ground(undefined, <Card />));
   expect(screen.getByText(new RegExp(light.surface))).toBeOnTheScreen();
 
   await rerender(ground(0.85, <Card />));
-  expect(screen.getByText('{"borderColor":"transparent"}')).toBeOnTheScreen();
+  expect(
+    screen.getByText('{"borderColor":"transparent","marginLeft":0,"marginRight":0}'),
+  ).toBeOnTheScreen();
 });
 
 it('draws the Stress mark in the accent, and over a photo lifts it as that photo needs', async () => {

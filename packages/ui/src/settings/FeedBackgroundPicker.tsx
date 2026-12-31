@@ -17,7 +17,7 @@ export interface FeedBackgroundOption {
  * The «Фон Стрічки» screen's grid (CONTEXT.md, Feed Background): the
  * backgrounds in three columns over the whole width of the content, each a
  * small Feed with its name under it, the chosen one ringed in ink, and under the
- * grid whose photo that is. A tap on another chooses it; VoiceOver reads each as
+ * grid whose photo that is. A tap chooses, on the ringed one too; VoiceOver reads each as
  * a radio.
  */
 export function FeedBackgroundPicker({
@@ -49,7 +49,7 @@ export function FeedBackgroundPicker({
               accessibilityState={{ selected: on }}
               {...voice}
               onPress={() => {
-                if (!on) onChoose(id);
+                onChoose(id);
               }}
               style={styles.option}
             >
