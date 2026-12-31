@@ -10,6 +10,9 @@ const APPLE_KEYS_URL = new URL('https://appleid.apple.com/auth/keys');
 /** Who issues Apple identity tokens. */
 const APPLE_ISSUER = 'https://appleid.apple.com';
 
+/** An address Apple hosts: of iCloud Mail, under any of its names, or a private relay one. */
+const APPLE_HOSTED = /@(?:icloud\.com|me\.com|mac\.com|privaterelay\.appleid\.com)$/i;
+
 /** How old a token may be: the app sends it the moment Apple's sheet answers. */
 const MAX_TOKEN_AGE = '10m';
 
@@ -63,7 +66,7 @@ export function createAppleVerifier({
       ) {
         return { ok: false, reason: 'invalid-token' };
       }
-      return { ok: true, identity: { subject: sub, email } };
+      return { ok: true, identity: { subject: sub, email, emailHosted: APPLE_HOSTED.test(email) } };
     },
   };
 }

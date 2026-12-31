@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * Which test parts of `ci.yml` a pull request can affect. Writes one
+ * Which test parts of `ci.yml` a pull request, or a branch whose run is started
+ * by hand, can affect. Writes one
  * `true`/`false` flag per part, the `--filter` arguments of the part "other
  * packages" and `matrix`, the jobs of the affected parts for the test job of
  * `ci.yml`, to GITHUB_OUTPUT when it is set, and prints them.
  *
  *   EVENT_NAME=pull_request BASE_SHA=<base sha> node scripts/ci-affected-parts.mjs
+ *   EVENT_NAME=workflow_dispatch REF=refs/heads/<branch> node scripts/ci-affected-parts.mjs
  *
- * Everything runs on any event but a pull request, when a changed file lies
+ * A branch is compared with where it left `origin/main`. Everything runs on any
+ * other event, `main` started by hand included, when a changed file lies
  * outside the workspace packages and is not documentation (an Edition's
  * content, a root config, the lockfile, a workflow, a script), and when the
  * detection fails. A pull request of documentation alone runs nothing.
@@ -159,10 +162,18 @@ export function matrixFor(flags) {
   return JOBS.filter((job) => on[job.for]);
 }
 
+/** The commit to compare with, or undefined when every part runs. */
+function baseOf({ EVENT_NAME: event, BASE_SHA: base, REF: ref }) {
+  if (event === 'pull_request') return base || undefined;
+  if (event === 'workflow_dispatch' && ref?.startsWith('refs/heads/') && ref !== 'refs/heads/main')
+    return git('merge-base', 'origin/main', 'HEAD').trim();
+  return undefined;
+}
+
 function detect() {
-  const { EVENT_NAME: event, BASE_SHA: base } = process.env;
-  if (event !== 'pull_request' || !base) return all(`event ${event ?? 'unknown'}`);
   try {
+    const base = baseOf(process.env);
+    if (base === undefined) return all(`event ${process.env.EVENT_NAME ?? 'unknown'}`);
     const changed = git('diff', '--name-only', base, 'HEAD').split('\n');
     return partsFor(changed, () => turboAffected(base));
   } catch (error) {
