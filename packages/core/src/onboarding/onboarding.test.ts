@@ -872,6 +872,37 @@ describe('the onboarding, step by step', () => {
     expect(kinds(app)).toBe('level');
   });
 
+  it('goes on from the first Word at once, while the write that it was Seen still waits', async () => {
+    const records = new Map<string, string>();
+    const memory = createMemoryUserStatePort(records);
+    let release: (() => void) | undefined;
+    let held = false;
+    const free = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const port: UserStatePort = {
+      ...memory,
+      write: async (changes) => {
+        if (held) await free;
+        await memory.write(changes);
+      },
+    };
+    const { app } = await run({ records, port });
+    await app.onboarding.next();
+    expect(kinds(app)).toBe('firstWord');
+    held = true;
+
+    const taken = app.onboarding.next();
+    await vi.waitFor(() => {
+      expect(kinds(app)).toBe('level');
+    });
+    expect(app.history.list).toEqual([]);
+
+    release?.();
+    await taken;
+    expect(app.history.list).toHaveLength(1);
+  });
+
   it('does nothing for a call once finished', async () => {
     const { app, events } = await run();
     await app.onboarding.finish();

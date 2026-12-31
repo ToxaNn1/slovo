@@ -475,14 +475,18 @@ export async function openOnboarding({
     get state() {
       return state;
     },
-    next: () =>
-      endStep(async ({ kind }) => {
+    next: async () => {
+      let taken: Promise<void> | undefined;
+      await endStep(async ({ kind }) => {
         // «Беру!» takes the first Word, so it is Seen: XP, History and the Daily Goal count it.
-        if (kind === 'firstWord') await feed.seeWordOfTheDay();
+        // The step goes on at once, as that write can wait seconds on a fresh install.
+        if (kind === 'firstWord') taken = feed.seeWordOfTheDay();
         if (kind === 'statisticsConsent') await userState.write(await keptOff());
         await countSkipped(kind);
         await goOn(kind);
-      }),
+      });
+      await taken;
+    },
     answer: (answerId) =>
       endStep(async ({ kind, number, total }) => {
         if (kind !== 'level' && kind !== 'why' && kind !== 'source') return;
