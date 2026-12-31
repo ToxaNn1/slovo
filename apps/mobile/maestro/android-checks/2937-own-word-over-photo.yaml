@@ -1,0 +1,84 @@
+# An Own Word's card over the Feed Background (#2937) on Android: a word added,
+# shown in the Feed under «Де показувати», met there over a photo. Latin text, as
+# Maestro types no Cyrillic on Android. The recording shows a photo coming in as
+# the Feed opens. Starts on the Feed; ends there with no photo, the Own Word kept.
+appId: app.slovo.uk
+---
+- openLink: slovo://saved/own-words
+- runFlow: ../dismiss-dev-menu.yaml
+- tapOn:
+    id: own-words-add
+- waitForAnimationToEnd
+- tapOn:
+    id: own-word-text
+- inputText: Nezabutnopereky
+- tapOn:
+    id: own-word-meaning
+- inputText: A meaning of a few words that runs over two lines of the card
+- hideKeyboard
+- tapOn:
+    id: own-word-save
+- extendedWaitUntil:
+    visible:
+      id: own-words-places
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: own-words-places
+- tapOn:
+    id: own-words-place-feed
+- assertVisible:
+    id: own-words-place-feed
+    checked: true
+- takeScreenshot: places
+- pressKey: back
+- openLink: slovo://settings/feed-background
+- scrollUntilVisible:
+    element:
+      id: feed-backgrounds-zyma
+    centerElement: true
+- tapOn:
+    id: feed-backgrounds-zyma
+- startRecording: photo-comes-in
+- openLink: slovo://feed
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
+- waitForAnimationToEnd
+- stopRecording
+# An Own Word comes after 10 cards that take turns; notices take none.
+- repeat:
+    while:
+      notVisible:
+        id: feed-own-word-meaning
+    times: 30
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: feed-notice-firstWeek-action
+          commands:
+            - tapOn:
+                id: feed-notice-firstWeek-action
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 20%
+          duration: 300
+      - waitForAnimationToEnd
+- assertVisible:
+    id: feed-own-word-meaning
+- waitForAnimationToEnd
+- takeScreenshot: own-word
+- openLink: slovo://settings/feed-background
+- scrollUntilVisible:
+    element:
+      id: feed-backgrounds-none
+    direction: UP
+- tapOn:
+    id: feed-backgrounds-none
+- openLink: slovo://feed
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
