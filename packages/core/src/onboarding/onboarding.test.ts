@@ -10,6 +10,7 @@ import {
 } from '../testing';
 import {
   fakeClock,
+  settle,
   testEdition,
   word,
   type TestEditionOverrides,
@@ -481,6 +482,8 @@ describe('the onboarding', () => {
       expect(reported).toEqual([failure]);
 
       await app.onboarding.next();
+      // The step viewed is written behind the step on screen.
+      await settle();
 
       expect(kinds(app)).toBe('firstWord');
       expect(reported).toEqual([failure, failure]);

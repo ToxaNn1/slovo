@@ -69,9 +69,8 @@ export const profileScreen = {
  * rule the Streak with the Best Streak's tile.
  */
 export const profileCard = {
-  /** The card's top under the head, where the Mascot stands; without the Mascot the head's own room. */
-  top: 56,
-  mascot: { width: 104, right: 60, top: -28 },
+  /** The card's top under the head. */
+  top: 20,
   border: 2.5,
   radius: 30,
   padding: 20,
