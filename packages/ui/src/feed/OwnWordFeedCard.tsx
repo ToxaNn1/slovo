@@ -7,7 +7,7 @@ import { useScrimHole } from '../primitives/FeedPageGround';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { OwnWordTitle, useOwnWordFrame } from '../saved/OwnWordFrame';
-import { roleTextSize, typeStyle } from '../tokens';
+import { entryCardFrame, roleTextSize, space, typeStyle } from '../tokens';
 
 /**
  * An Own Word in the Feed, in the frame of an Entry's card (mock-up 10.2 Б): the kicker that says whose it is, the word, its
@@ -31,7 +31,9 @@ export function OwnWordFeedCard({ word, onOpen }: { word: OwnWord; onOpen: () =>
     tellHole?.(
       holeOwner,
       card.current,
-      height === undefined || textEnd === undefined ? undefined : { from: textEnd, to: height },
+      height === undefined || textEnd === undefined
+        ? undefined
+        : { from: textEnd, to: height + FOOT },
     );
   }, [tellHole, holeOwner, height, textEnd]);
   useEffect(() => () => tellHole?.(holeOwner, null, undefined), [tellHole, holeOwner]);
@@ -66,6 +68,9 @@ export function OwnWordFeedCard({ word, onOpen }: { word: OwnWord; onOpen: () =>
     </Pressable>
   );
 }
+
+/** The room the Feed's page leaves under the card, empty over a photo, which has no shadow in it. */
+const FOOT = entryCardFrame.shadow + space[6];
 
 /** The most lines of the meaning, so the longest word and meaning stay inside the card on an iPhone SE. */
 const MEANING_LINES = 7;

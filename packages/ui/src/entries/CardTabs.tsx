@@ -15,6 +15,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useEdition } from '../providers/EditionProvider';
 import {
   FontSizeProvider,
+  useCompactLayout,
   useWordTextSizes,
   type TextSizeStep,
 } from '../providers/FontSizeProvider';
@@ -32,6 +33,7 @@ import { useDrawnLines, WholeLinesText, WholeLinesView } from '../primitives/Who
 import { lastLineShown, wholeLinesCut } from '../primitives/whole-lines-cut';
 import {
   blockGap,
+  compactCardPadding,
   entryCardFrame,
   minTouchTarget,
   typeStyle,
@@ -112,7 +114,8 @@ export function CardTabs<Tab extends { readonly key: string }>({
   const tapped = useTaps();
   // Over a Feed Background the card leaves its foot to the tab bar; with no bar its text keeps the card's padding there.
   const onPhoto = useOnFeedPhoto();
-  const foot = onPhoto && !disabled && tabs.length === 1 ? entryCardFrame.padding.bottom : 0;
+  const padding = entryCardFrame.padding.bottom * (useCompactLayout() ? compactCardPadding : 1);
+  const foot = onPhoto && !disabled && tabs.length === 1 ? padding : 0;
   const nameOfTab = (tab: CardTab<Tab>) =>
     tab.own === undefined ? strings.wordCard.tabSource : nameOf(tab.own);
   return (

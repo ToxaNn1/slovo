@@ -137,6 +137,19 @@ export function useTokensHere(): (children: ReactNode) => ReactNode {
   );
 }
 
+/** The app's own tokens and Theme, not the dark look of what stands on a Feed Background. */
+function useOffPhoto(): { readonly tokens: DesignTokens; readonly colorScheme: ColorScheme } {
+  const tokens = useContext(DesignTokensContext);
+  const { colorScheme } = useTokens();
+  return useContext(OffPhotoContext) ?? { tokens, colorScheme };
+}
+
+/** The ground of a picture `BrandFonts` draws, for the frame that holds it. */
+export function usePictureGround(): string {
+  const { tokens, colorScheme } = useOffPhoto();
+  return tokens.colors[colorScheme].background;
+}
+
 /**
  * Draws everything below in the Edition's own families, whichever Word Font
  * the reader chose: what carries the brand (the splash, the Share Cards and
@@ -145,12 +158,7 @@ export function useTokensHere(): (children: ReactNode) => ReactNode {
  * pictures the widget takes `WidgetLook`.
  */
 export function BrandFonts({ children }: { children: ReactNode }) {
-  const here = useContext(DesignTokensContext);
-  const { colorScheme: schemeHere } = useTokens();
-  const { tokens, colorScheme } = useContext(OffPhotoContext) ?? {
-    tokens: here,
-    colorScheme: schemeHere,
-  };
+  const { tokens, colorScheme } = useOffPhoto();
   const brand = useMemo(() => ({ ...tokens, fontFamilies: tokens.brandFontFamilies }), [tokens]);
   return (
     <TokensProvider tokens={brand} colorScheme={colorScheme}>

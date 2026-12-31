@@ -9,9 +9,9 @@ import {
   type ColorScheme,
 } from '@slovo/ui';
 import { beforeEach, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Activity } from 'react';
-import { Text, View } from 'react-native';
+import { Dimensions, Text, View } from 'react-native';
 
 import { testStrings } from '../test-strings';
 import { coreTokens, entryCardFrame } from '../tokens';
@@ -92,6 +92,18 @@ it("keeps the card's padding under a card with no tab bar only over a photo, and
   expect(screen.getByTestId('word-tabs')).toHaveStyle({ paddingBottom: 0 });
 });
 
+it('keeps the smaller padding of a card there on an iPhone SE', async () => {
+  const window = Dimensions.get('window');
+  Dimensions.set({ window: { ...window, width: 375, height: 667 } });
+  await render(page());
+  expect(screen.getByTestId('word-tabs')).toHaveStyle({
+    paddingBottom: entryCardFrame.padding.bottom * 0.75,
+  });
+  await act(() => {
+    Dimensions.set({ window });
+  });
+});
+
 it('opens the scrim under the meaning of an Own Word', async () => {
   await render(
     <EditionProvider
@@ -122,7 +134,10 @@ it('opens the scrim under the meaning of an Own Word', async () => {
   expect(bands()).toBe(0);
   await layOut('feed-own-word-meaning', 150);
   expect(bands()).toBe(4);
-  expect(screen.getByTestId('page-scrim', hidden).children[0]).toHaveStyle({ height: 350 });
+  const [upper, , , lower] = screen.getByTestId('page-scrim', hidden).children;
+  expect(upper).toHaveStyle({ height: 350 });
+  // Down to the page's foot, past the 32 points it leaves under the card.
+  expect(lower).toHaveStyle({ top: 200 + 500 + 32 });
 });
 
 it('opens the scrim over the empty room of a card, whole under a turned or a full one', async () => {
