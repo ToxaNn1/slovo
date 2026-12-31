@@ -2301,10 +2301,11 @@ describe('the fonts of the word and UI families', () => {
     ]);
   });
 
-  it('passes the UA Edition with the files of its families and of every Word Font', () => {
+  it('passes the UA Edition with the files of its families, of every Word Font and Feed Background', () => {
     const uk = fileURLToPath(new URL('../../../editions/uk', import.meta.url));
     const editionDir = copyFixture('valid');
-    for (const path of ['assets/fonts', 'assets/word-fonts', 'tokens.json']) {
+    const files = ['assets/fonts', 'assets/word-fonts', 'assets/feed-backgrounds', 'tokens.json'];
+    for (const path of files) {
       cpSync(join(uk, path), join(editionDir, path), { recursive: true });
     }
     editJson(editionDir, 'edition.json', (config) => ({
