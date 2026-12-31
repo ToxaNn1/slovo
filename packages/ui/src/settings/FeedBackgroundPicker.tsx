@@ -15,8 +15,8 @@ export interface FeedBackgroundOption {
 
 /**
  * The «Фон Стрічки» screen's grid (CONTEXT.md, Feed Background): the
- * backgrounds in three columns, each a small Feed with its name under it, the
- * chosen one ringed in ink, and under the grid whose photo that is. A tap on
+ * backgrounds in three columns over the whole width of the content, each a
+ * small Feed with its name under it, the chosen one ringed in ink, and under the grid whose photo that is. A tap on
  * another chooses it; VoiceOver reads each as a radio.
  */
 export function FeedBackgroundPicker({
@@ -94,24 +94,32 @@ export function FeedBackgroundPicker({
   );
 }
 
+/** From an option's edge to its photo. */
+const photoInset = drawing.columnGap / 2 + drawing.ringWidth + drawing.ringGap;
+
 const styles = StyleSheet.create({
   body: { gap: drawing.creditGap },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
     rowGap: drawing.rowGap,
-    columnGap: drawing.columnGap,
+    // The photos, not their rings, stand on the edges of the content.
+    marginHorizontal: -photoInset,
   },
-  option: { width: drawing.cell, alignItems: 'center', gap: drawing.labelGap },
+  option: {
+    width: `${String(100 / drawing.columns)}%`,
+    paddingHorizontal: drawing.columnGap / 2,
+    gap: drawing.labelGap,
+  },
   ring: {
     padding: drawing.ringGap,
     borderWidth: drawing.ringWidth,
     borderRadius: drawing.radius + drawing.ringGap + drawing.ringWidth,
   },
   preview: {
-    width: drawing.preview.width,
-    height: drawing.preview.height,
+    width: '100%',
+    height: undefined,
+    aspectRatio: drawing.aspectRatio,
     borderRadius: drawing.radius,
     borderWidth: StyleSheet.hairlineWidth,
   },

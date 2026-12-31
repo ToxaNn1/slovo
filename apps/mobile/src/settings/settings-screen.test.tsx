@@ -479,6 +479,9 @@ describe('Settings › «Кольори»', () => {
     expect(picker.getAllByRole('radio')[0]).toBe(picker.getByRole('radio', { name: 'Без фону' }));
     expect(picker.getByRole('radio', { name: 'Без фону' })).toBeSelected();
     expect(picker.queryByTestId('feed-backgrounds-credit')).toBeNull();
+    // Three share the whole width on any phone.
+    for (const tile of picker.getAllByRole('radio'))
+      expect(tile).toHaveStyle({ width: `${String(100 / 3)}%` });
 
     await fireEvent.press(picker.getByRole('radio', { name: 'Туман' }));
     expect(await settings.read()).toMatchObject({ feedBackground: 'tuman' });
