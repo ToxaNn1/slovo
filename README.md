@@ -272,6 +272,10 @@ All commands run from the repo root. CI runs `lint`, `typecheck`, `deps` and `te
 
 Dependency advisories that have no fix yet are ignored in [`pnpm-workspace.yaml`](pnpm-workspace.yaml) with a review date. Look at that list when you touch dependencies, and drop an entry as soon as a patched release exists.
 
+## License
+
+Proprietary, all rights reserved: see [`LICENSE`](LICENSE). The code is public to read, not to reuse.
+
 ## Working in this repo
 
 Agents follow [`CLAUDE.md`](CLAUDE.md); in short:
