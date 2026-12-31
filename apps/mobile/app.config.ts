@@ -16,6 +16,7 @@ import type * as NotificationSound from './plugins/notification-sound';
 import type * as SplashBackground from './plugins/splash-background';
 import type * as ClockDialogAccent from './plugins/clock-dialog-accent';
 import type * as AndroidWidget from './plugins/android-widget';
+import type * as LaunchLink from './plugins/launch-link';
 import type * as WidgetExtension from './plugins/widget-extension';
 
 type EditionFolder = EditionFolders.EditionFolder;
@@ -64,6 +65,10 @@ const { withClockDialogAccent } = tsxRequire(
   import.meta.url,
 ) as typeof ClockDialogAccent;
 const { designTokens } = tsxRequire('@slovo/ui/tokens', import.meta.url) as typeof UiTokens;
+const { withLaunchLink } = tsxRequire(
+  './plugins/launch-link.ts',
+  import.meta.url,
+) as typeof LaunchLink;
 const { writeAndroidWidget } = tsxRequire(
   './plugins/android-widget.ts',
   import.meta.url,
@@ -798,7 +803,9 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       withAlternateIcons(
         withSplashBackground(
           withAndroidWidget(
-            withMeasuredTextView(withClockDialogAccent(expoConfig, editionAccent(edition))),
+            withMeasuredTextView(
+              withLaunchLink(withClockDialogAccent(expoConfig, editionAccent(edition))),
+            ),
             join(projectRoot, 'modules/widget/android/generated/res'),
             {
               ...widget,
