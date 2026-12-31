@@ -8,7 +8,7 @@ import {
   TokensProvider,
   type ColorScheme,
 } from '@slovo/ui';
-import { beforeEach, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Activity } from 'react';
 import { Dimensions, Text, View } from 'react-native';
@@ -63,6 +63,14 @@ const layOut = (testID: string, height: number) =>
 
 const bands = () => screen.getByTestId('page-scrim', hidden).children.length;
 
+const window = Dimensions.get('window');
+
+afterEach(async () => {
+  await act(() => {
+    Dimensions.set({ window });
+  });
+});
+
 beforeEach(() => {
   // Jest measures no view: the tabs' room starts 200 points down the page.
   jest.spyOn(View.prototype, 'measureLayout').mockImplementation((_page, tell) => {
@@ -93,14 +101,10 @@ it("keeps the card's padding under a card with no tab bar only over a photo, and
 });
 
 it('keeps the smaller padding of a card there on an iPhone SE', async () => {
-  const window = Dimensions.get('window');
   Dimensions.set({ window: { ...window, width: 375, height: 667 } });
   await render(page());
   expect(screen.getByTestId('word-tabs')).toHaveStyle({
     paddingBottom: entryCardFrame.padding.bottom * 0.75,
-  });
-  await act(() => {
-    Dimensions.set({ window });
   });
 });
 
