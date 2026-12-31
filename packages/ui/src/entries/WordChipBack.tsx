@@ -34,6 +34,7 @@ import {
   typeStyle,
 } from '../tokens';
 import { capitalised } from './capitalised';
+import { useCardSurface } from './card-surface';
 import { TitleRule } from './EntryCardHead';
 import { entryRowSubtitle } from './entry-row-text';
 
@@ -93,6 +94,7 @@ export function WordChipBack({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const surface = useCardSurface('behind');
   const lemmaSize = useLemmaSize();
   const padding = useCompactLayout() ? compactCardPadding : 1;
   const stacked = useTextScale() > STACK_AT_FONT_SCALE;
@@ -118,17 +120,8 @@ export function WordChipBack({
       testID="word-chip-back"
       style={[
         styles.card,
+        surface.style,
         {
-          borderColor: colors.ink,
-          backgroundColor: colors.surface,
-          boxShadow: [
-            {
-              offsetX: -entryCardFrame.shadow,
-              offsetY: entryCardFrame.shadow,
-              blurRadius: 0,
-              color: colors.accent,
-            },
-          ],
           paddingTop: entryCardFrame.padding.top * padding,
           paddingHorizontal: entryCardFrame.padding.side * padding,
           paddingBottom: entryCardFrame.padding.bottom * padding,

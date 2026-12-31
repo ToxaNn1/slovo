@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import type { Edition } from '@slovo/core';
+import type { Edition, UserSettings } from '@slovo/core';
 import { renderApp } from './test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
-import { OverScreen } from '@slovo/ui';
+import { OverScreen, photoScrim, withAlpha } from '@slovo/ui';
 import { motion } from '@slovo/ui/tokens';
 
 import { useTopOnReturn } from '../dashboard/top-on-return';
@@ -14,7 +14,7 @@ import { NotificationTaps } from '../entries/notification-taps';
 import { ScreenStack } from '../entries/screen-stack';
 import { createLinkRelay } from '../entries/widget-entry-links';
 import { screenSettled } from '../use-open-screen';
-import { editionStrings } from '../edition/edition';
+import { editionStrings, editionTokenFile, editionTokens } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
 import * as homeLayout from '../app/(home)/_layout';
 import * as mixLayout from '../app/mix/_layout';
@@ -41,14 +41,14 @@ async function renderTabs(
   url: string,
   editionInEffect: Edition = edition,
   screens: Record<string, () => ReactNode> = {},
-  over: ReactNode = null,
+  { over = null, settings = {} }: { over?: ReactNode; settings?: Partial<UserSettings> } = {},
 ) {
   const composition = await testShell().composition.opened();
   // A reader past the onboarding, unless the test draws it over the tabs.
   if (over === null) await composition.onboarding.finish();
   const shell = testShell({
     composition: opened(composition),
-    settings: await settingsAt({}),
+    settings: await settingsAt(settings),
     remoteSwitches: switchedTo(editionInEffect),
   });
   return renderApp(
@@ -110,6 +110,20 @@ afterEach(() => {
 /** The test ids of the tab buttons on screen, in their order. */
 function tabButtons() {
   return screen.getAllByTestId(/^tab-[a-z]+$/).map((button) => String(button.props['testID']));
+}
+
+/** Whether a view around `node` has the style. */
+function barAround(
+  node: ReturnType<typeof screen.getByTestId>,
+  style: { backgroundColor: string },
+) {
+  for (let at = node.parent; at !== null; at = at.parent) {
+    const drawn = StyleSheet.flatten(at.props['style'] as object) as {
+      backgroundColor?: string;
+    } | null;
+    if (drawn?.backgroundColor === style.backgroundColor) return true;
+  }
+  return false;
 }
 
 /** Runs an action, and lets the navigators finish it. */
@@ -470,6 +484,27 @@ describe('the «Стрічка» tab', () => {
 
     expect(screen.getByText('Feed opened')).toBeVisible();
     expect(screen.queryByText('Feed')).toBeNull();
+  });
+
+  it('draws its bar see-through in the dark look over a Feed Background, and as the Theme elsewhere', async () => {
+    const { light, dark } = editionTokens.colors;
+    await renderTabs(
+      '/feed',
+      edition,
+      {},
+      {
+        settings: { theme: 'light', feedBackground: 'osin' },
+      },
+    );
+    expect(screen.getByText(tabs.home)).toHaveStyle({ color: dark.ink });
+    const { brightest = 0 } =
+      editionTokenFile.feedBackgrounds?.find(({ id }) => id === 'osin') ?? {};
+    const bar = { backgroundColor: withAlpha(dark.background, photoScrim(dark, brightest).bar) };
+    expect(barAround(screen.getByTestId('tab-home'), bar)).toBe(true);
+
+    await settle(() => fireEvent.press(screen.getByText(tabs.saved)));
+    expect(screen.getByText(tabs.saved)).toHaveStyle({ color: light.ink });
+    expect(barAround(screen.getByTestId('tab-home'), bar)).toBe(false);
   });
 
   it('brings the reader back to the Feed they left, not a new one', async () => {
@@ -964,7 +999,7 @@ describe("Android's Back over the onboarding (review 26.12)", () => {
   const step = (number: number) => screen.queryByLabelText(new RegExp(`^Крок ${String(number)} з`));
 
   it('goes one step back after the navigation changed under the onboarding, and never leaves the app', async () => {
-    await renderTabs('/', edition, {}, <Onboarding />);
+    await renderTabs('/', edition, {}, { over: <Onboarding /> });
     await settle(() => fireEvent.press(screen.getByTestId('onboarding-start')));
     expect(step(2)).toBeTruthy();
 
@@ -979,7 +1014,7 @@ describe("Android's Back over the onboarding (review 26.12)", () => {
   });
 
   it('leaves the app from the first step, whatever the tabs hold', async () => {
-    await renderTabs('/', edition, {}, <Onboarding />);
+    await renderTabs('/', edition, {}, { over: <Onboarding /> });
     await settle(() => {
       router.navigate('/saved');
     });

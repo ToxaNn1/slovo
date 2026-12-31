@@ -1,5 +1,11 @@
 import type { ShareCardContent } from '@slovo/core';
-import { coreTokens, EditionProvider, TokensProvider, type ColorScheme } from '@slovo/ui';
+import {
+  coreTokens,
+  EditionProvider,
+  FeedGround,
+  TokensProvider,
+  type ColorScheme,
+} from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
@@ -110,6 +116,24 @@ describe('ShareCard', () => {
 
       expect(card).toHaveStyle({ backgroundColor: coreTokens.colors[colorScheme].background });
       expect(within(card).queryByTestId(/mascot|giant/)).toBeNull();
+    },
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'keeps the %s Theme when shared from a Feed over a photo',
+    async (colorScheme) => {
+      await render(
+        <TokensProvider tokens={coreTokens} colorScheme={colorScheme}>
+          <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+            <FeedGround photo={{ source: 7, brightest: 0.85 }}>
+              <ShareCard content={word} watermark="SLOVO" format="story" width={300} />
+            </FeedGround>
+          </EditionProvider>
+        </TokensProvider>,
+      );
+      const { background, ink } = coreTokens.colors[colorScheme];
+      expect(screen.getByTestId('share-card')).toHaveStyle({ backgroundColor: background });
+      expect(screen.getByText('A fuss.')).toHaveStyle({ color: ink });
     },
   );
 

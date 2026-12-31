@@ -1,0 +1,99 @@
+# The Feed Background (#2937, ADR 0250) on Android: each photo behind the Feed,
+# its choice read as selected, the toast over a card's tabs, an opened tab, the
+# share sheet, a list's Feed, the largest text, and the bars of a screen with no
+# photo after it. Starts on the Feed; ends there with no photo and the usual text.
+appId: app.slovo.uk
+---
+- evalScript: ${output.photos = ['osin', 'tuman', 'vechir', 'zyma', 'hory', 'sutinky', 'khatynka', 'krynytsia']}
+- repeat:
+    times: 8
+    commands:
+      - evalScript: ${output.photo = output.photos.shift()}
+      - openLink: slovo://settings/feed-background
+      - runFlow: ../dismiss-dev-menu.yaml
+      - scrollUntilVisible:
+          element:
+            id: feed-backgrounds-${output.photo}
+          centerElement: true
+      - waitForAnimationToEnd
+      - tapOn:
+          id: feed-backgrounds-${output.photo}
+      - assertVisible:
+          id: feed-backgrounds-${output.photo}
+          selected: true
+      - takeScreenshot: picker-${output.photo}
+      - openLink: slovo://feed
+      - assertVisible:
+          id: tab-home
+      - waitForAnimationToEnd
+      - takeScreenshot: feed-${output.photo}
+# On the last photo: a Word card, an opened tab, the toast after a side swipe.
+- runFlow: ../to-entry-card.yaml
+- waitForAnimationToEnd
+- takeScreenshot: card
+- tapOn:
+    id: .*-tab-example
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: card-tab
+- runFlow: ../open-entry-menu.yaml
+- takeScreenshot: menu
+- tapOn:
+    id: entry-menu-share
+- extendedWaitUntil:
+    visible:
+      id: share-preview
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: share
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: corner-actions-more
+    timeout: 10000
+- swipe:
+    start: 20%, 40%
+    end: 90%, 40%
+    duration: 300
+- takeScreenshot: toast
+- openLink: slovo://category/emotions-character/all_words
+- scrollUntilVisible:
+    element:
+      id: category-entry-.+
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn:
+    id: category-entry-.+
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: list-feed
+# The bars follow the Theme again on a screen with no photo.
+- openLink: slovo://settings
+- assertVisible:
+    id: settings
+- waitForAnimationToEnd
+- takeScreenshot: settings-after
+- openLink: slovo://settings/text-size
+- tapOn:
+    id: text-size-largest
+- openLink: slovo://feed
+- runFlow: ../to-entry-card.yaml
+- waitForAnimationToEnd
+- takeScreenshot: card-largest
+- openLink: slovo://settings/text-size
+- tapOn:
+    id: text-size-system
+- openLink: slovo://settings/feed-background
+- scrollUntilVisible:
+    element:
+      id: feed-backgrounds-none
+    direction: UP
+- tapOn:
+    id: feed-backgrounds-none
+- assertVisible:
+    id: feed-backgrounds-none
+    selected: true
+- pressKey: back
+- openLink: slovo://feed
+- waitForAnimationToEnd
+- takeScreenshot: feed-none

@@ -8,6 +8,7 @@ import { categoryArtErrors } from './category-art';
 import { editionFiles, EditionFolderError, SNAPSHOT_FILE, snapshotEntries } from './edition-folder';
 import { sampleWordErrors } from './recordings';
 import type { PackContent } from './pack-layout';
+import { feedBackgroundErrors } from './feed-background-files';
 import { editionFontErrors } from './edition-fonts';
 
 /** The content a snapshot gives the build, with the config from the Edition's folder. */
@@ -106,6 +107,7 @@ function readWith(
         ),
       ),
       ...editionFontErrors(config, tokens, folder.fonts(), folder.wordFonts()),
+      ...feedBackgroundErrors(tokens, (id) => folder.feedBackground(id)),
       ...categoryArtErrors(config, decor),
       ...sampleWordErrors(config, (id) => wordIds.has(id)),
     );

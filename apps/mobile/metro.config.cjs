@@ -157,6 +157,20 @@ const fontsModule = () => fontFilesModule('fonts.js', (edition) => edition.fonts
 /** The Word Fonts besides the default, which every build loads from JavaScript. */
 const wordFontsModule = () => fontFilesModule('word-fonts.js', (edition) => edition.wordFonts());
 
+/** The photo and the preview of every Feed Background, by its id in the Edition tokens. */
+const feedBackgroundsModule = () =>
+  generated(
+    'feed-backgrounds.js',
+    `module.exports = {\n${editions
+      .flatMap((edition) =>
+        (edition.readIfPresent('tokens')?.feedBackgrounds ?? []).map(({ id }) => {
+          const { photo, preview } = edition.feedBackground(id);
+          return `  ${JSON.stringify(id)}: { photo: ${required(photo)}, preview: ${required(preview)} },`;
+        }),
+      )
+      .join('\n')}\n};\n`,
+  );
+
 /** A module of font files by name without the extension. */
 const fontFilesModule = (fileName, filesOf) =>
   generated(
@@ -193,6 +207,7 @@ const generatedModules = {
   'slovo-editions/plural-rules': pluralRulesModule(),
   'slovo-editions/fonts': fontsModule(),
   'slovo-editions/word-fonts': wordFontsModule(),
+  'slovo-editions/feed-backgrounds': feedBackgroundsModule(),
   'slovo-app/icons': appIconsModule(),
 };
 

@@ -1,6 +1,18 @@
-import { fill, OverScreenProvider, ScreenEnter, TabBarButton, type IconName } from '@slovo/ui';
+import {
+  fill,
+  OverScreenProvider,
+  photoScrim,
+  PhotoTokens,
+  ScreenEnter,
+  TabBarButton,
+  useSchemeColors,
+  withAlpha,
+  type IconName,
+} from '@slovo/ui';
 import { tabBar } from '@slovo/ui/tokens';
+import { NavigationBar } from 'expo-navigation-bar';
 import { router, Tabs, useIsFocused, usePathname, useRootNavigationState } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { BottomTabBar } from 'expo-router/js-tabs';
 import { getFocusedRouteNameFromRoute, useNavigationState } from 'expo-router/react-navigation';
 import {
@@ -24,6 +36,7 @@ import { useGameOn } from '@/game/game';
 import type { Tab } from '@/shown';
 import { useShown } from '@/shown-in-effect';
 import { useEditionInEffect } from '@/edition/remote-switches';
+import { useFeedPhoto } from '@/settings/feed-background';
 import { screenSettled } from '@/use-open-screen';
 
 const { tabs } = editionStrings;
@@ -272,7 +285,40 @@ function PublishingTabBar({ props }: { props: BarProps }) {
   useLayoutEffect(() => {
     bar.publish(slim);
   });
-  return <BottomTabBar {...slim} />;
+  // Over a Feed Background the bar draws in the dark look too, while the Feed is on screen.
+  const onFeed = props.state.routes[props.state.index]?.name === 'feed';
+  const photo = useFeedPhoto();
+  return (
+    <PhotoTokens brightest={onFeed ? photo?.brightest : undefined}>
+      <BottomTabBar {...slim} />
+    </PhotoTokens>
+  );
+}
+
+/** The routes that draw the reader's Feed Background, by their names in the tabs. */
+const FEED_ROUTES: readonly string[] = [
+  'feed',
+  'category-feed/[categoryId]',
+  'curated-collection-feed/[collectionId]',
+];
+
+/**
+ * The status bar in light text while a Feed with a Feed Background is on
+ * screen: on Android it sets it, and light navigation buttons over the dark
+ * tab bar with it; on iOS it only asks the screens again (`LightStatusBar`)
+ * as the Feed comes and goes.
+ */
+function PhotoStatusBar() {
+  // Read here, not in the navigator, so a route change re-renders this alone.
+  const [first = ''] = usePathname().slice(1).split('/');
+  const onFeed = FEED_ROUTES.some((name) => name.split('/')[0] === first);
+  if (useFeedPhoto() === undefined || !onFeed) return null;
+  return (
+    <>
+      <StatusBar style="light" />
+      <NavigationBar style="light" />
+    </>
+  );
 }
 
 /**
@@ -367,8 +413,12 @@ function FocusedEnter({ route, children }: Pick<ScreenLayoutProps, 'route' | 'ch
   const entrances = use(EntrancesAtRest);
   // A tab is entered from the tab bar, so the bar stands over the screen's foot.
   const barHeight = useTabBarHeight();
+  const dark = useSchemeColors('dark').background;
+  // The Theme's light wipe would flash over a photo.
+  const overPhoto = useFeedPhoto() !== undefined && FEED_ROUTES.includes(route.name);
   return (
     <ScreenEnter
+      cover={overPhoto ? dark : undefined}
       focused={focused}
       onEntered={entrances.rested}
       barUnder={barHeight}
@@ -477,6 +527,26 @@ function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
   const offTabs = { ...noTabButton, ...bar.hidden };
   /** A screen of the tabs the bar always shows over keeps clear of it. */
   const underBar = { sceneStyle: { paddingBottom: barHeight } };
+  const photo = useFeedPhoto();
+  const dark = useSchemeColors('dark');
+  /** Over a Feed Background: the photo's ground from the first frame, never the Theme's. */
+  const photoScene = photo ? { sceneStyle: { backgroundColor: dark.background } } : {};
+  /** The Feed's own bar over the photo, which goes on under it: see-through, dark enough for its texts. */
+  const feedBar = photo
+    ? {
+        ...photoScene,
+        tabBarStyle: overScreens(
+          [
+            screenOptions.tabBarStyle,
+            {
+              backgroundColor: withAlpha(dark.background, photoScrim(dark, photo.brightest).bar),
+              borderTopColor: dark.line,
+            },
+          ],
+          barHeight,
+        ),
+      }
+    : { ...bar.shown, ...underBar };
   /** The tabs whose stack's first screen the bar shows over. */
   const roomOf = (name: string) =>
     name === '(home)' ||
@@ -491,6 +561,7 @@ function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
   return (
     <EntrancesAtRest value={entrances}>
       <BarUnder value={{ bar: published, style: tabBarStyle, covered }}>
+        <PhotoStatusBar />
         <Tabs
           screenOptions={{ ...screenOptions, tabBarStyle }}
           tabBar={(props) => <PublishingTabBar props={props} />}
@@ -553,18 +624,21 @@ function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
           {/* The recipient sheet of a Collection Link opened from outside; no tab leads to it. */}
           <Tabs.Screen name="c/[linkId]" options={offTabs} />
           {/* The Feed, from the Dashboard. */}
-          <Tabs.Screen name="feed" options={{ ...noTabButton, ...bar.shown, ...underBar }} />
+          <Tabs.Screen name="feed" options={{ ...noTabButton, ...feedBar }} />
           {/* A Correction Type's screen, from its tile on the Dashboard; no tab leads to it. */}
           <Tabs.Screen name="correction-type/[type]" options={offTabs} />
           {/* A Curated Collection's Feed, from a Word of its screen; no tab leads to it. */}
-          <Tabs.Screen name="curated-collection-feed/[collectionId]" options={offTabs} />
+          <Tabs.Screen
+            name="curated-collection-feed/[collectionId]"
+            options={{ ...offTabs, ...photoScene }}
+          />
           {/*
         The Categories of Corrections (k2) and a Category's screen, from the Dashboard; no tab
         leads to them. A route left out here would be a hidden tab that sends its focus
         back to the Dashboard (Expo Router 58), so its tile would open nothing.
       */}
           {/* A Category's Feed, from a Word of its screen; no tab leads to it. */}
-          <Tabs.Screen name="category-feed/[categoryId]" options={offTabs} />
+          <Tabs.Screen name="category-feed/[categoryId]" options={{ ...offTabs, ...photoScene }} />
           {/* A Category's and a Subcategory's screen from a Card back; the way back is the card. */}
           <Tabs.Screen name="card/category/[categoryId]" options={offTabs} />
           <Tabs.Screen name="card/category/[categoryId]/[subcategoryId]" options={offTabs} />

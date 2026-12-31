@@ -26,6 +26,16 @@ export const gesturesHint = {
 } as const;
 
 /**
+ * The scrim between a Feed Background and what is drawn over it (ADR 0250), in
+ * the dark background of the Colour Set: `still` covers the whole photo, and
+ * wherever a text may stand the cover grows to at least `underText`, and
+ * further until the photo's bright parts are no lighter than the WCAG
+ * luminance `ground` (`photoScrim`). `fade` is how tall the edge between the
+ * two is.
+ */
+export const feedBackgroundScrim = { still: 0.13, underText: 0.6, ground: 0.1, fade: 56 } as const;
+
+/**
  * The Feed's header, from the design (board XFeed): the side of the mark
  * (the red wedge with the cream S), the gap between
  * today and the Streak pill, and how tall the fade at its lower edge is,

@@ -36,6 +36,7 @@ import { CategoryChip } from './CategoryChip';
 import { CorrectionStruckForm } from './CorrectionCard';
 import { CardKicker, EntryKicker } from './EntryKicker';
 import { KickerRow, ReviewKickerRows } from './KickerRow';
+import { useStressColor } from './card-surface';
 import { useOnAccent } from './on-accent';
 import { ReviewLabel } from './ReviewLabel';
 import { RevealDetail, useFlyingText } from './reveal';
@@ -265,6 +266,7 @@ function CardTitle({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
+  const stress = useStressColor();
   const { voice, strings } = useEdition();
   // In the Feed, VoiceOver turns to the next or previous card from the title.
   const turnActions = useFeedPage().turnActions;
@@ -291,9 +293,7 @@ function CardTitle({
         stepped
         lines={title.dominant ? 1 : 3}
         falling={undefined}
-        stressed={
-          title.dominant ? { mark: STRESS_MARK, style: { color: colors.accent } } : undefined
-        }
+        stressed={title.dominant ? { mark: STRESS_MARK, style: { color: stress } } : undefined}
         style={[typeStyle(role, tokens), { color: colors.ink }]}
       />
       <TitleRule testID={title.ids.rule} />
@@ -407,6 +407,7 @@ export function WordHeadline({
   const { fontFamilies } = tokens;
   const { stressFalls, wordOfTheDayFont } = useCardFeatures();
   const onAccent = useOnAccent();
+  const stress = useStressColor();
   const colors = onAccent
     ? { ink: tokens.colors.onAccent, muted: tokens.colors.onAccent }
     : tokens.colors;
@@ -515,9 +516,7 @@ export function WordHeadline({
           {...voice}
           {...turnActions}
           lines={2}
-          stressed={
-            onAccent ? undefined : { mark: STRESS_MARK, style: { color: tokens.colors.accent } }
-          }
+          stressed={onAccent ? undefined : { mark: STRESS_MARK, style: { color: stress } }}
           style={[
             typeStyle('heroWord', { fontFamilies: { ...fontFamilies, word: lemmaFont } }),
             { color: colors.ink },

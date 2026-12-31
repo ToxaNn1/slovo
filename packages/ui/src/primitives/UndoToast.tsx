@@ -30,6 +30,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useEdition } from '../providers/EditionProvider';
+import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import {
   minTouchTarget,
   motion,
@@ -124,11 +125,13 @@ interface CardAnchor {
   card: HostInstance | null;
   /** The buttons at the foot of the card's back while it is turned, which a toast stands above. */
   backFoot: HostInstance | null;
+  /** The card's tab bar over a Feed Background, which a toast stands above. */
+  tabs: HostInstance | null;
 }
 
 /** Where a toast sits on its screen once measured, over its usual place's style. */
 type MeasuredPlace =
-  /** Over a card on a pager's page: the card's width, just above the tab bar, or above the buttons of its back. */
+  /** Over a card on a pager's page: the card's width, just above the tab bar, or above the card's own bar or buttons there. */
   | {
       readonly left: number;
       readonly width: number;
@@ -155,7 +158,8 @@ const BackFootContext = createContext<((node: HostInstance | null) => void) | un
  * Wraps each page of a `VerticalPager`, the Feed's or a list's Feed's: a
  * toast the actions of the card on it raise spans the card and sits just
  * above the tab bar, on every card alike, a Quick Question too (owner,
- * 09.12). A toast raised over a card the pager then turns away from, such as a
+ * 09.12). Over a Feed Background the card's own tabs lie there, so the toast
+ * stands above them (owner, 31.12). A toast raised over a card the pager then turns away from, such as a
  * side swipe's, goes over the card on the page the pager stands on. A toast
  * raised elsewhere on that screen, such as by the Weekly Recap's page, keeps
  * the usual place.
@@ -165,6 +169,13 @@ export function OverCardToasts({ children }: { children: ReactNode }) {
   const currentCard = useContext(CurrentCardContext);
   const { inPager, phase } = useFeedPage();
   const current = phase === 'current';
+  const onPhoto = useOnFeedPhoto();
+  const tabsRef = useCallback(
+    (node: HostInstance | null) => {
+      anchor.tabs = node;
+    },
+    [anchor],
+  );
   const backFootRef = useCallback(
     (node: HostInstance | null) => {
       anchor.backFoot = node;
@@ -180,8 +191,9 @@ export function OverCardToasts({ children }: { children: ReactNode }) {
   }, [anchor, current, currentCard, inPager]);
   return (
     <OverCardContext value={anchor}>
-      {/* A toast over a card keeps to the card's foot, so its tab bar is no floor (owner 09.12). */}
-      <ToastFloorContext value={undefined}>
+      {/* A toast over a card keeps to the card's foot, so its tab bar is no floor (owner 09.12),
+          but over a Feed Background, where the bar lies at that very foot. */}
+      <ToastFloorContext value={onPhoto ? tabsRef : undefined}>
         <BackFootContext value={backFootRef}>{children}</BackFootContext>
       </ToastFloorContext>
     </OverCardContext>
@@ -191,7 +203,8 @@ export function OverCardToasts({ children }: { children: ReactNode }) {
 /**
  * The ref for the bar at the foot of a screen that a toast must not cover, an
  * Entry card's tab bar on the Entry screen: a toast stands just above it.
- * None on a pager's page, where a toast keeps to the card's foot.
+ * None on a pager's page with no Feed Background, where a toast keeps to the
+ * card's foot.
  */
 export function useToastFloorRef(): ((node: HostInstance | null) => void) | undefined {
   return useContext(ToastFloorContext);
@@ -211,7 +224,7 @@ function framed(anchor: CardAnchor | undefined): CardAnchor | undefined {
 }
 
 function newAnchor(): CardAnchor {
-  return { card: null, backFoot: null };
+  return { card: null, backFoot: null, tabs: null };
 }
 
 /** The ref for an Entry card's outlined frame, which a toast over the card spans; none outside a pager's page. */
@@ -244,7 +257,7 @@ export function ClearOfToasts({ children }: { children: ReactNode }) {
  * Measures the card a toast goes over on the provider's view, by layout, so a
  * page still turning or a card still flying puts it where the card rests: the
  * card's outline across, just above the tab bar, or above the buttons of the
- * card's back while it is turned.
+ * card's back while it is turned, or above its own tabs over a Feed Background.
  */
 function placeOverCard(
   anchor: CardAnchor,
@@ -252,14 +265,14 @@ function placeOverCard(
   hostHeight: number | undefined,
   onPlaced: (place: MeasuredPlace) => void,
 ) {
-  const { card, backFoot } = anchor;
+  const { card, backFoot, tabs } = anchor;
   if (host === null || card === null) return;
   card.measureLayout(
     host,
     (left, _top, width) => {
       const across = { left, width, right: undefined };
       onPlaced(across);
-      placeAboveFloor(backFoot, host, hostHeight, ({ bottom }) => {
+      placeAboveFloor(backFoot ?? tabs, host, hostHeight, ({ bottom }) => {
         onPlaced({ ...across, bottom });
       });
     },
@@ -333,8 +346,11 @@ export function UndoToastProvider({
     const id = lastId.current;
     // A side swipe's toast comes once the next card is in: it goes over that card, not the one that left.
     // A page whose card gave no frame, such as the end of the cycle, takes no part.
+    // The card that left keeps the toast's width then, but its tabs are gone with it.
     const anchor =
-      raisedOver === undefined ? undefined : (framed(currentCard.current) ?? raisedOver);
+      raisedOver === undefined
+        ? undefined
+        : (framed(currentCard.current) ?? { ...raisedOver, tabs: null });
     setToast({ id, content, overCard: anchor !== undefined });
     const onPlaced = (place: MeasuredPlace) => {
       setToast((shown) => (shown?.id === id ? { ...shown, place } : shown));

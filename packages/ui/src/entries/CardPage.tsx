@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useCardFoot } from '../primitives/card-foot';
+import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useCardRoom } from '../primitives/FeedPageFrame';
 import { PagerScrollView } from '../primitives/VerticalPager';
 import { space } from '../tokens';
@@ -19,7 +20,8 @@ export interface EntryCardPage {
 
 /**
  * A tabbed card is a fixed frame the page's height: nothing around it scrolls,
- * only an opened tab inside it, so its frame and tab bar never move.
+ * only an opened tab inside it, so its frame and tab bar never move. Over a
+ * Feed Background it reaches the page's foot (owner, 31.12).
  * Any other card, the red one of the Word of the Day Self-check keeps closed,
  * scrolls, under the room its Feed page leaves above it.
  */
@@ -33,18 +35,29 @@ export function CardPage({
   children: ReactNode;
 }) {
   const room = useCardRoom();
-  const paddingBottom = useCardFoot(page.under);
+  const onPhoto = useOnFeedPhoto();
+  const cardFoot = useCardFoot(page.under);
   return framed ? (
     <View
       testID={`${page.testID}-frame`}
-      style={[styles.page, styles.content, { paddingBottom }, { paddingTop: room.framed }]}
+      style={[
+        styles.page,
+        styles.content,
+        // Over a photo the card's tabs lie at the page's foot, which `FeedPageGround` clears.
+        { paddingBottom: onPhoto ? 0 : cardFoot },
+        { paddingTop: room.framed },
+      ]}
     >
       {children}
     </View>
   ) : (
     <PagerScrollView
       testID={`${page.testID}-scroll`}
-      contentContainerStyle={[styles.content, { paddingBottom }, { paddingTop: room.scrolled }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: cardFoot },
+        { paddingTop: room.scrolled },
+      ]}
     >
       {children}
     </PagerScrollView>

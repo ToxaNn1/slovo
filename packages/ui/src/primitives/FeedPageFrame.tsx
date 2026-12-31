@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { space } from '../tokens';
 import { useCardFoot } from './card-foot';
+import { FeedPageGround } from './FeedPageGround';
 
 /**
  * The Feed's header over the cards: the design's row of the logo, today and
@@ -89,10 +90,7 @@ export function FeedPageFrame({
   const cardFoot = useCardFoot();
   const room = useMemo(() => ({ framed: card, scrolled: hanging }), [card, hanging]);
   return (
-    <View
-      testID={`feed-card-${String(position)}`}
-      style={[styles.page, { paddingTop: header.top }]}
-    >
+    <FeedPageGround testID={`feed-card-${String(position)}`} top={header.top}>
       {layout === undefined ? (
         <CardRoomContext value={room}>{children}</CardRoomContext>
       ) : (
@@ -108,7 +106,7 @@ export function FeedPageFrame({
           {children}
         </View>
       )}
-    </View>
+    </FeedPageGround>
   );
 }
 
