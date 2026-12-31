@@ -33,6 +33,7 @@ import { useDrawnLines, WholeLinesText, WholeLinesView } from '../primitives/Who
 import { lastLineShown, wholeLinesCut } from '../primitives/whole-lines-cut';
 import {
   blockGap,
+  calmLook,
   compactCardPadding,
   entryCardFrame,
   minTouchTarget,
@@ -40,6 +41,7 @@ import {
   wedges,
   roleTextSize,
 } from '../tokens';
+import { useCalmLook } from './calm-look';
 import { capitalised } from './capitalised';
 import { SeenDepthContext } from './seen-depth';
 import { useStampCover } from './stamp-cover';
@@ -64,7 +66,8 @@ interface Fit {
 /**
  * An Entry card's tabs under its head: the selected tab's content
  * in a `FitPanel`, and at the card's foot a `tablist` of `tab`s by their
- * names, a red slanted mark over the selected one (board p1), the first
+ * names, a red slanted mark over the selected one (board p1), or over a Feed
+ * Background a thin one under its name and no line over the bar, the first
  * selected on opening. A card with one tab draws no tab bar. Nothing moves between
  * tabs, so Reduce Motion has nothing to stop: the tab left stays in sight until
  * the one tapped is measured, and the two change places in one frame (owner 27.12). Under Self-check the tabs are
@@ -114,6 +117,7 @@ export function CardTabs<Tab extends { readonly key: string }>({
   const tapped = useTaps();
   // Over a Feed Background the card leaves its foot to the tab bar; with no bar its text keeps the card's padding there.
   const onPhoto = useOnFeedPhoto();
+  const calm = useCalmLook();
   const padding = entryCardFrame.padding.bottom * (useCompactLayout() ? compactCardPadding : 1);
   const foot = onPhoto && !disabled && tabs.length === 1 ? padding : 0;
   const nameOfTab = (tab: CardTab<Tab>) =>
@@ -154,10 +158,27 @@ export function CardTabs<Tab extends { readonly key: string }>({
         <View
           ref={toastFloorRef}
           accessibilityRole="tablist"
-          style={[styles.bar, { borderTopColor: colors.line }]}
+          style={[styles.bar, { borderTopColor: calm ? 'transparent' : colors.line }]}
         >
           {tabs.map((tab) => {
             const on = tab.key === selected.key;
+            // A long name shrinks to keep to one line in its column, never breaking mid-word (owner 15.11).
+            const name = (
+              <Text
+                {...roleTextSize(on && !disabled ? 'cardTabSelected' : 'cardTab')}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={[
+                  on && !disabled
+                    ? [typeStyle('cardTabSelected', tokens), { color: colors.ink }]
+                    : [typeStyle('cardTab', tokens), { color: colors.muted }],
+                  styles.name,
+                ]}
+              >
+                {nameOfTab(tab)}
+              </Text>
+            );
             return (
               <Pressable
                 key={tab.key}
@@ -174,7 +195,7 @@ export function CardTabs<Tab extends { readonly key: string }>({
                 }}
                 style={styles.tab}
               >
-                {on && !disabled && (
+                {on && !disabled && !calm && (
                   <View testID={`${testID}-tab-${tab.key}-bar`} style={styles.mark}>
                     <Wedge
                       points={wedges.slant}
@@ -184,21 +205,19 @@ export function CardTabs<Tab extends { readonly key: string }>({
                     />
                   </View>
                 )}
-                {/* A long name shrinks to keep to one line in its column, never breaking mid-word (owner 15.11). */}
-                <Text
-                  {...roleTextSize(on && !disabled ? 'cardTabSelected' : 'cardTab')}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
-                  style={[
-                    on && !disabled
-                      ? [typeStyle('cardTabSelected', tokens), { color: colors.ink }]
-                      : [typeStyle('cardTab', tokens), { color: colors.muted }],
-                    styles.name,
-                  ]}
-                >
-                  {nameOfTab(tab)}
-                </Text>
+                {calm ? (
+                  <View>
+                    {name}
+                    {on && !disabled && (
+                      <View
+                        testID={`${testID}-tab-${tab.key}-bar`}
+                        style={[styles.calmMark, { backgroundColor: colors.accent }]}
+                      />
+                    )}
+                  </View>
+                ) : (
+                  name
+                )}
               </Pressable>
             );
           })}
@@ -590,6 +609,15 @@ const styles = StyleSheet.create({
     top: entryCardFrame.tabMark.top,
     left: entryCardFrame.tabMark.inset,
     right: entryCardFrame.tabMark.inset,
+  },
+  // As wide as the name it lies under.
+  calmMark: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    height: calmLook.tabMark.height,
+    marginTop: calmLook.tabMark.gap,
   },
   room: { flexGrow: 1, flexBasis: 0, overflow: 'hidden' },
   // Clamped or opened, the clip or the scroll cuts the content, and the link's touch target may

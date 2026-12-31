@@ -30,6 +30,7 @@ import {
   wordLineHeight,
   type TypeRole,
 } from '../tokens';
+import { useCalmLook } from './calm-look';
 import { capitalised } from './capitalised';
 import { useCardFeatures } from './card-features';
 import { CategoryChip } from './CategoryChip';
@@ -41,6 +42,7 @@ import { useOnAccent } from './on-accent';
 import { ReviewLabel } from './ReviewLabel';
 import { RevealDetail, useFlyingText } from './reveal';
 import { useWordChips } from './word-chips';
+import { WordChipLine } from './WordChipLine';
 import { WordChipTile, wordChipRow } from './WordChipTile';
 import { WordOfTheDayBadge, WordOfTheDayKicker } from './WordOfTheDayBadge';
 
@@ -301,9 +303,10 @@ function CardTitle({
   );
 }
 
-/** The slanted red rule under a card's title (board XEntry2). */
+/** The slanted red rule under a card's title (board XEntry2); none over a Feed Background. */
 export function TitleRule({ testID }: { testID: string }) {
   const { colors } = useTokens();
+  if (useCalmLook()) return null;
   return (
     <Wedge
       testID={testID}
@@ -434,71 +437,72 @@ export function WordHeadline({
   // Its chips turn the card; the panel then names the Category too, as a chip.
   const chips = useWordChips();
   const category = tabbed || chips !== undefined ? card.categoryName : undefined;
-  const grammarRow = chips === undefined ? styles.grammar : wordChipRow;
+  const calm = useCalmLook();
+  const grammarRow = chips === undefined ? styles.grammar : calm ? undefined : wordChipRow;
   const pronunciation =
     Pronunciation === undefined ? null : <Pronunciation lemma={card.lemma} entryId={card.wordId} />;
-  const grammarLine = (
-    <>
-      {chips !== undefined ? (
-        <WordChipTile
-          chip={{ kind: 'partOfSpeech' }}
-          chips={chips}
-          testID="word-part-of-speech"
-          text={capitalised(grammar('short'), voice.accessibilityLanguage)}
-          label={grammar('full')}
-        />
-      ) : (
+  const spoken = (text: string) => capitalised(text, voice.accessibilityLanguage);
+  const partOfSpeech = {
+    testID: 'word-part-of-speech',
+    text: spoken(grammar('short')),
+    label: grammar('full'),
+  };
+  const registers = (concealed ? [] : card.registers).map((register) => ({
+    register,
+    testID: `word-register-${register}`,
+    text: spoken(registerText(strings, register, card.region, 'short')),
+    label: registerText(strings, register, card.region, 'full'),
+  }));
+  /** The line's Word Chips, in their order. */
+  const wordChips =
+    chips === undefined
+      ? undefined
+      : [
+          { ...partOfSpeech, chip: { kind: 'partOfSpeech' as const } },
+          ...registers.map(({ register, ...rest }) => ({
+            ...rest,
+            chip: { kind: 'register' as const, register },
+          })),
+          ...(category === undefined
+            ? []
+            : [
+                {
+                  testID: 'word-category',
+                  text: spoken(category),
+                  label: fill(strings.category, { category }),
+                  chip: { kind: 'category' as const },
+                },
+              ]),
+        ].map(({ chip, ...rest }) => ({ ...rest, chip: { chip, chips } }));
+  const grammarLine =
+    wordChips === undefined ? (
+      <>
         <Text
           {...roleTextSize('cardPartOfSpeech')}
-          testID="word-part-of-speech"
-          accessibilityLabel={grammar('full')}
+          testID={partOfSpeech.testID}
+          accessibilityLabel={partOfSpeech.label}
           {...voice}
           // The card's head is capped at the largest text sizes, so the card keeps room for its definition.
           style={[typeStyle('cardPartOfSpeech', tokens), { color: colors.muted }]}
         >
-          {capitalised(grammar('short'), voice.accessibilityLanguage)}
+          {partOfSpeech.text}
         </Text>
-      )}
-      {!concealed &&
-        card.registers.map((register) => {
-          const testID = `word-register-${register}`;
-          const text = capitalised(
-            registerText(strings, register, card.region, 'short'),
-            voice.accessibilityLanguage,
-          );
-          const label = registerText(strings, register, card.region, 'full');
-          return chips === undefined ? (
-            <LabelChip
-              key={register}
-              testID={testID}
-              text={text}
-              accessibilityLabel={label}
-              size="tight"
-            />
-          ) : (
-            <WordChipTile
-              key={register}
-              chip={{ kind: 'register', register }}
-              chips={chips}
-              testID={testID}
-              text={text}
-              label={label}
-            />
-          );
-        })}
-      {category === undefined ? null : chips === undefined ? (
-        <CategoryChip testID="word-category" name={category} />
-      ) : (
-        <WordChipTile
-          chip={{ kind: 'category' }}
-          chips={chips}
-          testID="word-category"
-          text={capitalised(category, voice.accessibilityLanguage)}
-          label={fill(strings.category, { category })}
-        />
-      )}
-    </>
-  );
+        {registers.map(({ register, testID, text, label }) => (
+          <LabelChip
+            key={register}
+            testID={testID}
+            text={text}
+            accessibilityLabel={label}
+            size="tight"
+          />
+        ))}
+        {category !== undefined && <CategoryChip testID="word-category" name={category} />}
+      </>
+    ) : calm ? (
+      <WordChipLine look="caption" words={wordChips} />
+    ) : (
+      wordChips.map(({ chip, ...rest }) => <WordChipTile key={rest.testID} {...chip} {...rest} />)
+    );
   return (
     <View style={styles.header}>
       <View style={styles.headline}>

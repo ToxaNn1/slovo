@@ -59,6 +59,7 @@ export default [
       'src/entries/SwipeMarks.tsx',
       'src/entries/reveal.tsx',
       'src/entries/CardTurn.tsx',
+      'src/entries/WordChipLine.tsx',
       'src/entries/WordChipTile.tsx',
       'src/primitives/card-rest.ts',
       'src/feed/CommunityWordCard.tsx',

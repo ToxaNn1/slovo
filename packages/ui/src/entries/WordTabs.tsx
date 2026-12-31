@@ -6,6 +6,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { useWordTextSizes } from '../providers/FontSizeProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { exampleMark, space, typeStyle, roleTextSize } from '../tokens';
+import { useCalmLook } from './calm-look';
 import { capitalised } from './capitalised';
 import { NumberedDefinitions } from './NumberedDefinitions';
 import { CardTabs } from './CardTabs';
@@ -93,6 +94,7 @@ function TabContent({
   const strings = editionStrings.wordCard;
   const sizes = useWordTextSizes();
   const chips = useWordChips();
+  const calm = useCalmLook();
   const body = [typeStyle('sectionText', tokens), { color: colors.ink }];
   switch (tab.key) {
     case 'essence':
@@ -173,7 +175,12 @@ function TabContent({
                 >
                   {words.length === 1 ? one : many}
                 </WholeLinesText>
-                <LinkChips testID={`word-${key}`} words={words} asWritten />
+                <LinkChips
+                  testID={`word-${key}`}
+                  words={words}
+                  asWritten
+                  line={calm && chips !== undefined}
+                />
               </View>
             ))}
         </>

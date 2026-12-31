@@ -6,7 +6,7 @@ import type {
   SynonymRowCardModel,
   TipCardModel,
 } from '@slovo/core';
-import { EditionProvider, ReduceMotionProvider } from '@slovo/ui';
+import { EditionProvider, FeedGround, ReduceMotionProvider } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -305,6 +305,26 @@ describe('the head of an Entry card', () => {
     expect(screen.getByRole('header')).toBe(screen.getByTestId('word-lemma'));
     expect(screen.getByTestId('word-rule')).toBeTruthy();
   });
+
+  it.each([
+    ['word', word, 'word-lemma', 'word-rule'],
+    ['idiom', cards.idiom, 'idiom-expression', 'idiom-rule'],
+    ['synonymRow', cards.synonymRow, 'synonym-row-dominant', 'synonym-row-rule'],
+    ['tip', cards.tip, 'tip-title', 'tip-rule'],
+  ] as const)(
+    'draws no rule under the title of the %s card over a Feed Background',
+    async (_kind, card, title, rule) => {
+      await render(
+        inEdition(
+          <FeedGround photo={{ source: 7, brightest: 0.85 }}>
+            <CardHead card={card} />
+          </FeedGround>,
+        ),
+      );
+      expect(screen.getByTestId(title)).toBeOnTheScreen();
+      expect(screen.queryByTestId(rule)).toBeNull();
+    },
+  );
 });
 
 describe("the headline of an Entry card's head as the card opens", () => {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useCalmLook } from '../entries/calm-look';
 import { Wedge } from '../primitives/Wedge';
 import { useEdition } from '../providers/EditionProvider';
 import { minTouchTarget, statsPill, typeStyle, wedges, roleTextSize, withAlpha } from '../tokens';
@@ -18,6 +19,7 @@ import { DigitText } from '../primitives/DigitText';
  * check and the goal alone, and VoiceOver reads its `label` after the Streak
  * (ADR 0244). While the reader hides the Streak, the left part keeps the flame
  * alone, so the stats sheet stays reachable, and VoiceOver reads «Статистика».
+ * Over a Feed Background both parts stand on no ground, in the ink.
  */
 export function StatsPill({
   streak,
@@ -34,8 +36,13 @@ export function StatsPill({
   const { strings, voice, count } = useEdition();
   const deep = useDeepAccent();
   // A hidden Streak of 0 is not told by the colour either.
-  const left =
-    streak === 0 && !hideStreak ? { ground: colors.surfaceSunken, text: colors.muted } : deep;
+  const none = streak === 0 && !hideStreak;
+  const calm = useCalmLook();
+  const left = calm
+    ? { ground: undefined, text: none ? colors.muted : colors.ink }
+    : none
+      ? { ground: colors.surfaceSunken, text: colors.muted }
+      : deep;
   return (
     <Pressable
       testID="stats-pill"
@@ -48,7 +55,7 @@ export function StatsPill({
       onPress={onPress}
       // The pill takes taps a little beyond its edge, to the 44 pt touch target.
       hitSlop={(minTouchTarget - statsPill.height) / 2}
-      style={({ pressed }) => [styles.pill, { opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [styles.pill, calm && styles.calm, { opacity: pressed ? 0.85 : 1 }]}
     >
       <View
         style={[
@@ -56,14 +63,16 @@ export function StatsPill({
           goal !== undefined ? styles.streakCut : hideStreak ? styles.flameAlone : styles.streak,
         ]}
       >
-        <View
-          testID="stats-pill-streak-ground"
-          style={[
-            styles.ground,
-            goal !== undefined && styles.streakGroundCut,
-            { backgroundColor: left.ground },
-          ]}
-        />
+        {left.ground !== undefined && (
+          <View
+            testID="stats-pill-streak-ground"
+            style={[
+              styles.ground,
+              goal !== undefined && styles.streakGroundCut,
+              { backgroundColor: left.ground },
+            ]}
+          />
+        )}
         <Wedge points={wedges.streak} color={left.text} {...statsPill.mark} />
         {!hideStreak && <PillText color={left.text}>{String(streak)}</PillText>}
       </View>
@@ -76,11 +85,21 @@ export function StatsPill({
 function GoalPart({ goal: { seen, goal, met } }: { goal: StatsPillGoal }) {
   const { colors } = useTokens();
   const deep = useDeepAccent();
-  const { ground, text } = met ? deep : { ground: colors.ink, text: colors.background };
+  const calm = useCalmLook();
+  const { ground, text } = calm
+    ? { ground: undefined, text: colors.ink }
+    : met
+      ? deep
+      : { ground: colors.ink, text: colors.background };
   const filled = goal > 0 ? Math.min(seen / goal, 1) * 100 : 0;
   return (
     <View style={[styles.part, styles.goalCut]}>
-      <View style={[styles.ground, styles.goalGroundCut, { backgroundColor: ground }]} />
+      {ground !== undefined && (
+        <View
+          testID="stats-pill-goal-ground"
+          style={[styles.ground, styles.goalGroundCut, { backgroundColor: ground }]}
+        />
+      )}
       {!met && (
         <View style={[styles.track, { backgroundColor: withAlpha(text, progress.rest) }]}>
           <View
@@ -146,6 +165,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexShrink: 0,
   },
+  // Its last number, not its edge, ends in line with the card's text.
+  calm: { marginRight: -statsPill.goal.right },
   part: { flexDirection: 'row', alignItems: 'center', gap: statsPill.gap },
   streak: { paddingLeft: statsPill.streak.left, paddingRight: statsPill.streak.right },
   streakCut: { paddingLeft: statsPill.streak.left, paddingRight: statsPill.streak.cut },
