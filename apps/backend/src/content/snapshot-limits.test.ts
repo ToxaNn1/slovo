@@ -41,7 +41,7 @@ describe('the content snapshot', () => {
 
     const over = await backend.request(SNAPSHOT, undefined, '2001:db8:61:1:ffff::1');
     expect(over.status).toBe(429);
-    // The contract's handler, which answers a request with a query, counts the same reads.
+    // A request with a query counts the same reads.
     const withQuery = await backend.request(
       `${SNAPSHOT}?editionId=uk`,
       undefined,

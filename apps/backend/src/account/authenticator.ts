@@ -420,11 +420,7 @@ export function createAuthenticator(
 
     signInWithGoogle: (identity) => signInWith(GOOGLE, identity, identity.emailHosted),
 
-    async signInWithApple(identity) {
-      const signedIn = await signInWith(APPLE, identity, true);
-      if (signedIn === undefined) throw new Error('an Apple identity opened no Account');
-      return signedIn;
-    },
+    signInWithApple: (identity) => signInWith(APPLE, identity, identity.emailHosted),
 
     async sessionOf(token) {
       const session = await auth.api.getSession({ headers: bearerHeaders(token) });
