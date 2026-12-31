@@ -66,6 +66,9 @@ async function drawAt(initialUrl: string) {
 const total = strings.steps.length;
 const on = { wallpapers: true, dailyWallpaper: true };
 
+/** The toast's text as drawn, whose last words a no-break space may hold together. */
+const shortcutsHint = new RegExp(strings.openShortcutsFailed.replaceAll(' ', '\\s'));
+
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
 /** Where the guide says the reader is, as VoiceOver reads it. */
@@ -140,7 +143,25 @@ describe('Settings › Шпалери', () => {
     await press(strings.next);
     await press(strings.openShortcuts);
     expect(openURL).toHaveBeenCalledWith('shortcuts://');
+    await settle();
     expect(screen.getByLabelText(placeOf(2))).toBeOnTheScreen();
+    expect(screen.queryByText(shortcutsHint)).toBeNull();
+    openURL.mockRestore();
+  });
+
+  it('says to install Shortcuts when it does not open, keeps the place, and reports no error', async () => {
+    const openURL = jest
+      .spyOn(Linking, 'openURL')
+      .mockRejectedValue(new Error('Unable to open URL: shortcuts://'));
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    await draw(<WallpaperScreen />, on);
+    await toStep(2);
+    await press(strings.openShortcuts);
+    await settle();
+    expect(screen.getByText(shortcutsHint)).toBeOnTheScreen();
+    expect(screen.getByLabelText(placeOf(2))).toBeOnTheScreen();
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
     openURL.mockRestore();
   });
 

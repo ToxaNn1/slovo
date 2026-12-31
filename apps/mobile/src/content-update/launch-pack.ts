@@ -1,5 +1,7 @@
 import type { ContentStore, ContentUpdate, Edition, PackVersion } from '@slovo/core';
 
+import { isFullDisk } from '../user-state/full-disk';
+
 /** The patched Language Pack opened, with the content store its Patches go through, and what closes it. */
 export interface OpenedPack<R> {
   readonly reader: R;
@@ -19,12 +21,12 @@ export interface LaunchPack<R> {
 }
 
 /**
- * The SQLite failures of the moment: a locked or busy database, a failed read
- * or write, a full disk (`SQLITE_BUSY`, `SQLITE_LOCKED`, `SQLITE_IOERR`,
- * `SQLITE_FULL`). The pack with its Patches outlives them.
+ * The SQLite failures of the moment beside a full disk (`isFullDisk`): a locked
+ * or busy database, a failed read or write (`SQLITE_BUSY`, `SQLITE_LOCKED`,
+ * `SQLITE_IOERR`). The pack with its Patches outlives them.
  */
 const transientFailure =
-  /database (?:table )?is locked|database is busy|disk I\/O error|database or disk is full|SQLITE_(?:BUSY|LOCKED|IOERR|FULL)/i;
+  /database (?:table )?is locked|database is busy|disk I\/O error|SQLITE_(?:BUSY|LOCKED|IOERR)/i;
 
 /**
  * Whether a failure to open the patched pack is one of the moment, after
@@ -32,7 +34,7 @@ const transientFailure =
  * Edition, a broken file, metadata it cannot read) means the pack is unusable.
  */
 export function packFailureIsTransient(error: unknown): boolean {
-  return error instanceof Error && transientFailure.test(error.message);
+  return isFullDisk(error) || (error instanceof Error && transientFailure.test(error.message));
 }
 
 /**
