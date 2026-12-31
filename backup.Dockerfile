@@ -4,7 +4,7 @@
 # own, plus curl for the upload to R2 and the failure message.
 # `.railway/railway.ts` names its daily command.
 # The tag names the version; the digest pins the image, which Dependabot moves.
-FROM postgres:18.6-bookworm@sha256:f1ea2a1a4fb7b68d4836be1fdcb8a6466a89b072158bf9d97663600538c294c5
+FROM postgres:19.0-bookworm@sha256:4883da92f5782327992f60b6ce96c4f20040c73bad8486cf8c40f9ed4c0b578b
 RUN apt-get update -q \
     && apt-get install -yq --no-install-recommends curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
