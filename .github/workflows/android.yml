@@ -315,6 +315,17 @@ jobs:
           for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
             adb shell settings put global "$scale" 0
           done
+          # Android freezes the app in the background. When the notification's alarm
+          # wakes it, React Native's debugger may read a message from its closed
+          # socket and crash the development client (CxxInspectorPackagerConnection).
+          # A release build has no debugger, so only this check keeps it unfrozen.
+          adb shell settings put global cached_apps_freezer disabled
+          for _ in $(seq 10); do
+            freezer=$(adb shell dumpsys activity | grep -o 'use_freezer=[a-z]*' || true)
+            [ "$freezer" = use_freezer=false ] && break
+            sleep 1
+          done
+          [ "$freezer" = use_freezer=false ] || { echo "::error::The app freezer is still on: $freezer"; exit 1; }
           adb reverse tcp:"$METRO_PORT" tcp:"$METRO_PORT"
           adb reverse tcp:"$PORT" tcp:"$PORT"
           adb install -r -g "$RUNNER_TEMP/app/app-debug.apk"
