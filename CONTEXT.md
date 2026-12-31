@@ -166,6 +166,10 @@ _Avoid_: Theme, accent colour, skin, palette on its own
 The font the whole app is drawn in, picked by the reader under «Шрифт» on «Кольори»: one face for the words and headings, one for the reading text. The widget, the app icon, the splash, the Share Cards and the wallpapers keep the Edition's own fonts. The Edition's first one is the default and is those fonts; it also draws for an id the Edition no longer has. The UA Edition has four: Плакатний, Книжний, Каліграфний and Зошитовий.
 _Avoid_: Typeface, app font, Text Size
 
+**Feed Background**:
+A photo the reader picks under «Фон Стрічки» to stand behind the whole Feed, the Feeds of a Category and a Curated Collection too, or «Без фону», the default. One still image the cards slide over; everything on it draws in the dark look of the Colour Set in both Themes, and an Entry card has no frame. The Edition supplies the photos, each with its author.
+_Avoid_: Wallpaper, theme, Feed image
+
 **Season**:
 The meteorological season of the reader's local date: December–February winter, March–May spring, June–August summer, September–November autumn. The Edition supplies a Mascot accessory for each; it changes at local midnight. Paused in the UA Edition in 1.0 with Holiday Decor behind its Feature Switch; the code stays.
 _Avoid_: Time of year, theme

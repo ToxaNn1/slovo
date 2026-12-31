@@ -26,7 +26,7 @@ import { Button } from '../primitives/Button';
 import { ToastFace } from '../primitives/UndoToast';
 import { useEdition } from '../providers/EditionProvider';
 import { useCompactLayout } from '../providers/FontSizeProvider';
-import { BrandFonts, useTokens } from '../providers/TokensProvider';
+import { BrandFonts, usePictureGround, useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import {
   roleTextSize,
@@ -166,6 +166,7 @@ function ShareSheetContent({
 }) {
   const tokens = useTokens();
   const { colors, colorScheme } = tokens;
+  const pictureGround = usePictureGround();
   const { strings, voice } = useEdition();
   const compact = useCompactLayout();
   const layout = shareSheet[compact ? 'compact' : 'regular'];
@@ -336,7 +337,7 @@ function ShareSheetContent({
               testID="share-preview"
               style={[
                 styles.preview,
-                { borderRadius: shareSheet.frame.radius, backgroundColor: colors.background },
+                { borderRadius: shareSheet.frame.radius, backgroundColor: pictureGround },
                 frameStyle,
               ]}
             >
@@ -406,7 +407,7 @@ function ShareSheetContent({
                     style={[
                       styles.thumb,
                       { width: natural.width * scale, height: thumbHeight },
-                      { backgroundColor: colors.background },
+                      { backgroundColor: pictureGround },
                     ]}
                   >
                     <View style={[styles.scaled, { transform: [{ scale }] }]}>

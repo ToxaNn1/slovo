@@ -1,4 +1,4 @@
-import type { Easing } from './base';
+import { buttonHeight, type Easing } from './base';
 import { role, withTextSize, type TypeRoleSpec } from './type-role';
 
 /** The tokens of the Entry: the Word card, its reveal, panels and rows. */
@@ -273,6 +273,16 @@ export const swipeStampLayout = {
    * it on the tab names (app pass 29.11).
    */
   raised: swipeStampRoom + entryCardFrame.padding.bottom + entryCardFrame.tabBar.height + 10,
+  /** The same over a Feed Background, where the bar has neither the card's bottom padding nor its shadow under it. */
+  raisedOverPhoto: swipeStampRoom + entryCardFrame.tabBar.height + 10 - entryCardFrame.shadow,
+  /** The same while Self-check keeps the card closed, whose reveal button stands under its tab bar. */
+  raisedOverReveal:
+    swipeStampRoom +
+    entryCardFrame.padding.bottom +
+    buttonHeight.small +
+    entryCardFrame.gap +
+    entryCardFrame.tabBar.height +
+    10,
   /**
    * How far over its box a raised stamp reaches down to the tab bar and up with
    * its tilt: the 10 points between it and the bar and the near end's rise at

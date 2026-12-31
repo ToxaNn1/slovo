@@ -7,14 +7,16 @@ import {
   type Edition,
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
-import { FEED_LOGO_ROW, feedHeader } from '@slovo/ui';
+import { FEED_LOGO_ROW, feedHeader, photoScrim, withAlpha } from '@slovo/ui';
+import { onPhotoColors } from '@slovo/ui/tokens';
 import { renderApp as renderInApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 import type { ColorScheme } from '@slovo/ui';
 
 import HomeScreen from '../app/feed';
 import { opened, switchedTo, testShell } from '../shell/test-support';
-import { activeEditionFiles, editionTokens } from '../edition/edition';
+import { activeEditionFiles, editionTokenFile, editionTokens } from '../edition/edition';
 import { screenSettled } from '../use-open-screen';
 
 const { config } = activeEditionFiles;
@@ -108,11 +110,11 @@ const shell = () =>
     composition: opened(composition),
   });
 
-/** The app on the Feed, in the Theme `colorScheme`. */
-async function renderApp(colorScheme: ColorScheme) {
+/** The app on the Feed, in the Theme `colorScheme`, over the Feed Background chosen. */
+async function renderApp(colorScheme: ColorScheme, feedBackground = 'none') {
   await renderInApp(
     { index: HomeScreen },
-    { shell: shell(), settings: { theme: colorScheme }, insets },
+    { shell: shell(), settings: { theme: colorScheme, feedBackground }, insets },
   );
   await settle();
   // The pager lays its pages out once it knows its height.
@@ -183,4 +185,90 @@ describe('the Feed header', () => {
       expect(stops).toEqual([0, background, 1, background & 0xffffff]);
     },
   );
+});
+
+/** Every fill drawn in `node` and under it. */
+function fills(node: Drawn): unknown[] {
+  const style = StyleSheet.flatten(node.props['style'] as object) as {
+    backgroundColor?: unknown;
+  } | null;
+  const own = style?.backgroundColor === undefined ? [] : [style.backgroundColor];
+  return [
+    ...own,
+    ...node.children.flatMap((child) => (typeof child === 'string' ? [] : fills(child))),
+  ];
+}
+
+/** The status bar styles the native screens ask for. */
+const statusBarStyles = () =>
+  screen.container
+    .queryAll((node) => typeof node.props['statusBarStyle'] === 'string')
+    .map((node) => node.props['statusBarStyle'] as string);
+
+describe('the Feed over a Feed Background', () => {
+  const { dark } = editionTokens.colors;
+  const { background } = dark;
+  const { brightest = 0 } = editionTokenFile.feedBackgrounds?.find(({ id }) => id === 'osin') ?? {};
+  const hidden = { includeHiddenElements: true };
+
+  it.each<ColorScheme>(['light', 'dark'])(
+    'draws one photo under every card, and the same one under the header, in the dark look in the %s Theme',
+    async (colorScheme) => {
+      await open();
+      await renderApp(colorScheme, 'osin');
+
+      expect(screen.getAllByTestId('feed-photo-image', hidden)).toHaveLength(1);
+      const photo = screen.getByTestId('feed-photo-image', hidden);
+      const copy = screen.getByTestId('feed-header-photo-image', hidden);
+      expect(photo).toHaveProp('source', copy.props['source']);
+      expect(StyleSheet.flatten(copy.props['style'])).toEqual(
+        StyleSheet.flatten(photo.props['style']),
+      );
+      // Cut at the tab bar, which is see-through over a photo: no card shows through its labels.
+      expect(screen.getByTestId('home')).toHaveStyle({
+        backgroundColor: 'transparent',
+        overflow: 'hidden',
+      });
+      expect(screen.getByTestId('feed-today')).toHaveStyle({
+        color: onPhotoColors(dark, brightest).muted,
+      });
+
+      // The header stands on the photo, its still scrim and the scrim of a text; a page on the last.
+      const { still, text } = photoScrim(dark, brightest);
+      expect(fills(screen.getByTestId('feed-header-photo', hidden))).toEqual([
+        background,
+        withAlpha(background, still),
+        withAlpha(background, text),
+      ]);
+      expect(screen.getByTestId('feed-card-0-scrim', hidden)).toHaveStyle({
+        backgroundColor: withAlpha(background, text),
+      });
+      expect(screen.queryByTestId('feed-header-fade', hidden)).toBeNull();
+      // iOS takes the status bar's style from the native screens alone.
+      expect(statusBarStyles()).toEqual(['light']);
+    },
+  );
+
+  it('draws the Feed as it is for an id the Edition has not, and keeps the id', async () => {
+    await open();
+    await renderApp('light', 'gone');
+
+    expect(screen.queryByTestId('feed-photo', hidden)).toBeNull();
+    expect(statusBarStyles()).toEqual([]);
+    expect(screen.getByTestId('home')).toHaveStyle({
+      backgroundColor: editionTokens.colors.light.background,
+    });
+  });
+
+  it('draws none while the switch is off', async () => {
+    await open();
+    editionInEffect = {
+      ...editionInEffect,
+      isFeatureEnabled: (name) =>
+        name !== 'feedBackgrounds' && loadEdition(config).isFeatureEnabled(name),
+    };
+    await renderApp('light', 'osin');
+
+    expect(screen.queryByTestId('feed-photo', hidden)).toBeNull();
+  });
 });

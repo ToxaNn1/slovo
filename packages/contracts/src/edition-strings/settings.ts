@@ -502,6 +502,19 @@ export const SettingsStringsSchema = z.strictObject({
     /** The name of every Word Font, by its id in the Edition tokens, e.g. «Книжний». */
     fonts: z.record(z.string(), TextSchema),
   }),
+  /** The «Фон Стрічки» row and its screen (CONTEXT.md, Feed Background). */
+  feedBackground: z.strictObject({
+    /** The row's title, and the screen's. */
+    row: TextSchema,
+    /** The row's line under the title. */
+    rowSub: TextSchema,
+    /** The choice of no background, «Без фону». */
+    none: TextSchema,
+    /** The name of every Feed Background, by its id in the Edition tokens, e.g. «Осінь». */
+    names: z.record(z.string(), TextSchema),
+    /** The author of the picked photo; takes `{author}`. */
+    credit: templateOf('author'),
+  }),
   /** Settings › «Допомога»: its rows and the toast of the copied Support code (ADR 0245). */
   help: z.strictObject({
     /** Opens the Feedback form, e.g. «Написати нам». */

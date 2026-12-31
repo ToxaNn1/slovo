@@ -370,6 +370,26 @@ describe('two devices of one Account', () => {
     );
   });
 
+  it('let the newer choice of Feed Background win, on either device', async () => {
+    const { device, server, time } = account();
+    const phone = await device();
+    const tablet = await device();
+    await phone.settings.update({ feedBackground: 'osin' });
+    time.advance(HOUR);
+    await tablet.settings.update({ feedBackground: 'zyma' });
+    await tablet.sync();
+    time.advance(HOUR);
+
+    await phone.sync();
+    await tablet.sync();
+
+    expect((await phone.settings.read()).feedBackground).toBe('zyma');
+    expect((await tablet.settings.read()).feedBackground).toBe('zyma');
+    expect(server.sync.recordsOf('anna@mail.com').get('settings.feedBackground')?.value).toBe(
+      'zyma',
+    );
+  });
+
   it('let the newer Word of the Day of a date win in the archive, on either device', async () => {
     const { device, server, time } = account();
     const phone = await device();

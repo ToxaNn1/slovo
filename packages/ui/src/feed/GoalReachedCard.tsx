@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
 
+import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { goalReachedCard as card } from '../tokens';
 import { HalftoneGround } from '../primitives/HalftoneGround';
@@ -46,6 +47,7 @@ export function GoalReachedCard({
   const { clock, shown, still } = useEntranceClock();
   const { insideStyle, frameStyle, cutStyle } = useFrameEntrance(clock, shown, height);
   const bandStyle = useBandEntrance(clock);
+  const onPhoto = useOnFeedPhoto();
   return (
     <View testID="goal-reached" style={styles.page} onLayout={onPageLayout}>
       <View testID="goal-reached-card" style={box}>
@@ -71,21 +73,24 @@ export function GoalReachedCard({
               />
             </View>
           </Animated.View>
-          <Animated.View
-            testID="goal-reached-cut"
-            pointerEvents="none"
-            style={[styles.cut, { height }, cutStyle]}
-          >
-            <Svg
-              width="100%"
-              height="100%"
-              viewBox="0 0 1 1"
-              preserveAspectRatio="none"
-              accessible={false}
+          {/* Over a photo no one colour is the page's, so the card rises with a straight top there. */}
+          {!onPhoto && (
+            <Animated.View
+              testID="goal-reached-cut"
+              pointerEvents="none"
+              style={[styles.cut, { height }, cutStyle]}
             >
-              <Polygon points="0,0 1,0 0,1" fill={tokens.colors.background} />
-            </Svg>
-          </Animated.View>
+              <Svg
+                width="100%"
+                height="100%"
+                viewBox="0 0 1 1"
+                preserveAspectRatio="none"
+                accessible={false}
+              >
+                <Polygon points="0,0 1,0 0,1" fill={tokens.colors.background} />
+              </Svg>
+            </Animated.View>
+          )}
         </Animated.View>
         {!still && (
           <View pointerEvents="none" style={[styles.layer, drawn]}>

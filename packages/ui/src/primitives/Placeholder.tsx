@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useEdition } from '../providers/EditionProvider';
 import { space, typeStyle, roleTextSize } from '../tokens';
+import { useTextGround } from '../providers/FeedBackgroundProvider';
 import { useTokens } from '../providers/TokensProvider';
 
 /** One muted line centred on a screen with nothing else to show, such as a Feed without Words. */
@@ -9,8 +10,9 @@ export function Placeholder({ message, testID }: { message: string; testID?: str
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const ground = useTextGround();
   return (
-    <View testID={testID} style={[styles.screen, { backgroundColor: colors.background }]}>
+    <View testID={testID} style={[styles.screen, { backgroundColor: ground }]}>
       <Text
         {...roleTextSize('sub')}
         {...voice}

@@ -8,6 +8,7 @@ import { devicePlatform } from '@/device/device-platform';
 import { editionStrings } from '@/edition/edition';
 import { useAppIcon } from '@/settings/app-icon';
 import { colorsOnOffer, colorsRowValue } from '@/settings/colors';
+import { feedBackgroundRowValue } from '@/settings/feed-background';
 import type { SettingsListBase } from '@/settings/settings-list-state';
 
 const strings = editionStrings.settings;
@@ -33,8 +34,9 @@ export function SettingsSection({ testID, children }: { testID?: string; childre
   );
 }
 
-/** «Вигляд»: the Theme, «Кольори», «Менше руху», the app icon and the daily wallpaper on an iPhone, and the text size. */
+/** «Вигляд»: the Theme, «Кольори», «Фон Стрічки», «Менше руху», the app icon and the daily wallpaper on an iPhone, and the text size. */
 export function LookGroup({ current, update, edition, openScreen }: SettingsListBase) {
+  const background = feedBackgroundRowValue(edition, current.feedBackground);
   const haptics = useHaptics();
   const appIcon = useAppIcon();
   return (
@@ -63,6 +65,21 @@ export function LookGroup({ current, update, edition, openScreen }: SettingsList
               value: colorsRowValue(edition, current),
               onPress: () => {
                 openScreen('/settings/colors');
+              },
+            }}
+          />
+        )}
+        {background !== undefined && (
+          <SettingsRow
+            testID="settings-row-feed-background"
+            icon="feedBackground"
+            label={strings.feedBackground.row}
+            subtitle={strings.feedBackground.rowSub}
+            end={{
+              kind: 'chevron',
+              value: background,
+              onPress: () => {
+                openScreen('/settings/feed-background');
               },
             }}
           />

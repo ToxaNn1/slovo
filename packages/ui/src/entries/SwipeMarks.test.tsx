@@ -2,6 +2,7 @@ import type { EntryFeedCard, Haptics, KnowledgeMark } from '@slovo/core';
 import {
   EditionProvider,
   EntryCard,
+  FeedGround,
   HapticsProvider,
   SwipeDemoStage,
   UndoToastProvider,
@@ -12,7 +13,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -386,6 +387,63 @@ describe('SwipeMarks', () => {
     expect(landing).not.toBe(1);
     expect(scaleOf('swipe-stamp')).toBe(1);
   });
+
+  it.each([
+    { over: 'a photo', photo: { source: 7, brightest: 0.85 }, room: 0 },
+    { over: 'no photo', photo: undefined, room: 24 + 40 + 8 + 18 },
+  ])('leaves $room points under the tabs of a card over $over', async ({ photo, room }) => {
+    const swipe = { mark: undefined, onMark: jest.fn(), onUndo: jest.fn() };
+    await render(
+      providers(
+        <FeedGround photo={photo}>
+          <EntryCard
+            card={correction}
+            page={{ testID: 'page' }}
+            slots={{ corner: undefined, swipe }}
+          />
+        </FeedGround>,
+      ),
+    );
+
+    const under = (testID: string) => {
+      const style = StyleSheet.flatten(screen.getByTestId(testID).props['style'] as ViewStyle);
+      return Number(style?.paddingBottom ?? 0) + Number(style?.marginBottom ?? 0);
+    };
+    expect(under('page-frame') + under('swipe-frame') + under('correction-card')).toBe(room);
+  });
+
+  it.each([
+    { over: 'a photo', photo: { source: 7, brightest: 0.85 } },
+    { over: 'no photo', photo: undefined },
+  ])(
+    'stands clear above the tabs of a card Self-check keeps closed over $over',
+    async ({ photo }) => {
+      const swipe = { mark: 'unknown' as const, onMark: jest.fn(), onUndo: jest.fn() };
+      await render(
+        providers(
+          <FeedGround photo={photo}>
+            <CardFeaturesProvider value={{ ...noCardFeatures, selfCheck: true }}>
+              <EntryCard
+                card={correction}
+                page={{ testID: 'page' }}
+                slots={{ corner: undefined, swipe }}
+              />
+            </CardFeaturesProvider>
+          </FeedGround>,
+        ),
+      );
+      const bottom = () =>
+        Number(
+          StyleSheet.flatten(screen.getByTestId('swipe-stamp').props['style'] as ViewStyle)?.bottom,
+        );
+      // The card's shadow, padding and outline, the button, the gap and the tab bar, then the tilt's drop.
+      expect(bottom()).toBeGreaterThanOrEqual(8 + 18 + 2.5 + 44 + 16 + 50 + 10);
+
+      const closed = bottom();
+      await fireEvent.press(screen.getByTestId('correction-reveal'));
+      expect(bottom()).toBeLessThan(closed);
+    },
+  );
 
   it("shows the stamp of a mark set from the card's menu", async () => {
     const swipe = { onMark: jest.fn(), onUndo: jest.fn() };

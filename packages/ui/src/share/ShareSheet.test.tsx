@@ -15,6 +15,7 @@ import {
   EditionProvider,
   type PhotosSaveOutcome,
   ReduceMotionProvider,
+  FeedGround,
   ShareSheet,
   type ShareSheetFormat,
   type ShareSheetOutcome,
@@ -29,6 +30,7 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import type { ComponentProps } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
+import { coreTokens } from '../tokens';
 
 /** A reader's clock, for the Share Cards: no card here is today's Word of the Day. */
 const clock = { now: () => new Date('2026-10-11T09:00:00Z'), timeZone: () => 'Europe/Kyiv' };
@@ -135,20 +137,26 @@ async function pass(ms: number) {
   }
 }
 
-async function renderSheet(outcome: ShareSheetOutcome, shown: AnyEntryCard = card) {
+async function renderSheet(
+  outcome: ShareSheetOutcome,
+  shown: AnyEntryCard = card,
+  photo?: ComponentProps<typeof FeedGround>['photo'],
+) {
   const onClose = jest.fn();
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <EditionProvider edition={{ locale: 'en' }} strings={strings}>
-        <ShareSheet
-          visible
-          content={buildShareCardContent({ card: shown }, strings, 'en', clock)}
-          watermark="SLOVO"
-          initialFormat="story"
-          onFormatChange={jest.fn()}
-          onShare={() => Promise.resolve(outcome)}
-          onClose={onClose}
-        />
+        <FeedGround photo={photo}>
+          <ShareSheet
+            visible
+            content={buildShareCardContent({ card: shown }, strings, 'en', clock)}
+            watermark="SLOVO"
+            initialFormat="story"
+            onFormatChange={jest.fn()}
+            onShare={() => Promise.resolve(outcome)}
+            onClose={onClose}
+          />
+        </FeedGround>
       </EditionProvider>
     </SafeAreaProvider>,
   );
@@ -499,6 +507,14 @@ describe('ShareSheet as it draws and shares', () => {
     await fireEvent.press(shareButton());
 
     expect(onShare).toHaveBeenCalledTimes(2);
+  });
+
+  it("frames the picture in the picture's own ground over a photo, not the dark one", async () => {
+    await renderSheet('closed', card, { source: 7, brightest: 0.85 });
+
+    expect(screen.getByTestId('share-preview')).toHaveStyle({
+      backgroundColor: coreTokens.colors.light.background,
+    });
   });
 
   it('keeps its preview inside the room the buttons leave it, on a phone too short for the Story', async () => {

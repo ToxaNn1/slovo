@@ -11,6 +11,7 @@ export * from './base';
 export * from './type';
 export * from './chrome';
 export * from './feed';
+export * from './on-photo';
 export * from './entry';
 export * from './game';
 export * from './profile';

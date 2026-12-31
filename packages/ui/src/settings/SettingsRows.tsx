@@ -73,6 +73,11 @@ const rowIcons = {
   ],
   /** «Кольори»: a drop, its point up. */
   colors: ['50,0 68,28 82,48 88,64 84,80 72,94 50,100 28,94 16,80 12,64 18,48 32,28'],
+  /** «Фон Стрічки»: a picture frame with a hill in it. */
+  feedBackground: [
+    '0,4 100,0 100,100 0,96 0,4 12,16 12,84 88,88 88,12 12,16',
+    '20,78 44,40 58,58 68,48 80,80',
+  ],
   /** «Менше руху»: a play shape stopped by a bar. */
   reduceMotion: ['0,10 60,50 0,90', '74,8 96,4 96,96 74,92'],
   /** «Розмір тексту»: a big letter and a small one. */

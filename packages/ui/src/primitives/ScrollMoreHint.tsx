@@ -58,22 +58,28 @@ export function useScrollMore(blank = 0): ScrollMore {
 /**
  * The sign at the bottom of a box that scrolls inside itself while more of
  * it lies below: `color`, the box's own, fading in upwards, with a down arrow
- * in `ink` over it. It lies over the box's bottom edge, catches no touches and
- * is hidden from VoiceOver, which reaches every row anyway.
+ * in `ink` over it. Over a photo the box has no ground of its own, so the
+ * colour gets only `photoScrim` strong, fades out again below the box and
+ * reaches past the page's sides: no edge of it shows. It lies over the box's
+ * bottom edge, catches no touches and is hidden from VoiceOver, which reaches
+ * every row anyway.
  */
 export function ScrollMoreHint({
   more,
   color,
   ink,
+  photoScrim,
   testID,
 }: {
   more: boolean;
   color: string;
   ink: string;
+  photoScrim?: number | undefined;
   testID?: string | undefined;
 }) {
   const gradient = useId();
   if (!more) return null;
+  const overPhoto = photoScrim !== undefined;
   return (
     <View
       testID={testID}
@@ -82,11 +88,12 @@ export function ScrollMoreHint({
       importantForAccessibility="no-hide-descendants"
       style={styles.hint}
     >
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+      <Svg style={overPhoto ? styles.overPhoto : StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={color} stopOpacity={0} />
-            <Stop offset="1" stopColor={color} stopOpacity={1} />
+            <Stop offset={overPhoto ? 0.5 : 1} stopColor={color} stopOpacity={photoScrim ?? 1} />
+            <Stop offset="1" stopColor={color} stopOpacity={overPhoto ? 0 : 1} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${gradient})`} />
@@ -107,6 +114,14 @@ const styles = StyleSheet.create({
     height: scrollMoreHint.fade,
     alignItems: 'center',
     justifyContent: 'flex-end',
+  },
+  // As far below the box as above its edge, and wider than any card's margin to the page's side.
+  overPhoto: {
+    position: 'absolute',
+    top: 0,
+    bottom: -scrollMoreHint.fade,
+    left: -scrollMoreHint.photoReach,
+    right: -scrollMoreHint.photoReach,
   },
   // The «up» arrow turned over.
   arrow: { transform: [{ rotate: '180deg' }], marginBottom: scrollMoreHint.arrow / 2 },

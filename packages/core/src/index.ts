@@ -177,6 +177,7 @@ export {
 export {
   colorSchemeFor,
   createSettings,
+  NO_FEED_BACKGROUND,
   type ColorScheme,
   type Settings,
   type SettingsDefaults,

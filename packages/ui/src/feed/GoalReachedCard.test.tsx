@@ -2,6 +2,7 @@ import type { Haptics } from '@slovo/core';
 import {
   EditionProvider,
   GoalReachedCard,
+  FeedGround,
   FeedPage,
   HapticsProvider,
   Mascot,
@@ -322,6 +323,19 @@ describe('the goal-reached card', () => {
 
     await wait(1000);
     expect(cut()).toBe(0);
+  });
+
+  it("draws no wedge of the page's colour over a photo, where it would show", async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <FeedGround photo={{ source: 7, brightest: 0.85 }}>
+          <GoalReachedCard goal={3} words={['dawn']} streak={4} mascot={() => null} />
+        </FeedGround>
+      </EditionProvider>,
+    );
+    await layOut('goal-reached', 351, 487);
+    expect(screen.getByTestId('goal-reached-enter')).toBeOnTheScreen();
+    expect(screen.queryByTestId('goal-reached-cut')).toBeNull();
   });
 
   it('throws its shards over the card’s edges, outside the clipped card', async () => {

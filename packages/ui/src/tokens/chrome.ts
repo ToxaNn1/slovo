@@ -447,6 +447,7 @@ export const chromeTypeRoles = {
  * it lies below: the box's own colour fading in over `fade` points, with a
  * down arrow `arrow` points big over it, and how far from the end it still
  * counts as more (app pass 06.12: on iPhone SE a list showed two of its
- * five rows and gave no sign it scrolled).
+ * five rows and gave no sign it scrolled). Over a Feed Background the fade
+ * reaches `photoReach` points past the box's sides, beyond the page's.
  */
-export const scrollMoreHint = { fade: 36, arrow: 14, slack: 2 } as const;
+export const scrollMoreHint = { fade: 36, arrow: 14, slack: 2, photoReach: 48 } as const;
