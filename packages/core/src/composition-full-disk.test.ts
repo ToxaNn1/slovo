@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { openComposition, type ContentReadPort, type FeatureSwitch } from './index';
 import { createFakeNotificationScheduler, createMemoryContentPort } from './testing';
-import { fakeClock, testEdition, word } from './test-support';
+import { fakeClock, seededRandom, settle, testEdition, word } from './test-support';
 import { openTrackedUserState } from './user-state/tracked-user-state';
 import { createMemoryUserStatePort } from './user-state/user-state';
 
@@ -21,6 +21,7 @@ function phone() {
   const records = new Map<string, string>();
   const memory = createMemoryUserStatePort(records);
   const disk = { full: false, readsFail: false };
+  let launches = 0;
   const port: typeof memory = {
     get: (key) => (disk.readsFail ? Promise.reject(new Error('disk I/O error')) : memory.get(key)),
     list: (prefix) =>
@@ -34,6 +35,8 @@ function phone() {
     { pack = content, off = [] }: { pack?: ContentReadPort; off?: readonly FeatureSwitch[] } = {},
   ) {
     const time = fakeClock(at);
+    // Each run draws other numbers, as on a device, so a choice made twice shows.
+    const random = seededRandom((launches += 1));
     const userState = await openTrackedUserState({ port, clock: time.clock });
     const scheduler = createFakeNotificationScheduler();
     const reportError = vi.fn();
@@ -46,7 +49,7 @@ function phone() {
         }),
         userState,
         clock: time.clock,
-        random: { next: () => 0.25 },
+        random,
         reportError,
         scheduling: {
           scheduler,
@@ -106,18 +109,21 @@ describe('the composition opened on a full disk', () => {
     expect(records).toEqual(before);
   });
 
-  it('opens on a phone that never opened it, with the same first Word on the next launch', async () => {
+  it('opens with no Cycle kept yet, reopens on the same first Word and keeps both once there is room', async () => {
     const { records, disk, launch } = phone();
-    const { userState, open } = await launch(DAY_ONE);
-    expect(await userState.pendingChanges()).toEqual(new Map());
+    const { open } = await launch(DAY_ONE);
     disk.full = true;
 
-    const first = wordOfTheDayIn(await open());
-    disk.full = false;
-    const next = await (await launch(DAY_ONE)).open();
+    const app = await open();
+    const chosen = wordOfTheDayIn(app);
+    const reopened = await open();
+    await app.close();
+    expect(wordOfTheDayIn(reopened)).toBe(chosen);
 
-    expect(wordOfTheDayIn(next)).toBe(first);
+    disk.full = false;
+    await reopened.favorites.add('w_03');
     expect(records.has('feed.cycle')).toBe(true);
+    expect(wordOfTheDayIn(await (await launch(DAY_ONE)).open())).toBe(chosen);
   });
 
   it('opens when today cannot be kept as an Active Day, and counts it for this run', async () => {
@@ -195,6 +201,39 @@ describe('the composition opened on a full disk', () => {
     expect(records.get('favorites.w_19')).toBe('"2026-09-09T08:00:00.000Z"');
     expect(records.has('favorites.w_old')).toBe(false);
     expect(records.has('hidden.w_19')).toBe(true);
+  });
+
+  it('never writes over a change Sync is writing as there is room again', async () => {
+    const { records, disk, launch } = await fullOnDayTwo();
+    records.set('favorites.w_old', '"2026-10-01T08:00:00.000Z"');
+    const pack = createMemoryContentPort({
+      categories: [...categories],
+      words: [...words, word('w_old', { retired: true, replacedBy: 'w_19' })],
+    });
+    const run = await launch(DAY_TWO, { pack });
+    const app = await run.open();
+    disk.full = false;
+
+    let answer = (): void => undefined;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const pulled = run.userState.merge(async () => {
+      await answered;
+      return {
+        untracked: new Map([['favorites.w_19', '"2026-09-09T08:00:00.000Z"']]),
+        tracked: new Map(),
+      };
+    });
+    const added = app.favorites.add('w_03');
+    // The write of what is held waits its turn behind the pull by now.
+    await settle();
+    answer();
+    await Promise.all([pulled, added]);
+
+    expect(records.get('favorites.w_19')).toBe('"2026-09-09T08:00:00.000Z"');
+    expect((await run.userState.pendingChanges()).has('favorites.w_19')).toBe(false);
+    expect(records.has('favorites.w_03')).toBe(true);
   });
 
   it('hands the device no notification plan it could not keep, and hands it once there is room', async () => {

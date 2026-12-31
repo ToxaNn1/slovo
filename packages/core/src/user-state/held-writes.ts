@@ -61,15 +61,15 @@ export function holdWritesWhileOpening(
 
   /** Writes what is held, if the device takes it by now; its failure was reported as it was held. */
   async function keepHeld(): Promise<void> {
-    if (held.size === 0) return;
-    const tried = new Map(held);
     try {
-      await userState.write(tried);
+      // The map itself, not a copy: the user state reads it once the write's turn comes, when a
+      // record written ahead of it, such as by Sync, is no longer among the changes held.
+      await userState.write(held);
     } catch {
       return;
     }
-    // Also one the user state left out, as it stands higher there already.
-    for (const [key, value] of tried) if (held.get(key) === value) held.delete(key);
+    // What is left stands higher in the user state already.
+    held.clear();
   }
 
   function hold(changes: UserStateChanges): void {
