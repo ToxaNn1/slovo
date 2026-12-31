@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../primitives/Icon';
@@ -48,21 +47,18 @@ export interface ProfileCardStreak {
 
 /**
  * The Profile's card (`Uphone`): an outlined card on a hard accent shadow,
- * the Mascot looking out over its top edge, with the Level's slanted label
+ * without the board's Mascot (owner, 31.12), with the Level's slanted label
  * and the share button, the reader's name over a slanted bar, the Level's
  * segments with the XP left, and under a rule the giant Streak and the Best
  * Streak's tile. Each part left out, as its Feature Switch or the reader
  * hides it, leaves no gap; with none of them there is no card.
  */
 export function ProfileCard({
-  mascot,
   level,
   share,
   reader,
   streak,
 }: {
-  /** The Mascot at `width`, where it is shown. */
-  mascot?: ((width: number) => ReactNode) | undefined;
   level: ProfileCardLevel | undefined;
   /** Shares the Level, while there is one to share. */
   share: { readonly label: string; readonly onPress: () => void } | undefined;
@@ -76,11 +72,6 @@ export function ProfileCard({
   const above = level !== undefined || reader !== undefined;
   return (
     <View style={styles.place}>
-      {mascot !== undefined && (
-        <View style={styles.mascot} pointerEvents="none">
-          {mascot(profileCard.mascot.width)}
-        </View>
-      )}
       <View
         testID="profile-card"
         style={[
@@ -273,11 +264,6 @@ function Streak({ streak }: { streak: ProfileCardStreak }) {
 
 const styles = StyleSheet.create({
   place: { paddingRight: profileCard.shadow, paddingBottom: profileCard.shadow },
-  mascot: {
-    position: 'absolute',
-    top: profileCard.mascot.top,
-    right: profileCard.mascot.right,
-  },
   card: {
     marginTop: profileCard.top,
     padding: profileCard.padding,
