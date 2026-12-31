@@ -25,6 +25,7 @@ import { FlyingText, type FlyingTextOf } from './FlyingText';
 import { useTokens } from '../providers/TokensProvider';
 import {
   capitalMarkRoom,
+  descentStyle,
   roleSize,
   titleScale,
   trackingScale,
@@ -255,6 +256,7 @@ export function WholeWordsText({
       letterSpacing: drawn.fontSize * tracking,
       paddingTop: room,
       marginTop: 0 - room,
+      ...descentStyle(typeRole, drawn),
     };
   };
 

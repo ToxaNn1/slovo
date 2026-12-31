@@ -219,6 +219,7 @@ interface ListFeedCardProps {
 /** A read card of a list's Feed, with its Entry's slots, whose toasts sit over it. */
 function ListFeedCard({ card, testID, kicker }: ListFeedCardProps) {
   const slots = useEntrySlots(card);
+  const { bottom } = useSafeAreaInsets();
   const openEntryScreen = useOpenEntry();
   return (
     <EntryCard
@@ -235,8 +236,8 @@ function ListFeedCard({ card, testID, kicker }: ListFeedCardProps) {
           : undefined
       }
       kicker={kicker}
-      // Right under the back tile's row, on the same page as in the Feed.
-      page={{ testID }}
+      // Right under the back tile's row, on the same page as in the Feed, with no tab bar under it.
+      page={{ testID, under: bottom }}
     />
   );
 }
