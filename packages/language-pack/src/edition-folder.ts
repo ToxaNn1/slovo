@@ -60,8 +60,16 @@ const ASSETS_DIR = 'assets';
 export const FONTS_DIR = 'assets/fonts';
 /** Where an Edition keeps the Word Fonts the app loads from JavaScript, not embedded in the build. */
 export const WORD_FONTS_DIR = 'assets/word-fonts';
+/** Where an Edition keeps the photos of its Feed Backgrounds, with the small ones in `previews`. */
+export const FEED_BACKGROUNDS_DIR = 'assets/feed-backgrounds';
 /** Where an Edition keeps its legal pages, one Markdown file per page (ADR 0049). */
 const LEGAL_DIR = 'legal';
+
+/** The files of one Feed Background: the photo behind the Feed and the small one of its tile. */
+export interface FeedBackgroundFiles {
+  readonly photo: string;
+  readonly preview: string;
+}
 
 /** The contract each JSON file of an Edition is checked against. */
 const SCHEMAS = {
@@ -204,6 +212,8 @@ export interface EditionFiles {
   fonts(): string[];
   /** Every Word Font file the Edition brings besides the default, in code-unit order. */
   wordFonts(): string[];
+  /** The photo and the small preview of a Feed Background, whether or not they are there. */
+  feedBackground(id: string): FeedBackgroundFiles;
   /** Every legal page the Edition brings, its Markdown files, in code-unit order (ADR 0049). */
   legalPages(): string[];
 }
@@ -413,6 +423,10 @@ export function editionFiles(dir: string): EditionFiles {
     asset: (name) => join(dir, ASSETS_DIR, name),
     fonts: () => fontFiles(join(dir, FONTS_DIR)),
     wordFonts: () => fontFiles(join(dir, WORD_FONTS_DIR)),
+    feedBackground: (id) => ({
+      photo: join(dir, FEED_BACKGROUNDS_DIR, `${id}.jpg`),
+      preview: join(dir, FEED_BACKGROUNDS_DIR, 'previews', `${id}.jpg`),
+    }),
     legalPages() {
       const legalDir = join(dir, LEGAL_DIR);
       if (!existsSync(legalDir)) return [];

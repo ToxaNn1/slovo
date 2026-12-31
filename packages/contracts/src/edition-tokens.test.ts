@@ -96,3 +96,19 @@ describe('the Word Fonts of an Edition', () => {
     expect(accepts(poster, { ...book, id: 'poster' })).toBe(false);
   });
 });
+
+describe('Feed Backgrounds', () => {
+  const accepts = (...feedBackgrounds: readonly unknown[]) =>
+    EditionTokensSchema.safeParse({ feedBackgrounds }).success;
+  const photo = { id: 'osin', author: 'Margarita Marushevska' };
+
+  it('accepts photos with an id and an author', () => {
+    expect(accepts(photo, { ...photo, id: 'zyma' })).toBe(true);
+  });
+
+  it('refuses two with one id, one without an author, and the id of «Без фону»', () => {
+    expect(accepts(photo, photo)).toBe(false);
+    expect(accepts({ id: 'osin' })).toBe(false);
+    expect(accepts({ ...photo, id: 'none' })).toBe(false);
+  });
+});

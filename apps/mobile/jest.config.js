@@ -31,6 +31,8 @@ export default {
     '^slovo-editions/fonts$': '<rootDir>/jest.fonts.cjs',
     // The Word Fonts by family, as asset ids.
     '^slovo-editions/word-fonts$': '<rootDir>/jest.word-fonts.cjs',
+    // The Feed Backgrounds by id, as asset ids.
+    '^slovo-editions/feed-backgrounds$': '<rootDir>/jest.feed-backgrounds.cjs',
     // The AppConfig and the splash it names (ADR 0065).
     '^slovo-app/config$': '<rootDir>/../../app/app.json',
     '^slovo-app/splash$': `${EDITION}/decor/splash.json`,

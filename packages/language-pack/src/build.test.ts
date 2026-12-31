@@ -2240,6 +2240,23 @@ describe('the fonts of the word and UI families', () => {
     return editionDir;
   }
 
+  it('refuses a Feed Background without its photo or its preview', () => {
+    const editionDir = withWordFont({ word: [], ui: [] }, {});
+    mkdirSync(join(editionDir, 'assets/feed-backgrounds/previews'), { recursive: true });
+    for (const file of ['osin.jpg', 'previews/osin.jpg', 'zyma.jpg'])
+      writeFileSync(join(editionDir, 'assets/feed-backgrounds', file), '');
+    editJson(editionDir, 'tokens.json', ({ wordFonts: _, ...tokens }) => ({
+      ...tokens,
+      feedBackgrounds: ['osin', 'zyma', 'hory'].map((id) => ({ id, author: 'A' })),
+    }));
+
+    expect(familyErrorsOf(editionDir).map(({ field, message }) => [field, message])).toEqual([
+      ['feedBackgrounds.1', 'No photo previews/zyma.jpg in assets/feed-backgrounds/'],
+      ['feedBackgrounds.2', 'No photo hory.jpg in assets/feed-backgrounds/'],
+      ['feedBackgrounds.2', 'No photo previews/hory.jpg in assets/feed-backgrounds/'],
+    ]);
+  });
+
   it('checks every file of both faces of a Word Font', () => {
     const editionDir = withWordFont(
       { word: ['Book-Bold', 'Book-Black'], ui: ['BookText-Regular', 'BookText-Bold'] },

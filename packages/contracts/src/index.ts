@@ -158,6 +158,7 @@ export {
   type EditionTokens,
   type FontFiles,
   type WordFont,
+  type FeedBackground,
 } from './edition-tokens';
 export {
   CorrectionIdSchema,

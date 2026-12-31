@@ -62,7 +62,16 @@ export interface UserSettings {
    * Edition no longer declares.
    */
   readonly wordFont: string;
+  /**
+   * The id of the Feed Background behind the Feed: the reader's choice, else
+   * {@link NO_FEED_BACKGROUND}, which is also drawn for an id the Edition no
+   * longer declares.
+   */
+  readonly feedBackground: string;
 }
+
+/** The choice of no Feed Background, «Без фону», every Edition's default. */
+export const NO_FEED_BACKGROUND = 'none';
 
 /**
  * The settings an Edition sets the defaults of. The counters are shown until the
@@ -82,6 +91,7 @@ export type SettingsDefaults = Omit<
   | 'reduceMotion'
   | 'colorSet'
   | 'wordFont'
+  | 'feedBackground'
 > &
   /** The Edition's first Colour Set and Word Font; without them, `default`, which draws its default look. */
   Partial<Pick<UserSettings, 'colorSet' | 'wordFont'>>;
@@ -157,6 +167,7 @@ export function createSettings({
     reduceMotion: false,
     colorSet: defaults.colorSet ?? 'default',
     wordFont: defaults.wordFont ?? 'default',
+    feedBackground: NO_FEED_BACKGROUND,
   };
 
   const keys: ReadonlySet<string> = new Set(
@@ -174,6 +185,7 @@ export function createSettings({
       userStateRecords.narratorVoice,
       userStateRecords.colorSet,
       userStateRecords.wordFont,
+      userStateRecords.feedBackground,
     ].map(({ key }) => key),
   );
 
@@ -192,6 +204,7 @@ export function createSettings({
       narratorVoice: (await userState.read(userStateRecords.narratorVoice)) ?? all.narratorVoice,
       colorSet: (await userState.read(userStateRecords.colorSet)) ?? all.colorSet,
       wordFont: (await userState.read(userStateRecords.wordFont)) ?? all.wordFont,
+      feedBackground: (await userState.read(userStateRecords.feedBackground)) ?? all.feedBackground,
     };
   }
 
@@ -238,6 +251,9 @@ export function createSettings({
               : []),
             ...('colorSet' in changes ? userStateRecords.colorSet.change(changes.colorSet) : []),
             ...('wordFont' in changes ? userStateRecords.wordFont.change(changes.wordFont) : []),
+            ...('feedBackground' in changes
+              ? userStateRecords.feedBackground.change(changes.feedBackground)
+              : []),
             ...(changes.shareCounters === false ? await forgetUnsentCounters(userState) : []),
           ]),
         ),

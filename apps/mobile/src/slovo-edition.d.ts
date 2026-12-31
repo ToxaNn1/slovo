@@ -67,3 +67,11 @@ declare module 'slovo-editions/word-fonts' {
   const wordFonts: Readonly<Record<string, number>>;
   export default wordFonts;
 }
+
+/** The asset ids of every Feed Background, by its id in `tokens.json`: the photo and its small preview. */
+declare module 'slovo-editions/feed-backgrounds' {
+  const feedBackgrounds: Readonly<
+    Record<string, { readonly photo: number; readonly preview: number }>
+  >;
+  export default feedBackgrounds;
+}

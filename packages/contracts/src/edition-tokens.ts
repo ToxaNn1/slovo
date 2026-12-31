@@ -116,6 +116,26 @@ export const WordFontSchema = z.strictObject({
 
 export type WordFont = z.infer<typeof WordFontSchema>;
 
+/**
+ * One Feed Background (CONTEXT.md, Feed Background): a photo the reader may
+ * put behind the whole Feed.
+ */
+export const FeedBackgroundSchema = z.strictObject({
+  /**
+   * The photo's id, kept as the reader's choice, and its file's name in
+   * `assets/feed-backgrounds` and its `previews`; its name is in the Edition
+   * strings. `none` is «Без фону».
+   */
+  id: z
+    .string()
+    .regex(/^[a-z][a-zA-Z0-9]*$/)
+    .refine((id) => id !== 'none', '`none` is the choice of no Feed Background'),
+  /** Who took the photo, named under it when picked. */
+  author: z.string().min(1),
+});
+
+export type FeedBackground = z.infer<typeof FeedBackgroundSchema>;
+
 const sameColors = (first: ColorTokens, second: ColorTokens): boolean =>
   ColorTokensSchema.keyof().options.every((role) => first[role] === second[role]);
 
@@ -139,6 +159,18 @@ export const EditionTokensSchema = z
      * draws the default.
      */
     wordFonts: z.array(WordFontSchema).min(1).optional(),
+    /**
+     * The Feed Backgrounds on «Фон Стрічки», in their order after «Без фону»,
+     * the default; an id the reader kept that is not here draws none.
+     */
+    feedBackgrounds: z
+      .array(FeedBackgroundSchema)
+      .min(1)
+      .refine(
+        (all) => new Set(all.map(({ id }) => id)).size === all.length,
+        'Two Feed Backgrounds share an id',
+      )
+      .optional(),
     /** Font family names: `word` for Lemmas, Definitions and Examples, `ui` for the rest. */
     fontFamilies: z.strictObject({ word: z.string().min(1), ui: z.string().min(1) }).optional(),
     radii: z
