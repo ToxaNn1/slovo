@@ -118,12 +118,15 @@ async function setBy(
 export function openQuestionnaire({
   edition,
   userState,
+  alwaysHeld,
   clock,
   mix,
   xpLog,
   analytics,
 }: Omit<Deps, 'userState'> & {
   userState: UserState;
+  /** The user state a later question offered is kept through (`CompositionSession`). */
+  alwaysHeld: UserState;
   clock: Clock;
   mix: Pick<Mix, 'state' | 'takeOut' | 'putBack' | 'setKindWeight'>;
   xpLog: Pick<XpLog, 'setDailyGoal' | 'dailyGoalChosen'>;
@@ -169,7 +172,7 @@ export function openQuestionnaire({
         (question) => !record.asked.includes(question) && applies(question, record.offerRarityTest),
       );
       if (next === undefined) return [];
-      await userState.write(
+      await alwaysHeld.write(
         laterQuestions.change({ ...record, asked: [...record.asked, next], date }),
       );
       return [{ notice: next }];

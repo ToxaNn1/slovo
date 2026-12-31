@@ -60,6 +60,8 @@ async function run({
     userState: await openUserState({ port }),
     clock,
     random: steppingRandom(),
+    // A refused write is reported; these tests look at what it leaves.
+    reportError: () => undefined,
   });
 }
 
@@ -127,7 +129,7 @@ describe('Active Days and the Streak', () => {
     });
   });
 
-  it('counts back from yesterday while today is not an Active Day yet', async () => {
+  it('counts today for the run while the device refuses to keep it as an Active Day', async () => {
     const records = new Map<string, string>();
     await runOn(records, '2026-10-11', '2026-10-12');
     const time = fakeClock('2026-10-12T23:00:00+03:00');
@@ -146,15 +148,17 @@ describe('Active Days and the Streak', () => {
     // 2026-10-13 starts, but keeping it as an Active Day fails.
     failing = true;
     time.advance(2 * 60 * 60 * 1000);
-    await expect(app.resume()).rejects.toThrow('The disk is full');
+    await app.resume();
 
     expect(activeDays(records)).toEqual(['2026-10-11', '2026-10-12']);
-    expect(app.progress.state).toMatchObject({ streak: 2, bestStreak: 2 });
+    expect(app.progress.state).toMatchObject({ streak: 3, bestStreak: 3 });
 
-    // A day later yesterday isn't an Active Day either.
+    // A day later there is room: both days are kept.
+    failing = false;
     time.advance(24 * 60 * 60 * 1000);
-    await expect(app.resume()).rejects.toThrow('The disk is full');
-    expect(app.progress.state).toMatchObject({ streak: 0, bestStreak: 2 });
+    await app.resume();
+    expect(activeDays(records)).toEqual(['2026-10-11', '2026-10-12', '2026-10-13', '2026-10-14']);
+    expect(app.progress.state).toMatchObject({ streak: 4, bestStreak: 4 });
   });
 
   it('follows the local date of the time zone the device is in', async () => {

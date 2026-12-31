@@ -116,6 +116,8 @@ async function runApp({
     userState: await openUserState({ port }),
     clock,
     random,
+    // A refused write is reported; these tests look at what it leaves.
+    reportError: () => undefined,
   });
 }
 
@@ -261,7 +263,7 @@ describe('the Feed', () => {
       expect(await unseenNextDay(records)).not.toContain(first);
     });
 
-    it('leaves the Entry unseen in memory, as on disk, when keeping it Seen fails', async () => {
+    it('counts the Entry Seen for the run when keeping it Seen fails, and keeps it with the next write', async () => {
       const records = new Map<string, string>();
       const words = [word('w_one'), word('w_two'), word('w_three')];
       let failing = false;
@@ -279,15 +281,14 @@ describe('the Feed', () => {
       time.advance(SEEN_DWELL_MS);
 
       failing = true;
-      await expect(feed.show(undefined)).rejects.toThrow('The disk is full');
+      await feed.show(undefined);
+      expect(records.has(`feed.seen.${String(first)}`)).toBe(false);
       failing = false;
       await look(feed, time, 2, SEEN_DWELL_MS);
 
-      // The other Words are Seen, so the Entry whose Seen mark failed is the
-      // only one left: it comes again instead of the end-of-Cycle card.
-      expect(feed.cards.at(-1)?.entryId).toBe(first);
-      const nextDay = fakeClock('2026-10-12T09:00:00+03:00').clock;
-      expect(await walk(await run({ records, words, clock: nextDay }))).toEqual([first]);
+      expect(feed.cards.at(-1)?.kind).toBe('end-of-cycle');
+      expect(records.has(`feed.seen.${String(first)}`)).toBe(true);
+      expect(records.has(`history.${String(first)}`)).toBe(true);
     });
 
     it('marks an Entry Seen at 500 ms on screen, not at 499 ms', async () => {
@@ -609,7 +610,7 @@ describe('the Feed', () => {
       expect((await readLastCard(feed, time, SEEN_DWELL_MS))?.kind).toBe('end-of-cycle');
     });
 
-    it('keeps the last Cycle in memory, as on disk, when keeping the new Cycle fails, and starts it on the next try', async () => {
+    it('starts the new Cycle for the run when keeping it fails, and keeps it with the next write', async () => {
       const records = new Map<string, string>();
       let failing = false;
       const time = fakeClock('2026-10-11T09:00:00+03:00');
@@ -618,24 +619,24 @@ describe('the Feed', () => {
         port: failingPort(records, () => failing),
         words: small,
         clock: time.clock,
-        random: randomSequence(0.25, 0.75, 0.5),
+        random: randomSequence(0.25, 0.5),
       });
       await readToTheEnd(feed, time);
       const wordOfTheDay = feed.cards[0]?.entryId;
 
       failing = true;
-      await expect(feed.next()).rejects.toThrow('The disk is full');
+      const card = await feed.next();
 
-      expect(feed.cards.at(-1)?.kind).toBe('end-of-cycle');
-      // The next app run reads the last Cycle too: every Word Seen.
+      expect(card?.kind).toBe('word');
+      // Nothing is on the disk: another app run reads the last Cycle: every Word Seen.
       const reopened = await run({ records, words: small, clock: time.clock });
       expect((await reopened.next())?.kind).toBe('end-of-cycle');
 
       failing = false;
-      const card = await feed.next();
-      expect(card?.kind).toBe('word');
       const newCycle = await walk(feed, entryIdsOf(card === undefined ? [] : [card]));
-      // Nothing Seen, in the order of the seed drawn on the next try, without
+      await feed.show(feed.cards.length - 1);
+      await feed.show(undefined);
+      // Nothing Seen, in the order of the new seed, without
       // today's Word of the Day.
       const order = await walk(await run({ words: small, random: randomOf(0.5) }));
       expect(newCycle).toEqual(order.filter((id) => id !== wordOfTheDay));

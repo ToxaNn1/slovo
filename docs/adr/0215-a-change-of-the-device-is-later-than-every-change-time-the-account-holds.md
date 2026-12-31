@@ -19,6 +19,7 @@ ADR 0041 lets the later change time win, by each device's clock. A device whose 
 
 - A device whose clock is behind keeps its reader's last change once it has synced: the change times it writes follow the Account's, not its own clock, until the clock passes them.
 - A change made offline before the pull keeps its own clock time, so it still loses to a later change of another device (ADR 0041).
+- A change a full disk refused and memory held (ADR 0013) is written later with the clock time it was made at, by the same rule.
 - One time for every key, not one per key: it is one record and one read per write, and the times it gives are never earlier than a time per key would give.
 
 ## Considered Options

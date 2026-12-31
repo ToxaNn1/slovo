@@ -62,8 +62,9 @@ const everyRecord = declareRecords('', z.json());
 
 /**
  * Wraps the user state so that every write of a synced record leaves its
- * pending change in the same atomic batch, with the clock's time, or 1 ms
- * after the latest change time the Account holds when the clock is not past
+ * pending change in the same atomic batch, with the clock's time, or the time
+ * the change was made at when the write says one (`madeAt`), or 1 ms
+ * after the latest change time the Account holds when that is not past
  * it (ADR 0215): a write that
  * fails leaves none. `device-only` records, the schema version, the pending
  * changes and the cursor are never tracked, and nothing written before is
@@ -114,12 +115,18 @@ export function trackChanges({
   }
 
   /** The changes with the pending change of each synced record, later than what the Account holds. */
-  function withPending(changes: UserStateChanges, after: number): UserStateChanges {
-    const changedAt = new Date(Math.max(clock.now().getTime(), after + 1)).toISOString();
+  function withPending(
+    changes: UserStateChanges,
+    after: number,
+    madeAt: ReadonlyMap<string, Date> = new Map(),
+  ): UserStateChanges {
+    const now = clock.now();
+    const changedAt = (key: string) =>
+      new Date(Math.max((madeAt.get(key) ?? now).getTime(), after + 1)).toISOString();
     const pending = [...changes]
       .filter(([key]) => syncs(key))
       .flatMap(([key, value]) => [
-        ...syncPending.record(key).change({ changedAt, value: value ?? null }),
+        ...syncPending.record(key).change({ changedAt: changedAt(key), value: value ?? null }),
       ]);
     return new Map([...changes, ...pending]);
   }
@@ -128,11 +135,11 @@ export function trackChanges({
     read: (record) => userState.read(record),
     list: (records) => userState.list(records),
     watch: (listener) => userState.watch(listener),
-    write: (changes) =>
+    write: (changes, madeAt) =>
       inTurn(async () => {
         const written = await withoutLower(changes);
         if (written.size === 0) return;
-        const tracked = withPending(written, await accountChangedAt());
+        const tracked = withPending(written, await accountChangedAt(), madeAt);
         await userState.write(tracked);
         if (tracked.size > written.size) subscribers.tell();
       }),

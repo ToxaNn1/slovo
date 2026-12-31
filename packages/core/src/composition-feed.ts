@@ -41,7 +41,7 @@ import type { UserState } from './user-state/user-state';
  * beside those the Core makes.
  */
 function compositionFeedNotices({
-  session: { edition, userState, clock, comparison, analytics },
+  session: { edition, alwaysHeld, clock, comparison, analytics },
   entries,
   hiddenEntries,
   history,
@@ -73,7 +73,7 @@ function compositionFeedNotices({
 }): FeedNoticeQueue {
   return openFeedNotices({
     edition,
-    userState,
+    userState: alwaysHeld,
     clock,
     entries,
     hiddenEntries,
@@ -88,14 +88,21 @@ function compositionFeedNotices({
       feedNotices,
       backend === undefined
         ? noFeedNotices
-        : createCommunityWord({ edition, entries, hiddenEntries, userState, backend, clock }),
+        : createCommunityWord({
+            edition,
+            entries,
+            hiddenEntries,
+            userState: alwaysHeld,
+            backend,
+            clock,
+          }),
       laterNotices,
       // Without a scheduler there is no device to ask.
       scheduling === undefined
         ? noFeedNotices
         : createNotificationExplainer({
             edition,
-            userState,
+            userState: alwaysHeld,
             clock,
             xpLog,
             permission: () => notifications.state.permission,
@@ -212,6 +219,7 @@ export async function openFeedParts({
   const {
     edition,
     userState,
+    alwaysHeld,
     clock,
     random,
     comparison,
@@ -258,6 +266,7 @@ export async function openFeedParts({
   const later = openQuestionnaire({
     edition,
     userState,
+    alwaysHeld,
     clock,
     mix,
     xpLog,
@@ -278,7 +287,7 @@ export async function openFeedParts({
   );
   const feed = await openFeed({
     entries,
-    userState,
+    userState: alwaysHeld,
     clock,
     cycle,
     knowledge,

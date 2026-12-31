@@ -35,6 +35,8 @@ async function run(
     userState: await openUserState({ port }),
     clock: time.clock,
     random: steppingRandom(),
+    // A refused write is reported; these tests look at what it leaves.
+    reportError: () => undefined,
   });
   await app.xpLog.setDailyGoal(goal);
   await settle();
@@ -98,8 +100,8 @@ describe('what one Seen tells the subscribers', () => {
     expect(told).toEqual({ history: 1, xpLog: 1, progress: 1, badges: 1 });
   });
 
-  // Ticket #2115: the Seen and its XP are one write, so a write that fails keeps neither.
-  it('counts no Word Seen in Progress and the Daily Goal when the write of its XP fails', async () => {
+  // Ticket #2115: the Seen and its XP are one write, so a write that fails keeps neither on disk and holds both for the run.
+  it('counts a Word Seen once in History, Progress and the Daily Goal when the write of its XP fails', async () => {
     const memory = createMemoryUserStatePort(new Map());
     let failing = false;
     const opened = await run(5, {
@@ -112,13 +114,11 @@ describe('what one Seen tells the subscribers', () => {
     failing = true;
     const told = counting(opened.app);
 
-    await see(opened, 0).catch(() => undefined);
+    await see(opened, 0);
 
-    expect(opened.app.history.list).toEqual([]);
-    expect(opened.app.xpLog.state.today).toBe(0);
-    expect(opened.app.progress.state.seenToday).toBe(0);
-    expect(opened.app.xpLog.state.dailyGoal?.seen).toBe(0);
-    expect(told).toEqual({ history: 0, xpLog: 0, progress: 0, badges: 0 });
+    expect(opened.app.history.list).toHaveLength(1);
+    expect(opened.app.xpLog.state.today).toBe(1);
+    expect(told).toEqual({ history: 1, xpLog: 1, progress: 1, badges: 1 });
 
     failing = false;
     await see(opened, 0);
