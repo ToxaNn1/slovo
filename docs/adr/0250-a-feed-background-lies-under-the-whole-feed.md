@@ -16,9 +16,10 @@ The owner wants photos of Ukraine behind the Feed, visible as photos, with every
 - iOS takes the status bar's style from the native screens alone (`UIViewControllerBasedStatusBarAppearance`), and a tab's screen sets none. So a Feed on a photo holds an empty native screen that asks for light text.
 - The strong scrim lies under the whole page by default. It opens only over the empty room a card measured under its settled text. A long, unmeasured or turned card keeps it whole, so a mistake costs beauty, not reading.
 - The Feed's header draws the same photo again at the same place, cut to its height, because a card must pass under it unseen and no plain colour matches a photo.
+- The tab bar is see-through and darker than the page: the scrim of a text twice. The Feed is cut where the bar starts, so no card shows through its labels.
 - `none` is the id of «Без фону». An id the Edition does not have draws no photo and is kept, since another device may have it.
 
 ## Consequences
 
 - A photo with its small preview, its author and its measured `brightest` is all a new Feed Background needs.
-- The photo is decoded once and drawn twice.
+- The photo is drawn twice, behind the cards and behind the header.

@@ -30,6 +30,11 @@ describe('the scrim over a photo', () => {
     // 35% of white over black is #595959, a luminance of 0.1.
     expect(cover(1)).toBeCloseTo(0.65, 1);
   });
+
+  it('covers the tab bar darker than the page it lies on, as on the mock', () => {
+    const { text, bar } = photoScrim(dark, 0.3);
+    expect(1 - bar).toBeCloseTo((1 - text) ** 2, 3);
+  });
 });
 
 describe('the colours over a photo', () => {

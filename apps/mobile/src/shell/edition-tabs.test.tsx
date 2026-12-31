@@ -474,7 +474,7 @@ describe('the «Стрічка» tab', () => {
     expect(screen.getByText(tabs.home)).toHaveStyle({ color: dark.ink });
     const { brightest = 0 } =
       editionTokenFile.feedBackgrounds?.find(({ id }) => id === 'osin') ?? {};
-    const bar = { backgroundColor: withAlpha(dark.background, photoScrim(dark, brightest).text) };
+    const bar = { backgroundColor: withAlpha(dark.background, photoScrim(dark, brightest).bar) };
     expect(barAround(screen.getByTestId('tab-home'), bar)).toBe(true);
 
     await settle(() => fireEvent.press(screen.getByText(tabs.saved)));

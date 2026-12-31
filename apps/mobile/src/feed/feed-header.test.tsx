@@ -224,7 +224,11 @@ describe('the Feed over a Feed Background', () => {
       expect(StyleSheet.flatten(copy.props['style'])).toEqual(
         StyleSheet.flatten(photo.props['style']),
       );
-      expect(screen.getByTestId('home')).toHaveStyle({ backgroundColor: 'transparent' });
+      // Cut at the tab bar, which is see-through over a photo: no card shows through its labels.
+      expect(screen.getByTestId('home')).toHaveStyle({
+        backgroundColor: 'transparent',
+        overflow: 'hidden',
+      });
       expect(screen.getByTestId('feed-today')).toHaveStyle({
         color: onPhotoColors(dark, brightest).muted,
       });

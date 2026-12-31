@@ -16,12 +16,14 @@ const COVER_STEP = 0.01;
 /** The roles a text over a Feed Background is set in, besides the ink. */
 const textRoles = ['muted', 'accentText', 'correct', 'wrong'] as const;
 
-/** The two scrims over a Feed Background, as opacities of the set's dark background. */
+/** The scrims over a Feed Background, as opacities of the set's dark background. */
 export interface PhotoScrim {
   /** Over the whole photo. */
   readonly still: number;
   /** Over `still`, wherever a text may stand. */
   readonly text: number;
+  /** Over `still`, under the tab bar: the scrim of a text twice, so the bar stands out from the page. */
+  readonly bar: number;
 }
 
 /**
@@ -37,7 +39,8 @@ export function photoScrim(dark: ColorTokens, brightest: number): PhotoScrim {
     while (cover < 1 && luminance(mixed(background, greyOf(brightest), 1 - cover)) > ground)
       cover += COVER_STEP;
   // Rounded up, so a rounding never leaves a text short.
-  return { still, text: Math.ceil((1 - (1 - cover) / (1 - still)) * 1000) / 1000 };
+  const text = Math.ceil((1 - (1 - cover) / (1 - still)) * 1000) / 1000;
+  return { still, text, bar: 1 - (1 - text) ** 2 };
 }
 
 /**

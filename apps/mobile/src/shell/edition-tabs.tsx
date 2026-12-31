@@ -458,7 +458,7 @@ function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
           [
             screenOptions.tabBarStyle,
             {
-              backgroundColor: withAlpha(dark.background, photoScrim(dark, photo.brightest).text),
+              backgroundColor: withAlpha(dark.background, photoScrim(dark, photo.brightest).bar),
               borderTopColor: dark.line,
             },
           ],

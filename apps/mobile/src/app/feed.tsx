@@ -456,5 +456,6 @@ function NoticePage({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
+  // Cut at the tab bar, which is see-through over a Feed Background.
+  screen: { flex: 1, overflow: 'hidden' },
 });
