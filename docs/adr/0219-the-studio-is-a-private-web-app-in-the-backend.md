@@ -21,7 +21,7 @@ The owner makes the short videos of the social networks by hand: a Word, a few S
 
 ## Consequences
 
-- The Studio ships and deploys with the backend's image; the render service deploys on its own and can be absent, and then the owner renders in the browser.
+- Once restored to the image, the Studio ships and deploys with it; the render service deploys on its own and can be absent, and then the owner renders in the browser.
 - No Edition, Feature Switch or reader sees the Studio; none of its code reaches the app.
 - The Studio's words are Scenario, Generation and Render; Variant stays the Feature Switch term.
 
