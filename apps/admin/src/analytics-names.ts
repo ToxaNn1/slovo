@@ -57,6 +57,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/app-icon': 'Іконка застосунку',
   '/settings/badges': 'Відзнаки',
   '/settings/colors': 'Кольори',
+  '/settings/feed-background': 'Фон Стрічки',
   '/settings/daily-goal': 'Ціль дня',
   '/settings/hidden': 'Приховані записи',
   '/settings/mix': 'Мої Теми',

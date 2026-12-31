@@ -2245,8 +2245,9 @@ describe('the fonts of the word and UI families', () => {
     mkdirSync(join(editionDir, 'assets/feed-backgrounds/previews'), { recursive: true });
     for (const file of ['osin.jpg', 'previews/osin.jpg', 'zyma.jpg'])
       writeFileSync(join(editionDir, 'assets/feed-backgrounds', file), '');
-    editJson(editionDir, 'tokens.json', ({ wordFonts: _, ...tokens }) => ({
+    editJson(editionDir, 'tokens.json', (tokens) => ({
       ...tokens,
+      wordFonts: undefined,
       feedBackgrounds: ['osin', 'zyma', 'hory'].map((id) => ({ id, author: 'A' })),
     }));
 
