@@ -133,5 +133,10 @@ auditConfig:
 # With UIViewControllerBasedStatusBarAppearance YES the status bar is asked of
 # react-native-screens; its `auto` style read the system's light or dark, not the
 # Theme the app forces (QA 10.12), so it reads the key window's style instead.
+#
+# react-native-svg on Android sent an `onLayout` event for each shape it drew, and
+# Reanimated applied every pending animation on each: a tab of drawings froze for
+# up to 400 ms on a Galaxy S10e (31.12). Nothing listens to those events.
 patchedDependencies:
   react-native-screens@4.30.1: patches/react-native-screens@4.30.1.patch
+  react-native-svg@15.16.2: patches/react-native-svg@15.16.2.patch

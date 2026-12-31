@@ -1,0 +1,26 @@
+diff --git a/android/src/main/java/com/horcrux/svg/VirtualView.java b/android/src/main/java/com/horcrux/svg/VirtualView.java
+index 4d718063da89404e685654dfd2986a76afde23c2..00857402f1b00559dd30c3f75ccd48b6d6178246 100644
+--- a/android/src/main/java/com/horcrux/svg/VirtualView.java
++++ b/android/src/main/java/com/horcrux/svg/VirtualView.java
+@@ -608,18 +608,9 @@ public abstract class VirtualView extends ReactViewGroup {
+         setBottom(Math.min(bottom, root.getHeight()));
+       }
+     }
+-    EventDispatcher eventDispatcher =
+-        UIManagerHelper.getEventDispatcherForReactTag(mContext, getId());
+-    if (eventDispatcher != null) {
+-      eventDispatcher.dispatchEvent(
+-        new SvgOnLayoutEvent(
+-          UIManagerHelper.getSurfaceId(VirtualView.this),
+-          this.getId(),
+-          left,
+-          top,
+-          width,
+-          height));
+-    }
++    // SLOVO: no `onLayout` event for each shape. Nothing listens to one, and Reanimated applies
++    // every pending animation on each, in the middle of the draw: a screen of drawings froze for
++    // up to 400 ms on a Galaxy S10e.
+   }
+ 
+   RectF getClientRect() {
