@@ -1,6 +1,6 @@
 import type { SignInLimit } from '@slovo/contracts/admin-api';
 
-import type { Clock, RateLimits, RequestLimit, SignInCounts } from '../ports';
+import type { Clock, CodeCheck, RateLimits, RequestLimit, SignInCounts } from '../ports';
 import { kyivDateOf } from '../kyiv-days';
 import { countRequest, ipNetwork, ipSubject, type TooManyRequests } from '../rate-limit';
 import type { SignInBlocks } from '../sign-in-blocks';
@@ -89,6 +89,12 @@ const CODE_TRIES_PER_IP = { requests: 5, windowSeconds: 10 * 60 } as const;
  * anew, for as long as a code signs in.
  */
 const ASKER_CHECK = { requests: 1, windowSeconds: 10 * 60 } as const;
+/**
+ * The most checks of an email's day, the kept ones included: one for each of
+ * the 40 codes a day sends the email (`codesPerEmailPerDay`), over the 60 of
+ * every address together.
+ */
+const CHECKS_WITH_KEPT = { requests: 100, windowSeconds: DAY } as const;
 const askedKey = (email: string, ip: string) => `codeAsked:${ipSubject(ip)} ${email}`;
 const askerCheckKey = (email: string, ip: string) => `askerCheck:${ipSubject(ip)} ${email}`;
 
@@ -108,6 +114,8 @@ export interface CodeTry {
   readonly ok: true;
   readonly triesLeft: number;
   readonly codeNumber: number;
+  /** The keys it counted under in the email's day. */
+  readonly counted: readonly string[];
 }
 
 /** The waiting code takes no more tries. */
@@ -134,8 +142,18 @@ export interface SignInLimits {
    * code waiting, so it counts nothing.
    */
   codeTry(email: string, ip: string): Promise<CodeTry | CodeSpent | TooManyRequests>;
-  /** Notes that the code of the try is spent for every address. */
-  codeSpent(email: string, codeTry: CodeTry): Promise<void>;
+  /**
+   * Notes what the check of the try answered: a code spent for every address
+   * takes no more tries, and an expired one was no code waiting, so its check
+   * counts in no day.
+   */
+  codeTried(email: string, codeTry: CodeTry, check: CodeCheck): Promise<void>;
+  /**
+   * Whether a repeat of a code request (ADR 0227) needs a code of its own:
+   * the checks the address shares are used up, and it asked for no code, so
+   * the one another address asked for would not sign it in.
+   */
+  needsOwnCode(email: string, ip: string): Promise<boolean>;
   /** Counts a Google sign-in from the IP address; none when its token may be verified. */
   googleSignIn(ip: string): Promise<TooManyRequests | undefined>;
   /** Counts an Apple sign-in from the IP address; none when its token may be verified. */
@@ -210,10 +228,24 @@ export function createSignInLimits({
     for (const key of keys) await rateLimits.giveBack(key, 1);
   };
 
+  const CHECKS = 'codeChecksPerEmailPerDay';
+  const dayKey = (email: string) => `${CHECKS}:${email}`;
+
+  /** The limits of an email's day that the address shares with others, the narrower first. */
+  const sharedChecks = (
+    email: string,
+    ip: string,
+  ): readonly (readonly [key: string, limit: RequestLimit])[] => {
+    const network = networkOf(ip);
+    const day = [dayKey(email), SIGN_IN_LIMITS[CHECKS]] as const;
+    if (network === undefined) return [day];
+    return [[`${CHECKS}:network ${network} ${email}`, forNetwork(PER_EMAIL_PER_IP[CHECKS])], day];
+  };
+
   /**
    * Counts a check in the email's day, the narrowest limit first, and answers
    * the keys it counted under. The day the others used up leaves the address
-   * a code was asked from its own check of it.
+   * a code was asked from its own check of it. A check refused counts nothing.
    */
   const countCheck = async (
     email: string,
@@ -223,39 +255,37 @@ export function createSignInLimits({
     | CodeSpent
     | TooManyRequests
   > => {
-    const limit = 'codeChecksPerEmailPerDay';
     const now = clock.now();
-    const own = `${limit}:${ipSubject(ip)} ${email}`;
-    const network = networkOf(ip);
-    const shared: readonly (readonly [string, RequestLimit])[] = [
-      ...(network === undefined
-        ? []
-        : [[`${limit}:network ${network} ${email}`, forNetwork(PER_EMAIL_PER_IP[limit])] as const]),
-      [`${limit}:${email}`, SIGN_IN_LIMITS[limit]],
-    ];
+    const own = `${CHECKS}:${ipSubject(ip)} ${email}`;
+    const counted: string[] = [];
+    let refused = await countRequest(rateLimits, own, PER_EMAIL_PER_IP[CHECKS], now);
+    if (refused !== undefined) {
+      await noteRefusal(CHECKS);
+      return refused;
+    }
+    counted.push(own);
+    for (const [key, limit] of sharedChecks(email, ip)) {
+      refused = await countRequest(rateLimits, key, limit, now);
+      if (refused !== undefined) break;
+      counted.push(key);
+    }
+    if (refused === undefined) return { ok: true, counted, lastOfCode: false };
 
-    const ownRefused = await countRequest(rateLimits, own, PER_EMAIL_PER_IP[limit], now);
-    if (ownRefused !== undefined) {
-      await noteRefusal(limit);
-      return ownRefused;
-    }
-    const counted = [own];
-    for (const [key, requestLimit] of shared) {
-      const refused = await countRequest(rateLimits, key, requestLimit, now);
-      if (refused === undefined) {
-        counted.push(key);
-        continue;
-      }
-      if ((await rateLimits.peek(askedKey(email, ip), now)) === undefined) {
-        await noteRefusal(limit);
-        return refused;
-      }
+    if ((await rateLimits.peek(askedKey(email, ip), now)) !== undefined) {
       const { taken } = await rateLimits.take(askerCheckKey(email, ip), ASKER_CHECK, now, 1);
-      if (taken) return { ok: true, counted, lastOfCode: true };
-      await giveBackAll(counted);
-      return codeSpent;
+      if (!taken) {
+        await giveBackAll(counted);
+        return codeSpent;
+      }
+      // It counts in the same window as the others, so the day has one ceiling over all.
+      refused = await countRequest(rateLimits, dayKey(email), CHECKS_WITH_KEPT, now);
+      if (refused === undefined) {
+        return { ok: true, counted: [...counted, dayKey(email)], lastOfCode: true };
+      }
     }
-    return { ok: true, counted, lastOfCode: false };
+    await giveBackAll(counted);
+    await noteRefusal(CHECKS);
+    return refused;
   };
 
   return {
@@ -306,10 +336,22 @@ export function createSignInLimits({
         const taking = (await rateLimits.peek(key, now))?.count ?? 1;
         triesLeft = Math.min(triesLeft, limit.requests - taking);
       }
-      return { ok: true, triesLeft, codeNumber };
+      return { ok: true, triesLeft, codeNumber, counted: check.counted };
     },
-    async codeSpent(email, { codeNumber }) {
-      await rateLimits.take(codeSpentKey(email, codeNumber), CODE_SPENT_MARK, clock.now(), 1);
+    async codeTried(email, { codeNumber, counted }, check) {
+      if (check.ok) return;
+      if (check.reason === 'code-expired') await giveBackAll(counted);
+      if (check.reason === 'too-many-tries') {
+        await rateLimits.take(codeSpentKey(email, codeNumber), CODE_SPENT_MARK, clock.now(), 1);
+      }
+    },
+    async needsOwnCode(email, ip) {
+      const now = clock.now();
+      if ((await rateLimits.peek(askedKey(email, ip), now)) !== undefined) return false;
+      for (const [key, { requests }] of sharedChecks(email, ip)) {
+        if (((await rateLimits.peek(key, now))?.count ?? 0) >= requests) return true;
+      }
+      return false;
     },
     googleSignIn: (ip) => count('googleSignInsPerIp', ipSubject(ip)),
     appleSignIn: (ip) => count('appleSignInsPerIp', ipSubject(ip)),

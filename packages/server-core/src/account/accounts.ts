@@ -89,7 +89,8 @@ export interface Accounts {
    * is not an email, or a request from the IP address `ip` or for the email
    * over its limit; nothing is sent then. A request within 60 s of a code sent to the
    * email is a repeat: it answers as sent, sends nothing and counts against
-   * no limit, until that code signs in or its tries are spent (ADR 0227).
+   * no limit, until that code signs in or its tries are spent (ADR 0227), or
+   * when only the address that asked for it can still sign in with it.
    */
   requestCode(
     email: string,
@@ -305,10 +306,10 @@ export function createAccounts({
     hasAccount: async (email) => (await authenticator.accountOf(email)) !== undefined,
     clock,
   });
-  /** Checks the code as the address with the try sees it, and notes a code spent for all. */
+  /** Checks the code as the address with the try sees it, and notes what came of it. */
   const checkTry = async (email: string, code: string, ownTry: CodeTry): Promise<CodeCheck> => {
     const check = await authenticator.checkCode(email, code);
-    if (!check.ok && check.reason === 'too-many-tries') await limits.codeSpent(email, ownTry);
+    await limits.codeTried(email, ownTry, check);
     return withTriesOf(ownTry.triesLeft, check);
   };
   return {
@@ -324,7 +325,9 @@ export function createAccounts({
       // claimed before the code is made, so a repeat that comes while the
       // first email is on its way is one too (bug hunt 25.12, finding 7).
       const claimed = await rateLimits.take(codeSentKey(email), REPEAT_WINDOW, clock.now(), 1);
-      if (!claimed.taken) return { ok: true };
+      // Another address may have asked for that code when only the address that
+      // asked can still sign in with it: then this one gets a code of its own.
+      if (!claimed.taken && !(await limits.needsOwnCode(email, ip))) return { ok: true };
       try {
         const overLimit = await limits.codeRequest(email, ip);
         if (overLimit !== undefined) {

@@ -259,6 +259,19 @@ describe('the codes sent to every reader together', () => {
     },
   );
 
+  it('leave the hour as it was when the day refuses an email with no Account', async () => {
+    const backend = limitedApp();
+    const { requestCode, database } = backend;
+    await alreadySent(backend, 'day', 4000);
+    expect((await requestCode(newEmail(), newIp())).status).toBe(429);
+
+    const hour = await createRateLimits(database, { secret: TEST_AUTH_SECRET }).peek(
+      'codeEmails:hour',
+      new Date(),
+    );
+    expect(hour?.count).toBe(0);
+  });
+
   it('leave the own counts of an email they refuse as they were', async () => {
     const backend = limitedApp();
     const { requestCode } = backend;
@@ -463,6 +476,80 @@ describe('the code checks for one email in a day', () => {
     await requestCode(email, inNetwork(0xff));
 
     expect((await verifyCode(email, inNetwork(0xff), mailer.codeSentTo(email))).status).toBe(200);
+  });
+
+  it('are never more than 100, the kept ones included, however the days of the codes and the checks fall', async () => {
+    const backend = limitedApp();
+    const { requestCode, verifyCode, mailer } = backend;
+    const email = newEmail();
+    // The day of the codes opens 23 hours before the day of the checks.
+    await requestCode(email, newIp());
+    passTime(23 * HOUR);
+    await tryCodes(backend, email, 3, () => newIps(4));
+    for (let kept = 0; kept < 40; kept++) {
+      if (kept % 17 === 0) passTime(HOUR);
+      const asker = newIp();
+      expect((await requestCode(email, asker)).status).toBe(200);
+      const wrong = wrongCodeFor(backend, email);
+      expect((await answerOf(await verifyCode(email, asker, wrong))).code).toBe('CODE_SPENT');
+    }
+    const asker = newIp();
+    await requestCode(email, asker);
+
+    expect(await answerOf(await verifyCode(email, asker, mailer.codeSentTo(email)))).toEqual({
+      status: 429,
+      code: 'TOO_MANY_REQUESTS',
+    });
+  });
+
+  it('leave a reader who asks within the minute of another address a code of their own', async () => {
+    const backend = limitedApp();
+    const { requestCode, verifyCode, mailer } = backend;
+    const email = newEmail();
+    await tryCodes(backend, email, 3, () => newIps(4));
+    await requestCode(email, newIp());
+    const reader = newIp();
+    const sent = mailer.sent.length;
+
+    expect((await requestCode(email, reader)).status).toBe(200);
+    expect(mailer.sent).toHaveLength(sent + 1);
+    // Its own repeat sends nothing more.
+    expect((await requestCode(email, reader)).status).toBe(200);
+    expect(mailer.sent).toHaveLength(sent + 1);
+    expect((await verifyCode(email, reader, mailer.codeSentTo(email))).status).toBe(200);
+  });
+
+  it('refused count nothing: the address signs in with a code it then asks for', async () => {
+    const backend = limitedApp();
+    const { requestCode, verifyCode, mailer } = backend;
+    const email = newEmail();
+    await tryCodes(backend, email, 3, () => newIps(4));
+    await requestCode(email, newIp());
+    const reader = newIp();
+    for (let checked = 0; checked < 26; checked++) {
+      expect((await verifyCode(email, reader)).status).toBe(429);
+    }
+
+    await requestCode(email, reader);
+    expect((await verifyCode(email, reader, mailer.codeSentTo(email))).status).toBe(200);
+  });
+
+  it('of an expired code count nothing', async () => {
+    const backend = limitedApp();
+    const { requestCode, verifyCode, mailer } = backend;
+    const email = newEmail();
+    const ip = newIp();
+    await requestCode(email, newIp());
+    passTime(11 * MINUTE);
+    expect((await answerOf(await verifyCode(email, ip))).code).toBe('CODE_EXPIRED');
+    await tryCodes(backend, email, 4, () => [ip]);
+    await requestCode(email, newIp());
+    for (let tried = 0; tried < 4; tried++) {
+      await verifyCode(email, ip, wrongCodeFor(backend, email));
+    }
+
+    // The 25th of the address.
+    expect((await verifyCode(email, ip, mailer.codeSentTo(email))).status).toBe(200);
   });
 
   it('count nothing while no code waits: before one is asked for, and once it signed in', async () => {

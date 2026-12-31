@@ -67,6 +67,13 @@ export function createCodeEmails({
     return undefined;
   };
   return {
-    take: async (hasAccount) => (await count('hour', hasAccount)) ?? count('day', hasAccount),
+    async take(hasAccount) {
+      const refused = await count('hour', hasAccount);
+      if (refused !== undefined) return refused;
+      const refusedForDay = await count('day', hasAccount);
+      // An email the day refuses is not sent, so the hour gets it back.
+      if (refusedForDay !== undefined) await rateLimits.giveBack('codeEmails:hour', 1);
+      return refusedForDay;
+    },
   };
 }
