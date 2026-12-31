@@ -4,8 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Every night, and by hand, every part runs with Turborepo's cache ignored
-  # (TURBO_FORCE), so a result the cache keeps wrongly can't stay green.
+  # Every night, and by hand on main, every part runs with Turborepo's cache
+  # ignored (TURBO_FORCE), so a result the cache keeps wrongly can't stay
+  # green. By hand on another branch it runs as for a pull request to main:
+  # the affected parts, with the cache.
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
@@ -22,7 +24,7 @@ concurrency:
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
-  TURBO_FORCE: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
+  TURBO_FORCE: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
 
 jobs:
   # The checks run as parallel jobs, so a PR is green in about the time of its
@@ -50,7 +52,7 @@ jobs:
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm deps
 
-  # Which test parts a pull request can affect, and the matrix of their jobs
+  # Which test parts a pull request, or a branch started by hand, can affect, and the matrix of their jobs
   # (scripts/ci-affected-parts.mjs): the parts of the packages Turborepo
   # counts as affected, changed or depending
   # on a changed package. An Edition's legal pages and pages.yml count for the
@@ -83,6 +85,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REF: ${{ github.ref }}
         run: node scripts/ci-affected-parts.mjs
 
   # The commits of the pull request or the push; a leak fails this job, which
