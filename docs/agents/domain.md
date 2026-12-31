@@ -17,6 +17,10 @@ When your output names a domain concept (an issue title, a refactor proposal, a 
 
 If the concept is not in the glossary yet, either you are inventing language the project does not use (reconsider) or there is a real gap: `/mattpocock-skills:domain-modeling` adds the term to `CONTEXT.md`.
 
+## What an ADR holds
+
+An ADR says what was decided, why, what it costs and what was rejected, in about 400 words; one that carries many decisions may take twice that. Numbers, field names, routes and steps live in the code, and the ADR names the file when it is hard to find. A sentence that a code change would make untrue belongs in the code, not in the ADR. Amending an ADR rewrites it as it now stands; it adds no history.
+
 ## Flag ADR conflicts
 
 `CONTEXT.md` and the ADRs override tickets and specs. If your output contradicts an ADR, stop and report it to the owner rather than overriding it:

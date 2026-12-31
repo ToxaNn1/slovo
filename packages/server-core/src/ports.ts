@@ -97,6 +97,12 @@ export interface AppleIdentity {
   readonly subject: string;
   /** The email as the token carries it: the reader's own, or a private relay address (ADR 0047). */
   readonly email: string;
+  /**
+   * Whether Apple hosts the email itself: an iCloud Mail address or a private
+   * relay one. For any other, Apple's check of it was in the past, and the
+   * address may be someone else's since.
+   */
+  readonly emailHosted: boolean;
 }
 
 /** What verifying an Apple identity token gives. */
@@ -184,9 +190,11 @@ export interface Authenticator {
   /**
    * Signs in the Account of the identity's email, creating it when the email
    * has none, and records the Apple identity as a Sign-in method of the
-   * Account once. The email is normalised already.
+   * Account once. The email is normalised already. None, and nothing changes,
+   * when Apple doesn't host the email and its Account exists without this
+   * identity recorded.
    */
-  signInWithApple(identity: AppleIdentity): Promise<SignedIn>;
+  signInWithApple(identity: AppleIdentity): Promise<SignedIn | undefined>;
   /**
    * The Session the token carries, by its id, with its Account, if the
    * Session is on. Using a Session extends it.

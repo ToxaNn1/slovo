@@ -9,7 +9,7 @@
       "post": {
         "operationId": "account.requestCode",
         "summary": "Send a Sign-in code to an email",
-        "description": "The answer is the same whether or not the email has an Account.",
+        "description": "The answer is the same whether or not the email has an Account, except while the code emails of the hour or the day run short: the last of them are kept for the emails with one.",
         "tags": [
           "account"
         ],
@@ -1203,6 +1203,66 @@
                         "message": {
                           "type": "string",
                           "default": "The token is for another app"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "EMAIL_NOT_VERIFIED"
+                        },
+                        "status": {
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "The email is not verified"
                         },
                         "data": {}
                       },
