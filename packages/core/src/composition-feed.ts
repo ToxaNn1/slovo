@@ -32,6 +32,7 @@ import type { Notifications } from './notifications/notifications';
 import type { Backend, ContentReadPort } from './ports';
 import type { ActiveDays } from './progress/active-days';
 import type { XpLog } from './progress/xp-log';
+import type { UserState } from './user-state/user-state';
 
 /**
  * The queue of the Feed Notices of each day: the Edition's own, the
@@ -156,6 +157,7 @@ export interface FeedParts {
  */
 export async function openFeedParts({
   session,
+  neverHeld,
   content,
   entries,
   hiddenEntries,
@@ -180,6 +182,8 @@ export async function openFeedParts({
   modes,
 }: {
   session: CompositionSession;
+  /** The user state whose refused writes always reject. */
+  neverHeld: UserState;
   content: ContentReadPort;
   entries: Entries;
   hiddenEntries: HiddenEntries;
@@ -228,7 +232,8 @@ export async function openFeedParts({
   // follows the Cycle, so the order the three open in is the order they follow in.
   const notifications = await openNotifications({
     edition,
-    userState,
+    // A plan is handed to the device only once its Words are kept as Reserved.
+    userState: neverHeld,
     cycle,
     entries,
     ownWords,
