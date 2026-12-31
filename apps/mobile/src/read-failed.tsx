@@ -1,4 +1,4 @@
-import { BackLink, FeedError, space, TornThread, useTokens } from '@slovo/ui';
+import { BackLink, FeedError, space, TornThread, useTextGround } from '@slovo/ui';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,12 +18,12 @@ export function ReadFailed({
   onRetry: () => void;
   testID: string;
 }) {
-  const { colors } = useTokens();
+  const ground = useTextGround();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
   const { title, message, retry } = editionStrings.loadFailed;
   return (
-    <View style={[styles.screen, { paddingTop: top, backgroundColor: colors.background }]}>
+    <View style={[styles.screen, { paddingTop: top, backgroundColor: ground }]}>
       <View style={styles.bar}>
         <BackLink
           testID={back.testID}

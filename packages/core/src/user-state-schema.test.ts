@@ -277,6 +277,7 @@ const storedIn1_0: readonly (readonly [
   ['narratorVoice', undefined, 'settings.narratorVoice', '"taras"'],
   ['colorSet', undefined, 'settings.colorSet', '"malakhit"'],
   ['wordFont', undefined, 'settings.wordFont', '"book"'],
+  ['feedBackground', undefined, 'settings.feedBackground', '"zyma"'],
   ['shareCounters', undefined, 'settings.shareCounters', 'false'],
   ['reduceMotion', undefined, 'settings.reduceMotion', 'true'],
   ['dailyLimit', undefined, 'settings.dailyLimit', '20'],

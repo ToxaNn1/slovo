@@ -20,8 +20,9 @@ import {
   REPO_DIR,
   type EditionJsonFile,
 } from '@slovo/language-pack/edition';
-import { coreTokens } from '@slovo/ui/tokens';
-import { describe, expect, it } from 'vitest';
+import { coreTokens, onPhotoColors, onPhotoStress, photoScrim } from '@slovo/ui/tokens';
+import sharp from 'sharp';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 const editions = listEditions(EDITIONS_DIR);
@@ -1877,12 +1878,13 @@ describe('Edition design tokens', () => {
     },
   );
 
-  it('the UA Edition supplies its own colours, colour sets, type families, radii and Word Fonts', () => {
+  it('the UA Edition supplies its own colours, colour sets, type families, radii, Word Fonts and Feed Backgrounds', () => {
     const tokens = EditionTokensSchema.parse(readJson('uk', 'tokens'));
 
     expect(Object.keys(tokens).sort()).toEqual([
       'colorSets',
       'colors',
+      'feedBackgrounds',
       'fontFamilies',
       'radii',
       'wordFonts',
@@ -1890,15 +1892,18 @@ describe('Edition design tokens', () => {
   });
 
   it.each(editions.filter((edition) => has(edition, 'tokens')))(
-    'the %s Edition names every Colour Set and Word Font in its strings, and nothing else',
+    'the %s Edition names every Colour Set, Word Font and Feed Background in its strings, and nothing else',
     (edition) => {
       const tokens = EditionTokensSchema.parse(readJson(edition, 'tokens'));
-      const { colors } = EditionStringsSchema.parse(readJson(edition, 'strings')).settings;
+      const { colors, feedBackground } = EditionStringsSchema.parse(
+        readJson(edition, 'strings'),
+      ).settings;
       const ids = (choices: readonly { id: string }[] | undefined) =>
         (choices ?? []).map(({ id }) => id).sort();
 
       expect(Object.keys(colors.sets).sort()).toEqual(ids(tokens.colorSets));
       expect(Object.keys(colors.fonts).sort()).toEqual(ids(tokens.wordFonts));
+      expect(Object.keys(feedBackground.names).sort()).toEqual(ids(tokens.feedBackgrounds));
     },
   );
 
@@ -2185,6 +2190,54 @@ describe('WCAG AA contrast of every colour set', () => {
   );
 });
 
+describe('the Feed Backgrounds (ADR 0250)', () => {
+  const photos = EditionTokensSchema.parse(readJson('uk', 'tokens')).feedBackgrounds ?? [];
+
+  describe.each(photos)('$id', ({ id, brightest }) => {
+    let pixels: Uint8Array = new Uint8Array();
+    beforeAll(async () => {
+      const file = join(EDITIONS_DIR, 'uk/assets/feed-backgrounds', `${id}.jpg`);
+      pixels = await sharp(file).removeAlpha().toColourspace('srgb').raw().toBuffer();
+    });
+    /** The WCAG luminance of every pixel, each under a scrim of `background` that leaves `shown` of it. */
+    const luminances = (background: Rgb, shown: number) => {
+      const light = background.map((ground) =>
+        Array.from({ length: 256 }, (_, channel) => linear(channel * shown + ground * (1 - shown))),
+      );
+      const [r = [], g = [], b = []] = light;
+      return Float64Array.from({ length: pixels.length / 3 }, (_, at) => {
+        const of = (table: number[], offset: number) => table[pixels[at * 3 + offset] ?? 0] ?? 0;
+        return 0.2126 * of(r, 0) + 0.7152 * of(g, 1) + 0.0722 * of(b, 2);
+      });
+    };
+
+    it('gets as bright as its tokens say: the 99th percentile of its pixels', () => {
+      const all = luminances([0, 0, 0], 1).sort();
+      expect(all.length).toBeGreaterThan(1_000_000);
+      expect(Math.abs((all[Math.floor(all.length * 0.99)] ?? 0) - brightest)).toBeLessThan(0.005);
+    });
+
+    it.each(colorSets)(
+      'keeps every text of %s at 4.5:1 and its Stress mark at 3:1, but over 1% of the pixels at most',
+      (_, { dark }) => {
+        const { still, text } = photoScrim(dark, brightest);
+        const grounds = luminances(parseColor(dark.background), (1 - still) * (1 - text));
+        const colors = onPhotoColors(dark, brightest);
+        const short = (color: string, least: number) => {
+          const [r, g, b] = parseColor(color);
+          const light = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+          return grounds.filter((ground) => (light + 0.05) / (ground + 0.05) < least).length;
+        };
+        // The file's own rounding of the percentile, and nothing more.
+        const allowed = grounds.length * 0.0101;
+        for (const role of ['ink', 'muted', 'accentText', 'correct', 'wrong'] as const)
+          expect(short(colors[role], 4.5), role).toBeLessThanOrEqual(allowed);
+        expect(short(onPhotoStress(dark, brightest), 3), 'stress').toBeLessThanOrEqual(allowed);
+      },
+    );
+  });
+});
+
 type Rgb = readonly [number, number, number];
 
 /**
@@ -2223,13 +2276,16 @@ function over(color: string, behind: string): Rgb {
   return [r * a + br * (1 - a), g * a + bg * (1 - a), b * a + bb * (1 - a)];
 }
 
+/** A colour channel, 0 to 255, as WCAG's linear light. */
+function linear(channel: number): number {
+  const c = channel / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
 /** The WCAG 2 contrast ratio of two opaque colours. */
 function contrast(first: Rgb, second: Rgb): number {
   const luminance = (rgb: Rgb) => {
-    const [r = 0, g = 0, b = 0] = rgb.map((channel) => {
-      const c = channel / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
+    const [r = 0, g = 0, b = 0] = rgb.map(linear);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);

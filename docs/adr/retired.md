@@ -182,3 +182,4 @@ Every ADR number with no file, one line each: unused, merged into another ADR, o
 - 0201: removed, not a lasting decision; the rule is in CONTEXT.md (Mix).
 - 0202: removed, not a lasting decision; the rule is in CONTEXT.md (XP).
 - 0206: removed, not a lasting decision; the rule is in CONTEXT.md (Narrator Voice).
+- 0249: kept for the Google Play ADR on its way in #2834; that file takes the place of this line.

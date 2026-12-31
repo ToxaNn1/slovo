@@ -17,7 +17,7 @@ import {
   space,
   typeStyle,
 } from '../tokens';
-import { ownWordFrame, OwnWordTitle } from './OwnWordFrame';
+import { OwnWordTitle, useOwnWordFrame } from './OwnWordFrame';
 import { useReviewDayText } from './review-day-text';
 
 /**
@@ -40,6 +40,7 @@ export function OwnWordCard({
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
+  const frame = useOwnWordFrame();
   const { strings, voice } = useEdition();
   const reviewDayText = useReviewDayText();
   const scrollMore = useScrollMore();
@@ -49,7 +50,7 @@ export function OwnWordCard({
   const day = days === undefined ? undefined : reviewDayText(days);
   return (
     <View style={styles.page}>
-      <View testID="own-word-card" style={ownWordFrame(colors)}>
+      <View testID="own-word-card" style={frame()}>
         <KickerRow testID="own-word-kicker-row" corner={corner}>
           <EntryKicker testID="own-word-kicker" label={strings.ownWords.one} />
         </KickerRow>

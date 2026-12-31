@@ -4,10 +4,13 @@ import {
   BackLink,
   EntryCard,
   FeedError,
+  FeedGround,
+  FeedPageGround,
   Placeholder,
   space,
   UndoToastProvider,
-  useTokens,
+  useFeedGround,
+  useTextGround,
   VerticalPager,
 } from '@slovo/ui';
 import { Redirect, useIsFocused, useRouter } from 'expo-router';
@@ -23,6 +26,8 @@ import { useOpenEntry } from '../entry-ahead';
 import { useInForeground } from '../foreground/in-foreground';
 import { keep } from '../keep';
 import { ReadFailed } from '../read-failed';
+import { useFeedPhoto } from '../settings/feed-background';
+import { LightStatusBar } from '../shell/light-status-bar';
 import { useShown } from '../shown-in-effect';
 
 const { feed: feedStrings } = editionStrings;
@@ -65,15 +70,20 @@ interface ListFeedProps {
  * Its back tile, named for the list, returns to the list's screen.
  */
 export function ListFeedScreen(props: ListFeedProps) {
+  const photo = useFeedPhoto();
   return (
-    <UndoToastProvider>
-      <ListFeed {...props} />
-    </UndoToastProvider>
+    <FeedGround photo={photo}>
+      {photo !== undefined && <LightStatusBar />}
+      <UndoToastProvider>
+        <ListFeed {...props} />
+      </UndoToastProvider>
+    </FeedGround>
   );
 }
 
 function ListFeed({ read, failure, kicker, testID, makesSeen = false }: ListFeedProps) {
-  const { colors } = useTokens();
+  const ground = useFeedGround();
+  const headerGround = useTextGround();
   const { mixPlace } = useShown();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
@@ -125,11 +135,8 @@ function ListFeed({ read, failure, kicker, testID, makesSeen = false }: ListFeed
   if (reading.status === 'ready' && pages.length === 0)
     return <Placeholder message={editionStrings.noWords[mixPlace]} />;
   return (
-    <View
-      testID={`${testID}-screen`}
-      style={[styles.screen, { backgroundColor: colors.background }]}
-    >
-      <View style={[styles.header, { paddingTop: top + space[2] }]}>
+    <View testID={`${testID}-screen`} style={[styles.screen, { backgroundColor: ground }]}>
+      <View style={[styles.header, { paddingTop: top + space[2], backgroundColor: headerGround }]}>
         <BackLink
           testID={`${testID}-back`}
           label={list?.name ?? ''}
@@ -192,8 +199,9 @@ function ListFeedPageView({
   const read = useCallback((open: Composition) => open.entryCard(entryId), [entryId]);
   const reading = useCompositionRead(read, 'Could not read a card of a list Feed');
   const { title, message, retry } = editionStrings.loadFailed;
+  const { bottom } = useSafeAreaInsets();
   return (
-    <View testID={testID} style={styles.page}>
+    <FeedPageGround testID={testID} foot={bottom}>
       {reading.status === 'failed' && (
         <FeedError
           title={title}
@@ -206,7 +214,7 @@ function ListFeedPageView({
       {reading.status === 'ready' && reading.value !== undefined && (
         <ListFeedCard card={reading.value} testID={testID} kicker={kicker} />
       )}
-    </View>
+    </FeedPageGround>
   );
 }
 
@@ -245,5 +253,4 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingLeft: space[3], paddingBottom: space[2] },
   pager: { flex: 1, overflow: 'hidden' },
-  page: { flex: 1 },
 });

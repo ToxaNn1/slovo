@@ -440,3 +440,22 @@ export const appIconDrawing = {
   columnGap: 8,
   labelGap: 9,
 } as const;
+
+/**
+ * The «Фон Стрічки» screen: three small Feeds to a row in the photos' shape
+ * (`aspectRatio`), which share the whole width of the content, the chosen one
+ * ringed in ink across a gap, each name under its own, and the gap over the
+ * line that says whose photo it is.
+ */
+export const feedBackgroundDrawing = {
+  columns: 3,
+  aspectRatio: 330 / 715,
+  radius: 14,
+  ringGap: 3,
+  ringWidth: 3,
+  rowGap: 16,
+  /** Between two rings; the photos themselves stand two rings further apart. */
+  columnGap: 4,
+  labelGap: 6,
+  creditGap: 20,
+} as const;

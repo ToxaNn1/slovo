@@ -4,6 +4,7 @@
 import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 
+import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { swipeStampLayout, typeStyle, roleTextSize } from '../tokens';
 
@@ -11,11 +12,14 @@ import { swipeStampLayout, typeStyle, roleTextSize } from '../tokens';
 export function SwipeMarksStamp({
   text,
   fill,
+  concealed,
   motion,
   onHeight,
 }: {
   text: string;
   fill: boolean;
+  /** Self-check keeps the card closed: its reveal button stands under its tab bar. */
+  concealed: boolean;
   /** The stamp's landing, from `useSwipeMarksStamp`. */
   motion: StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>;
   /** The stamp's box height as laid out, which its tilt does not change. */
@@ -23,6 +27,7 @@ export function SwipeMarksStamp({
 }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
+  const onPhoto = useOnFeedPhoto();
   return (
     <Animated.View
       pointerEvents="none"
@@ -33,6 +38,8 @@ export function SwipeMarksStamp({
       style={[
         styles.stamp,
         fill && styles.stampRaised,
+        fill && onPhoto && styles.stampOverPhoto,
+        fill && concealed && styles.stampOverReveal,
         {
           borderColor: colors.ink,
           backgroundColor: colors.surface,
@@ -61,4 +68,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: swipeStampLayout.paddingHorizontal,
   },
   stampRaised: { bottom: swipeStampLayout.raised },
+  stampOverPhoto: { bottom: swipeStampLayout.raisedOverPhoto },
+  stampOverReveal: { bottom: swipeStampLayout.raisedOverReveal },
 });

@@ -12027,6 +12027,14 @@
                           ],
                           "type": "string"
                         },
+                        "feedBackgrounds": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "reduceMotion": {
                           "enum": [
                             "on",
@@ -12420,6 +12428,7 @@
                         "sounds",
                         "colorSets",
                         "wordFonts",
+                        "feedBackgrounds",
                         "reduceMotion",
                         "fastReveal",
                         "mood",
@@ -14060,6 +14069,14 @@
                           ],
                           "type": "string"
                         },
+                        "feedBackgrounds": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "reduceMotion": {
                           "enum": [
                             "on",
@@ -14453,6 +14470,7 @@
                         "sounds",
                         "colorSets",
                         "wordFonts",
+                        "feedBackgrounds",
                         "reduceMotion",
                         "fastReveal",
                         "mood",
@@ -16017,6 +16035,14 @@
                           ],
                           "type": "string"
                         },
+                        "feedBackgrounds": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
                         "reduceMotion": {
                           "enum": [
                             "on",
@@ -16410,6 +16436,7 @@
                         "sounds",
                         "colorSets",
                         "wordFonts",
+                        "feedBackgrounds",
                         "reduceMotion",
                         "fastReveal",
                         "mood",

@@ -1,6 +1,7 @@
 import type { Haptics } from '@slovo/core';
 import {
   EditionProvider,
+  FeedGround,
   HapticsProvider,
   UndoToastProvider,
   useOverCardFrameRef,
@@ -19,6 +20,7 @@ import { testStrings } from '../test-strings';
 import { coreTokens, roleSize, space } from '../tokens';
 import { layOutRoom, measureLines } from './text-fit.testing';
 import { widthScale } from './TextFit';
+import { useToastFloorRef } from './UndoToast';
 
 const haptics: Haptics = {
   selection: jest.fn(),
@@ -214,6 +216,52 @@ describe('UndoToast', () => {
     expect(screen.getByTestId('undo-toast')).not.toHaveStyle({ top: 100 + space[2] });
   });
 
+  it.each([
+    [
+      'over a Feed Background stands above the tabs of the card',
+      { source: 7, brightest: 0.8 },
+      800 - 756 + space[2],
+    ],
+    ['over no photo keeps to the foot of the card', undefined, space[2]],
+  ])('raised by a card with tabs %s', async (_name, photo, bottom) => {
+    // Jest measures no view, and its views share one measureLayout: the card fills an 800 high
+    // screen, its tabs the last 44 of it.
+    jest
+      .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+      .mockImplementation(function (this: { props?: { testID?: string } }, _host, done) {
+        if (this.props?.testID === 'card') done(12, 0, 366, 800);
+        if (this.props?.testID === 'tabs') done(12, 756, 366, 44);
+      });
+    function TabbedCard() {
+      return (
+        <View ref={useOverCardFrameRef()} testID="card">
+          <Opener message="Marked" onUndo={jest.fn()} />
+          <View ref={useToastFloorRef()} testID="tabs" />
+        </View>
+      );
+    }
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+        <GestureHandlerRootView>
+          <HapticsProvider haptics={haptics}>
+            <FeedGround photo={photo}>
+              <UndoToastProvider>
+                <VerticalPager testID="pager" items={['entry']} renderPage={() => <TabbedCard />} />
+              </UndoToastProvider>
+            </FeedGround>
+          </HapticsProvider>
+        </GestureHandlerRootView>
+      </EditionProvider>,
+    );
+    const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } } };
+    await fireEvent(screen.getByTestId('undo-toast-screen'), 'layout', layout);
+    await fireEvent(screen.getByTestId('pager'), 'layout', layout);
+
+    await fireEvent.press(screen.getByTestId('open-Marked'));
+
+    expect(screen.getByTestId('undo-toast')).toHaveStyle({ left: 12, width: 366, bottom });
+  });
+
   it('goes once the pager turns from the card it was raised over', async () => {
     const pager = createRef<VerticalPagerHandle>();
     await render(
@@ -246,12 +294,13 @@ describe('UndoToast', () => {
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
 
-  it("raised by an Entry card's side swipe that lands on a page with no card stays over the card it came from", async () => {
-    // Jest measures no view: the Entry card sits 12 in and 100 down its screen.
+  it("raised by an Entry card's side swipe that lands on a page with no card spans the card it came from, at the foot of the page even over a Feed Background", async () => {
+    // Jest measures no view: the Entry card sits 12 in and 100 down its screen, its tabs at its foot.
     jest
       .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
       .mockImplementation(function (this: { props?: { testID?: string } }, _host, done) {
         if (this.props?.testID === 'entry-card') done(12, 100, 366, 600);
+        if (this.props?.testID === 'tabs') done(12, 656, 366, 44);
       });
     const pager = createRef<VerticalPagerHandle>();
     const entry: { show?: (toast: ToastContent) => void } = {};
@@ -263,6 +312,7 @@ describe('UndoToast', () => {
       return (
         <View ref={useOverCardFrameRef()} testID="entry-card">
           <Text>Entry</Text>
+          <View ref={useToastFloorRef()} testID="tabs" />
         </View>
       );
     }
@@ -270,14 +320,16 @@ describe('UndoToast', () => {
       <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
         <GestureHandlerRootView>
           <HapticsProvider haptics={haptics}>
-            <UndoToastProvider>
-              <VerticalPager
-                ref={pager}
-                testID="pager"
-                items={['entry', 'end']}
-                renderPage={(page) => (page === 'entry' ? <EntryPage /> : <Text>The end</Text>)}
-              />
-            </UndoToastProvider>
+            <FeedGround photo={{ source: 7, brightest: 0.8 }}>
+              <UndoToastProvider>
+                <VerticalPager
+                  ref={pager}
+                  testID="pager"
+                  items={['entry', 'end']}
+                  renderPage={(page) => (page === 'entry' ? <EntryPage /> : <Text>The end</Text>)}
+                />
+              </UndoToastProvider>
+            </FeedGround>
           </HapticsProvider>
         </GestureHandlerRootView>
       </EditionProvider>,
@@ -295,7 +347,11 @@ describe('UndoToast', () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByTestId('undo-toast')).toHaveStyle({ left: 12, width: 366 });
+    expect(screen.getByTestId('undo-toast')).toHaveStyle({
+      left: 12,
+      width: 366,
+      bottom: space[2],
+    });
   });
 
   it('shrinks a long stressed Word to its line rather than break inside it (QA 10.12)', async () => {

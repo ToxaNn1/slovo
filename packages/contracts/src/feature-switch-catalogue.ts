@@ -898,6 +898,12 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Читач обирає шрифт, яким написаний увесь застосунок.',
     group: 'look',
   },
+  /** «Фон Стрічки»: the reader's choice of a photo behind the whole Feed; off, the Feed has no background (CONTEXT.md, Feed Background). */
+  feedBackgrounds: {
+    name: 'Фон Стрічки',
+    line: 'Читач обирає фото, яке заповнює весь екран Стрічки.',
+    group: 'look',
+  },
   /** «Менше руху»: the Settings switch that turns every animation into its calmer variant, as the system's Reduce Motion does. */
   reduceMotion: {
     name: 'Менше руху',

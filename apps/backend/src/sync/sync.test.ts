@@ -66,6 +66,22 @@ describe('sync.push and sync.pull', () => {
     });
   });
 
+  // The backend names no setting, so one it never heard of, as `settings.feedBackground` is to the
+  // backend already live, goes through whole.
+  it('keeps and answers a setting it does not know', async () => {
+    const { signIn } = syncing();
+    const phone = await signIn();
+    const changes = ['settings.feedBackground', 'settings.fromANewerApp'].map((key) => ({
+      key,
+      value: 'zyma',
+      changedAt: Date.now(),
+    }));
+
+    await expect(phone.sync.push({ editionId: 'uk', changes })).resolves.toEqual({});
+
+    await expect(pullAll(phone)).resolves.toEqual(changes);
+  });
+
   it('answers the records of another device of the Account', async () => {
     const { signIn } = syncing();
     const email = newEmail();

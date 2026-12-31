@@ -393,6 +393,22 @@
         "notebook": "Зошитовий"
       }
     },
+    "feedBackground": {
+      "row": "Фон Стрічки",
+      "rowSub": "Фото України за картками",
+      "none": "Без фону",
+      "names": {
+        "osin": "Осінь",
+        "tuman": "Туман",
+        "vechir": "Вечір",
+        "zyma": "Зима",
+        "hory": "Гори",
+        "sutinky": "Сутінки",
+        "khatynka": "Хатинка",
+        "krynytsia": "Криниця"
+      },
+      "credit": "Фото: {author}, Unsplash"
+    },
     "about": {
       "glyph": "S",
       "editionLine": "Українське видання",
