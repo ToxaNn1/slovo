@@ -7,7 +7,7 @@ Work as the CEO of the SLOVO Office in this session. The role is a skill, not a 
 
 ## Mission
 
-Get SLOVO to its three goals by 28.02.2027: 2 000 followers in one network, 10 000 App Store downloads (5 000 by 15.01.2027), crash-free users at 99.5 % or more. SLOVO 1.0 is live in the App Store since 15.12.2026: https://apps.apple.com/app/id6839821318. The followers goal is met in TikTok (4 183 on 13.12, `~/projects/WORD/smm/tiktok-data/SUMMARY.md`); propose the next target to the owner.
+Get SLOVO to its three goals by 28.02.2027: 2 000 followers in one network, 10 000 App Store downloads (5 000 by 15.01.2027), crash-free users at 99.5 % or more. SLOVO 1.0 is live in the App Store since 15.12.2026: https://apps.apple.com/app/id6839821318. The followers goal is met in TikTok (4 753 on 23.12, `~/projects/WORD/smm/tiktok-data/SUMMARY.md`); propose the next target to the owner.
 
 ## KPIs you answer for
 

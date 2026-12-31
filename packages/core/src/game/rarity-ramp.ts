@@ -10,9 +10,13 @@ const RARE_FROM_LEVEL = 5;
 /** The highest rarity a Game asks a reader below `RARE_FROM_LEVEL`. */
 const NEWCOMER_TOP: Rarity = 3;
 
-/** The highest rarity of a Game's first third and of its second; its last third asks every rarity. */
+/** The highest rarity of a Game's first third and of the Rounds after it that ask no rare Entry. */
 const FIRST_THIRD_TOP: Rarity = 2;
-const SECOND_THIRD_TOP: Rarity = 3;
+const LATER_TOP: Rarity = 3;
+
+/** Past its second third a Game asks up to `RARE_ROUNDS` rare Entries in every `RARE_SPAN` Rounds. */
+const RARE_ROUNDS = 2;
+const RARE_SPAN = 5;
 
 /** The Entry's rarity; the middle one while it is not written yet (ADR 0217). */
 const rarityOf = ({ rarity }: AskableEntry): Rarity => rarity ?? 3;
@@ -27,8 +31,8 @@ const topOfReader = (level: number | undefined): Rarity =>
 
 /**
  * The highest rarity wanted at each Round, from 1, of a Game of `rounds`
- * Rounds: it grows by thirds of the Game up to the top of a reader at the
- * Level, and is raised to the least one that has a candidate for every Round
+ * Rounds: it grows by thirds of the Game, the last of which mixes Rounds up
+ * to the top of a reader at the Level among easier ones, and is raised to the least one that has a candidate for every Round
  * so far, so Entries that are all rare still make a Game.
  */
 export function rarityRamp(
@@ -52,8 +56,18 @@ export function rarityRamp(
 /** The highest rarity the Round of a Game of `rounds` Rounds is meant for, never above the reader's `top`. */
 function topOfRound(round: number, rounds: number, top: Rarity): Rarity {
   if (round * 3 <= rounds) return FIRST_THIRD_TOP;
-  return round * 3 <= rounds * 2 ? SECOND_THIRD_TOP : top;
+  const pastSecond = round - Math.floor((rounds * 2) / 3);
+  return pastSecond > 0 && asksRare(pastSecond) ? top : LATER_TOP;
 }
+
+/**
+ * Whether the Round, counted from 1 after the second third, may ask a rare
+ * Entry: the second and the fifth of every five, so a Game of 15 Rounds has
+ * one at its 12th and one at its last.
+ */
+const asksRare = (round: number): boolean =>
+  Math.floor((round * RARE_ROUNDS + 1) / RARE_SPAN) >
+  Math.floor(((round - 1) * RARE_ROUNDS + 1) / RARE_SPAN);
 
 /** Whether the Entry is no rarer than the top. */
 export const withinTop = (entry: AskableEntry, top: Rarity): boolean => rarityOf(entry) <= top;

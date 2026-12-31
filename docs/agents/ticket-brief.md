@@ -23,7 +23,7 @@ The launch message names the owner's permission and the tickets it covers; work 
 
 ## 2. How to work
 
-- A ticket is one whole feature: Core, server, app and its tests on one branch. Every new feature goes behind its own Feature Switch, declared by the Edition, so it ships off or is turned off remotely (ADR 0006, 0089, 0176).
+- A ticket is one whole feature: Core, server, app and its tests on one branch. Every new feature goes behind its own Feature Switch, declared by the Edition, so it ships off or is turned off remotely (ADR 0006, 0089).
 - `pnpm install --frozen-lockfile` first. New dependency: `pnpm add` (`npx expo install` in `apps/mobile`) and commit the lockfile; when a version is blocked as too recently published, take an older one that passes.
 - Language Pack: `pnpm build:pack uk` once when tests need it (the launch message may name a cache to copy from instead).
 - TDD through the public seams of the spec. Content tickets: Words come from the Word conveyor (`pnpm content conveyor words`, [content-wave.md](content-wave.md)); other kinds are sourced with `pnpm source:*` and rewritten in the Edition's own words (ADR 0146); every Word is a Rare Word; a second agent proofreads before merge, so list every new text in your report. UI strings agreed in the spec go in verbatim; any other new string is listed in your report. Open questions or drift between the spec and the code: do not stop to ask; take the spec's default (or the most conservative choice), implement it, and write it in your report under «Questions for the owner». Anything you could not verify yourself (look on a device, gestures, native behaviour) goes under «Owner checks». Never test internals. Inject time and randomness.
