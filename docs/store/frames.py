@@ -10,9 +10,9 @@ spec.json: {"shots": [{"file": "01-slovo-dnya.png", "src": "<png>",
 "title": ["line 1", "line 2"]}], "feature": {"src": "<png>",
 "title": "SLOVO", "lines": ["…", "…"]}, "icon": "<1024 png>"}
 
-The left of the Android status bar (clock, notification icons) is painted
-over with its own top rows and a fixed 9:41, as on the App Store set.
-Needs Pillow.
+Take the screenshots at 1344x2640 (`adb shell wm size 1344x2640`), so the whole
+screen fits a frame, with the clock at 9:41 from Android's demo mode, as on the
+App Store set. Needs Pillow.
 """
 
 import json
@@ -25,39 +25,14 @@ ROOT = Path(__file__).resolve().parents[2]
 FONTS = ROOT / "editions/uk/assets/fonts"
 RED = (255, 59, 47)
 INK = (20, 20, 20)
-STATUS_H = 92  # the Android status bar of a 1344x2992 emulator screenshot
-STATUS_LEFT = 560  # clock and notification icons; signal and battery stay
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(FONTS / f"{name}.ttf"), size)
 
 
-def clean_status_bar(shot: Image.Image) -> Image.Image:
-    shot = shot.convert("RGB").copy()
-    w = shot.width
-    scale = w / 1344
-    h, left = int(STATUS_H * scale), int(STATUS_LEFT * scale)
-    under = shot.getpixel((4, h + 4))
-    # The bar's own top rows, above the clock, tiled down, keep a patterned
-    # header whole and never copy a button that starts right under the bar.
-    strip = shot.crop((0, 0, left, int(12 * scale)))
-    for y in range(strip.height, h, strip.height):
-        shot.paste(strip.crop((0, 0, left, min(strip.height, h - y))), (0, y))
-    draw = ImageDraw.Draw(shot)
-    light = sum(under) / 3 > 140
-    draw.text(
-        (int(66 * scale), h // 2),
-        "9:41",
-        font=font("Onest-SemiBold", int(38 * scale)),
-        fill=(40, 40, 40) if light else (250, 250, 250),
-        anchor="lm",
-    )
-    return shot
-
-
 def phone(shot: Image.Image, screen_w: int, border: int, radius: int) -> Image.Image:
-    shot = clean_status_bar(shot)
+    shot = shot.convert("RGB")
     screen_h = round(shot.height * screen_w / shot.width)
     screen = shot.resize((screen_w, screen_h), Image.LANCZOS)
     body = Image.new("RGBA", (screen_w + 2 * border, screen_h + 2 * border), (0, 0, 0, 0))
@@ -78,7 +53,7 @@ def shot_frame(src: str, title: list[str]) -> Image.Image:
     head = font("Unbounded-Black", 78)
     for k, line in enumerate(title):
         draw.text((72, 120 + k * 92), line, font=head, fill=INK)
-    body = phone(Image.open(src), screen_w=840, border=22, radius=92)
+    body = phone(Image.open(src), screen_w=760, border=20, radius=58)
     canvas.paste(body, ((1080 - body.width) // 2, 400), body)
     return canvas
 
@@ -90,7 +65,7 @@ def feature_graphic(src: str, title: str, lines: list[str]) -> Image.Image:
     sub = font("Unbounded-Bold", 40)
     for k, line in enumerate(lines):
         draw.text((68, 262 + k * 54), line, font=sub, fill=INK)
-    body = phone(Image.open(src), screen_w=300, border=12, radius=44)
+    body = phone(Image.open(src), screen_w=300, border=12, radius=30)
     canvas.paste(body, (1024 - body.width - 72, 56), body)
     return canvas
 
