@@ -1,6 +1,15 @@
-import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { smallerTextSize } from '@slovo/core';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type HostInstance } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useEdition } from '../providers/EditionProvider';
@@ -12,10 +21,12 @@ import {
 import { useTaps } from '../providers/TapsProvider';
 import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useTokens } from '../providers/TokensProvider';
+import { useScrimHole } from '../primitives/FeedPageGround';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import { TextsSettling, useTextsSettling } from '../primitives/TextFit';
 import { useToastFloorRef } from '../primitives/UndoToast';
 import { PagerScrollView } from '../primitives/VerticalPager';
+import { CoveredScrollContext } from '../primitives/VerticalPagerScrollView';
 import { Wedge } from '../primitives/Wedge';
 import { useDrawnLines, WholeLinesText, WholeLinesView } from '../primitives/WholeLines';
 import { lastLineShown, wholeLinesCut } from '../primitives/whole-lines-cut';
@@ -111,6 +122,7 @@ export function CardTabs<Tab extends { readonly key: string }>({
           fitKey={tab.key}
           place={left === undefined ? 'alone' : tab === left ? 'left' : 'coming'}
           onShown={setShownKey}
+          concealed={disabled}
         >
           {disabled
             ? null
@@ -229,6 +241,7 @@ function FitPanel({
   fitKey,
   place,
   onShown,
+  concealed,
   children,
 }: {
   /** The kind of the Entry, which names the panel's parts. */
@@ -240,6 +253,8 @@ function FitPanel({
    */
   place: 'alone' | 'coming' | 'left';
   onShown: (fitKey: string) => void;
+  /** Self-check keeps the content out, so the height drawn is not the content's. */
+  concealed: boolean;
   children: ReactNode;
 }) {
   const tokens = useTokens();
@@ -257,7 +272,9 @@ function FitPanel({
   const [room, setRoom] = useState<number | undefined>(undefined);
   // The drawn height counts only for the tab and text size it was drawn at.
   const drawnAt = `${fitKey} ${from} ${fitNow.size}${fitNow.clamped ? ' clamped' : ''}`;
-  const [drawn, setDrawn] = useState<{ at: string; height: number } | undefined>(undefined);
+  const [drawn, setDrawn] = useState<
+    { at: string; height: number; concealed: boolean } | undefined
+  >(undefined);
   // Content too tall for the room takes the next smaller size, or is clamped at the floor.
   if (!fitNow.clamped && room !== undefined && drawn?.at === drawnAt && drawn.height > room) {
     const smaller = smallerTextSize(fitNow.size);
@@ -333,9 +350,23 @@ function FitPanel({
   const settled =
     room !== undefined && drawn?.at === drawnAt && (fitNow.clamped || drawn.height <= room);
   const shown = settled && !texts.waiting;
-  useEffect(() => {
+  // Over a Feed Background the page's scrim opens over the room the settled content leaves empty,
+  // never while a Card back stands over it. It closes before a changed content is seen.
+  const panel = useRef<HostInstance>(null);
+  const holeOwner = useId();
+  const tellHole = useScrimHole();
+  const covered = useContext(CoveredScrollContext);
+  const empty = shown && !covered && !fitNow.clamped && drawn.concealed === concealed;
+  const textEnd = empty ? drawn.height : undefined;
+  useLayoutEffect(() => {
     if (shown) onShown(fitKey);
-  }, [shown, onShown, fitKey]);
+    tellHole?.(
+      holeOwner,
+      panel.current,
+      textEnd === undefined || room === undefined ? undefined : { from: textEnd, to: room },
+    );
+  }, [shown, onShown, fitKey, tellHole, holeOwner, textEnd, room]);
+  useEffect(() => () => tellHole?.(holeOwner, null, undefined), [tellHole, holeOwner]);
   const content = (
     <WholeLinesView
       key={drawnAt}
@@ -343,7 +374,7 @@ function FitPanel({
       testID={open ? undefined : `${testID}-tab-content`}
       style={[styles.content, styles.overlay, !settled && styles.unseen]}
       onLayout={({ nativeEvent }) => {
-        setDrawn({ at: drawnAt, height: nativeEvent.layout.height });
+        setDrawn({ at: drawnAt, height: nativeEvent.layout.height, concealed });
       }}
     >
       <FontSizeProvider size={fitNow.size}>
@@ -381,6 +412,7 @@ function FitPanel({
   );
   return (
     <View
+      ref={panel}
       testID={`${testID}-tab-panel`}
       pointerEvents={place === 'left' ? 'none' : 'auto'}
       accessibilityElementsHidden={place === 'left'}
