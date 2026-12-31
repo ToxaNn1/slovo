@@ -13,16 +13,20 @@ import type { UserState } from './user-state/user-state';
  */
 export function closable({
   userState,
+  neverHeld,
   scheduling,
   schedule,
   written,
 }: {
   userState: UserState;
+  /** The user state for a writer whose refused write is never held (`holdWritesWhileOpening`). */
+  neverHeld: UserState;
   scheduling?: NotificationScheduling;
   schedule?: Schedule;
   written?: () => void;
 }): {
   userState: UserState;
+  neverHeld: UserState;
   scheduling: NotificationScheduling | undefined;
   schedule: Schedule | undefined;
   /** Settles once the composition closes, so a request waiting to try again answers. */
@@ -49,15 +53,18 @@ export function closable({
     if (closed) return Promise.resolve();
     return track(change);
   }
+  /** The user state with each write kept under way until it ends, and told to `written` once applied. */
+  const tracked = (state: UserState): UserState => ({
+    ...state,
+    write: (changes) =>
+      track(async () => {
+        await state.write(changes);
+        written?.();
+      }),
+  });
   return {
-    userState: {
-      ...userState,
-      write: (changes) =>
-        track(async () => {
-          await userState.write(changes);
-          written?.();
-        }),
-    },
+    userState: tracked(userState),
+    neverHeld: tracked(neverHeld),
     scheduling: scheduling && {
       ...scheduling,
       scheduler: {

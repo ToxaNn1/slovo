@@ -44,6 +44,7 @@ import { createReservedWords } from './feed/reserved-words';
 import { createDailyWallpaper } from './share/daily-wallpaper';
 import { createSpotlight } from './spotlight/spotlight';
 import { createTextComparison } from './text/text-comparison';
+import { holdWritesWhileOpening } from './user-state/held-writes';
 import { createWidget } from './widget/widget';
 
 export type { Composition } from './composition-interface';
@@ -60,8 +61,10 @@ export type { CompositionDependencies } from './composition-dependencies';
  * The Game offers the Core's Game Modes, then `gameModes`, the ones an Edition
  * adds through the Extension Point. It tries a failed planning of their
  * offers again by `schedule`, and on each `resume`; without `schedule`, as in
- * tests of other features, only on `resume`. Close it with `close` once
- * another opens over the same user state.
+ * tests of other features, only on `resume`. A device that takes no write,
+ * such as one with a full disk, holds no opening up: what the opening writes
+ * is then reported and held in memory for the app run. Close it with `close`
+ * once another opens over the same user state.
  */
 export async function openComposition({
   content,
@@ -85,8 +88,11 @@ export async function openComposition({
   dueQuizPicks = createMemoryDueQuizPicks(),
   ...ports
 }: CompositionDependencies): Promise<Composition> {
-  const { userState, scheduling, schedule, stopped, close } = closable({
+  const opening = holdWritesWhileOpening(ports.userState, reportError);
+  const { userState, neverHeld, scheduling, schedule, stopped, close } = closable({
     ...ports,
+    userState: opening.userState,
+    neverHeld: opening.neverHeld,
     ...(written === undefined ? {} : { written }),
   });
   /**
@@ -203,6 +209,7 @@ export async function openComposition({
   let favoriteIds = (): readonly string[] => [];
   const { notifications, later, mood, wordOfTheDayArchive, feed } = await openFeedParts({
     session,
+    neverHeld,
     content,
     entries,
     hiddenEntries,
@@ -350,6 +357,7 @@ export async function openComposition({
     opened: openings.from('widget', openedFromOutside),
   });
   const search = withNoResultEvent(searchSendingMisses(), analytics);
+  opening.opened();
   return {
     feed,
     dashboard,

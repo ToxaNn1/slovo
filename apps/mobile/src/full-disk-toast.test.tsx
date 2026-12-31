@@ -1,16 +1,30 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { createFakeBackend } from '@slovo/core/testing';
 import { BottomSheet } from '@slovo/ui';
 import { screen } from '@testing-library/react-native';
 import { act } from 'react';
 
+import { compositionOpening } from './composition';
 import { editionStrings } from './edition/edition';
+import { editionAtLaunch as edition } from './edition/edition-at-launch';
 import { setSplashPlaying } from './shell/splash-over';
 import { CLEAR_SCREEN_MS } from './mascot/mascot';
 import { renderApp } from './shell/test-app';
+import { opened, packWithMedia } from './shell/test-support';
 import { createFullDisk } from './user-state/full-disk';
 import { FullDiskToast } from './full-disk-toast';
 import { storedUserStateOpening, type OpenDatabase } from './user-state/stored-user-state';
 import type { UserStateDatabase } from './user-state/user-state-sqlite';
+
+// A phone that never answered the notification prompt, so the composition plans nothing on the device.
+jest.mock('./notifications/device-notifications', () => {
+  const { createNotificationScheduler } = jest.requireActual<
+    typeof import('./notifications/notification-scheduler')
+  >('./notifications/notification-scheduler');
+  return {
+    deviceNotificationScheduler: createNotificationScheduler(undefined, { inExpoGo: false }),
+  };
+});
 
 /** How a write reads when it fails on a full disk: as `execAsync` says it, and as a statement does. */
 const fullDiskErrors = [
@@ -32,6 +46,25 @@ function phone() {
   const opening = storedUserStateOpening('uk', () => Promise.resolve(db), fullDisk);
   return {
     fullDisk,
+    /** The composition as the app run opens it, over a disk with no room left. */
+    openCompositionOnFullDisk: async (): Promise<void> => {
+      const { userState } = await opening.opened();
+      failure = new Error('database or disk is full');
+      await compositionOpening({
+        languagePack: packWithMedia(),
+        ports: opened({
+          backend: createFakeBackend().backend,
+          clock: { now: () => new Date('2026-10-13T09:00:00Z'), timeZone: () => 'Europe/Kyiv' },
+          schedule: () => () => undefined,
+          random: { next: () => 0.5 },
+          userState,
+          edition,
+          consent: { asks: () => false },
+          writeWidgetSnapshot: () => undefined,
+        }),
+        account: undefined,
+      }).opened();
+    },
     /** A write of the reader's Vibration, which rejects with `message`. */
     failToWrite: async (message: string) => {
       const { userState } = await opening.opened();
@@ -62,6 +95,22 @@ describe('the toast of a full disk', () => {
     await clearScreen();
 
     expect(toasts()).toHaveLength(1);
+  });
+
+  it('shows once when the app opens on a full disk, which holds no opening up', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { fullDisk, openCompositionOnFullDisk } = phone();
+    await renderApp(<FullDiskToast fullDisk={fullDisk} />);
+
+    await act(openCompositionOnFullDisk);
+    await clearScreen();
+
+    expect(toasts()).toHaveLength(1);
+    expect(logged).toHaveBeenCalledWith(
+      'The Core composition went on past an error',
+      expect.objectContaining({ message: 'database or disk is full' }),
+    );
+    logged.mockRestore();
   });
 
   it('shows once per app run, however many writes fail and wherever it is drawn again', async () => {
