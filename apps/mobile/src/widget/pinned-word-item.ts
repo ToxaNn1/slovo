@@ -10,7 +10,7 @@ import { togglePinnedWord } from './pinned-word';
 
 /**
  * The Pinned Word item of an Entry's «⋯» sheet, «Закріпити на віджеті» or
- * «Відкріпити»: there only on iOS, as Android has no widget, while `widgetPin` is on in effect, and once the
+ * «Відкріпити»: there only on iOS, until Android's widget has its look (#2834), while `widgetPin` is on in effect, and once the
  * sheet has read, each time it opens, whether this Entry is pinned now.
  */
 export function usePinnedWordItem(entryId: string, open: boolean): EntryMenuPin | undefined {

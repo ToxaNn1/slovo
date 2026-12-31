@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tile with its ink border and the hard red shadow at the right and the bottom. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Nothing to see: the outline the launcher clips to. -->
+  <item>
+    <shape>
+      <solid android:color="@android:color/transparent" />
+      <corners android:radius="@dimen/slovo_widget_radius" />
+    </shape>
+  </item>
+  <!-- A little in from the border's edge, where it would redden the rounding. -->
+  <item android:left="1dp" android:top="1dp">
+    <shape>
+      <solid android:color="@color/slovo_widget_accent" />
+      <corners android:radius="@dimen/slovo_widget_radius" />
+    </shape>
+  </item>
+  <item android:right="@dimen/slovo_widget_shadow" android:bottom="@dimen/slovo_widget_shadow">
+    <shape>
+      <solid android:color="@color/slovo_widget_background" />
+      <corners android:radius="@dimen/slovo_widget_radius" />
+    </shape>
+  </item>
+  <item android:right="@dimen/slovo_widget_shadow" android:bottom="@dimen/slovo_widget_shadow">
+    <shape>
+      <stroke android:width="2dp" android:color="@color/slovo_widget_border" />
+      <corners android:radius="@dimen/slovo_widget_radius" />
+    </shape>
+  </item>
+</layer-list>

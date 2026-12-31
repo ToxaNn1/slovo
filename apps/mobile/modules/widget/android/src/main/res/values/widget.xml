@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The measures `WidgetFrame.kt` fits the texts by, in the points of iOS's `EntryView`. -->
+<resources>
+  <dimen name="slovo_widget_radius">20dp</dimen>
+  <!-- The hard shadow's offset, which the tile's right and bottom edges leave free. -->
+  <dimen name="slovo_widget_shadow">4dp</dimen>
+  <dimen name="slovo_widget_padding_small">14dp</dimen>
+  <dimen name="slovo_widget_padding_medium">16dp</dimen>
+  <dimen name="slovo_widget_padding_large">20dp</dimen>
+
+  <!-- A text: the drawing process sets its shape as a mask, the layout its colour, so the
+       launcher takes the colour of the phone's appearance by itself. -->
+  <style name="SlovoWidgetText">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:importantForAccessibility">no</item>
+    <item name="android:scaleType">matrix</item>
+    <item name="android:tintMode">src_in</item>
+  </style>
+  <style name="SlovoWidgetArt">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:importantForAccessibility">no</item>
+  </style>
+  <!-- Takes the room left between two parts. -->
+  <style name="SlovoWidgetGap">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">0dp</item>
+    <item name="android:layout_weight">1</item>
+  </style>
+</resources>

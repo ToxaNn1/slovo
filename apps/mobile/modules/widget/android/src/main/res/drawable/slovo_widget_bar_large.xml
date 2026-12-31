@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The red bar under the large widget's headline, slanted by 24 degrees. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="96dp"
+  android:height="6dp"
+  android:viewportWidth="96"
+  android:viewportHeight="6">
+  <path android:pathData="M2.67,0 L96,0 L93.33,6 L0,6 Z" android:fillColor="@color/slovo_widget_accent" />
+</vector>

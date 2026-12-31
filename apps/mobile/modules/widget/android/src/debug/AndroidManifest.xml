@@ -1,0 +1,11 @@
+<!-- Only in a debug build: the emulator's checks start it by hand (scripts/android-widget-looks.mjs). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <activity
+      android:name=".WidgetBoardActivity"
+      android:configChanges="uiMode"
+      android:exported="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+  </application>
+</manifest>

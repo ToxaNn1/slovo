@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The empty widget, and the one of the first moment, before its first draw: a plain tile with a dashed edge. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/slovo_widget_tile_plain"
+  android:clipToOutline="true"
+  tools:targetApi="s">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="@dimen/slovo_widget_padding_medium">
+
+    <ImageView
+      android:id="@+id/slovo_widget_overline"
+      style="@style/SlovoWidgetText"
+      android:tint="@color/slovo_widget_mute" />
+
+    <FrameLayout style="@style/SlovoWidgetGap" />
+
+    <ImageView
+      android:id="@+id/slovo_widget_empty_state"
+      style="@style/SlovoWidgetText"
+      android:tint="@color/slovo_widget_ink" />
+  </LinearLayout>
+</FrameLayout>

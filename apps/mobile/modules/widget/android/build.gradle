@@ -1,0 +1,29 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.slovo'
+version = '1.0.0'
+
+android {
+  namespace "app.slovo.widget"
+  // What the widget takes from the Edition, written by the prebuild (plugins/android-widget.ts).
+  sourceSets.main.res.srcDir 'generated/res'
+  testOptions {
+    // Robolectric reads the module's own manifest and resources.
+    unitTests.includeAndroidResources = true
+    // Robolectric downloads its Android itself, at the test's start; Google's mirror
+    // of Maven Central, which refuses CI's busy runners (429).
+    unitTests.all {
+      systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'
+      systemProperty 'robolectric.dependency.repo.id', 'maven-central-mirror'
+    }
+  }
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'androidx.test:core:1.7.0'
+  testImplementation 'org.robolectric:robolectric:4.16'
+}

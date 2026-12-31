@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCompositionRead } from '@/composition';
 import { nativeModules } from '@/device/device-native-modules';
+import { devicePlatform } from '@/device/device-platform';
 import { editionStrings } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
 
@@ -57,6 +58,9 @@ function quizOf(snapshot: WidgetSnapshot | undefined) {
   );
 }
 
+/** Android's widget: three sizes on the home screen, with no buttons and nothing to choose on it. */
+const onAndroid = devicePlatform === 'android';
+
 /**
  * Settings › «Віджети»: what each widget looks like, drawn from the Widget
  * Snapshot, over the three steps to add one. The previews are
@@ -67,11 +71,13 @@ function quizOf(snapshot: WidgetSnapshot | undefined) {
  * buttons, the Pinned Word and the Widget Quiz while the snapshot carries
  * them. Under each preview a line says what the widget itself chooses: the
  * Word's, with Category mode, its Category, frequency and «Тло», or on the lock
- * screen the first two; the quiz's, its «Тло» alone.
+ * screen the first two; the quiz's, its «Тло» alone. On Android, whose
+ * widget has none of these, the three sizes of the Word over steps of its own.
  */
 export default function WidgetsScreen() {
-  // No widget on a binary without its modules (Android for now): a link here lands on Settings.
-  if (!nativeModules.has('widget')) return <Redirect href="/settings" />;
+  // No widget on a binary without its modules: a link here lands on Settings.
+  if (!nativeModules.has(onAndroid ? 'androidWidget' : 'widget'))
+    return <Redirect href="/settings" />;
   return <WidgetGuide />;
 }
 
@@ -85,14 +91,16 @@ function WidgetGuide() {
   const read = useCompositionRead(readSnapshot, 'widget previews');
   const snapshot = read.status === 'ready' ? read.value : undefined;
   const [lockScreenPicked, setLockScreenPicked] = useState(false);
-  const lockScreen = snapshot?.lockScreenWidget === true;
+  const lockScreen = !onAndroid && snapshot?.lockScreenWidget === true;
   // The lock-screen preview goes with its widget, and its steps with it.
-  const steps = previewsOn && lockScreen && lockScreenPicked ? guide.lockScreenSteps : guide.steps;
-  const wordHint = inEffect.isFeatureEnabled('widgetCategoryMode')
-    ? lockScreen && lockScreenPicked
-      ? strings.lockScreenHint
-      : strings.editHint
-    : undefined;
+  const homeSteps = onAndroid ? guide.androidSteps : guide.steps;
+  const steps = previewsOn && lockScreen && lockScreenPicked ? guide.lockScreenSteps : homeSteps;
+  const wordHint =
+    !onAndroid && inEffect.isFeatureEnabled('widgetCategoryMode')
+      ? lockScreen && lockScreenPicked
+        ? strings.lockScreenHint
+        : strings.editHint
+      : undefined;
   return (
     <SafeAreaView
       testID="widget-guide"
@@ -121,7 +129,7 @@ function WidgetGuide() {
       >
         <View style={styles.header}>
           <Text {...voice} style={[typeStyle('sub', tokens), { color: colors.muted }]}>
-            {strings.subtitle}
+            {onAndroid ? strings.androidSubtitle : strings.subtitle}
           </Text>
         </View>
         {previewsOn && (
@@ -137,9 +145,9 @@ function WidgetGuide() {
               setLockScreenPicked(size === 'lockScreen');
             }}
             {...previewWordOf(snapshot)}
-            buttons={snapshot?.buttons === true}
-            pinned={pinnedOf(snapshot)}
-            quiz={quizOf(snapshot)}
+            buttons={!onAndroid && snapshot?.buttons === true}
+            pinned={onAndroid ? undefined : pinnedOf(snapshot)}
+            quiz={onAndroid ? undefined : quizOf(snapshot)}
           />
         )}
         <WidgetGuideSteps testID="widget-guide" steps={steps} />

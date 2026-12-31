@@ -9,6 +9,7 @@ const installed: NativeModuleProbes = {
   notifications: () => true,
   timePicker: () => true,
   widget: () => true,
+  androidWidget: () => true,
   shareCapture: () => true,
   contentUpdates: () => true,
   dataExport: () => true,
