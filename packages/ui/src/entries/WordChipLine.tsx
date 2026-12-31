@@ -135,6 +135,7 @@ function LineWord({
       ) : (
         <LineChip
           {...chip}
+          look={look}
           testID={testID}
           label={label}
           color={color}
@@ -152,6 +153,7 @@ function LineWord({
 function LineChip({
   chip,
   chips,
+  look,
   testID,
   label,
   color,
@@ -161,6 +163,7 @@ function LineChip({
 }: {
   chip: WordChip;
   chips: WordChipsOnCard;
+  look: Look;
   testID: string;
   label: string;
   color: string;
@@ -200,6 +203,7 @@ function LineChip({
           pointerEvents="none"
           style={[
             styles.glow,
+            look === 'words' && styles.glowInTab,
             {
               borderColor: colors.accent,
               backgroundColor: withAlpha(colors.accent, wordChipSignal.glow.ground),
@@ -236,4 +240,6 @@ const styles = StyleSheet.create({
     borderWidth: wordChipSignal.glow.edge,
     borderRadius: linkChip.radius,
   },
+  // A tab cuts what reaches past its left edge.
+  glowInTab: { left: 0 },
 });
