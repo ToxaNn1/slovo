@@ -1,7 +1,7 @@
 import { ReduceMotionProvider, ScreenEnter } from '@slovo/ui';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Dimensions, Text } from 'react-native';
+import { AccessibilityInfo, Dimensions, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { phoneColumnWidth, screenEnter } from '@slovo/ui/tokens';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
@@ -80,6 +80,24 @@ describe('ScreenEnter', () => {
     // header's right end and the card under it (owner pass 08.12).
     expect(styleOf('feed-wipe').shift).toBeLessThan(-screenEnter.slant * width);
     expect(styleOf('feed-content').shift).toBeLessThan(screenEnter.shift);
+  });
+
+  it('covers the screen with a plain view and draws only the slanted edge', async () => {
+    const width = Math.min(Dimensions.get('window').width, phoneColumnWidth);
+    await renderScreen({ focused: true });
+
+    // An Svg as large as the cover stalls the entrance on Android (31.12).
+    const slant = screenEnter.slant * width;
+    const edge = StyleSheet.flatten(
+      screen.getByTestId('feed-wipe-edge').props['style'] as ViewStyle,
+    );
+    const body = StyleSheet.flatten(
+      screen.getByTestId('feed-wipe-body').props['style'] as ViewStyle,
+    );
+    expect(edge?.width).toBeLessThanOrEqual(slant + 1);
+    // The body ends inside the edge, so no gap shows between them.
+    expect(body?.right).toBeLessThan(edge?.width as number);
+    expect(body?.backgroundColor).toBeTruthy();
   });
 
   it('starts the fade under Reduce Motion from a screen already seen', async () => {
