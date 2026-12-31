@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useCalmLook } from '../entries/calm-look';
 import { ActionRowLookProvider, ActionTile } from '../primitives/ActionTile';
 import { Icon } from '../primitives/Icon';
 import { useEdition } from '../providers/EditionProvider';
-import { cornerTile } from '../tokens';
+import { actionTile, cornerTile } from '../tokens';
 
 /**
  * The actions in an Entry card's top-right corner while marks are swiped
  * (XSwipe bar 6): the «Не подобається» thumbs-down, the heart, the
  * «До колекції» bookmark, each when given, and
  * the «⋯» button that opens the card's menu sheet, each a dark tile with a
- * cream icon, the heart red on it while the Entry is in Favorites.
+ * cream icon, the heart red on it while the Entry is in Favorites; over a Feed
+ * Background bare icons, the last one's edge in line with the card's text.
  */
 export function CornerActions({
   dislike,
@@ -27,10 +29,11 @@ export function CornerActions({
   testID?: string;
 }) {
   const { strings } = useEdition();
+  const calm = useCalmLook();
   const label = strings.knowledge.swipe.menu.open;
   return (
-    <View style={styles.row} testID={testID}>
-      <ActionRowLookProvider value="corner">
+    <View style={[styles.row, calm ? styles.icons : styles.tiles]} testID={testID}>
+      <ActionRowLookProvider value={calm ? 'icons' : 'corner'}>
         {dislike}
         {favorite}
         {collection}
@@ -47,5 +50,7 @@ export function CornerActions({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: cornerTile.gap },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  tiles: { gap: cornerTile.gap },
+  icons: { marginRight: (actionTile.compact.icon - actionTile.compact.width) / 2 },
 });

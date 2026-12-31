@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
+import { useCalmLook } from '../entries/calm-look';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { feedHeader, space, splashMotion, typeStyle, roleTextSize } from '../tokens';
+import { calmLook, feedHeader, space, splashMotion, typeStyle, roleTextSize } from '../tokens';
 
 /**
  * The Feed's and the Dashboard's header: the mark alone (the splash's red
@@ -12,7 +13,7 @@ import { feedHeader, space, splashMotion, typeStyle, roleTextSize } from '../tok
  * and the Streak pill (`streak`) at the end. VoiceOver reads the app's name
  * (`wordmark`) as the screen's header. Given `onLogo`, the logo is also a button VoiceOver reads by its label: the
  * Feed's leads to the Dashboard, the Dashboard's plays the daily
- * splash.
+ * splash. Over a Feed Background the mark is smaller and today is not told.
  */
 export function FeedHeader({
   wordmark,
@@ -31,8 +32,10 @@ export function FeedHeader({
   const { voice } = useEdition();
   // The S is cream in both Themes: the light Theme's background.
   const cream = useSchemeColors('light').background;
+  const calm = useCalmLook();
+  const side = calm ? calmLook.logo : feedHeader.mark;
   const mark = (
-    <Svg width={feedHeader.mark} height={feedHeader.mark} viewBox="0 0 100 100" accessible={false}>
+    <Svg width={side} height={side} viewBox="0 0 100 100" accessible={false}>
       <Polygon points={splashMotion.wedge.points} fill={colors.accent} />
       <Path
         d={splashMotion.s.path}
@@ -79,17 +82,19 @@ export function FeedHeader({
         </View>
       )}
       <View style={styles.end}>
-        <Text
-          {...roleTextSize('headerDate')}
-          testID="feed-today"
-          // At the largest text sizes the date shrinks, so the wordmark keeps its gap and the
-          // streak badge stays inside the screen.
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={[typeStyle('headerDate', tokens), styles.today, { color: colors.muted }]}
-        >
-          {today}
-        </Text>
+        {!calm && (
+          <Text
+            {...roleTextSize('headerDate')}
+            testID="feed-today"
+            // At the largest text sizes the date shrinks, so the wordmark keeps its gap and the
+            // streak badge stays inside the screen.
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[typeStyle('headerDate', tokens), styles.today, { color: colors.muted }]}
+          >
+            {today}
+          </Text>
+        )}
         {streak}
       </View>
     </View>

@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Activity, useEffect, type ComponentRef, type ReactNode } from 'react';
+import { Activity, useEffect, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -28,7 +28,11 @@ const names: Record<Key, string> = {
   history: 'Word history',
 };
 
-async function renderTabs(sources?: readonly string[], tapped: ControlTapped = () => undefined) {
+async function renderTabs(
+  sources?: readonly string[],
+  tapped: ControlTapped = () => undefined,
+  photo?: ComponentProps<typeof FeedGround>['photo'],
+) {
   // The opened tab scrolls in a gesture-handler scroll view, which needs the app's gesture root.
   await render(
     <GestureHandlerRootView>
@@ -44,9 +48,11 @@ async function renderTabs(sources?: readonly string[], tapped: ControlTapped = (
         })}
       >
         <TapsProvider tapped={tapped}>
-          <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]} sources={sources}>
-            {(tab) => <Text>{names[tab.key]} content</Text>}
-          </CardTabs>
+          <FeedGround photo={photo}>
+            <CardTabs testID="word" tabs={tabs} nameOf={(tab) => names[tab.key]} sources={sources}>
+              {(tab) => <Text>{names[tab.key]} content</Text>}
+            </CardTabs>
+          </FeedGround>
         </TapsProvider>
       </EditionProvider>
     </GestureHandlerRootView>,
@@ -56,6 +62,21 @@ async function renderTabs(sources?: readonly string[], tapped: ControlTapped = (
 const label = (name: string) => screen.getByText(name, { exact: true });
 
 describe("an Entry card's tab bar (board XEntry2)", () => {
+  it('has no line over a Feed Background, and the mark under the name of the selected tab', async () => {
+    await renderTabs(undefined, undefined, { source: 7, brightest: 0.85 });
+    expect(screen.getByTestId('word-tab-essence').parent).toHaveStyle({
+      borderTopColor: 'transparent',
+    });
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Example' }));
+    expect(screen.queryByTestId('word-tab-essence-bar')).toBeNull();
+    expect(screen.getByTestId('word-tab-example-bar')).toHaveStyle({
+      top: '100%',
+      backgroundColor: coreTokens.colors.dark.accent,
+    });
+    expect(screen.getByRole('tab', { name: 'Example' })).toBeSelected();
+  });
+
   it('gives every pair of names the same air, never under the least, their names centred, under a 2 px line (check 15.11)', async () => {
     await renderTabs();
 

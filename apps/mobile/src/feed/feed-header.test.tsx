@@ -8,7 +8,6 @@ import {
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { FEED_LOGO_ROW, feedHeader, photoScrim, withAlpha } from '@slovo/ui';
-import { onPhotoColors } from '@slovo/ui/tokens';
 import { renderApp as renderInApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
@@ -229,9 +228,9 @@ describe('the Feed over a Feed Background', () => {
         backgroundColor: 'transparent',
         overflow: 'hidden',
       });
-      expect(screen.getByTestId('feed-today')).toHaveStyle({
-        color: onPhotoColors(dark, brightest).muted,
-      });
+      // Nothing in the header but the mark and the Streak.
+      expect(screen.queryByTestId('feed-today')).toBeNull();
+      expect(screen.queryByTestId('stats-pill-streak-ground')).toBeNull();
 
       // The header stands on the photo, its still scrim and the scrim of a text; a page on the last.
       const { still, text } = photoScrim(dark, brightest);

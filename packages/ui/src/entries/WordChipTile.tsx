@@ -2,7 +2,7 @@
 // Reanimated code: the React Compiler skips this module.
 
 import { useEffect } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, type GestureResponderEvent } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -56,15 +56,9 @@ export function WordChipTile({
   const onAccent = useOnAccent();
   const keyInk = useSchemeColors('light').ink;
   const ink = onAccent ? keyInk : colors.ink;
-  const absent = chip.kind === 'synonym' && chip.wordId === undefined;
+  const absent = isAbsent(chip);
   const role = chip.kind === 'synonym' ? 'linkChip' : 'cardPartOfSpeech';
-  const { join, signalled, open } = chips;
-  const key = chipKey(chip);
-  // A chip is told from another by its key: the card builds the same chip anew on each draw.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
-  useEffect(() => join(chip), [join, key]);
-  const signal = signalled?.key === key ? signalled.signal : undefined;
-  const { hop, glow } = useSignal(signal);
+  const { hop, glow, onPress } = useWordChip(chip, chips);
   return (
     <Animated.View style={[styles.chip, hop]}>
       <PressedTile
@@ -75,9 +69,7 @@ export function WordChipTile({
         accessibilityLabel={label}
         accessibilityHint={strings.wordCard.chips.hint}
         hitSlop={SLOP}
-        onPress={(event) => {
-          open(chip, typeof event.currentTarget === 'number' ? undefined : event.currentTarget);
-        }}
+        onPress={onPress}
         faceStyle={[
           styles.face,
           absent
@@ -115,6 +107,28 @@ export function WordChipTile({
       />
     </Animated.View>
   );
+}
+
+/** Whether the chip is a Synonym SLOVO has no Word for. */
+export function isAbsent(chip: WordChip): boolean {
+  return chip.kind === 'synonym' && chip.wordId === undefined;
+}
+
+/**
+ * What every look of a Word Chip does: counts among the chips drawn, turns the
+ * card on a press, and plays the hop or the glow when it is the one signalled.
+ */
+export function useWordChip(chip: WordChip, { join, signalled, open }: WordChipsOnCard) {
+  const key = chipKey(chip);
+  // A chip is told from another by its key: the card builds the same chip anew on each draw.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+  useEffect(() => join(chip), [join, key]);
+  return {
+    ...useSignal(signalled?.key === key ? signalled.signal : undefined),
+    onPress: ({ currentTarget }: GestureResponderEvent) => {
+      open(chip, typeof currentTarget === 'number' ? undefined : currentTarget);
+    },
+  };
 }
 
 /** The chips of one card in a row that wraps, apart enough for their touch targets. */

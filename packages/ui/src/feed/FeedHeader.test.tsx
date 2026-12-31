@@ -1,8 +1,9 @@
-import { EditionProvider, FeedHeader, StatsPill } from '@slovo/ui';
+import { EditionProvider, FeedGround, FeedHeader, StatsPill } from '@slovo/ui';
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { testStrings } from '../test-strings';
+import { coreTokens } from '../tokens';
 
 const strings = testStrings({
   stats: {
@@ -34,6 +35,37 @@ async function renderHeader({
 }
 
 describe('FeedHeader', () => {
+  it('drops the date and the ground of the Streak over a Feed Background, not what they answer', async () => {
+    const onPress = jest.fn();
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <FeedGround photo={{ source: 7, brightest: 0.85 }}>
+          <FeedHeader
+            wordmark="SLOVO"
+            today="Mon, 2 November"
+            streak={
+              <StatsPill
+                streak={12}
+                goal={{ seen: 3, goal: 10, met: false, label: 'Today: 3 of 10' }}
+                onPress={onPress}
+              />
+            }
+          />
+        </FeedGround>
+      </EditionProvider>,
+    );
+    expect(screen.getByRole('header', { name: 'SLOVO' })).toBeTruthy();
+    expect(screen.queryByText('Mon, 2 November')).toBeNull();
+    expect(screen.queryByTestId('stats-pill-streak-ground')).toBeNull();
+    expect(screen.queryByTestId('stats-pill-goal-ground')).toBeNull();
+    const { ink } = coreTokens.colors.dark;
+    expect(screen.getByText('12')).toHaveStyle({ color: ink });
+    expect(screen.getByText('3/10')).toHaveStyle({ color: ink });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Stats: 12 days. Today: 3 of 10' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('heads the Feed with the wordmark, today and the Streak pill', async () => {
     await renderHeader();
     expect(screen.getByRole('header', { name: 'SLOVO' })).toBeTruthy();

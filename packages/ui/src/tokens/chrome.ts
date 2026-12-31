@@ -235,9 +235,8 @@ export const toastElevation = {
  * icon's side; their edge is shallower than a button's (`edge`, pressed down
  * to the same thin one), and a filed tile's ink face stands on `inverseEdge`.
  * The pennant before the hint line is `pennant` wide and tall, `hintGap` from
- * its text. On a Correction, Idiom, Synonym Row or Tip card (a10) the row is
- * `compact`: icon-only items of that width, height, radius, icon and gap,
- * under a hairline with `paddingTop` above them.
+ * its text. A row of bare icons is `compact`: items of that width and height,
+ * side by side, each with an icon of that side.
  */
 export const actionTile = {
   height: 64,
@@ -250,7 +249,7 @@ export const actionTile = {
   inverseEdge: 'rgba(0, 0, 0, 0.35)',
   pennant: { width: 8, height: 12 },
   hintGap: 8,
-  compact: { width: 46, height: 44, radius: 12, icon: 21, gap: 4, paddingTop: 8 },
+  compact: { width: 46, height: 44, icon: 21 },
 } as const;
 
 /**
