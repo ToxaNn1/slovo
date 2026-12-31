@@ -2,6 +2,7 @@ import type { EntryFeedCard, Haptics, KnowledgeMark } from '@slovo/core';
 import {
   EditionProvider,
   EntryCard,
+  FeedGround,
   HapticsProvider,
   SwipeDemoStage,
   UndoToastProvider,
@@ -12,7 +13,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -385,6 +386,30 @@ describe('SwipeMarks', () => {
 
     expect(landing).not.toBe(1);
     expect(scaleOf('swipe-stamp')).toBe(1);
+  });
+
+  it.each([
+    { over: 'a photo', photo: { source: 7, brightest: 0.85 }, room: 0 },
+    { over: 'no photo', photo: undefined, room: 24 + 40 + 8 + 18 },
+  ])('leaves $room points under the tabs of a card over $over', async ({ photo, room }) => {
+    const swipe = { mark: undefined, onMark: jest.fn(), onUndo: jest.fn() };
+    await render(
+      providers(
+        <FeedGround photo={photo}>
+          <EntryCard
+            card={correction}
+            page={{ testID: 'page' }}
+            slots={{ corner: undefined, swipe }}
+          />
+        </FeedGround>,
+      ),
+    );
+
+    const under = (testID: string) => {
+      const style = StyleSheet.flatten(screen.getByTestId(testID).props['style'] as ViewStyle);
+      return Number(style?.paddingBottom ?? 0) + Number(style?.marginBottom ?? 0);
+    };
+    expect(under('page-frame') + under('swipe-frame') + under('correction-card')).toBe(room);
   });
 
   it("shows the stamp of a mark set from the card's menu", async () => {

@@ -42,7 +42,7 @@ const page = ({
     >
       <Activity mode={away ? 'hidden' : 'visible'}>
         <FeedGround photo={brightest === null ? undefined : { source: 7, brightest }}>
-          <FeedPageGround testID="page">
+          <FeedPageGround testID="page" foot={34}>
             <CoveredScrollContext value={covered}>
               <CardTabs testID="word" tabs={[{ key: 'essence' }]} nameOf={({ key }) => key}>
                 {() => <Text>What it means.</Text>}
@@ -67,6 +67,14 @@ beforeEach(() => {
   jest.spyOn(View.prototype, 'measureLayout').mockImplementation((_page, tell) => {
     (tell as (...box: number[]) => void)(0, 200, 300, 400);
   });
+});
+
+it("keeps the phone's strip clear under a page only over a photo", async () => {
+  const { rerender } = await render(page());
+  expect(screen.getByTestId('page')).toHaveStyle({ paddingBottom: 34 });
+
+  await rerender(page({ brightest: null }));
+  expect(screen.getByTestId('page')).toHaveStyle({ paddingBottom: 0 });
 });
 
 it('opens the scrim over the empty room of a card, whole under a turned or a full one', async () => {

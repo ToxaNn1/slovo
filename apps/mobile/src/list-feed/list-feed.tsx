@@ -199,8 +199,9 @@ function ListFeedPageView({
   const read = useCallback((open: Composition) => open.entryCard(entryId), [entryId]);
   const reading = useCompositionRead(read, 'Could not read a card of a list Feed');
   const { title, message, retry } = editionStrings.loadFailed;
+  const { bottom } = useSafeAreaInsets();
   return (
-    <FeedPageGround testID={testID}>
+    <FeedPageGround testID={testID} foot={bottom}>
       {reading.status === 'failed' && (
         <FeedError
           title={title}

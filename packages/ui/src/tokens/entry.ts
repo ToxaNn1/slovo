@@ -273,6 +273,8 @@ export const swipeStampLayout = {
    * it on the tab names (app pass 29.11).
    */
   raised: swipeStampRoom + entryCardFrame.padding.bottom + entryCardFrame.tabBar.height + 10,
+  /** The same over a Feed Background, where the bar has neither the card's bottom padding nor its shadow under it. */
+  raisedOverPhoto: swipeStampRoom + entryCardFrame.tabBar.height + 10 - entryCardFrame.shadow,
   /**
    * How far over its box a raised stamp reaches down to the tab bar and up with
    * its tilt: the 10 points between it and the bar and the near end's rise at

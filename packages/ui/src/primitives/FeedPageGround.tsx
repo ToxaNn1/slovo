@@ -47,17 +47,22 @@ export function useScrimHole(): Report | undefined {
 }
 
 /**
- * A page of a Feed, `testID`, `top` clear above its content. Over a Feed
- * Background the scrim its texts need lies under the whole page and moves with
- * it; it opens only over the empty room its card reports (`useScrimHole`).
+ * A page of a Feed, `testID`, `top` clear above its content and, over a Feed
+ * Background, where a card reaches the page's foot, `foot` clear under it. Over
+ * a Feed Background the scrim its texts need lies under the whole page and
+ * moves with it; it opens only over the empty room its card reports
+ * (`useScrimHole`).
  */
 export function FeedPageGround({
   testID,
   top = 0,
+  foot = 0,
   children,
 }: {
   testID: string;
   top?: number;
+  /** The phone's own strip under a page with no tab bar below it. */
+  foot?: number;
   children: ReactNode;
 }) {
   const onPhoto = useOnFeedPhoto();
@@ -82,7 +87,11 @@ export function FeedPageGround({
   // A hole measured for a room gone or changed never shows.
   const hole = open !== undefined && open.over === room ? open.hole : undefined;
   return (
-    <View ref={page} testID={testID} style={[styles.page, { paddingTop: top }]}>
+    <View
+      ref={page}
+      testID={testID}
+      style={[styles.page, { paddingTop: top, paddingBottom: onPhoto ? foot : 0 }]}
+    >
       {onPhoto && <PageScrim testID={`${testID}-scrim`} hole={hole} />}
       <ScrimHoleContext value={onPhoto ? report : undefined}>{children}</ScrimHoleContext>
     </View>

@@ -7,9 +7,8 @@ import { entryCardFrame } from '../tokens';
 /**
  * The look of a card's frame: the surface outlined in ink over the red offset
  * shadow, which lies on the left of a card seen from `behind`. Over a Feed
- * Background the card has no fill, outline or shadow (owner, 31.12); it keeps
- * its room for them, so nothing on it moves. `ground` is what its content
- * fades into.
+ * Background the card has no fill, outline or shadow (owner, 31.12). `ground`
+ * is what its content fades into.
  */
 export function useCardSurface(side: 'front' | 'behind' = 'front'): {
   readonly style: ViewStyle;

@@ -17,6 +17,7 @@ import { useOverCardFrameRef } from '../primitives/UndoToast';
 import { SwipeMarks, type EntrySwipe } from './SwipeMarks';
 import { useEdition } from '../providers/EditionProvider';
 import { EntryReveal, RevealFrame } from './reveal';
+import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useCompactLayout, useLemmaSize } from '../providers/FontSizeProvider';
 import { compactCardPadding, entryCardFrame, wordHero } from '../tokens';
 import { useCardSurface } from './card-surface';
@@ -144,6 +145,7 @@ function EntryCardFace({
 }: EntryCardProps & { concealed: boolean; reveal: () => void }) {
   const { strings } = useEdition();
   const surface = useCardSurface();
+  const onPhoto = useOnFeedPhoto();
   const lemmaSize = useLemmaSize();
   const { sourceTab } = useCardFeatures();
   const frameRef = useOverCardFrameRef();
@@ -196,6 +198,8 @@ function EntryCardFace({
               paddingBottom: entryCardFrame.padding.bottom * padding,
               gap: entryCardFrame.gap * padding,
             },
+            // Bare, it has no edge for its tab bar to keep clear of: the bar lies at the very foot.
+            onPhoto && !concealed && styles.toTheFoot,
           ]}
         >
           <EntryCardHead
@@ -275,5 +279,6 @@ const styles = StyleSheet.create({
     marginRight: entryCardFrame.shadow,
     marginBottom: entryCardFrame.shadow,
   },
+  toTheFoot: { marginBottom: 0, paddingBottom: 0 },
   hero: { borderRadius: wordHero.radius, overflow: 'hidden' },
 });

@@ -12,6 +12,7 @@ import { FeedPageActions, useFeedPage } from '../primitives/FeedPage';
 import { useSwipeDemo } from './swipe-demo';
 import { StampCoverContext } from './stamp-cover';
 import { useEdition } from '../providers/EditionProvider';
+import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
 import { swipeStampLayout } from '../tokens';
 import { SwipeMarksEdges } from './SwipeMarksEdges';
@@ -63,6 +64,7 @@ export function SwipeMarks({
   const { strings } = useEdition();
   const texts = strings.knowledge.swipe;
   const reduceMotion = useReduceMotion();
+  const onPhoto = useOnFeedPhoto();
   const { turnToNext, turnToNextOnUI, turnBackHere, phase } = useFeedPage();
   const onScreen = phase !== 'waiting';
   // A Card back takes no mark: the reader looks at a badge, not at the Word.
@@ -112,8 +114,12 @@ export function SwipeMarks({
 
   return (
     <FeedPageActions actions={markActions} onAction={onAction}>
-      {/* A card that fills its page leaves room under it for the stamp, which the page would cut. */}
-      <View testID="swipe-frame" style={[styles.frame, fill && styles.filled]}>
+      {/* A card that fills its page leaves room under it for the stamp, which the page would cut;
+          over a Feed Background the stamp stands over the tab bar at the page's foot instead. */}
+      <View
+        testID="swipe-frame"
+        style={[styles.frame, fill && styles.filled, fill && onPhoto && styles.toTheFoot]}
+      >
         <GestureDetector gesture={pan}>
           <Animated.View
             testID="swipe-card"
@@ -150,4 +156,5 @@ const styles = StyleSheet.create({
   frame: { flexShrink: 1 },
   fill: { flexGrow: 1 },
   filled: { flexGrow: 1, paddingBottom: swipeStampLayout.room },
+  toTheFoot: { paddingBottom: 0 },
 });
