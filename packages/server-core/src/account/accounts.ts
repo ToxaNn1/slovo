@@ -33,7 +33,7 @@ import {
   lastKyivDays,
   type DayCount,
 } from '../kyiv-days';
-import { createSignInLimits } from './sign-in-limits';
+import { createSignInLimits, type CodeTry } from './sign-in-limits';
 import type { SignInBlocks } from '../sign-in-blocks';
 import type { CodeEmails } from './code-emails';
 
@@ -83,10 +83,11 @@ export interface Session {
 export interface Accounts {
   /**
    * Sends a new Sign-in code to the email in the language of the Edition. The
-   * answer is the same whether or not the email has an Account. An Edition
-   * that doesn't serve the Account is refused, and so is an email that is not
-   * an email, or a request from the IP address `ip` or for the email over its
-   * limit; nothing is sent then. A request within 60 s of a code sent to the
+   * answer is the same whether or not the email has an Account, but for the
+   * part of the emails' total kept for the Accounts (`CODE_EMAIL_LIMITS`). An
+   * Edition that doesn't serve the Account is refused, and so is an email that
+   * is not an email, or a request from the IP address `ip` or for the email
+   * over its limit; nothing is sent then. A request within 60 s of a code sent to the
    * email is a repeat: it answers as sent, sends nothing and counts against
    * no limit, until that code signs in or its tries are spent (ADR 0227).
    */
@@ -97,9 +98,9 @@ export interface Accounts {
   ): Promise<{ readonly ok: true } | InvalidEmail | NotServing | TooManyRequests>;
   /**
    * Signs in with the code last sent to the email; the first right code
-   * creates the Account. A check from the IP address `ip` or for the email
-   * over its limit is refused, and so is a code whose Edition no longer
-   * serves the Account, as after a Kill of it. The code counts only in the
+   * creates the Account. A check from the IP address `ip` over its limit, or
+   * of a code waiting for the email over the email's, is refused, and so is a
+   * code whose Edition no longer serves the Account, as after a Kill of it. The code counts only in the
    * Edition kept with it when it was asked (ticket #2223); one kept with
    * none is no code waiting.
    */
@@ -296,7 +297,20 @@ export function createAccounts({
   records: UserRecords;
   clock: Clock;
 }): Accounts {
-  const limits = createSignInLimits({ rateLimits, signInCounts, signInBlocks, codeEmails, clock });
+  const limits = createSignInLimits({
+    rateLimits,
+    signInCounts,
+    signInBlocks,
+    codeEmails,
+    hasAccount: async (email) => (await authenticator.accountOf(email)) !== undefined,
+    clock,
+  });
+  /** Checks the code as the address with the try sees it, and notes a code spent for all. */
+  const checkTry = async (email: string, code: string, ownTry: CodeTry): Promise<CodeCheck> => {
+    const check = await authenticator.checkCode(email, code);
+    if (!check.ok && check.reason === 'too-many-tries') await limits.codeSpent(email, ownTry);
+    return withTriesOf(ownTry.triesLeft, check);
+  };
   return {
     async requestCode(typedEmail, editionId, ip) {
       const email = normalised(typedEmail);
@@ -318,7 +332,7 @@ export function createAccounts({
           return overLimit;
         }
         const code = await authenticator.createCode(email, editionId);
-        await limits.codeSent(email);
+        await limits.codeSent(email, ip);
         const values = { code, name: edition.config.accountName };
         await mailer.send({
           to: email,
@@ -338,7 +352,7 @@ export function createAccounts({
     async verifyCode(typedEmail, code, ip) {
       const email = normalised(typedEmail);
       if (email === undefined) return invalidEmail;
-      const overLimit = await limits.codeCheck(email, ip);
+      const overLimit = await limits.codeCheck(ip);
       if (overLimit !== undefined) return overLimit;
       // The code counts only in the Edition kept with it when it was asked
       // (ticket #2223): a code kept with none is no code waiting.
@@ -346,13 +360,12 @@ export function createAccounts({
       if (editionId === undefined) return codeExpired;
       const serving = await editions.serving(editionId, 'account');
       if (!serving.ok) return serving;
-      // An address out of its own tries has spent the code for itself alone:
-      // it waits on for the reader at another.
+      // Only a try of a code that waits counts in the email's day. An address
+      // out of its own tries has spent the code for itself alone: it waits on
+      // for the reader at another.
       const ownTry = await limits.codeTry(email, ip);
-      const check =
-        ownTry === undefined
-          ? codeSpent
-          : withTriesOf(ownTry.triesLeft, await authenticator.checkCode(email, code));
+      if (!ownTry.ok && ownTry.reason === 'too-many-requests') return ownTry;
+      const check = ownTry.ok ? await checkTry(email, code, ownTry) : codeSpent;
       // A code that signed in or is spent waits no more: the next request sends a new one.
       if (check.ok || check.reason === 'too-many-tries') await rateLimits.clear(codeSentKey(email));
       return check;
