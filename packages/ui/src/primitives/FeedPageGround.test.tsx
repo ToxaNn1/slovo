@@ -134,6 +134,7 @@ it('opens the scrim under the meaning of an Own Word', async () => {
       </FeedGround>
     </EditionProvider>,
   );
+  expect(screen.queryByTestId('feed-own-word-rule', hidden)).toBeNull();
   await layOut('feed-own-word', 500);
   expect(bands()).toBe(0);
   await layOut('feed-own-word-meaning', 150);

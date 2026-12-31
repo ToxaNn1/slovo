@@ -1,4 +1,5 @@
 import type { WordChip, WordChipsOnCard } from './word-chips';
+import { WordChipLine } from './WordChipLine';
 import { WordChipTile, wordChipRow } from './WordChipTile';
 import { withoutStress } from '@slovo/core';
 import { StyleSheet, Text, View } from 'react-native';
@@ -26,29 +27,41 @@ export interface LinkChipWord {
  * without its Stress mark. Each chip is `<testID>-<word>`, or
  * `<testID>-<index>` with `byIndex`. A chip starts with a capital (owner
  * decision 11) unless `asWritten`, which keeps the content's own case: the
- * Synonyms and antonyms of «Звʼязки».
+ * Synonyms and antonyms of «Звʼязки». As a `line` the words are one quiet line
+ * with no plates (`WordChipLine`), which only Word Chips and plain words take.
  */
 export function LinkChips({
   testID,
   words,
   byIndex = false,
   asWritten = false,
+  line = false,
 }: {
   testID: string;
   words: readonly LinkChipWord[];
   byIndex?: boolean;
   asWritten?: boolean;
+  line?: boolean;
 }) {
+  const { voice } = useEdition();
+  const shown = words.map((word, index) => ({
+    word,
+    testID: `${testID}-${byIndex ? String(index) : word.text}`,
+    text: asWritten ? word.text : capitalised(word.text, voice.accessibilityLanguage),
+    label: withoutStress(word.text),
+  }));
+  if (line)
+    return (
+      <WordChipLine
+        look="words"
+        words={shown.map(({ word, ...rest }) => ({ ...rest, chip: word.chip }))}
+      />
+    );
   const turns = words.some(({ chip }) => chip !== undefined);
   return (
     <View style={turns ? wordChipRow : styles.chips}>
-      {words.map((word, index) => (
-        <LinkChip
-          key={`${String(index)}-${word.text}`}
-          testID={`${testID}-${byIndex ? String(index) : word.text}`}
-          word={word}
-          asWritten={asWritten}
-        />
+      {shown.map((one, index) => (
+        <LinkChip key={`${String(index)}-${one.word.text}`} {...one} />
       ))}
     </View>
   );
@@ -57,30 +70,32 @@ export function LinkChips({
 /** One chip, shown whole or not at all where its tab is clamped. */
 function LinkChip({
   testID,
-  word: { text, onPress, chip },
-  asWritten,
+  word: { text: written, onPress, chip },
+  text,
+  label,
 }: {
   testID: string;
   word: LinkChipWord;
-  asWritten: boolean;
+  /** The word as the chip shows it, and as VoiceOver reads it. */
+  text: string;
+  label: string;
 }) {
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
   const block = useWholeBlock();
-  const label = withoutStress(text);
   const shown = (
     <Text
       {...roleTextSize('linkChip')}
       style={[typeStyle('linkChip', tokens), { color: colors.ink }]}
     >
-      {asWritten ? text : capitalised(text, voice.accessibilityLanguage)}
+      {text}
     </Text>
   );
   if (chip !== undefined)
     return (
       <View {...block} style={styles.wordChip}>
-        <WordChipTile {...chip} testID={testID} text={text} label={label} />
+        <WordChipTile {...chip} testID={testID} text={written} label={label} />
       </View>
     );
   if (onPress === undefined)

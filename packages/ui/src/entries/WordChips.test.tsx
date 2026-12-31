@@ -4,6 +4,7 @@ import {
   EditionProvider,
   EntryCard,
   EntryDetails,
+  FeedGround,
   HapticsProvider,
   UndoToastProvider,
   useOverCardFrameRef,
@@ -33,7 +34,7 @@ import { layOutRoom, measureLines } from '../primitives/text-fit.testing';
 import { widthScale } from '../primitives/TextFit';
 import { OverCardToasts, useToastFloorRef } from '../primitives/UndoToast';
 import { testStrings } from '../test-strings';
-import { roleSize, space } from '../tokens';
+import { minTouchTarget, roleSize, space } from '../tokens';
 
 const strings = testStrings({
   wordCard: {
@@ -116,6 +117,8 @@ interface Shown {
   readonly look?: 'card' | 'details';
   readonly card?: typeof word;
   readonly mark?: KnowledgeMark;
+  /** Over a Feed Background, where the chips are one quiet line. */
+  readonly onPhoto?: boolean;
 }
 
 function slotsOf({ held = false, roll = () => 0.9, ownWords = true, on = true, ...shown }: Shown) {
@@ -159,28 +162,30 @@ const haptics = {
 };
 
 function Shown(shown: Shown) {
-  const { phase = 'current', look = 'card', card = word } = shown;
+  const { phase = 'current', look = 'card', card = word, onPhoto = false } = shown;
   const slots = slotsOf(shown);
   return (
     <GestureHandlerRootView>
       <EditionProvider edition={{ locale: 'en' }} strings={strings}>
         <HapticsProvider haptics={haptics}>
           <UndoToastProvider>
-            <FeedPage page={{ phase }}>
-              {look === 'card' ? (
-                <EntryCard card={card} slots={slots} onOpenWord={onOpenWord} />
-              ) : (
-                <EntryDetails
-                  card={card}
-                  slots={slots}
-                  onOpenWord={onOpenWord}
-                  back="Back"
-                  onBack={jest.fn()}
-                  topInset={0}
-                  bottomInset={0}
-                />
-              )}
-            </FeedPage>
+            <FeedGround photo={onPhoto ? { source: 7, brightest: 0.85 } : undefined}>
+              <FeedPage page={{ phase }}>
+                {look === 'card' ? (
+                  <EntryCard card={card} slots={slots} onOpenWord={onOpenWord} />
+                ) : (
+                  <EntryDetails
+                    card={card}
+                    slots={slots}
+                    onOpenWord={onOpenWord}
+                    back="Back"
+                    onBack={jest.fn()}
+                    topInset={0}
+                    bottomInset={0}
+                  />
+                )}
+              </FeedPage>
+            </FeedGround>
           </UndoToastProvider>
         </HapticsProvider>
       </EditionProvider>
@@ -242,7 +247,12 @@ const lemmaActions = () =>
 /** How far the chip stands off its place and how lit up it is. */
 function signalOf(testID: string) {
   const chip = screen.getByTestId(testID, hidden);
-  let around = chip.parent;
+  // Over a Feed Background the text moves inside its touch target, else the whole tile does.
+  const [inside] = chip.children;
+  let around =
+    inside !== undefined && typeof inside !== 'string' && y(inside) !== undefined
+      ? inside
+      : chip.parent;
   while (around !== null && y(around) === undefined) around = around.parent;
   if (around === null) throw new Error(`No moving tile around ${testID}`);
   const glow = around.children.at(-1);
@@ -732,5 +742,76 @@ describe('the buttons of a Card back', () => {
     await press('mix');
 
     expect(screen.getByTestId('undo-toast')).toHaveStyle({ bottom: 700 - 500 + space[2] });
+  });
+});
+
+describe('the Word Chips over a Feed Background', () => {
+  /** Lays the word of a chip out at `y` of its line. */
+  const layOut = (testID: string, y: number) =>
+    fireEvent(screen.getByTestId(`${testID}-word`, hidden), 'layout', {
+      nativeEvent: { layout: { x: 0, y, width: 80, height: minTouchTarget } },
+    });
+  const dotAfter = (testID: string) =>
+    StyleSheet.flatten(screen.getByTestId(`${testID}-dot`, hidden).props['style'] as object);
+
+  it('are words with no plate, each a button of a full touch target that says what it did before', async () => {
+    await show({ onPhoto: true });
+    for (const [testID, name] of [
+      ['word-part-of-speech', 'noun'],
+      ['word-register-dialectal', 'dialectal'],
+      ['word-category', 'Category: Sea'],
+    ] as const) {
+      const chip = screen.getByRole('button', { name });
+      expect(chip).toHaveProp('testID', testID);
+      expect(chip).toHaveProp('accessibilityHint', 'Turns the card');
+      expect(chip).toHaveStyle({ minHeight: minTouchTarget, minWidth: minTouchTarget });
+      expect(screen.queryByTestId(`${testID}-face`)).toBeNull();
+    }
+  });
+
+  it.each([
+    ['word-category', 'About category'],
+    ['word-part-of-speech', 'About partOfSpeech'],
+    ['word-register-dialectal', 'About register'],
+  ])('turn the card from %s', async (chip, title) => {
+    await show({ onPhoto: true });
+    await turn(chip);
+    expect(screen.getByRole('header', { name: title })).toBeTruthy();
+    expect(onOpened).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('word-chip-back-rule', hidden)).toBeNull();
+  });
+
+  it('part with a dot on one line, and end a line with none', async () => {
+    await show({ onPhoto: true });
+    await layOut('word-part-of-speech', 0);
+    await layOut('word-register-dialectal', 0);
+    await layOut('word-category', minTouchTarget);
+
+    expect(dotAfter('word-part-of-speech')).toMatchObject({ opacity: 1 });
+    expect(dotAfter('word-register-dialectal')).toMatchObject({ opacity: 0 });
+    expect(screen.queryByTestId('word-category-dot', hidden)).toBeNull();
+  });
+
+  it('turn the card from a Synonym too, the antonyms plain words beside them', async () => {
+    await show({ onPhoto: true });
+    await press('word-tab-links');
+    expect(screen.queryByRole('button', { name: 'shark' })).toBeNull();
+    expect(screen.getByLabelText('shark')).toBeTruthy();
+    expect(screen.queryByTestId('word-synonyms-skate-face')).toBeNull();
+
+    await turn('word-synonyms-skate');
+    expect(screen.getByRole('header', { name: 'About skate' })).toBeTruthy();
+  });
+
+  it.each([
+    ['hops', false, { light: 0 }],
+    ['lights up under Reduce Motion', true, { y: 0 }],
+  ])('one still %s after a second of rest', async (_, reduced, still) => {
+    reduceMotion = reduced;
+    await show({ onPhoto: true });
+    await pass(1100);
+
+    expect(signalled()).toEqual(['word-register-dialectal']);
+    expect(signalOf('word-register-dialectal')).toMatchObject(still);
   });
 });

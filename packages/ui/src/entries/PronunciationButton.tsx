@@ -13,6 +13,7 @@ import type { EditionStrings } from '@slovo/contracts';
 
 import { fill, useEdition } from '../providers/EditionProvider';
 import {
+  calmLook,
   disabledOpacity,
   minTouchTarget,
   space,
@@ -24,6 +25,7 @@ import {
   roleTextSize,
 } from '../tokens';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useCalmLook } from './calm-look';
 import { useOnAccent } from './on-accent';
 
 /**
@@ -61,7 +63,8 @@ const MESSAGE_MS = 8000;
  * speaker, filled while the Lemma is spoken and faded while the Word has no
  * Recording to play. When a tap reads nothing, a message under it says why;
  * a tap on it closes it, and the app closes it at a touch anywhere else. On the red ground the circle and speaker take the text
- * colour of the accent, and the speaker the accent while it plays.
+ * colour of the accent, and the speaker the accent while it plays. Over a Feed Background there is no
+ * circle: the speaker alone fills, its edge in line with the card's text.
  */
 export function PronunciationButton({
   state,
@@ -72,6 +75,7 @@ export function PronunciationButton({
   const tokens = useTokens();
   const key = useSchemeColors('light');
   const onAccent = useOnAccent();
+  const calm = useCalmLook();
   const colors = onAccent
     ? {
         ...tokens.colors,
@@ -97,7 +101,7 @@ export function PronunciationButton({
   }, [text, onDismissMessage]);
 
   return (
-    <View>
+    <View style={calm && styles.calm}>
       <Pressable
         testID="word-pronunciation"
         accessibilityRole="button"
@@ -108,14 +112,18 @@ export function PronunciationButton({
         style={({ pressed }) => [
           styles.button,
           {
-            borderColor: playing ? colors.accentText : withAlpha(colors.accentText, 0.45),
-            backgroundColor: playing ? colors.accentText : 'transparent',
+            borderColor: calm
+              ? 'transparent'
+              : playing
+                ? colors.accentText
+                : withAlpha(colors.accentText, 0.45),
+            backgroundColor: playing && !calm ? colors.accentText : 'transparent',
             opacity: unavailable ? disabledOpacity : pressed ? 0.7 : 1,
           },
         ]}
       >
         <SpeakerIcon
-          color={!playing ? colors.accentText : onAccent ? colors.accent : colors.surface}
+          color={!playing || calm ? colors.accentText : onAccent ? colors.accent : colors.surface}
           filled={playing}
         />
       </Pressable>
@@ -186,6 +194,7 @@ function SpeakerIcon({ color, filled }: { color: string; filled: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  calm: { marginRight: (calmLook.speaker - minTouchTarget) / 2 },
   // A full circle the size of the touch target (the design's 44 pt).
   button: {
     width: minTouchTarget,
