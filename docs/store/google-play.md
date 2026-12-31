@@ -87,19 +87,23 @@ https://slovoapp.org/uk/privacy (live, 200 on 25.12).
 ### Target audience and content
 
 - Age groups: **13–15, 16–17, 18+.** Privacy, «Діти»: SLOVO does not ask for or know a reader's age. Leaving out under 13 keeps the app out of the Families policy, which PostHog and Sentry would have to meet.
-- Appeals to children: **No.** The App Store rates it 9+ and the content is a dictionary of rare words.
+- Appeals to children: **No.** The content is a dictionary of rare words.
 
 ### Content rating (IARC questionnaire)
 
-- Category: **Reference, News, or Educational.** The App Store's primary category is Education.
-- Violence, fear, sexuality, gambling, drugs, alcohol, tobacco: **No.**
-- Crude humour or mild bad language: **Yes, mild and infrequent.** Some Entries are coarse or rude words; the App Store page carries «Infrequent/Mild Profanity or Crude Humour».
-- Users interact or exchange content: **No** chat or messages. Sharing a Collection Link sends a public snapshot of a collection name and its Entries (privacy, «Посилання на колекцію»); answer **Yes** to «shares user-provided content» if the form asks it apart.
-- Shares the user's location: **No.** Privacy: «Не визначає ваше місцезнаходження».
-- Digital purchases: **No** (ADR 0233).
-- Unrestricted internet access (a browser): **No.**
+Submitted 31.12.2026 from accounts@slovoapp.org. The form asks whether the app mentions a thing at all, not only whether it shows it, and a dictionary of rare words mentions much, so the answers are as exact as the Entries.
 
-Expected rating: PEGI 7 or 12, USK 6, ESRB Everyone 10+ (the result is IARC's, not ours).
+- Category: **Reference, News, or Educational**; an educational app: **Yes** (Google names dictionaries as an example).
+- Violence, sexuality, alcohol, tobacco, drugs: **Yes, mentioned in text only**, never shown or encouraged («каменувати», «фалос», «оковита», «табака», «кокаїніст»).
+- Crude humour or mild bad language: **Yes, mild and infrequent**, as on the App Store page.
+- Discriminatory language: **Yes, infrequent.** A few Entries are slurs of peoples and faiths («татарва», «бусурман», «гяур»).
+- Gambling: **No.** The form asks about playing for money or a gambling theme; the app has neither.
+- Fear, sexual violence: **No.**
+- Content that comes from a server: **Yes** (content Patches, ADR 0090).
+- Users interact or exchange content: **No.** There is no chat, and Google does not count sharing through other apps.
+- Shares the user's location, digital purchases (ADR 0233), a browser: **No.**
+
+Rating given: **12+** in most countries, Parental guidance in Europe (PEGI), USK 6 in Germany, ESRB Everyone 10+ in the US. The owner accepted it (31.12): no appeal, and no Entry is retired for it. Fill the form again if the content changes in kind.
 
 ### Government apps, financial features, health, news
 
@@ -136,4 +140,4 @@ Not collected: location, financial info, health, messages, photos and videos, au
 ### Store settings
 
 - App or game: **App.** Category: **Education** (the App Store's primary category). Tags: Education, Reference, Language learning if offered.
-- Countries: **the App Store's set.** On 25.12 the App Store page answers in UA, US, GB, CA, NO, CH, TR, IL, JP, AU, RU, BY, KZ and MD, and not in any EU country checked (PL, DE, FR, IT, ES, NL, CZ, AT, LT, EE). The repo records no choice of countries. Default: every country except the 27 EU states, the same as the App Store, until the owner decides on the EU and on Russia and Belarus.
+- Countries: **every country Play offers except Russia and Belarus**, the EU included (owner, 31.12, for both stores). Set for the closed test (Alpha) on 31.12. Production's list stays locked until the closed test ends: set the same countries there.
