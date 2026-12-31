@@ -28,8 +28,23 @@ export function feedBackgroundOptions(edition: Edition): readonly FeedBackground
   });
 }
 
+/** The Feed Background in effect among those on offer; none for «Без фону» and an id the Edition has not. */
+export function chosenFeedBackground(
+  options: readonly FeedBackgroundChoice[],
+  chosen: string,
+): FeedBackgroundChoice | undefined {
+  return options.find(({ id }) => id === chosen);
+}
+
+/** The «Фон Стрічки» row's value, the name in effect; undefined while there is no photo to choose. */
+export function feedBackgroundRowValue(edition: Edition, chosen: string): string | undefined {
+  const options = feedBackgroundOptions(edition);
+  if (options.length === 0) return undefined;
+  return chosenFeedBackground(options, chosen)?.name ?? strings.none;
+}
+
 /** The photo behind the Feed; none for «Без фону», an id the Edition has not, or while they are off. */
 export function useFeedPhoto(): number | undefined {
   const { feedBackground } = useSettings().current;
-  return feedBackgroundOptions(useEditionInEffect()).find(({ id }) => id === feedBackground)?.photo;
+  return chosenFeedBackground(feedBackgroundOptions(useEditionInEffect()), feedBackground)?.photo;
 }

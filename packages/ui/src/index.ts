@@ -19,6 +19,7 @@ export {
   type ColorSetOption,
   type WordFontOption,
 } from './settings/ColorSetPicker';
+export { FeedBackgroundPicker, type FeedBackgroundOption } from './settings/FeedBackgroundPicker';
 export { OptionSampleNumber, OptionSampleWord, OptionScreen } from './settings/OptionScreen';
 export { RarityRangePicker } from './settings/RarityRangePicker';
 export type { RarityRangeValue } from './settings/RarityRangePicker';

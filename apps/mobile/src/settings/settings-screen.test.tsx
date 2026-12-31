@@ -17,6 +17,7 @@ import DailyGoalScreen from '../app/settings/daily-goal';
 import TextSizeScreen from '../app/settings/text-size';
 import NarratorVoiceScreen from '../app/settings/narrator-voice';
 import ColorsScreen from '../app/settings/colors';
+import FeedBackgroundScreen from '../app/settings/feed-background';
 import PrivacyScreen from '../app/settings/privacy';
 import HelpScreen from '../app/settings/help';
 import WidgetGuideScreen from '../app/settings/widgets';
@@ -166,6 +167,7 @@ async function renderSettings(
       'settings/widgets': WidgetGuideScreen,
       'settings/narrator-voice': NarratorVoiceScreen,
       'settings/colors': ColorsScreen,
+      'settings/feed-background': FeedBackgroundScreen,
       'settings/daily-goal': DailyGoalScreen,
       'settings/text-size': TextSizeScreen,
       'settings/privacy': PrivacyScreen,
@@ -202,6 +204,7 @@ describe('Settings, as the board', () => {
       look: [
         'settings-theme-light',
         'settings-row-colors',
+        'settings-row-feed-background',
         'settings-reduce-motion',
         'settings-row-text-size',
       ],
@@ -467,6 +470,26 @@ describe('Settings › «Кольори»', () => {
     expect(within(colorsScreen).getByRole('button', { name: 'Малахіт' })).toBeSelected();
     await fireEvent.press(screen.getByTestId('colors-back'));
     expect(await screen.findByRole('button', { name: 'Кольори, Малахіт' })).toBeOnTheScreen();
+  });
+
+  it('puts the photo picked in «Фон Стрічки» behind the Feed at once, with its author', async () => {
+    const settings = await renderSettings();
+    await fireEvent.press(screen.getByTestId('settings-row-feed-background'));
+    const picker = within(await screen.findByTestId('feed-background-screen'));
+    expect(picker.getAllByRole('radio')[0]).toBe(picker.getByRole('radio', { name: 'Без фону' }));
+    expect(picker.getByRole('radio', { name: 'Без фону' })).toBeSelected();
+    expect(picker.queryByTestId('feed-backgrounds-credit')).toBeNull();
+
+    await fireEvent.press(picker.getByRole('radio', { name: 'Туман' }));
+    expect(await settings.read()).toMatchObject({ feedBackground: 'tuman' });
+    expect(picker.getByRole('radio', { name: 'Туман' })).toBeSelected();
+    expect(picker.getByText('Фото: Anna Artiukh, Unsplash')).toBeOnTheScreen();
+  });
+
+  it('has no «Фон Стрічки» row while the switch is off', async () => {
+    await renderSettings({ feedBackgrounds: false });
+
+    expect(screen.queryByTestId('settings-row-feed-background')).toBeNull();
   });
 
   it('offers no row while both switches are off', async () => {

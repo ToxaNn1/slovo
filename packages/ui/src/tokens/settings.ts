@@ -440,3 +440,21 @@ export const appIconDrawing = {
   columnGap: 8,
   labelGap: 9,
 } as const;
+
+/**
+ * The «Фон Стрічки» screen: three small Feeds to a row in the photos' shape,
+ * the chosen one ringed in ink across a gap, each name under its own, and the
+ * gap over the line that says whose photo it is.
+ */
+export const feedBackgroundDrawing = {
+  preview: { width: 86, height: 186 },
+  radius: 14,
+  ringGap: 3,
+  ringWidth: 3,
+  /** Three to a row fit the SE's 335 points: 3 × 100 + 2 × 12. */
+  cell: 100,
+  rowGap: 16,
+  columnGap: 12,
+  labelGap: 6,
+  creditGap: 20,
+} as const;
