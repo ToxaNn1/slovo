@@ -27,6 +27,7 @@ import { useInForeground } from '../foreground/in-foreground';
 import { keep } from '../keep';
 import { ReadFailed } from '../read-failed';
 import { useFeedPhoto } from '../settings/feed-background';
+import { LightStatusBar } from '../shell/light-status-bar';
 import { useShown } from '../shown-in-effect';
 
 const { feed: feedStrings } = editionStrings;
@@ -69,8 +70,10 @@ interface ListFeedProps {
  * Its back tile, named for the list, returns to the list's screen.
  */
 export function ListFeedScreen(props: ListFeedProps) {
+  const photo = useFeedPhoto();
   return (
-    <FeedGround photo={useFeedPhoto()}>
+    <FeedGround photo={photo}>
+      {photo !== undefined && <LightStatusBar />}
       <UndoToastProvider>
         <ListFeed {...props} />
       </UndoToastProvider>

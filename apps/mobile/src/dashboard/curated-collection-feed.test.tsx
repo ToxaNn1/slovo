@@ -241,6 +241,9 @@ describe("a Curated Collection's Feed", () => {
     expect(screen.getByTestId('curated-collection-feed-screen')).toHaveStyle({
       backgroundColor: 'transparent',
     });
+    const lightBar = (node: { props: Record<string, unknown> }) =>
+      node.props['statusBarStyle'] === 'light';
+    expect(screen.container.queryAll(lightBar)).toHaveLength(1);
     expect(screen.getByTestId('curated-collection-feed-card-0-scrim', hidden)).toBeTruthy();
     expect(page(0).getByTestId('word-card')).toHaveStyle({ borderColor: 'transparent' });
   });

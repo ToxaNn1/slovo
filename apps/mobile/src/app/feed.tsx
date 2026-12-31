@@ -37,6 +37,7 @@ import { useOpenScreen } from '@/use-open-screen';
 import { useOpenEntry } from '@/entry-ahead';
 import { deviceClock } from '@/device/device-clock';
 import { useFeed } from '@/feed/feed';
+import { LightStatusBar } from '@/shell/light-status-bar';
 import { useShell } from '@/shell-value';
 import { useFeedPhoto } from '@/settings/feed-background';
 import { useSettings } from '@/settings/settings';
@@ -64,9 +65,11 @@ const turnActionLabels = { next: feedStrings.nextEntry, previous: feedStrings.pr
  * is left.
  */
 export default function FeedRoute() {
+  const photo = useFeedPhoto();
   return (
     // The reader's photo lies under the tab bar too, which the screen keeps clear of.
-    <FeedGround photo={useFeedPhoto()} barUnder={useTabBarHeight()}>
+    <FeedGround photo={photo} barUnder={useTabBarHeight()}>
+      {photo !== undefined && <LightStatusBar />}
       <UndoToastProvider>
         <FeedScreen />
       </UndoToastProvider>
