@@ -1,7 +1,7 @@
 import type { ColorTokens } from '@slovo/contracts';
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 
-import { coreTokens, type ColorScheme, type DesignTokens } from '../tokens';
+import { coreTokens, onPhotoColors, type ColorScheme, type DesignTokens } from '../tokens';
 
 /** The design tokens in effect for the colour scheme the app is drawn in. */
 export interface Tokens {
@@ -74,6 +74,45 @@ export function SchemeTokens({
     <TokensProvider tokens={tokens} colorScheme={colorScheme}>
       {children}
     </TokensProvider>
+  );
+}
+
+/**
+ * While `on`, draws everything below as it stands over a Feed Background: in
+ * the dark look of the Colour Set in both Themes, its texts readable over any
+ * photo. The same tree either way, so turning it on remounts nothing.
+ */
+export function PhotoTokens({ on, children }: { on: boolean; children: ReactNode }) {
+  const tokens = useContext(DesignTokensContext);
+  const { colorScheme } = useTokens();
+  const drawn = useMemo(
+    () =>
+      on
+        ? { ...tokens, colors: { ...tokens.colors, dark: onPhotoColors(tokens.colors.dark) } }
+        : tokens,
+    [on, tokens],
+  );
+  return (
+    <TokensProvider tokens={drawn} colorScheme={on ? 'dark' : colorScheme}>
+      {children}
+    </TokensProvider>
+  );
+}
+
+/**
+ * Gives what a screen draws outside itself, such as on the `OverScreen` layer,
+ * the tokens of the place it comes from.
+ */
+export function useTokensHere(): (children: ReactNode) => ReactNode {
+  const tokens = useContext(DesignTokensContext);
+  const { colorScheme } = useTokens();
+  return useCallback(
+    (children: ReactNode) => (
+      <TokensProvider tokens={tokens} colorScheme={colorScheme}>
+        {children}
+      </TokensProvider>
+    ),
+    [tokens, colorScheme],
   );
 }
 

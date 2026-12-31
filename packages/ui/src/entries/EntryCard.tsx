@@ -19,7 +19,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { EntryReveal, RevealFrame } from './reveal';
 import { useCompactLayout, useLemmaSize } from '../providers/FontSizeProvider';
 import { compactCardPadding, entryCardFrame, wordHero } from '../tokens';
-import { useTokens } from '../providers/TokensProvider';
+import { useCardSurface } from './card-surface';
 import { WordTabs } from './WordTabs';
 import { WordHero } from './WordHero';
 import { WordChipStage } from './WordChipStage';
@@ -143,7 +143,7 @@ function EntryCardFace({
   reveal,
 }: EntryCardProps & { concealed: boolean; reveal: () => void }) {
   const { strings } = useEdition();
-  const { colors } = useTokens();
+  const surface = useCardSurface();
   const lemmaSize = useLemmaSize();
   const { sourceTab } = useCardFeatures();
   const frameRef = useOverCardFrameRef();
@@ -179,26 +179,17 @@ function EntryCardFace({
 
   // A clamped tab's last line fades into the card's surface.
   return (
-    <CardGroundContext value={colors.surface}>
+    <CardGroundContext value={surface.ground}>
       <EntryReveal>
         <RevealFrame
           ref={frameRef}
           testID={`${card.kind}-card`}
           style={[
             // The tabbed card takes the page's height, whatever its tab holds,
-            // outlined in ink over the red offset shadow of board p1.
+            // outlined in ink over the red offset shadow of board p1, or bare over a Feed Background.
             styles.card,
+            surface.style,
             {
-              borderColor: colors.ink,
-              boxShadow: [
-                {
-                  offsetX: entryCardFrame.shadow,
-                  offsetY: entryCardFrame.shadow,
-                  blurRadius: 0,
-                  color: colors.accent,
-                },
-              ],
-              backgroundColor: colors.surface,
               borderRadius: entryCardFrame.radius,
               paddingTop: entryCardFrame.padding.top * padding,
               paddingHorizontal: entryCardFrame.padding.side * padding,

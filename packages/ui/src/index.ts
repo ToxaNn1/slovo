@@ -52,6 +52,7 @@ export { EntryKicker } from './entries/EntryKicker';
 export { ExampleMark } from './entries/ExampleMark';
 export { ConfirmationDialog } from './primitives/ConfirmationDialog';
 export { EmptyState } from './primitives/EmptyState';
+export { FeedPageGround } from './primitives/FeedPageGround';
 export { FeedPage, useFeedPage, type FeedPageState, type PagePhase } from './primitives/FeedPage';
 export {
   FEED_LOGO_ROW,
@@ -273,6 +274,7 @@ export {
   dashboard,
   designTokens,
   appearanceTokens,
+  feedBackgroundScrim,
   feedHeader,
   feedLoading,
   disabledOpacity,
@@ -296,6 +298,7 @@ export {
   STACK_AT_FONT_SCALE,
   capitalMarkRoom,
   onFill,
+  withAlpha,
   paddedTypeStyle,
   tightLineDrop,
   typeStyle,
@@ -305,7 +308,14 @@ export {
   type ShareCardFormat,
 } from './tokens';
 export { textScale, useTextScale } from './text-scale';
-export { BrandFonts, TokensProvider, useTokens } from './providers/TokensProvider';
+export {
+  BrandFonts,
+  PhotoTokens,
+  TokensProvider,
+  useSchemeColors,
+  useTokens,
+} from './providers/TokensProvider';
+export { FeedGround, useFeedGround, useTextGround } from './providers/FeedBackgroundProvider';
 export { ReduceMotionProvider } from './providers/ReduceMotionProvider';
 export { OverScreen, OverScreenProvider } from './providers/OverScreenProvider';
 export { RouteProvider, useRouteOnScreen } from './providers/RouteProvider';

@@ -1,8 +1,8 @@
-import type { ColorTokens } from '@slovo/contracts';
 import type { OwnWord } from '@slovo/core';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { capitalised } from '../entries/capitalised';
+import { useCardSurface } from '../entries/card-surface';
 import { TitleRule } from '../entries/EntryCardHead';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
@@ -12,23 +12,15 @@ import { entryCardFrame, roleTextSize, space, typeStyle } from '../tokens';
 
 /**
  * The frame of an Own Word's card, in the Feed and on its screen alike: an
- * Entry card's, outlined in ink over the red offset shadow. It fills its page.
+ * Entry card's, its look over a Feed Background too. It fills its page.
  */
-export function ownWordFrame(colors: ColorTokens, pressed = false): ViewStyle[] {
-  return [
+export function useOwnWordFrame(): (pressed?: boolean) => ViewStyle[] {
+  const { colors } = useTokens();
+  const { style } = useCardSurface();
+  return (pressed = false) => [
     styles.card,
-    {
-      backgroundColor: pressed ? colors.surfaceSunken : colors.surface,
-      borderColor: colors.ink,
-      boxShadow: [
-        {
-          offsetX: entryCardFrame.shadow,
-          offsetY: entryCardFrame.shadow,
-          blurRadius: 0,
-          color: colors.accent,
-        },
-      ],
-    },
+    style,
+    ...(pressed ? [{ backgroundColor: colors.surfaceSunken }] : []),
   ];
 }
 

@@ -20,7 +20,7 @@ import {
   REPO_DIR,
   type EditionJsonFile,
 } from '@slovo/language-pack/edition';
-import { coreTokens } from '@slovo/ui/tokens';
+import { coreTokens, feedBackgroundScrim, onPhotoColors, withAlpha } from '@slovo/ui/tokens';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -2187,6 +2187,20 @@ describe('WCAG AA contrast of every colour set', () => {
       }
     },
   );
+});
+
+describe('WCAG AA contrast over a Feed Background (ADR 0250)', () => {
+  it.each(colorSets)('keeps every text of %s at 4.5:1 or more over a white photo', (_, set) => {
+    const { background } = set.dark;
+    const { still, text } = feedBackgroundScrim;
+    // The cards, the header and the tab bar all lie on the text scrim over the still one.
+    const photo = `rgb(${over(withAlpha(background, still), '#FFFFFF').join(', ')})`;
+    const ground = over(withAlpha(background, text), photo);
+    const colors = onPhotoColors(set.dark);
+    for (const role of ['ink', 'muted', 'accentText', 'correct', 'wrong'] as const) {
+      expect(contrast(parseColor(colors[role]), ground), role).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
 
 type Rgb = readonly [number, number, number];

@@ -10,6 +10,7 @@ import {
   type TextSizeStep,
 } from '../providers/FontSizeProvider';
 import { useTaps } from '../providers/TapsProvider';
+import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
 import { TextsSettling, useTextsSettling } from '../primitives/TextFit';
@@ -243,6 +244,7 @@ function FitPanel({
 }) {
   const tokens = useTokens();
   const ground = useContext(CardGroundContext);
+  const onPhoto = useOnFeedPhoto();
   const { strings, voice } = useEdition();
   const { size } = useWordTextSizes();
   const from = size;
@@ -415,6 +417,8 @@ function FitPanel({
           {hides &&
             !opensItself &&
             lastShown?.kind === 'text' &&
+            // Over a photo no one colour is the ground, so the line ends as it is.
+            !onPhoto &&
             ground !== undefined &&
             fadeWidth > 0 && (
               <LineEndFade

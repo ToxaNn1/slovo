@@ -40,6 +40,7 @@ export function ScreenEnter({
   focused,
   onEntered,
   barUnder = 0,
+  cover,
   testID,
   children,
 }: {
@@ -55,6 +56,8 @@ export function ScreenEnter({
    * bar: the red band stops above it, so it never shows through (owner, 06.12).
    */
   barUnder?: number;
+  /** The colour of the wipe, for a screen whose ground is not the Theme's; the background without it. */
+  cover?: string | undefined;
   testID?: string;
   children: ReactNode;
 }) {
@@ -156,7 +159,7 @@ export function ScreenEnter({
             >
               <Polygon
                 points={`0,0 ${String(coverWidth)},0 ${String(coverWidth - slant)},1 0,1`}
-                fill={colors.background}
+                fill={cover ?? colors.background}
               />
             </Svg>
           </Animated.View>

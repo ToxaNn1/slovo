@@ -7,6 +7,7 @@ import {
   SaveProgressCard,
   EndOfCycleCard,
   EntryCard,
+  FeedGround,
   FeedHeaderBar,
   FeedPageFrame,
   FirstWeekCard,
@@ -18,7 +19,7 @@ import {
   QuickQuestionRound,
   ClearOfToasts,
   UndoToastProvider,
-  useTokens,
+  useFeedGround,
   VerticalPager,
   YesterdayCard,
   type VerticalPagerHandle,
@@ -37,6 +38,7 @@ import { useOpenEntry } from '@/entry-ahead';
 import { deviceClock } from '@/device/device-clock';
 import { useFeed } from '@/feed/feed';
 import { useShell } from '@/shell-value';
+import { useFeedPhoto } from '@/settings/feed-background';
 import { useSettings } from '@/settings/settings';
 import { gameModeStrings } from '@/game/game-modes';
 import { useFeedHeaderRows } from '@/feed/feed-page';
@@ -63,9 +65,12 @@ const turnActionLabels = { next: feedStrings.nextEntry, previous: feedStrings.pr
  */
 export default function FeedRoute() {
   return (
-    <UndoToastProvider>
-      <FeedScreen />
-    </UndoToastProvider>
+    // The reader's photo lies under the tab bar too, which the screen keeps clear of.
+    <FeedGround photo={useFeedPhoto()} barUnder={useTabBarHeight()}>
+      <UndoToastProvider>
+        <FeedScreen />
+      </UndoToastProvider>
+    </FeedGround>
   );
 }
 
@@ -77,7 +82,7 @@ function FeedScreen() {
     place: useShell().readerPlace,
     voice,
   });
-  const { colors } = useTokens();
+  const ground = useFeedGround();
   const inEffect = useEditionInEffect();
   const header = useFeedHeaderRows();
   // The pager's height before its layout: the window over the tabs' bar.
@@ -132,7 +137,7 @@ function FeedScreen() {
     return <Placeholder message={editionStrings.noWords[mixPlaceOf(inEffect)]} />;
 
   return (
-    <View testID="home" style={[styles.screen, { backgroundColor: colors.background }]}>
+    <View testID="home" style={[styles.screen, { backgroundColor: ground }]}>
       {/* Each time the Feed comes back in sight, its first card plays the full reveal again. */}
       <SwipeDemoStage demo={gesturesDemo}>
         <RevealPace fast={inEffect.isFeatureEnabled('fastReveal')} visiting={feed.inSight}>

@@ -10,6 +10,8 @@ import {
 } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useTokensHere } from './TokensProvider';
+
 interface Over {
   readonly owner: string;
   readonly node: ReactNode;
@@ -56,7 +58,10 @@ export function OverScreenProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Draws its content on the layer of the `OverScreenProvider` around it, or in its place with none. */
+/**
+ * Draws its content on the layer of the `OverScreenProvider` around it, or in
+ * its place with none, in the tokens of its place either way.
+ */
 export function OverScreen({
   covers = false,
   children,
@@ -67,9 +72,10 @@ export function OverScreen({
 }) {
   const draw = useContext(OverScreenContext);
   const owner = useId();
+  const inTokensHere = useTokensHere();
   useLayoutEffect(() => {
-    draw?.(owner, { node: children, covers });
-  }, [draw, owner, children, covers]);
+    draw?.(owner, { node: inTokensHere(children), covers });
+  }, [draw, owner, inTokensHere, children, covers]);
   useEffect(
     () => () => {
       draw?.(owner, undefined);

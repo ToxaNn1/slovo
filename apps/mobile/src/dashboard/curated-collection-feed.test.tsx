@@ -157,7 +157,10 @@ async function settle(action: () => unknown = () => undefined) {
 }
 
 /** The app on the collection's screen, with the routes its cards open. */
-async function renderCollection(initialUrl = '/curated-collection/cc_mishani') {
+async function renderCollection(
+  initialUrl = '/curated-collection/cc_mishani',
+  feedBackground = 'none',
+) {
   await renderApp(
     {
       index: () => <View testID="home" />,
@@ -165,7 +168,7 @@ async function renderCollection(initialUrl = '/curated-collection/cc_mishani') {
       'curated-collection-feed/[collectionId]': CuratedCollectionFeedScreen,
       'search/[entryId]': EntryFromSearchScreen,
     },
-    { shell: shellOf(), initialUrl },
+    { shell: shellOf(), initialUrl, settings: { feedBackground } },
   );
   await settle();
 }
@@ -223,6 +226,23 @@ describe("a Curated Collection's Feed", () => {
         `Добірка\u00a0· Мішанина\u00a0· ${String(place)}\u00a0з\u00a03`,
       );
     }
+  });
+
+  it('stands on the Feed Background the reader chose, one photo under its cards', async () => {
+    await open();
+    await renderCollection('/curated-collection/cc_mishani', 'zyma');
+    const hidden = { includeHiddenElements: true };
+    expect(screen.queryByTestId('feed-photo', hidden)).toBeNull();
+
+    await settle(() => fireEvent.press(screen.getByTestId('curated-collection-entry-w_tykhyi')));
+    await layOut();
+
+    expect(screen.getAllByTestId('feed-photo-image', hidden)).toHaveLength(1);
+    expect(screen.getByTestId('curated-collection-feed-screen')).toHaveStyle({
+      backgroundColor: 'transparent',
+    });
+    expect(screen.getByTestId('curated-collection-feed-card-0-scrim', hidden)).toBeTruthy();
+    expect(page(0).getByTestId('word-card')).toHaveStyle({ borderColor: 'transparent' });
   });
 
   it('makes nothing Seen and leaves History as it was', async () => {

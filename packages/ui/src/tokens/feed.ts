@@ -26,6 +26,15 @@ export const gesturesHint = {
 } as const;
 
 /**
+ * The scrim between a Feed Background and what is drawn over it (ADR 0250), in
+ * the dark background of the Colour Set: `still` over the whole photo, `text`
+ * over that wherever a text may stand, and how tall the edge between the two
+ * is. `still` and `text` together cover 78% of the photo, so a text keeps 4.5:1
+ * even over its white parts (`onPhotoColors`).
+ */
+export const feedBackgroundScrim = { still: 0.25, text: 0.71, fade: 56 } as const;
+
+/**
  * The Feed's header, from the design (board XFeed): the side of the mark
  * (the red wedge with the cream S), the gap between
  * today and the Streak pill, and how tall the fade at its lower edge is,

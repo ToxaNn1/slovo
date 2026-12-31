@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { EntryKicker } from '../entries/EntryKicker';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
-import { ownWordFrame, OwnWordTitle } from '../saved/OwnWordFrame';
+import { OwnWordTitle, useOwnWordFrame } from '../saved/OwnWordFrame';
 import { roleTextSize, typeStyle } from '../tokens';
 
 /**
@@ -16,6 +16,7 @@ import { roleTextSize, typeStyle } from '../tokens';
 export function OwnWordFeedCard({ word, onOpen }: { word: OwnWord; onOpen: () => void }) {
   const tokens = useTokens();
   const { colors } = tokens;
+  const frame = useOwnWordFrame();
   const { strings, voice } = useEdition();
   const { one, partsOfSpeech } = strings.ownWords;
   return (
@@ -27,7 +28,7 @@ export function OwnWordFeedCard({ word, onOpen }: { word: OwnWord; onOpen: () =>
       )}
       {...voice}
       onPress={onOpen}
-      style={({ pressed }) => ownWordFrame(colors, pressed)}
+      style={({ pressed }) => frame(pressed)}
     >
       <EntryKicker testID="feed-own-word-kicker" label={one} />
       <OwnWordTitle word={word} testID="feed-own-word" />
