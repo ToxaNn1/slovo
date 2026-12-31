@@ -36,6 +36,20 @@ export const gesturesHint = {
 export const feedBackgroundScrim = { still: 0.13, underText: 0.6, ground: 0.1, fade: 56 } as const;
 
 /**
+ * The Feed over a Feed Background, drawn calmer (mock «А», owner 31.12): the
+ * side of the logo's mark; the thin mark under the chosen tab and how far under
+ * its name; the least room between two Word Chips, which holds their dot; how
+ * far the glow of a chip reaches past its text; and the side of the speaker.
+ */
+export const calmLook = {
+  logo: 28,
+  tabMark: { height: 3, gap: 6 },
+  dot: 14,
+  glow: { horizontal: 6, vertical: 4 },
+  speaker: 22,
+} as const;
+
+/**
  * The Feed's header, from the design (board XFeed): the side of the mark
  * (the red wedge with the cream S), the gap between
  * today and the Streak pill, and how tall the fade at its lower edge is,

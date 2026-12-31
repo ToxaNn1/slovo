@@ -1,8 +1,15 @@
-import { EditionProvider, PronunciationButton, TokensProvider, coreTokens } from '@slovo/ui';
+import {
+  EditionProvider,
+  FeedGround,
+  PronunciationButton,
+  TokensProvider,
+  coreTokens,
+} from '@slovo/ui';
 import { expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 
 import { testStrings } from '../test-strings';
+import { minTouchTarget } from '../tokens';
 import { OnAccentProvider } from './on-accent';
 
 const light = {
@@ -36,3 +43,26 @@ it.each([
 
   expect(screen.getByTestId('word-pronunciation')).toHaveStyle({ backgroundColor: fill });
 });
+
+it.each(['idle', 'playing'] as const)(
+  'has no ring and no fill over a Feed Background while %s, and keeps its touch target',
+  async (state) => {
+    await render(
+      <EditionProvider
+        edition={{ locale: 'en' }}
+        strings={testStrings({ wordCard: { pronunciation: { label: 'Listen', stop: 'Stop' } } })}
+      >
+        <FeedGround photo={{ source: 7, brightest: 0.85 }}>
+          <PronunciationButton state={state} onPress={jest.fn()} onDismissMessage={jest.fn()} />
+        </FeedGround>
+      </EditionProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: state === 'idle' ? 'Listen' : 'Stop' })).toHaveStyle({
+      borderColor: 'transparent',
+      backgroundColor: 'transparent',
+      width: minTouchTarget,
+      height: minTouchTarget,
+    });
+  },
+);

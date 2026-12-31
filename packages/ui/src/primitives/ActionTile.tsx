@@ -10,8 +10,8 @@ import { PressedTile, type TileTone } from './PressedTile';
 
 /**
  * How an action row draws its actions: raised `tiles` with a label under
- * each icon, under a Word card, bare `icons`, under a Correction, Idiom,
- * Synonym Row or Tip card, or dark `corner` tiles in the card's corner.
+ * each icon, dark `corner` tiles in the card's corner, or bare `icons` there
+ * over a Feed Background.
  */
 export type ActionRowLook = 'tiles' | 'icons' | 'corner';
 
@@ -82,8 +82,8 @@ const tones: Record<ActionMark, TileTone> = { none: 'tile', favorite: 'accent', 
 
 /**
  * One action of the action row (XActions): as a tile, a raised face with the
- * icon over its `label`; in a row of icons, the icon alone, on the red of
- * Favorites when so marked. A `mark` fills the icon: red with a heart in `onAccent`
+ * icon over its `label`; in the card's corner, the icon alone, with a tile or bare,
+ * filled in red inside its outline for Favorites. A `mark` fills the icon: red with a heart in `onAccent`
  * for Favorites, the Theme's ink for a filed Collection, its inner path in
  * the face's colour. Disabled, it is dimmed and takes no press. VoiceOver
  * reads `accessibilityLabel`, what a tap will do, and a mark as selected.
@@ -112,8 +112,8 @@ export function ActionTile({
   const { colors } = tokens;
   const { voice } = useEdition();
   const color = { none: colors.ink, favorite: colors.onAccent, filed: colors.background }[mark];
-  // A corner tile is a bare Pressable, so it tells its tap itself, as a PressedTile does.
-  const cornerPress = useTapped(testID, onPress);
+  // A corner tile or a bare icon is a bare Pressable, so it tells its tap itself, as a PressedTile does.
+  const barePress = useTapped(testID, onPress);
   const common = {
     onPress,
     disabled,
@@ -122,26 +122,25 @@ export function ActionTile({
     accessibilityState: { selected: mark !== 'none' },
     ...voice,
   };
-  if (look === 'corner') {
+  if (look !== 'tiles') {
     // The boards outline the corner's tiles in the Theme's ink on the card's surface, the icon in the ink.
+    const tiled = look === 'corner';
     return (
       <Pressable
         {...common}
-        onPress={cornerPress}
+        onPress={barePress}
         accessibilityRole="button"
-        hitSlop={cornerTile.hitSlop}
+        hitSlop={tiled ? cornerTile.hitSlop : undefined}
         style={({ pressed }) => [
-          styles.corner,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.ink,
-            opacity: pressed ? pressedFade : 1,
-          },
+          tiled
+            ? [styles.corner, { backgroundColor: colors.surface, borderColor: colors.ink }]
+            : styles.compact,
+          { opacity: pressed ? pressedFade : 1 },
         ]}
       >
-        <View style={styles.upright}>
+        <View style={tiled && styles.upright}>
           {icon({
-            size: cornerTile.icon,
+            size: tiled ? cornerTile.icon : actionTile.compact.icon,
             color: colors.ink,
             filled: mark !== 'none',
             // A favorite heart is filled red inside its ink outline; a filed bookmark is ink with its check cut in the surface.
@@ -150,25 +149,6 @@ export function ActionTile({
           })}
         </View>
       </Pressable>
-    );
-  }
-  if (look === 'icons') {
-    const iconColor = mark === 'favorite' ? colors.onAccent : colors.ink;
-    return (
-      <PressedTile
-        {...common}
-        tone="none"
-        radius={actionTile.compact.radius}
-        faceStyle={[styles.compact, mark === 'favorite' && { backgroundColor: colors.heart }]}
-      >
-        {icon({
-          size: actionTile.compact.icon,
-          color: iconColor,
-          filled: mark !== 'none',
-          // On the bare card the check of a filed bookmark is cut in the card's colour.
-          innerColor: mark === 'filed' ? colors.surface : iconColor,
-        })}
-      </PressedTile>
     );
   }
   return (
