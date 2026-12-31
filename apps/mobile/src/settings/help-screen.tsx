@@ -19,6 +19,8 @@ import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useSystemBarRoom } from '../system-bar-room';
+
 import { logError } from '../diagnostics/log';
 import { editionStrings } from '../edition/edition';
 import { useSendFeedback } from '../feedback/feedback-send';
@@ -48,6 +50,7 @@ function HelpList() {
   const router = useRouter();
   const send = useSendFeedback();
   const [writing, setWriting] = useState(false);
+  const systemBar = useSystemBarRoom();
   return (
     <SafeAreaView
       testID="help"
@@ -71,7 +74,7 @@ function HelpList() {
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         testID="help-scroll"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: space[8] + systemBar }]}
       >
         {/* One condition per row: the group draws its hairlines between its children. */}
         {(send !== undefined || Platform.OS === 'ios') && (
@@ -191,7 +194,7 @@ function SupportCodeRow() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   bar: { paddingHorizontal: space[5], paddingTop: space[2] },
-  content: { paddingHorizontal: space[5], paddingBottom: space[8] },
+  content: { paddingHorizontal: space[5] },
   section: { marginTop: space[6] },
   code: { padding: rowPadding, gap: space[1] },
 });

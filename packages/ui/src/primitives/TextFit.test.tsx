@@ -38,6 +38,10 @@ function FittedLine({ text, fitFor = text }: { text: string; fitFor?: string }) 
 const measure = () => screen.getByTestId('measure', { includeHiddenElements: true });
 
 describe('shrunkFontSize', () => {
+  it('never draws under a pixel, for Android closes the app on a font size of 0', () => {
+    expect(Math.ceil(shrunkFontSize(26, 0.001, 2) * 2)).toBe(1);
+  });
+
   it('draws a shrunk text a whole pixel smaller on Android, where it is drawn rounded up', () => {
     // 12 pt at 0.961 is 23.06 px, which Android draws at 24, its full size (#2869).
     const size = shrunkFontSize(12, 0.961, 2);

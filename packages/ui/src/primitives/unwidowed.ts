@@ -19,8 +19,13 @@ export function unwidowed(text: string): string {
  * space, so it never ends a line or stands alone on one: «Людина і / тіло»
  * wraps as «Людина / і тіло», «ціль: 1 з / 10 слів» as «ціль: / 1 з 10 слів»
  * (QA 10.12). Only spaces between words are swapped, never a letter inside
- * one, one space for one character, so a range in the text still holds.
+ * one, one space for one character, so a range in the text still holds. With
+ * `numbers` false a number is left free: in a column a word wide, «500» held to
+ * «підтверджених» made one long word of the two, which shrank the text.
  */
-export function shortWordsHeld(text: string): string {
-  return text.replace(/(?<=^|[\s«„“"'(])(\p{L}\p{M}*|\p{Nd}+) (?=\S)/gu, `$1${NO_BREAK}`);
+export function shortWordsHeld(text: string, numbers = true): string {
+  const held = numbers
+    ? /(?<=^|[\s«„“"'(])(\p{L}\p{M}*|\p{Nd}+) (?=\S)/gu
+    : /(?<=^|[\s«„“"'(])(\p{L}\p{M}*) (?=\S)/gu;
+  return text.replace(held, `$1${NO_BREAK}`);
 }

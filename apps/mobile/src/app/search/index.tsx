@@ -34,6 +34,7 @@ import { useEditionInEffect } from '@/edition/remote-switches';
 import { MascotAs } from '@/mascot-as';
 import { useOwnWordForm } from '@/saved/own-word-form';
 import { ListTopButton } from '@/shell/list-top';
+import { useSystemBarRoom } from '@/system-bar-room';
 import {
   resultLabel,
   searchEntryHref,
@@ -63,6 +64,7 @@ const { search: strings, ownWords: ownWordStrings } = editionStrings;
  */
 export default function SearchScreen() {
   const [query, setQuery] = useState('');
+  const systemBar = useSystemBarRoom();
   const model = useSearchScreen(query);
   const openResult = useOpenSearchResult(query);
   const fieldEmpty = query.trim() === '';
@@ -88,6 +90,7 @@ export default function SearchScreen() {
         onTouchStart={scroll.onTouchStart}
         onScrollBeginDrag={scroll.onScrollBeginDrag}
         contentContainerStyle={[
+          { paddingBottom: space[8] + systemBar },
           styles.content,
           ownWordsShown && !fieldEmpty && model.state === 'nothingFound' && styles.overKeyboard,
         ]}
@@ -299,7 +302,7 @@ function Welcome({ onRun }: { onRun: (query: string) => void }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   // The list grows to the screen, so «Нічого не знайдено» sits in the middle of it.
-  content: { flexGrow: 1, paddingBottom: space[8] },
+  content: { flexGrow: 1 },
   // With «Додати моє слово» it stands under the field, as the mock-up draws it: in the
   // middle the keyboard of the field covered the button on an iPhone SE.
   overKeyboard: { flexGrow: 0 },

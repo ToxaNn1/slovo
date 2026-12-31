@@ -135,6 +135,25 @@ describe('BadgeGrid', () => {
     expect(screen.queryByText('Won a hard round', asIs)).toBeNull();
   });
 
+  it('leaves the number of a card name free to stand on a line of its own', async () => {
+    await render(
+      <EditionProvider edition={{ locale: 'en' }} strings={strings}>
+        <BadgeGrid
+          families={families}
+          badges={[{ ...levelFive, id: 'learned-500', name: '500 confirmed' }]}
+          size="screen"
+          statusOf={() => 'Not yet'}
+          onPress={() => undefined}
+        />
+      </EditionProvider>,
+    );
+    // Held together the two made one long word, and every name of the screen shrank to it.
+    const words = screen.getByTestId('badge-learned-500-name-words', {
+      includeHiddenElements: true,
+    });
+    expect(words).toHaveTextContent('500\nconfirmed', { normalizer: (text: string) => text });
+  });
+
   it('writes no name under the marks of the Profile', async () => {
     await draw(() => undefined);
     expect(screen.getByTestId('badge-streak-3-mark-symbol')).toHaveTextContent('3');
