@@ -6,6 +6,7 @@ import { newestFirst } from '../in-turn';
 import type { Backend, Json, RecordChange, RequestFailure, UserStateChanges } from '../ports';
 import { progressRecords } from '../progress/records';
 import { HISTORY_CAP } from '../saved/history';
+import { keepHeldChanges } from '../user-state/held-writes';
 import type { PendingChange, TrackedUserState } from '../user-state/tracked-user-state';
 import { declareRecords } from '../user-state/user-state-record';
 import { heightOf, isDropped, syncMarkOf, syncs, userStateRecords } from '../user-state-schema';
@@ -435,6 +436,7 @@ export function createSyncExchange({
 
   /** The whole sync: the pull, then the push. */
   async function sync(token: string, account: string): Promise<SyncResult> {
+    await keepHeldChanges(userState);
     const keptFor = await userState.read(syncCursorAccount);
     if (keptFor !== undefined && keptFor !== account) {
       // Another Account's place says nothing of this one's records.
@@ -461,6 +463,7 @@ export function createSyncExchange({
       refusal = undefined;
     },
     async push(token, account) {
+      await keepHeldChanges(userState);
       const [keptFor, cursor] = await Promise.all([
         userState.read(syncCursorAccount),
         userState.cursor(),

@@ -7,6 +7,7 @@ import {
   createMemoryContentPort,
 } from './testing';
 import { fakeClock, seededRandom, settle, testEdition, word } from './test-support';
+import { createSyncExchange } from './sync/exchange';
 import { userStateRecords } from './user-state-schema';
 import { openTrackedUserState } from './user-state/tracked-user-state';
 import { createMemoryUserStatePort } from './user-state/user-state';
@@ -413,6 +414,66 @@ describe('the Feed read on a full disk', () => {
     expect(pending.get(`history.${chosen}`)?.changedAt).toEqual(readAt);
     expect(pending.get('favorites.w_03')?.changedAt).toEqual(run.time.clock.now());
     expect(records.has(`history.${chosen}`)).toBe(true);
+  });
+
+  /** Another device's change of the Entry's History record, made at `at`, meets one read and held here at 08:00. */
+  async function syncedAfter(at: string, value: string | null) {
+    const { records, disk, launch } = await fullOnDayTwo();
+    const run = await launch(DAY_TWO);
+    const app = await run.open();
+    const key = `history.${wordOfTheDayIn(app)}`;
+    await seeFirstCard(app, run.time);
+    run.time.set('2026-10-15T12:00:00+03:00');
+    const pushed: string[] = [];
+    const backend: Pick<Backend, 'sync'> = {
+      sync: {
+        pull: () =>
+          Promise.resolve({
+            records: [{ key, value, changedAt: new Date(at).getTime() }],
+            cursor: 1,
+            more: false,
+          }),
+        push: ({ changes }) => {
+          pushed.push(...changes.map((change) => change.key));
+          return Promise.resolve({});
+        },
+      },
+    };
+    const exchange = createSyncExchange({ userState: run.userState, backend, editionId: 'test' });
+    const sync = () => exchange.sync('token', 'reader@example.com');
+    return { records, disk, key, pushed, sync, app };
+  }
+
+  it('lets a later deletion of another device win over what it held', async () => {
+    const { records, disk, key, pushed, sync, app } = await syncedAfter(
+      '2026-10-15T11:00:00+03:00',
+      null,
+    );
+    disk.full = false;
+    await sync();
+    await app.favorites.add('w_03');
+
+    expect(records.has(key)).toBe(false);
+    expect(pushed).not.toContain(key);
+  });
+
+  it('keeps what it held over an earlier record of another device', async () => {
+    const { records, disk, key, pushed, sync } = await syncedAfter(
+      '2026-10-14T11:00:00+03:00',
+      seenAt('2026-10-14T08:00:00.000Z'),
+    );
+    disk.full = false;
+    await sync();
+
+    expect(records.get(key)).toContain('2026-10-15');
+    expect(pushed).toContain(key);
+  });
+
+  it('does not sync while what it held cannot be kept', async () => {
+    const { pushed, sync } = await syncedAfter('2026-10-15T11:00:00+03:00', null);
+
+    await expect(sync()).rejects.toThrow(FULL);
+    expect(pushed).toEqual([]);
   });
 
   it('never writes what it read over a record Sync wrote since', async () => {

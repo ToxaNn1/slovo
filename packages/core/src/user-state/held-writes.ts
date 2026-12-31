@@ -40,6 +40,27 @@ function heldFor(userState: UserState): Held {
   return held;
 }
 
+/** Writes what is held, with the time each change was made at; rejects while the device takes no write. */
+async function writeHeld(userState: UserState, held: Held): Promise<void> {
+  if (held.changes.size === 0) return;
+  const before = new Map(held.madeAt);
+  // The maps themselves, not copies: the user state reads them once the write's turn comes, when a
+  // record written ahead of it, such as by Sync, is no longer among the changes held.
+  await userState.write(held.changes, held.madeAt);
+  // What is left of it stands higher in the user state already; one held meanwhile waits for the next write.
+  for (const [key, at] of before) if (held.madeAt.get(key) === at) letGo(held, key);
+}
+
+/**
+ * Writes what is held for the user state before a sync, so the sync weighs it
+ * by the time it was made at, as any pending change. Rejects while the device
+ * takes no write: a sync then would take what is held for never made.
+ */
+export function keepHeldChanges(userState: UserState): Promise<void> {
+  const held = heldFor(userState);
+  return held.inTurn(() => writeHeld(userState, held));
+}
+
 /**
  * The user state of a composition that opens, and whose Feed is read, also
  * when the device takes no write, such as with a full disk (ADR 0013).
@@ -82,18 +103,7 @@ export function holdRefusedWrites({
   let opening = true;
 
   /** Writes what is held, if the device takes it by now; its failure was reported as it was held. */
-  async function keepHeld(): Promise<void> {
-    const before = new Map(madeAt);
-    try {
-      // The map itself, not a copy: the user state reads it once the write's turn comes, when a
-      // record written ahead of it, such as by Sync, is no longer among the changes held.
-      await userState.write(held, madeAt);
-    } catch {
-      return;
-    }
-    // What is left of it stands higher in the user state already; one held meanwhile waits for the next write.
-    for (const [key, at] of before) if (madeAt.get(key) === at) letGo(holding, key);
-  }
+  const tryHeld = () => writeHeld(userState, holding).catch(() => undefined);
 
   function hold(changes: UserStateChanges): void {
     for (const [key, value] of changes) {
@@ -108,7 +118,7 @@ export function holdRefusedWrites({
     holding.waiting += 1;
     try {
       await inTurn(async () => {
-        await keepHeld();
+        await tryHeld();
         await write();
       });
     } finally {
