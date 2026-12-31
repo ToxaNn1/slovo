@@ -20,9 +20,16 @@ type Status = 'granted' | 'denied' | 'undetermined';
 function mockNotifications({
   status = 'granted',
   answer = 'granted',
+  canAskAgain = false,
+  granted = status === 'granted',
   lastResponse = null,
-}: { status?: Status; answer?: Status; lastResponse?: NotificationResponse | null } = {}) {
-  const permission = (value: Status) => ({ status: value, granted: value === 'granted' });
+}: {
+  status?: Status;
+  answer?: Status;
+  canAskAgain?: boolean;
+  granted?: boolean;
+  lastResponse?: NotificationResponse | null;
+} = {}) {
   const tapListeners: ((response: NotificationResponse) => void)[] = [];
   const stopListening = vi.fn();
   const module = {
@@ -32,8 +39,10 @@ function mockNotifications({
     setNotificationChannelAsync: vi.fn((_id: string, _channel: NotificationChannelInput) =>
       Promise.resolve(null),
     ),
-    getPermissionsAsync: vi.fn(() => Promise.resolve(permission(status))),
-    requestPermissionsAsync: vi.fn(() => Promise.resolve(permission(answer))),
+    getPermissionsAsync: vi.fn(() => Promise.resolve({ status, granted, canAskAgain })),
+    requestPermissionsAsync: vi.fn(() =>
+      Promise.resolve({ status: answer, granted: answer === 'granted', canAskAgain }),
+    ),
     cancelAllScheduledNotificationsAsync: vi.fn(() => Promise.resolve()),
     scheduleNotificationAsync: vi.fn<(request: NotificationRequestInput) => Promise<string>>(() =>
       Promise.resolve('id'),
@@ -324,6 +333,43 @@ describe('the notification scheduler on expo-notifications', () => {
       'denied',
     );
     expect(denied.module.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('asks on Android 13 and later, where a permission never asked for reads as denied', async () => {
+    const { module, notifications } = mockNotifications({
+      status: 'denied',
+      canAskAgain: true,
+      answer: 'granted',
+    });
+    const scheduler = createNotificationScheduler(notifications, android);
+
+    expect(await scheduler.permission()).toBe('not-asked');
+    expect(await scheduler.askPermission()).toBe('allowed');
+    expect(module.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers denied once the reader refuses on Android, though it may ask again', async () => {
+    const { notifications } = mockNotifications({
+      status: 'denied',
+      canAskAgain: true,
+      answer: 'denied',
+    });
+
+    expect(await createNotificationScheduler(notifications, android).askPermission()).toBe(
+      'denied',
+    );
+  });
+
+  it('reports denied on Android when only the phone’s settings can allow it', async () => {
+    const report = (granted: boolean, canAskAgain: boolean) =>
+      createNotificationScheduler(
+        mockNotifications({ status: 'denied', granted, canAskAgain }).notifications,
+        android,
+      ).permission();
+
+    // Refused for good, and allowed but switched off in the phone's settings.
+    expect(await report(false, false)).toBe('denied');
+    expect(await report(true, true)).toBe('denied');
   });
 
   it('without the module reports not asked yet, asks nothing and schedules nothing', async () => {

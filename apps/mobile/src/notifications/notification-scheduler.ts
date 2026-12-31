@@ -222,8 +222,15 @@ function schedulerOn(
     });
   }
 
+  /**
+   * Android 13 and later reads a permission never asked for as denied, so
+   * there `canAskAgain` tells the two apart. A permission given with the
+   * notifications switched off in the phone's settings can't be asked for.
+   */
   async function permission(): Promise<NotificationPermission> {
-    return permissionOf(await notifications.getPermissionsAsync());
+    const current = await notifications.getPermissionsAsync();
+    const askable = environment.platform === 'android' && !current.granted && current.canAskAgain;
+    return askable ? 'not-asked' : permissionOf(current);
   }
 
   /** The last replacement asked, which the next one waits for, so two never interleave. */
