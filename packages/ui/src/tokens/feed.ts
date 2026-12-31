@@ -27,12 +27,13 @@ export const gesturesHint = {
 
 /**
  * The scrim between a Feed Background and what is drawn over it (ADR 0250), in
- * the dark background of the Colour Set: `still` over the whole photo, `text`
- * over that wherever a text may stand, and how tall the edge between the two
- * is. `still` and `text` together cover 78% of the photo, so a text keeps 4.5:1
- * even over its white parts (`onPhotoColors`).
+ * the dark background of the Colour Set: `still` covers the whole photo, and
+ * wherever a text may stand the cover grows to at least `underText`, and
+ * further until the photo's bright parts are no lighter than the WCAG
+ * luminance `ground` (`photoScrim`). `fade` is how tall the edge between the
+ * two is.
  */
-export const feedBackgroundScrim = { still: 0.25, text: 0.71, fade: 56 } as const;
+export const feedBackgroundScrim = { still: 0.13, underText: 0.6, ground: 0.1, fade: 56 } as const;
 
 /**
  * The Feed's header, from the design (board XFeed): the side of the mark

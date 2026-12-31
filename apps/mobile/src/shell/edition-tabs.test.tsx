@@ -6,7 +6,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
-import { feedBackgroundScrim, OverScreen, withAlpha } from '@slovo/ui';
+import { OverScreen, photoScrim, withAlpha } from '@slovo/ui';
 import { motion } from '@slovo/ui/tokens';
 
 import { useTopOnReturn } from '../dashboard/top-on-return';
@@ -14,7 +14,7 @@ import { NotificationTaps } from '../entries/notification-taps';
 import { ScreenStack } from '../entries/screen-stack';
 import { createLinkRelay } from '../entries/widget-entry-links';
 import { screenSettled } from '../use-open-screen';
-import { editionStrings, editionTokens } from '../edition/edition';
+import { editionStrings, editionTokenFile, editionTokens } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
 import * as homeLayout from '../app/(home)/_layout';
 import * as mixLayout from '../app/mix/_layout';
@@ -472,7 +472,9 @@ describe('the «Стрічка» tab', () => {
     const { light, dark } = editionTokens.colors;
     await renderTabs('/feed', edition, {}, { theme: 'light', feedBackground: 'osin' });
     expect(screen.getByText(tabs.home)).toHaveStyle({ color: dark.ink });
-    const bar = { backgroundColor: withAlpha(dark.background, feedBackgroundScrim.text) };
+    const { brightest = 0 } =
+      editionTokenFile.feedBackgrounds?.find(({ id }) => id === 'osin') ?? {};
+    const bar = { backgroundColor: withAlpha(dark.background, photoScrim(dark, brightest).text) };
     expect(barAround(screen.getByTestId('tab-home'), bar)).toBe(true);
 
     await settle(() => fireEvent.press(screen.getByText(tabs.saved)));

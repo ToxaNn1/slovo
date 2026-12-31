@@ -78,22 +78,32 @@ export function SchemeTokens({
 }
 
 /**
- * While `on`, draws everything below as it stands over a Feed Background: in
- * the dark look of the Colour Set in both Themes, its texts readable over any
- * photo. The same tree either way, so turning it on remounts nothing.
+ * Draws everything below as it stands over a Feed Background as bright as
+ * `brightest`: in the dark look of the Colour Set in both Themes, its texts
+ * readable over that photo. With undefined it draws it as it is. The same tree
+ * either way, so a change remounts nothing.
  */
-export function PhotoTokens({ on, children }: { on: boolean; children: ReactNode }) {
+export function PhotoTokens({
+  brightest,
+  children,
+}: {
+  brightest: number | undefined;
+  children: ReactNode;
+}) {
   const tokens = useContext(DesignTokensContext);
   const { colorScheme } = useTokens();
   const drawn = useMemo(
     () =>
-      on
-        ? { ...tokens, colors: { ...tokens.colors, dark: onPhotoColors(tokens.colors.dark) } }
-        : tokens,
-    [on, tokens],
+      brightest === undefined
+        ? tokens
+        : {
+            ...tokens,
+            colors: { ...tokens.colors, dark: onPhotoColors(tokens.colors.dark, brightest) },
+          },
+    [brightest, tokens],
   );
   return (
-    <TokensProvider tokens={drawn} colorScheme={on ? 'dark' : colorScheme}>
+    <TokensProvider tokens={drawn} colorScheme={brightest === undefined ? colorScheme : 'dark'}>
       {children}
     </TokensProvider>
   );

@@ -275,7 +275,6 @@ export {
   dashboard,
   designTokens,
   appearanceTokens,
-  feedBackgroundScrim,
   feedHeader,
   feedLoading,
   disabledOpacity,
@@ -299,6 +298,7 @@ export {
   STACK_AT_FONT_SCALE,
   capitalMarkRoom,
   onFill,
+  photoScrim,
   withAlpha,
   paddedTypeStyle,
   tightLineDrop,
@@ -316,7 +316,12 @@ export {
   useSchemeColors,
   useTokens,
 } from './providers/TokensProvider';
-export { FeedGround, useFeedGround, useTextGround } from './providers/FeedBackgroundProvider';
+export {
+  FeedGround,
+  useFeedGround,
+  useTextGround,
+  type FeedPhoto,
+} from './providers/FeedBackgroundProvider';
 export { ReduceMotionProvider } from './providers/ReduceMotionProvider';
 export { OverScreen, OverScreenProvider } from './providers/OverScreenProvider';
 export { RouteProvider, useRouteOnScreen } from './providers/RouteProvider';

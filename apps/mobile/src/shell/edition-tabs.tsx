@@ -1,7 +1,7 @@
 import {
-  feedBackgroundScrim,
   fill,
   OverScreenProvider,
+  photoScrim,
   PhotoTokens,
   ScreenEnter,
   TabBarButton,
@@ -282,9 +282,9 @@ function PublishingTabBar({ props }: { props: BarProps }) {
   });
   // Over a Feed Background the bar draws in the dark look too, while the Feed is on screen.
   const onFeed = props.state.routes[props.state.index]?.name === 'feed';
-  const onPhoto = useFeedPhoto() !== undefined && onFeed;
+  const photo = useFeedPhoto();
   return (
-    <PhotoTokens on={onPhoto}>
+    <PhotoTokens brightest={onFeed ? photo?.brightest : undefined}>
       <BottomTabBar {...slim} />
     </PhotoTokens>
   );
@@ -297,7 +297,11 @@ const FEED_ROUTES: readonly string[] = [
   'curated-collection-feed/[collectionId]',
 ];
 
-/** The status bar in light text while a Feed with a Feed Background is on screen, over the Theme's own. */
+/**
+ * The status bar in light text while a Feed with a Feed Background is on
+ * screen: on Android it sets it, on iOS it only asks the screens again
+ * (`LightStatusBar`) as the Feed comes and goes.
+ */
 function PhotoStatusBar() {
   // Read here, not in the navigator, so a route change re-renders this alone.
   const [first = ''] = usePathname().slice(1).split('/');
@@ -442,19 +446,19 @@ function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
   const offTabs = { ...noTabButton, ...bar.hidden };
   /** A screen of the tabs the bar always shows over keeps clear of it. */
   const underBar = { sceneStyle: { paddingBottom: barHeight } };
-  const onPhoto = useFeedPhoto() !== undefined;
+  const photo = useFeedPhoto();
   const dark = useSchemeColors('dark');
   /** Over a Feed Background: the photo's ground from the first frame, never the Theme's. */
-  const photoScene = onPhoto ? { sceneStyle: { backgroundColor: dark.background } } : {};
+  const photoScene = photo ? { sceneStyle: { backgroundColor: dark.background } } : {};
   /** The Feed's own bar over the photo, which goes on under it: see-through, dark enough for its texts. */
-  const feedBar = onPhoto
+  const feedBar = photo
     ? {
         ...photoScene,
         tabBarStyle: overScreens(
           [
             screenOptions.tabBarStyle,
             {
-              backgroundColor: withAlpha(dark.background, feedBackgroundScrim.text),
+              backgroundColor: withAlpha(dark.background, photoScrim(dark, photo.brightest).text),
               borderTopColor: dark.line,
             },
           ],

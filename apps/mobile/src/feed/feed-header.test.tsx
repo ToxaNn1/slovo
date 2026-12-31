@@ -7,7 +7,7 @@ import {
   type Edition,
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
-import { FEED_LOGO_ROW, feedBackgroundScrim, feedHeader, withAlpha } from '@slovo/ui';
+import { FEED_LOGO_ROW, feedHeader, photoScrim, withAlpha } from '@slovo/ui';
 import { onPhotoColors } from '@slovo/ui/tokens';
 import { renderApp as renderInApp } from '../shell/test-app';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
@@ -16,7 +16,7 @@ import type { ColorScheme } from '@slovo/ui';
 
 import HomeScreen from '../app/feed';
 import { opened, switchedTo, testShell } from '../shell/test-support';
-import { activeEditionFiles, editionTokens } from '../edition/edition';
+import { activeEditionFiles, editionTokenFile, editionTokens } from '../edition/edition';
 import { screenSettled } from '../use-open-screen';
 
 const { config } = activeEditionFiles;
@@ -199,8 +199,16 @@ function fills(node: Drawn): unknown[] {
   ];
 }
 
+/** The status bar styles the native screens ask for. */
+const statusBarStyles = () =>
+  screen.container
+    .queryAll((node) => typeof node.props['statusBarStyle'] === 'string')
+    .map((node) => node.props['statusBarStyle'] as string);
+
 describe('the Feed over a Feed Background', () => {
-  const { background } = editionTokens.colors.dark;
+  const { dark } = editionTokens.colors;
+  const { background } = dark;
+  const { brightest = 0 } = editionTokenFile.feedBackgrounds?.find(({ id }) => id === 'osin') ?? {};
   const hidden = { includeHiddenElements: true };
 
   it.each<ColorScheme>(['light', 'dark'])(
@@ -218,11 +226,11 @@ describe('the Feed over a Feed Background', () => {
       );
       expect(screen.getByTestId('home')).toHaveStyle({ backgroundColor: 'transparent' });
       expect(screen.getByTestId('feed-today')).toHaveStyle({
-        color: onPhotoColors(editionTokens.colors.dark).muted,
+        color: onPhotoColors(dark, brightest).muted,
       });
 
       // The header stands on the photo, its still scrim and the scrim of a text; a page on the last.
-      const { still, text } = feedBackgroundScrim;
+      const { still, text } = photoScrim(dark, brightest);
       expect(fills(screen.getByTestId('feed-header-photo', hidden))).toEqual([
         background,
         withAlpha(background, still),
@@ -232,6 +240,8 @@ describe('the Feed over a Feed Background', () => {
         backgroundColor: withAlpha(background, text),
       });
       expect(screen.queryByTestId('feed-header-fade', hidden)).toBeNull();
+      // iOS takes the status bar's style from the native screens alone.
+      expect(statusBarStyles()).toEqual(['light']);
     },
   );
 
@@ -240,6 +250,7 @@ describe('the Feed over a Feed Background', () => {
     await renderApp('light', 'gone');
 
     expect(screen.queryByTestId('feed-photo', hidden)).toBeNull();
+    expect(statusBarStyles()).toEqual([]);
     expect(screen.getByTestId('home')).toHaveStyle({
       backgroundColor: editionTokens.colors.light.background,
     });

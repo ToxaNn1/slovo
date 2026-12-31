@@ -11,7 +11,7 @@ const hidden = { includeHiddenElements: true };
 
 const page = (covered: boolean) => (
   <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
-    <FeedGround photo={7}>
+    <FeedGround photo={{ source: 7, brightest: 0.85 }}>
       <FeedPageGround testID="page">
         <CoveredScrollContext value={covered}>
           <CardTabs testID="word" tabs={[{ key: 'essence' }]} nameOf={({ key }) => key}>

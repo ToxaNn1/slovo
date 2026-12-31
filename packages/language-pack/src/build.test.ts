@@ -2248,7 +2248,7 @@ describe('the fonts of the word and UI families', () => {
     editJson(editionDir, 'tokens.json', (tokens) => ({
       ...tokens,
       wordFonts: undefined,
-      feedBackgrounds: ['osin', 'zyma', 'hory'].map((id) => ({ id, author: 'A' })),
+      feedBackgrounds: ['osin', 'zyma', 'hory'].map((id) => ({ id, author: 'A', brightest: 0.5 })),
     }));
 
     expect(familyErrorsOf(editionDir).map(({ field, message }) => [field, message])).toEqual([

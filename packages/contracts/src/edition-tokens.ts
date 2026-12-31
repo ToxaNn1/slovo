@@ -132,6 +132,11 @@ export const FeedBackgroundSchema = z.strictObject({
     .refine((id) => id !== 'none', '`none` is the choice of no Feed Background'),
   /** Who took the photo, named under it when picked. */
   author: z.string().min(1),
+  /**
+   * How bright the photo gets: the 99th percentile of its pixels' WCAG
+   * luminance. The scrim over it follows from this (ADR 0250).
+   */
+  brightest: z.number().min(0).max(1),
 });
 
 export type FeedBackground = z.infer<typeof FeedBackgroundSchema>;

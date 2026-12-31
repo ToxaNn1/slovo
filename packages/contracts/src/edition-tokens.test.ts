@@ -100,15 +100,17 @@ describe('the Word Fonts of an Edition', () => {
 describe('Feed Backgrounds', () => {
   const accepts = (...feedBackgrounds: readonly unknown[]) =>
     EditionTokensSchema.safeParse({ feedBackgrounds }).success;
-  const photo = { id: 'osin', author: 'Margarita Marushevska' };
+  const photo = { id: 'osin', author: 'Margarita Marushevska', brightest: 0.85 };
 
-  it('accepts photos with an id and an author', () => {
+  it('accepts photos with an id, an author and how bright they get', () => {
     expect(accepts(photo, { ...photo, id: 'zyma' })).toBe(true);
   });
 
-  it('refuses two with one id, one without an author, and the id of «Без фону»', () => {
+  it('refuses two with one id, one without an author or its brightness, and the id of «Без фону»', () => {
     expect(accepts(photo, photo)).toBe(false);
-    expect(accepts({ id: 'osin' })).toBe(false);
+    expect(accepts({ id: 'osin', brightest: 0.85 })).toBe(false);
+    expect(accepts({ id: 'osin', author: 'A' })).toBe(false);
+    expect(accepts({ ...photo, brightest: 85 })).toBe(false);
     expect(accepts({ ...photo, id: 'none' })).toBe(false);
   });
 });

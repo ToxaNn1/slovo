@@ -1,4 +1,5 @@
 import type { Edition } from '@slovo/core';
+import type { FeedPhoto } from '@slovo/ui';
 import feedBackgrounds from 'slovo-editions/feed-backgrounds';
 
 import { editionStrings, editionTokenFile } from '@/edition/edition';
@@ -7,13 +8,14 @@ import { useSettings } from '@/settings/settings';
 
 const strings = editionStrings.settings.feedBackground;
 
-/** A Feed Background as the reader picks it: its name, its small preview, its author and the photo. */
+/** A Feed Background as the reader picks it: its name, its small preview, its author, the photo and how bright it gets. */
 export interface FeedBackgroundChoice {
   readonly id: string;
   readonly name: string;
   readonly author: string;
   readonly preview: number;
   readonly photo: number;
+  readonly brightest: number;
 }
 
 /**
@@ -22,9 +24,11 @@ export interface FeedBackgroundChoice {
  */
 export function feedBackgroundOptions(edition: Edition): readonly FeedBackgroundChoice[] {
   if (!edition.isFeatureEnabled('feedBackgrounds')) return [];
-  return (editionTokenFile.feedBackgrounds ?? []).flatMap(({ id, author }) => {
+  return (editionTokenFile.feedBackgrounds ?? []).flatMap(({ id, author, brightest }) => {
     const files = feedBackgrounds[id];
-    return files === undefined ? [] : [{ id, name: strings.names[id] ?? id, author, ...files }];
+    return files === undefined
+      ? []
+      : [{ id, name: strings.names[id] ?? id, author, brightest, ...files }];
   });
 }
 
@@ -44,7 +48,8 @@ export function feedBackgroundRowValue(edition: Edition, chosen: string): string
 }
 
 /** The photo behind the Feed; none for «Без фону», an id the Edition has not, or while they are off. */
-export function useFeedPhoto(): number | undefined {
+export function useFeedPhoto(): FeedPhoto | undefined {
   const { feedBackground } = useSettings().current;
-  return chosenFeedBackground(feedBackgroundOptions(useEditionInEffect()), feedBackground)?.photo;
+  const chosen = chosenFeedBackground(feedBackgroundOptions(useEditionInEffect()), feedBackground);
+  return chosen && { source: chosen.photo, brightest: chosen.brightest };
 }

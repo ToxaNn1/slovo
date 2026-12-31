@@ -7,7 +7,7 @@ import {
   type ImageSourcePropType,
 } from 'react-native';
 
-import { feedBackgroundScrim, withAlpha } from '../tokens';
+import { onPhotoStress, photoScrim, withAlpha, type PhotoScrim } from '../tokens';
 import { PhotoTokens, useSchemeColors, useTokens } from './TokensProvider';
 
 interface Size {
@@ -15,17 +15,35 @@ interface Size {
   readonly height: number;
 }
 
-/** The photo behind the Feed and the size it is drawn at. */
-interface FeedPhoto {
+/** A Feed Background to draw: the photo, and how bright it gets (`brightest` in the Edition's tokens). */
+export interface FeedPhoto {
   readonly source: ImageSourcePropType;
-  readonly size: Size;
+  readonly brightest: number;
 }
 
-const FeedPhotoContext = createContext<FeedPhoto | undefined>(undefined);
+/** The photo behind the Feed, the size it is drawn at, its scrims and the Stress mark's colour on it. */
+interface LaidPhoto {
+  readonly source: ImageSourcePropType;
+  readonly size: Size;
+  readonly scrim: PhotoScrim;
+  readonly stress: string;
+}
+
+const FeedPhotoContext = createContext<LaidPhoto | undefined>(undefined);
 
 /** Whether the screen stands over a Feed Background. */
 export function useOnFeedPhoto(): boolean {
   return useContext(FeedPhotoContext) !== undefined;
+}
+
+/** The scrims over the Feed Background the screen stands over; undefined over none. */
+export function useFeedPhotoScrim(): PhotoScrim | undefined {
+  return useContext(FeedPhotoContext)?.scrim;
+}
+
+/** The colour of a Stress mark straight over the Feed Background; undefined over none. */
+export function useFeedPhotoStress(): string | undefined {
+  return useContext(FeedPhotoContext)?.stress;
 }
 
 /** The ground of a Feed's screen: the background, or none over a Feed Background. */
@@ -40,9 +58,8 @@ export function useFeedGround(): string {
  */
 export function useTextGround(): string {
   const { colors } = useTokens();
-  return useOnFeedPhoto()
-    ? withAlpha(colors.background, feedBackgroundScrim.text)
-    : colors.background;
+  const scrim = useFeedPhotoScrim();
+  return scrim === undefined ? colors.background : withAlpha(colors.background, scrim.text);
 }
 
 /**
@@ -56,27 +73,37 @@ export function FeedGround({
   barUnder = 0,
   children,
 }: {
-  photo: ImageSourcePropType | undefined;
+  photo: FeedPhoto | undefined;
   /** The height of the tab bar that lies over the photo and the screen keeps clear of. */
   barUnder?: number;
   children: ReactNode;
 }) {
-  const { background } = useSchemeColors('dark');
+  const dark = useSchemeColors('dark');
   const window = useWindowDimensions();
   // The window's size until the layout, so the photo is in the first frame.
   const [laid, setLaid] = useState<Size>();
   const width = laid?.width ?? window.width;
   const height = laid?.height ?? window.height;
+  const source = photo?.source;
+  const brightest = photo?.brightest;
   const value = useMemo(
-    () => (photo === undefined ? undefined : { source: photo, size: { width, height } }),
-    [photo, width, height],
+    () =>
+      source === undefined || brightest === undefined
+        ? undefined
+        : {
+            source,
+            size: { width, height },
+            scrim: photoScrim(dark, brightest),
+            stress: onPhotoStress(dark, brightest),
+          },
+    [source, brightest, dark, width, height],
   );
   return (
     <View
       testID="feed-ground"
       style={[
         styles.fill,
-        photo !== undefined && { backgroundColor: background, paddingBottom: barUnder },
+        photo !== undefined && { backgroundColor: dark.background, paddingBottom: barUnder },
       ]}
       onLayout={({ nativeEvent: { layout } }) => {
         setLaid((now) =>
@@ -88,7 +115,7 @@ export function FeedGround({
     >
       <FeedPhotoContext value={value}>
         {value !== undefined && <FeedPhotoCopy testID="feed-photo" />}
-        <PhotoTokens on={value !== undefined}>{children}</PhotoTokens>
+        <PhotoTokens brightest={brightest}>{children}</PhotoTokens>
       </FeedPhotoContext>
     </View>
   );
@@ -104,7 +131,7 @@ export function FeedPhotoCopy({ testID, text = false }: { testID?: string; text?
   const photo = useContext(FeedPhotoContext);
   const { background } = useSchemeColors('dark');
   if (photo === undefined) return null;
-  const { still, text: textScrim } = feedBackgroundScrim;
+  const { still, text: textScrim } = photo.scrim;
   return (
     <View
       testID={testID}

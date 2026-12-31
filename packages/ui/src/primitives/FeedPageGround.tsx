@@ -11,7 +11,11 @@ import {
 import { PixelRatio, StyleSheet, View, type HostInstance } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { useOnFeedPhoto, useTextGround } from '../providers/FeedBackgroundProvider';
+import {
+  useFeedPhotoScrim,
+  useOnFeedPhoto,
+  useTextGround,
+} from '../providers/FeedBackgroundProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { feedBackgroundScrim } from '../tokens';
 import { scrimBands, type ScrimHole } from './scrim-bands';
@@ -97,7 +101,8 @@ function PageScrim({ testID, hole }: { testID: string; hole: ScrimHole | undefin
 function ScrimEdge({ top, from }: { top: number; from: 0 | 1 }) {
   const gradient = useId();
   const { colors } = useTokens();
-  const { text, fade } = feedBackgroundScrim;
+  const text = useFeedPhotoScrim()?.text ?? 0;
+  const { fade } = feedBackgroundScrim;
   return (
     <Svg width="100%" height={fade} style={[styles.band, { top }]}>
       <Defs>

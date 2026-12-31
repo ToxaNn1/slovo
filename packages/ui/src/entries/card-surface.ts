@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
+import { useFeedPhotoStress, useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { entryCardFrame } from '../tokens';
 
@@ -34,8 +34,8 @@ export function useCardSurface(side: 'front' | 'behind' = 'front'): {
   };
 }
 
-/** The colour of the Stress mark over a headline: the accent, or over a photo the accent a text is set in. */
+/** The colour of the Stress mark over a headline: the accent, lifted over a photo only where it would not stand out. */
 export function useStressColor(): string {
   const { colors } = useTokens();
-  return useOnFeedPhoto() ? colors.accentText : colors.accent;
+  return useFeedPhotoStress() ?? colors.accent;
 }
