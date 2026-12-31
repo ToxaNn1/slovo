@@ -22,6 +22,9 @@ const screenEasing = Easing.bezier(...motion.screen.easing);
 const sweepEasing = Easing.bezier(...motion.sweep.easing);
 const fadeEasing = Easing.bezier(...motion.reduceMotion.easing);
 
+/** How far the slanted edge reaches under the cover's body, so no hairline shows between them. */
+const coverSeam = 1;
+
 /**
  * How far in the entrance is drawn when it is `entered` of its way: it starts
  * `screenEnter.start` of its way in, so its first frame already shows part of the screen.
@@ -121,10 +124,13 @@ export function ScreenEnter({
   );
 
   // The cover left of the slanted edge: it starts over the whole screen and
-  // leaves by `travel` widths to the left.
+  // leaves by `travel` widths to the left. Only its slanted edge is an Svg:
+  // Android draws an Svg into a bitmap of its size on the main thread, and one
+  // of the whole cover held the entrance for 150 ms on a Galaxy S10e (31.12).
   const travel = screenEnter.travel * width;
   const slant = screenEnter.slant * width;
   const coverWidth = travel + width + slant;
+  const coverColor = cover ?? colors.background;
   const coverStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: -drawnAt(entered.value) * travel }],
   }));
@@ -152,17 +158,26 @@ export function ScreenEnter({
             pointerEvents="none"
             style={[styles.cover, { left: -travel, width: coverWidth }, coverStyle]}
           >
-            <Svg
-              width={coverWidth}
-              height="100%"
-              viewBox={`0 0 ${String(coverWidth)} 1`}
-              preserveAspectRatio="none"
+            <View
+              testID={testID === undefined ? undefined : `${testID}-wipe-body`}
+              style={[styles.coverBody, { right: slant, backgroundColor: coverColor }]}
+            />
+            <View
+              testID={testID === undefined ? undefined : `${testID}-wipe-edge`}
+              style={[styles.coverEdge, { width: slant + coverSeam }]}
             >
-              <Polygon
-                points={`0,0 ${String(coverWidth)},0 ${String(coverWidth - slant)},1 0,1`}
-                fill={cover ?? colors.background}
-              />
-            </Svg>
+              <Svg
+                width={slant + coverSeam}
+                height="100%"
+                viewBox={`0 0 ${String(slant + coverSeam)} 1`}
+                preserveAspectRatio="none"
+              >
+                <Polygon
+                  points={`0,0 ${String(slant + coverSeam)},0 ${String(coverSeam)},1 0,1`}
+                  fill={coverColor}
+                />
+              </Svg>
+            </View>
           </Animated.View>
           <Animated.View
             testID={testID === undefined ? undefined : `${testID}-sweep`}
@@ -182,5 +197,7 @@ export function ScreenEnter({
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
   cover: { position: 'absolute', top: 0, bottom: 0 },
+  coverBody: { position: 'absolute', top: 0, bottom: 0, left: 0 },
+  coverEdge: { position: 'absolute', top: 0, bottom: 0, right: 0 },
   band: { position: 'absolute', top: 0, left: 0 },
 });
