@@ -231,6 +231,31 @@ describe('the Shell of the device', () => {
     );
   });
 
+  // MOBILE-6: a full disk at launch was an unhandled rejection that named no write.
+  it('logs the remote switches it could not keep at launch, leaving no rejection unhandled', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const stored = await seedUserState({}, { clock });
+    let diskIsFull = false;
+    const write: typeof stored.write = (changes) =>
+      diskIsFull ? Promise.reject(new Error('database or disk is full')) : stored.write(changes);
+    const userState = openOnce(
+      async () => ({ kind: 'stored', userState: { ...stored, write } }) as const,
+      { onError: () => undefined },
+    );
+    const { shell } = shellOverFakes({ userState });
+    // The Install id is on the phone from an earlier launch.
+    const switches = await shell.remoteSwitches.opened();
+    diskIsFull = true;
+
+    await switches.ask();
+
+    expect(consoleError).toHaveBeenCalledWith(
+      'Could not keep the remote Feature Switches',
+      expect.objectContaining({ message: 'database or disk is full' }),
+    );
+    consoleError.mockRestore();
+  });
+
   it.each(['fails', 'hangs'] as const)(
     'opens the Account, Sync, Mistake Reports and the Community Counters when the remote Feature Switches %s',
     async (opening) => {
