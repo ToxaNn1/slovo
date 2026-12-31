@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,14 @@ type Report = (
   view: HostInstance | null,
   room: { readonly from: number; readonly to: number } | undefined,
 ) => void;
+
+/** The empty room `owner` reported: from `from` to `to` of `view`. */
+interface Room {
+  readonly owner: string;
+  readonly view: HostInstance;
+  readonly from: number;
+  readonly to: number;
+}
 
 const ScrimHoleContext = createContext<Report | undefined>(undefined);
 
@@ -53,20 +62,28 @@ export function FeedPageGround({
 }) {
   const onPhoto = useOnFeedPhoto();
   const page = useRef<HostInstance>(null);
-  const [open, setOpen] = useState<{ readonly owner: string; readonly hole: ScrimHole }>();
-  const report = useCallback<Report>((owner, view, room) => {
-    if (room === undefined || view === null || page.current === null) {
-      setOpen((now) => (now?.owner === owner ? undefined : now));
-      return;
-    }
-    // By layout, so a card on its way or tilted counts where it rests.
-    view.measureLayout(page.current, (_left, y) => {
-      setOpen({ owner, hole: { top: y + room.from, bottom: y + room.to } });
+  const [room, setRoom] = useState<Room>();
+  const [open, setOpen] = useState<{ readonly over: Room; readonly hole: ScrimHole }>();
+  const report = useCallback<Report>((owner, view, box) => {
+    setRoom((now) => {
+      if (box !== undefined && view !== null) return { owner, view, ...box };
+      return now?.owner === owner ? undefined : now;
     });
   }, []);
+  // Measured from the page's own effect, not the card's: as the Feed comes back out of its hidden
+  // Activity, the card's effects run before the page has its view again.
+  useLayoutEffect(() => {
+    if (!onPhoto || room === undefined || page.current === null) return;
+    // By layout, so a card on its way or tilted counts where it rests.
+    room.view.measureLayout(page.current, (_left, y) => {
+      setOpen({ over: room, hole: { top: y + room.from, bottom: y + room.to } });
+    });
+  }, [onPhoto, room]);
+  // A hole measured for a room gone or changed never shows.
+  const hole = open !== undefined && open.over === room ? open.hole : undefined;
   return (
     <View ref={page} testID={testID} style={[styles.page, { paddingTop: top }]}>
-      {onPhoto && <PageScrim testID={`${testID}-scrim`} hole={open?.hole} />}
+      {onPhoto && <PageScrim testID={`${testID}-scrim`} hole={hole} />}
       <ScrimHoleContext value={onPhoto ? report : undefined}>{children}</ScrimHoleContext>
     </View>
   );
