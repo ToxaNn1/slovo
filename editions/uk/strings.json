@@ -538,6 +538,7 @@
       "progressLabel": "Крок {n} з {total}",
       "next": "Далі",
       "openShortcuts": "Відкрити Команди",
+      "openShortcutsFailed": "Не вдалося відкрити «Команди». Встанови їх з App Store.",
       "check": {
         "title": "Готово, перевір",
         "items": [
