@@ -82,8 +82,9 @@ export function BadgeGrid<B extends BadgeGridItem>({
     const members = badges.filter((badge) => badge.family === family.id);
     return members.length === 0 ? [] : [{ family, members }];
   });
-  // Every name is as large as the widest word of them all lets it be.
-  const nameWords = badges.flatMap(({ name }) => shortWordsHeld(name).split(' '));
+  // Every name is as large as the widest word of them all lets it be. A number stands on a line
+  // of its own: held to its word, «500 підтверджених» shrank every name of the screen.
+  const nameWords = badges.flatMap(({ name }) => shortWordsHeld(name, false).split(' '));
   return (
     <View
       style={screen ? styles.screenGrid : styles.grid}
@@ -95,18 +96,28 @@ export function BadgeGrid<B extends BadgeGridItem>({
         <View key={family.id} style={screen ? styles.screenFamily : styles.family}>
           <View style={screen ? styles.screenHead : styles.head}>
             {screen && <View style={[styles.bar, { backgroundColor: colors.accent }]} />}
-            <Text
-              accessibilityRole="header"
-              {...voice}
-              {...roleTextSize(screen ? 'badgeScreenFamily' : 'badgeFamily')}
-              style={[
-                typeStyle(screen ? 'badgeScreenFamily' : 'badgeFamily', tokens),
-                screen && styles.screenName,
-                { color: screen ? colors.ink : colors.muted },
-              ]}
-            >
-              {family.name}
-            </Text>
+            {screen ? (
+              // Whole words: on a narrow phone at a large text size «Підтверджені» broke inside itself.
+              <View style={styles.screenName}>
+                <WholeWordsText
+                  accessibilityRole="header"
+                  {...voice}
+                  {...roleTextSize('badgeScreenFamily')}
+                  text={family.name}
+                  typeRole="badgeScreenFamily"
+                  style={[typeStyle('badgeScreenFamily', tokens), { color: colors.ink }]}
+                />
+              </View>
+            ) : (
+              <Text
+                accessibilityRole="header"
+                {...voice}
+                {...roleTextSize('badgeFamily')}
+                style={[typeStyle('badgeFamily', tokens), { color: colors.muted }]}
+              >
+                {family.name}
+              </Text>
+            )}
             {counts && (
               <Text
                 testID={`badge-family-${family.id}-count`}
@@ -158,6 +169,7 @@ export function BadgeGrid<B extends BadgeGridItem>({
                       testID={`badge-${badge.id}-name`}
                       lines={badgeGrid.screen.nameLines}
                       sharedWords={nameWords}
+                      numbersHeld={false}
                       {...voice}
                       text={badge.name}
                       typeRole="badgeCardName"

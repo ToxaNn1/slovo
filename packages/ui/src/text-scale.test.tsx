@@ -1,6 +1,6 @@
-import { afterEach, beforeAll, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
-import { Dimensions, Text, TextInput } from 'react-native';
+import { Dimensions, PixelRatio, Platform, StyleSheet, Text, TextInput } from 'react-native';
 
 import { capTextScaling, textScale, useTextScale } from './text-scale';
 import { fontScaleCap } from './tokens';
@@ -49,6 +49,51 @@ describe('text scale', () => {
 
     expect(screen.getByTestId('text')).toHaveProp('maxFontSizeMultiplier', fontScaleCap.text);
     expect(screen.getByTestId('input')).toHaveProp('maxFontSizeMultiplier', fontScaleCap.text);
+  });
+
+  describe('at a system text size of 2', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    async function drawn(os: 'android' | 'ios') {
+      const platform = jest.replaceProperty(Platform, 'OS', os);
+      jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2);
+      await render(
+        <Text
+          testID="capped"
+          maxFontSizeMultiplier={1.3}
+          style={{ fontSize: 10, lineHeight: 20, letterSpacing: 1 }}
+        >
+          again <Text testID="inner">tomorrow</Text>
+        </Text>,
+      );
+      platform.restore();
+      return screen.getByTestId('capped');
+    }
+
+    it('caps the line height of a text on Android with its size, which the system does not', async () => {
+      const text = await drawn('android');
+
+      expect(StyleSheet.flatten(text.props['style'])).toMatchObject({
+        fontSize: 13,
+        lineHeight: 26,
+        letterSpacing: 1.3,
+      });
+      expect(text).toHaveProp('allowFontScaling', false);
+      // The text inside inherits the size already scaled, so it is not scaled again.
+      expect(screen.getByTestId('inner')).toHaveProp('allowFontScaling', false);
+    });
+
+    it('leaves a text to the system on iOS', async () => {
+      const text = await drawn('ios');
+
+      expect(StyleSheet.flatten(text.props['style'])).toMatchObject({
+        fontSize: 10,
+        lineHeight: 20,
+      });
+      expect(text).not.toHaveProp('allowFontScaling', false);
+    });
   });
 
   it('keeps a smaller cap a text names itself', async () => {

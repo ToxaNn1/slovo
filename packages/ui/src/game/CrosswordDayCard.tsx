@@ -169,16 +169,15 @@ function HubBody({
                 {kicker}
               </Text>
             </View>
-            <Text
-              {...roleTextSize('crosswordHubTitle')}
-              style={[
-                typeStyle('crosswordHubTitle', tokens),
-                styles.slanted,
-                { color: colors.ink },
-              ]}
-            >
-              {title}
-            </Text>
+            {/* Whole words: beside the grid on a 360 pt phone «Кросворд» broke inside itself. */}
+            <View style={styles.slanted}>
+              <WholeWordsText
+                {...roleTextSize('crosswordHubTitle')}
+                text={title}
+                typeRole="crosswordHubTitle"
+                style={[typeStyle('crosswordHubTitle', tokens), { color: colors.ink }]}
+              />
+            </View>
             <Text
               {...roleTextSize('crosswordDayLine')}
               style={[typeStyle('crosswordDayLine', tokens), { color: colors.muted }]}

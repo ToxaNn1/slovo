@@ -102,7 +102,8 @@ export function areaScale({
  * to fit broke inside itself («Мист / ецтво», #2869). With `pixelsPerPoint`,
  * a shrunk size is rounded down to a whole pixel, a hair under it, so the
  * rounding up lands on that pixel and never above the scale. A text at its full
- * size keeps it, as its measured copy does.
+ * size keeps it, as its measured copy does. Never under a pixel: Android closes the app on a
+ * font size of 0.
  */
 export function shrunkFontSize(
   fontSize: number,
@@ -111,7 +112,7 @@ export function shrunkFontSize(
 ): number {
   const size = fontSize * scale;
   if (scale >= 1 || pixelsPerPoint === undefined) return size;
-  return (Math.floor(size * pixelsPerPoint + 1e-6) - 0.01) / pixelsPerPoint;
+  return (Math.max(1, Math.floor(size * pixelsPerPoint + 1e-6)) - 0.01) / pixelsPerPoint;
 }
 
 /**

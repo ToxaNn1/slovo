@@ -19,7 +19,15 @@ import { NoAnswerError } from '@slovo/contracts/api';
 import { EditionProvider, OfflinePlateProvider, fill } from '@slovo/ui';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderInGestureRoot } from '../shell/test-render';
-import { AccessibilityInfo, Keyboard, Platform, ScrollView, StyleSheet } from 'react-native';
+import {
+  AccessibilityInfo,
+  Keyboard,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  type KeyboardEvent,
+  type ScrollViewProps,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { activeEditionFiles, editionStrings } from '../edition/edition';
@@ -550,6 +558,39 @@ describe('the scroll to «НАДІСЛАТИ КОД» as the keyboard shows on t
   it('moves at once with Reduce Motion', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     expect(await keyboardShows('keyboardWillShow')).toEqual([[{ animated: false }]]);
+  });
+});
+
+describe('the room under the form for the keyboard on Android', () => {
+  // Hunt of 31.12: the window does not shrink for the keyboard there, and «НАДІСЛАТИ КОД» stayed under it.
+  it('is as tall as the keyboard while it is up, and gone with it', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const listeners = new Map<string, ((event: KeyboardEvent) => void)[]>();
+    jest.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      listeners.set(name, [...(listeners.get(name) ?? []), listener]);
+      return { remove: () => undefined };
+    });
+    const moved = (name: string, height: number) =>
+      settle(() =>
+        listeners.get(name)?.forEach((listener) => {
+          listener({ endCoordinates: { height } } as KeyboardEvent);
+        }),
+      );
+    const room = () => {
+      const { contentContainerStyle } = screen.getByTestId('account-scroll')
+        .props as ScrollViewProps;
+      return Number(StyleSheet.flatten(contentContainerStyle)?.paddingBottom);
+    };
+    await renderScreen();
+    const before = room();
+
+    await moved('keyboardDidShow', 300);
+    expect(room()).toBe(before + 300);
+
+    await moved('keyboardDidHide', 0);
+    expect(room()).toBe(before);
+    os.restore();
+    jest.restoreAllMocks();
   });
 });
 

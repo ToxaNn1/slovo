@@ -16,6 +16,7 @@ import {
   TextField,
   typeStyle,
   useEdition,
+  useKeyboardRoom,
   useReduceMotion,
   useTokens,
 } from '@slovo/ui';
@@ -108,6 +109,7 @@ function AccountContent({
   // keyboard starts to show, not after it: the form moves once.
   const scroll = useRef<ScrollViewInstance>(null);
   const reduceMotion = useReduceMotion();
+  const keyboardRoom = useKeyboardRoom();
   const signedOut = state.status === 'signed-out';
   useEffect(() => {
     if (!signedOut) return undefined;
@@ -147,13 +149,18 @@ function AccountContent({
       </View>
       <ScrollView
         ref={scroll}
+        onContentSizeChange={() => {
+          // On Android the room is made after the keyboard is up: the form scrolls once it is there.
+          if (signedOut && keyboardRoom > 0)
+            scroll.current?.scrollToEnd({ animated: !reduceMotion });
+        }}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         testID="account-scroll"
         contentContainerStyle={[
           styles.content,
           state.status === 'signed-in' && styles.contentFillsScreen,
-          { paddingBottom: bottomRoom },
+          { paddingBottom: bottomRoom + keyboardRoom },
         ]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets

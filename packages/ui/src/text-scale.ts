@@ -1,5 +1,5 @@
 import { createElement, type ComponentProps } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { fontScaleCap } from './tokens/type-role';
 
@@ -23,6 +23,29 @@ interface TextComponents {
   TextInput: typeof import('react-native').TextInput;
 }
 
+type TextStyleProp = ComponentProps<TextComponents['Text']>['style'];
+
+/**
+ * The style of an Android text with its scale already in it, `undefined` where the system's own
+ * scaling is right. React Native 0.88 caps a text's size on Android but not its line height
+ * (`TextAttributeProps.lineHeight`), so at a large text size the lines of a capped text stood far
+ * apart and ran out of their card. Every text is scaled here then, and none by the system: a text
+ * inside another inherits a size already scaled.
+ */
+function androidScaled(style: TextStyleProp, cap: number): TextStyleProp | undefined {
+  if (Platform.OS !== 'android') return undefined;
+  const fontScale = PixelRatio.getFontScale();
+  if (fontScale === 1) return undefined;
+  const scale = cap >= 1 ? Math.min(fontScale, cap) : fontScale;
+  const { fontSize, lineHeight, letterSpacing } = StyleSheet.flatten(style) ?? {};
+  return [
+    style,
+    typeof fontSize === 'number' && { fontSize: fontSize * scale },
+    typeof lineHeight === 'number' && { lineHeight: lineHeight * scale },
+    typeof letterSpacing === 'number' && { letterSpacing: letterSpacing * scale },
+  ];
+}
+
 /**
  * Makes every `Text` and `TextInput` of the app grow with the OS text size at
  * most up to `fontScaleCap.text`, unless it names its own
@@ -37,7 +60,15 @@ export function capTextScaling(reactNative: TextComponents): void {
     maxFontSizeMultiplier = fontScaleCap.text,
     ...props
   }: ComponentProps<typeof Text>) {
-    return createElement(Text, { maxFontSizeMultiplier, ...props });
+    const scaled =
+      props.allowFontScaling === false
+        ? undefined
+        : androidScaled(props.style, maxFontSizeMultiplier);
+    return createElement(Text, {
+      maxFontSizeMultiplier,
+      ...props,
+      ...(scaled !== undefined && { style: scaled, allowFontScaling: false }),
+    });
   }
   CappedText.displayName = 'Text';
 

@@ -78,6 +78,7 @@ export function WholeWordsText({
   leastScale,
   sharedWords,
   hyphenBreaks = false,
+  numbersHeld = true,
   ...given
 }: Omit<TextProps, 'children' | 'style' | 'ellipsizeMode'> & {
   text: string;
@@ -86,6 +87,8 @@ export function WholeWordsText({
    * name does, rather than shrink to fit whole on one line (QA 10.12). A Lemma keeps it whole.
    */
   hyphenBreaks?: boolean | undefined;
+  /** Whether a number stays on the line of the word after it (`shortWordsHeld`). */
+  numbersHeld?: boolean | undefined;
   /** The most lines a phrase takes, a stepped one above its smallest step; a single word takes one. */
   lines?: number | undefined;
   /**
@@ -132,7 +135,7 @@ export function WholeWordsText({
       }
   )) {
   // A one-letter word is held to the next one, so «Людина і / тіло» never leaves it at a line's end (QA 10.12).
-  const text = shortWordsHeld(raw);
+  const text = shortWordsHeld(raw, numbersHeld);
   const tokens = useTokens();
   const family = tokens.fontFamilies[typeRoles[typeRole].family];
   const factor = useTitleFactor();

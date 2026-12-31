@@ -13,7 +13,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, useEffect, type ComponentRef } from 'react';
-import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
 import { testStrings } from '../test-strings';
@@ -543,6 +543,21 @@ describe('UndoToast', () => {
     await fireEvent(screen.getByTestId('undo-toast'), 'accessibilityEscape');
 
     expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  it('leaves by itself with TalkBack, which has no gesture to close it, after time to reach undo', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    await renderOpeners({ message: 'Hidden', onUndo: jest.fn() });
+
+    await fireEvent.press(screen.getByTestId('open-Hidden'));
+    await passTime(14_000);
+    expect(screen.queryByTestId('undo-toast')).not.toBeNull();
+    await passTime(1000);
+    await passTime(700);
+
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+    os.restore();
   });
 
   it('says a message with no undo and leaves after 4 s', async () => {

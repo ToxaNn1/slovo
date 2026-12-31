@@ -14,6 +14,7 @@ import {
 } from 'react';
 import {
   AccessibilityInfo,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -55,6 +56,9 @@ import { useColumnWidth } from './useColumnWidth';
 
 /** How long the toast stays, from the design. */
 const TOAST_MS = 4000;
+
+/** How long a toast with an action stays for TalkBack, long enough to hear it and reach its button. */
+const TALKBACK_TOAST_MS = 15_000;
 
 /** How long a brief message toast stays, such as one after an item of an Entry's «⋯» sheet (XSwipe). */
 const BRIEF_TOAST_MS = 2200;
@@ -527,10 +531,16 @@ function UndoToast({
       .catch(() => false)
       .then((screenReader) => {
         if (!active) return;
-        if (!screenReader || !hasAction) {
-          cancel = schedule(() => {
-            setLeaving(true);
-          }, lasts);
+        // VoiceOver closes a toast that waits for its action with the escape gesture. TalkBack has
+        // none, so there the toast leaves by itself, after a time long enough to reach the button.
+        const waits = screenReader && hasAction;
+        if (!waits || Platform.OS === 'android') {
+          cancel = schedule(
+            () => {
+              setLeaving(true);
+            },
+            waits ? TALKBACK_TOAST_MS : lasts,
+          );
         }
         if (!screenReader) {
           comeIn();

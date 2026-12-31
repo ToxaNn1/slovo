@@ -318,6 +318,7 @@ export {
   type ShareCardFormat,
 } from './tokens';
 export { textScale, useTextScale } from './text-scale';
+export { useKeyboardRoom } from './primitives/use-keyboard-room';
 export {
   BrandFonts,
   PhotoTokens,
