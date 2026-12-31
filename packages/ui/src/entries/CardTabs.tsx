@@ -19,7 +19,7 @@ import {
   type TextSizeStep,
 } from '../providers/FontSizeProvider';
 import { useTaps } from '../providers/TapsProvider';
-import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
+import { useFeedPhotoScrim } from '../providers/FeedBackgroundProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useScrimHole } from '../primitives/FeedPageGround';
 import { ScrollMoreHint, useScrollMore } from '../primitives/ScrollMoreHint';
@@ -259,7 +259,7 @@ function FitPanel({
 }) {
   const tokens = useTokens();
   const ground = useContext(CardGroundContext);
-  const onPhoto = useOnFeedPhoto();
+  const photoScrim = useFeedPhotoScrim();
   const { strings, voice } = useEdition();
   const { size } = useWordTextSizes();
   const from = size;
@@ -450,7 +450,7 @@ function FitPanel({
             !opensItself &&
             lastShown?.kind === 'text' &&
             // Over a photo no one colour is the ground, so the line ends as it is.
-            !onPhoto &&
+            photoScrim === undefined &&
             ground !== undefined &&
             fadeWidth > 0 && (
               <LineEndFade
@@ -495,6 +495,8 @@ function FitPanel({
               more={scrollMore.more}
               color={ground}
               ink={tokens.colors.muted}
+              // Over a photo the text fades as far as its scrim covers, never into a solid band.
+              strength={photoScrim?.text}
               testID={`${testID}-tab-scroll-more`}
             />
           )}

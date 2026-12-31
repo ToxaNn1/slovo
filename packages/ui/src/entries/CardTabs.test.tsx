@@ -4,7 +4,7 @@ import { Activity, useEffect, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { EditionProvider, FontSizeProvider } from '@slovo/ui';
+import { EditionProvider, FeedGround, FontSizeProvider } from '@slovo/ui';
 import { CardGroundContext, CardTabs } from './CardTabs';
 import { layOutRoom, measureLines } from '../primitives/text-fit.testing';
 import { useWholeBlock, WholeLinesText } from '../primitives/WholeLines';
@@ -14,7 +14,7 @@ import { TapsProvider, type ControlTapped } from '../providers/TapsProvider';
 import { testStrings } from '../test-strings';
 import { ExampleMark } from './ExampleMark';
 import { WordHistory } from './WordCard';
-import { coreTokens, entryCardFrame, typeRoles, typeStyle } from '../tokens';
+import { coreTokens, entryCardFrame, photoScrim, typeRoles, typeStyle } from '../tokens';
 
 type Key = 'essence' | 'example' | 'history';
 const tabs: readonly [{ readonly key: Key }, ...{ readonly key: Key }[]] = [
@@ -568,6 +568,28 @@ describe("an Entry card's clamped tab at its limits", () => {
     expect(screen.queryByTestId('word-tab-more')).toBeNull();
     expect(screen.queryByTestId('word-tab-less')).toBeNull();
     expect(screen.queryByTestId('word-tab-clip')).toBeNull();
+  });
+
+  it('fades the foot of the opened scroll over a photo no further than its scrim', async () => {
+    const brightest = 0.85;
+    await renderClamped({
+      last: 300,
+      around: (tabs) => <FeedGround photo={{ source: 7, brightest }}>{tabs}</FeedGround>,
+    });
+    await fireEvent.press(screen.getByTestId('word-tab-more'));
+    const scroll = screen.getByTestId('word-tab-scroll');
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 176 } },
+    });
+    await fireEvent(scroll, 'contentSizeChange', 358, 284);
+
+    const sign = screen.getByTestId('word-tab-scroll-more', { includeHiddenElements: true });
+    const [gradient] = sign.queryAll((node) => Array.isArray(node.props['gradient']));
+    // Each stop is an offset and a colour, whose first byte is how strong it is.
+    const [, from = 0, , to = 0] = (gradient?.props['gradient'] ?? []) as number[];
+    const { text } = photoScrim(coreTokens.colors.dark, brightest);
+    expect(from >>> 24).toBe(0);
+    expect((to >>> 24) / 255).toBeCloseTo(text, 2);
   });
 
   it('shows a sign at the foot of the opened scroll while more of it lies below (B-19)', async () => {

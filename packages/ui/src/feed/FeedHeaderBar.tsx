@@ -13,8 +13,9 @@ import { HeaderFade } from './HeaderFade';
  * The header that stays put over the cards, on the screen's background from
  * the top edge, so a scrolled card passes under it unseen. Its lower edge
  * fades out inside the top row, so the card fades under it and the first card
- * at rest stays clear of the fade. Over a Feed Background the photo and its scrims are drawn
- * again under the header, in line with those behind the cards, with no fade. The Feed has no XP bar over its cards
+ * at rest stays clear of the fade. Over a Feed Background the photo and its
+ * scrims are drawn again under the header, in line with those behind the cards,
+ * with no fade. The Feed has no XP bar over its cards
  * (board p1): under the logo row only Search, while it is shown.
  */
 export function FeedHeaderBar({

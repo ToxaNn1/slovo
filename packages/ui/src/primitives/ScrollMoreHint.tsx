@@ -58,18 +58,21 @@ export function useScrollMore(blank = 0): ScrollMore {
 /**
  * The sign at the bottom of a box that scrolls inside itself while more of
  * it lies below: `color`, the box's own, fading in upwards, with a down arrow
- * in `ink` over it. It lies over the box's bottom edge, catches no touches and
+ * in `ink` over it. `strength` is how strong the colour gets, 1 by default: less
+ * where the box has no ground of its own, so no band stands out. It lies over the box's bottom edge, catches no touches and
  * is hidden from VoiceOver, which reaches every row anyway.
  */
 export function ScrollMoreHint({
   more,
   color,
   ink,
+  strength = 1,
   testID,
 }: {
   more: boolean;
   color: string;
   ink: string;
+  strength?: number | undefined;
   testID?: string | undefined;
 }) {
   const gradient = useId();
@@ -86,7 +89,7 @@ export function ScrollMoreHint({
         <Defs>
           <LinearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={color} stopOpacity={0} />
-            <Stop offset="1" stopColor={color} stopOpacity={1} />
+            <Stop offset="1" stopColor={color} stopOpacity={strength} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${gradient})`} />
