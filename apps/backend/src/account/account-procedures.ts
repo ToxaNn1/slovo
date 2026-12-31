@@ -112,6 +112,8 @@ export function accountProcedures(accounts: Accounts) {
           throw errors.INVALID_TOKEN();
         case 'foreign-audience':
           throw errors.FOREIGN_AUDIENCE();
+        case 'unverified-email':
+          throw errors.EMAIL_NOT_VERIFIED();
         case 'unknown-edition':
         case 'switched-off':
           throw errors.NOT_FOUND();

@@ -46,16 +46,10 @@ interface InvalidEmail {
   readonly reason: 'invalid-email';
 }
 
-/** Why a Google identity token signs nobody in. */
-interface GoogleRefused {
+/** Why a Google or an Apple identity token signs nobody in. */
+interface IdTokenRefused {
   readonly ok: false;
   readonly reason: 'invalid-token' | 'foreign-audience' | 'unverified-email';
-}
-
-/** Why an Apple identity token signs nobody in. */
-interface AppleRefused {
-  readonly ok: false;
-  readonly reason: 'invalid-token' | 'foreign-audience';
 }
 
 /** What a token that carries no Session that is on gets. */
@@ -122,13 +116,15 @@ export interface Accounts {
     idToken: string,
     editionId: string,
     ip: string,
-  ): Promise<({ readonly ok: true } & SignedIn) | GoogleRefused | NotServing | TooManyRequests>;
+  ): Promise<({ readonly ok: true } & SignedIn) | IdTokenRefused | NotServing | TooManyRequests>;
   /**
    * Signs in with an Apple identity token (ADR 0047): the token must check
    * against Apple's keys and be for the Edition's app, by its bundle id. Its
    * email claim, a private relay address included, names the Account any
    * Sign-in method reaches; the first sign-in of an email creates it. An
-   * Edition that doesn't serve Sign in with Apple refuses as switched off,
+   * email Apple doesn't host opens an Account that exists only for an Apple
+   * identity recorded with it already: another is refused as an unverified
+   * email. An Edition that doesn't serve Sign in with Apple refuses as switched off,
    * and so does a request from the IP address `ip` over its limit. With the
    * raw `nonce` the app sent, the token must carry its hash (#2736).
    */
@@ -137,7 +133,7 @@ export interface Accounts {
     editionId: string,
     ip: string,
     nonce?: string,
-  ): Promise<({ readonly ok: true } & SignedIn) | AppleRefused | NotServing | TooManyRequests>;
+  ): Promise<({ readonly ok: true } & SignedIn) | IdTokenRefused | NotServing | TooManyRequests>;
   /**
    * The Session the token carries, the one way to act on an Account; using a
    * Session extends it. Without a token, or with one that carries no Session
@@ -390,6 +386,8 @@ export function createAccounts({
       const email = normalised(check.identity.email);
       if (email === undefined) return invalidToken;
       const signedIn = await authenticator.signInWithApple({ ...check.identity, email });
+      // As with Google, a code opens it: the mailbox itself proves the email.
+      if (signedIn === undefined) return { ok: false, reason: 'unverified-email' };
       return { ok: true, ...signedIn };
     },
 

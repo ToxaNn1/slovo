@@ -132,6 +132,11 @@ export const accountContract = {
       INVALID_TOKEN: { status: 401, message: 'The token is not valid' },
       /** The token was issued to an app that is not the Edition's. */
       FOREIGN_AUDIENCE: { status: 401, message: 'The token is for another app' },
+      /**
+       * Apple doesn't host the email, and its Account exists without this
+       * Apple identity: a Sign-in code opens it.
+       */
+      EMAIL_NOT_VERIFIED: { status: 403, message: 'The email is not verified' },
       /** An Edition the backend doesn't serve, or one with Sign in with Apple switched off. */
       NOT_FOUND: { message: 'Not found' },
       /** Over the limit of Apple sign-ins per IP; `Retry-After` says, in seconds, when to try again. */
