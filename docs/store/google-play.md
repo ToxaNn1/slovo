@@ -1,6 +1,6 @@
 # Google Play kit
 
-Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to paste. The texts are the live App Store copy ([app-store.md](app-store.md)) adapted to Google Play's limits and to the first Android release, which has a home-screen widget but no lock-screen one (ADR 0249). The page says the same as the App Store's (owner, 31.12): the description is word for word the live one but for the lock screen, which Android has no widget on. Graphics are in [google-play/](google-play/), made by [frames.py](frames.py) from the Android app pass (android.yml run 51793743525, artifact `android-launch`, large emulator, light Theme).
+Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to paste. The texts are the live App Store copy ([app-store.md](app-store.md)) adapted to Google Play's limits and to the first Android release, which has a home-screen widget but no lock-screen one (ADR 0249). The page says the same as the App Store's (owner, 31.12): the description is word for word the live one but for the lock screen, which Android has no widget on. Graphics are in [google-play/](google-play/), made by [frames.py](frames.py) from a release build of 31.12 on the live content (large emulator, light Theme).
 
 ## Store listing (Ukrainian, default language `uk-UA`)
 
@@ -51,18 +51,18 @@ SLOVO безкоштовний.
 
 ## Graphics
 
-| File                                | Size      | Play field         |
-| ----------------------------------- | --------- | ------------------ |
-| `google-play/icon-512.png`          | 512×512   | App icon           |
-| `google-play/feature-graphic.png`   | 1024×500  | Feature graphic    |
-| `google-play/01-slovo-dnya.png`     | 1080×1920 | Phone screenshot 1 |
-| `google-play/02-strichka.png`       | 1080×1920 | Phone screenshot 2 |
-| `google-play/03-igry.png`           | 1080×1920 | Phone screenshot 3 |
-| `google-play/04-obery-pravylne.png` | 1080×1920 | Phone screenshot 4 |
-| `google-play/05-yak-pravylno.png`   | 1080×1920 | Phone screenshot 5 |
-| `google-play/06-kolektsii.png`      | 1080×1920 | Phone screenshot 6 |
+| File                              | Size      | Play field         |
+| --------------------------------- | --------- | ------------------ |
+| `google-play/icon-512.png`        | 512×512   | App icon           |
+| `google-play/feature-graphic.png` | 1024×500  | Feature graphic    |
+| `google-play/01-slova.png`        | 1080×1920 | Phone screenshot 1 |
+| `google-play/02-slovo-dnya.png`   | 1080×1920 | Phone screenshot 2 |
+| `google-play/03-krosvord.png`     | 1080×1920 | Phone screenshot 3 |
+| `google-play/04-naholos.png`      | 1080×1920 | Phone screenshot 4 |
+| `google-play/05-vidzhet.png`      | 1080×1920 | Phone screenshot 5 |
+| `google-play/06-kolektsii.png`    | 1080×1920 | Phone screenshot 6 |
 
-Captions, in order: «Одне рідкісне слово щодня», «Гортай Стрічку, як новини», «Слова стають грою», «Як сказати краще?», «Наголоси, кальки й суржик», «Збирай свої колекції слів»; the feature graphic says «SLOVO» and «Слова, яких ти ще не чув». The App Store's «Кросворд дня — щодня новий», «Де наголос? Перевір себе» and «Слово на екрані блокування» have no Android shot: the app pass has no crossword or stress round on screen, and Android has no lock-screen widget. Frames are 9:16 because Play refuses screenshots longer than 2:1 (the App Store's are 1206×2622). Rebuild: `python3 -I docs/store/frames.py docs/store/google-play <spec.json>` (the spec format is in the script).
+The scenes, order and captions are the App Store's: «Слова, яких ти ще не чув», «Одне рідкісне слово щодня», «Кросворд дня — щодня новий», «Де наголос? Перевір себе», «Слово на головному екрані», «Збирай свої колекції слів». Only the fifth differs: Android has no lock-screen widget. The feature graphic says «SLOVO» and «Слова, яких ти ще не чув». Frames are 9:16 because Play refuses screenshots longer than 2:1 (the App Store's are 1206×2622). Rebuild: `python3 -I docs/store/frames.py docs/store/google-play <spec.json>` (the spec format is in the script).
 
 ## App content forms
 
