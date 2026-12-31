@@ -32,8 +32,8 @@ interface ContentContext {
 }
 
 /**
- * How many snapshots and large Patches are built at once: each holds the
- * whole content in memory and takes a second or two.
+ * How many snapshots and large Patches are serialized or compressed at once:
+ * each holds the whole content in memory and takes a second or two.
  */
 const BUILDS_AT_ONCE = 2;
 

@@ -204,6 +204,20 @@ describe('the content snapshot over HTTP', () => {
     expect(backend.builds()).toBe(1);
   });
 
+  it('answers a HEAD with the headers of the GET and no body', async () => {
+    const backend = await snapshotBackend();
+    const headers = { 'accept-encoding': 'gzip' };
+    const read = await get(backend, headers);
+
+    const head = await backend.request(SNAPSHOT, { method: 'HEAD', headers });
+
+    expect(head.status).toBe(200);
+    for (const name of ['etag', 'content-length', 'content-encoding']) {
+      expect(head.headers.get(name)).toBe(read.headers.get(name));
+    }
+    expect((await bytesOf(head)).length).toBe(0);
+  });
+
   it('refuses a query the contract does not name', async () => {
     const backend = await snapshotBackend();
 

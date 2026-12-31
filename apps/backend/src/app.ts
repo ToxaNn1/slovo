@@ -96,6 +96,13 @@ export function createApp(dependencies: AppDependencies) {
     app.use(path, ...privateApiHeaders);
   }
 
+  // A HEAD of the snapshot is its GET with no body: the API's handler knows no HEAD.
+  app.get('/v1/editions/:editionId/content/snapshot', async (c, next) => {
+    if (c.req.raw.method !== 'HEAD') return next();
+    const { matched, response } = await handleApi(new Request(c.req.raw, { method: 'GET' }), c.var);
+    return matched ? c.newResponse(response.body, response) : next();
+  });
+
   // The API contract at `/v1`, its description at `/docs`.
   for (const path of ['/v1/*', '/docs', '/docs/*']) {
     app.use(path, async (c, next) => {

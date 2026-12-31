@@ -78,7 +78,7 @@ export function createSnapshotBodies(
     }
     let making = encoded.get(encoding);
     if (making === undefined) {
-      making = ENCODE[encoding](json);
+      making = inTurn(() => ENCODE[encoding](json));
       // A failed encoding is made again on the next request.
       making.catch(() => encoded.delete(encoding));
       encoded.set(encoding, making);
