@@ -13,19 +13,23 @@ import type { UserState } from './user-state/user-state';
  */
 export function closable({
   userState,
+  alwaysHeld,
   neverHeld,
   scheduling,
   schedule,
   written,
 }: {
   userState: UserState;
-  /** The user state for a writer whose refused write is never held (`holdWritesWhileOpening`). */
+  /** The user state for a writer whose refused write is always held (`holdRefusedWrites`). */
+  alwaysHeld: UserState;
+  /** The user state for a writer whose refused write is never held (`holdRefusedWrites`). */
   neverHeld: UserState;
   scheduling?: NotificationScheduling;
   schedule?: Schedule;
   written?: () => void;
 }): {
   userState: UserState;
+  alwaysHeld: UserState;
   neverHeld: UserState;
   scheduling: NotificationScheduling | undefined;
   schedule: Schedule | undefined;
@@ -64,6 +68,7 @@ export function closable({
   });
   return {
     userState: tracked(userState),
+    alwaysHeld: tracked(alwaysHeld),
     neverHeld: tracked(neverHeld),
     scheduling: scheduling && {
       ...scheduling,

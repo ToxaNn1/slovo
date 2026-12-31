@@ -17,8 +17,11 @@ export interface UserState {
    * of its schema is left out.
    */
   list<T>(records: UserStateRecords<T>): Promise<ReadonlyMap<string, T>>;
-  /** Applies every change at once, or none of them. */
-  write(changes: UserStateChanges): Promise<void>;
+  /**
+   * Applies every change at once, or none of them. `madeAt` says, by key,
+   * when a change was made, for one made before this write: Sync goes by it.
+   */
+  write(changes: UserStateChanges, madeAt?: ReadonlyMap<string, Date>): Promise<void>;
   /**
    * Calls `listener` with the keys of each write once it is applied, whoever
    * wrote it, so a reader of a record learns of a change made elsewhere.

@@ -53,6 +53,8 @@ async function run({
     }),
     clock,
     random: { next: () => 0.25 },
+    // A refused write is reported; these tests look at what it leaves.
+    reportError: () => undefined,
     scheduling: {
       scheduler,
       ellipsis: '…',
@@ -170,7 +172,7 @@ describe('the day change', () => {
     expect(app.knowledge.state.due).toEqual([today]);
   });
 
-  it("lets tonight's notification follow the Words Seen after a turn to the day failed half-way", async () => {
+  it("lets tonight's notification follow the Words Seen after a turn to a day the device refused to keep", async () => {
     const time = fakeClock('2026-10-14T23:50:00+03:00');
     let full = false;
     const { app, scheduler } = await run({
@@ -185,7 +187,7 @@ describe('the day change', () => {
     // The day starts, and the write that makes it an Active Day fails.
     time.set('2026-10-15T08:00:00+03:00');
     full = true;
-    await expect(app.resume()).rejects.toThrow('The store refused the write');
+    await app.resume();
     full = false;
     // The reader reads on: a Word is Seen today, so nothing is left to say tonight.
     await app.feed.show(1);
