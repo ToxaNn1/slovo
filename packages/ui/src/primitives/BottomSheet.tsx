@@ -71,7 +71,7 @@ export function BottomSheet({
   const reduceMotion = useReduceMotion();
   const { colors } = useTokens();
   const slide = useBottomSheetSlide({ shown, ready, reduceMotion, onDismissed });
-  useCountedOnScreen({ shown, mounted: slide.mounted !== false });
+  useCountedOnScreen({ shown, mounted: slide.mounted !== false, scrim: onClose !== undefined });
   /** The content the sheet showed while open, drawn as it is to the end of its slide away. */
   const lastShown = useRef(children);
   if (shown) lastShown.current = children;

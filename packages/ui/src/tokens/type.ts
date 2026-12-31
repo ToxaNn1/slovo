@@ -57,6 +57,8 @@ const UI_FILES_MARK_TOP = 1.07;
 const UI_DESCENT = 0.305;
 /** The word family's ascent in em (Unbounded's hhea and typo ascender, 995 of 1000). */
 const WORD_ASCENT = 0.995;
+/** The UI family's ascent in em, the same in the files of a Word Font. */
+const UI_ASCENT = 0.97;
 
 /**
  * How far iOS draws a word role's line above where the boards' CSS draws it.
@@ -129,16 +131,49 @@ export function stressMarkRise(
 }
 
 /**
+ * The room a role needs under its line for the tails of «у», «р», «ф», «ц»
+ * and «щ», drawn at `drawn`. Android centres a line set tighter than the font,
+ * so half of what it lacks comes off the descent, and a text is clipped to its
+ * box: «Суржик» lost the foot of its «у». iOS keeps the whole descent in the
+ * line and needs none. The room is for the largest the role grows with the
+ * phone's text size, and a point over for the pixels Android rounds away:
+ * its margin takes it back, so what is over moves nothing.
+ */
+export function descentRoom(
+  name: TypeRole,
+  drawn: DrawnSize = roleSize(name),
+  on: DrawnOn = drawnOn,
+): number {
+  if (platformDrawing(on).tightLine !== 'centred') return 0;
+  const { family, textSize } = typeRoles[name];
+  const box = family === 'word' ? WORD_ASCENT + WORD_DESCENT : UI_ASCENT + UI_DESCENT;
+  const cut = (box * drawn.fontSize - drawn.lineHeight) / 2;
+  const growth = textSize === 'still' ? 1 : fontScaleCap[textSize];
+  return cut > 0 ? Math.ceil(cut * growth) + 1 : 0;
+}
+
+/** The bottom padding that holds a role's descent (`descentRoom`), and the bottom margin that takes it back. */
+export function descentStyle(name: TypeRole, drawn?: DrawnSize, on: DrawnOn = drawnOn) {
+  const room = descentRoom(name, drawn, on);
+  return room > 0 ? { paddingBottom: room, marginBottom: -room } : {};
+}
+
+/**
  * The top padding that holds a role's capital marks, drawn at `drawn`,
- * and the top margin that pulls the line back to where the board sets it.
+ * and the top margin that pulls the line back to where the board sets it;
+ * on Android the same under the line for its descent (`descentStyle`).
  */
 export function capitalMarkStyle(
   name: TypeRole,
   tokens: Pick<DesignTokens, 'fontFamilies'>,
   drawn: DrawnSize = roleSize(name),
+  on: DrawnOn = drawnOn,
 ) {
   const room = capitalMarkRoom(name, tokens, drawn);
-  return room > 0 ? { paddingTop: room, marginTop: -room } : {};
+  return {
+    ...(room > 0 ? { paddingTop: room, marginTop: -room } : {}),
+    ...descentStyle(name, drawn, on),
+  };
 }
 
 /**
@@ -184,7 +219,11 @@ export function trackingScale(name: TypeRole, tokens: Pick<DesignTokens, 'fontFa
  * whole and the line stays where the board sets it. A component that sets
  * its own top margin on such a role adds the room's negative to it.
  */
-export function typeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamilies'>) {
+export function typeStyle(
+  name: TypeRole,
+  tokens: Pick<DesignTokens, 'fontFamilies'>,
+  on: DrawnOn = drawnOn,
+) {
   const { family, size, weight, lineHeight, letterSpacing, textTransform } = typeRoles[name];
   return {
     ...faceOf(tokens.fontFamilies[family], weight),
@@ -192,7 +231,7 @@ export function typeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamili
     lineHeight,
     letterSpacing: letterSpacing * trackingScale(name, tokens),
     textTransform,
-    ...capitalMarkStyle(name, tokens),
+    ...capitalMarkStyle(name, tokens, roleSize(name), on),
   };
 }
 
@@ -202,7 +241,13 @@ export function typeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamili
  * takes no room for them, which would move the edge it draws.
  */
 export function paddedTypeStyle(name: TypeRole, tokens: Pick<DesignTokens, 'fontFamilies'>) {
-  return { ...typeStyle(name, tokens), paddingTop: undefined, marginTop: undefined };
+  return {
+    ...typeStyle(name, tokens),
+    paddingTop: undefined,
+    marginTop: undefined,
+    paddingBottom: undefined,
+    marginBottom: undefined,
+  };
 }
 
 /**

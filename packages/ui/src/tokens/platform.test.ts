@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { hardShadow, platformDrawing, softShadow, tightLineDrop, typeRoles } from '../tokens';
+import {
+  hardShadow,
+  platformDrawing,
+  softShadow,
+  tightLineDrop,
+  typeRoles,
+  typeStyle,
+  type TypeRole,
+} from '../tokens';
 
 const tightRoles = [
   'cardKicker',
@@ -22,6 +30,35 @@ describe('a tight line', () => {
 
   it('stays where it is on Android, which centres it as the board does', () => {
     for (const role of tightRoles) expect(tightLineDrop(role, 'android')).toBe(0);
+  });
+});
+
+describe('the descent of a tight line', () => {
+  const tokens = { fontFamilies: { word: 'Unbounded', ui: 'Onest' } };
+  const names = Object.keys(typeRoles) as TypeRole[];
+  /** The deepest tail of each family, its «у», and its line box, in em. */
+  const face = {
+    word: { ascent: 0.995, descent: 0.245, tail: 0.183 },
+    ui: { ascent: 0.97, descent: 0.305, tail: 0.244 },
+  };
+
+  it('stays whole in every role on Android, and moves nothing', () => {
+    for (const name of names) {
+      const { family, size, lineHeight } = typeRoles[name];
+      const { ascent, descent, tail } = face[family];
+      const { paddingBottom = 0, marginBottom = 0 } = typeStyle(name, tokens, 'android');
+      const underBaseline = descent * size + (lineHeight - (ascent + descent) * size) / 2;
+      expect(underBaseline + paddingBottom, name).toBeGreaterThanOrEqual(tail * size);
+      expect(paddingBottom + marginBottom, name).toBe(0);
+    }
+  });
+
+  it('takes no room on iOS, which keeps it in the line', () => {
+    for (const name of names) {
+      const style = typeStyle(name, tokens, 'ios');
+      expect(style).not.toHaveProperty('paddingBottom');
+      expect(style).not.toHaveProperty('marginBottom');
+    }
   });
 });
 
@@ -67,5 +104,12 @@ describe('the tabs over the bar under them', () => {
   it('reach into the home indicator on iOS and keep clear of the gesture bar on Android', () => {
     expect(platformDrawing('ios').homeIndicatorOverlap).toBe(19);
     expect(platformDrawing('android').homeIndicatorOverlap).toBe(0);
+  });
+});
+
+describe('the room under a card that fills its page', () => {
+  it('goes to the card on an Android phone shorter than the iPhone SE, never on iOS', () => {
+    expect(platformDrawing('ios').cardFillsBelow).toBe(0);
+    expect(platformDrawing('android').cardFillsBelow).toBe(667);
   });
 });

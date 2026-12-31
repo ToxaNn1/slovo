@@ -8,11 +8,12 @@ import { PressedTile } from '../primitives/PressedTile';
 import { useEdition } from '../providers/EditionProvider';
 import { useLemmaSize } from '../providers/FontSizeProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
-import { entryPanel, iconButton, space, swipeStampLayout, wedges, wordCardSide } from '../tokens';
+import { entryPanel, iconButton, space, wedges, wordCardSide } from '../tokens';
 import { AccentGround } from './AccentGround';
 import { CardGroundContext } from './CardTabs';
 import { useCardFeatures } from './card-features';
 import { SwipeMarks, type EntrySwipe } from './SwipeMarks';
+import { useStampRoom } from './stamp-cover';
 import type { EntryCardProps } from './EntryCard';
 import { CorrectionCardBody } from './CorrectionCard';
 import { EntryCardHead, headlineOf } from './EntryCardHead';
@@ -66,7 +67,8 @@ export function EntryDetails({
   // The swipe keeps room under a card that fills its page for its stamp, but the stamp
   // of a tabbed card stands raised over the bar: that room runs past the screen's foot,
   // so the bar stands where it does with no swipe, as from Saved (#2257).
-  const stampRoom = swipe ? swipeStampLayout.room : 0;
+  const roomUnder = useStampRoom();
+  const stampRoom = swipe ? roomUnder : 0;
   // The meaning under the panel is the heaviest part to draw: it waits past the first frame,
   // so the screen's push starts on the panel alone and the body joins it a frame or two in.
   const bodyDrawn = useAfterFirstFrame();

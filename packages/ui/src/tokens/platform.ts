@@ -41,16 +41,24 @@ export interface PlatformDrawing {
    * sits in its own 24 points and would draw over the labels.
    */
   readonly homeIndicatorOverlap: number;
+  /**
+   * The window height under which a card that fills its page takes the room under it
+   * (`swipeStampLayout.room`) for its own text. Android: the iPhone SE's 667, as its
+   * 360 × 640 phones leave a tab one line without it. iOS: none is shorter than the SE.
+   */
+  readonly cardFillsBelow: number;
 }
 
 const drawings: Record<DrawnOn, PlatformDrawing> = {
   ios: {
     tightLine: 'foot',
     homeIndicatorOverlap: 19,
+    cardFillsBelow: 0,
   },
   android: {
     tightLine: 'centred',
     homeIndicatorOverlap: 0,
+    cardFillsBelow: 667,
   },
 };
 
