@@ -1,3 +1,0 @@
-# The root .gitignore drops the prebuilt android/ folder; this module's own
-# Android sources are kept.
-!android/
