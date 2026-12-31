@@ -23,11 +23,11 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-oxlint": "~1.98.0",
-    "globals": "^17.15.0",
+    "eslint-plugin-oxlint": "~1.100.0",
+    "globals": "^17.15.1",
     "jest-junit": "^17.0.0",
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.77.0"
   }
 }

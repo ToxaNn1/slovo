@@ -12,7 +12,7 @@
     "mutation": "stryker run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@slovo/content-rules": "workspace:*",
     "@slovo/contracts": "workspace:*",
     "@slovo/core": "workspace:*",
@@ -23,8 +23,8 @@
   },
   "devDependencies": {
     "@slovo/config": "workspace:*",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@stryker-mutator/core": "10.3.0",
+    "@stryker-mutator/vitest-runner": "10.3.0",
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.17.0",
