@@ -1,7 +1,8 @@
 # An Own Word's card over the Feed Background (#2937) on Android: a word added,
 # shown in the Feed under «Де показувати», met there over a photo. Latin text, as
 # Maestro types no Cyrillic on Android. The recording shows a photo coming in as
-# the Feed opens. Starts on the Feed; ends there with no photo, the Own Word kept.
+# the Feed opens. Starts on the Feed; ends on an Entry card with no photo, the Own
+# Word kept but out of the Feed, for the flows after this one.
 appId: app.slovo.uk
 ---
 - openLink: slovo://saved/own-words
@@ -82,3 +83,23 @@ appId: app.slovo.uk
     visible:
       id: tab-home
     timeout: 10000
+# Out of the Feed again: a flow after this one looks for an Entry's corner there.
+- openLink: slovo://saved/own-words
+- extendedWaitUntil:
+    visible:
+      id: own-words-places
+    timeout: 10000
+- tapOn:
+    id: own-words-places
+- tapOn:
+    id: own-words-place-feed
+- assertVisible:
+    id: own-words-place-feed
+    checked: false
+- pressKey: back
+- openLink: slovo://feed
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
+- runFlow: ../to-entry-card.yaml

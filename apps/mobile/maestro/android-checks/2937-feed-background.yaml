@@ -1,7 +1,7 @@
 # The Feed Background (#2937, ADR 0250) on Android: each photo behind the Feed,
 # its choice read as selected, the toast over a card's tabs, an opened tab, the
-# share sheet, a list's Feed, the largest text, and the bars of a screen with no
-# photo after it. Starts on the Feed; ends there with no photo and the usual text.
+# share sheet, the calm corner's taps, a turned card, a list's Feed, the largest
+# text, and the bars of a screen with no photo after it. Starts on the Feed; ends there with no photo and the usual text.
 appId: app.slovo.uk
 ---
 - evalScript: ${output.photos = ['osin', 'tuman', 'vechir', 'zyma', 'hory', 'sutinky', 'khatynka', 'krynytsia']}
@@ -36,6 +36,53 @@ appId: app.slovo.uk
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: card-tab
+# The calm corner's icons have no tile (#2940), yet each still takes its tap.
+- tapOn:
+    id: favorite-button
+    text: Додати в Улюблене
+- assertVisible:
+    id: favorite-button
+    text: Прибрати з Улюбленого
+- waitForAnimationToEnd
+- takeScreenshot: card-favorite
+- tapOn:
+    id: favorite-button
+    text: Прибрати з Улюбленого
+- tapOn: 'Додати до колекції'
+- extendedWaitUntil:
+    visible:
+      id: collection-new
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: collection-sheet
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: corner-actions-more
+    timeout: 10000
+# The line of Word Chips turns the card; a card with no Category is swiped past.
+- repeat:
+    while:
+      notVisible:
+        id: word-category
+    times: 8
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 20%
+          duration: 300
+      - waitForAnimationToEnd
+- tapOn:
+    id: word-category
+- waitForAnimationToEnd
+- assertVisible:
+    id: word-chip-back-title
+- takeScreenshot: chip-back
+- tapOn:
+    id: word-chip-back-front
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: word-chip-back-title
 - runFlow: ../open-entry-menu.yaml
 - takeScreenshot: menu
 - tapOn:
