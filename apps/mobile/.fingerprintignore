@@ -17,3 +17,9 @@ android/**/*
 # so present on EAS and not on the laptop, like ios and android.
 ../widget/Generated/**/*
 ../widget/Info.plist
+
+# What Android's widget takes from the Edition, and the plugin that writes it
+# (plugins/android-widget.ts): neither reaches the iOS app, whose runtime
+# version it must not change.
+modules/widget/android/generated/**/*
+plugins/android-widget.ts

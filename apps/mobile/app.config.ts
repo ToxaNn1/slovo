@@ -15,6 +15,7 @@ import type * as FontFamily from './plugins/font-family';
 import type * as NotificationSound from './plugins/notification-sound';
 import type * as SplashBackground from './plugins/splash-background';
 import type * as ClockDialogAccent from './plugins/clock-dialog-accent';
+import type * as AndroidWidget from './plugins/android-widget';
 import type * as WidgetExtension from './plugins/widget-extension';
 
 type EditionFolder = EditionFolders.EditionFolder;
@@ -63,6 +64,10 @@ const { withClockDialogAccent } = tsxRequire(
   import.meta.url,
 ) as typeof ClockDialogAccent;
 const { designTokens } = tsxRequire('@slovo/ui/tokens', import.meta.url) as typeof UiTokens;
+const { writeAndroidWidget } = tsxRequire(
+  './plugins/android-widget.ts',
+  import.meta.url,
+) as typeof AndroidWidget;
 const { writeWidgetExtension } = tsxRequire(
   './plugins/widget-extension.ts',
   import.meta.url,
@@ -237,6 +242,25 @@ export function withMeasuredTextView(config: ExpoConfig): ExpoConfig {
   });
 }
 
+/**
+ * Writes what Android's Word widget takes from the Edition into its module's
+ * generated resources (`modules/widget`) at prebuild, so its Kotlin code
+ * holds no Edition data.
+ */
+function withAndroidWidget(
+  config: ExpoConfig,
+  resDir: string,
+  edition: AndroidWidget.AndroidWidgetEdition,
+): ExpoConfig {
+  return withDangerousMod(config, [
+    'android',
+    (modConfig) => {
+      writeAndroidWidget(resDir, edition);
+      return Promise.resolve(modConfig);
+    },
+  ]);
+}
+
 /** An Android font family as the `expo-font` config plugin declares it. */
 interface AndroidFontFamily {
   fontFamily: string;
@@ -276,6 +300,16 @@ function androidFontFamilies(edition: EditionFolder, projectRoot: string): Andro
       .map(([weight, file]) => ({ path: relative(projectRoot, file), weight })),
   }));
 }
+
+/** Every font of the Edition as Android draws it, by the family and the weight it names inside. */
+const androidFonts = (edition: EditionFolder): AndroidWidget.AndroidFont[] =>
+  androidFontFamilies(edition, '/').flatMap((family) =>
+    family.fontDefinitions.map(({ path, weight }) => ({
+      family: family.fontFamily,
+      weight,
+      file: join('/', path),
+    })),
+  );
 
 /**
  * The font Android draws for an Edition font: its copy in the fonts' `android`
@@ -761,7 +795,18 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       // The launch screen in the splash colour, once expo-splash-screen has written it.
       withAlternateIcons(
         withSplashBackground(
-          withMeasuredTextView(withClockDialogAccent(expoConfig, editionAccent(edition))),
+          withAndroidWidget(
+            withMeasuredTextView(withClockDialogAccent(expoConfig, editionAccent(edition))),
+            join(projectRoot, 'modules/widget/android/generated/res'),
+            {
+              ...widget,
+              fonts: androidFonts(edition),
+              preview: {
+                light: join(edition.dir, 'assets/widget-preview/light.png'),
+                dark: join(edition.dir, 'assets/widget-preview/dark.png'),
+              },
+            },
+          ),
         ),
         app.path('appIcons'),
       ),

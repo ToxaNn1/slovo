@@ -1,0 +1,72 @@
+# #2834: the Word widget. Placed from the launcher's list of widgets, it shows
+# a Word of the Widget Snapshot, and a tap opens that Entry in the app; so does
+# its play square, with the sound. The widget draws its letters itself, so it is
+# found by what it reads to a screen reader. Once the Word of the Day is Seen the
+# medium widget sleeps, and a tap opens the Feed. Its looks are in
+# `scripts/android-widget-looks.mjs`. The widget stays on the home screen, so its alarm is in the run's `alarms-*.txt`.
+appId: app.slovo.uk
+---
+- runFlow: ../dismiss-dev-menu.yaml
+- runFlow: ../app-pass/close-first-week.yaml
+# The app writes the snapshot as it goes to the background.
+- pressKey: home
+- waitForAnimationToEnd
+- longPressOn:
+    point: 50%,45%
+- waitForAnimationToEnd
+- takeScreenshot: widget-launcher-menu
+- tapOn: Widgets|Віджети
+- waitForAnimationToEnd
+- takeScreenshot: widget-list
+- scrollUntilVisible:
+    element: SLOVO
+    timeout: 60000
+# Off the bottom edge, where the navigation bar takes the tap.
+- swipe:
+    start: 50%,75%
+    end: 50%,45%
+    duration: 1000
+- waitForAnimationToEnd
+- tapOn: SLOVO
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Рідкісне слово.*
+    timeout: 30000
+- takeScreenshot: widget-in-list
+- tapOn: Рідкісне слово.*
+- waitForAnimationToEnd
+- tapOn: Add.*|Додати.*
+- waitForAnimationToEnd
+- pressKey: home
+- extendedWaitUntil:
+    visible: РІДКІСНЕ СЛОВО\..*
+    timeout: 20000
+- takeScreenshot: widget-placed
+- runFlow:
+    when:
+      visible: РІДКІСНЕ СЛОВО\. Слово дня переглянуто
+    commands:
+      - tapOn: РІДКІСНЕ СЛОВО\..*
+      - extendedWaitUntil:
+          notVisible: РІДКІСНЕ СЛОВО\..*
+          timeout: 30000
+- runFlow:
+    when:
+      visible: Послухати
+    commands:
+      - tapOn: РІДКІСНЕ СЛОВО\..*
+      - extendedWaitUntil:
+          visible:
+            id: entry-screen
+          timeout: 30000
+      - takeScreenshot: widget-entry
+      - pressKey: home
+      - extendedWaitUntil:
+          visible: Послухати
+          timeout: 20000
+      - tapOn: Послухати
+      - extendedWaitUntil:
+          visible:
+            id: entry-screen
+          timeout: 30000
+      - takeScreenshot: widget-entry-listen

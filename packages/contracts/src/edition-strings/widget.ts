@@ -9,6 +9,9 @@ const GuideStepSchema = z.strictObject({
   hint: TextSchema,
 });
 
+/** One step of Android's widget guide, which may need no hint. */
+const AndroidStepSchema = GuideStepSchema.partial({ hint: true });
+
 /**
  * The home-screen widget's text. The prebuild writes it into the widget
  * extension's string table, so the Swift code holds no text of its own.
@@ -121,6 +124,8 @@ export const WidgetStringsSchema = z.strictObject({
     steps: z.tuple([GuideStepSchema, GuideStepSchema, GuideStepSchema]),
     /** The steps to add the lock-screen widget, shown under its preview, in the order the reader does them. */
     lockScreenSteps: z.tuple([GuideStepSchema, GuideStepSchema, GuideStepSchema]),
+    /** The steps to add the widget on Android, in the order the reader does them; a step may need no hint. */
+    androidSteps: z.tuple([AndroidStepSchema, AndroidStepSchema, AndroidStepSchema]),
     /** The sizes the widget comes in, as the widget gallery lists them. */
     sizes: TextSchema,
     /** The Word the drawing's sample widgets show: its Lemma and short line. */

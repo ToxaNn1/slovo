@@ -1,6 +1,6 @@
 # Google Play kit
 
-Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to paste. The texts are the live App Store copy ([app-store.md](app-store.md)) adapted to Google Play's limits and to the first Android release, which has no widget (ADR 0249). SLOVO is free: no text speaks of payment, a subscription or a price (ADR 0233), so the App Store's «SLOVO безкоштовний.» is left out. Graphics are in [google-play/](google-play/), made by [frames.py](frames.py) from the Android app pass (android.yml run 51793743525, artifact `android-launch`, large emulator, light Theme).
+Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to paste. The texts are the live App Store copy ([app-store.md](app-store.md)) adapted to Google Play's limits and to the first Android release, which has a home-screen widget but no lock-screen one (ADR 0249). SLOVO is free: no text speaks of payment, a subscription or a price (ADR 0233), so the App Store's «SLOVO безкоштовний.» is left out. Graphics are in [google-play/](google-play/), made by [frames.py](frames.py) from the Android app pass (android.yml run 51793743525, artifact `android-launch`, large emulator, light Theme).
 
 ## Store listing (Ukrainian, default language `uk-UA`)
 
@@ -14,7 +14,7 @@ Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to 
 
 ### Full description (4000)
 
-1305 characters.
+1357 characters.
 
 ```text
 Мова багатша, ніж ти думаєш. SLOVO повертає рідкісні й забуті українські слова — ті, яких ти ще не чув.
@@ -34,6 +34,7 @@ Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to 
 — «Як правильно?»: наголоси, кальки й суржик без нудних правил
 — Колекції та повторення за розкладом
 — Слово дня в сповіщенні у зручний для тебе час
+— Віджет: рідкісне слово просто на головному екрані
 — Стрічка, ігри й колекції працюють без інтернету
 
 Акаунт необов’язковий: без нього все працює на телефоні. Увійди поштою або через Google — і колекції, повторення й прогрес не загубляться при зміні телефона.
@@ -60,7 +61,7 @@ Everything the Play Console asks for SLOVO (`app.slovo.uk`, ADR 0249), ready to 
 | `google-play/05-yak-pravylno.png`   | 1080×1920 | Phone screenshot 5 |
 | `google-play/06-kolektsii.png`      | 1080×1920 | Phone screenshot 6 |
 
-Captions, in order: «Одне рідкісне слово щодня», «Гортай Стрічку, як новини», «Слова стають грою», «Як сказати краще?», «Наголоси, кальки й суржик», «Збирай свої колекції слів»; the feature graphic says «SLOVO» and «Слова, яких ти ще не чув». The App Store's «Кросворд дня — щодня новий», «Де наголос? Перевір себе» and «Слово на екрані блокування» have no Android shot: the app pass has no crossword or stress round on screen, and Android has no widget. Frames are 9:16 because Play refuses screenshots longer than 2:1 (the App Store's are 1206×2622). Rebuild: `python3 -I docs/store/frames.py docs/store/google-play <spec.json>` (the spec format is in the script).
+Captions, in order: «Одне рідкісне слово щодня», «Гортай Стрічку, як новини», «Слова стають грою», «Як сказати краще?», «Наголоси, кальки й суржик», «Збирай свої колекції слів»; the feature graphic says «SLOVO» and «Слова, яких ти ще не чув». The App Store's «Кросворд дня — щодня новий», «Де наголос? Перевір себе» and «Слово на екрані блокування» have no Android shot: the app pass has no crossword or stress round on screen, and Android has no lock-screen widget. Frames are 9:16 because Play refuses screenshots longer than 2:1 (the App Store's are 1206×2622). Rebuild: `python3 -I docs/store/frames.py docs/store/google-play <spec.json>` (the spec format is in the script).
 
 ## App content forms
 

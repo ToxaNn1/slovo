@@ -1,6 +1,6 @@
 # #2838: on Android nothing leads to a feature the phone lacks. A walk
 # through the tabs (the run's logcat shows no missing module), then Settings
-# has no «Віджети» row under «ЗВУК І СПОВІЩЕННЯ», and SLOVO ID offers no Sign
+# has the «Віджети» row of the Word widget (#2834), and SLOVO ID offers no Sign
 # in with Apple. Starts on the Feed, where `launch.yaml` ends.
 appId: app.slovo.uk
 ---
@@ -30,7 +30,7 @@ appId: app.slovo.uk
     file: ../open-settings-row.yaml
     env:
       ROW: settings-row-notifications
-- assertNotVisible:
+- assertVisible:
     id: settings-row-widgets
 - takeScreenshot: settings-sound
 - runFlow:

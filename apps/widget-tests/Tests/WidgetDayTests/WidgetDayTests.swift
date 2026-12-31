@@ -136,4 +136,28 @@ struct WidgetDayTests {
       key: "x", in: kyiv)
     #expect(Set(picks).count == 1)
   }
+
+  /// The picks both platforms keep to: Android's port of `WidgetDay` reads the
+  /// same file (`apps/mobile/modules/widget`).
+  @Test("the shared picks: the same day, key and ids give the same Entry on iOS and Android")
+  func sharedPicks() throws {
+    struct Shared: Decodable {
+      struct Shuffle: Decodable { let seed: String, ids: [String] }
+      struct Pick: Decodable { let at: String, step: TimeInterval, key: String, id: String }
+      let timeZone: String, ids: [String], shuffle: Shuffle, picks: [Pick]
+    }
+    let file = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("Fixtures/widget-day-picks.json")
+    let shared = try JSONDecoder().decode(Shared.self, from: Data(contentsOf: file))
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: shared.timeZone))
+    #expect(WidgetDay.shuffle(shared.ids, seed: shared.shuffle.seed) == shared.shuffle.ids)
+    for pick in shared.picks {
+      let at = try #require(WidgetClock.instant(pick.at))
+      #expect(
+        WidgetDay.picks(of: shared.ids, at: [at], step: pick.step, key: pick.key, in: calendar)
+          == [pick.id], "at \(pick.at), every \(pick.step) s, \(pick.key)")
+    }
+  }
 }
