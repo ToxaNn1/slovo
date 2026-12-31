@@ -46,7 +46,6 @@ import { useAccountInEffect, useSignedOut } from '../account/account';
 import { useComposition } from '../composition';
 import { edition, editionStrings } from '../edition/edition';
 import { bestText, gameModeStrings } from '../game/game-modes';
-import { MascotAs } from '../mascot-as';
 import { type Opening, useSubscribed } from '../opening';
 import { ShareCardSheet } from '../share/share-card-sheet';
 import { useWordOfTheDayOn } from '../saved/word-of-the-day-archive';
@@ -102,8 +101,8 @@ const AHEAD = 3;
 
 /**
  * The Profile tab, as the boards of 28.12.2026 (`Uphone`): the title, the
- * card of the Level, the reader's name and the Streaks under the Mascot, and
- * two tabs. «Відзнаки»: the Badge nearest to earned, those earned, a few
+ * card of the Level, the reader's name and the Streaks, and two tabs.
+ * «Відзнаки»: the Badge nearest to earned, those earned, a few
  * ahead and the way to all of them, then the blocks the board does not draw,
  * each behind its Feature Switch: the Level ladder, the confirmed Entries by
  * rarity and each Game Mode's Best. «Серія»: the Active Days calendar, whose
@@ -251,7 +250,6 @@ function Hero({ share }: { share: (() => void) | undefined }) {
   return (
     <>
       <ProfileCard
-        mascot={(width) => <MascotAs state="happy" width={width} />}
         level={shown.xpBar && xp.level !== undefined ? cardLevelOf(xp.level) : undefined}
         share={share === undefined ? undefined : { label: strings.shareLevel, onPress: share }}
         reader={
