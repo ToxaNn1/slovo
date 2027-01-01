@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { WordSchema } from '@slovo/contracts';
 import type { ContentSnapshot } from '@slovo/contracts/api';
 import { type ContentReadPort } from '@slovo/core';
 import { createMemoryContentPort, ALL_KINDS, ENTRY_KINDS } from '@slovo/core/testing';
@@ -192,6 +193,13 @@ describe.each(adapters)('the content read port %s', (_, open) => {
 
     expect(words.map((word) => word.id)).toEqual(await content.listIds('word'));
     expect(byId(await content.getEntries(words.map((word) => word.id)))).toEqual(words);
+  });
+
+  it('gives every Word as its schema writes it, though the reader does not parse it again', async () => {
+    const words = await content.listWords();
+    const retired = await one('w_fx0001');
+
+    for (const word of [...words, retired]) expect(word).toEqual(WordSchema.parse(word));
   });
 
   it('gives any Entry by id whatever its kind, a Retired one included, and nothing for an unknown id', async () => {
@@ -490,6 +498,7 @@ describe('the Ukrainian Language Pack', { timeout: PACK_TIMEOUT_MS }, () => {
       expect(words.map((word) => word.id)).toEqual(await pack.listIds('word'));
       const each = await pack.getEntries(words.map((word) => word.id));
       expect(each.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual(words);
+      for (const word of words) expect(word).toEqual(WordSchema.parse(word));
     } finally {
       pack.close();
     }

@@ -287,6 +287,27 @@ describe('«Синоніми», the Word → synonym mode', () => {
     }
   });
 
+  it('ranks a Synonym Row by a member it can still offer, not by one the answer holds', () => {
+    const row = (dominant: string, members: string[]) =>
+      synonymRow(`s_${dominant}`, {
+        dominant: { text: dominant, stress: [1] },
+        members: members.map((text) => ({ text, stress: [1] })),
+      });
+    const others = [
+      row('ослін', ['лавиця']),
+      row('шапка', ['кучмиця']),
+      row('сукня', ['спідниця']),
+      row('комора', ['світлиця']),
+      // Its best ending is the answer's own member, so only «дуб» is left of it.
+      row('вогнище', ['кабиця', 'дуб']),
+    ];
+
+    for (const round of built(row('грубка', ['кабиця']), others)) {
+      expect(rightOf(round)).toBe('кабиця');
+      expect(texts(round)).not.toContain('дуб');
+    }
+  });
+
   it('asks Synonym Rows too, their options with no Stress mark', () => {
     const rows: SynonymRow[] = ['a', 'b', 'c', 'd', 'e'].map((letter) =>
       synonymRow(`s_${letter}`, {

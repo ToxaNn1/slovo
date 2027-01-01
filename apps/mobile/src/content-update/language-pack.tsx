@@ -54,6 +54,21 @@ async function evictRetiredMedia(
 }
 
 /**
+ * Gives the app its turn between two parts of a long read. Not a timer: Android
+ * fires none while the app is in the background, so a read under way as the
+ * reader leaves would stop, and the widget would wait for it.
+ */
+const turnOfTheApp = () =>
+  new Promise<void>((resolve) => {
+    requestIdleCallback(
+      () => {
+        resolve();
+      },
+      { timeout: 50 },
+    );
+  });
+
+/**
  * Opens a pack, refusing one of another Edition than the app; a refused pack
  * is closed. `openLaunchPack` tells a failure of the moment from a pack that is
  * missing or broken.
@@ -64,7 +79,11 @@ async function open(name: string): Promise<OpenedPack<PackReader>> {
     // A read of a Word or a Recording goes on while a Patch is written.
     await preparePackConnection(db);
     // The one app carries no Edition in its native config (ADR 0065): the pack must be the active Edition's.
-    const opening = await openPack(db, { bundle: activeEditionId, native: undefined });
+    const opening = await openPack(
+      db,
+      { bundle: activeEditionId, native: undefined },
+      { pause: turnOfTheApp },
+    );
     if (!opening.ok) throw new Error(opening.reason);
     return {
       reader: opening.reader,
