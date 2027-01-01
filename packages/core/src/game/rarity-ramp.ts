@@ -14,6 +14,9 @@ const NEWCOMER_TOP: Rarity = 3;
 const FIRST_THIRD_TOP: Rarity = 2;
 const LATER_TOP: Rarity = 3;
 
+/** The highest rarity of a Round that may ask a rare Entry; only the Game's last planned Round goes above it. */
+const RARE_TOP: Rarity = 4;
+
 /** Past its second third a Game asks up to `RARE_ROUNDS` rare Entries in every `RARE_SPAN` Rounds. */
 const RARE_ROUNDS = 2;
 const RARE_SPAN = 5;
@@ -53,11 +56,16 @@ export function rarityRamp(
   };
 }
 
-/** The highest rarity the Round of a Game of `rounds` Rounds is meant for, never above the reader's `top`. */
+/**
+ * The highest rarity the Round of a Game of `rounds` Rounds is meant for,
+ * never above the reader's `top`. Rarity 5 is meant for the Round `rounds`
+ * alone, so a Game asks it once at most, one with no Round limit too.
+ */
 function topOfRound(round: number, rounds: number, top: Rarity): Rarity {
   if (round * 3 <= rounds) return FIRST_THIRD_TOP;
   const pastSecond = round - Math.floor((rounds * 2) / 3);
-  return pastSecond > 0 && asksRare(pastSecond) ? top : LATER_TOP;
+  if (pastSecond <= 0 || !asksRare(pastSecond)) return LATER_TOP;
+  return round === rounds || top < RARE_TOP ? top : RARE_TOP;
 }
 
 /**
