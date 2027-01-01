@@ -1,8 +1,12 @@
 // @ts-check
+import { fileURLToPath } from 'node:url';
+
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import { REPO_DIR, openAppConfig } from '@slovo/language-pack/edition';
+
+import { packWordPages } from './src/word-packs';
 
 // The site is static, built to dist/ by Cloudflare Pages on every push to main
 // and every night (.github/workflows/pages.yml), and served at the app's domain,
@@ -17,7 +21,17 @@ export default defineConfig({
   // A link's page loads when the pointer rests on it or it takes focus, so the
   // next page opens at once; static pages only, no API call.
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
-  integrations: [react()],
+  integrations: [
+    react(),
+    {
+      name: 'word-packs',
+      hooks: {
+        'astro:build:done': ({ dir, logger }) => {
+          logger.info(`${String(packWordPages(fileURLToPath(dir)))} Word pages packed.`);
+        },
+      },
+    },
+  ],
   vite: {
     plugins: [tailwindcss()],
     // The site's own scripts stay files in /_astro/, never inline in a page,

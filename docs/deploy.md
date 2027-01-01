@@ -163,6 +163,8 @@ The site, `apps/site`, is the Cloudflare Pages project `slovo` (Workers & Pages)
 
 A push to `main` on those paths builds and publishes the site; the workflow `pages.yml` calls the project's Deploy Hook (repository secret `CLOUDFLARE_PAGES_DEPLOY_HOOK`) every night, so the Word pages and the Слово дня follow the content snapshot. A failed build keeps the published site. An unknown path answers `404.html` with status 404. A new pnpm or Node version in the repo is changed in the build settings by hand.
 
+The free plan holds 20,000 files, and every live Word has a page. So the build keeps 17,000 Word pages as files and packs the rest into `dist/slovo-packs/` (`src/word-packs.ts`), and the Pages worker `public/_worker.js` serves those at the same addresses. It runs on the Word pages only (`public/_routes.json`); its requests count toward the 100,000 a day the free plan gives all the account's Workers. Keep Settings → Runtime → Fail open, so past that quota the pages that are files still answer.
+
 ## Deploying
 
 CI deploys: on a push to `main` that changed what a service is built from, counted from the last successful deploy (the job "Deploy scope", `scripts/ci-deploy-scope.mjs`), once the check "Lint, typecheck, test and Language Pack" passed, the job "Deploy to Railway" of `.github/workflows/ci.yml`
