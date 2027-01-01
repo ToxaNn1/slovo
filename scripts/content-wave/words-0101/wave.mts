@@ -51,6 +51,16 @@ const graded: Row[] = readFileSync(`${HERE}list-${letter}.tsv`, 'utf8').split('\
 // The live Words, read once: the only Words a pool may name.
 const live = (await api.content.snapshot({ editionId: 'uk' })).words.flatMap((w: unknown) => { const p = WordSchema.safeParse(w); return p.success && !p.data.retired ? [p.data] : []; });
 const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
+// Every option of a pool shares the asked Word's form: gender, number, aspect, ending (owner, 01.01).
+const tail = (l: string) => { const s = l.toLowerCase(); if (/(ння|ття|ззя|ддя|лля|сся|ччя|жжя)$/.test(s)) return 'ння'; const c = s.at(-1)!; return /[ая]/.test(c) ? 'а' : /[ое]/.test(c) ? 'о' : /[иії]/.test(c) ? 'и' : /[ую]/.test(c) ? 'у' : 'C'; };
+const fits = (a: any, c: any): boolean => {
+  if (a.partOfSpeech !== c.partOfSpeech) return false;
+  if (a.partOfSpeech === 'noun') return a.gender === 'common' ? tail(c.lemma) === 'а' && c.gender !== 'neuter' && c.gender !== 'plural-only' : a.gender === c.gender && tail(a.lemma) === tail(c.lemma);
+  if (a.partOfSpeech === 'verb') return (a.aspect === c.aspect || a.aspect === 'both' || c.aspect === 'both') && /с[яь]$/.test(a.lemma) === /с[яь]$/.test(c.lemma);
+  if (a.partOfSpeech === 'adjective') return a.lemma.at(-1) === c.lemma.at(-1);
+  return true;
+};
+const fitting = new Map<string, any[]>(), livePool = live.filter((w: any) => w.rarity <= 3);
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const key = (f: any) => `${f.lemma}\n${f.primaryDefinition}`;
 
@@ -73,7 +83,10 @@ async function poolOf(fields: any): Promise<{ ids?: string[]; why?: string }> {
       if (todo.length === 0) break;
       const results = await P.writePools(todo, {
         writer: P.poolWriterOn(writer), solver: P.poolSolverOn(solver), concurrency: 4, group: 6,
-        candidates: (asked: any, skip: number, count: number) => core.poolCandidates({ asked, entries: [...live.filter((w: any) => w.rarity <= 3), asked], edition: comparison, random: { next: seeded(1) }, skip, count }),
+        candidates: (asked: any, skip: number, count: number) => {
+          const k = key(asked); if (!fitting.has(k)) fitting.set(k, core.poolCandidates({ asked, entries: [...livePool, asked], edition: comparison, random: { next: seeded(1) }, skip: 0, count: 100000 }).filter((c: any) => fits(asked, c)));
+          return fitting.get(k)!.slice(skip, skip + count);
+        },
       });
       for (const r of results) {
         if (r.verdict === 'error') { log(`pool error ${r.asked.lemma}: ${r.problem}`); if (/\blimit\b/i.test(r.problem)) throw new Error(`the subscription limit: ${r.problem}`); }
@@ -105,7 +118,22 @@ const wrapped = {
 
 const counted = countRequests(S.fetchPage);
 const sources = await S.conveyorSources({ cacheDir: S.defaultCacheDir(), download: S.fetchBytes, fetch: counted.fetch, clock: S.systemClock, minIntervalMs: S.POLITE_INTERVAL_MS, log });
-const source = ({ list, outDir, snapshot }: any) => sources.source({ list, outDir, edition: openWith(snapshot) });
+// A СУМ-11 article that only points on is read with the target's Definition.
+const refs = (await import('./wave-refs.mts')).withRefs(sources.sumArticle);
+const L = ROOT + 'tools/sourcing/src/';
+const sourceWithRefs = async () => {
+  const LS = await import(L + 'lemma-sources.ts'), { zipfOf } = await import(L + 'wordfreq.ts'), { cachedHrinchenko } = await import(L + 'hrinchenko.ts');
+  const from = { cacheDir: S.defaultCacheDir(), download: S.fetchBytes, log };
+  const frequencies = await LS.loadWordfreq(from), plug = await LS.loadPlugIndex(from), suggest = S.formSuggester(sources.headwords);
+  const hrinchenko = cachedHrinchenko(from.cacheDir) ?? new Map();
+  return ({ list, outDir, snapshot }: any) => S.sourceWords({
+    edition: openWith(snapshot), outDir, cacheDir: from.cacheDir, fetch: counted.fetch, clock: S.systemClock, random: Math.random,
+    minIntervalMs: S.POLITE_INTERVAL_MS, log, lemmaList: list, hrinchenko, zipf: (l: string) => zipfOf(frequencies, l), sumArticle: refs,
+    aspectOf: (lemma: string) => { const f = suggest({ lemma, partOfSpeech: 'verb' }); return 'aspect' in f ? f.aspect : undefined; },
+    grac: 'on', ...(plug === undefined ? {} : { plug }),
+  });
+};
+const source = await sourceWithRefs();
 let stop = false;
 process.on('SIGINT', () => { stop = true; log('stopping after this stage'); });
 process.on('SIGTERM', () => { stop = true; log('stopping after this stage'); });
@@ -132,7 +160,7 @@ const result = await conveyWords({
       return { ok: true, list: lines.join('\n') };
     },
     prefilter: noPrefilter,
-    source, sumArticle: sources.sumArticle, log, stopRequested: () => stop,
+    source, sumArticle: refs, log, stopRequested: () => stop,
   },
 });
 log(JSON.stringify(result));
