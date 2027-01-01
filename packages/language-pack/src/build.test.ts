@@ -2267,12 +2267,16 @@ describe('the fonts of the word and UI families', () => {
     editJson(editionDir, 'tokens.json', (tokens) => ({
       ...tokens,
       wordFonts: undefined,
-      feedMusic: ['tysha', 'richka', 'lis'].map((id) => ({ id, author: 'A' })),
+      feedMusic: {
+        pieces: ['tysha', 'richka', 'lis'].map((id) => ({ id, title: 'T', author: 'A' })),
+        source: 'https://music.test/',
+        licence: 'https://licence.test/',
+      },
     }));
 
     expect(familyErrorsOf(editionDir).map(({ field, message }) => [field, message])).toEqual([
-      ['feedMusic.1', 'richka.m4a is over 2000000 bytes'],
-      ['feedMusic.2', 'No music lis.m4a in assets/feed-music/'],
+      ['feedMusic.pieces.1', 'richka.m4a is over 2000000 bytes'],
+      ['feedMusic.pieces.2', 'No music lis.m4a in assets/feed-music/'],
     ]);
   });
 

@@ -17,10 +17,15 @@ function legalPageAddress(page: LegalPage): string {
  * in-app browser on a sheet that «Готово» closes, never in Safari.
  */
 export function openLegalPage(page: LegalPage) {
-  openBrowserAsync(legalPageAddress(page), {
+  openPageInApp(legalPageAddress(page));
+}
+
+/** Opens a page the same way, such as the licence of the Feed Music. */
+export function openPageInApp(address: string) {
+  openBrowserAsync(address, {
     presentationStyle: WebBrowserPresentationStyle.PAGE_SHEET,
     dismissButtonStyle: 'done',
   }).catch((error: unknown) => {
-    logError('Could not open a legal page', error);
+    logError('Could not open a page', error);
   });
 }

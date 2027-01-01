@@ -337,7 +337,7 @@ describe("a Curated Collection's Feed", () => {
 describe('the Feed Music in a list’s Feed', () => {
   it('plays while the Feed is open and stops as the reader goes back', async () => {
     await open();
-    await renderCollection('/curated-collection-feed/cc_mishani', 'none', 'proba');
+    await renderCollection('/curated-collection-feed/cc_mishani', 'none', 'tysha');
     await layOut();
     expect(mockHeardMusic).toEqual([301]);
     expect(screen.getByRole('button', { name: 'Вимкнути музику' })).toBeOnTheScreen();

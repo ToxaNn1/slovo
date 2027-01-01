@@ -1906,7 +1906,7 @@ describe('Edition design tokens', () => {
       expect(Object.keys(colors.sets).sort()).toEqual(ids(tokens.colorSets));
       expect(Object.keys(colors.fonts).sort()).toEqual(ids(tokens.wordFonts));
       expect(Object.keys(feedBackground.names).sort()).toEqual(ids(tokens.feedBackgrounds));
-      expect(Object.keys(feedMusic.names).sort()).toEqual(ids(tokens.feedMusic));
+      expect(Object.keys(feedMusic.names).sort()).toEqual(ids(tokens.feedMusic?.pieces));
     },
   );
 

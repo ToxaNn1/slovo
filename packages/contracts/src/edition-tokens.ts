@@ -155,7 +155,8 @@ export const FeedMusicSchema = z.strictObject({
     .string()
     .regex(/^[a-z][a-zA-Z0-9]*$/)
     .refine((id) => id !== 'none', '`none` is the choice of no Feed Music'),
-  /** Who made the music, named under it. */
+  /** What its author called the piece, named under it with the author. */
+  title: z.string().min(1),
   author: z.string().min(1),
 });
 
@@ -201,12 +202,19 @@ export const EditionTokensSchema = z
      * the default; an id the reader kept that is not here plays none.
      */
     feedMusic: z
-      .array(FeedMusicSchema)
-      .min(1)
-      .refine(
-        (all) => new Set(all.map(({ id }) => id)).size === all.length,
-        'Two pieces of Feed Music share an id',
-      )
+      .strictObject({
+        pieces: z
+          .array(FeedMusicSchema)
+          .min(1)
+          .refine(
+            (all) => new Set(all.map(({ id }) => id)).size === all.length,
+            'Two pieces of Feed Music share an id',
+          ),
+        /** Where the pieces come from, opened from their screen. */
+        source: z.url({ protocol: /^https$/ }),
+        /** The licence they are used under, opened from there too. */
+        licence: z.url({ protocol: /^https$/ }),
+      })
       .optional(),
     /** Font family names: `word` for Lemmas, Definitions and Examples, `ui` for the rest. */
     fontFamilies: z.strictObject({ word: z.string().min(1), ui: z.string().min(1) }).optional(),

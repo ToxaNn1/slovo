@@ -11,6 +11,7 @@ import { Stack } from 'expo-router';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 
 import SettingsScreen from '../app/settings';
 import DailyGoalScreen from '../app/settings/daily-goal';
@@ -571,16 +572,38 @@ describe('Settings › «Кольори»', () => {
     expect(picker.getByTestId('feed-music-none')).toBeSelected();
     expect(mockHeardMusic).toEqual([]);
 
-    await fireEvent.press(picker.getByTestId('feed-music-proba'));
-    expect(await settings.read()).toMatchObject({ feedMusic: 'proba' });
-    expect(picker.getByTestId('feed-music-proba')).toBeSelected();
+    await fireEvent.press(picker.getByTestId('feed-music-tysha'));
+    expect(await settings.read()).toMatchObject({ feedMusic: 'tysha' });
+    expect(picker.getByTestId('feed-music-tysha')).toBeSelected();
     expect(mockHeardMusic).toEqual([301]);
 
     await fireEvent.press(picker.getByTestId('feed-music-back'));
     expect(
-      await screen.findByRole('button', { name: 'Музика Стрічки, Пробна мелодія' }),
+      await screen.findByRole('button', { name: 'Музика Стрічки, Серед тиші' }),
     ).toBeOnTheScreen();
     expect(mockHeardMusic).toEqual([]);
+  });
+
+  it('credits each piece and opens its source and its licence', async () => {
+    const openBrowser = jest
+      .spyOn(WebBrowser, 'openBrowserAsync')
+      .mockResolvedValue({ type: WebBrowser.WebBrowserResultType.DISMISS });
+    await renderSettings({ feedMusic: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Музика Стрічки, Без музики' }));
+    const picker = within(await screen.findByTestId('feed-music-screen'));
+
+    expect(
+      picker.getByRole('radio', { name: 'Серед тиші. Heart of Nowhere, Kevin MacLeod' }),
+    ).toBeOnTheScreen();
+    expect(picker.getByTestId('feed-music-licence-note')).toHaveTextContent(
+      /incompetech\.com.*Creative Commons Attribution 4\.0.*вкоротили/,
+    );
+    await fireEvent.press(picker.getByRole('button', { name: 'Сайт автора' }));
+    await fireEvent.press(picker.getByRole('button', { name: 'Ліцензія CC BY 4.0' }));
+    expect(openBrowser.mock.calls.map(([address]) => address)).toEqual([
+      'https://incompetech.com/music/royalty-free/',
+      'https://creativecommons.org/licenses/by/4.0/deed.uk',
+    ]);
   });
 
   it('has no «Музика Стрічки» row while the switch is off', async () => {

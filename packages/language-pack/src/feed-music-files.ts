@@ -13,10 +13,10 @@ export function feedMusicErrors(
   tokens: EditionTokens | undefined,
   fileOf: (id: string) => string,
 ): BuildError[] {
-  return (tokens?.feedMusic ?? []).flatMap(({ id }, index) => {
+  return (tokens?.feedMusic?.pieces ?? []).flatMap(({ id }, index) => {
     const file = fileOf(id);
     const refuse = (message: string): BuildError[] => [
-      { file: 'tokens.json', field: `feedMusic.${String(index)}`, message },
+      { file: 'tokens.json', field: `feedMusic.pieces.${String(index)}`, message },
     ];
     if (!existsSync(file)) return refuse(`No music ${id}.m4a in ${FEED_MUSIC_DIR}/`);
     return statSync(file).size > FEED_MUSIC_MAX_BYTES

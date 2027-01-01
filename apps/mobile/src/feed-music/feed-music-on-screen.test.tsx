@@ -149,7 +149,7 @@ async function renderFeed(feedMusic: string) {
 
 describe('the Feed Music in the Feed', () => {
   it('plays the piece the reader picked, and its button silences it and lets it play again', async () => {
-    await renderFeed('proba');
+    await renderFeed('tysha');
     expect(mockHeardMusic).toEqual([301]);
 
     await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Вимкнути музику' })));
@@ -160,7 +160,7 @@ describe('the Feed Music in the Feed', () => {
   });
 
   it('shows the music as silenced once the system stopped it, and a tap plays it again', async () => {
-    await renderFeed('proba');
+    await renderFeed('tysha');
     await settle(() => {
       tellStopped?.();
     });
@@ -171,7 +171,7 @@ describe('the Feed Music in the Feed', () => {
   });
 
   it('stops as the app leaves the foreground', async () => {
-    await renderFeed('proba');
+    await renderFeed('tysha');
     expect(mockHeardMusic).toEqual([301]);
     await settle(() => {
       mockForeground.active = false;

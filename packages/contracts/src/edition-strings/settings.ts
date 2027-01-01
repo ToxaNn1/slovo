@@ -529,8 +529,14 @@ export const SettingsStringsSchema = z.strictObject({
     none: TextSchema,
     /** The name of every Feed Music, by its id in the Edition tokens. */
     names: z.record(z.string(), TextSchema),
-    /** Who made the music, under its name; takes `{author}`. */
-    credit: templateOf('author'),
+    /** What the piece is called and who made it, under its name; takes `{title}` and `{author}`. */
+    credit: templateOf('title', 'author'),
+    /** Under the list: where the music comes from, its licence and what was changed in it, as CC BY asks. */
+    licenceNote: TextSchema,
+    /** The row that opens the page the music comes from. */
+    source: TextSchema,
+    /** The row that opens the licence. */
+    licence: TextSchema,
     /** How VoiceOver reads the Feed's button while the music plays, e.g. «Вимкнути музику». */
     mute: TextSchema,
     /** The same while it is silent, e.g. «Увімкнути музику». */

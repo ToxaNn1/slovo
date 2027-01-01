@@ -177,7 +177,7 @@ const feedMusicModule = () =>
     'feed-music.js',
     `module.exports = {\n${editions
       .flatMap((edition) =>
-        (edition.readIfPresent('tokens')?.feedMusic ?? []).map(
+        (edition.readIfPresent('tokens')?.feedMusic?.pieces ?? []).map(
           ({ id }) => `  ${JSON.stringify(id)}: ${required(edition.feedMusic(id))},`,
         ),
       )

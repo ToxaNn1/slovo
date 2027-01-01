@@ -9,7 +9,7 @@ import { useSettings } from '@/settings/settings';
 
 const strings = editionStrings.settings.feedMusic;
 
-/** A Feed Music as the reader picks it: its name, whose it is, and its file's asset id. */
+/** A Feed Music as the reader picks it: its name, its author's title and name, and its file's asset id. */
 export interface FeedMusicChoice {
   readonly id: string;
   readonly name: string;
@@ -23,11 +23,18 @@ export interface FeedMusicChoice {
  */
 export function feedMusicOptions(edition: Edition): readonly FeedMusicChoice[] {
   if (!edition.isFeatureEnabled('feedMusic') || !nativeModules.has('audio')) return [];
-  return (editionTokenFile.feedMusic ?? []).flatMap(({ id, author }) => {
+  return (editionTokenFile.feedMusic?.pieces ?? []).flatMap(({ id, title, author }) => {
     const piece = feedMusic[id];
     return piece === undefined
       ? []
-      : [{ id, name: strings.names[id] ?? id, credit: fill(strings.credit, { author }), piece }];
+      : [
+          {
+            id,
+            name: strings.names[id] ?? id,
+            credit: fill(strings.credit, { title, author }),
+            piece,
+          },
+        ];
   });
 }
 

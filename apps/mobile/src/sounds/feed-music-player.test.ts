@@ -138,6 +138,48 @@ describe('createFeedMusicPlayer', () => {
     ]);
   });
 
+  it('fades the old piece out while the new one fades in', async () => {
+    const { audio, every, players, pass, ticks } = device();
+    const music = createFeedMusicPlayer(audio, every);
+    const release = music.hold(7);
+    await pass(FADE);
+    release();
+    music.hold(8);
+    await pass(FADE / 2);
+
+    expect(players).toMatchObject([
+      { piece: 7, playing: true, removed: false },
+      { piece: 8, playing: true },
+    ]);
+    for (const { volume } of players) expect(volume).toBeCloseTo(FEED_MUSIC_VOLUME / 2);
+
+    await pass(FADE / 2);
+    expect(players[0]).toMatchObject({ playing: false, removed: true, volume: 0 });
+    expect(Array.from(ticks, ({ ms }) => ms)).toEqual([WATCH]);
+  });
+
+  it('fades every piece out when the reader taps through several and leaves', async () => {
+    const { audio, every, players, pass, ticks } = device();
+    const music = createFeedMusicPlayer(audio, every);
+    let release = music.hold(7);
+    await pass(FADE);
+    for (const piece of [8, 9]) {
+      release();
+      release = music.hold(piece);
+      await pass(FADE / 4);
+    }
+    release();
+    await pass(FADE);
+
+    expect(players.map(({ piece, playing, volume }) => [piece, playing, volume])).toEqual([
+      [7, false, 0],
+      [8, false, 0],
+      [9, false, 0],
+    ]);
+    expect(players.map(({ removed }) => removed)).toEqual([true, true, false]);
+    expect(ticks.size).toBe(0);
+  });
+
   it('stops again a piece the system started as the app came back, unless someone asks for it', async () => {
     const { audio, every, players, pass } = device();
     const music = createFeedMusicPlayer(audio, every);

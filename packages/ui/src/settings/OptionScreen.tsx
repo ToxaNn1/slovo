@@ -42,6 +42,7 @@ export function OptionScreen<T extends string>({
   selected,
   onSelect,
   testID,
+  footer,
 }: {
   title: string;
   subtitle: string;
@@ -52,6 +53,8 @@ export function OptionScreen<T extends string>({
   selected: T;
   onSelect: (value: T) => void;
   testID?: string | undefined;
+  /** What stands under the options, such as the licence of the music. */
+  footer?: ReactNode;
 }) {
   const tokens = useTokens();
   const { colors, radii } = tokens;
@@ -108,6 +111,7 @@ export function OptionScreen<T extends string>({
             />
           ))}
         </SettingsGroup>
+        {footer}
       </ScrollView>
     </View>
   );

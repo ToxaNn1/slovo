@@ -1,14 +1,23 @@
 import { NO_FEED_MUSIC } from '@slovo/core';
-import { OptionScreen, useTokens } from '@slovo/ui';
+import {
+  NavigationRow,
+  OptionScreen,
+  SettingsGroup,
+  roleTextSize,
+  typeStyle,
+  useEdition,
+  useTokens,
+} from '@slovo/ui';
 import { useIsFocused, useRouter } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { editionStrings } from '@/edition/edition';
+import { editionStrings, editionTokenFile } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
 import { unmuteFeedMusic, useMusicWhile } from '@/feed-music/feed-music';
 import { useInForeground } from '@/foreground/in-foreground';
 import { chosenFeedMusic, feedMusicOptions } from '@/settings/feed-music';
+import { openPageInApp } from '@/settings/legal-page';
 import { useSettings } from '@/settings/settings';
 
 const strings = editionStrings.settings.feedMusic;
@@ -16,7 +25,8 @@ const strings = editionStrings.settings.feedMusic;
 /**
  * Settings › «Музика Стрічки»: «Без музики» and the pieces of the Edition.
  * The chosen one plays while the screen is open, unless the
- * reader silenced it from a Feed; a tap lets it be heard at once.
+ * reader silenced it from a Feed; a tap lets it be heard at once. Under the
+ * list are the source and the licence of the music, which CC BY asks to show.
  */
 export default function FeedMusicScreen() {
   const { colors } = useTokens();
@@ -59,8 +69,45 @@ export default function FeedMusicScreen() {
           // «Без музики» is marked for a piece this app does not have too, and a tap on it clears that one.
           if (feedMusic !== current.feedMusic) update({ feedMusic });
         }}
+        footer={<MusicLicence />}
       />
     </SafeAreaView>
+  );
+}
+
+/** Where the music comes from, its licence and what was changed in it, with both pages a tap away. */
+function MusicLicence() {
+  const tokens = useTokens();
+  const { voice } = useEdition();
+  const music = editionTokenFile.feedMusic;
+  if (music === undefined) return null;
+  return (
+    <>
+      <Text
+        {...roleTextSize('sub')}
+        {...voice}
+        testID="feed-music-licence-note"
+        style={[typeStyle('sub', tokens), { color: tokens.colors.muted }]}
+      >
+        {strings.licenceNote}
+      </Text>
+      <SettingsGroup>
+        <NavigationRow
+          testID="feed-music-source"
+          label={strings.source}
+          onPress={() => {
+            openPageInApp(music.source);
+          }}
+        />
+        <NavigationRow
+          testID="feed-music-licence"
+          label={strings.licence}
+          onPress={() => {
+            openPageInApp(music.licence);
+          }}
+        />
+      </SettingsGroup>
+    </>
   );
 }
 

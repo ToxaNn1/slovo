@@ -56,8 +56,8 @@ const TICK = 50;
 export const WATCH = 1000;
 
 /**
- * The Feed Music over the device's audio. It fades in and out, and goes on
- * from where it stopped. Like the Interface sounds, it stays silent with the
+ * The Feed Music over the device's audio. It fades in and out, one piece into
+ * another too, and goes on from where it stopped. Like the Interface sounds, it stays silent with the
  * ring switch off, mixes with the reader's own music and never plays in the
  * background. With no audio module it plays nothing, and a piece that fails
  * to play is silent.
@@ -79,6 +79,8 @@ export function createFeedMusicPlayer(
   let loaded: { readonly piece: number; readonly player: FeedMusicAudioPlayer } | undefined;
   /** How loud the music is now, from 0 to 1. */
   let level = 0;
+  /** The pieces another one took the place of, until each has faded out. */
+  let leaving: readonly { readonly player: FeedMusicAudioPlayer; readonly level: number }[] = [];
   let ducked = false;
   let stopFade: (() => void) | undefined;
   let stopWatch: (() => void) | undefined;
@@ -95,11 +97,9 @@ export function createFeedMusicPlayer(
 
   function load(piece: number): FeedMusicAudioPlayer {
     if (loaded?.piece === piece) return loaded.player;
-    const old = loaded?.player;
+    if (loaded !== undefined) leaving = [...leaving, { player: loaded.player, level }];
     loaded = undefined;
     level = 0;
-    old?.pause();
-    old?.remove();
     const player = audio.createAudioPlayer(piece);
     loaded = { piece, player };
     player.loop = true;
@@ -134,7 +134,26 @@ export function createFeedMusicPlayer(
     stopFade = undefined;
   }
 
+  /** Brings every piece that leaves one step nearer to silence, and unloads it there. */
+  function stepLeaving() {
+    const by = TICK / (ducked ? DUCK_FADE : FADE);
+    leaving = leaving.flatMap(({ player, level: from }) => {
+      const next = Math.max(0, from - by);
+      try {
+        player.volume = next * FEED_MUSIC_VOLUME;
+        if (next === 0) {
+          player.pause();
+          player.remove();
+        }
+      } catch {
+        // A player that fails is left as it is.
+      }
+      return next === 0 ? [] : [{ player, level: next }];
+    });
+  }
+
   function step() {
+    stepLeaving();
     const to = target();
     // Quieter for a Word at once; every other change is slow.
     const by = TICK / (ducked && to === DUCKED && level > to ? DUCK_FADE : FADE);
@@ -145,11 +164,11 @@ export function createFeedMusicPlayer(
     } catch {
       // A player that fails is left as it is.
     }
-    if (level === to) endFade();
+    if (level === to && leaving.length === 0) endFade();
   }
 
   function fade() {
-    if (level !== target()) stopFade ??= every(step, TICK);
+    if (level !== target() || leaving.length > 0) stopFade ??= every(step, TICK);
   }
 
   /** Plays the piece of the last who asks, or fades the music out when no one does. */
