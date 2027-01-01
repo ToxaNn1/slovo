@@ -8,7 +8,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { PackMetadata } from '@slovo/contracts';
 
 import { buildFromSnapshot, openLanguagePack } from './index';
-import { PACK_FORMAT, openPack, type AppEditions, type PackDatabase } from './pack-reader';
+import {
+  PACK_FORMAT,
+  createPackReader,
+  openPack,
+  type AppEditions,
+  type PackDatabase,
+} from './pack-reader';
 import { nodePackDatabase } from './read-pack';
 import { fixtureDir, validSnapshot } from './test-support';
 
@@ -70,6 +76,31 @@ describe('openPack', () => {
     expect(opening.metadata).toEqual(metadata);
     expect(await opening.reader.metadata()).toEqual(metadata);
     expect(await opening.reader.listIds('word')).toEqual(['w_fx0002', 'w_fx0003']);
+  });
+
+  it('gives the app its turn while it reads every Word, and reads them all in their order', async () => {
+    const db = new DatabaseSync(builtPack(), { readOnly: true });
+    openDatabases.push(db);
+    const driver = nodePackDatabase(db);
+    /** The pack with each of its two live Words five hundred times over. */
+    const long: PackDatabase = {
+      async getAllAsync<T>(sql: string, params: (string | number)[]) {
+        const rows = await driver.getAllAsync<T>(sql, params);
+        const areWords = Object.hasOwn(rows[0] ?? {}, 'part_of_speech');
+        return areWords ? rows.flatMap((row) => Array.from({ length: 500 }, () => row)) : rows;
+      },
+    };
+    let pauses = 0;
+    const pause = () => {
+      pauses += 1;
+      return Promise.resolve();
+    };
+
+    const sliced = await createPackReader(long, { pause }).listWords();
+
+    expect(sliced).toHaveLength(1000);
+    expect(sliced).toEqual(await createPackReader(long).listWords());
+    expect(pauses).toBe(3);
   });
 
   it('reads the Words of a Category through the index words_by_category', async () => {
