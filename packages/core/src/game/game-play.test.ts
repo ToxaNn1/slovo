@@ -2102,6 +2102,17 @@ describe('the rarity of a Game', () => {
     expect(rare(weakAsked.slice(10))).toHaveLength(2);
   });
 
+  it('asks a Word of rarity 5 only at its last Round, and rarity 4 at the rare Round before it', async () => {
+    const asked = await raritiesAsked({ level: 9 });
+
+    expect(asked[11]).toBe(4);
+    expect(asked.slice(0, 14)).not.toContain(5);
+    expect(asked[14]).toBe(5);
+
+    const weakAsked = await raritiesAsked({ level: 9, weak: ofRarity(5).slice(0, 5) });
+    expect(weakAsked.filter((rarity) => rarity === 5)).toHaveLength(1);
+  });
+
   it('asks no more rare Words for each five Rounds of a Game that goes on past its plan', async () => {
     const { game } = await start(pick, { roundLimit: 'none' }, byRarity, { level: 9 });
     const asked: number[] = [];
@@ -2115,6 +2126,7 @@ describe('the rarity of a Game', () => {
     for (const from of [10, 15, 20]) {
       expect(asked.slice(from, from + 5).filter((rarity) => rarity > 3)).toHaveLength(2);
     }
+    expect(asked.filter((rarity) => rarity === 5)).toHaveLength(1);
   });
 
   it('asks a reader below Level 5 no Word of rarity 4 or 5', async () => {
