@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/slovo/*"],
+  "exclude": ["/slovo/litera/*", "/slovo/tema/*", "/slovo/poshuk.json"]
+}
