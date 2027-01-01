@@ -158,6 +158,25 @@ describe('createFeedMusicPlayer', () => {
     expect(Array.from(ticks, ({ ms }) => ms)).toEqual([WATCH]);
   });
 
+  it('goes on with a piece picked again before it faded out', async () => {
+    const { audio, every, players, pass } = device();
+    const music = createFeedMusicPlayer(audio, every);
+    let release = music.hold(7);
+    await pass(FADE);
+    for (const piece of [8, 7]) {
+      release();
+      release = music.hold(piece);
+      await pass(FADE / 4);
+    }
+    expect(players[0]?.volume).toBe(FEED_MUSIC_VOLUME);
+
+    await pass(FADE);
+    expect(players).toMatchObject([
+      { piece: 7, playing: true, removed: false, volume: FEED_MUSIC_VOLUME },
+      { piece: 8, playing: false, removed: true },
+    ]);
+  });
+
   it('fades every piece out when the reader taps through several and leaves', async () => {
     const { audio, every, players, pass, ticks } = device();
     const music = createFeedMusicPlayer(audio, every);

@@ -7,7 +7,7 @@ import { feedMusicPlayer } from '@/sounds/interface-sounds';
 
 const { mute, unmute } = editionStrings.settings.feedMusic;
 
-/** Whether the reader silenced the music from a Feed; kept until the app starts again. */
+/** Whether the reader or the system silenced the music; kept until the app starts again or the reader picks a piece. */
 let muted = false;
 const listeners = new Set<() => void>();
 

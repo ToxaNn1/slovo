@@ -601,7 +601,7 @@ describe('Settings › «Кольори»', () => {
     await fireEvent.press(picker.getByRole('button', { name: 'Сайт автора' }));
     await fireEvent.press(picker.getByRole('button', { name: 'Ліцензія CC BY 4.0' }));
     expect(openBrowser.mock.calls.map(([address]) => address)).toEqual([
-      'https://incompetech.com/music/royalty-free/',
+      'https://incompetech.com/music/royalty-free/music.html',
       'https://creativecommons.org/licenses/by/4.0/deed.uk',
     ]);
   });

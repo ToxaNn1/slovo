@@ -80,7 +80,11 @@ export function createFeedMusicPlayer(
   /** How loud the music is now, from 0 to 1. */
   let level = 0;
   /** The pieces another one took the place of, until each has faded out. */
-  let leaving: readonly { readonly player: FeedMusicAudioPlayer; readonly level: number }[] = [];
+  let leaving: readonly {
+    readonly piece: number;
+    readonly player: FeedMusicAudioPlayer;
+    readonly level: number;
+  }[] = [];
   let ducked = false;
   let stopFade: (() => void) | undefined;
   let stopWatch: (() => void) | undefined;
@@ -97,9 +101,16 @@ export function createFeedMusicPlayer(
 
   function load(piece: number): FeedMusicAudioPlayer {
     if (loaded?.piece === piece) return loaded.player;
-    if (loaded !== undefined) leaving = [...leaving, { player: loaded.player, level }];
+    if (loaded !== undefined) leaving = [...leaving, { ...loaded, level }];
     loaded = undefined;
     level = 0;
+    const back = leaving.find((other) => other.piece === piece);
+    if (back !== undefined) {
+      leaving = leaving.filter((other) => other !== back);
+      loaded = { piece, player: back.player };
+      level = back.level;
+      return back.player;
+    }
     const player = audio.createAudioPlayer(piece);
     loaded = { piece, player };
     player.loop = true;
@@ -137,7 +148,7 @@ export function createFeedMusicPlayer(
   /** Brings every piece that leaves one step nearer to silence, and unloads it there. */
   function stepLeaving() {
     const by = TICK / (ducked ? DUCK_FADE : FADE);
-    leaving = leaving.flatMap(({ player, level: from }) => {
+    leaving = leaving.flatMap(({ piece, player, level: from }) => {
       const next = Math.max(0, from - by);
       try {
         player.volume = next * FEED_MUSIC_VOLUME;
@@ -148,7 +159,7 @@ export function createFeedMusicPlayer(
       } catch {
         // A player that fails is left as it is.
       }
-      return next === 0 ? [] : [{ player, level: next }];
+      return next === 0 ? [] : [{ piece, player, level: next }];
     });
   }
 

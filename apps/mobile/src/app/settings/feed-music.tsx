@@ -69,7 +69,7 @@ export default function FeedMusicScreen() {
           // «Без музики» is marked for a piece this app does not have too, and a tap on it clears that one.
           if (feedMusic !== current.feedMusic) update({ feedMusic });
         }}
-        footer={<MusicLicence />}
+        footer={pieces.length > 0 && <MusicLicence />}
       />
     </SafeAreaView>
   );
