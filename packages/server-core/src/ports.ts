@@ -14,6 +14,8 @@ import type {
   ForceUpdateMinimums,
   Platform,
   Rule,
+  AnalyticsEventName,
+  AnalyticsPropertyName,
 } from '@slovo/contracts';
 import type {
   EasBuild,
@@ -293,213 +295,145 @@ export interface AnalyticsScope {
 }
 
 /**
- * One aggregate read of the Analytics events of some Editions. Every read
- * answers counts per key only, never a person or an id, but
- * `anonymousReaders` and the reads of one reader by the Install id.
+ * A property of an event as PostHog keeps it: one of the app's own, or one
+ * PostHog's library adds (`$os`, `$locale` …).
  */
-export type AnalyticsQuery =
-  | (AnalyticsScope & {
+export type PostHogProperty = AnalyticsPropertyName | `$${string}`;
+
+/**
+ * What the rows of a question are keyed by: a property's value; the values of
+ * several properties, one space between (`keys/composite-key.ts`); or a
+ * property's value with the key of the events that lack it. Every name is a
+ * constant of the code, never an input.
+ */
+export type AnalyticsKey =
+  | PostHogProperty
+  | { readonly joined: readonly PostHogProperty[] }
+  | { readonly property: PostHogProperty; readonly absent: string };
+
+/**
+ * A question of a shape many figures share, over an Analytics scope. It names
+ * events and properties, never HogQL: a new figure of one of these shapes is
+ * declared in `analytics/figures` alone.
+ */
+export type AnalyticsQuestion =
+  | {
+      /** The events of one name on each day, or their seconds (key: the day). */
+      readonly kind: 'eventsByDay';
+      readonly event: AnalyticsEventName;
+      readonly count: 'events' | 'seconds';
+    }
+  | {
+      /** The events of one name per key, or the readers, by PostHog's person, who sent them. */
+      readonly kind: 'eventsBy';
+      readonly event: AnalyticsEventName;
+      readonly by: AnalyticsKey;
+      readonly count: 'events' | 'readers';
+    }
+  | {
+      /** The most frequent keys of the events of one name, the most first, at most `limit`. */
+      readonly kind: 'mostFrequent';
+      readonly event: AnalyticsEventName;
+      readonly by: AnalyticsKey;
+      readonly limit: number;
+    }
+  | {
+      /** The Known and Unknown marks of Entries by a property of the Entry (key: `markKey`). */
+      readonly kind: 'marksBy';
+      readonly property: AnalyticsPropertyName;
+    }
+  | {
+      /**
+       * The events of one name per Game Mode (key: the mode), or the median or
+       * the total of their seconds; of the won Games alone for `won`.
+       */
+      readonly kind: 'gamesByMode';
+      readonly event: AnalyticsEventName;
+      readonly games: 'all' | 'won';
+      readonly count: 'events' | 'medianSeconds' | 'totalSeconds';
+    }
+  | {
+      /** The people active per key. */
+      readonly kind: 'peopleBy';
+      readonly by: AnalyticsKey;
+    }
+  | {
+      /** PostHog's persons per key, among the events of one name or those that carry a property. */
+      readonly kind: 'personsBy';
+      readonly by: AnalyticsKey;
+      readonly among: { readonly event: AnalyticsEventName } | { readonly with: PostHogProperty };
+    }
+  | {
+      /**
+       * The readers, by PostHog's person, by each number of their newest
+       * weekly snapshot in the period (key: the number).
+       */
+      readonly kind: 'newestSnapshotBy';
+      readonly property: AnalyticsPropertyName;
+    };
+
+/**
+ * A question over an Analytics scope that no other figure shares the shape of,
+ * so its kind names it.
+ */
+export type AnalyticsSpecialQuestion =
+  | {
       /** People active on each day (key: the day). */
       readonly kind: 'activeByDay';
-    })
-  | (AnalyticsScope & {
-      /** Відвідини started on each day (key: the day). */
-      readonly kind: 'visitsByDay';
-    })
-  | (AnalyticsScope & {
+    }
+  | {
       /** The median length of a Відвідини in seconds (one row, key `median`). */
       readonly kind: 'visitSeconds';
-    })
-  | (AnalyticsScope & {
-      /** People active on each kind of device (key: `ios`, `android` …). */
-      readonly kind: 'devices';
-    })
-  | (AnalyticsScope & {
-      /** People active on each app version (key: the version). */
-      readonly kind: 'appVersions';
-    })
-  | (AnalyticsScope & {
-      /** The seconds of the Відвідини that ended on each day (key: the day). */
-      readonly kind: 'secondsByDay';
-    })
-  | (AnalyticsScope & {
-      /**
-       * The Games of each Game Mode (key: the mode): started, finished, won,
-       * the median and the total seconds of the finished ones, and the total
-       * seconds of the abandoned ones.
-       */
-      readonly kind:
-        | 'gamesStarted'
-        | 'gamesFinished'
-        | 'gamesWon'
-        | 'gameMedianSeconds'
-        | 'gameTotalSeconds'
-        | 'gameAbandonedSeconds';
-    })
-  | (AnalyticsScope & {
-      /** The most viewed screens (key: the screen), the most first, at most `limit`. */
-      readonly kind: 'screens';
-      readonly limit: number;
-    })
-  | (AnalyticsScope & {
-      /** The most used Feature Switch screens (key: the feature), the most first, at most `limit`. */
-      readonly kind: 'features';
-      readonly limit: number;
-    })
-  | (AnalyticsScope & {
-      /**
-       * The taps of each named control on each screen, the most first, at most
-       * `limit` (key: the screen's route and the control's id, one space between:
-       * neither holds a space).
-       */
-      readonly kind: 'taps';
-      readonly limit: number;
-    })
-  | (AnalyticsScope & {
-      /**
-       * «Аудиторія» (PostHog's people counted per key): the language
-       * (`uk-UA`), the time zone (`Europe/Kyiv`), the system and its version
-       * (`iOS 18.1`), the screen size in points (`393×852`), the Sign-ins by
-       * Sign-in method; the people by their last answer to the notification
-       * permission (`true`, `false`); and the opened notifications (events,
-       * not people) by kind.
-       */
-      readonly kind:
-        | 'languages'
-        | 'timeZones'
-        | 'osVersions'
-        | 'screenSizes'
-        | 'signIns'
-        | 'notificationPermission'
-        | 'notificationsOpened';
-    })
-  | (AnalyticsScope & {
-      /**
-       * The habits and the progress of «Звички й поступ», one kind per card.
-       * By day (key: the day): the Daily Goals met, the Streaks broken, the
-       * Streak freezes used, the Breaks started, the Daily Crosswords solved,
-       * the Moods unpicked and skipped. Readers by PostHog's person: the Daily
-       * Goal chosen (key: the goal, `none` for no goal), the Level reached (key:
-       * the Level), the Badge earned (key: the Badge). Times: the Review answers
-       * (key: the mark), the Quick Question answers (key: `true` when right,
-       * `false`), the Moods chosen (key: the Mood).
-       */
-      readonly kind:
-        | 'dailyGoalsChosen'
-        | 'dailyGoalsMetByDay'
-        | 'streaksBrokenByDay'
-        | 'freezesUsedByDay'
-        | 'breaksStartedByDay'
-        | 'levelsReached'
-        | 'badgesEarned'
-        | 'dailyCrosswordsByDay'
-        | 'reviewAnswers'
-        | 'quickQuestionAnswers'
-        | 'moodsChosen'
-        | 'moodsUnpickedByDay'
-        | 'moodsSkippedByDay';
-    })
-  | (AnalyticsScope & {
+    }
+  | {
       /**
        * The people whose first Відвідини was on a day of the period, by the
        * Kyiv week of that day and the days after it they were active on (key:
        * the week's Monday and 0, 1, 7 or 30, one space between; 0 is everyone).
        */
       readonly kind: 'retention';
-    })
-  | (AnalyticsScope & {
+    }
+  | {
+      /** PostHog's persons by the screen size in points (key: `393×852`). */
+      readonly kind: 'screenSizes';
+    }
+  | {
+      /** The people by their last answer to the notification permission (key: `true`, `false`). */
+      readonly kind: 'notificationPermission';
+    }
+  | {
       /**
-       * The readers, by PostHog's person, who saw each onboarding step (key:
-       * the step) and who finished the onboarding (key: `true` when they
-       * skipped it, `false` past its last step).
+       * The changes of a Notification time by its slot and hour (key: `word`
+       * or `reminder`, one space, then the hour 0 to 23).
        */
-      readonly kind: 'onboardingSteps' | 'onboardingFinished';
-    })
-  | (AnalyticsScope & {
-      /** The Entries seen on each day (key: the day). */
-      readonly kind: 'seenByDay';
-    })
-  | (AnalyticsScope & {
-      /**
-       * The Known and Unknown marks of Entries (key: the mark, `known` or
-       * `unknown`, one space, then the Entry's Rarity, Category id or Entry
-       * kind; empty for an Entry without it).
-       */
-      readonly kind: 'marksByRarity' | 'marksByCategory' | 'marksByEntryKind';
-    })
-  | (AnalyticsScope & {
-      /**
-       * How many times each setting took each value, the most first, at most
-       * `limit` (key: the setting and its value, one space between: a setting
-       * holds no space).
-       */
-      readonly kind: 'settingChoices';
-      readonly limit: number;
-    })
-  | (AnalyticsScope & {
-      /** The pronunciation plays by the Narrator Voice that spoke (key: its id; empty for a play sent without it). */
-      readonly kind: 'pronunciationsByNarratorVoice';
-    })
-  | (AnalyticsScope & {
+      readonly kind: 'notificationHours';
+    }
+  | {
       /**
        * The Solve time of the Daily Crosswords solved with one: how many
        * (key: `solves`), the median seconds (key: `median`) and the lower and
        * upper quartile (keys: `lower`, `upper`); no row while none was solved.
        */
       readonly kind: 'dailyCrosswordSeconds';
-    })
-  | (AnalyticsScope & {
+    }
+  | {
       /**
-       * The changes of a Notification time by its slot and hour (key: `word`
-       * or `reminder`, one space, then the hour 0 to 23).
+       * The shows of each option of the pick Rounds answered (key:
+       * `pickOptionKey`), the most first, at most `limit`.
        */
-      readonly kind: 'notificationHours';
-    })
-  | (AnalyticsScope & {
-      /** The readers, by PostHog's person, who answered each NPS score (key: the score). */
-      readonly kind: 'npsScores';
-    })
-  | (AnalyticsScope & {
-      /**
-       * The pronunciation plays, Word history opens, Favorites adds and
-       * Favorites removes (key: the Entry kind), the Share Cards shared (key:
-       * the card kind) and the searches with no result (key: the query length).
-       */
-      readonly kind:
-        | 'pronunciationsByEntryKind'
-        | 'historyOpensByEntryKind'
-        | 'favoritesAddedByEntryKind'
-        | 'favoritesRemovedByEntryKind'
-        | 'sharesByCard'
-        | 'searchesWithoutResultByLength';
-    })
-  | (AnalyticsScope & {
-      /**
-       * The readers, by PostHog's person, by each number of their newest weekly
-       * snapshot in the period (key: the number): the Streak and the
-       * Favorites, Collections and Known counts.
-       */
-      readonly kind:
-        'snapshotStreak' | 'snapshotFavorites' | 'snapshotCollections' | 'snapshotKnown';
-    })
-  | (AnalyticsScope & {
-      /** The openings of the app (events, not people) by entry point (key: `icon`, `widget` …). */
-      readonly kind: 'appOpenings';
-    })
-  | (AnalyticsScope & {
-      /**
-       * The pick Rounds answered (`pickAnswered`), as `pickChoicesOf` reads
-       * them. `pickOptionShows`: the shows of each option (key:
-       * `pickOptionKey`); `pickChoices`: the picks of each option, right or
-       * not (key: `pickChoiceKey`); each the most first, at most `limit`.
-       */
-      readonly kind: 'pickOptionShows' | 'pickChoices';
+      readonly kind: 'pickOptionShows';
       readonly limit: number;
-    })
-  | (AnalyticsScope & {
-      /** The pick Rounds answered of each mode, right or not (key: `pickModeKey`). */
-      readonly kind: 'pickRounds';
-    })
+    };
+
+/**
+ * One aggregate read of the Analytics events of some Editions. Every read
+ * answers counts per key only, never a person or an id, but
+ * `anonymousReaders` and the reads of one reader by the Install id. A
+ * question of a shared shape carries the name of the figure that asks it.
+ */
+export type AnalyticsQuery =
+  | (AnalyticsScope & AnalyticsQuestion & { readonly figure: string })
+  | (AnalyticsScope & AnalyticsSpecialQuestion)
   | {
       /** People active in each Variant of an A/B Feature Switch (key: the Variant). */
       readonly kind: 'variants';

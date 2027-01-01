@@ -11,6 +11,10 @@ export const KEY_SEPARATOR = ' ';
 export const joinedInHogQl = (...parts: readonly string[]): string =>
   `concat(${parts.join(`, '${KEY_SEPARATOR}', `)})`;
 
+/** The HogQL of a key of the values of these properties of an event. */
+export const propertiesInHogQl = (properties: readonly string[]): string =>
+  joinedInHogQl(...properties.map((property) => `toString(properties.${property})`));
+
 /** The key HogQL's `concat` gives of these parts, for a test or a fake to build a row with. */
 export const joined = (...parts: readonly string[]): string => parts.join(KEY_SEPARATOR);
 
