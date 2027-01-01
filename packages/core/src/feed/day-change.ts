@@ -102,19 +102,26 @@ export function createDayChange({
 
   interface Opening {
     readonly entryId: string;
+    /** The local day it was opened on: a turn of the day before leaves it to its own. */
+    readonly day: string;
     readonly kept: () => void;
     readonly failed: (error: unknown) => void;
   }
   /** The Entries opened that no third step has kept yet. */
-  const openings: Opening[] = [];
+  const openings = new Set<Opening>();
 
   const publishOpened = (entryId: string) =>
     opened.publish({ entryId, activeDay: activeDays.todayChange() });
 
-  /** The third step: each Entry opened meanwhile with the Active Day in its write, else the Active Day alone. */
-  async function recordActiveDay(today: string): Promise<void> {
-    if (openings.length === 0) await activeDays.recordToday();
-    for (let opening = openings.shift(); opening !== undefined; opening = openings.shift()) {
+  /**
+   * The third step: each Entry opened today meanwhile, and `own`, the one this
+   * turn is for, with the Active Day in its write, else the Active Day alone.
+   */
+  async function recordActiveDay(today: string, own: Opening | undefined): Promise<void> {
+    const next = () => [...openings].find((opening) => opening === own || opening.day === today);
+    if (next() === undefined) await activeDays.recordToday();
+    for (let opening = next(); opening !== undefined; opening = next()) {
+      openings.delete(opening);
       try {
         await publishOpened(opening.entryId);
       } catch (error) {
@@ -129,20 +136,20 @@ export function createDayChange({
   /**
    * Turns to today when it is a new local day; the third step runs on every
    * report. `isReturn` says the app came back, which makes the plan again on a
-   * report of the same day too.
+   * report of the same day too; `own` is the Entry a report opened.
    */
-  async function follow(isReturn: boolean): Promise<void> {
+  async function follow(isReturn: boolean, own?: Opening): Promise<void> {
     const today = todayKey(clock);
     const day = parseLocalDate(today);
     if (today === turnedTo) {
-      await recordActiveDay(today);
+      await recordActiveDay(today, own);
       if (isReturn) await returned.publish();
       return;
     }
     await wordOfTheDay.takeMorningWord();
     try {
       await dayStarted.publish(day);
-      await recordActiveDay(today);
+      await recordActiveDay(today, own);
       await dayTurned.publish(day);
     } catch (error) {
       activeOn = undefined;
@@ -155,14 +162,18 @@ export function createDayChange({
 
   return {
     resume: () => inTurn(() => follow(true)),
-    opened: (entryId) =>
-      activeOn === todayKey(clock)
-        ? publishOpened(entryId)
-        : new Promise((kept, failed) => {
-            openings.push({ entryId, kept, failed });
-            // Once the Word is kept, a later step that fails rejects nothing: it waits for the next report.
-            inTurn(() => follow(false)).catch(failed);
-          }),
+    opened(entryId) {
+      const day = todayKey(clock);
+      if (activeOn === day) return publishOpened(entryId);
+      return new Promise((kept, failed) => {
+        const opening: Opening = { entryId, day, kept, failed };
+        openings.add(opening);
+        // Once the Word is kept, a later step that fails rejects nothing: it waits for the next report.
+        inTurn(() => follow(false, opening))
+          .finally(() => openings.delete(opening))
+          .catch(failed);
+      });
+    },
     async takeMorningWord() {
       if (todayKey(clock) !== turnedTo) await wordOfTheDay.takeMorningWord();
     },
