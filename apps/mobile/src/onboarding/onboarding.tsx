@@ -537,8 +537,8 @@ function Question({
       key={id}
       testID={`onboarding-answer-${id}`}
       label={label}
-      // Half a row is narrow: a label shrinks to fit it rather than wrap.
-      oneLine={paired}
+      // Half a row is narrow: the labels shrink to fit it, all to the one size of the widest.
+      sharedLabels={paired ? options.map((option) => option.label) : undefined}
       onPress={() => {
         onAnswer(id);
       }}
