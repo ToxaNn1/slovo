@@ -20,9 +20,16 @@ import {
   pickOptions,
   looksAlike,
   poolFirst,
+  sharedEnding,
   sharesRoot,
 } from './distractors';
-import { type GameMode, type RoundContent, type RoundOption, type TextRange } from './game-mode';
+import {
+  type GameMode,
+  type RoundContent,
+  type RoundInput,
+  type RoundOption,
+  type TextRange,
+} from './game-mode';
 import { keptPerEntry } from '../kept-per-entry';
 import { shuffled } from '../shuffled';
 import type { AskableEntry } from '../entries/entries';
@@ -31,12 +38,22 @@ import { renderStress, stressedVowelsOf } from '../entries/stress';
 import type { TextComparison } from '../text/text-comparison';
 
 /**
+ * A primary Definition as the reader tells it apart: its Comparison Key as a
+ * Definition. Kept apart from the whole reading, as a typed Round reads it of
+ * every eligible Word, and nothing else of them.
+ */
+export const definitionOfEntry = keptPerEntry(
+  (comparison: TextComparison, entry: Word | Idiom): string =>
+    comparison.key(entry.primaryDefinition, 'definition'),
+);
+
+/**
  * What a Round reads of a Word or an idiom, as Comparison Keys: its primary
  * Definition, its extra ones, and, of a Word, its Lemma and its synonyms as
  * typed answers.
  */
 const readingOf = keptPerEntry((comparison: TextComparison, entry: Word | Idiom) => ({
-  definition: comparison.key(entry.primaryDefinition, 'definition'),
+  definition: definitionOfEntry(comparison, entry),
   extraDefinitions: entry.extraDefinitions.map((text) => comparison.key(text, 'definition')),
   lemma: entry.kind === 'word' ? comparison.key(entry.lemma, 'typedAnswer') : '',
   synonyms: new Set(
@@ -47,10 +64,6 @@ const readingOf = keptPerEntry((comparison: TextComparison, entry: Word | Idiom)
 }));
 
 type Reading = ReturnType<typeof readingOf>;
-
-/** A primary Definition as the reader tells it apart: its Comparison Key as a Definition. */
-export const definitionOfEntry = (comparison: TextComparison, entry: Word | Idiom): string =>
-  readingOf(comparison, entry).definition;
 
 /** Whether a Definition of the Entry, primary or extra, has the Comparison Key. */
 const hasDefinition = ({ definition, extraDefinitions }: Reading, key: string) =>
@@ -96,11 +109,11 @@ export const eligibleWordsOf = keptPerEntry(
       if (byDefinition === undefined) {
         byDefinition = new Map();
         for (const word of words) {
-          const { definition } = readingOf(comparison, word);
+          const definition = definitionOfEntry(comparison, word);
           byDefinition.set(definition, byDefinition.has(definition) ? 'several' : word);
         }
       }
-      const has = byDefinition.get(readingOf(comparison, answer).definition);
+      const has = byDefinition.get(definitionOfEntry(comparison, answer));
       return has === 'several' || (has !== undefined && has.id !== answer.id);
     }
     return { words, sharesDefinition };
@@ -342,17 +355,23 @@ export function synonymRound(
   if (right === undefined) return undefined;
   const ending = right.text.toLowerCase();
   const textOfMember = (member: SynonymRowDominant) => member.text.toLowerCase();
+  const isFree = (member: SynonymRowDominant) => offers(member) && !taken.has(textOf(member));
   const taken = new Set([answer.dominant, ...answer.members].map(textOf));
   /** The row's members not yet taken, the best fit first, random within a tier. */
   const freeOf = (row: SynonymRow) => [
-    ...byEnding(
-      row.members.filter((each) => offers(each) && !taken.has(textOf(each))),
-      ending,
-      textOfMember,
-      random,
-    ),
+    ...byEnding(row.members.filter(isFree), ending, textOfMember, random),
   ];
-  const rows = byEnding(others, ending, (row) => freeOf(row)[0]?.text.toLowerCase(), random);
+  /** The text of a member of the row that fits as well as any: what ranks the row, drawing nothing, as every row is ranked. */
+  const bestTextOf = (row: SynonymRow): string | undefined => {
+    let best: { readonly text: string; readonly shared: number } | undefined;
+    for (const member of row.members) {
+      const text = textOfMember(member);
+      const shared = sharedEnding(ending, text);
+      if (shared > (best?.shared ?? -1) && isFree(member)) best = { text, shared };
+    }
+    return best?.text;
+  };
+  const rows = byEnding(others, ending, bestTextOf, random);
   /** Each row's free members; the first is the one a pick takes, so it is taken before the next row. */
   function* membersOf() {
     for (const row of rows) {
@@ -404,6 +423,45 @@ function tipRound({ id, gameQuestion, example }: Tip, random: Random): RoundCont
 }
 
 /**
+ * The Round of «Вгадай слово» about the answer, as the Game's Round `round`
+ * (see `guessWord`), for the modes that ask its first stage at every Round
+ * too. They give the place beside the input, never a copy of the input: a
+ * copy reads `next`, which is worked out of every eligible Entry when read.
+ */
+export function guessRound(
+  { answer, eligible, random, comparison }: Omit<RoundInput, 'round'>,
+  round: number,
+): RoundContent | undefined {
+  if (answer.kind === 'word') {
+    const { sharesDefinition } = eligibleWordsOf(comparison, eligible);
+    if (round >= FIRST_TYPED_ROUND && !sharesDefinition(answer)) return typedRound(answer);
+    const inGapRounds = round >= GAP_ROUNDS.first && round <= GAP_ROUNDS.last;
+    return lemmaPickRound({
+      answer,
+      eligible,
+      random,
+      comparison,
+      gap: inGapRounds ? gapIn(answer, comparison) : undefined,
+    });
+  }
+  if (answer.kind === 'synonymRow') return synonymRound(answer, eligible, random, comparison);
+  if (answer.kind === 'tip') return tipRound(answer, random);
+  if (!isIdiomProper(answer)) return undefined;
+  const { definition } = readingOf(comparison, answer);
+  const playsBeside = (entry: Entry): entry is Idiom =>
+    isIdiomProper(entry) && !hasDefinition(readingOf(comparison, entry), definition);
+  const others = eligible.filter(playsBeside);
+  // Two idioms of one meaning would leave the reader two right answers to choose from.
+  const order = poolFirst(answer, eligible, playsBeside, shuffled(others, random), random);
+  return roundOf(answer, order, idiomOptionsOf(comparison), random, {
+    shunned: (other, picked) =>
+      [answer, ...picked].some(({ primaryDefinition }) =>
+        nearlySame(comparison, primaryDefinition, other.primaryDefinition),
+      ),
+  });
+}
+
+/**
  * «Вгадай слово», the Core's Definition → Word mode, which asks about idioms
  * too, and never about a Word of a closed class (see `picksAsk`). A Round shows the answer's primary Definition and four
  * options, none with the answer's primary Definition among its Definitions,
@@ -443,33 +501,5 @@ export const guessWord: GameMode = {
   alsoAsks: ['idiom', 'synonymRow', 'tip'],
   isOn: (edition) => edition.isFeatureEnabled('gameGuessWord'),
   asks: definitionPicksAsk,
-  buildRound({ answer, eligible, round, random, comparison }) {
-    if (answer.kind === 'word') {
-      const { sharesDefinition } = eligibleWordsOf(comparison, eligible);
-      if (round >= FIRST_TYPED_ROUND && !sharesDefinition(answer)) return typedRound(answer);
-      const inGapRounds = round >= GAP_ROUNDS.first && round <= GAP_ROUNDS.last;
-      return lemmaPickRound({
-        answer,
-        eligible,
-        random,
-        comparison,
-        gap: inGapRounds ? gapIn(answer, comparison) : undefined,
-      });
-    }
-    if (answer.kind === 'synonymRow') return synonymRound(answer, eligible, random, comparison);
-    if (answer.kind === 'tip') return tipRound(answer, random);
-    if (!isIdiomProper(answer)) return undefined;
-    const { definition } = readingOf(comparison, answer);
-    const playsBeside = (entry: Entry): entry is Idiom =>
-      isIdiomProper(entry) && !hasDefinition(readingOf(comparison, entry), definition);
-    const others = eligible.filter(playsBeside);
-    // Two idioms of one meaning would leave the reader two right answers to choose from.
-    const order = poolFirst(answer, eligible, playsBeside, shuffled(others, random), random);
-    return roundOf(answer, order, idiomOptionsOf(comparison), random, {
-      shunned: (other, picked) =>
-        [answer, ...picked].some(({ primaryDefinition }) =>
-          nearlySame(comparison, primaryDefinition, other.primaryDefinition),
-        ),
-    });
-  },
+  buildRound: (input) => guessRound(input, input.round),
 };
