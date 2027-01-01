@@ -60,6 +60,39 @@ function writingAs(characters: ReadonlyMap<string, string>): (text: string) => s
   return (text) => text.replace(pattern, (character) => characters.get(character) ?? character);
 }
 
+/** How a text reads with its Stress marks taken out and its letters composed. */
+const withoutStressMarks = (text: string): string =>
+  text.normalize('NFD').replaceAll(STRESS_MARK, '').normalize('NFC');
+
+/** The characters most texts are written in: up to the end of Cyrillic Supplement, and the dashes, quotes and dots. */
+const COMMON_CHARACTERS: readonly (readonly [from: number, to: number])[] = [
+  [0x0000, 0x052f],
+  [0x2010, 0x2027],
+];
+
+/**
+ * A text of nothing but common characters that are no marks and read the same
+ * without Stress marks, so it has none to take out and no letter to compose:
+ * most texts. To normalize a text is a call out of JavaScript on Android,
+ * the most of the time a Comparison Key took there (01.01). The characters
+ * are tried once, on the first text.
+ */
+let plainText: RegExp | undefined;
+function isPlain(text: string): boolean {
+  plainText ??= new RegExp(
+    `^[${COMMON_CHARACTERS.flatMap(([from, to]) =>
+      Array.from({ length: to - from + 1 }, (_, place) => from + place),
+    )
+      .filter((code) => {
+        const character = String.fromCharCode(code);
+        return !/\p{M}/u.test(character) && withoutStressMarks(character) === character;
+      })
+      .map((code) => `\\u${code.toString(16).padStart(4, '0')}`)
+      .join('')}]*$`,
+  );
+  return plainText.test(text);
+}
+
 /** A stretch of a text, from its first character to the one after its last, in UTF-16 places. */
 export interface FoundRange {
   readonly start: number;
@@ -138,10 +171,10 @@ export function createTextComparison({
   );
   const withSearchLetters = writingAs(new Map(Object.entries(searchLetters)));
   /** The text as every Comparison Key writes it, before its ends are dropped. */
-  const keyed = keptPerText((text) =>
-    withApostrophe(lowerCase(text.normalize('NFD').replaceAll(STRESS_MARK, '').normalize('NFC'))),
-  );
-  const typedAnswer = keptPerText((text) => keyed(text).trim());
+  const keyOf = (text: string) =>
+    withApostrophe(lowerCase(isPlain(text) ? text : withoutStressMarks(text)));
+  const keyed = keptPerText(keyOf);
+  const typedAnswer = keptPerText((text) => keyOf(text).trim());
   const isWordCharacter = (character: string) =>
     /[\p{L}\p{M}\p{N}-]/u.test(character) || isApostrophe(character);
   function find(
@@ -190,7 +223,11 @@ export function createTextComparison({
   const keyFor: Readonly<Record<ComparisonPurpose, (text: string) => string>> = {
     typedAnswer,
     searchQuery: keptPerText((text) => withSearchLetters(typedAnswer(text))),
-    definition: keptPerText((text) => typedAnswer(text).replace(/\s+/g, ' ')),
+    definition: keptPerText((text) => {
+      const key = keyOf(text).trim();
+      // Most texts have single spaces alone, which there is nothing to write anew of.
+      return /\s\s|[^\S ]/.test(key) ? key.replace(/\s+/g, ' ') : key;
+    }),
   };
   /** The reflexive ending a word given in lower case, with no Stress mark, ends in, after letters of its own. */
   const reflexiveEndingsLowerCase = reflexiveEndings.map(lowerCase);
