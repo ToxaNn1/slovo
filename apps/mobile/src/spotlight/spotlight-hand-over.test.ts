@@ -2,7 +2,7 @@ import { type Category } from '@slovo/contracts';
 import { openComposition, type Edition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, SEEN_DWELL_MS } from '@slovo/core/testing';
 import type { AppStateStatus } from 'react-native';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { reportForeground } from '../foreground/foreground-reports';
 import { openOnce, type Opening } from '../opening';
@@ -80,7 +80,7 @@ function held<T>(opening: Opening<T>): T {
  * reopened over the Edition in effect, the foreground reports, and the hand-over
  * to an index over a native module that keeps each list of items it was given.
  */
-async function app() {
+async function app({ withIndex = true } = {}) {
   const time = fakeClock('2026-10-28T09:00:00Z');
   const userState = await seedUserState();
   let edition: Edition = ukrainian;
@@ -107,13 +107,20 @@ async function app() {
     },
     'uk',
   );
-  const stop = handOverSpotlight({ reports, composition, index, strings });
-  await composition.opened();
+  const stop = handOverSpotlight({
+    reports,
+    composition,
+    index: withIndex ? index : undefined,
+    strings,
+  });
+  const snapshots = vi.spyOn((await composition.opened()).spotlight, 'snapshot');
   await settled();
   return {
     time,
     composition,
     writes,
+    /** The snapshots asked for since the composition opened. */
+    snapshots,
     /** The routes of the last items handed over, each in the UA Edition, without the Edition's mark. */
     lastRoutes: () =>
       writes.at(-1)?.map(({ route }) => {
@@ -202,6 +209,18 @@ describe('the Spotlight hand-over', () => {
     await settled();
     expect(writes.length).toBe(before + 1);
     expect(writes.at(-1)).toEqual([]);
+  });
+
+  it('builds a snapshot each time the app goes to the background only where there is an index, so none on Android', async () => {
+    const iphone = await app();
+    iphone.snapshots.mockClear();
+    await iphone.background();
+    expect(iphone.snapshots).toHaveBeenCalledTimes(1);
+
+    const android = await app({ withIndex: false });
+    await held(android.composition).favorites.add('w_one');
+    await android.background();
+    expect(android.snapshots).not.toHaveBeenCalled();
   });
 
   it('hands over nothing once stopped', async () => {

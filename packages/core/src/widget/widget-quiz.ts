@@ -4,7 +4,7 @@ import { definitionAmongSeveral } from '../entries/definition-among-several';
 import { buildEntryRow } from '../entries/entry-row';
 import { ofGames } from '../entries/in-games';
 import { withoutStress } from '../entries/stress';
-import { wordGameOptions } from '../game/word-game-options';
+import { guessWordOptions } from '../game/word-game-options';
 import type { Random } from '../ports';
 import { shuffled } from '../shuffled';
 import type { TextComparisonEdition } from '../text/text-comparison';
@@ -55,7 +55,7 @@ export function widgetQuizOf({
       return pooled === undefined ? [] : [pooled];
     });
     const eligible = pool.length === 0 ? offered : [...offered, ...pool];
-    const distractors = wordGameOptions({ word, eligible, edition, random }).guessWord;
+    const distractors = guessWordOptions({ word, eligible, edition, random });
     const headlineOf = (lemma: string) => {
       const other = eligible.find((each) => each.lemma === lemma);
       return other === undefined ? lemma : buildEntryRow(other).title;

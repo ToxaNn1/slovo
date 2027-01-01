@@ -15,6 +15,30 @@ export interface WordGameOptions {
   readonly wordMeaning: readonly string[] | undefined;
 }
 
+interface OptionsAsk {
+  readonly word: Word;
+  /** Every Eligible Word, the Word among them. */
+  readonly eligible: readonly Word[];
+  readonly edition: TextComparisonEdition;
+  readonly random: Random;
+}
+
+/** The Lemmas «Вгадай слово» draws beside the Word: `WordGameOptions.guessWord` alone. */
+export function guessWordOptions({ word, eligible, edition, random }: OptionsAsk): string[] {
+  const comparison = createTextComparison(edition);
+  const offered = (other: Word): other is Word =>
+    other.id !== word.id &&
+    !comparison.same(other.lemma, word.lemma, 'typedAnswer') &&
+    !areSynonyms(comparison, word, other);
+  const order = distractorOrder(word, eligible.filter(offered), random, comparison);
+  const guessWord: string[] = [];
+  for (const other of poolFirst(word, eligible, offered, order, random)) {
+    if (!guessWord.includes(other.lemma)) guessWord.push(other.lemma);
+    if (guessWord.length === 3) break;
+  }
+  return guessWord;
+}
+
 /**
  * The options the games give a Word among the eligible Words, by the Core's
  * own Distractor order and Word Meaning Round, the Word's Distractor pool
@@ -22,30 +46,10 @@ export interface WordGameOptions {
  * part of speech. A new Word that would stand
  * among options with the wrong endings, or as a silly answer, shows here.
  */
-export function wordGameOptions({
-  word,
-  eligible,
-  edition,
-  random,
-}: {
-  readonly word: Word;
-  /** Every Eligible Word, the Word among them. */
-  readonly eligible: readonly Word[];
-  readonly edition: TextComparisonEdition;
-  readonly random: Random;
-}): WordGameOptions {
+export function wordGameOptions(ask: OptionsAsk): WordGameOptions {
+  const { word, eligible, edition, random } = ask;
+  const guessWord = guessWordOptions(ask);
   const comparison = createTextComparison(edition);
-  const offered = (other: Word): other is Word =>
-    other.id !== word.id &&
-    !comparison.same(other.lemma, word.lemma, 'typedAnswer') &&
-    !areSynonyms(comparison, word, other);
-  const others = eligible.filter(offered);
-  const order = distractorOrder(word, others, random, comparison);
-  const guessWord: string[] = [];
-  for (const other of poolFirst(word, eligible, offered, order, random)) {
-    if (!guessWord.includes(other.lemma)) guessWord.push(other.lemma);
-    if (guessWord.length === 3) break;
-  }
   const meaning = wordMeaningRound({ answer: word, eligible, random, comparison });
   const wordMeaning = meaning?.options
     .filter((_, index) => index !== meaning.correct)

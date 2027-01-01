@@ -173,6 +173,32 @@ async function snapshotOf(app: Composition): Promise<WidgetSnapshot> {
 }
 
 describe('The Widget Snapshot', () => {
+  it('reads from a large pack only the Synonym Rows and Tips it shows', async () => {
+    const tips = Array.from({ length: 1500 }, (_, index) => ({
+      ...timeTip,
+      id: `t_${String(index)}`,
+    }));
+    const content = createMemoryContentPort({ categories, words, corrections, tips });
+    const read: string[] = [];
+    const app = await run({
+      content: {
+        ...content,
+        getEntries: (ids) => {
+          read.push(...ids);
+          return content.getEntries(ids);
+        },
+      },
+    });
+    read.length = 0;
+
+    const { entries, allEntries } = await snapshotOf(app);
+
+    const shown = entries.filter(({ kind }) => kind === 'tip').map(({ id }) => id);
+    expect(shown.length).toBeGreaterThan(900);
+    expect(entries.map(({ id }) => id)).toEqual(allEntries);
+    expect(read.filter((id) => id.startsWith('t_'))).toEqual(shown);
+  });
+
   it('builds none while the widget is switched off, and builds one again once it is on', async () => {
     const off = await run({ withWidget: false });
     const on = await run();
