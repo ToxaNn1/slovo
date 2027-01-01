@@ -396,9 +396,7 @@ export async function openFeed({
     await screen.followDayTurn();
     await eligible.leaveHeld();
   });
-  opened.subscribe(({ entryId, activeDay }) =>
-    feedSeen.inTurnTelling(() => feedSeen.markOpened(entryId, activeDay)),
-  );
+  opened.subscribe(({ entryId, activeDay }) => feedSeen.keepOpened(entryId, activeDay));
   return {
     get cards() {
       return session.cards;

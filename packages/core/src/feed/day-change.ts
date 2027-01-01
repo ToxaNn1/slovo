@@ -15,9 +15,11 @@ import type { WordOfTheDay } from './word-of-the-day';
  * export it.
  *
  * Each report runs in turn with the others, so a notification tapped from the
- * background and the app's return, which come at once, never run side by
- * side, and either order ends the same. The first report of a local day
- * turns to it, in this order:
+ * background and the app's return, which come at once, never turn the day
+ * side by side, and either order ends the same. An Entry opened while another
+ * report turns is kept in that report's third step, or at once after it: it
+ * never waits for the plan, which takes a slow phone with many alarms seconds.
+ * The first report of a local day turns to it, in this order:
  *
  * 1. the Word of the Day module takes the Word of the day's morning
  *    notification, before anything else can
@@ -94,27 +96,56 @@ export function createDayChange({
 } & DaySubjects): DayChange {
   /** The local day `YYYY-MM-DD` the composition turned to last. */
   let turnedTo: string | undefined;
+  /** The local day whose third step is done, while its turn goes on or after it: an Entry opened then has nothing to wait for. */
+  let activeOn: string | undefined;
   const inTurn = createInTurn();
 
+  interface Opening {
+    readonly entryId: string;
+    readonly kept: () => void;
+    readonly failed: (error: unknown) => void;
+  }
+  /** The Entries opened that no third step has kept yet. */
+  const openings: Opening[] = [];
+
+  const publishOpened = (entryId: string) =>
+    opened.publish({ entryId, activeDay: activeDays.todayChange() });
+
+  /** The third step: each Entry opened meanwhile with the Active Day in its write, else the Active Day alone. */
+  async function recordActiveDay(today: string): Promise<void> {
+    if (openings.length === 0) await activeDays.recordToday();
+    for (let opening = openings.shift(); opening !== undefined; opening = openings.shift()) {
+      try {
+        await publishOpened(opening.entryId);
+      } catch (error) {
+        opening.failed(error);
+        throw error;
+      }
+      opening.kept();
+    }
+    activeOn = today;
+  }
+
   /**
-   * Turns to today when it is a new local day, with `recordActiveDay` as its
-   * third step, which runs on every report; `isReturn` says the app came back,
-   * which makes the plan again on a report of the same day too.
+   * Turns to today when it is a new local day; the third step runs on every
+   * report. `isReturn` says the app came back, which makes the plan again on a
+   * report of the same day too.
    */
-  async function follow(recordActiveDay: () => Promise<void>, isReturn: boolean): Promise<void> {
+  async function follow(isReturn: boolean): Promise<void> {
     const today = todayKey(clock);
     const day = parseLocalDate(today);
     if (today === turnedTo) {
-      await recordActiveDay();
+      await recordActiveDay(today);
       if (isReturn) await returned.publish();
       return;
     }
     await wordOfTheDay.takeMorningWord();
     try {
       await dayStarted.publish(day);
-      await recordActiveDay();
+      await recordActiveDay(today);
       await dayTurned.publish(day);
     } catch (error) {
+      activeOn = undefined;
       // The failure of the turn is the one to report, whatever a listener of this makes of it.
       await dayTurnFailed.publish().catch(() => undefined);
       throw error;
@@ -123,17 +154,15 @@ export function createDayChange({
   }
 
   return {
-    resume: () => inTurn(() => follow(() => activeDays.recordToday(), true)),
+    resume: () => inTurn(() => follow(true)),
     opened: (entryId) =>
-      new Promise((resolve, reject) => {
-        // Once the Word is kept, a later step that fails rejects nothing: it waits for the next report.
-        inTurn(() =>
-          follow(async () => {
-            await opened.publish({ entryId, activeDay: activeDays.todayChange() });
-            resolve();
-          }, false),
-        ).catch(reject);
-      }),
+      activeOn === todayKey(clock)
+        ? publishOpened(entryId)
+        : new Promise((kept, failed) => {
+            openings.push({ entryId, kept, failed });
+            // Once the Word is kept, a later step that fails rejects nothing: it waits for the next report.
+            inTurn(() => follow(false)).catch(failed);
+          }),
     async takeMorningWord() {
       if (todayKey(clock) !== turnedTo) await wordOfTheDay.takeMorningWord();
     },
