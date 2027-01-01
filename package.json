@@ -44,11 +44,11 @@
     "@slovo/config": "workspace:*",
     "dependency-cruiser": "^18.9.1",
     "istanbul-lib-coverage": "^3.2.2",
-    "knip": "^6.56.0",
-    "oxlint": "~1.98.0",
+    "knip": "^6.59.0",
+    "oxlint": "~1.100.0",
     "prettier": "^3.10.3",
     "railway": "3.26.0",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.18",
     "typescript": "~6.0.3"
   }
 }

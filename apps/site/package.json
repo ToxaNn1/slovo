@@ -13,16 +13,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@astrojs/react": "7.1.10",
+    "@astrojs/react": "7.1.11",
     "@fontsource-variable/onest": "5.3.2",
     "@fontsource-variable/unbounded": "5.3.1",
     "@slovo/contracts": "workspace:*",
     "@slovo/language-pack": "workspace:*",
     "@slovo/ui": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
-    "astro": "7.5.2",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "astro": "7.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",
     "zod": "^4.6.7"
   },
