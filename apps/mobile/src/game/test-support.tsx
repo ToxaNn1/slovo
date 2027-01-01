@@ -20,8 +20,7 @@ import {
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderApp } from '../shell/test-app';
 import GameScreen from '../app/game';
-import { activeEditionFiles, edition } from '../edition/edition';
-import { deviceAppStore } from '../edition/device-app-store';
+import { activeEditionFiles } from '../edition/edition';
 import type { ShareCard, Shell } from '../shell-value';
 import {
   GAMES_BOARD_SWITCHES,
@@ -32,8 +31,6 @@ import {
   analyticsInto,
 } from '../shell/test-support';
 import { CROSSING_LEMMAS } from './crossing-crossword.test-support';
-import { seeGameRules } from './game-rules-seen';
-import { keepGameMode } from './kept-game-mode';
 import { screenSettled } from '../use-open-screen';
 
 const { config } = activeEditionFiles;
@@ -261,7 +258,13 @@ export async function open({
   clock = { now: () => new Date('2026-10-26T09:00:00Z'), timeZone: () => 'Europe/Kyiv' },
   schedule,
   xp = [],
+  chosen,
+  rulesSeen = ['timed'],
 }: {
+  /** The row chosen on the hub on an earlier visit; none by default. */
+  chosen?: string;
+  /** The rows whose rules this device has shown; those of «На час» by default. */
+  rulesSeen?: readonly string[];
   /** XP earned before, each on its own day. */
   xp?: readonly { date: string; amount: number }[];
   origins?: number;
@@ -293,6 +296,8 @@ export async function open({
   const userState = await seedUserState({
     gameBest: best,
     xpLog,
+    gameRulesSeen: Object.fromEntries(rulesSeen.map((row) => [row, true as const])),
+    ...(chosen === undefined ? {} : { gameHubChoice: chosen }),
   });
   composition = await openComposition({
     content: createMemoryContentPort({
@@ -374,11 +379,6 @@ export async function startTimed() {
   await waitFor(() => {
     expect(timerLabel()).toBe('лишилося 60 секунд');
   });
-}
-
-/** The device as one that never showed the rules of «На час», which a test's device has seen by default. */
-export function neverSawTheRules() {
-  deviceAppStore.set(`gameRulesSeen.${edition.id}.timed`, '');
 }
 
 /** The titles over the mode rows and the mode rows, top to bottom, as VoiceOver meets them; the chosen row reads as its «Грати». */
@@ -533,11 +533,9 @@ function readsSlowly() {
   jest.spyOn(performance, 'now').mockImplementation(() => (now += 1_000));
 }
 
-/** Puts the screen back as a test finds it: the app in the foreground, no events, no mode kept on the hub, no screen still opening, the composition opened afresh. */
+/** Puts the screen back as a test finds it: the app in the foreground, no events, no screen still opening, the composition opened afresh. */
 export async function resetGameScreen() {
   readsSlowly();
-  keepGameMode('');
-  seeGameRules('timed');
   mockInForeground = true;
   events = [];
   mockRouted.length = 0;

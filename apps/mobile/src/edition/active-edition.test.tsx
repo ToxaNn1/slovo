@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { nodeDriver, type NodeDriver } from '../user-state/node-sqlite-driver';
 import { openSqliteUserState } from '../user-state/user-state-sqlite';
+import { deviceAppStore } from './device-app-store';
 import { storedUserStateOpening, type OpenDatabase } from '../user-state/stored-user-state';
 import { chooseActiveEdition, type AppStore } from './active-edition';
 
@@ -93,6 +94,30 @@ describe('the user state of each Edition', () => {
 
     expect(await readFact(pl, 'selfCheck')).toBeUndefined();
     expect(await readFact(uk, 'selfCheck')).toBe(true);
+  });
+
+  it('moves what an earlier version kept of the Game hub into the user state, once', async () => {
+    deviceAppStore.set('gameHubMode.uk', 'timed');
+    deviceAppStore.set('gameRulesSeen.uk.timed', 'seen');
+    deviceAppStore.set('gameRulesSeen.uk.flashcards', 'seen');
+    const failing: OpenDatabase = () => Promise.reject(new Error('disk I/O error'));
+    // In memory it would be lost with the run, so it waits for the database.
+    await storedUserStateOpening('uk', failing).opened();
+
+    const uk = (await storedUserStateOpening('uk', openDatabase).opened()).userState;
+
+    expect(await readFact(uk, 'gameHubChoice')).toBe('timed');
+    expect([...(await readFact(uk, 'gameRulesSeen')).keys()].sort()).toEqual([
+      'flashcards',
+      'timed',
+    ]);
+    expect(deviceAppStore.get('gameHubMode.uk')).toBe('');
+    expect(deviceAppStore.get('gameRulesSeen.uk.timed')).toBe('');
+
+    // A choice made since is newer than one an old key would bring.
+    deviceAppStore.set('gameHubMode.uk', 'stress');
+    const again = (await storedUserStateOpening('uk', openDatabase).opened()).userState;
+    expect(await readFact(again, 'gameHubChoice')).toBe('timed');
   });
 
   it('opens in memory, marked so, when the database fails to open', async () => {

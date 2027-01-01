@@ -171,6 +171,8 @@ function PageScrollView({
   const content = useRef(0);
   /** Where the content holds while a swipe turns the page. */
   const heldAt = useSharedValue(0);
+  /** Whether the content is on its way back to `heldAt`, which scrolls it too. */
+  const puttingBack = useSharedValue(false);
 
   /** How many scroll views drawn inside this one own the page's scroll. */
   const nested = useRef(0);
@@ -213,7 +215,12 @@ function PageScrollView({
   const onScroll = useAnimatedScrollHandler((event) => {
     const y = event.contentOffset.y;
     if (turning.value) {
+      // iOS tells of the scroll back before `scrollTo` returns, and may rest a hair
+      // off `heldAt`: asking again from there would never end (MOBILE-8).
+      if (puttingBack.value) return;
+      puttingBack.value = true;
       scrollTo(scrollRef, 0, heldAt.value, false);
+      puttingBack.value = false;
       return;
     }
     if (y !== heldAt.value) scrolled.value = true;

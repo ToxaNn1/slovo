@@ -1,4 +1,4 @@
-import type { Composition } from '@slovo/core';
+import { FLASHCARDS_ROW, type Composition } from '@slovo/core';
 import {
   Button,
   ListPlaySheet,
@@ -13,7 +13,6 @@ import { StyleSheet, View } from 'react-native';
 import { useComposition, useCompositionRead } from '@/composition';
 import { editionStrings } from '@/edition/edition';
 import { eligibility, useStartFlashcards } from '@/game/flashcards';
-import { FLASHCARDS_ROW } from '@/game/new-games';
 import { useGameActions } from '@/game/game';
 import { gameModeStrings } from '@/game/game-modes';
 import { useSubscribed } from '@/opening';
