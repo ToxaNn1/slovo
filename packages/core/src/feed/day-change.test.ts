@@ -364,6 +364,36 @@ describe('the day change', () => {
     },
   );
 
+  it('keeps the morning Word tapped after midnight in its own day, while the day before still turns', async () => {
+    const time = fakeClock('2026-10-14T20:00:00+03:00');
+    const scheduler = createFakeNotificationScheduler();
+    let tap: (() => void) | undefined;
+    const { app } = await run({
+      clock: time.clock,
+      scheduler,
+      refuses: (changes) => {
+        if (changes.has('activeDays.2026-10-15')) tap?.();
+        return false;
+      },
+    });
+    const morning = wordAt(planOf(scheduler), '2026-10-16T09:00');
+    let opening: Promise<unknown> = Promise.resolve();
+    // The phone sleeps through the night in the middle of the return's write.
+    tap = () => {
+      tap = undefined;
+      time.set('2026-10-16T09:05:00+03:00');
+      opening = app.openedFromNotification(morning);
+    };
+
+    time.set('2026-10-15T20:00:00+03:00');
+    await app.resume();
+    await opening;
+
+    expect(app.history.list.map(({ entryId, wordOfTheDay }) => [entryId, wordOfTheDay])).toEqual([
+      [morning, true],
+    ]);
+  });
+
   describe('with a notification tapped from the background on a new day', () => {
     /**
      * An app run that went to the background in the evening; the next
