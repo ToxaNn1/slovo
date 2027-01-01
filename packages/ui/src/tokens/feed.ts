@@ -61,6 +61,9 @@ export const feedHeader = {
   fade: 16,
 } as const;
 
+/** The note in a Feed's header that silences the Feed Music: as high as the Stats pill beside it. */
+export const feedMusicButton = { side: 34, icon: 18, hitSlop: 5 } as const;
+
 /**
  * The Stats pill in the Feed's and the Dashboard's header, one pill cut on a
  * slant (owner, 28.12): its height and corner radius, the padding of the

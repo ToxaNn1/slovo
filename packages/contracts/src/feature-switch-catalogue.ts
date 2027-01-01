@@ -904,6 +904,12 @@ export const FEATURE_SWITCHES = catalogue({
     line: 'Читач обирає фото, яке заповнює весь екран Стрічки.',
     group: 'look',
   },
+  /** «Музика Стрічки»: the reader's choice of quiet music while the Feed is in sight; off, the Feed is silent (CONTEXT.md, Feed Music). */
+  feedMusic: {
+    name: 'Музика Стрічки',
+    line: 'Читач обирає тиху музику, яка грає, поки він гортає Стрічку.',
+    group: 'look',
+  },
   /** «Менше руху»: the Settings switch that turns every animation into its calmer variant, as the system's Reduce Motion does. */
   reduceMotion: {
     name: 'Менше руху',

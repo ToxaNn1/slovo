@@ -37,15 +37,17 @@ export default function TextSizeScreen() {
             router.back();
           },
         }}
-        sample={
-          <FontSizeProvider size={selected}>
-            <OptionSampleWord
-              lemma={strings.preview.lemma}
-              definition={strings.preview.definition}
-            />
-          </FontSizeProvider>
-        }
-        explanation={strings.explanations[selected]}
+        sample={{
+          drawing: (
+            <FontSizeProvider size={selected}>
+              <OptionSampleWord
+                lemma={strings.preview.lemma}
+                definition={strings.preview.definition}
+              />
+            </FontSizeProvider>
+          ),
+          explanation: strings.explanations[selected],
+        }}
         options={TextSizeSchema.options.map((size) => ({
           value: size,
           label: strings.sizes[size],

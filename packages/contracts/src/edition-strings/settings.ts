@@ -517,6 +517,25 @@ export const SettingsStringsSchema = z.strictObject({
     /** The author of the picked photo; takes `{author}`. */
     credit: templateOf('author'),
   }),
+  /** The «Музика Стрічки» row, its screen and its button in the Feed (CONTEXT.md, Feed Music). */
+  feedMusic: z.strictObject({
+    /** The row's title, and the screen's. */
+    row: TextSchema,
+    /** The row's line under the title. */
+    rowSub: TextSchema,
+    /** The line under the screen's title: when it plays and when it keeps silent. */
+    lead: TextSchema,
+    /** The choice of no music, «Без музики». */
+    none: TextSchema,
+    /** The name of every Feed Music, by its id in the Edition tokens. */
+    names: z.record(z.string(), TextSchema),
+    /** Who made the music, under its name; takes `{author}`. */
+    credit: templateOf('author'),
+    /** How VoiceOver reads the Feed's button while the music plays, e.g. «Вимкнути музику». */
+    mute: TextSchema,
+    /** The same while it is silent, e.g. «Увімкнути музику». */
+    unmute: TextSchema,
+  }),
   /** Settings › «Допомога»: its rows and the toast of the copied Support code (ADR 0245). */
   help: z.strictObject({
     /** Opens the Feedback form, e.g. «Написати нам». */

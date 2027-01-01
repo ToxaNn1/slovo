@@ -152,6 +152,7 @@ describe('openUserState', () => {
       colorSet: 'default',
       wordFont: 'default',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
     expect(await userState.read(userStateRecords.swipeHintShown)).toBe(true);
     expect(new Set(cycle.unseen().words)).toEqual(new Set(['w_0', 'w_3', 'w_4']));

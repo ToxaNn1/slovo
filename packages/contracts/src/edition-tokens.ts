@@ -141,6 +141,26 @@ export const FeedBackgroundSchema = z.strictObject({
 
 export type FeedBackground = z.infer<typeof FeedBackgroundSchema>;
 
+/**
+ * One Feed Music (CONTEXT.md, Feed Music): a piece the reader may have play
+ * quietly while the Feed is in sight.
+ */
+export const FeedMusicSchema = z.strictObject({
+  /**
+   * The piece's id, kept as the reader's choice, and its file's name in
+   * `assets/feed-music`; its name is in the Edition strings. `none` is «Без
+   * музики».
+   */
+  id: z
+    .string()
+    .regex(/^[a-z][a-zA-Z0-9]*$/)
+    .refine((id) => id !== 'none', '`none` is the choice of no Feed Music'),
+  /** Who made the music, named under it. */
+  author: z.string().min(1),
+});
+
+export type FeedMusic = z.infer<typeof FeedMusicSchema>;
+
 const sameColors = (first: ColorTokens, second: ColorTokens): boolean =>
   ColorTokensSchema.keyof().options.every((role) => first[role] === second[role]);
 
@@ -174,6 +194,18 @@ export const EditionTokensSchema = z
       .refine(
         (all) => new Set(all.map(({ id }) => id)).size === all.length,
         'Two Feed Backgrounds share an id',
+      )
+      .optional(),
+    /**
+     * The Feed Music on «Музика Стрічки», in its order after «Без музики»,
+     * the default; an id the reader kept that is not here plays none.
+     */
+    feedMusic: z
+      .array(FeedMusicSchema)
+      .min(1)
+      .refine(
+        (all) => new Set(all.map(({ id }) => id)).size === all.length,
+        'Two pieces of Feed Music share an id',
       )
       .optional(),
     /** Font family names: `word` for Lemmas, Definitions and Examples, `ui` for the rest. */

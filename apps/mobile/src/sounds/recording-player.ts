@@ -1,5 +1,5 @@
 import type { RecordingSource } from '../media/recording-source';
-import type { AudioModule } from './sound-engine';
+import { APP_AUDIO_MODE, type AudioModule } from './sound-engine';
 
 /**
  * The device's player of Recordings: plays one Recording at a time, reports
@@ -78,13 +78,7 @@ export function createRecordingPlayer(
       try {
         if (!modeSet) {
           modeSet = true;
-          audio
-            .setAudioModeAsync({
-              playsInSilentMode: false,
-              interruptionMode: 'mixWithOthers',
-              shouldPlayInBackground: false,
-            })
-            .catch(() => undefined);
+          audio.setAudioModeAsync(APP_AUDIO_MODE).catch(() => undefined);
         }
         const player = audio.createAudioPlayer(source);
         current = player;

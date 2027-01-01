@@ -68,10 +68,19 @@ export interface UserSettings {
    * longer declares.
    */
   readonly feedBackground: string;
+  /**
+   * The id of the Feed Music that plays while the Feed is in sight: the
+   * reader's choice, else {@link NO_FEED_MUSIC}, which also stands for an id
+   * the Edition no longer declares.
+   */
+  readonly feedMusic: string;
 }
 
 /** The choice of no Feed Background, «Без фону», every Edition's default. */
 export const NO_FEED_BACKGROUND = 'none';
+
+/** The choice of no Feed Music, «Без музики», every Edition's default. */
+export const NO_FEED_MUSIC = 'none';
 
 /**
  * The settings an Edition sets the defaults of. The counters are shown until the
@@ -92,6 +101,7 @@ export type SettingsDefaults = Omit<
   | 'colorSet'
   | 'wordFont'
   | 'feedBackground'
+  | 'feedMusic'
 > &
   /** The Edition's first Colour Set and Word Font; without them, `default`, which draws its default look. */
   Partial<Pick<UserSettings, 'colorSet' | 'wordFont'>>;
@@ -168,6 +178,7 @@ export function createSettings({
     colorSet: defaults.colorSet ?? 'default',
     wordFont: defaults.wordFont ?? 'default',
     feedBackground: NO_FEED_BACKGROUND,
+    feedMusic: NO_FEED_MUSIC,
   };
 
   const keys: ReadonlySet<string> = new Set(
@@ -186,6 +197,7 @@ export function createSettings({
       userStateRecords.colorSet,
       userStateRecords.wordFont,
       userStateRecords.feedBackground,
+      userStateRecords.feedMusic,
     ].map(({ key }) => key),
   );
 
@@ -205,6 +217,7 @@ export function createSettings({
       colorSet: (await userState.read(userStateRecords.colorSet)) ?? all.colorSet,
       wordFont: (await userState.read(userStateRecords.wordFont)) ?? all.wordFont,
       feedBackground: (await userState.read(userStateRecords.feedBackground)) ?? all.feedBackground,
+      feedMusic: (await userState.read(userStateRecords.feedMusic)) ?? all.feedMusic,
     };
   }
 
@@ -254,6 +267,7 @@ export function createSettings({
             ...('feedBackground' in changes
               ? userStateRecords.feedBackground.change(changes.feedBackground)
               : []),
+            ...('feedMusic' in changes ? userStateRecords.feedMusic.change(changes.feedMusic) : []),
             ...(changes.shareCounters === false ? await forgetUnsentCounters(userState) : []),
           ]),
         ),

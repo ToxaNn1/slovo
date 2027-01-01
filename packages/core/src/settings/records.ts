@@ -98,6 +98,7 @@ export const settingsRecords = {
    * without reading it.
    */
   feedBackground: declareRecord('settings.feedBackground', z.string().min(1)),
+  feedMusic: declareRecord('settings.feedMusic', z.string().min(1)),
   /**
    * The Rarity Range the user chose (ADR 0156), «від 1 до 5» to «лише 3», the
    * one «Рідкість» setting every surface obeys; without it, from 1 to the

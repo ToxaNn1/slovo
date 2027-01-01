@@ -18,8 +18,10 @@ function Pace({ onBack = () => undefined }: { onBack?: () => void }) {
         title="Pace"
         subtitle="How fast to go."
         back={{ label: 'Settings', onPress: onBack, testID: 'pace-back' }}
-        sample={<OptionSampleNumber value={chosen === 'few' ? '3' : '9'} />}
-        explanation={explanations[chosen] ?? ''}
+        sample={{
+          drawing: <OptionSampleNumber value={chosen === 'few' ? '3' : '9'} />,
+          explanation: explanations[chosen] ?? '',
+        }}
         options={[
           { value: 'few', label: 'Few', testID: 'pace-few' },
           { value: 'many', label: 'Many', testID: 'pace-many' },

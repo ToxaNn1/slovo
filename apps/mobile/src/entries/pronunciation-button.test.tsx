@@ -71,7 +71,15 @@ jest.mock('../sounds/interface-sounds', () => ({
       played.length = 0;
     },
   },
+  feedMusicPlayer: {
+    hold: () => () => undefined,
+    duck: (reading: boolean) => {
+      mockDucked.push(reading);
+    },
+  },
 }));
+/** What the Feed Music was told: whether a Word is being read. */
+const mockDucked: boolean[] = [];
 
 /** The UA Edition as it ships, with the Feature Switches named set as given. */
 function editionWith(switches: Partial<Record<FeatureSwitch, boolean>>): Edition {
@@ -117,6 +125,15 @@ describe('A Word card › Narrator Voice', () => {
 
   it("reads its Word in the Edition's default voice for a voice the Edition does not have", async () => {
     expect(await tapCard({ narratorVoice: 'nobody' })).toBe(cardRecordings['solomiia']);
+  });
+});
+
+describe('A Word card › Feed Music', () => {
+  it('goes quieter while the Word is read and comes back once it ends', async () => {
+    mockDucked.length = 0;
+    await tapCard({});
+
+    expect(mockDucked).toEqual([true, false]);
   });
 });
 

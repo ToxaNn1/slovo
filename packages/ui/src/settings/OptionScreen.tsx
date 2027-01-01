@@ -20,13 +20,15 @@ import { SettingsGroup } from './SettingsRows';
 export interface OptionScreenOption<T extends string> {
   value: T;
   label: string;
+  /** A muted line under the label, such as whose music it is. */
+  line?: string | undefined;
   testID?: string | undefined;
 }
 
 /**
  * A screen a Settings row opens to choose one option (board 11: 85 «Ціль
- * дня», the font screen): the back tile and the title, the line under it, a
- * card with a large sample of the chosen option and the line that explains
+ * дня», the font screen): the back tile and the title, the line under it,
+ * with a `sample` a card with a large sample of the chosen option and the line that explains
  * it, then the options in one list, the chosen one marked. A tap on an option
  * asks `onSelect` with its value; the caller changes the sample and the line.
  * The explaining line drops under a sample too wide to leave it room.
@@ -36,7 +38,6 @@ export function OptionScreen<T extends string>({
   subtitle,
   back,
   sample,
-  explanation,
   options,
   selected,
   onSelect,
@@ -45,8 +46,8 @@ export function OptionScreen<T extends string>({
   title: string;
   subtitle: string;
   back: { label: string; onPress: () => void; testID?: string };
-  sample: ReactNode;
-  explanation: string;
+  /** The chosen option drawn large, and the line that explains it. */
+  sample?: { readonly drawing: ReactNode; readonly explanation: string };
   options: readonly OptionScreenOption<T>[];
   selected: T;
   onSelect: (value: T) => void;
@@ -74,25 +75,31 @@ export function OptionScreen<T extends string>({
         >
           {subtitle}
         </Text>
-        <View
-          testID={testID === undefined ? undefined : `${testID}-sample`}
-          style={[styles.card, { backgroundColor: colors.surfaceSunken, borderRadius: radii.card }]}
-        >
-          {sample}
-          <Text
-            {...roleTextSize('sub')}
-            {...voice}
-            testID={testID === undefined ? undefined : `${testID}-explanation`}
-            style={[styles.explanation, typeStyle('sub', tokens), { color: colors.muted }]}
+        {sample !== undefined && (
+          <View
+            testID={testID === undefined ? undefined : `${testID}-sample`}
+            style={[
+              styles.card,
+              { backgroundColor: colors.surfaceSunken, borderRadius: radii.card },
+            ]}
           >
-            {explanation}
-          </Text>
-        </View>
+            {sample.drawing}
+            <Text
+              {...roleTextSize('sub')}
+              {...voice}
+              testID={testID === undefined ? undefined : `${testID}-explanation`}
+              style={[styles.explanation, typeStyle('sub', tokens), { color: colors.muted }]}
+            >
+              {sample.explanation}
+            </Text>
+          </View>
+        )}
         <SettingsGroup>
           {options.map((option) => (
             <Option
               key={option.value}
               label={option.label}
+              line={option.line}
               on={option.value === selected}
               testID={option.testID}
               onPress={() => {
@@ -153,11 +160,13 @@ export function OptionSampleWord({ lemma, definition }: { lemma: string; definit
 /** An option's row: its label in the middle and its mark at the end, read by VoiceOver as a radio. */
 function Option({
   label,
+  line,
   on,
   testID,
   onPress,
 }: {
   label: string;
+  line: string | undefined;
   on: boolean;
   testID?: string | undefined;
   onPress: () => void;
@@ -169,18 +178,28 @@ function Option({
     <Pressable
       testID={testID}
       accessibilityRole="radio"
-      accessibilityLabel={label}
+      accessibilityLabel={line === undefined ? label : `${label}. ${line}`}
       accessibilityState={{ selected: on }}
       {...voice}
       onPress={onPress}
       style={({ pressed }) => [styles.option, pressed && { backgroundColor: colors.surfaceSunken }]}
     >
-      <Text
-        {...roleTextSize('optionLabel')}
-        style={[styles.label, typeStyle('optionLabel', tokens), { color: colors.ink }]}
-      >
-        {label}
-      </Text>
+      <View style={styles.label}>
+        <Text
+          {...roleTextSize('optionLabel')}
+          style={[typeStyle('optionLabel', tokens), { color: colors.ink }]}
+        >
+          {label}
+        </Text>
+        {line !== undefined && (
+          <Text
+            {...roleTextSize('sub')}
+            style={[typeStyle('sub', tokens), { color: colors.muted }]}
+          >
+            {line}
+          </Text>
+        )}
+      </View>
       <ChoiceMark kind="checkbox" on={on} />
     </Pressable>
   );

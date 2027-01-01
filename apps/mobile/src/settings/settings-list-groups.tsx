@@ -9,6 +9,7 @@ import { editionStrings } from '@/edition/edition';
 import { useAppIcon } from '@/settings/app-icon';
 import { colorsOnOffer, colorsRowValue } from '@/settings/colors';
 import { feedBackgroundRowValue } from '@/settings/feed-background';
+import { feedMusicRowValue } from '@/settings/feed-music';
 import type { SettingsListBase } from '@/settings/settings-list-state';
 
 const strings = editionStrings.settings;
@@ -34,9 +35,10 @@ export function SettingsSection({ testID, children }: { testID?: string; childre
   );
 }
 
-/** «Вигляд»: the Theme, «Кольори», «Фон Стрічки», «Менше руху», the app icon and the daily wallpaper on an iPhone, and the text size. */
+/** «Вигляд»: the Theme, «Кольори», «Фон Стрічки», «Музика Стрічки», «Менше руху», the app icon and the daily wallpaper on an iPhone, and the text size. */
 export function LookGroup({ current, update, edition, openScreen }: SettingsListBase) {
   const background = feedBackgroundRowValue(edition, current.feedBackground);
+  const music = feedMusicRowValue(edition, current.feedMusic);
   const haptics = useHaptics();
   const appIcon = useAppIcon();
   return (
@@ -80,6 +82,21 @@ export function LookGroup({ current, update, edition, openScreen }: SettingsList
               value: background,
               onPress: () => {
                 openScreen('/settings/feed-background');
+              },
+            }}
+          />
+        )}
+        {music !== undefined && (
+          <SettingsRow
+            testID="settings-row-feed-music"
+            icon="feedMusic"
+            label={strings.feedMusic.row}
+            subtitle={strings.feedMusic.rowSub}
+            end={{
+              kind: 'chevron',
+              value: music,
+              onPress: () => {
+                openScreen('/settings/feed-music');
               },
             }}
           />

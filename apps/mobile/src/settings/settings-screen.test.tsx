@@ -18,6 +18,7 @@ import TextSizeScreen from '../app/settings/text-size';
 import NarratorVoiceScreen from '../app/settings/narrator-voice';
 import ColorsScreen from '../app/settings/colors';
 import FeedBackgroundScreen from '../app/settings/feed-background';
+import FeedMusicScreen from '../app/settings/feed-music';
 import PrivacyScreen from '../app/settings/privacy';
 import HelpScreen from '../app/settings/help';
 import WidgetGuideScreen from '../app/settings/widgets';
@@ -127,6 +128,11 @@ jest.mock('../edition/edition', () => {
     },
   };
 });
+// The app in the foreground, where the Feed Music plays.
+jest.mock('../foreground/in-foreground', () => ({
+  ...jest.requireActual<object>('../foreground/in-foreground'),
+  useInForeground: () => true,
+}));
 jest.mock('../sounds/interface-sounds', () => ({
   ...jest.requireActual<object>('../sounds/interface-sounds'),
   recordingPlayer: {
@@ -135,7 +141,16 @@ jest.mock('../sounds/interface-sounds', () => ({
     },
     stop: () => undefined,
   },
+  feedMusicPlayer: {
+    hold: (piece: number) => {
+      mockHeardMusic.push(piece);
+      return () => mockHeardMusic.splice(mockHeardMusic.indexOf(piece), 1);
+    },
+    duck: () => undefined,
+  },
 }));
+/** The Feed Music asked for now. */
+const mockHeardMusic: number[] = [];
 
 /** The UA Edition as it ships, with the Feature Switches named set as given. */
 function editionWith(switches: Partial<Record<FeatureSwitch, boolean>>): Edition {
@@ -177,6 +192,7 @@ async function renderSettings(
       'settings/narrator-voice': NarratorVoiceScreen,
       'settings/colors': ColorsScreen,
       'settings/feed-background': FeedBackgroundScreen,
+      'settings/feed-music': FeedMusicScreen,
       'settings/daily-goal': DailyGoalScreen,
       'settings/text-size': TextSizeScreen,
       'settings/privacy': PrivacyScreen,
@@ -545,6 +561,31 @@ describe('Settings › «Кольори»', () => {
     await renderSettings({ feedBackgrounds: false });
 
     expect(screen.queryByTestId('settings-row-feed-background')).toBeNull();
+  });
+
+  it('plays the music picked in «Музика Стрічки» at once, and stops as the screen closes', async () => {
+    const settings = await renderSettings({ feedMusic: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Музика Стрічки, Без музики' }));
+    const picker = within(await screen.findByTestId('feed-music-screen'));
+    expect(picker.getByTestId('feed-music-none')).toBeSelected();
+    expect(mockHeardMusic).toEqual([]);
+
+    await fireEvent.press(picker.getByTestId('feed-music-proba'));
+    expect(await settings.read()).toMatchObject({ feedMusic: 'proba' });
+    expect(picker.getByTestId('feed-music-proba')).toBeSelected();
+    expect(mockHeardMusic).toEqual([301]);
+
+    await fireEvent.press(picker.getByTestId('feed-music-back'));
+    expect(
+      await screen.findByRole('button', { name: 'Музика Стрічки, Пробна мелодія' }),
+    ).toBeOnTheScreen();
+    expect(mockHeardMusic).toEqual([]);
+  });
+
+  it('has no «Музика Стрічки» row while the switch is off', async () => {
+    await renderSettings({ feedMusic: false });
+
+    expect(screen.queryByTestId('settings-row-feed-music')).toBeNull();
   });
 
   it('offers no row while both switches are off', async () => {

@@ -160,6 +160,7 @@ export {
   type FontFiles,
   type WordFont,
   type FeedBackground,
+  type FeedMusic,
 } from './edition-tokens';
 export {
   CorrectionIdSchema,

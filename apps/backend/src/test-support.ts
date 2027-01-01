@@ -30,6 +30,7 @@ import {
   EDITIONS_DIR,
   editionFiles,
   FEED_BACKGROUNDS_DIR,
+  FEED_MUSIC_DIR,
   FONTS_DIR,
   WORD_FONTS_DIR,
   openAppConfig,
@@ -600,8 +601,8 @@ export function testEditions(
     content(id: string): { readonly editionDir: string; readonly snapshot: ContentSnapshot } {
       const { dir: editionDir } = editionFiles(join(dir, id));
       // The Edition check reads the font of the Word of the Day the config names.
-      // and the Word Fonts and Feed Backgrounds its tokens name.
-      for (const files of [FONTS_DIR, WORD_FONTS_DIR, FEED_BACKGROUNDS_DIR]) {
+      // and the Word Fonts, Feed Backgrounds and Feed Music its tokens name.
+      for (const files of [FONTS_DIR, WORD_FONTS_DIR, FEED_BACKGROUNDS_DIR, FEED_MUSIC_DIR]) {
         cpSync(join(ukrainianFolder.dir, files), join(editionDir, files), { recursive: true });
       }
       return { editionDir, snapshot: { ...ukrainianSnapshot(), editionId: id } };

@@ -171,6 +171,19 @@ const feedBackgroundsModule = () =>
       .join('\n')}\n};\n`,
   );
 
+/** The file of every Feed Music, by its id in the Edition tokens. */
+const feedMusicModule = () =>
+  generated(
+    'feed-music.js',
+    `module.exports = {\n${editions
+      .flatMap((edition) =>
+        (edition.readIfPresent('tokens')?.feedMusic ?? []).map(
+          ({ id }) => `  ${JSON.stringify(id)}: ${required(edition.feedMusic(id))},`,
+        ),
+      )
+      .join('\n')}\n};\n`,
+  );
+
 /** A module of font files by name without the extension. */
 const fontFilesModule = (fileName, filesOf) =>
   generated(
@@ -208,6 +221,7 @@ const generatedModules = {
   'slovo-editions/fonts': fontsModule(),
   'slovo-editions/word-fonts': wordFontsModule(),
   'slovo-editions/feed-backgrounds': feedBackgroundsModule(),
+  'slovo-editions/feed-music': feedMusicModule(),
   'slovo-app/icons': appIconsModule(),
 };
 

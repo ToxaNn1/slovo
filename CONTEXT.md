@@ -170,6 +170,10 @@ _Avoid_: Typeface, app font, Text Size
 A photo the reader picks under «Фон Стрічки» to stand behind the whole Feed, the Feeds of a Category and a Curated Collection too, or «Без фону», the default. One still image the cards slide over; everything on it draws in the dark look of the Colour Set in both Themes, and an Entry card has no frame. The Edition supplies the photos, each with its author.
 _Avoid_: Wallpaper, theme, Feed image
 
+**Feed Music**:
+A piece of music the reader picks under «Музика Стрічки» to play quietly, round and round, while the Feed is in sight, the Feeds of a Category and a Curated Collection too, or «Без музики», the default. It fades out as the reader leaves the Feed or the app, goes quieter while a Word is read aloud, and keeps silent in the phone's silent mode. A button in the Feed's header silences it until the app starts again. «Звуки» does not govern it. The Edition supplies the pieces, each with its author.
+_Avoid_: Sound, Interface sound, soundtrack, Recording
+
 **Season**:
 The meteorological season of the reader's local date: December–February winter, March–May spring, June–August summer, September–November autumn. The Edition supplies a Mascot accessory for each; it changes at local midnight. Paused in the UA Edition in 1.0 with Holiday Decor behind its Feature Switch; the code stays.
 _Avoid_: Time of year, theme

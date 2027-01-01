@@ -213,6 +213,7 @@
     "colorSets": "on",
     "wordFonts": "on",
     "feedBackgrounds": "on",
+    "feedMusic": "off",
     "reduceMotion": "on",
     "forceUpdate": "on",
     "scrollToTop": "on",

@@ -58,6 +58,7 @@ const SCREENS: Readonly<Record<string, string>> = {
   '/settings/badges': 'Відзнаки',
   '/settings/colors': 'Кольори',
   '/settings/feed-background': 'Фон Стрічки',
+  '/settings/feed-music': 'Музика Стрічки',
   '/settings/daily-goal': 'Ціль дня',
   '/settings/hidden': 'Приховані записи',
   '/settings/mix': 'Мої Теми',

@@ -3,6 +3,7 @@ import type { Correction, Word } from '@slovo/contracts';
 import { openComposition, type Composition } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import { renderApp } from '../shell/test-app';
+import { router } from 'expo-router';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { View } from 'react-native';
 import { State } from 'react-native-gesture-handler';
@@ -14,6 +15,24 @@ import EntryFromSearchScreen from '../app/search/[entryId]';
 import { activeEditionFiles } from '../edition/edition';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { screenSettled } from '../use-open-screen';
+
+// The app in the foreground, where the Feed Music plays.
+jest.mock('../foreground/in-foreground', () => ({
+  ...jest.requireActual<object>('../foreground/in-foreground'),
+  useInForeground: () => true,
+}));
+jest.mock('../sounds/interface-sounds', () => ({
+  ...jest.requireActual<object>('../sounds/interface-sounds'),
+  feedMusicPlayer: {
+    hold: (piece: number) => {
+      mockHeardMusic.push(piece);
+      return () => mockHeardMusic.splice(mockHeardMusic.indexOf(piece), 1);
+    },
+    duck: () => undefined,
+  },
+}));
+/** The Feed Music asked for now. */
+const mockHeardMusic: number[] = [];
 
 const clock = { now: () => new Date('2026-10-28T09:00:00Z'), timeZone: () => 'Europe/Kyiv' };
 
@@ -69,7 +88,9 @@ async function open({ curatedCollectionFeed = true } = {}) {
     isFeatureEnabled: (feature: Parameters<typeof shipped.isFeatureEnabled>[0]) =>
       feature === 'curatedCollectionFeed'
         ? curatedCollectionFeed
-        : feature === 'curatedCollections' || shipped.isFeatureEnabled(feature),
+        : feature === 'curatedCollections' ||
+          feature === 'feedMusic' ||
+          shipped.isFeatureEnabled(feature),
   };
   const userState = await seedUserState(
     {
@@ -160,6 +181,7 @@ async function settle(action: () => unknown = () => undefined) {
 async function renderCollection(
   initialUrl = '/curated-collection/cc_mishani',
   feedBackground = 'none',
+  feedMusic = 'none',
 ) {
   await renderApp(
     {
@@ -168,7 +190,7 @@ async function renderCollection(
       'curated-collection-feed/[collectionId]': CuratedCollectionFeedScreen,
       'search/[entryId]': EntryFromSearchScreen,
     },
-    { shell: shellOf(), initialUrl, settings: { feedBackground } },
+    { shell: shellOf(), initialUrl, settings: { feedBackground, feedMusic } },
   );
   await settle();
 }
@@ -308,5 +330,20 @@ describe("a Curated Collection's Feed", () => {
     expect(screen.getByTestId('entry-screen')).toBeTruthy();
     expect(screen.getByText('Значення слова тихий.')).toBeTruthy();
     expect(composition.history.list).toEqual([]);
+  });
+});
+
+describe('the Feed Music in a list’s Feed', () => {
+  it('plays while the Feed is open and stops as the reader goes back', async () => {
+    await open();
+    await renderCollection('/curated-collection-feed/cc_mishani', 'none', 'proba');
+    await layOut();
+    expect(mockHeardMusic).toEqual([301]);
+    expect(screen.getByRole('button', { name: 'Вимкнути музику' })).toBeOnTheScreen();
+
+    await settle(() => {
+      router.replace('/curated-collection/cc_mishani');
+    });
+    expect(mockHeardMusic).toEqual([]);
   });
 });

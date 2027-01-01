@@ -2258,6 +2258,24 @@ describe('the fonts of the word and UI families', () => {
     ]);
   });
 
+  it('refuses a Feed Music without its file or with one too heavy', () => {
+    const editionDir = withWordFont({ word: [], ui: [] }, {});
+    const folder = join(editionDir, 'assets/feed-music');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'tysha.m4a'), '');
+    writeFileSync(join(folder, 'richka.m4a'), Buffer.alloc(2_000_001));
+    editJson(editionDir, 'tokens.json', (tokens) => ({
+      ...tokens,
+      wordFonts: undefined,
+      feedMusic: ['tysha', 'richka', 'lis'].map((id) => ({ id, author: 'A' })),
+    }));
+
+    expect(familyErrorsOf(editionDir).map(({ field, message }) => [field, message])).toEqual([
+      ['feedMusic.1', 'richka.m4a is over 2000000 bytes'],
+      ['feedMusic.2', 'No music lis.m4a in assets/feed-music/'],
+    ]);
+  });
+
   it('checks every file of both faces of a Word Font', () => {
     const editionDir = withWordFont(
       { word: ['Book-Bold', 'Book-Black'], ui: ['BookText-Regular', 'BookText-Bold'] },
@@ -2301,10 +2319,16 @@ describe('the fonts of the word and UI families', () => {
     ]);
   });
 
-  it('passes the UA Edition with the files of its families, of every Word Font and Feed Background', () => {
+  it('passes the UA Edition with the files of its families, of every Word Font, Feed Background and Feed Music', () => {
     const uk = fileURLToPath(new URL('../../../editions/uk', import.meta.url));
     const editionDir = copyFixture('valid');
-    const files = ['assets/fonts', 'assets/word-fonts', 'assets/feed-backgrounds', 'tokens.json'];
+    const files = [
+      'assets/fonts',
+      'assets/word-fonts',
+      'assets/feed-backgrounds',
+      'assets/feed-music',
+      'tokens.json',
+    ];
     for (const path of files) {
       cpSync(join(uk, path), join(editionDir, path), { recursive: true });
     }

@@ -62,6 +62,8 @@ export const FONTS_DIR = 'assets/fonts';
 export const WORD_FONTS_DIR = 'assets/word-fonts';
 /** Where an Edition keeps the photos of its Feed Backgrounds, with the small ones in `previews`. */
 export const FEED_BACKGROUNDS_DIR = 'assets/feed-backgrounds';
+/** Where an Edition keeps the files of its Feed Music. */
+export const FEED_MUSIC_DIR = 'assets/feed-music';
 /** Where an Edition keeps its legal pages, one Markdown file per page (ADR 0049). */
 const LEGAL_DIR = 'legal';
 
@@ -225,6 +227,8 @@ export interface EditionFiles {
   wordFonts(): string[];
   /** The photo and the small preview of a Feed Background, whether or not they are there. */
   feedBackground(id: string): FeedBackgroundFiles;
+  /** The file of a Feed Music, whether or not it is there. */
+  feedMusic(id: string): string;
   /** Every legal page the Edition brings, its Markdown files, in code-unit order (ADR 0049). */
   legalPages(): string[];
 }
@@ -438,6 +442,7 @@ export function editionFiles(dir: string): EditionFiles {
       photo: join(dir, FEED_BACKGROUNDS_DIR, `${id}.jpg`),
       preview: join(dir, FEED_BACKGROUNDS_DIR, 'previews', `${id}.jpg`),
     }),
+    feedMusic: (id) => join(dir, FEED_MUSIC_DIR, `${id}.m4a`),
     legalPages() {
       const legalDir = join(dir, LEGAL_DIR);
       if (!existsSync(legalDir)) return [];

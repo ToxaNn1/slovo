@@ -280,6 +280,7 @@ const storedIn1_0: readonly (readonly [
   ['colorSet', undefined, 'settings.colorSet', '"malakhit"'],
   ['wordFont', undefined, 'settings.wordFont', '"book"'],
   ['feedBackground', undefined, 'settings.feedBackground', '"zyma"'],
+  ['feedMusic', undefined, 'settings.feedMusic', '"tysha"'],
   ['shareCounters', undefined, 'settings.shareCounters', 'false'],
   ['reduceMotion', undefined, 'settings.reduceMotion', 'true'],
   ['dailyLimit', undefined, 'settings.dailyLimit', '20'],

@@ -7,6 +7,7 @@ import { activeEditionFiles } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
 import { useSettings } from '@/settings/settings';
 
+import { createFeedMusicPlayer, type FeedMusicAudioModule } from './feed-music-player';
 import { createRecordingPlayer, type RecordingAudioModule } from './recording-player';
 import { createSoundEngine, type AudioModule, type DeviceSoundEngine } from './sound-engine';
 
@@ -18,7 +19,7 @@ import { createSoundEngine, type AudioModule, type DeviceSoundEngine } from './s
 const audio = nativeModules.load(
   'audio',
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  () => require('expo-audio') as AudioModule & RecordingAudioModule,
+  () => require('expo-audio') as AudioModule & RecordingAudioModule & FeedMusicAudioModule,
 );
 
 /** The device's audio for the Interface sounds: the active Edition's sounds. */
@@ -26,6 +27,14 @@ export const soundEngine: DeviceSoundEngine = createSoundEngine(audio, activeEdi
 
 /** The device's player of Recordings, for Pronunciation. */
 export const recordingPlayer = createRecordingPlayer(audio);
+
+/** The device's player of the Feed Music. */
+export const feedMusicPlayer = createFeedMusicPlayer(audio, (tick, ms) => {
+  const timer = setInterval(tick, ms);
+  return () => {
+    clearInterval(timer);
+  };
+});
 
 /**
  * The Interface sounds below it, behind the `sounds` switch in effect and

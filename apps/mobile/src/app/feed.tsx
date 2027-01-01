@@ -38,6 +38,7 @@ import { useOpenScreen } from '@/use-open-screen';
 import { useOpenEntry } from '@/entry-ahead';
 import { deviceClock } from '@/device/device-clock';
 import { useFeed } from '@/feed/feed';
+import { FeedMusic } from '@/feed/feed-music';
 import { LightStatusBar } from '@/shell/light-status-bar';
 import { useShell } from '@/shell-value';
 import { useFeedPhoto } from '@/settings/feed-background';
@@ -167,7 +168,12 @@ function FeedScreen() {
         header={header}
         wordmark={edition.displayName}
         today={todayText(feed.today, editionStrings)}
-        streak={<StatsPillAndSheet />}
+        streak={
+          <>
+            <FeedMusic inSight={feed.inSight} />
+            <StatsPillAndSheet />
+          </>
+        }
         // The Feed opened from the Dashboard leads back to it by its wordmark.
         onLogo={
           inEffect.isFeatureEnabled('dashboardWordmark')

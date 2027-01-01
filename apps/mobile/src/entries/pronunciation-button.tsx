@@ -9,7 +9,7 @@ import { recordingSourceOf } from '../media/recording-source';
 import { shellMedia } from '../media/shell-media';
 import { useSettings } from '../settings/settings';
 import { useShell, type Shell } from '../shell-value';
-import { recordingPlayer } from '../sounds/interface-sounds';
+import { feedMusicPlayer, recordingPlayer } from '../sounds/interface-sounds';
 import { playAsk } from './card-ask';
 import { createPronunciation, type PronunciationState } from './pronunciation';
 import { useEditionInEffect } from '../edition/remote-switches';
@@ -46,6 +46,11 @@ const pronunciation = createPronunciation({
       }),
   soundsOn: () => soundsOn,
   recordedOnly: () => recordedOnly,
+});
+
+// The Feed Music goes quieter while a Word is read aloud.
+pronunciation.subscribe(() => {
+  feedMusicPlayer.duck(pronunciation.reading());
 });
 
 const subscribe = (listener: () => void) => pronunciation.subscribe(listener);

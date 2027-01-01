@@ -220,6 +220,7 @@ export { StreakReturnSheet } from './progress/StreakReturnSheet';
 export { UpdateSheet } from './dashboard/UpdateSheet';
 export { XpPill } from './progress/XpPill';
 export { FeedHeader } from './feed/FeedHeader';
+export { FeedMusicButton } from './feed/FeedMusicButton';
 export { FeedHeaderBar } from './feed/FeedHeaderBar';
 export { HeaderFade } from './feed/HeaderFade';
 export { ActiveDaysCalendar } from './progress/ActiveDaysCalendar';

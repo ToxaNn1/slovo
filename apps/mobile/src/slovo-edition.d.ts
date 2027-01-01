@@ -75,3 +75,9 @@ declare module 'slovo-editions/feed-backgrounds' {
   >;
   export default feedBackgrounds;
 }
+
+/** The asset id of every Feed Music, by its id in `tokens.json`. */
+declare module 'slovo-editions/feed-music' {
+  const feedMusic: Readonly<Record<string, number>>;
+  export default feedMusic;
+}

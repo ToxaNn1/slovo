@@ -1879,13 +1879,14 @@ describe('Edition design tokens', () => {
     },
   );
 
-  it('the UA Edition supplies its own colours, colour sets, type families, radii, Word Fonts and Feed Backgrounds', () => {
+  it('the UA Edition supplies its own colours, colour sets, type families, radii, Word Fonts, Feed Backgrounds and Feed Music', () => {
     const tokens = EditionTokensSchema.parse(readJson('uk', 'tokens'));
 
     expect(Object.keys(tokens).sort()).toEqual([
       'colorSets',
       'colors',
       'feedBackgrounds',
+      'feedMusic',
       'fontFamilies',
       'radii',
       'wordFonts',
@@ -1893,10 +1894,10 @@ describe('Edition design tokens', () => {
   });
 
   it.each(editions.filter((edition) => has(edition, 'tokens')))(
-    'the %s Edition names every Colour Set, Word Font and Feed Background in its strings, and nothing else',
+    'the %s Edition names every Colour Set, Word Font, Feed Background and Feed Music in its strings, and nothing else',
     (edition) => {
       const tokens = EditionTokensSchema.parse(readJson(edition, 'tokens'));
-      const { colors, feedBackground } = EditionStringsSchema.parse(
+      const { colors, feedBackground, feedMusic } = EditionStringsSchema.parse(
         readJson(edition, 'strings'),
       ).settings;
       const ids = (choices: readonly { id: string }[] | undefined) =>
@@ -1905,6 +1906,7 @@ describe('Edition design tokens', () => {
       expect(Object.keys(colors.sets).sort()).toEqual(ids(tokens.colorSets));
       expect(Object.keys(colors.fonts).sort()).toEqual(ids(tokens.wordFonts));
       expect(Object.keys(feedBackground.names).sort()).toEqual(ids(tokens.feedBackgrounds));
+      expect(Object.keys(feedMusic.names).sort()).toEqual(ids(tokens.feedMusic));
     },
   );
 

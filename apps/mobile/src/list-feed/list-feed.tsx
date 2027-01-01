@@ -23,6 +23,7 @@ import { editionStrings } from '../edition/edition';
 import { ShownCardFeatures } from '../entries/card-features';
 import { useEntrySlots } from '../entries/entry-actions';
 import { useOpenEntry } from '../entry-ahead';
+import { FeedMusic } from '../feed/feed-music';
 import { useInForeground } from '../foreground/in-foreground';
 import { keep } from '../keep';
 import { ReadFailed } from '../read-failed';
@@ -91,6 +92,8 @@ function ListFeed({ read, failure, kicker, testID, makesSeen = false }: ListFeed
   const list = reading.status === 'ready' ? reading.value : undefined;
   const [drawn, setDrawn] = useState(1 + AHEAD);
   const [onScreen, setOnScreen] = useState(0);
+  const focused = useIsFocused();
+  const inForeground = useInForeground();
   const pages = useMemo(
     () =>
       list === undefined
@@ -137,13 +140,16 @@ function ListFeed({ read, failure, kicker, testID, makesSeen = false }: ListFeed
   return (
     <View testID={`${testID}-screen`} style={[styles.screen, { backgroundColor: ground }]}>
       <View style={[styles.header, { paddingTop: top + space[2], backgroundColor: headerGround }]}>
-        <BackLink
-          testID={`${testID}-back`}
-          label={list?.name ?? ''}
-          onPress={() => {
-            router.back();
-          }}
-        />
+        <View style={styles.back}>
+          <BackLink
+            testID={`${testID}-back`}
+            label={list?.name ?? ''}
+            onPress={() => {
+              router.back();
+            }}
+          />
+        </View>
+        <FeedMusic inSight={focused && inForeground} />
       </View>
       {/* Under the back tile's row, so a scrolled card passes under nothing. */}
       <View style={styles.pager}>
@@ -252,6 +258,14 @@ function ListFeedCard({ card, testID, kicker }: ListFeedCardProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { paddingLeft: space[3], paddingBottom: space[2] },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingLeft: space[3],
+    paddingRight: space[5],
+    paddingBottom: space[2],
+  },
+  back: { flex: 1 },
   pager: { flex: 1, overflow: 'hidden' },
 });

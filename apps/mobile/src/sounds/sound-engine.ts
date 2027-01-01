@@ -16,6 +16,16 @@ export interface AudioModule {
   }): Promise<void>;
 }
 
+/**
+ * The audio mode of everything the app plays: silent with the ring switch
+ * off, mixed with the reader's own music, never in the background.
+ */
+export const APP_AUDIO_MODE = {
+  playsInSilentMode: false,
+  interruptionMode: 'mixWithOthers',
+  shouldPlayInBackground: false,
+} as const;
+
 /** Every Interface sound, so `preload` can load each the Edition has. */
 const INTERFACE_SOUNDS: readonly InterfaceSound[] = ['shout', 'right', 'wrong', 'tap'];
 
@@ -57,13 +67,7 @@ export function createSoundEngine(
   function setMode() {
     if (modeSet) return;
     modeSet = true;
-    audio
-      .setAudioModeAsync({
-        playsInSilentMode: false,
-        interruptionMode: 'mixWithOthers',
-        shouldPlayInBackground: false,
-      })
-      .catch(() => undefined);
+    audio.setAudioModeAsync(APP_AUDIO_MODE).catch(() => undefined);
   }
 
   return {

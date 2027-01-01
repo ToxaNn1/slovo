@@ -53,6 +53,7 @@ describe('settings', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -94,6 +95,7 @@ describe('settings', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -115,6 +117,7 @@ describe('settings', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
     expect(await settings.read()).toEqual({
       theme: 'dark',
@@ -131,6 +134,7 @@ describe('settings', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -152,6 +156,7 @@ describe('settings', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
     expect(await settings.read()).toEqual({
       theme: 'system',
@@ -168,6 +173,7 @@ describe('settings', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -192,6 +198,7 @@ describe('settings', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -214,6 +221,7 @@ describe('settings', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -235,6 +243,7 @@ describe('settings', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -265,6 +274,7 @@ describe('settings', () => {
       colorSet: 'default',
       wordFont: 'default',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 });
@@ -295,6 +305,7 @@ describe('settings: Vibration', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
     expect((await settings.read()).vibration).toBe(false);
   });
@@ -341,6 +352,7 @@ describe('settings: Vibration', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -376,6 +388,7 @@ describe('settings: «Без лічильників»', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
     expect((await settings.read()).noCounters).toBe(true);
   });
@@ -413,6 +426,7 @@ describe('settings: «Без лічильників»', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -452,6 +466,7 @@ describe('settings: «Без лічильників»', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 });
@@ -481,6 +496,7 @@ describe('settings: Self-check', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
     expect((await settings.read()).selfCheck).toBe(true);
   });
@@ -511,6 +527,7 @@ describe('settings: Self-check', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -548,6 +565,7 @@ describe('settings: Seasonal Decor', () => {
       colorSet: 'kinovar',
       wordFont: 'poster',
       feedBackground: 'none',
+      feedMusic: 'none',
     });
   });
 
@@ -640,7 +658,7 @@ describe('settings: «Кольори»', () => {
   });
 });
 
-describe('settings: «Фон Стрічки»', () => {
+describe('settings: «Фон Стрічки» and «Музика Стрічки»', () => {
   it('has no Feed Background until the reader picks one, which it keeps and syncs, last write wins', async () => {
     const records = new Map<string, string>();
     const userState = trackChanges({
@@ -655,6 +673,22 @@ describe('settings: «Фон Стрічки»', () => {
     expect((await (await settingsOver(records)).read()).feedBackground).toBe('zyma');
     expect(records.get('settings.feedBackground')).toBe('"zyma"');
     expect(records.has('sync.pending.settings.feedBackground')).toBe(true);
+  });
+
+  it('keeps the Feed Music the reader picks, none until then, and marks it for Sync', async () => {
+    const records = new Map<string, string>();
+    const userState = trackChanges({
+      userState: await openUserState({ port: createMemoryUserStatePort(records) }),
+      clock: fakeClock('2027-01-01T10:00:00.000Z').clock,
+    });
+    const settings = createSettings({ userState, defaults });
+    expect((await settings.read()).feedMusic).toBe('none');
+
+    await settings.update({ feedMusic: 'tysha' });
+
+    expect((await (await settingsOver(records)).read()).feedMusic).toBe('tysha');
+    expect(records.get('settings.feedMusic')).toBe('"tysha"');
+    expect(records.has('sync.pending.settings.feedMusic')).toBe(true);
   });
 
   it('keeps an id it does not know as it was written', async () => {

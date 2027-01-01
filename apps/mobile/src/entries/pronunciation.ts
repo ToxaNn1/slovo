@@ -55,6 +55,8 @@ export interface Pronunciation {
   toggle(word: PronouncedWord, onPlayed?: () => void): Promise<void>;
   /** The state of the Word with this id. */
   stateOf(id: string): PronunciationState;
+  /** Whether any Word is being read. */
+  reading(): boolean;
   /** Stops whatever is being read. */
   stop(): Promise<void>;
   /** Hides the message. */
@@ -215,6 +217,8 @@ export function createPronunciation({
     stateOf(id) {
       return state?.id === id ? state.state : 'idle';
     },
+
+    reading: () => state?.state === 'playing',
 
     stop,
 
