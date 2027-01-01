@@ -8,7 +8,6 @@ import { keep } from '../keep';
 import { useSubscribed } from '../opening';
 import { useShown } from '../shown-in-effect';
 import { useOpenScreen } from '../use-open-screen';
-import { useGameState } from './game';
 import {
   gameHubGroups,
   gameHubToast,
@@ -49,9 +48,10 @@ export interface GameHubOnScreen {
 
 /** The mode screen over the Core's Game hub, in the Edition's words. */
 export function useGameHub(): GameHubOnScreen {
-  const { gameHub } = useComposition();
+  const { game, gameHub } = useComposition();
   const { chosen, picked, flashcards } = useSubscribed(gameHub, ({ state }) => state);
-  const { modes } = useGameState();
+  // The modes alone: an answer of a List Game over this screen changes none, and draws none of it.
+  const modes = useSubscribed(game, ({ state }) => state.modes);
   const { mixPlace } = useShown();
   const openScreen = useOpenScreen();
   const showToast = useUndoToast();
