@@ -104,7 +104,7 @@ describe('ProfileCard', () => {
     const window = Dimensions.get('window');
     const words = () => screen.getByTestId('profile-streak-words', { includeHiddenElements: true });
     const raw = { normalizer: (text: string) => text };
-    Dimensions.set({ window: { ...window, width: 375 } });
+    Dimensions.set({ window: { ...window, width: 375, fontScale: 1 } });
     try {
       await renderCard({ streak: { ...streak, days: 9 } });
       expect(words()).toHaveTextContent('days\nrunning', raw);
@@ -112,6 +112,19 @@ describe('ProfileCard', () => {
 
       await renderCard({ streak: { ...streak, days: 12 } });
       expect(words()).toHaveTextContent('days running', raw);
+    } finally {
+      Dimensions.set({ window });
+    }
+  });
+
+  it('puts the words of any Streak under it on a narrow phone with large text', async () => {
+    const window = Dimensions.get('window');
+    Dimensions.set({ window: { ...window, width: 320, fontScale: 2 } });
+    try {
+      await renderCard({ streak: { ...streak, days: 0 } });
+      expect(
+        screen.getByTestId('profile-streak-words', { includeHiddenElements: true }),
+      ).toHaveTextContent('days running', { normalizer: (text: string) => text });
     } finally {
       Dimensions.set({ window });
     }
