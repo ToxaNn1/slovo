@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import {
   createMemorySessionStore,
   openAccount,
@@ -562,9 +562,13 @@ describe('the scroll to «НАДІСЛАТИ КОД» as the keyboard shows on t
 });
 
 describe('the room under the form for the keyboard on Android', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   // Hunt of 31.12: the window does not shrink for the keyboard there, and «НАДІСЛАТИ КОД» stayed under it.
   it('is as tall as the keyboard while it is up, and gone with it', async () => {
-    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    jest.replaceProperty(Platform, 'OS', 'android');
     const listeners = new Map<string, ((event: KeyboardEvent) => void)[]>();
     jest.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
       listeners.set(name, [...(listeners.get(name) ?? []), listener]);
@@ -589,8 +593,6 @@ describe('the room under the form for the keyboard on Android', () => {
 
     await moved('keyboardDidHide', 0);
     expect(room()).toBe(before);
-    os.restore();
-    jest.restoreAllMocks();
   });
 });
 
