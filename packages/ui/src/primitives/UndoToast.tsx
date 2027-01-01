@@ -21,7 +21,7 @@ import {
   View,
   type HostInstance,
 } from 'react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { SafeAreaFrameContext, SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import type { Schedule } from '@slovo/core';
 import Animated, {
   Easing,
@@ -326,7 +326,10 @@ export function UndoToastProvider({
     readonly content: ToastContent;
     readonly overCard: boolean;
     readonly place?: MeasuredPlace;
+    /** The room between the foot of this screen and the window's: a tab bar's, or none. */
+    readonly under?: number;
   }>();
+  const windowHeight = useContext(SafeAreaFrameContext)?.height;
   const lastId = useRef(0);
   const host = useRef<HostInstance>(null);
   const hostHeight = useRef<number>(undefined);
@@ -346,29 +349,38 @@ export function UndoToastProvider({
     if (current) currentCard.current = anchor;
     else if (currentCard.current === anchor) currentCard.current = undefined;
   }, []);
-  const show = useCallback((content: ToastContent, raisedOver: CardAnchor | undefined) => {
-    lastId.current += 1;
-    const id = lastId.current;
-    // A side swipe's toast comes once the next card is in: it goes over that card, not the one that left.
-    // A page whose card gave no frame, such as the end of the cycle, takes no part.
-    // The card that left keeps the toast's width then, but its tabs are gone with it.
-    const anchor =
-      raisedOver === undefined
-        ? undefined
-        : (framed(currentCard.current) ?? { ...raisedOver, tabs: null });
-    setToast({ id, content, overCard: anchor !== undefined });
-    const onPlaced = (place: MeasuredPlace) => {
-      setToast((shown) => (shown?.id === id ? { ...shown, place } : shown));
-    };
-    if (anchor === undefined)
-      placeAboveFloor(
-        backFoot.current ?? floor.current,
-        host.current,
-        hostHeight.current,
-        onPlaced,
-      );
-    else placeOverCard(anchor, host.current, hostHeight.current, onPlaced);
-  }, []);
+  const show = useCallback(
+    (content: ToastContent, raisedOver: CardAnchor | undefined) => {
+      lastId.current += 1;
+      const id = lastId.current;
+      // A side swipe's toast comes once the next card is in: it goes over that card, not the one that left.
+      // A page whose card gave no frame, such as the end of the cycle, takes no part.
+      // The card that left keeps the toast's width then, but its tabs are gone with it.
+      const anchor =
+        raisedOver === undefined
+          ? undefined
+          : (framed(currentCard.current) ?? { ...raisedOver, tabs: null });
+      setToast({ id, content, overCard: anchor !== undefined });
+      // Measured before the toast comes in, which waits for the system's Reduce Motion.
+      if (Platform.OS === 'android' && windowHeight !== undefined)
+        host.current?.measureInWindow((_left, top, _width, height) => {
+          const under = Math.max(0, windowHeight - top - height);
+          setToast((shown) => (shown?.id === id ? { ...shown, under } : shown));
+        });
+      const onPlaced = (place: MeasuredPlace) => {
+        setToast((shown) => (shown?.id === id ? { ...shown, place } : shown));
+      };
+      if (anchor === undefined)
+        placeAboveFloor(
+          backFoot.current ?? floor.current,
+          host.current,
+          hostHeight.current,
+          onPlaced,
+        );
+      else placeOverCard(anchor, host.current, hostHeight.current, onPlaced);
+    },
+    [windowHeight],
+  );
   const dismiss = useCallback((id: number) => {
     setToast((shown) => (shown?.id === id ? undefined : shown));
   }, []);
@@ -399,6 +411,7 @@ export function UndoToastProvider({
                 schedule={schedule}
                 overCard={toast.overCard}
                 place={toast.place}
+                under={toast.under ?? 0}
               />
             )}
           </View>
@@ -458,6 +471,7 @@ function UndoToast({
   schedule,
   overCard,
   place,
+  under,
 }: {
   id: number;
   content: ToastContent;
@@ -466,6 +480,8 @@ function UndoToast({
   overCard: boolean;
   /** Where the card it was raised over, or the bar it stands above, puts it, once measured. */
   place: MeasuredPlace | undefined;
+  /** The room between the foot of the toast's screen and the window's. */
+  under: number;
 }) {
   const columnWidth = useColumnWidth();
   // Each toast mounts afresh, so it waits for the system's answer before it comes in.
@@ -589,10 +605,12 @@ function UndoToast({
     />
   ) : undefined;
 
-  // Android's bar of three buttons is taller than the room under the usual place, and covered its foot.
-  const barHeight = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  // Android's bar of three buttons is taller than the room under the toast, and covered its foot
+  // on a screen that reaches under it.
+  const bar = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const usual = overCard ? styles.overCard.bottom : styles.place.bottom;
   const overBar = Platform.OS === 'android' && {
-    bottom: Math.max(styles.place.bottom, barHeight + space[2]),
+    bottom: Math.max(usual, bar - under + space[2]),
   };
 
   const inStyle = useAnimatedStyle(() => {
@@ -615,7 +633,7 @@ function UndoToast({
     <Animated.View
       testID="undo-toast"
       onAccessibilityEscape={close}
-      style={[styles.place, overBar, overCard && styles.overCard, place, inStyle]}
+      style={[styles.place, overCard && styles.overCard, overBar, place, inStyle]}
     >
       {plate ? (
         <PlateFace
