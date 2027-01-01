@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { FLASHCARDS_ROW, openComposition, type Composition, type FeatureSwitch } from '../index';
+import {
+  createGameHubPick,
+  FLASHCARDS_ROW,
+  openComposition,
+  type Composition,
+  type FeatureSwitch,
+  type GameHubPick,
+} from '../index';
 import { createMemoryContentPort, guessWord, type GameMode } from '../testing';
 import { correction, seededRandom, settle, testEdition, word } from '../test-support';
 import { openTrackedUserState } from '../user-state/tracked-user-state';
@@ -42,9 +49,12 @@ function phone() {
   const launch = async ({
     off = [],
     gameModes = [],
+    gameHubPick = createGameHubPick(),
   }: {
     off?: readonly FeatureSwitch[];
     gameModes?: readonly GameMode[];
+    /** The app run's, for a composition that reopens in it; else one of its own. */
+    gameHubPick?: GameHubPick;
   } = {}): Promise<Composition> => {
     const app = await openComposition({
       content,
@@ -65,6 +75,7 @@ function phone() {
       random: seededRandom(7),
       gameModes,
       reportError,
+      gameHubPick,
     });
     // The offers are planned in the background.
     await settle();
@@ -108,6 +119,17 @@ describe('the row chosen on the Game hub', () => {
     expect(app.gameHub.state).toMatchObject({ chosen: 'correction', picked: true });
     expect(told).toHaveBeenCalledTimes(1);
     await kept;
+  });
+
+  it('stays the one chosen on this visit when the composition reopens in the app run, even one that cannot start', async () => {
+    const device = phone();
+    const gameHubPick = createGameHubPick();
+    const old = await device.launch({ gameHubPick });
+    await old.gameHub.choose('correction');
+
+    const app = await device.launch({ gameHubPick });
+
+    expect(app.gameHub.state).toMatchObject({ chosen: 'correction', picked: true });
   });
 
   it('opens the next app run while it can start, as a choice of an earlier visit', async () => {
@@ -183,6 +205,19 @@ describe('the row chosen on the Game hub', () => {
     await expect(app.gameHub.choose('stress')).rejects.toThrow('disk is full');
     await play(app, 'stress');
     app.game.leave();
+    expect(app.gameHub.state.chosen).toBe('stress');
+  });
+
+  it('lasts past a change made outside when the device could not keep it', async () => {
+    const device = phone();
+    const app = await device.launch();
+    device.disk.full = true;
+    await expect(app.gameHub.choose('stress')).rejects.toThrow('disk is full');
+    await play(app, 'stress');
+    app.game.leave();
+
+    await app.changedOutside();
+
     expect(app.gameHub.state.chosen).toBe('stress');
   });
 });

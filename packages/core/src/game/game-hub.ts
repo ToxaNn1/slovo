@@ -14,6 +14,18 @@ const { gameHubChoice, gameRulesSeen } = userStateRecords;
 /** The id of Flashcards' row on the hub, beside the ids of the Game Modes. */
 export const FLASHCARDS_ROW = 'flashcards';
 
+/**
+ * The row the reader chose on this visit of the hub. One for the app run, as
+ * the Visit is, so a composition that reopens under the open hub draws the
+ * same card chosen, one that can't start too.
+ */
+export interface GameHubPick {
+  row: string | undefined;
+}
+
+/** A visit of the hub with no row chosen yet. */
+export const createGameHubPick = (): GameHubPick => ({ row: undefined });
+
 /** The hub as it stands. A row is a Game Mode's id, or `FLASHCARDS_ROW`. */
 export interface GameHubState {
   /**
@@ -77,6 +89,7 @@ export async function openGameHub({
   flashcards,
   userState,
   eligibility,
+  pick,
   reportError,
 }: {
   edition: Pick<Edition, 'isFeatureEnabled'>;
@@ -84,14 +97,13 @@ export async function openGameHub({
   flashcards: Pick<Flashcards, 'state' | 'canStart' | 'start'>;
   userState: Pick<UserState, 'read' | 'list' | 'write'>;
   eligibility: Pick<Subject<void>, 'subscribe'>;
+  pick: GameHubPick;
   reportError: (error: unknown) => void;
 }): Promise<GameHub & ReadsAgain> {
   const subscribers = createSubscribers();
   const inTurn = createInTurn();
   const flashcardsOn = edition.isFeatureEnabled('flashcards');
 
-  /** The row chosen on this visit. */
-  let picked: string | undefined;
   let kept = await userState.read(gameHubChoice);
   /** Whether `kept` was chosen here, so it is newer than what the device holds. */
   let choseHere = false;
@@ -106,7 +118,7 @@ export async function openGameHub({
       row === FLASHCARDS_ROW
         ? flashcardsOn && flashcardsCanStart
         : modes.some((offer) => offer.modeId === row && offer.canStart);
-    if (onOffer(picked)) return picked;
+    if (onOffer(pick.row)) return pick.row;
     if (canStart(kept)) return kept;
     return (modes.find((offer) => offer.canStart) ?? modes[0])?.modeId;
   }
@@ -115,7 +127,7 @@ export async function openGameHub({
     const chosen = chosenRow();
     return {
       chosen,
-      picked: picked !== undefined && chosen === picked,
+      picked: pick.row !== undefined && chosen === pick.row,
       flashcards: flashcardsOn ? { canStart: flashcardsCanStart } : undefined,
       rulesSeen,
     };
@@ -142,7 +154,7 @@ export async function openGameHub({
   game.subscribe(() => {
     const { current } = game.state;
     // A List Game plays over its list in Saved, and the visit goes on.
-    if (current !== undefined && current.list === undefined) picked = undefined;
+    if (current !== undefined && current.list === undefined) pick.row = undefined;
     follow();
   });
 
@@ -197,7 +209,7 @@ export async function openGameHub({
       return stop;
     },
     choose(row) {
-      picked = row;
+      pick.row = row;
       kept = row;
       choseHere = true;
       follow();

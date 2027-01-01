@@ -1,6 +1,7 @@
 import type { AnalyticsSink, Visit } from './analytics/analytics';
 import type { Edition } from './edition/edition';
 import type { FeedNotices } from './feed/feed-notices';
+import type { GameHubPick } from './game/game-hub';
 import type { GameMode } from './game/game-mode';
 import type { NotificationScheduling } from './notifications/notification-plan';
 import type { Backend, Clock, ContentReadPort, DueQuizPicksPort, Random, Schedule } from './ports';
@@ -32,6 +33,11 @@ export interface CompositionDependencies {
    * tests of other features, in memory for this composition.
    */
   dueQuizPicks?: DueQuizPicksPort;
+  /**
+   * The row chosen on this visit of the Game hub, one for the app run so it outlives a reopen;
+   * without it, as in tools and tests of other features, one for this composition.
+   */
+  gameHubPick?: GameHubPick;
   scheduling?: NotificationScheduling;
   schedule?: Schedule;
   gameModes?: readonly GameMode[];

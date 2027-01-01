@@ -100,7 +100,13 @@ export {
   type RoundBlank,
 } from './game/game';
 export { type FlashcardsDeck } from './game/flashcards';
-export { FLASHCARDS_ROW, type GameHubPlay, type GameHubToast } from './game/game-hub';
+export {
+  createGameHubPick,
+  FLASHCARDS_ROW,
+  type GameHubPick,
+  type GameHubPlay,
+  type GameHubToast,
+} from './game/game-hub';
 export {
   GAME_HUB_GROUPS,
   type AnswerSheet,

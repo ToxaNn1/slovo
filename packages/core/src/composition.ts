@@ -23,7 +23,7 @@ import { noFeedNotices } from './feed/feed-notices';
 import { openDailyCrossword } from './game/daily-crossword';
 import { openFlashcards } from './game/flashcards';
 import { openGame } from './game/game';
-import { openGameHub } from './game/game-hub';
+import { createGameHubPick, openGameHub } from './game/game-hub';
 import { seededRandomOf } from './game/seeded-random';
 import { openDueQuiz } from './due-quiz/due-quiz';
 import { createMemoryDueQuizPicks } from './due-quiz/held-picks';
@@ -88,6 +88,7 @@ export async function openComposition({
   written,
   homeScreenWidgets,
   dueQuizPicks = createMemoryDueQuizPicks(),
+  gameHubPick = createGameHubPick(),
   ...ports
 }: CompositionDependencies): Promise<Composition> {
   const opening = holdRefusedWrites({ userState: ports.userState, clock, reportError });
@@ -272,6 +273,7 @@ export async function openComposition({
     flashcards,
     userState,
     eligibility,
+    pick: gameHubPick,
     reportError,
   });
   const { favorites, collections, badges, progress, weeklyRecap } = await openProgressParts({

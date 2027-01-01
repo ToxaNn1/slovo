@@ -1,8 +1,10 @@
 import {
+  createGameHubPick,
   createVisit,
   openComposition,
   type Account,
   type Composition,
+  type GameHubPick,
   type Visit,
 } from '@slovo/core';
 import type { PackReader } from '@slovo/language-pack/reader';
@@ -29,7 +31,7 @@ interface CompositionSources {
 
 async function openOver(
   { languagePack, ports, account }: CompositionSources,
-  visit: Visit,
+  { visit, gameHubPick }: { visit: Visit; gameHubPick: GameHubPick },
   written: () => void,
 ): Promise<Composition> {
   const content = (await languagePack.opened()).reader;
@@ -47,6 +49,8 @@ async function openOver(
     visit,
     // One for the app run, so a pick made before a reopen is marked once after it.
     dueQuizPicks: deviceDueQuizPicks,
+    // The app run's too, so the card chosen on the Game hub stays open through a reopen under it.
+    gameHubPick,
     // Such as a write the next launch makes again, on a full disk (MOBILE-6).
     reportError: (error) => {
       logError('The Core composition went on past an error', error);
@@ -92,8 +96,8 @@ async function openOver(
  * reopen; an undo toast undoes in the composition open at the tap.
  */
 export function compositionOpening(sources: CompositionSources): Opening<Composition> {
-  const visit = createVisit();
-  return openOnce((written) => openOver(sources, visit, written), {
+  const run = { visit: createVisit(), gameHubPick: createGameHubPick() };
+  return openOnce((written) => openOver(sources, run, written), {
     onError(error) {
       logError('Could not open the Core composition', error);
     },
