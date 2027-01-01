@@ -16,6 +16,7 @@ import { createRef, useEffect, type ComponentRef } from 'react';
 import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 import { coreTokens, roleSize, space } from '../tokens';
 import { layOutRoom, measureLines } from './text-fit.testing';
@@ -557,6 +558,26 @@ describe('UndoToast', () => {
     await passTime(700);
 
     expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  it.each([
+    ['android', 48, 56],
+    ['android', 24, 40],
+    ['ios', 34, 40],
+  ] as const)('stands on %s with a bar %s high at %s from the bottom', async (os, bar, bottom) => {
+    jest.replaceProperty(Platform, 'OS', os);
+    await render(
+      <SafeAreaInsetsContext value={{ top: 0, left: 0, right: 0, bottom: bar }}>
+        <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+          <UndoToastProvider>
+            <Opener message="Thanks" />
+          </UndoToastProvider>
+        </EditionProvider>
+      </SafeAreaInsetsContext>,
+    );
+    await fireEvent.press(screen.getByTestId('open-Thanks'));
+
+    expect(screen.getByTestId('undo-toast')).toHaveStyle({ bottom });
   });
 
   it('says a message with no undo and leaves after 4 s', async () => {

@@ -21,6 +21,7 @@ import {
   View,
   type HostInstance,
 } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import type { Schedule } from '@slovo/core';
 import Animated, {
   Easing,
@@ -588,6 +589,12 @@ function UndoToast({
     />
   ) : undefined;
 
+  // Android's bar of three buttons is taller than the room under the usual place, and covered its foot.
+  const barHeight = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const overBar = Platform.OS === 'android' && {
+    bottom: Math.max(styles.place.bottom, barHeight + space[2]),
+  };
+
   const inStyle = useAnimatedStyle(() => {
     // Under Reduce Motion it fades in place; otherwise it slides, fully opaque,
     // or, on the plate, rises as it fades in.
@@ -608,7 +615,7 @@ function UndoToast({
     <Animated.View
       testID="undo-toast"
       onAccessibilityEscape={close}
-      style={[styles.place, overCard && styles.overCard, place, inStyle]}
+      style={[styles.place, overBar, overCard && styles.overCard, place, inStyle]}
     >
       {plate ? (
         <PlateFace
