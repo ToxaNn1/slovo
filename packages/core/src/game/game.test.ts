@@ -1191,7 +1191,7 @@ describe('the Synonym Rows «Вгадай слово» asks about', () => {
   });
 
   it('confirms the Entry of every right answer, a Word by its rarity, and not the Entry of a wrong one', async () => {
-    const app = await runWith({ seed: 3 });
+    const app = await runWith({ seed: 1 });
 
     const played = await playAll(app, ['r_go', 'r_say', 'w_nnoun01', 'w_nnoun02']);
 
