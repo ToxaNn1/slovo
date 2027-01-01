@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- The system sends each of these to a receiver that is not exported. The app's
+         own RECEIVE_BOOT_COMPLETED, there for the notifications, covers the restart. -->
+    <receiver
+      android:name=".WordWidgetProvider"
+      android:exported="false"
+      android:label="@string/slovo_widget_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <!-- A change of the time or of the date. -->
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/slovo_widget" />
+    </receiver>
+  </application>
+</manifest>

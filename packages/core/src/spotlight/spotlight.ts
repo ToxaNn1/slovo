@@ -48,7 +48,6 @@ export function createSpotlight({
   return {
     async snapshot(strings) {
       if (!edition.isFeatureEnabled('spotlight')) return { entries: [], collections: [] };
-      const eligible = await eligibleWidgetEntries(entries, strings.notificationBody);
       const kept = new Set([
         ...favorites.list.map(({ entryId }) => entryId),
         ...collections.list.flatMap(({ id }) =>
@@ -56,6 +55,9 @@ export function createSpotlight({
         ),
         ...wordOfTheDayArchive.list.map(({ row }) => row.entryId),
       ]);
+      const eligible = await eligibleWidgetEntries(entries, strings.notificationBody, (id) =>
+        kept.has(id),
+      );
       const byId = new Map(eligible.map((entry) => [entry.id, entry]));
       return {
         entries: [...kept].flatMap((id) => {

@@ -17,6 +17,7 @@ import {
   type CollectionLinksPage,
   type ReaderCounts,
   type VariantResults,
+  type AnalyticsPlatform,
 } from '@slovo/contracts/admin-api';
 import type {
   AnalyticsPeriod,
@@ -103,7 +104,7 @@ export interface AdminAnalytics {
   snapshots(scope: AnalyticsScope): Promise<PostHogRead<Tab<AnalyticsSnapshots>>>;
   /** People active in each Variant of an A/B Feature Switch. */
   variants(
-    scope: Pick<AnalyticsScope, 'editionIds' | 'readers'>,
+    scope: Pick<AnalyticsScope, 'editionIds' | 'readers' | 'platform'>,
     feature: string,
   ): Promise<PostHogRead<Tab<VariantResults>>>;
   /** How readers mark, use and share Entries, for «Вміст»; Categories and Narrator Voices by their ids. */
@@ -252,9 +253,9 @@ export function createAdminAnalytics({
     onboardingChoices: (scope) => tab(ONBOARDING_CHOICES, scope),
     pickChoices: (scope) => answered(PICK_CHOICES, scope),
 
-    variants: ({ editionIds, readers }, feature) =>
+    variants: ({ editionIds, readers, platform }, feature) =>
       guarded(async (rows) => ({
-        variants: [...(await rows({ kind: 'variants', editionIds, readers, feature }))],
+        variants: [...(await rows({ kind: 'variants', editionIds, readers, platform, feature }))],
       })),
 
     async content(editionIds, period) {
@@ -345,22 +346,33 @@ export function createAdminAnalytics({
       }),
 
     async readers(editionIds, period) {
-      const { registered, active, statisticsOff, syncing } = await resolved({
-        registered: accounts.accountCount(),
-        // Yesterday, the last full Kyiv day, whatever the period: today has
-        // only begun. A day with no row had no one active.
-        active: guarded(async (rows) => {
+      // Yesterday, the last full Kyiv day, whatever the period: today has
+      // only begun. A day with no row had no one active.
+      const activeYesterday = (platform: AnalyticsPlatform) =>
+        guarded(async (rows) => {
           const [yesterday = ''] = lastKyivDays(clock.now(), 2);
           const day = { from: yesterday, to: yesterday };
-          const days = await rows({ kind: 'activeByDay', editionIds, period: day, readers: 'all' });
+          const days = await rows({
+            kind: 'activeByDay',
+            editionIds,
+            period: day,
+            readers: 'all',
+            platform,
+          });
           return days.find(({ key }) => key === yesterday)?.count ?? 0;
-        }),
+        });
+      const { registered, active, ios, android, statisticsOff, syncing } = await resolved({
+        registered: accounts.accountCount(),
+        active: activeYesterday('all'),
+        ios: activeYesterday('ios'),
+        android: activeYesterday('android'),
         statisticsOff: counters.statisticsOffs(editionIds, period),
         syncing: records.accountsWithRecords(editionIds),
       });
       return {
         registered,
         unregisteredAtLeast: active.ok ? Math.max(0, active.value - registered) : null,
+        activeByPlatform: ios.ok && android.ok ? { ios: ios.value, android: android.value } : null,
         statisticsOff,
         syncing,
       };

@@ -1,7 +1,11 @@
 import type { Word } from '@slovo/contracts';
 
 import type { Random } from '../ports';
-import { createTextComparison, type TextComparisonEdition } from '../text/text-comparison';
+import {
+  createTextComparison,
+  type TextComparison,
+  type TextComparisonEdition,
+} from '../text/text-comparison';
 import { distractorOrder } from './distractors';
 import { poolFirst } from './distractors/pool';
 import { areSynonyms } from './guess-word';
@@ -13,6 +17,37 @@ export interface WordGameOptions {
   readonly guessWord: readonly string[];
   /** The other Definitions «Значення слова» shows beside the Word's; undefined when it cannot ask the Word. */
   readonly wordMeaning: readonly string[] | undefined;
+}
+
+interface OptionsAsk {
+  readonly word: Word;
+  /** Every Eligible Word, the Word among them. */
+  readonly eligible: readonly Word[];
+  readonly random: Random;
+}
+
+/**
+ * The Lemmas «Вгадай слово» draws beside the Word: `WordGameOptions.guessWord`
+ * alone. A caller that asks for many Words passes one `comparison`, which keeps
+ * what it has read of each Word.
+ */
+export function guessWordOptions({
+  word,
+  eligible,
+  comparison,
+  random,
+}: OptionsAsk & { readonly comparison: TextComparison }): string[] {
+  const offered = (other: Word): other is Word =>
+    other.id !== word.id &&
+    !comparison.same(other.lemma, word.lemma, 'typedAnswer') &&
+    !areSynonyms(comparison, word, other);
+  const order = distractorOrder(word, eligible, random, comparison, (other) => !offered(other));
+  const guessWord: string[] = [];
+  for (const other of poolFirst(word, eligible, offered, order, random)) {
+    if (!guessWord.includes(other.lemma)) guessWord.push(other.lemma);
+    if (guessWord.length === 3) break;
+  }
+  return guessWord;
 }
 
 /**
@@ -27,25 +62,9 @@ export function wordGameOptions({
   eligible,
   edition,
   random,
-}: {
-  readonly word: Word;
-  /** Every Eligible Word, the Word among them. */
-  readonly eligible: readonly Word[];
-  readonly edition: TextComparisonEdition;
-  readonly random: Random;
-}): WordGameOptions {
+}: OptionsAsk & { readonly edition: TextComparisonEdition }): WordGameOptions {
   const comparison = createTextComparison(edition);
-  const offered = (other: Word): other is Word =>
-    other.id !== word.id &&
-    !comparison.same(other.lemma, word.lemma, 'typedAnswer') &&
-    !areSynonyms(comparison, word, other);
-  const others = eligible.filter(offered);
-  const order = distractorOrder(word, others, random, comparison);
-  const guessWord: string[] = [];
-  for (const other of poolFirst(word, eligible, offered, order, random)) {
-    if (!guessWord.includes(other.lemma)) guessWord.push(other.lemma);
-    if (guessWord.length === 3) break;
-  }
+  const guessWord = guessWordOptions({ word, eligible, comparison, random });
   const meaning = wordMeaningRound({ answer: word, eligible, random, comparison });
   const wordMeaning = meaning?.options
     .filter((_, index) => index !== meaning.correct)

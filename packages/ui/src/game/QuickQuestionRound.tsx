@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useStampRoom } from '../entries/stamp-cover';
 import { type PageMotion, useFeedPage } from '../primitives/FeedPage';
 import { bezier } from '../primitives/timing';
 import { useOverCardFrameRef } from '../primitives/UndoToast';
@@ -21,14 +22,7 @@ import { PagerScrollView } from '../primitives/VerticalPager';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
-import {
-  entryCardFrame,
-  motion,
-  quickQuestionCard,
-  roleTextSize,
-  swipeStampLayout,
-  typeStyle,
-} from '../tokens';
+import { entryCardFrame, motion, quickQuestionCard, roleTextSize, typeStyle } from '../tokens';
 import { AnswerSheet, cardLine, unrepeated } from './AnswerSheet';
 import { QuickQuestionOptions } from './QuickQuestionOptions';
 import { RoundCard } from './RoundCard';
@@ -181,9 +175,6 @@ export function QuickQuestionRound({
   );
 }
 
-/** The room a Quick Question's card leaves under it at the Word card's height. */
-const QUICK_QUESTION_ROOM = swipeStampLayout.room + entryCardFrame.shadow;
-
 /**
  * The room under a Quick Question's card. At rest it is the one the Word card
  * leaves, so both are one height in the Feed, or none when the question and
@@ -193,6 +184,8 @@ const QUICK_QUESTION_ROOM = swipeStampLayout.room + entryCardFrame.shadow;
  * options left out, so the card never swings between two heights.
  */
 function useQuickQuestionFit(explained: boolean, pageMotion: PageMotion | undefined) {
+  /** The room the card leaves under it at the Word card's height. */
+  const cardRoom = useStampRoom() + entryCardFrame.shadow;
   const ref = useRef<ViewInstance>(null);
   const [outer, setOuter] = useState(0);
   const [laidOut, setLaidOut] = useState(false);
@@ -223,7 +216,7 @@ function useQuickQuestionFit(explained: boolean, pageMotion: PageMotion | undefi
   }, [explained, settled, window.height, outer]);
   const needed = content - room + 2 * quickQuestionCard.border;
   const known = outer > 0 && content > 0 && laidOut;
-  const rest = known && needed > outer - QUICK_QUESTION_ROOM + 0.5 ? 0 : QUICK_QUESTION_ROOM;
+  const rest = known && needed > outer - cardRoom + 0.5 ? 0 : cardRoom;
   const lifted = known && explained && panel > 0;
   const target = lifted ? Math.max(rest, panel - under, outer - needed) : rest;
 

@@ -13,9 +13,10 @@ import {
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, useEffect, type ComponentRef } from 'react';
-import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
+import { SafeAreaFrameContext, SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 import { coreTokens, roleSize, space } from '../tokens';
 import { layOutRoom, measureLines } from './text-fit.testing';
@@ -544,6 +545,80 @@ describe('UndoToast', () => {
 
     expect(screen.queryByTestId('undo-toast')).toBeNull();
   });
+
+  it('leaves by itself with TalkBack, which has no gesture to close it, after time to reach undo', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    await renderOpeners({ message: 'Hidden', onUndo: jest.fn() });
+
+    await fireEvent.press(screen.getByTestId('open-Hidden'));
+    await passTime(14_000);
+    expect(screen.queryByTestId('undo-toast')).not.toBeNull();
+    await passTime(1000);
+    await passTime(700);
+
+    expect(screen.queryByTestId('undo-toast')).toBeNull();
+  });
+
+  it.each([
+    { os: 'android', bar: 48, foot: 800, over: 'screen', bottom: 56 },
+    { os: 'android', bar: 24, foot: 800, over: 'screen', bottom: 40 },
+    // The screen ends above the tab bar, which stands over the three buttons.
+    { os: 'android', bar: 48, foot: 690, over: 'screen', bottom: 40 },
+    { os: 'android', bar: 48, foot: 800, over: 'card', bottom: 56 },
+    { os: 'android', bar: 48, foot: 690, over: 'card', bottom: 8 },
+    { os: 'ios', bar: 34, foot: 800, over: 'screen', bottom: 40 },
+    { os: 'ios', bar: 34, foot: 800, over: 'card', bottom: 8 },
+  ] as const)(
+    'stands $bottom from the foot of a $over at $foot of 800 on $os with a bar $bar high',
+    async ({ os, bar, foot, over, bottom }) => {
+      jest.replaceProperty(Platform, 'OS', os);
+      jest
+        .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureInWindow')
+        .mockImplementation((measured) => {
+          measured(0, 0, 360, foot);
+        });
+      // The card fills the screen's width; it names no bar of its own.
+      jest
+        .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+        .mockImplementation((_host, measured) => {
+          measured(0, 0, 360, foot);
+        });
+      function Card() {
+        return (
+          <View ref={useOverCardFrameRef()}>
+            <Opener message="Thanks" />
+          </View>
+        );
+      }
+      await render(
+        <SafeAreaFrameContext value={{ x: 0, y: 0, width: 360, height: 800 }}>
+          <SafeAreaInsetsContext value={{ top: 0, left: 0, right: 0, bottom: bar }}>
+            <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+              <UndoToastProvider>
+                {over === 'card' ? (
+                  <GestureHandlerRootView>
+                    <HapticsProvider haptics={haptics}>
+                      <VerticalPager testID="pager" items={['entry']} renderPage={() => <Card />} />
+                    </HapticsProvider>
+                  </GestureHandlerRootView>
+                ) : (
+                  <Opener message="Thanks" />
+                )}
+              </UndoToastProvider>
+            </EditionProvider>
+          </SafeAreaInsetsContext>
+        </SafeAreaFrameContext>,
+      );
+      if (over === 'card')
+        await fireEvent(screen.getByTestId('pager'), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 360, height: foot } },
+        });
+      await fireEvent.press(screen.getByTestId('open-Thanks'));
+
+      expect(screen.getByTestId('undo-toast')).toHaveStyle({ bottom });
+    },
+  );
 
   it('says a message with no undo and leaves after 4 s', async () => {
     await renderOpeners({ message: 'Thanks' });

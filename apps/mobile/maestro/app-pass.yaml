@@ -53,6 +53,8 @@ appId: ${APP_ID || 'app.slovo.uk'}
     visible:
       id: feed
     timeout: 15000
+# The first week's card covers the Word's card on the emulator (#2846).
+- runFlow: app-pass/close-first-week.yaml
 
 # The sheets the Feed opens by a tap, each closed again unused: a card's
 # «Більше дій» and its error report, «Додати до колекції», the stats sheet.
@@ -67,10 +69,21 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT || '.'}/app-pass-sheet-collection
 - runFlow: app-pass/close-sheet.yaml
-- tapOn: 'Статистика: .*'
+- tapOn:
+    id: stats-pill
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT || '.'}/app-pass-sheet-stats
-- runFlow: app-pass/close-sheet.yaml
+# Android's Back closes a sheet (ticket #2841); iOS has none.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: iOS
+    file: app-pass/close-sheet.yaml
 - runFlow:
     file: app-pass/open.yaml
     env:
@@ -215,6 +228,30 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/game'
       LINK_PATH: 'game'
       SCREEN: game
+# Android's Back in a Round asks «Вийти з гри?» as the ✕ does (ticket #2841).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The mode sits under the fold on the smallest phone.
+      - scrollUntilVisible:
+          element:
+            id: game-mode-guess-word
+          centerElement: true
+      - tapOn:
+          id: game-mode-guess-word
+      - tapOn:
+          id: game-mode-guess-word-play
+      - assertVisible:
+          id: game-round
+      - pressKey: back
+      - assertVisible:
+          id: game-exit-dialog-message
+      - takeScreenshot: ${OUT || '.'}/app-pass-game-back
+      - tapOn:
+          id: game-exit-dialog-destructive
+      - assertVisible:
+          id: game-modes
 - runFlow:
     file: app-pass/open.yaml
     env:
@@ -227,13 +264,14 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/game/vocabulary-size'
       LINK_PATH: 'game/vocabulary-size'
       SCREEN: vocabulary-size-list|game
-# Flashcards and a List Game open only once dealt or started: with none on, each link goes back.
+# Flashcards and a List Game open only once dealt or started: with none on,
+# each link goes back to the screen under it, the one the step before opened.
 - runFlow:
     file: app-pass/open.yaml
     env:
       ROUTE: '/game/flashcards'
       LINK_PATH: 'game/flashcards'
-      SCREEN: flashcards-screen|game
+      SCREEN: flashcards-screen|vocabulary-size-list|game
 
 # Теми (the Mix), the centre tab (CONTEXT.md, Mix)
 - runFlow:
@@ -346,19 +384,19 @@ appId: ${APP_ID || 'app.slovo.uk'}
     env:
       ROUTE: '/saved/play'
       LINK_PATH: 'saved/play'
-      SCREEN: list-game|saved
+      SCREEN: list-game|collections|saved
 - runFlow:
     file: app-pass/open.yaml
     env:
       ROUTE: '/saved/flashcards'
       LINK_PATH: 'saved/flashcards'
-      SCREEN: flashcards-screen|saved
-# A Collection's screen from its card, and an Entry from its row: with no
+      SCREEN: flashcards-screen|collections|saved
+# A Collection's screen from its card («Мої слова» is a card of its own), and an Entry from its row: with no
 # Collection on the simulator both are passed over, but under `--state
 # full-saved` (`COLLECTION`) both are required.
 - extendedWaitUntil:
     visible:
-      id: 'collection-card-.+'
+      id: 'collection-card-(?!own-words).+'
     timeout: 3000
     optional: true
 - runFlow:
@@ -366,15 +404,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
       true: ${COLLECTION === '1'}
     commands:
       - assertVisible:
-          id: 'collection-card-.+'
+          id: 'collection-card-(?!own-words).+'
 - runFlow:
     when:
       visible:
-        id: 'collection-card-.+'
+        id: 'collection-card-(?!own-words).+'
     file: app-pass/tap.yaml
     env:
       ROUTE: '/saved/collections/[collectionId]'
-      TILE: 'collection-card-.+'
+      TILE: 'collection-card-(?!own-words).+'
       SCREEN: collection
 - runFlow:
     when:
@@ -525,6 +563,15 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/notifications'
       LINK_PATH: 'settings/notifications'
       SCREEN: notifications
+# Android's Back leaves a screen for the one under it (ticket #2841).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          id: notifications
 - runFlow:
     file: app-pass/open.yaml
     env:
@@ -568,24 +615,26 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/settings/text-size'
       LINK_PATH: 'settings/text-size'
       SCREEN: text-size-screen
+# Without the widget module (Android) «Віджети» leads back to Settings.
 - runFlow:
     file: app-pass/open.yaml
     env:
       ROUTE: '/settings/widgets'
       LINK_PATH: 'settings/widgets'
-      SCREEN: widget-guide
+      SCREEN: widget-guide|settings
+# «Іконка застосунку» and «Шпалери» are iOS's alone: on Android each leads back to Settings.
 - runFlow:
     file: app-pass/open.yaml
     env:
       ROUTE: '/settings/app-icon'
       LINK_PATH: 'settings/app-icon'
-      SCREEN: app-icon-screen
+      SCREEN: app-icon-screen|settings
 - runFlow:
     file: app-pass/open.yaml
     env:
       ROUTE: '/settings/wallpaper'
       LINK_PATH: 'settings/wallpaper'
-      SCREEN: wallpaper-screen
+      SCREEN: wallpaper-screen|settings
 
 # Back home.
 - runFlow:
@@ -594,3 +643,9 @@ appId: ${APP_ID || 'app.slovo.uk'}
       ROUTE: '/'
       LINK_PATH: ''
       SCREEN: dashboard
+
+# A new Badge's stamp and the new Level's screen (`pnpm app-pass --state` on Android).
+- runFlow:
+    when:
+      true: ${CELEBRATIONS === '1'}
+    file: app-pass/celebrations.yaml

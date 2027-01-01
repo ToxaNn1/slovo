@@ -14,3 +14,10 @@ appId: ${APP_ID || 'app.slovo.uk'}
     commands:
       - tapOn:
           id: xmark
+# The Android development client's menu, a sheet with no close button: Back closes it.
+- runFlow:
+    when:
+      platform: Android
+      visible: Toggle performance monitor
+    commands:
+      - pressKey: back

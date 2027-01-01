@@ -1,5 +1,9 @@
 import { linkSourceOf, type PlannedNotification } from '@slovo/core';
-import type { NotificationRequestInput, NotificationResponse } from 'expo-notifications';
+import type {
+  NotificationChannelInput,
+  NotificationRequestInput,
+  NotificationResponse,
+} from 'expo-notifications';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -16,16 +20,29 @@ type Status = 'granted' | 'denied' | 'undetermined';
 function mockNotifications({
   status = 'granted',
   answer = 'granted',
+  canAskAgain = false,
+  granted = status === 'granted',
   lastResponse = null,
-}: { status?: Status; answer?: Status; lastResponse?: NotificationResponse | null } = {}) {
-  const permission = (value: Status) => ({ status: value, granted: value === 'granted' });
+}: {
+  status?: Status;
+  answer?: Status;
+  canAskAgain?: boolean;
+  granted?: boolean;
+  lastResponse?: NotificationResponse | null;
+} = {}) {
   const tapListeners: ((response: NotificationResponse) => void)[] = [];
   const stopListening = vi.fn();
   const module = {
     PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
-    SchedulableTriggerInputTypes: { CALENDAR: 'calendar' },
-    getPermissionsAsync: vi.fn(() => Promise.resolve(permission(status))),
-    requestPermissionsAsync: vi.fn(() => Promise.resolve(permission(answer))),
+    SchedulableTriggerInputTypes: { CALENDAR: 'calendar', DATE: 'date' },
+    AndroidImportance: { LOW: 2, DEFAULT: 3, HIGH: 4 },
+    setNotificationChannelAsync: vi.fn((_id: string, _channel: NotificationChannelInput) =>
+      Promise.resolve(null),
+    ),
+    getPermissionsAsync: vi.fn(() => Promise.resolve({ status, granted, canAskAgain })),
+    requestPermissionsAsync: vi.fn(() =>
+      Promise.resolve({ status: answer, granted: answer === 'granted', canAskAgain }),
+    ),
     cancelAllScheduledNotificationsAsync: vi.fn(() => Promise.resolve()),
     scheduleNotificationAsync: vi.fn<(request: NotificationRequestInput) => Promise<string>>(() =>
       Promise.resolve('id'),
@@ -49,7 +66,20 @@ function mockNotifications({
   };
 }
 
-const native = { inExpoGo: false };
+const native = { platform: 'ios', inExpoGo: false } as const;
+
+const channels = {
+  edition: 'Зі звуком SLOVO',
+  system: 'Зі звуком телефона',
+  silent: 'Без звуку',
+};
+
+const android = {
+  platform: 'android',
+  inExpoGo: false,
+  editionSound: 'notification.wav',
+  channels,
+} as const;
 
 const planned = (
   overrides: Partial<Pick<PlannedNotification, 'date' | 'time' | 'sound' | 'atOnce'>> = {},
@@ -266,7 +296,10 @@ describe('the notification scheduler on expo-notifications', () => {
 
   it("asks for the system sound where the Edition's file is not in the app, Expo Go", async () => {
     const { module, notifications } = mockNotifications();
-    const scheduler = createNotificationScheduler(notifications, { inExpoGo: true });
+    const scheduler = createNotificationScheduler(notifications, {
+      platform: 'ios',
+      inExpoGo: true,
+    });
 
     await scheduler.replacePlan([
       planned({ time: '09:00', sound: { file: 'notification.wav' } }),
@@ -302,12 +335,151 @@ describe('the notification scheduler on expo-notifications', () => {
     expect(denied.module.requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
+  it('asks on Android 13 and later, where a permission never asked for reads as denied', async () => {
+    const { module, notifications } = mockNotifications({
+      status: 'denied',
+      canAskAgain: true,
+      answer: 'granted',
+    });
+    const scheduler = createNotificationScheduler(notifications, android);
+
+    expect(await scheduler.permission()).toBe('not-asked');
+    expect(await scheduler.askPermission()).toBe('allowed');
+    expect(module.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers denied once the reader refuses on Android, though it may ask again', async () => {
+    const { notifications } = mockNotifications({
+      status: 'denied',
+      canAskAgain: true,
+      answer: 'denied',
+    });
+
+    expect(await createNotificationScheduler(notifications, android).askPermission()).toBe(
+      'denied',
+    );
+  });
+
+  it('reports denied on Android when only the phone’s settings can allow it', async () => {
+    const report = (granted: boolean, canAskAgain: boolean) =>
+      createNotificationScheduler(
+        mockNotifications({ status: 'denied', granted, canAskAgain }).notifications,
+        android,
+      ).permission();
+
+    // Refused for good, and allowed but switched off in the phone's settings.
+    expect(await report(false, false)).toBe('denied');
+    expect(await report(true, true)).toBe('denied');
+  });
+
   it('without the module reports not asked yet, asks nothing and schedules nothing', async () => {
     const scheduler = createNotificationScheduler(undefined, native);
 
     expect(await scheduler.permission()).toBe('not-asked');
     expect(await scheduler.askPermission()).toBe('not-asked');
     await expect(scheduler.replacePlan([planned()])).resolves.toBeUndefined();
+  });
+});
+
+describe('the notification scheduler on Android', () => {
+  it('schedules a plan as date triggers at the local time, each on the channel of its sound', async () => {
+    const { module, notifications } = mockNotifications();
+    const scheduler = createNotificationScheduler(notifications, android);
+
+    await scheduler.replacePlan([
+      planned({ date: '2026-10-15', time: '09:00', sound: { file: 'notification.wav' } }),
+      planned({ date: '2026-12-31', time: '19:45', sound: 'system' }),
+      planned({ date: '2027-01-01', time: '07:05', sound: 'silent' }),
+    ]);
+
+    expect(module.scheduleNotificationAsync.mock.calls.map(([{ trigger }]) => trigger)).toEqual([
+      { type: 'date', date: new Date(2026, 9, 15, 9, 0), channelId: 'edition-sound' },
+      { type: 'date', date: new Date(2026, 11, 31, 19, 45), channelId: 'system-sound' },
+      { type: 'date', date: new Date(2027, 0, 1, 7, 5), channelId: 'silent' },
+    ]);
+  });
+
+  it('delivers what the plan brings at once immediately, on the channel of its sound', async () => {
+    const { module, notifications } = mockNotifications();
+
+    await createNotificationScheduler(notifications, android).replacePlan([
+      planned({ date: '2020-10-15', atOnce: true, sound: 'silent' }),
+    ]);
+
+    expect(module.scheduleNotificationAsync.mock.calls.map(([{ trigger }]) => trigger)).toEqual([
+      { channelId: 'silent' },
+    ]);
+  });
+
+  it("creates one channel per sound, named from the Edition's strings, each shown at the top of the screen, before it asks for permission", async () => {
+    const { module, notifications } = mockNotifications({ status: 'undetermined' });
+    const scheduler = createNotificationScheduler(notifications, android);
+
+    await scheduler.askPermission();
+
+    expect(module.setNotificationChannelAsync.mock.calls).toEqual([
+      ['edition-sound', { name: channels.edition, importance: 4, sound: 'notification.wav' }],
+      ['system-sound', { name: channels.system, importance: 4 }],
+      ['silent', { name: channels.silent, importance: 4, sound: null }],
+    ]);
+    const [created] = module.setNotificationChannelAsync.mock.invocationCallOrder;
+    const [asked] = module.requestPermissionsAsync.mock.invocationCallOrder;
+    expect(created).toBeLessThan(asked ?? 0);
+  });
+
+  it('creates the channels before the first plan, once', async () => {
+    const { module, notifications } = mockNotifications();
+    const scheduler = createNotificationScheduler(notifications, android);
+
+    await scheduler.replacePlan([planned()]);
+    await scheduler.replacePlan([planned()]);
+
+    expect(module.setNotificationChannelAsync).toHaveBeenCalledTimes(3);
+    const created = module.setNotificationChannelAsync.mock.invocationCallOrder.at(-1) ?? 0;
+    const [scheduled] = module.scheduleNotificationAsync.mock.invocationCallOrder;
+    expect(created).toBeLessThan(scheduled ?? 0);
+  });
+
+  it("puts the Edition's sound on the system channel where the file is not in the app", async () => {
+    const expoGo = mockNotifications();
+    const withoutSound = mockNotifications();
+
+    await createNotificationScheduler(expoGo.notifications, {
+      ...android,
+      inExpoGo: true,
+    }).replacePlan([planned({ sound: { file: 'notification.wav' } })]);
+    await createNotificationScheduler(withoutSound.notifications, {
+      ...android,
+      editionSound: undefined,
+    }).replacePlan([planned({ sound: 'system' })]);
+
+    for (const { module } of [expoGo, withoutSound]) {
+      expect(module.setNotificationChannelAsync.mock.calls.map(([id]) => id)).toEqual([
+        'system-sound',
+        'silent',
+      ]);
+      expect(module.scheduleNotificationAsync.mock.calls[0]?.[0].trigger).toMatchObject({
+        channelId: 'system-sound',
+      });
+    }
+  });
+
+  it('creates no channel on iOS and keeps its calendar triggers', async () => {
+    const { module, notifications } = mockNotifications({ status: 'undetermined' });
+    const scheduler = createNotificationScheduler(notifications, native);
+
+    await scheduler.askPermission();
+    await scheduler.replacePlan([planned()]);
+
+    expect(module.setNotificationChannelAsync).not.toHaveBeenCalled();
+    expect(module.scheduleNotificationAsync.mock.calls[0]?.[0].trigger).toEqual({
+      type: 'calendar',
+      year: 2026,
+      month: 10,
+      day: 15,
+      hour: 9,
+      minute: 0,
+    });
   });
 });
 

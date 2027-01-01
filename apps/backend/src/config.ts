@@ -82,9 +82,10 @@ const ServerVariablesSchema = z.object({
   // The address the sign-in emails come from; the Edition names the sender.
   // Unset, no-reply@slovo.app.
   MAIL_FROM: unsetWhenEmpty(z.email({ error: 'must be an email address' })),
-  // The OAuth client ids of SLOVO at Google, comma-separated: one per app
-  // that signs in with Google (ADR 0047). A Google identity token must name
-  // one as its audience. Empty, or unset, turns Google sign-in off.
+  // The OAuth client ids of SLOVO at Google, comma-separated: each app's iOS
+  // client id and the web client id, the audience of Android's tokens
+  // (ADR 0047). A Google identity token must name one as its audience.
+  // Empty, or unset, turns Google sign-in off.
   GOOGLE_CLIENT_IDS: z
     .string()
     .default('')
@@ -93,6 +94,30 @@ const ServerVariablesSchema = z.object({
         .split(',')
         .map((id) => id.trim())
         .filter((id) => id !== ''),
+    ),
+  // The SHA-256 fingerprints of the certificates the Android app is signed
+  // with, comma-separated, as Play Console's App signing page shows them
+  // (the upload key's and Google's app signing key's). The backend's
+  // assetlinks.json names them, so Android opens the Collection Links in the
+  // app. Empty, or unset, serves no assetlinks.json.
+  ANDROID_CERT_FINGERPRINTS: z
+    .string()
+    .default('')
+    .transform((list) =>
+      list
+        .split(',')
+        .map((fingerprint) => fingerprint.trim().toUpperCase())
+        .filter((fingerprint) => fingerprint !== ''),
+    )
+    .pipe(
+      z.array(
+        z
+          .string()
+          .regex(
+            /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/,
+            'must be SHA-256 fingerprints, 32 hex pairs joined by colons',
+          ),
+      ),
     ),
   // SLOVO's Sign in with Apple key from the Apple Developer portal: the team
   // id, the key id and the .p8 file's contents. The backend revokes SLOVO at

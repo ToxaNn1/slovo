@@ -210,6 +210,12 @@ export const onboardingLayout = {
    */
   short: { below: 700, minHeroHeight: 192, top: 6, gap: 8, bottom: 24, columnMost: 5 },
   /**
+   * A window under `below` points tall (a 360 × 640 Android phone) sets a
+   * step's title at `scale` of its size: «Рівень» takes two lines, not three,
+   * and its five answers and «Пізніше» stand clear of the navigation bar.
+   */
+  smallTitle: { below: 660, scale: 0.82 },
+  /**
    * The least room a step's dots and question keep between the red top and
    * its pinned buttons: with less (a small phone at the largest text sizes)
    * the buttons go into the scroll under the question instead.

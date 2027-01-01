@@ -1,0 +1,34 @@
+---
+/**
+ * Google's own Ukrainian badge «Завантажити з Google Play», as its badge
+ * rules ask: the artwork unchanged, as tall as the App Store badge beside it,
+ * with clear space round it. Nothing renders while SLOVO is not on Google
+ * Play (`GOOGLE_PLAY_ID`). A phone sees its own store's badge alone, a
+ * computer both (Base.astro marks the device).
+ */
+import { sitePath } from '../site-path';
+import { googlePlayLink } from '../stores';
+import type { AppStoreCampaign } from '../site-path';
+
+interface Props {
+  campaign: AppStoreCampaign;
+}
+
+const href = googlePlayLink(Astro.props.campaign);
+---
+
+{href !== undefined && (
+  <a
+    href={href}
+    data-store-badge="android"
+    class="block flex-none rounded-[14px] transition-translate duration-[120ms] ease-out hover:-translate-y-0.5 active:translate-y-0.5"
+  >
+    <img
+      src={sitePath('google-play-badge.png')}
+      alt="Завантажити з Google Play"
+      width="222"
+      height="66"
+      class="block h-[66px] w-auto"
+    />
+  </a>
+)}

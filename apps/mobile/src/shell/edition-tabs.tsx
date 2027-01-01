@@ -10,7 +10,8 @@ import {
   type IconName,
 } from '@slovo/ui';
 import { tabBar } from '@slovo/ui/tokens';
-import { router, Tabs, useIsFocused, usePathname } from 'expo-router';
+import { NavigationBar } from 'expo-navigation-bar';
+import { router, Tabs, useIsFocused, usePathname, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { BottomTabBar } from 'expo-router/js-tabs';
 import { getFocusedRouteNameFromRoute, useNavigationState } from 'expo-router/react-navigation';
@@ -18,6 +19,7 @@ import {
   Activity,
   createContext,
   use,
+  useEffect,
   useLayoutEffect,
   useState,
   useSyncExternalStore,
@@ -26,6 +28,9 @@ import {
 } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useComposition } from '@/composition';
+import { deviceBack } from '@/device/device-back';
+import { useSubscribed } from '@/opening';
 import { editionStrings } from '@/edition/edition';
 import { useGameOn } from '@/game/game';
 import type { Tab } from '@/shown';
@@ -299,14 +304,21 @@ const FEED_ROUTES: readonly string[] = [
 
 /**
  * The status bar in light text while a Feed with a Feed Background is on
- * screen: on Android it sets it, on iOS it only asks the screens again
- * (`LightStatusBar`) as the Feed comes and goes.
+ * screen: on Android it sets it, and light navigation buttons over the dark
+ * tab bar with it; on iOS it only asks the screens again (`LightStatusBar`)
+ * as the Feed comes and goes.
  */
 function PhotoStatusBar() {
   // Read here, not in the navigator, so a route change re-renders this alone.
   const [first = ''] = usePathname().slice(1).split('/');
   const onFeed = FEED_ROUTES.some((name) => name.split('/')[0] === first);
-  return useFeedPhoto() !== undefined && onFeed ? <StatusBar style="light" /> : null;
+  if (useFeedPhoto() === undefined || !onFeed) return null;
+  return (
+    <>
+      <StatusBar style="light" />
+      <NavigationBar style="light" />
+    </>
+  );
 }
 
 /**
@@ -417,6 +429,74 @@ function FocusedEnter({ route, children }: Pick<ScreenLayoutProps, 'route' | 'ch
   );
 }
 
+/** The tabs' first screens, and the Feed, where Android's Back follows the tabs' history. */
+const tabRoots: ReadonlySet<string> = new Set([
+  '(home)',
+  'feed',
+  'game',
+  'mix',
+  'saved',
+  'settings',
+]);
+
+type NavigatorState = ReturnType<typeof useRootNavigationState>;
+type RouteState = NonNullable<NavigatorState['routes'][number]['state']>;
+
+/**
+ * The tabs' own state in the app's navigation state: the router wraps them in
+ * a root stack of its own, so it is the first focused state that names the
+ * Dashboard. Its routes may not hold it: a state a link opens (slovo://feed)
+ * holds only the routes opened since.
+ */
+function tabsState(root: NavigatorState | RouteState): NavigatorState | RouteState | undefined {
+  let state: NavigatorState | RouteState | undefined = root;
+  while (state !== undefined && !(state.routeNames ?? []).includes('(home)')) {
+    state = focusedRoute(state)?.state;
+  }
+  return state;
+}
+
+/** The route a state focuses: a partial state, with no index, focuses its last, as React Navigation does. */
+function focusedRoute<State extends NavigatorState | RouteState>(
+  state: State,
+): State['routes'][number] | undefined {
+  return state.index === undefined ? state.routes.at(-1) : state.routes[state.index];
+}
+
+/** How many screens the tabs' history holds; one when the navigator keeps none. */
+function historyLength(state: object): number {
+  return 'history' in state && Array.isArray(state.history) ? state.history.length : 1;
+}
+
+/**
+ * Android's Back on a tab's first screen goes to the tab opened before it, as
+ * the tabs' history holds them, and leaves the app only from the first of
+ * them (owner, 25.12); anywhere else the way back leads where it did. A Game
+ * on keeps it for its Round, which asks first, and its result. The press is
+ * taken anew after each navigation, so it comes before the navigation's own.
+ */
+function useBackFollowsTabHistory(gameOn: boolean): void {
+  const root = useRootNavigationState();
+  const { onboarding } = useComposition();
+  // The onboarding over the tabs takes every press while it is open (review 26.12).
+  const onboardingOpen = useSubscribed(onboarding, (module) => module.state.status !== 'finished');
+  useEffect(
+    () =>
+      deviceBack.onPress(() => {
+        if (onboardingOpen) return false;
+        const tabs = tabsState(root);
+        const focused = tabs === undefined ? undefined : focusedRoute(tabs);
+        if (tabs === undefined || focused === undefined || !tabRoots.has(focused.name))
+          return false;
+        if ((focused.name === 'game' && gameOn) || (focused.state?.index ?? 0) > 0) return false;
+        if (historyLength(tabs) > 1) router.back();
+        else deviceBack.leave();
+        return true;
+      }),
+    [root, gameOn, onboardingOpen],
+  );
+}
+
 /**
  * The tabs the Edition shows in effect, in their final order: the Game's goes
  * and comes back with its Feature Switch, also one turned off remotely while
@@ -434,6 +514,7 @@ function ShownTabs({ screenOptions }: { screenOptions: TabOptions }) {
   );
   /** While a Game is on, its Round or its result fills the Game tab. */
   const gameOn = useGameOn();
+  useBackFollowsTabHistory(gameOn);
   const barHeight = useTabBarHeight();
   const tabBarStyle = overScreens(screenOptions.tabBarStyle, barHeight);
   const bar = barStates(tabBarStyle);

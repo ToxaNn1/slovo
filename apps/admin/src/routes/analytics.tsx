@@ -16,7 +16,7 @@ import { controlName, featureName, pickModeName, screenName } from '../analytics
 import { adminApi } from '../api';
 import { formatReadTime } from '../format';
 import { analyticsOverviewQuery, postHogScopeOf, readerCountsQuery } from '../queries';
-import { useReaders } from '../readers-filter';
+import { usePlatform, useReaders } from '../readers-filter';
 import { DayArea, DayColumns, DonutLegend } from '../components/analytics-charts';
 import { BarList } from '../components/bar-list';
 import { Stack } from '../components/charts';
@@ -123,11 +123,12 @@ const GRID = 'grid grid-cols-12 gap-[18px] max-[760px]:gap-3.5';
 
 /**
  * The Edition and the days every tab reads, from the global filters, and the
- * scope of every PostHog read: those and the readers chosen.
+ * scope of every PostHog read: those, the readers and the platform chosen.
  */
 function useFilters() {
   const search = useSearch({ from: '__root__' });
   const readers = useReaders();
+  const platform = usePlatform();
   const editionId = search.edition ?? ALL_EDITIONS;
   const days = periodDays(search.period ?? DEFAULT_PERIOD, new Date());
   return {
@@ -135,7 +136,8 @@ function useFilters() {
     editionId,
     days,
     readers,
-    scope: postHogScopeOf(editionId, days, readers),
+    platform,
+    scope: postHogScopeOf(editionId, days, readers, platform),
   };
 }
 
@@ -610,7 +612,7 @@ function GamesTab() {
  * A/B Feature Switch.
  */
 function ScreensTab() {
-  const { edition, editionId, readers, scope } = useFilters();
+  const { edition, editionId, readers, platform, scope } = useFilters();
   const screens = useQuery({
     queryKey: ['analyticsScreens', scope],
     queryFn: () => adminApi.analyticsScreens(scope),
@@ -700,6 +702,7 @@ function ScreensTab() {
               key={feature}
               editionId={editionId}
               readers={readers}
+              platform={platform}
               feature={feature}
             />
           ))}

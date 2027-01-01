@@ -5,7 +5,11 @@ import { adminApp, privateApiHeaders } from './admin/admin-app';
 import { INTERNAL_FAILURE, onUnexpectedFailure } from './api';
 import { createAppApi } from './app-api';
 import { useClientIp } from './app-client-ip';
-import { routeAppSiteAssociation, routeCollectionLinkPages } from './app-collection-link-pages';
+import {
+  routeAppSiteAssociation,
+  routeAssetLinks,
+  routeCollectionLinkPages,
+} from './app-collection-link-pages';
 import type { AppDependencies } from './app-dependencies';
 import type { AppEnv, AppVariables } from './app-env';
 import { routeHealth } from './app-health';
@@ -55,6 +59,7 @@ export function createApp(dependencies: AppDependencies) {
     timings,
     trustedProxyHops,
     edgeSecret,
+    androidCertFingerprints,
     adminDist,
     studio,
   } = dependencies;
@@ -77,6 +82,7 @@ export function createApp(dependencies: AppDependencies) {
 
   routeHealth(app, database);
   routeAppSiteAssociation(app, appConfig, editions);
+  routeAssetLinks(app, appConfig, androidCertFingerprints);
 
   // A body too large to be a request of the API is refused before it is
   // parsed and before any Session is checked: at once when its Content-Length

@@ -1,10 +1,13 @@
 import {
   ADMIN_PERIODS,
+  ANALYTICS_PLATFORMS,
   ANALYTICS_READERS,
+  AnalyticsPlatformSchema,
   AnalyticsReadersSchema,
   EditionIdSchema,
   PERIOD_DAYS,
   type AdminPeriod,
+  type AnalyticsPlatform,
   type AnalyticsReaders,
 } from '@slovo/contracts/admin-api';
 import { z } from 'zod';
@@ -64,17 +67,36 @@ export const READERS_LABELS: Readonly<Record<AnalyticsReaders, string>> = {
   signedOut: 'Не увійшли',
 };
 
+/** The values of Аналітика's platform filter, «Усі» first. */
+export const PLATFORMS = ANALYTICS_PLATFORMS;
+
+/** The label of each value of the platform filter. */
+export const PLATFORM_LABELS: Readonly<Record<AnalyticsPlatform, string>> = {
+  all: 'Усі',
+  ios: 'iOS',
+  android: 'Android',
+};
+
 /** What a card of the backend's own tables says while the readers filter is not «Усі». */
 export const READERS_OFF_HINT = 'Рахує всіх читачів: фільтр «Читачі» тут не діє';
 
+/** What a card of the backend's own tables says while only the platform filter is not «Усі». */
+export const PLATFORM_OFF_HINT = 'Рахує обидві платформи: фільтр «Платформа» тут не діє';
+
+/** What a card of the backend's own tables says while neither filter is «Усі». */
+export const FILTERS_PEOPLE_OFF_HINT =
+  'Рахує всіх читачів обох платформ: фільтри «Читачі» і «Платформа» тут не діють';
+
 /**
  * The search keys a change of the global filters keeps: the Аналітика tab,
- * which names a part of the page, and its readers filter, which hold for
- * every Edition and period. No `readers` is «Усі».
+ * which names a part of the page, and its readers and platform filters,
+ * which hold for every Edition and period. No `readers` or `platform` is
+ * «Усі».
  */
 export const KeptOnFilterChangeSchema = z.object({
   tab: z.enum(ANALYTICS_TABS).optional().catch(undefined),
   readers: AnalyticsReadersSchema.exclude(['all']).optional().catch(undefined),
+  platform: AnalyticsPlatformSchema.exclude(['all']).optional().catch(undefined),
 });
 
 /** The longest period Якість reads: Sentry keeps 30 days. */

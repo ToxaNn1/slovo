@@ -68,6 +68,18 @@ describe('the Comparison Key', () => {
     );
   });
 
+  it('reads every letter alike written whole or as a letter and its marks', () => {
+    const letter = fc.integer({ min: 0x20, max: 0x2fff }).map((code) => String.fromCharCode(code));
+    fc.assert(
+      fc.property(fc.string({ unit: letter }), purpose, (typed, kept) => {
+        const key = comparison.key(typed, kept);
+        expect(comparison.key(typed.normalize('NFD'), kept)).toBe(key);
+        expect(comparison.key(typed.normalize('NFC'), kept)).toBe(key);
+      }),
+      { ...runs, numRuns: 2000 },
+    );
+  });
+
   it.each(APOSTROPHES)('reads %s as every other apostrophe', (apostrophe) => {
     fc.assert(
       fc.property(text, purpose, (typed, kept) => {

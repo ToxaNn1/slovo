@@ -71,7 +71,7 @@ export function BottomSheet({
   const reduceMotion = useReduceMotion();
   const { colors } = useTokens();
   const slide = useBottomSheetSlide({ shown, ready, reduceMotion, onDismissed });
-  useCountedOnScreen({ shown, mounted: slide.mounted !== false });
+  useCountedOnScreen({ shown, mounted: slide.mounted !== false, scrim: onClose !== undefined });
   /** The content the sheet showed while open, drawn as it is to the end of its slide away. */
   const lastShown = useRef(children);
   if (shown) lastShown.current = children;
@@ -93,6 +93,8 @@ export function BottomSheet({
         animationType="none"
         onDismiss={slide.onModalDismiss}
         supportedOrientations={['portrait']}
+        statusBarTranslucent
+        navigationBarTranslucent
       />
     );
   }
@@ -102,8 +104,17 @@ export function BottomSheet({
       animationType="none"
       onRequestClose={(shown ? onBack : undefined) ?? (() => undefined)}
       supportedOrientations={['portrait']}
+      // Android draws the sheet edge to edge, under the status and the navigation bars, as iOS does.
+      statusBarTranslucent
+      navigationBarTranslucent
     >
-      <View style={[styles.root, !shown && styles.leaving]} testID={testID}>
+      <View
+        style={[styles.root, !shown && styles.leaving]}
+        testID={testID}
+        onLayout={({ nativeEvent }) => {
+          slide.onWindowHeight(nativeEvent.layout.height);
+        }}
+      >
         <BottomSheetScrim
           onClose={onClose}
           ready={ready}

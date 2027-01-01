@@ -43,7 +43,7 @@ async function openOver(
     starterWords: activeEditionFiles.starterWords,
     // A Collection can't take the name of Favorites, which the Saved tab keeps itself.
     reservedCollectionNames: [editionStrings.favorites.title],
-    // «НА ВИДУ!» shows a widget: the iPhone has home-screen widgets, the Android build none yet.
+    // «НА ВИДУ!» shows a widget: the iPhone's; Android's widget waits for its look and is not spoken of yet (#2834).
     homeScreenWidgets: Platform.OS === 'ios',
     // The app run's Visit, so a reopen in the foreground still ends the Visit begun before it.
     visit,

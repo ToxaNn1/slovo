@@ -10,7 +10,7 @@ import Animated from 'react-native-reanimated';
 
 import { FeedPageActions, useFeedPage } from '../primitives/FeedPage';
 import { useSwipeDemo } from './swipe-demo';
-import { StampCoverContext } from './stamp-cover';
+import { StampCoverContext, useStampRoom } from './stamp-cover';
 import { useEdition } from '../providers/EditionProvider';
 import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useReduceMotion } from '../providers/useReduceMotion';
@@ -106,6 +106,7 @@ export function SwipeMarks({
   const [stampHeight, setStampHeight] = useState(0);
   const stampCover =
     fill && mark !== undefined && stampHeight > 0 ? stampHeight + swipeStampLayout.coverReach : 0;
+  const stampRoom = useStampRoom();
   const { markDistance, drag } = card;
   useHoldsRestWhile('swipe', () => {
     'worklet';
@@ -118,7 +119,7 @@ export function SwipeMarks({
           over a Feed Background the stamp stands over the tab bar at the page's foot instead. */}
       <View
         testID="swipe-frame"
-        style={[styles.frame, fill && styles.filled, fill && onPhoto && styles.toTheFoot]}
+        style={[styles.frame, fill && [styles.fill, { paddingBottom: onPhoto ? 0 : stampRoom }]]}
       >
         <GestureDetector gesture={pan}>
           <Animated.View
@@ -156,6 +157,4 @@ export function SwipeMarks({
 const styles = StyleSheet.create({
   frame: { flexShrink: 1 },
   fill: { flexGrow: 1 },
-  filled: { flexGrow: 1, paddingBottom: swipeStampLayout.room },
-  toTheFoot: { paddingBottom: 0 },
 });

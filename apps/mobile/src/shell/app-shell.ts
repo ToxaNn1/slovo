@@ -1,4 +1,4 @@
-import { supportCodeOf } from '@slovo/contracts';
+import { supportCodeOf, type UpdateChannel } from '@slovo/contracts';
 import {
   createReaderPlace,
   openCounterSending,
@@ -11,6 +11,7 @@ import {
   statisticsConsentFor,
   systemRandom,
   type Account,
+  type AnalyticsPort,
   type AnalyticsSink,
   type Edition,
   type FeatureSwitch,
@@ -31,12 +32,34 @@ import { keep } from '../keep';
 import { activeEditionId, edition } from '../edition/edition';
 import { openOnce, type Opening } from '../opening';
 import { settingsOpening } from '../settings/settings';
-import { deviceAnalytics } from '../analytics/posthog-analytics';
-import { shareCardOnDevice, shareFileOnDevice } from '../share/device-share';
+import { postHogAnalytics } from '../analytics/posthog-analytics';
+import { deviceExactAlarm } from '../device/device-exact-alarm';
+import { shareCardOnDevice, shareFileOnDevice, sweepSharedFiles } from '../share/device-share';
 import { storedUserStateOpening } from '../user-state/stored-user-state';
 import type { DevicePorts, DeviceSources, EditionSwitches, Shell } from '../shell-value';
 import { editionAtLaunch } from '../edition/edition-at-launch';
 import { writeDeviceWidgetSnapshot } from '../widget/device-widget-snapshot';
+
+/** The Staging Deployment, whose builds send no Analytics (ADR 0168). */
+const STAGING_API_URL = 'https://staging.slovoapp.org';
+
+/**
+ * PostHog's key for this build; none for one against the Staging Deployment or on the beta
+ * Update channel, so their testers never count among the readers. eas.json can't blank the key
+ * of the EAS environment both share with production.
+ */
+function postHogKey(updateChannel: UpdateChannel | undefined): string | undefined {
+  if (process.env.EXPO_PUBLIC_SLOVO_API_URL === STAGING_API_URL) return undefined;
+  if (updateChannel === 'beta') return undefined;
+  return process.env.EXPO_PUBLIC_POSTHOG_KEY;
+}
+
+/** The app's Analytics port, made once for the device it runs on: one PostHog client whatever Edition opens. */
+let analyticsPort: AnalyticsPort | undefined;
+function deviceAnalytics({ platform, updateChannel }: DeviceSources['device']): AnalyticsPort {
+  analyticsPort ??= postHogAnalytics(postHogKey(updateChannel), platform);
+  return analyticsPort;
+}
 
 /** The device's own sources for an Edition: its backend, clock, schedule, randomness, stored user state and widget. */
 function deviceSources(editionId: string): DeviceSources {
@@ -46,6 +69,7 @@ function deviceSources(editionId: string): DeviceSources {
     schedule: systemSchedule,
     random: systemRandom,
     userState: storedUserStateOpening(editionId),
+    device: deviceFacts,
     writeWidgetSnapshot: writeDeviceWidgetSnapshot,
   };
 }
@@ -116,7 +140,7 @@ export function createShell(
   const factsOf =
     (id: string): (() => ReaderFacts) =>
     () => ({
-      ...deviceFacts,
+      ...sources.device,
       region: phoneRegion(),
       signedIn: openAccount?.state.status === 'signed-in',
       installId: id,
@@ -202,7 +226,7 @@ export function createShell(
         facts: { ...factsOf(id)(), clock: sources.clock, clockOffsetMs: 0 },
       });
       return {
-        port: deviceAnalytics,
+        port: deviceAnalytics(sources.device),
         switches: {
           installId: id,
           get verdicts() {
@@ -292,7 +316,7 @@ export function createShell(
     mistakeReports: over(ports, 'Could not open Mistake Reports', async (opened) =>
       openMistakeReports({
         ...opened,
-        appVersion: deviceFacts.appVersion,
+        appVersion: sources.device.appVersion,
         contentVersion: (await languagePack.opened()).contentVersion,
         account: reportsAccount,
       }),
@@ -315,6 +339,7 @@ export function createShell(
     readerPlace: createReaderPlace({ kept: keep }),
     shareCard: shareCardOnDevice,
     shareFile: shareFileOnDevice,
+    exactAlarm: deviceExactAlarm,
   };
 }
 
@@ -324,3 +349,6 @@ export function createShell(
  * resolves outside React, read it here.
  */
 export const appShell = createShell(activeEditionId);
+
+// The Data export Android's chooser took in the last run goes before anything else.
+sweepSharedFiles();

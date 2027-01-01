@@ -4,6 +4,7 @@ import { useEdition } from '../providers/EditionProvider';
 import { Button } from '../primitives/Button';
 import {
   minTouchTarget,
+  paddedTypeStyle,
   roundLayout,
   space,
   typedAnswerLayout,
@@ -110,7 +111,7 @@ export function TypedAnswer({
           placeholderTextColor={colors.muted}
           selectionColor={colors.accent}
           style={[
-            typeStyle('typedAnswer', tokens),
+            paddedTypeStyle('typedAnswer', tokens),
             styles.input,
             { color: right ? colors.onAccent : colors.ink },
           ]}

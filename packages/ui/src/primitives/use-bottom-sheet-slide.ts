@@ -40,6 +40,8 @@ export interface BottomSheetSlide {
   readonly flick: RefObject<number | undefined>;
   /** Takes where the panel is laid out: starts a waiting slide, or eases an open sheet to its new height. */
   readonly onPlace: (place: SheetPlace) => void;
+  /** Takes how tall the Modal's own window is, which the keyboard covers from below. */
+  readonly onWindowHeight: (height: number) => void;
   /** The leaving Modal is off the screen. */
   readonly onModalDismiss: () => void;
   /** Holds the sheet above the keyboard. */
@@ -68,7 +70,11 @@ export function useBottomSheetSlide({
 }): BottomSheetSlide {
   const { height: windowHeight } = useWindowDimensions();
   const [mounted, setMounted] = useState<boolean | 'leaving'>(shown);
-  const room = useBottomSheetKeyboard({ mounted: mounted === true, shown, reduceMotion });
+  const { room, onWindowHeight } = useBottomSheetKeyboard({
+    mounted: mounted === true,
+    shown,
+    reduceMotion,
+  });
   /** 0 while away, 1 while open. */
   const progress = useSharedValue(0);
   const drag = useSharedValue(0);
@@ -228,6 +234,7 @@ export function useBottomSheetSlide({
     drag,
     flick,
     onPlace,
+    onWindowHeight,
     onModalDismiss,
     roomStyle,
     sheetStyle,

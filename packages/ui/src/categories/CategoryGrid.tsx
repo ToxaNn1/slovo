@@ -7,15 +7,18 @@ import Animated from 'react-native-reanimated';
 
 import type { ListScroll } from '../primitives/ScrollToTop';
 import { CascadeList, useCascade } from '../primitives/useCascade';
+import { WholeWordsText } from '../primitives/WholeWordsText';
 import { useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
 import {
   categoryCover,
   categoryGrid as place,
   curatedGridBox,
+  STACK_AT_FONT_SCALE,
   typeStyle,
   roleTextSize,
 } from '../tokens';
+import { useTextScale } from '../text-scale';
 import { CategoryCover } from './CategoryCover';
 import {
   CategoryTile,
@@ -250,6 +253,7 @@ export function GridTitle({
   const tokens = useTokens();
   const { colors } = tokens;
   const { voice } = useEdition();
+  const large = useTextScale() >= STACK_AT_FONT_SCALE;
   return (
     <View
       testID={testID}
@@ -259,13 +263,27 @@ export function GridTitle({
       accessibilityLanguage={voice.accessibilityLanguage}
       style={styles.title}
     >
-      <Text
-        {...roleTextSize('gridTitle')}
-        {...voice}
-        style={[typeStyle('gridTitle', tokens), styles.titleText, { color: colors.ink }]}
-      >
-        {title}
-      </Text>
+      {large ? (
+        // Whole words, in a room of its own beside the count: one that hugged the title would
+        // narrow with it at every measure.
+        <View style={styles.largeTitle}>
+          <WholeWordsText
+            {...roleTextSize('gridTitle')}
+            {...voice}
+            text={title}
+            typeRole="gridTitle"
+            style={[typeStyle('gridTitle', tokens), { color: colors.ink }]}
+          />
+        </View>
+      ) : (
+        <Text
+          {...roleTextSize('gridTitle')}
+          {...voice}
+          style={[typeStyle('gridTitle', tokens), styles.titleText, { color: colors.ink }]}
+        >
+          {title}
+        </Text>
+      )}
       <Text
         {...roleTextSize('gridCount')}
         {...voice}
@@ -323,7 +341,13 @@ const styles = StyleSheet.create({
     paddingBottom: place.titleGap,
   },
   // Room for the last letter's overhang, pulled back so the count keeps its place.
-  titleText: { paddingRight: place.titleTail, marginRight: -place.titleTail },
+  // It gives way to the count: on Android a title of two lines took the whole row (font 1.3).
+  titleText: {
+    flexShrink: 1,
+    paddingRight: place.titleTail,
+    marginRight: -place.titleTail,
+  },
+  largeTitle: { flex: 1 },
   cell: { padding: place.gap / 2 },
   // The cells' own padding is the gap, pulled out at the edges to the list's side.
   heroTiles: { flexDirection: 'row', flexWrap: 'wrap', margin: -place.gap / 2 },

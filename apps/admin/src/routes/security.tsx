@@ -6,6 +6,7 @@ import {
   ACTION_PAGE_SIZE,
   adminApiContract,
   type AdminApiOutputs,
+  type AnonymousReader,
   type AlertThresholdKey,
   COUNTER_LIMITS,
   type CounterLimit,
@@ -110,6 +111,13 @@ function RowsLoading({ rows = 3 }: { readonly rows?: number }) {
 }
 const headClass = 'px-3 py-[9px] font-normal';
 const cellClass = 'bg-row px-3 py-3 first:rounded-l-[14px] last:rounded-r-[14px]';
+
+/** A reader's platform as the owner reads it, a dash when its events named none. */
+function platformName(platform: AnonymousReader['platform']): string {
+  if (platform === 'android') return 'Android';
+  if (platform === 'ios') return 'iOS';
+  return '—';
+}
 /** A row of the Action log: one line of 12px text, cut where its fixed column ends. */
 const logCellClass =
   'truncate bg-row px-3 py-2.5 text-xs first:rounded-l-[14px] last:rounded-r-[14px]';
@@ -797,6 +805,7 @@ function AnonymousReaders({
                 <th className={headClass}>Читач</th>
                 <th className={headClass}>Код</th>
                 <th className={headClass}>Видання</th>
+                <th className={headClass}>Платформа</th>
                 <th className={headClass}>Уперше</th>
                 <th className={headClass}>Востаннє</th>
                 <th className={headClass}>Відвідини</th>
@@ -819,6 +828,7 @@ function AnonymousReaders({
                     {reader.supportCode}
                   </td>
                   <td className={cellClass}>{reader.editionIds.join(', ')}</td>
+                  <td className={cellClass}>{platformName(reader.platform)}</td>
                   <td className={cellClass}>{formatMoment(reader.firstSeenAt)}</td>
                   <td className={cellClass}>{formatMoment(reader.lastSeenAt)}</td>
                   <td className={cellClass}>{reader.visits}</td>

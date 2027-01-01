@@ -123,6 +123,7 @@ export { MixSettingTile, type MixSettingBar } from './mix/MixSettingTile';
 export { LaterButton, OnboardingStep, stepStyles } from './onboarding/OnboardingStep';
 export { OnboardingSteps } from './onboarding/OnboardingHero';
 export { OnboardingVoiceList } from './onboarding/OnboardingVoiceList';
+export { OnboardingTitle } from './onboarding/OnboardingTitle';
 export { OnboardingWelcome, type HeroWord } from './onboarding/OnboardingWelcome';
 export {
   RarityTestQuestions,
@@ -138,6 +139,7 @@ export { ScrollToTopButton, useListScroll, type ListScroll } from './primitives/
 export { PressedTile } from './primitives/PressedTile';
 export { ScreenEnter } from './primitives/ScreenEnter';
 export { CascadeList } from './primitives/useCascade';
+export { useColumnWidth } from './primitives/useColumnWidth';
 export { TabBarButton } from './primitives/TabBarButton';
 export { LabelChip } from './primitives/LabelChip';
 export { GoogleSignInButton } from './primitives/GoogleSignInButton';
@@ -165,7 +167,11 @@ export {
   type FavoritesOrderOption,
 } from './saved/FavoritesTools';
 export { BottomSheet, SheetScrollView } from './primitives/BottomSheet';
-export { useModalOnScreen, useSheetOnScreen } from './primitives/sheets-on-screen';
+export {
+  useModalOnScreen,
+  useScrimOnScreen,
+  useSheetOnScreen,
+} from './primitives/sheets-on-screen';
 export { SheetTitle } from './primitives/SheetParts';
 export { NameSheet } from './primitives/NameSheet';
 export { TitledSheet } from './primitives/TitledSheet';
@@ -302,6 +308,9 @@ export {
   withAlpha,
   paddedTypeStyle,
   tightLineDrop,
+  platformDrawing,
+  phoneColumnWidth,
+  hardShadow,
   typeStyle,
   roleTextSize,
   type ColorScheme,
@@ -309,6 +318,7 @@ export {
   type ShareCardFormat,
 } from './tokens';
 export { textScale, useTextScale } from './text-scale';
+export { useKeyboardRoom } from './primitives/use-keyboard-room';
 export {
   BrandFonts,
   PhotoTokens,

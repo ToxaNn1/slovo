@@ -16,12 +16,12 @@ export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 const APP_STORE_PROVIDER_TOKEN = '129880892';
 
 /** The place on the site an App Store link sits on, as App Analytics shows it. */
-export type AppStoreCampaign = 'site_header' | 'site_hero' | 'site_cta' | 'site_word';
+export type AppStoreCampaign = 'site_header' | 'site_hero' | 'site_cta' | 'site_word' | 'site_qr';
 
 /**
  * The App Store page through a campaign link, so App Analytics shows which
  * place on the site brought the download. The QR code in `public/app-store-qr.svg`
- * holds the same link with `ct=site_qr`.
+ * leads to `/app`, which gives the same link with `ct=site_qr` (stores.ts).
  */
 export function appStoreLink(campaign: AppStoreCampaign): string {
   return `https://apps.apple.com/app/apple-store/id${APP_STORE_ID}?pt=${APP_STORE_PROVIDER_TOKEN}&ct=${campaign}&mt=8`;

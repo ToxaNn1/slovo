@@ -1,0 +1,4 @@
+# What the module's own tests build.
+android/build/
+# The Edition's resources, written by the prebuild (plugins/android-widget.ts).
+android/generated/

@@ -4,6 +4,7 @@ import {
   systemRandom,
   type Composition,
   type NotificationPermission,
+  type PlannedNotification,
 } from '@slovo/core';
 import {
   createFakeNotificationScheduler,
@@ -18,6 +19,7 @@ import { Linking } from 'react-native';
 import NotificationsScreen from '../app/settings/notifications';
 import { editionStrings } from '../edition/edition';
 import { editionAtLaunch as edition } from '../edition/edition-at-launch';
+import type { ExactAlarm } from '../device/exact-alarm';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 
 const strings = editionStrings.notifications;
@@ -31,19 +33,49 @@ async function settle() {
   }
 }
 
-/** A scheduler that reports `permission`, grants a first ask, and counts the asks. */
+/** A scheduler that reports `permission`, grants a first ask, and counts the asks and the plans. */
 function stubScheduler(permission: NotificationPermission) {
   const fake = createFakeNotificationScheduler({ permission });
   const asks = jest.fn(() => fake.askPermission());
-  return { scheduler: { ...fake, askPermission: asks }, asks };
+  const plans = jest.fn((plan: readonly PlannedNotification[]) => fake.replacePlan(plan));
+  return { scheduler: { ...fake, askPermission: asks, replacePlan: plans }, asks, plans };
+}
+
+/** Android 12+'s exact-alarm permission, `allowed` or not, which the test changes as the reader would. */
+function fakeExactAlarm(allowed: boolean) {
+  const listeners = new Set<() => void>();
+  let current = allowed;
+  const openSettings = jest.fn(() => Promise.resolve());
+  const exactAlarm: ExactAlarm = {
+    allowed: () => current,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    openSettings,
+  };
+  return {
+    exactAlarm,
+    openSettings,
+    set: (changed: boolean) => {
+      current = changed;
+      for (const listener of listeners) listener();
+    },
+  };
 }
 
 /** Settings › Сповіщення as the app routes to it, over a composition whose scheduler reports `permission`. */
-async function render(permission: NotificationPermission): Promise<{
+async function render(
+  permission: NotificationPermission,
+  exactAlarm?: ExactAlarm,
+): Promise<{
   composition: Composition;
   asks: ReturnType<typeof stubScheduler>['asks'];
+  plans: ReturnType<typeof stubScheduler>['plans'];
 }> {
-  const { scheduler, asks } = stubScheduler(permission);
+  const { scheduler, asks, plans } = stubScheduler(permission);
   const composition = await openComposition({
     content: createMemoryContentPort(),
     edition,
@@ -63,6 +95,7 @@ async function render(permission: NotificationPermission): Promise<{
   const shell = testShell({
     composition: opened(composition),
     remoteSwitches: switchedTo(edition),
+    exactAlarm,
   });
   await renderApp(
     {
@@ -72,7 +105,7 @@ async function render(permission: NotificationPermission): Promise<{
     { shell, initialUrl: '/settings/notifications' },
   );
   await settle();
-  return { composition, asks };
+  return { composition, asks, plans };
 }
 
 afterEach(() => {
@@ -156,6 +189,75 @@ describe('Settings › Сповіщення while iOS allows notifications', () 
     expect(screen.getByRole('switch', { name: strings.title })).not.toBeChecked();
     expect(asks).not.toHaveBeenCalled();
     expect(openSettings).not.toHaveBeenCalled();
+  });
+});
+
+describe('Settings › Сповіщення › «Точний час» on Android 12+ (#2888)', () => {
+  const row = () => screen.queryByRole('button', { name: strings.exactTime.title });
+
+  it('shows the row while notifications are on and the exact time is not allowed, and a tap opens the system page', async () => {
+    const { exactAlarm, openSettings } = fakeExactAlarm(false);
+    await render('allowed', exactAlarm);
+
+    expect(screen.getByText(strings.exactTime.message)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('notifications-exact-time'));
+    await settle();
+
+    expect(openSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no row once the exact time is allowed', async () => {
+    await render('allowed', fakeExactAlarm(true).exactAlarm);
+
+    expect(row()).toBeNull();
+  });
+
+  it('shows no row while notifications are off or not allowed', async () => {
+    const { exactAlarm } = fakeExactAlarm(false);
+    await render('allowed', exactAlarm);
+    await fireEvent(screen.getByRole('switch', { name: strings.title }), 'valueChange', false);
+    await settle();
+    expect(row()).toBeNull();
+
+    await screen.unmount();
+    await render('denied', exactAlarm);
+    expect(row()).toBeNull();
+  });
+
+  it('shows no row on an iPhone or an Android before 12, which have no such permission', async () => {
+    await render('allowed');
+
+    expect(row()).toBeNull();
+    expect(screen.queryByTestId('notifications-exact-time')).toBeNull();
+  });
+
+  it('plans the notifications again once on the return with the exact time allowed, and the row goes', async () => {
+    const { exactAlarm, set } = fakeExactAlarm(false);
+    const { composition, plans } = await render('allowed', exactAlarm);
+    const before = plans.mock.calls.length;
+    const plan = plans.mock.calls.at(-1)?.[0];
+
+    // The reader allows it on the system page and comes back: the app reports the return.
+    await act(async () => {
+      set(true);
+      await composition.resume();
+    });
+    await settle();
+
+    expect(row()).toBeNull();
+    expect(plans).toHaveBeenCalledTimes(before + 1);
+    // The device's plan is replaced whole, so no notification comes twice.
+    expect(plans.mock.calls.at(-1)?.[0]).toEqual(plan);
+  });
+
+  // Android stops the app and cancels its exact alarms when the reader takes the
+  // permission away, so the app only ever meets that as a new launch.
+  it('plans the notifications on a launch with the exact time taken away, and shows the row', async () => {
+    const { plans } = await render('allowed', fakeExactAlarm(false).exactAlarm);
+
+    expect(plans).toHaveBeenCalledTimes(1);
+    expect(plans.mock.calls[0]?.[0]).not.toHaveLength(0);
+    expect(row()).toBeTruthy();
   });
 });
 

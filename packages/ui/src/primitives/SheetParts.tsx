@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
 import { space, typeStyle, roleTextSize } from '../tokens';
-import { UnseenMeasure, useTextFit } from './TextFit';
+import { fontPixelsPerPoint, shrunkFontSize, UnseenMeasure, useTextFit } from './TextFit';
 
 /** How far a one-line title shrinks to stay whole before it ends in «…». */
 const ONE_LINE_LEAST = 0.5;
@@ -23,18 +23,21 @@ const TITLE_LIFT = Math.tan((TITLE_TURN_DEGREES * Math.PI) / 180);
  * turned along the slanted top, cream capitals in the word family on the key
  * ink in both Themes, read as a header. A word wider than the band shrinks
  * the title until it fits, never breaking inside it (07.12 pass: «Людиноненав /
- * исницькі»). With `numberOfLines` the title shrinks to keep its lines, down
- * to half its size, and only then ends in «…», as board 09 keeps its plate on one line.
+ * исницькі»). A one-line title (`oneLine`) is measured whole and
+ * shrinks until it fits its line, down to half its size, and only then ends
+ * in «…», as board 09 keeps its plate on one line. The size is set here, not
+ * by the native shrink: Android wrapped the phrase and cut its second line
+ * (#2868).
  * A `theme` plate takes the Theme's own ink, cream in the dark one (board 10A).
  */
 export function SheetTitle({
   children,
-  numberOfLines,
+  oneLine = false,
   plate = 'key',
   testID,
 }: {
   children: string;
-  numberOfLines?: number | undefined;
+  oneLine?: boolean;
   /** What the band is inked in: the key ink in both Themes, or the Theme's own. */
   plate?: 'key' | 'theme';
   testID?: string | undefined;
@@ -50,9 +53,9 @@ export function SheetTitle({
   // the band hugs its text, so a shrunk title would narrow it and shrink once more.
   const { room, scale, onRoomLayout, onMeasureLayout } = useTextFit(children);
   const type = typeStyle('sheetTitle', tokens);
-  const ratio = room === undefined ? 1 : (scale ?? 1);
+  const ratio = room === undefined ? 1 : Math.max(oneLine ? ONE_LINE_LEAST : 0, scale ?? 1);
   const sized = {
-    fontSize: type.fontSize * ratio,
+    fontSize: shrunkFontSize(type.fontSize, ratio, fontPixelsPerPoint(roleTextSize('sheetTitle'))),
     lineHeight: type.lineHeight * ratio,
     letterSpacing: type.letterSpacing * ratio,
   };
@@ -74,9 +77,7 @@ export function SheetTitle({
         }}
         {...voice}
         testID={testID}
-        numberOfLines={numberOfLines}
-        adjustsFontSizeToFit={numberOfLines !== undefined}
-        minimumFontScale={ONE_LINE_LEAST}
+        numberOfLines={oneLine ? 1 : undefined}
         ellipsizeMode="tail"
         style={[
           type,
@@ -88,7 +89,8 @@ export function SheetTitle({
       >
         {children}
       </Text>
-      {/* Every word on its own line at full size, so the widest one sets the scale. */}
+      {/* At full size, every word on its own line, so the widest one sets the scale; a
+          one-line title as the one line it must fit. */}
       <UnseenMeasure>
         <Text
           {...roleTextSize('sheetTitle')}
@@ -96,7 +98,7 @@ export function SheetTitle({
           onTextLayout={onMeasureLayout}
           style={type}
         >
-          {children.split(' ').join('\n')}
+          {oneLine ? children : children.split(' ').join('\n')}
         </Text>
       </UnseenMeasure>
     </View>

@@ -13,6 +13,7 @@ jest.mock('./notifications/device-notifications', () => {
   >('./notifications/notification-scheduler');
   return {
     deviceNotificationScheduler: createNotificationScheduler(undefined, {
+      platform: 'ios',
       inExpoGo: false,
     }),
   };

@@ -26,7 +26,6 @@ export function TitledSheet({
   onDismissed,
   children,
   aside,
-  titleLines,
   topKey,
   footer,
   testID,
@@ -41,8 +40,6 @@ export function TitledSheet({
   children: ReactNode;
   /** What stands at the right of the title plate, on its line, such as the Due Quiz's place. */
   aside?: ReactNode;
-  /** The most lines of the title plate, its last cut short with «…»: a name that may be one long word keeps to one. */
-  titleLines?: number | undefined;
   /** When it changes, the content scrolls back to its top, as the Due Quiz's next Word. */
   topKey?: string | number | undefined;
   /** What stands last in place of the cancel button, as the Due Quiz's «Далі» on a short screen. */
@@ -52,11 +49,11 @@ export function TitledSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose} onDismissed={onDismissed} testID={testID}>
       {aside === undefined && footer === undefined ? (
-        <SheetTitle numberOfLines={titleLines}>{title}</SheetTitle>
+        <SheetTitle>{title}</SheetTitle>
       ) : (
         <View style={styles.head}>
           <View style={styles.titlePlace}>
-            <SheetTitle numberOfLines={titleLines}>{title}</SheetTitle>
+            <SheetTitle>{title}</SheetTitle>
           </View>
           {aside}
           {footer !== undefined && (

@@ -2,6 +2,7 @@ import type { CurrentGame } from '@slovo/core';
 import { GameEndPoster, GameRound } from '@slovo/ui';
 import { useState } from 'react';
 
+import { deviceBack } from '@/device/device-back';
 import { editionStrings } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
 import { useGameActions, useHoldGame, usePauseInBackground, useTimeLeft } from '@/game/game';
@@ -79,6 +80,7 @@ export function GamePlay({
               : undefined
           }
           onWaitFor={actions.waitFor}
+          backPresses={deviceBack.onPress}
         />
       )}
       {report.sheet}

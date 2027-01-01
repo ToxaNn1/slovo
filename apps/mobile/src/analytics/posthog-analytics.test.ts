@@ -157,7 +157,7 @@ describe('The PostHog adapter', () => {
     });
     const sdk: PostHogSdk = { PostHog, PostHogPersistedProperty: { Queue: 'queue' } };
 
-    postHogAnalytics('phc_test', (apiKey) => createPostHog(apiKey, sdk)).track(
+    postHogAnalytics('phc_test', 'ios', (apiKey) => createPostHog(apiKey, sdk)).track(
       'seen',
       seen,
       reader,
@@ -173,24 +173,44 @@ describe('The PostHog adapter', () => {
         flushAt: 1,
       }),
     );
-    expect(captured).toEqual([['seen', { ...seen, edition: 'uk', signedIn: false }]]);
+    expect(captured).toEqual([
+      ['seen', { ...seen, edition: 'uk', signedIn: false, platform: 'ios' }],
+    ]);
   });
+
+  it.each(['android', 'ios'] as const)(
+    'sends the platform of the device it runs on, %s, with each event',
+    (platform) => {
+      const { client, captured } = fakeClient();
+      const analytics = postHogAnalytics('phc_test', platform, () => client);
+
+      analytics.track('seen', seen, reader);
+      analytics.track('screenViewed', { screen: 'feed' }, reader);
+
+      expect(captured.map(([, properties]) => properties)).toEqual([
+        expect.objectContaining({ platform }),
+        expect.objectContaining({ platform }),
+      ]);
+    },
+  );
 
   it('makes no client until the first event, then captures it with its properties and the Edition', () => {
     const { client, captured } = fakeClient();
     const create = vi.fn(() => client);
-    const analytics = postHogAnalytics('phc_test', create);
+    const analytics = postHogAnalytics('phc_test', 'ios', create);
 
     expect(create).not.toHaveBeenCalled();
     analytics.track('seen', seen, reader);
 
     expect(create).toHaveBeenCalledWith('phc_test');
-    expect(captured).toEqual([['seen', { ...seen, edition: 'uk', signedIn: false }]]);
+    expect(captured).toEqual([
+      ['seen', { ...seen, edition: 'uk', signedIn: false, platform: 'ios' }],
+    ]);
   });
 
   it('keeps each questionnaire answer as a person property of the reader', () => {
     const { client, captured, personProperties } = fakeClient();
-    const analytics = postHogAnalytics('phc_test', () => client);
+    const analytics = postHogAnalytics('phc_test', 'ios', () => client);
 
     analytics.track('questionnaireAnswered', { question: 'level', answer: 'good' }, reader);
     analytics.track('questionnaireAnswered', { question: 'why', answer: 'curiosity' }, reader);
@@ -198,11 +218,11 @@ describe('The PostHog adapter', () => {
     expect(captured).toEqual([
       [
         'questionnaireAnswered',
-        { question: 'level', answer: 'good', edition: 'uk', signedIn: false },
+        { question: 'level', answer: 'good', edition: 'uk', signedIn: false, platform: 'ios' },
       ],
       [
         'questionnaireAnswered',
-        { question: 'why', answer: 'curiosity', edition: 'uk', signedIn: false },
+        { question: 'why', answer: 'curiosity', edition: 'uk', signedIn: false, platform: 'ios' },
       ],
     ]);
     expect(personProperties).toEqual([
@@ -213,7 +233,7 @@ describe('The PostHog adapter', () => {
 
   it('sets no person property for any other event', () => {
     const { client, personProperties } = fakeClient();
-    const analytics = postHogAnalytics('phc_test', () => client);
+    const analytics = postHogAnalytics('phc_test', 'ios', () => client);
 
     analytics.track('seen', seen, reader);
     analytics.track('laterQuestionAnswered', { question: 'wordGoalChoice', answer: '10' }, reader);
@@ -223,7 +243,7 @@ describe('The PostHog adapter', () => {
 
   it('opts out when sharing is turned off and back in at the next event', () => {
     const { client, captured } = fakeClient();
-    const analytics = postHogAnalytics('phc_test', () => client);
+    const analytics = postHogAnalytics('phc_test', 'ios', () => client);
     analytics.track('seen', seen, reader);
 
     analytics.stop();
@@ -236,7 +256,7 @@ describe('The PostHog adapter', () => {
 
   it('names the reader by the Install id once and sends signedIn and the Variants with each event', () => {
     const { client, captured, identified } = fakeClient();
-    const analytics = postHogAnalytics('phc_test', () => client);
+    const analytics = postHogAnalytics('phc_test', 'ios', () => client);
     const testing = {
       distinctId: 'install-1',
       edition: 'uk',
@@ -249,21 +269,24 @@ describe('The PostHog adapter', () => {
 
     expect(identified).toEqual(['install-1']);
     expect(captured).toEqual([
-      ['seen', { ...seen, edition: 'uk', signedIn: true, variant_gameTimed: 'b' }],
-      ['screenViewed', { screen: 'feed', edition: 'uk', signedIn: true, variant_gameTimed: 'b' }],
+      ['seen', { ...seen, edition: 'uk', signedIn: true, platform: 'ios', variant_gameTimed: 'b' }],
+      [
+        'screenViewed',
+        { screen: 'feed', edition: 'uk', signedIn: true, platform: 'ios', variant_gameTimed: 'b' },
+      ],
     ]);
   });
 
   it('makes no client without a key', () => {
     const create = vi.fn(() => fakeClient().client);
-    postHogAnalytics(undefined, create).track('seen', seen, reader);
+    postHogAnalytics(undefined, 'ios', create).track('seen', seen, reader);
 
     expect(create).not.toHaveBeenCalled();
   });
 
   it('sends nothing that waited in the queue once sharing is turned off', async () => {
     const { sdk, sent, flush } = queueingSdk();
-    const analytics = postHogAnalytics('phc_test', (apiKey) => createPostHog(apiKey, sdk));
+    const analytics = postHogAnalytics('phc_test', 'ios', (apiKey) => createPostHog(apiKey, sdk));
 
     analytics.track('seen', seen, reader);
     analytics.stop();
@@ -275,7 +298,7 @@ describe('The PostHog adapter', () => {
 
   it('sends the events of a reader who shares again', async () => {
     const { sdk, sent, flush } = queueingSdk();
-    const analytics = postHogAnalytics('phc_test', (apiKey) => createPostHog(apiKey, sdk));
+    const analytics = postHogAnalytics('phc_test', 'ios', (apiKey) => createPostHog(apiKey, sdk));
 
     analytics.track('seen', seen, reader);
     analytics.stop();
@@ -288,7 +311,7 @@ describe('The PostHog adapter', () => {
 
   it('sends the first event of a reader who shares again before the client has loaded', async () => {
     const { sdk, sent, load, flush } = loadingSdk();
-    const analytics = postHogAnalytics('phc_test', (apiKey) => createPostHog(apiKey, sdk));
+    const analytics = postHogAnalytics('phc_test', 'ios', (apiKey) => createPostHog(apiKey, sdk));
 
     analytics.track('seen', seen, reader);
     analytics.stop();

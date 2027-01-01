@@ -20,6 +20,7 @@ import {
   typeStyle,
   withAlpha,
   roleTextSize,
+  hardShadow,
 } from '../tokens';
 import { DigitText } from '../primitives/DigitText';
 
@@ -208,8 +209,7 @@ export function GameHubMode({
           {
             backgroundColor: node.backgroundColor,
             borderColor: node.borderColor,
-            shadowColor: node.shadowColor,
-            shadowOffset: { width: 0, height: node.depth },
+            ...hardShadow({ depth: node.depth, color: node.shadowColor }),
             opacity: mark === 'locked' ? disabledOpacity : 1,
           },
         ]}
@@ -423,8 +423,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: node.ring * 2,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOpacity: 1,
-    shadowRadius: 0,
   },
   texts: {
     flex: 1,

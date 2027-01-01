@@ -1,0 +1,16 @@
+# Ticket #2861: the Stress mark over its vowel on the Dashboard hero and the
+# Feed card on Android (the Entry screen draws the same card).
+appId: app.slovo.uk
+---
+- openLink: slovo://
+- runFlow: ../dismiss-dev-menu.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-hero
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 2861-dashboard-hero
+- openLink: slovo://feed
+- runFlow: ../dismiss-dev-menu.yaml
+- waitForAnimationToEnd
+- takeScreenshot: 2861-feed-card

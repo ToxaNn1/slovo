@@ -5,13 +5,17 @@ import {
   IdiomSchema,
   SynonymRowSchema,
   TipSchema,
-  WordSchema,
   type Correction,
+  type Aspect,
   type Entry,
   type EntryKind,
+  type Gender,
   type Idiom,
   type LiteraryUse,
   type PackMetadata,
+  type PartOfSpeech,
+  type Rarity,
+  type Register,
   type Source,
   type SynonymRow,
   type Tip,
@@ -65,10 +69,10 @@ interface CuratedCollectionEntryRow {
 interface WordRow {
   id: string;
   lemma: string;
-  part_of_speech: string;
-  gender: string | null;
+  part_of_speech: PartOfSpeech;
+  gender: Gender | null;
   category_id: string;
-  rarity: number;
+  rarity: Rarity;
   etymology: string | null;
   region: string | null;
   history: string | null;
@@ -76,7 +80,7 @@ interface WordRow {
   illustration: string | null;
   retired: number;
   short_definition: string | null;
-  aspect: string | null;
+  aspect: Aspect | null;
   replaced_by: string | null;
   out_of_game: number;
   subcategory_id: string | null;
@@ -318,12 +322,22 @@ const literaryUseOf = (row: LiteraryUseRow): LiteraryUse => ({
   ...(row.url === null ? {} : { url: row.url }),
 });
 
+/** How many Words are made of their rows before the app gets its turn: about 10 ms of work on a slow phone. */
+const WORDS_PER_SLICE = 250;
+
 /**
  * Reads a compiled Language Pack through any SQLite driver. This is the only
  * code that reads the pack layout: the Node reader and the mobile shell both
  * go through it. Free of Node APIs, so the mobile shell can bundle it.
+ *
+ * With `pause`, it is awaited after every `WORDS_PER_SLICE` Words made of
+ * their rows, so the app draws and answers taps while every Word is read;
+ * without it, as in tools and tests, they are made in one piece.
  */
-export function createPackReader(db: PackDatabase): PackReader {
+export function createPackReader(
+  db: PackDatabase,
+  { pause }: { pause?: (() => Promise<void>) | undefined } = {},
+): PackReader {
   /** One text column of every matching row. */
   async function column(sql: string, params: BindValue[], name: string): Promise<string[]> {
     const rows = await db.getAllAsync<Record<string, string>>(sql, params);
@@ -345,19 +359,24 @@ export function createPackReader(db: PackDatabase): PackReader {
         db
           .getAllAsync<WithWordId<{ relation: string; text: string }>>(sql.relatedWords, params)
           .then(byWord),
-        db.getAllAsync<WithWordId<{ register: string }>>(sql.registers, params).then(byWord),
+        db.getAllAsync<WithWordId<{ register: Register }>>(sql.registers, params).then(byWord),
         db.getAllAsync<WithWordId<SourceRow>>(sql.sources, params).then(byWord),
         db.getAllAsync<WithWordId<{ correction_id: string }>>(sql.links, params).then(byWord),
         db.getAllAsync<WithWordId<{ other_id: string }>>(sql.pools, params).then(byWord),
       ]);
-    return rows.map((row) => {
+    const wordOf = (row: WordRow): Word => {
       const relatedOf = (relation: string) =>
         (related.get(row.id) ?? []).filter((r) => r.relation === relation).map((r) => r.text);
       const [primaryDefinition, ...extraDefinitions] = (definitions.get(row.id) ?? []).map(
         (r) => r.text,
       );
-      // Parsing checks the pack against the contracts and types the Word.
-      return WordSchema.parse({
+      if (primaryDefinition === undefined) {
+        throw new Error(`The pack holds no Definition of the Word ${row.id}`);
+      }
+      // Not parsed again: the build and the backend parse every Word before a pack or a Patch
+      // holds it, and on a slow phone a second parse of them all takes six seconds of each launch.
+      return {
+        kind: 'word',
         id: row.id,
         lemma: row.lemma,
         stress: (stress.get(row.id) ?? []).map((r) => r.position),
@@ -387,8 +406,16 @@ export function createPackReader(db: PackDatabase): PackReader {
         ...poolOf(pools.get(row.id)),
         outOfGame: row.out_of_game === 1,
         retired: row.retired === 1,
-      });
-    });
+      };
+    };
+    const words: Word[] = [];
+    for (const row of rows) {
+      if (pause !== undefined && words.length > 0 && words.length % WORDS_PER_SLICE === 0) {
+        await pause();
+      }
+      words.push(wordOf(row));
+    }
+    return words;
   }
 
   /** The Words of the ids, in id order within each part of `IDS_PER_READ`. */
@@ -699,10 +726,15 @@ export type PackOpening =
  * `subcategory_id` column (ADR 0239),
  * and when the native app, the JavaScript bundle and the pack are not all of
  * one Edition, e.g. a development client built for one Edition that Metro
- * serves another to. It throws when the pack's metadata is broken.
+ * serves another to. It throws when the pack's metadata is broken. The
+ * `options` are the reader's (`createPackReader`).
  */
-export async function openPack(db: PackDatabase, app: AppEditions): Promise<PackOpening> {
-  const reader = createPackReader(db);
+export async function openPack(
+  db: PackDatabase,
+  app: AppEditions,
+  options?: Parameters<typeof createPackReader>[1],
+): Promise<PackOpening> {
+  const reader = createPackReader(db, options);
   const metadata = await reader.metadata();
   const { editionId, packFormat } = metadata;
   if (packFormat !== PACK_FORMAT) {

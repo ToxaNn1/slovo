@@ -26,7 +26,8 @@ export interface LifecycleDevice {
   readonly writeWidgetSnapshot: (widget: Composition['widget']) => void;
   /** Takes the widget's Widget Wishes over and applies them; answers those applied and never fails. */
   readonly takeWidgetWishes: (widget: Composition['widget']) => Promise<readonly WidgetWish[]>;
-  readonly spotlight: SpotlightIndex;
+  /** The iPhone search's index; none on Android. */
+  readonly spotlight: SpotlightIndex | undefined;
 }
 
 /**

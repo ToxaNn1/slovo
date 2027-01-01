@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useStatusBarStyleInEffect } from '../settings/settings';
 import { TabBarUnder, useTabBarRoom, useTabStackSettled } from '../shell/edition-tabs';
+import { stackStatusBar } from '../status-bar';
 import { useOnboardingOpen } from '../use-onboarding-open';
 import { screenSettled } from '../use-open-screen';
 
@@ -16,7 +17,7 @@ import { screenSettled } from '../use-open-screen';
  * the bar hides over, takes the whole height and covers a copy of the bar, so a
  * back swipe uncovers the first screen with its bar in place. It tells the tabs
  * which screen has settled in view, so their own bar comes back only once a
- * closing screen has cleared the first one. Its screens set the status bar for
+ * closing screen has cleared the first one. On iOS its screens set the status bar for
  * the Theme in effect, unless a screen sets its own or the onboarding is open.
  */
 export function ScreenStack({ initialRouteName }: { initialRouteName?: string }) {
@@ -37,7 +38,7 @@ export function ScreenStack({ initialRouteName }: { initialRouteName?: string })
   return (
     <Stack
       {...(initialRouteName === undefined ? {} : { initialRouteName })}
-      screenOptions={{ headerShown: false, statusBarStyle }}
+      screenOptions={{ headerShown: false, ...stackStatusBar(statusBarStyle) }}
       screenLayout={({ route, children }) => (
         // One shape for every screen, so a change of the room never remounts the first one.
         // The room is kept inside the screen, not around it: the copy of the bar lies in

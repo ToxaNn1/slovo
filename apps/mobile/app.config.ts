@@ -14,6 +14,9 @@ import type * as AppIntents from './plugins/app-intents';
 import type * as FontFamily from './plugins/font-family';
 import type * as NotificationSound from './plugins/notification-sound';
 import type * as SplashBackground from './plugins/splash-background';
+import type * as ClockDialogAccent from './plugins/clock-dialog-accent';
+import type * as AndroidWidget from './plugins/android-widget';
+import type * as LaunchLink from './plugins/launch-link';
 import type * as WidgetExtension from './plugins/widget-extension';
 
 type EditionFolder = EditionFolders.EditionFolder;
@@ -35,10 +38,8 @@ const { EditionFolderError, listEditions, openAppConfig, openEditionWithoutRecor
 ) as typeof EditionFolders;
 const { loadDecor } = tsxRequire('@slovo/core', import.meta.url) as typeof Core;
 const { UpdateChannelSchema } = tsxRequire('@slovo/contracts', import.meta.url) as typeof Contracts;
-const { IOSConfig, withDangerousMod, withXcodeProject } = tsxRequire(
-  'expo/config-plugins',
-  import.meta.url,
-) as typeof ConfigPlugins;
+const { AndroidConfig, IOSConfig, withAndroidStyles, withDangerousMod, withXcodeProject } =
+  tsxRequire('expo/config-plugins', import.meta.url) as typeof ConfigPlugins;
 const { alternateIconBuildSettings, alternateIconSets, readAppIcons } = tsxRequire(
   './plugins/app-icons.ts',
   import.meta.url,
@@ -47,7 +48,7 @@ const { appIntentTitles, dailyWallpaperIntentTexts, writeAppIntents } = tsxRequi
   './plugins/app-intents.ts',
   import.meta.url,
 ) as typeof AppIntents;
-const { readFontFamily } = tsxRequire(
+const { readFontFamily, readFontWeight } = tsxRequire(
   './plugins/font-family.ts',
   import.meta.url,
 ) as typeof FontFamily;
@@ -59,11 +60,29 @@ const { withSplashBackground } = tsxRequire(
   './plugins/splash-background.ts',
   import.meta.url,
 ) as typeof SplashBackground;
+const { withClockDialogAccent } = tsxRequire(
+  './plugins/clock-dialog-accent.ts',
+  import.meta.url,
+) as typeof ClockDialogAccent;
 const { designTokens } = tsxRequire('@slovo/ui/tokens', import.meta.url) as typeof UiTokens;
+const { withLaunchLink } = tsxRequire(
+  './plugins/launch-link.ts',
+  import.meta.url,
+) as typeof LaunchLink;
+const { writeAndroidWidget } = tsxRequire(
+  './plugins/android-widget.ts',
+  import.meta.url,
+) as typeof AndroidWidget;
 const { writeWidgetExtension } = tsxRequire(
   './plugins/widget-extension.ts',
   import.meta.url,
 ) as typeof WidgetExtension;
+
+/** The Edition's accent in each Theme, for the native controls the app does not draw. */
+function editionAccent(edition: EditionFolder): { light: string; dark: string } {
+  const { colors } = designTokens(edition.readIfPresent('tokens') ?? {});
+  return { light: colors.light.accent, dark: colors.dark.accent };
+}
 
 /** The native splash the AppConfig names: a plain colour in each Theme. */
 function appSplash(app: AppFolder): SplashPluginOptions {
@@ -71,6 +90,93 @@ function appSplash(app: AppFolder): SplashPluginOptions {
   return {
     backgroundColor: light.backgroundColor,
     dark: { backgroundColor: dark.backgroundColor },
+  };
+}
+
+/**
+ * The Android side of the one app (ADR 0249): the package is the bundle id,
+ * the icon is the AppConfig's adaptive icon, and the permissions are only
+ * those the app uses. Notifications may ask for the exact alarm, which the
+ * reader allows on the system page the local module `modules/exact-alarm`
+ * opens (#2888); Google Play keeps `USE_EXACT_ALARM` for alarm clocks. Each Edition's
+ * Collection Links, `https://<domain>/<edition>/c/<id>`, open in the app,
+ * verified against the domain's assetlinks.json (ADR 0065). A file the app
+ * shares goes to the chooser through the local Android-only module
+ * `modules/share-chooser`, which autolinking adds with no config here, as it
+ * adds `modules/exact-alarm`.
+ */
+function androidConfig(
+  app: AppFolder,
+  projectRoot: string,
+  editionIds: readonly string[],
+): NonNullable<ExpoConfig['android']> {
+  const { foreground, monochrome, backgroundColor } = app.adaptiveIcon();
+  return {
+    package: app.config.bundleId,
+    // The reader's data stays on the phone, as the privacy policy says.
+    allowBackup: false,
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: editionIds.map((id) => ({
+          scheme: 'https',
+          host: app.config.domain,
+          pathPrefix: `/${id}/c/`,
+        })),
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
+    adaptiveIcon: {
+      foregroundImage: relative(projectRoot, foreground),
+      backgroundColor,
+      monochromeImage: relative(projectRoot, monochrome),
+    },
+    // The screen shrinks above the keyboard, so a focused field stays in view.
+    softwareKeyboardLayoutMode: 'resize',
+    permissions: [
+      'android.permission.INTERNET',
+      'android.permission.POST_NOTIFICATIONS',
+      // Scheduled reminders come back after the phone restarts.
+      'android.permission.RECEIVE_BOOT_COMPLETED',
+      'android.permission.VIBRATE',
+      // Each notification at its minute, once the reader allows it (#2888).
+      'android.permission.SCHEDULE_EXACT_ALARM',
+    ],
+    blockedPermissions: [
+      // expo-file-system and the prebuild template bring these; the app keeps
+      // its files in its own folder and draws over no other app.
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.RECORD_AUDIO',
+      'android.permission.USE_EXACT_ALARM',
+      // expo-secure-store asks for the fingerprint and expo-notifications'
+      // ShortcutBadger for the launchers' badges; the app reads no fingerprint,
+      // sets no badge and adds no shortcut.
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+      'android.permission.READ_APP_BADGE',
+      'com.android.launcher.permission.INSTALL_SHORTCUT',
+      'com.android.launcher.permission.UNINSTALL_SHORTCUT',
+      'com.android.launcher.permission.READ_SETTINGS',
+      'com.android.launcher.permission.WRITE_SETTINGS',
+      'com.anddoes.launcher.permission.UPDATE_COUNT',
+      'com.htc.launcher.permission.READ_SETTINGS',
+      'com.htc.launcher.permission.UPDATE_SHORTCUT',
+      'com.huawei.android.launcher.permission.CHANGE_BADGE',
+      'com.huawei.android.launcher.permission.READ_SETTINGS',
+      'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+      'com.majeur.launcher.permission.UPDATE_BADGE',
+      'com.oppo.launcher.permission.READ_SETTINGS',
+      'com.oppo.launcher.permission.WRITE_SETTINGS',
+      'com.sec.android.provider.badge.permission.READ',
+      'com.sec.android.provider.badge.permission.WRITE',
+      'com.sonyericsson.home.permission.BROADCAST_BADGE',
+      'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+      'me.everything.badger.permission.BADGE_COUNT_READ',
+      'me.everything.badger.permission.BADGE_COUNT_WRITE',
+    ],
   };
 }
 
@@ -107,6 +213,121 @@ function editionNotificationSounds(edition: EditionFolder, projectRoot: string):
     );
   }
   return [relative(projectRoot, file)];
+}
+
+/** The app theme's `TextView` style. */
+const MEASURED_TEXT_VIEW = 'MeasuredTextView';
+
+/**
+ * Lays every text out on Android as React Native measured it. React Native
+ * measures a text by its glyphs' advances, then draws it in a `TextView`; on
+ * Android 15 and later, for an app that targets SDK 35 or later, a `TextView`
+ * breaks its lines by the glyphs' drawn bounds and sets them at the elegant
+ * height. A heavy face's last letter reaches past its advance, so a line that
+ * measured whole wrapped in the view: a word broke inside itself («Мист /
+ * ецтво»), a label lost its end («✓ У», «суржи») and a wrapped title its
+ * second line (#2867, #2868, #2869, #2870). The app theme's `TextView` style
+ * turns both off, as React Native's own layout has them. It lives here, not in
+ * `./plugins`: the fingerprint hashes every module the app config loads, and
+ * an Android resource must leave the iOS runtime version as it is.
+ */
+export function withMeasuredTextView(config: ExpoConfig): ExpoConfig {
+  const { assignStylesValue, getAppThemeGroup } = AndroidConfig.Styles;
+  return withAndroidStyles(config, (mod) => {
+    const parent = { name: MEASURED_TEXT_VIEW, parent: 'android:Widget.Material.TextView' };
+    let styles = mod.modResults;
+    for (const name of ['android:useBoundsForWidth', 'android:elegantTextHeight']) {
+      styles = assignStylesValue(styles, { add: true, parent, name, value: 'false' });
+    }
+    mod.modResults = assignStylesValue(styles, {
+      add: true,
+      parent: getAppThemeGroup(),
+      name: 'android:textViewStyle',
+      value: `@style/${MEASURED_TEXT_VIEW}`,
+    });
+    return mod;
+  });
+}
+
+/**
+ * Writes what Android's Word widget takes from the Edition into its module's
+ * generated resources (`modules/widget`) at prebuild, so its Kotlin code
+ * holds no Edition data.
+ */
+function withAndroidWidget(
+  config: ExpoConfig,
+  resDir: string,
+  edition: AndroidWidget.AndroidWidgetEdition,
+): ExpoConfig {
+  return withDangerousMod(config, [
+    'android',
+    (modConfig) => {
+      writeAndroidWidget(resDir, edition);
+      return Promise.resolve(modConfig);
+    },
+  ]);
+}
+
+/** An Android font family as the `expo-font` config plugin declares it. */
+interface AndroidFontFamily {
+  fontFamily: string;
+  fontDefinitions: { path: string; weight: number }[];
+}
+
+/**
+ * The Edition's fonts as Android font families. Android finds an embedded
+ * font by its file name alone, so a text set in a family and a weight (ADR
+ * 0006) would draw in the system font; declared as families, each file is
+ * the family it names inside at the weight it names inside, as iOS reads
+ * them, and Android picks the face by the text's `fontWeight`.
+ */
+function androidFontFamilies(edition: EditionFolder, projectRoot: string): AndroidFontFamily[] {
+  const families = new Map<string, Map<number, string>>();
+  for (const file of edition.fonts()) {
+    const bytes = readFileSync(file);
+    const family = readFontFamily(bytes);
+    const weight = readFontWeight(bytes);
+    if (family === undefined || weight === undefined) {
+      throw new Error(`${file} has no family name or weight: is it a font?`);
+    }
+    const faces = families.get(family) ?? new Map<number, string>();
+    const taken = faces.get(weight);
+    if (taken !== undefined) {
+      throw new Error(
+        `${taken} and ${file} are both the family ${family} at weight ${String(weight)}, which Android cannot tell apart; remove one of them`,
+      );
+    }
+    families.set(family, faces.set(weight, androidCopy(file)));
+  }
+  return [...families].map(([family, faces]) => ({
+    // eslint-disable-next-line no-restricted-syntax -- the expo-font plugin's option, not a text style
+    fontFamily: family,
+    fontDefinitions: [...faces]
+      .toSorted(([a], [b]) => a - b)
+      .map(([weight, file]) => ({ path: relative(projectRoot, file), weight })),
+  }));
+}
+
+/** Every font of the Edition as Android draws it, by the family and the weight it names inside. */
+const androidFonts = (edition: EditionFolder): AndroidWidget.AndroidFont[] =>
+  androidFontFamilies(edition, '/').flatMap((family) =>
+    family.fontDefinitions.map(({ path, weight }) => ({
+      family: family.fontFamily,
+      weight,
+      file: join('/', path),
+    })),
+  );
+
+/**
+ * The font Android draws for an Edition font: its copy in the fonts' `android`
+ * folder where the Edition brings one, or the font itself. Android shapes a
+ * Stress mark by the font's anchors alone, so a font without one for a vowel
+ * draws the mark after it (#2861) where iOS sets it over; the copy adds the
+ * anchors, and iOS keeps the font as it is.
+ */
+function androidCopy(font: string): string {
+  const copy = join(dirname(font), 'android', basename(font));
+  return existsSync(copy) ? copy : font;
 }
 
 /**
@@ -267,6 +488,21 @@ function environmentVariable(name: string): string | undefined {
 }
 
 /**
+ * Sentry's Android Gradle plugin on every Android build, so a store build
+ * uploads its R8 mapping and native symbols beside the bundle's source map and
+ * an Android crash reads as plainly as an iOS one. It uploads only when the
+ * build uploads at all (`disableAutoUpload` off); no other part of it runs.
+ */
+const ANDROID_SYMBOLS = {
+  enableAndroidGradlePlugin: true,
+  includeProguardMapping: true,
+  autoUploadProguardMapping: true,
+  uploadNativeSymbols: true,
+  autoUploadNativeSymbols: true,
+  includeNativeSources: true,
+};
+
+/**
  * Sentry's build phases (ADR 0048), which upload the dSYM and the bundle's
  * source map so a crash report shows readable stacks. The org and project come
  * from the build's environment and the auth token, read by sentry-cli itself,
@@ -280,7 +516,12 @@ function sentry(): NonNullable<ExpoConfig['plugins']>[number] {
   const upload = named && environmentVariable('SENTRY_AUTH_TOKEN') !== undefined;
   return [
     '@sentry/react-native/expo',
-    named ? { organization, project, disableAutoUpload: !upload } : { disableAutoUpload: true },
+    {
+      ...(named
+        ? { organization, project, disableAutoUpload: !upload }
+        : { disableAutoUpload: true }),
+      experimental_android: ANDROID_SYMBOLS,
+    },
   ];
 }
 
@@ -426,6 +667,13 @@ function openApp(repoDir: string, build: Build): AppFolder {
   });
   const icon = app.path('icon');
   if (!existsSync(icon)) throw new Error(`The app has no icon: expected ${icon}`);
+  const notificationIcon = app.path('notificationIcon');
+  if (!existsSync(notificationIcon))
+    throw new Error(`The app has no notification icon: expected ${notificationIcon}`);
+  const { foreground, monochrome } = app.adaptiveIcon();
+  for (const layer of [foreground, monochrome]) {
+    if (!existsSync(layer)) throw new Error(`The app's adaptive icon has no layer ${layer}`);
+  }
   return app;
 }
 
@@ -436,7 +684,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   const repoDir = join(projectRoot, '../..');
   const app = openApp(repoDir, build);
   const edition = bundledEdition(join(repoDir, 'editions'), app);
-  const { name, scheme, bundleId, appGroup, domain } = app.config;
+  const { name, scheme, bundleId, appGroup, domain, appleTeamId } = app.config;
   const [language] = edition.config.locale.split('-');
 
   const widget = widgetEdition(edition, app.config);
@@ -496,6 +744,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         'com.apple.developer.applesignin': ['Default'],
       },
     },
+    android: androidConfig(app, projectRoot, listEditions(join(repoDir, 'editions'))),
     // The App Intents' titles and texts, which their Swift code names by key.
     locales: {
       [language ?? edition.config.locale]: {
@@ -511,9 +760,24 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       'expo-router',
       'expo-sqlite',
       // The Edition's fonts, embedded in the native app; the Core brings none (ADR 0006).
-      ['expo-font', { fonts: edition.fonts().map((font) => relative(projectRoot, font)) }],
+      // iOS knows each by the family inside it, Android by the families declared here.
+      [
+        'expo-font',
+        {
+          ios: { fonts: edition.fonts().map((font) => relative(projectRoot, font)) },
+          android: { fonts: androidFontFamilies(edition, projectRoot) },
+        },
+      ],
       ['expo-splash-screen', appSplash(app)],
-      ['expo-notifications', { sounds: editionNotificationSounds(edition, projectRoot) }],
+      // Android's small notification icon, tinted with the accent of the adaptive icon.
+      [
+        'expo-notifications',
+        {
+          icon: relative(projectRoot, app.path('notificationIcon')),
+          color: app.config.adaptiveIcon.backgroundColor,
+          sounds: editionNotificationSounds(edition, projectRoot),
+        },
+      ],
       // The Interface sounds play in the foreground only and record nothing.
       [
         'expo-audio',
@@ -522,7 +786,8 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       '@react-native-community/datetimepicker',
       ['expo-build-properties', { ios: { deploymentTarget: '17.0' } }],
       // The widget extension, from apps/widget/expo-target.config.json.
-      ['@bacons/apple-targets', { root: '..', match: 'widget' }],
+      // The Team ID signs the extension and keeps the plugin quiet on an Android prebuild.
+      ['@bacons/apple-targets', { root: '..', match: 'widget', appleTeamId }],
       sentry(),
       ...googleSignIn(),
     ],
@@ -535,7 +800,25 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   return withAppIntents(
     withWidgetExtension(
       // The launch screen in the splash colour, once expo-splash-screen has written it.
-      withAlternateIcons(withSplashBackground(expoConfig), app.path('appIcons')),
+      withAlternateIcons(
+        withSplashBackground(
+          withAndroidWidget(
+            withMeasuredTextView(
+              withLaunchLink(withClockDialogAccent(expoConfig, editionAccent(edition))),
+            ),
+            join(projectRoot, 'modules/widget/android/generated/res'),
+            {
+              ...widget,
+              fonts: androidFonts(edition),
+              preview: {
+                light: join(edition.dir, 'assets/widget-preview/light.png'),
+                dark: join(edition.dir, 'assets/widget-preview/dark.png'),
+              },
+            },
+          ),
+        ),
+        app.path('appIcons'),
+      ),
       join(projectRoot, '../widget'),
       widget,
     ),

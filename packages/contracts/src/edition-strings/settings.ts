@@ -131,6 +131,8 @@ export const SettingsStringsSchema = z.strictObject({
     vibration: TextSchema,
     notifications: TextSchema,
     widgets: TextSchema,
+    /** The same row on Android, whose widget is on the home screen alone. */
+    androidWidgets: TextSchema,
     textSize: TextSchema,
     appIcon: TextSchema,
     wallpaper: TextSchema,
@@ -176,6 +178,8 @@ export const SettingsStringsSchema = z.strictObject({
   widgets: z.strictObject({
     title: TextSchema,
     subtitle: TextSchema,
+    /** The same line on Android, whose widget is on the home screen alone. */
+    androidSubtitle: TextSchema,
     previews: z.strictObject({
       small: TextSchema,
       medium: TextSchema,

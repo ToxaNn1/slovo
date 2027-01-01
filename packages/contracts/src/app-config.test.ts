@@ -15,13 +15,21 @@ const config = {
   bundleId: 'app.slovo.uk',
   appleTeamId: 'A1B2C3D4E5',
   appStoreConnectAppId: '6740000000',
+  onGooglePlay: false,
   domain: 'slovo.app',
   icon: 'editions/uk/assets/icon.png',
+  adaptiveIcon: {
+    foreground: 'editions/uk/assets/android-icon-foreground.png',
+    backgroundColor: '#FF3B2F',
+    monochrome: 'editions/uk/assets/android-icon-monochrome.png',
+  },
+  notificationIcon: 'editions/uk/assets/notification-icon.png',
   appIcons: 'editions/uk/assets/app-icons/app-icons.json',
   splash: 'editions/uk/assets/splash.png',
   defaultEdition: 'uk',
   buildProfiles: {
     ios: { development: 'development', release: { beta: 'beta', production: 'production' } },
+    android: { development: 'development', release: { beta: 'beta', production: 'production' } },
   },
 };
 

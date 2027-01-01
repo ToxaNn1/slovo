@@ -50,6 +50,10 @@ describe('the AppConfig', () => {
           development: 'development-simulator',
           release: { beta: 'beta', production: 'production' },
         },
+        android: {
+          development: 'development-simulator',
+          release: { beta: 'beta', production: 'production' },
+        },
       },
     });
     expect(app.path('icon')).toBe(join(REPO_DIR, 'editions/uk/assets/icon.png'));
@@ -120,11 +124,56 @@ describe('the AppConfig', () => {
     ['appleTeamId', 'a1b2c3d4e5'],
     ['appStoreConnectAppId', 'app-1'],
     ['icon', '../icon.png'],
+    ['notificationIcon', '/notification-icon.png'],
   ])('refuses %s "%s"', (field, value) => {
     const repoDir = repoWith((config) => ({ ...config, [field]: value }));
 
     expect(fieldsOf(failureOf(() => openAppConfig(repoDir)))).toEqual([`app/app.json › ${field}`]);
   });
+
+  it('names the Android adaptive icon: its two layers in the repo and its background colour', () => {
+    expect(openAppConfig(REPO_DIR).adaptiveIcon()).toEqual({
+      foreground: join(REPO_DIR, 'editions/uk/assets/android-icon-foreground.png'),
+      monochrome: join(REPO_DIR, 'editions/uk/assets/android-icon-monochrome.png'),
+      backgroundColor: '#FF3B2F',
+    });
+  });
+
+  it('names the notification icon in the repo', () => {
+    expect(openAppConfig(REPO_DIR).path('notificationIcon')).toBe(
+      join(REPO_DIR, 'editions/uk/assets/notification-icon.png'),
+    );
+  });
+
+  it.each([
+    ['foreground', '/icon.png'],
+    ['monochrome', 'editions/../icon.png'],
+    ['backgroundColor', 'red'],
+  ])('refuses the adaptive icon\'s %s "%s"', (field, value) => {
+    const repoDir = repoWith((config) => ({
+      ...config,
+      adaptiveIcon: { ...(config['adaptiveIcon'] as Json), [field]: value },
+    }));
+
+    expect(fieldsOf(failureOf(() => openAppConfig(repoDir)))).toEqual([
+      `app/app.json › adaptiveIcon.${field}`,
+    ]);
+  });
+
+  it.each(['ios', 'android'])(
+    'needs the %s build profiles: one development profile and one store profile per Update channel',
+    (platform) => {
+      const repoDir = repoWith((config) => {
+        const profiles = config['buildProfiles'] as Record<string, Json>;
+        const { release: _release, ...rest } = profiles[platform] ?? {};
+        return { ...config, buildProfiles: { ...profiles, [platform]: rest } };
+      });
+
+      expect(fieldsOf(failureOf(() => openAppConfig(repoDir)))).toEqual([
+        `app/app.json › buildProfiles.${platform}.release`,
+      ]);
+    },
+  );
 
   it('reports a missing AppConfig', () => {
     const repoDir = mkdtempSync(join(tmpdir(), 'slovo-repo-'));

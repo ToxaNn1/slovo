@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useCardFoot } from '../primitives/card-foot';
 import { useOnFeedPhoto } from '../providers/FeedBackgroundProvider';
 import { useCardRoom } from '../primitives/FeedPageFrame';
 import { PagerScrollView } from '../primitives/VerticalPager';
@@ -13,6 +14,8 @@ import { space } from '../tokens';
 export interface EntryCardPage {
   /** Names the frame `<testID>-frame` and the scroll `<testID>-scroll`. */
   testID: string;
+  /** The safe area the page runs into at its foot; none over the tab bar. */
+  under?: number;
 }
 
 /**
@@ -33,14 +36,16 @@ export function CardPage({
 }) {
   const room = useCardRoom();
   const onPhoto = useOnFeedPhoto();
+  const cardFoot = useCardFoot(page.under);
   return framed ? (
     <View
       testID={`${page.testID}-frame`}
       style={[
         styles.page,
         styles.content,
+        // Over a photo the card's tabs lie at the page's foot, which `FeedPageGround` clears.
+        { paddingBottom: onPhoto ? 0 : cardFoot },
         { paddingTop: room.framed },
-        onPhoto && styles.toTheFoot,
       ]}
     >
       {children}
@@ -48,7 +53,11 @@ export function CardPage({
   ) : (
     <PagerScrollView
       testID={`${page.testID}-scroll`}
-      contentContainerStyle={[styles.content, { paddingTop: room.scrolled }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: cardFoot },
+        { paddingTop: room.scrolled },
+      ]}
     >
       {children}
     </PagerScrollView>
@@ -57,7 +66,6 @@ export function CardPage({
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  // The card closer to the edges, the board's 24 points over the bottom.
-  content: { flexGrow: 1, paddingHorizontal: space[3], paddingBottom: space[6] },
-  toTheFoot: { paddingBottom: 0 },
+  // The card closer to the edges; the room under it is `useCardFoot`.
+  content: { flexGrow: 1, paddingHorizontal: space[3] },
 });

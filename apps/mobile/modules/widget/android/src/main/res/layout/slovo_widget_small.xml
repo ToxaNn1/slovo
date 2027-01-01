@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small widget: the sticker and the SLOVO mark over the headline and its red bar. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/slovo_widget_tile"
+  android:clipToOutline="true"
+  tools:targetApi="s">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layout_marginRight="@dimen/slovo_widget_shadow"
+    android:layout_marginBottom="@dimen/slovo_widget_shadow"
+    android:paddingLeft="@dimen/slovo_widget_padding_small"
+    android:paddingTop="@dimen/slovo_widget_padding_small"
+    android:paddingRight="@dimen/slovo_widget_padding_small"
+    android:paddingBottom="@dimen/slovo_widget_padding_small">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="horizontal">
+
+      <include layout="@layout/slovo_widget_sticker" />
+
+      <FrameLayout style="@style/SlovoWidgetGap" />
+
+      <ImageView
+        style="@style/SlovoWidgetArt"
+        android:src="@drawable/slovo_widget_mark" />
+    </LinearLayout>
+
+    <FrameLayout
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+
+      <ImageView
+        android:id="@+id/slovo_widget_headline"
+        style="@style/SlovoWidgetText"
+        android:layout_gravity="bottom|left"
+        android:tint="@color/slovo_widget_ink" />
+    </FrameLayout>
+
+    <ImageView
+      style="@style/SlovoWidgetArt"
+      android:layout_marginTop="7dp"
+      android:src="@drawable/slovo_widget_bar_small" />
+  </LinearLayout>
+</FrameLayout>

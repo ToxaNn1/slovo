@@ -1,3 +1,4 @@
+import type { Platform } from '@slovo/contracts';
 import type { AnalyticsEvent, AnalyticsEvents, AnalyticsPort } from '@slovo/core';
 import type { PostHog, PostHogOptions } from 'posthog-react-native';
 
@@ -110,13 +111,15 @@ function questionnaireAnswer(
  * opts the client out and drops the events still waiting; the next event, once it is on again, opts it back in.
  * The Install id is the distinct id (ADR 0068, 0089): the client is told it
  * once, when its own differs. Each event carries the Variant of every switch
- * under test as `variant_<feature>`. A questionnaire answer is also kept as a
+ * under test as `variant_<feature>`, and the platform the app runs on as
+ * `platform` (`ios`, `android`), so the admin reads each apart. A questionnaire answer is also kept as a
  * person property, `questionnaire_<question>`, without reloading feature flags.
  * Without a key (`EXPO_PUBLIC_POSTHOG_KEY` in the build's environment) it
  * sends nothing.
  */
 export function postHogAnalytics(
   apiKey: string | undefined,
+  platform: Platform,
   create: (apiKey: string) => PostHogClient = createPostHog,
 ): AnalyticsPort {
   if (apiKey === undefined || apiKey === '')
@@ -131,6 +134,7 @@ export function postHogAnalytics(
         ...properties,
         edition: reader.edition,
         signedIn: reader.signedIn,
+        platform,
         ...reader.variants,
       });
       const answer = questionnaireAnswer(event, properties);
@@ -141,13 +145,3 @@ export function postHogAnalytics(
     },
   };
 }
-
-/**
- * The app's Analytics port. A build against the Staging Deployment sends
- * nothing (ADR 0168): eas.json can't blank the key of the EAS environment.
- */
-export const deviceAnalytics = postHogAnalytics(
-  process.env.EXPO_PUBLIC_SLOVO_API_URL === 'https://staging.slovoapp.org'
-    ? undefined
-    : process.env.EXPO_PUBLIC_POSTHOG_KEY,
-);

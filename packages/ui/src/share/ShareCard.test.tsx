@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
+import { poster } from '../tokens';
 import { ShareCard, type ShareCardProps } from './ShareCard';
 import { testStrings } from '../test-strings';
 
@@ -262,6 +263,14 @@ describe("a Share Card's headline", () => {
 
     // 87 on the board's 360 points, on a card 300 wide.
     expect(drawn()?.fontSize).toBeCloseTo((87 * 300) / 360);
+  });
+
+  it("leaves a word that fills its line the card's side to spare, so rounded letters never break it", async () => {
+    await renderCard(word, 'story');
+    await measureCard({ line: 400, words: [400] });
+
+    // The board's side on its 360 points, on a card 300 wide.
+    expect(drawn()?.marginRight).toBeCloseTo((-poster.side * 300) / 360);
   });
 
   it('breaks a phrase between its words at the size that fits', async () => {

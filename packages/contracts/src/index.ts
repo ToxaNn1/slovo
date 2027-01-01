@@ -3,6 +3,7 @@ export {
   AppIconsSchema,
   type AppIcons,
   editionSite,
+  googlePlayAddress,
   DomainSchema,
   appReleaseProblems,
   type AppConfig,

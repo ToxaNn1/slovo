@@ -1,5 +1,6 @@
 import type { EntryMenuPin } from '@slovo/ui';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { useComposition } from '../composition';
 import { logError } from '../diagnostics/log';
@@ -9,11 +10,11 @@ import { togglePinnedWord } from './pinned-word';
 
 /**
  * The Pinned Word item of an Entry's «⋯» sheet, «Закріпити на віджеті» or
- * «Відкріпити»: there only while `widgetPin` is on in effect, and once the
+ * «Відкріпити»: there only on iOS, until Android's widget has its look (#2834), while `widgetPin` is on in effect, and once the
  * sheet has read, each time it opens, whether this Entry is pinned now.
  */
 export function usePinnedWordItem(entryId: string, open: boolean): EntryMenuPin | undefined {
-  const on = useEditionInEffect().isFeatureEnabled('widgetPin');
+  const on = useEditionInEffect().isFeatureEnabled('widgetPin') && Platform.OS === 'ios';
   const composition = useComposition();
   const [known, setKnown] = useState<{ entryId: string; pinned: boolean }>();
   useEffect(() => {

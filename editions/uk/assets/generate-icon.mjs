@@ -7,6 +7,13 @@
 // (`app-icons/<id>-preview.png`); the default icon is also `icon.png`.
 // Opaque RGB, as the App Store asks.
 //
+// It also writes the mark for Android, on transparency with the S cut out of
+// the wedge: `android-icon-foreground.png`, the ink layer of the adaptive icon
+// (the AppConfig gives the red behind it, which shows through the S),
+// `android-icon-monochrome.png`, the same in white for the launcher to tint as
+// a themed icon, and `notification-icon.png`, the small notification icon in
+// white on 96 pixels, its wedge 20 of the 24 dp of its frame high.
+//
 //   node editions/uk/assets/generate-icon.mjs
 //
 // The output is deterministic: the same script writes the same bytes.
@@ -27,6 +34,15 @@ const SAMPLES = 4;
 const WEDGE = 'M102 276L922 92V932L102 747z';
 const LETTER =
   'M730 409H612c0-26-27-38-74-38-42 0-69 15-69 38 0 60 266 40 266 204 0 100-80 158-196 158-124 0-198-66-198-162h118c0 32 30 44 78 44 45 0 80-10 80-40 0-64-266-46-266-212 0-90 76-148 187-148 116 0 192 62 192 156z';
+/** The mark scaled about the centre of its 1024 box, whose middle is the wedge's too. */
+const centred = (scale) => ({ x: (SIZE / 2) * (1 - scale), y: (SIZE / 2) * (1 - scale), scale });
+/** The mark on a layer of the adaptive icon: its corners stay in the middle 61% no launcher masks. */
+const ADAPTIVE_PLACE = centred(0.53);
+/** The notification icon's side in pixels: 24 dp at the densest screen's 4× scale. */
+const NOTIFICATION_SIZE = 96;
+/** The mark on the notification icon: the wedge, 840 high in its box, 20 of the 24 dp. */
+const NOTIFICATION_PLACE = centred(((20 / 24) * SIZE) / 840);
+
 /** Where «Рупор» stands in the 1024 box: its 150 × 112 drawing, moved and scaled. */
 const MASCOT_PLACE = { x: 40, y: 150, scale: 6.5 };
 
@@ -289,6 +305,24 @@ function drawIcon(icon, size) {
   return picture.rows();
 }
 
+/** The mark alone in `hex` on transparency, as RGBA PNG rows: the wedge with the S cut out of it. */
+function drawCutMark(size, hex, place) {
+  // Drawn white on black, a channel says how much of a pixel the mark covers.
+  const picture = canvas(size, '#000000');
+  picture.fill(WEDGE, '#FFFFFF', { place });
+  picture.fill(LETTER, '#000000', { place });
+  const covered = picture.rows();
+  const colour = rgb(hex);
+  const rows = Buffer.alloc((size * 4 + 1) * size);
+  for (let y = 0; y < size; y += 1)
+    for (let x = 0; x < size; x += 1)
+      rows.set(
+        [...colour, covered[y * (size * 3 + 1) + 1 + x * 3]],
+        y * (size * 4 + 1) + 1 + x * 4,
+      );
+  return rows;
+}
+
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -310,13 +344,13 @@ function chunk(type, data) {
   return Buffer.concat([length, body, crc]);
 }
 
-/** PNG rows as an opaque RGB PNG file. */
-function png(size, rows) {
+/** PNG rows as a PNG file: opaque RGB, or RGBA with `alpha`. */
+function png(size, rows, { alpha = false } = {}) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
   header.writeUInt8(8, 8); // bits per channel
-  header.writeUInt8(2, 9); // RGB, no alpha
+  header.writeUInt8(alpha ? 6 : 2, 9); // RGBA or RGB
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', header),
@@ -335,3 +369,16 @@ for (const icon of list.icons) {
   );
   if (icon.id === list.default) writeFileSync(here('icon.png'), full);
 }
+
+const androidMarks = [
+  { file: 'android-icon-foreground.png', size: SIZE, hex: '#140C0A', place: ADAPTIVE_PLACE },
+  { file: 'android-icon-monochrome.png', size: SIZE, hex: '#FFFFFF', place: ADAPTIVE_PLACE },
+  {
+    file: 'notification-icon.png',
+    size: NOTIFICATION_SIZE,
+    hex: '#FFFFFF',
+    place: NOTIFICATION_PLACE,
+  },
+];
+for (const { file, size, hex, place } of androidMarks)
+  writeFileSync(here(file), png(size, drawCutMark(size, hex, place), { alpha: true }));

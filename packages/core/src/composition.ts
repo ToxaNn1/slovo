@@ -357,6 +357,7 @@ export async function openComposition({
   const reservedWords = createReservedWords({ userState });
   const widget = createWidget({
     edition,
+    comparison,
     entries,
     favorites,
     collections,

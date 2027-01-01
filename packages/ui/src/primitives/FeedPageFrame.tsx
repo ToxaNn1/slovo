@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { space } from '../tokens';
+import { useCardFoot } from './card-foot';
 import { FeedPageGround } from './FeedPageGround';
 
 /**
@@ -86,6 +87,7 @@ export function FeedPageFrame({
 }) {
   const clearance = feedClearance(header);
   const { card, hanging } = clearance;
+  const cardFoot = useCardFoot();
   const room = useMemo(() => ({ framed: card, scrolled: hanging }), [card, hanging]);
   return (
     <FeedPageGround testID={`feed-card-${String(position)}`} top={header.top}>
@@ -94,7 +96,12 @@ export function FeedPageFrame({
       ) : (
         <View
           testID={`feed-card-${String(position)}-frame`}
-          style={[styles.page, layouts[layout.style], { paddingTop: clearance[layout.under] }]}
+          style={[
+            styles.page,
+            layouts[layout.style],
+            layout.style === 'hero' && { paddingBottom: cardFoot },
+            { paddingTop: clearance[layout.under] },
+          ]}
         >
           {children}
         </View>
@@ -109,8 +116,8 @@ const styles = StyleSheet.create({
 
 const layouts = StyleSheet.create({
   // A card the page's height, closer to the edges, as the Word card (owner 16.11), the
-  // Weekly Recap's page too, which ends where the Word card ends (owner 30.11).
-  hero: { flexGrow: 1, paddingHorizontal: space[3], paddingBottom: space[6] },
+  // Weekly Recap's page too, which ends where the Word card ends (owner 30.11): the room under both is `useCardFoot`.
+  hero: { flexGrow: 1, paddingHorizontal: space[3] },
   // The end-of-Cycle card and a Feed Notice but Yesterday sit in the middle of the page.
   centred: { paddingHorizontal: space[6], paddingBottom: space[6] },
   // A Feed Notice that fills its page to 12 points from its sides and foot: the goal-reached

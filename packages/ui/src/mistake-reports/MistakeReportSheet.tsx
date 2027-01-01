@@ -1,5 +1,5 @@
 import { REPORT_COMMENT_LENGTH, type EntryMistakeType } from '@slovo/contracts';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Keyboard,
   Pressable,
@@ -15,6 +15,7 @@ import { BottomSheet } from '../primitives/BottomSheet';
 import { Button } from '../primitives/Button';
 import { ChoiceMark } from '../primitives/ChoiceMark';
 import { SheetTitle } from '../primitives/SheetParts';
+import { useFieldOverKeyboard } from '../primitives/use-field-over-keyboard';
 import { WholeWordsText } from '../primitives/WholeWordsText';
 import { fill, useEdition } from '../providers/EditionProvider';
 import { useTokens } from '../providers/TokensProvider';
@@ -102,19 +103,9 @@ export function MistakeReportSheet(
   // field, which then leaves the field below the fold; scroll once it settles.
   // A drag that closes the keyboard scrolls the content up as the sheet grows
   // back, which left the field under «Надіслати» (QA 10.12): scroll then too.
-  useEffect(() => {
-    if (!visible) return undefined;
-    const toField = () => {
-      scroll.current?.scrollToEnd({ animated: true });
-    };
-    const listeners = [
-      Keyboard.addListener('keyboardDidShow', toField),
-      Keyboard.addListener('keyboardDidHide', toField),
-    ];
-    return () => {
-      for (const listener of listeners) listener.remove();
-    };
-  }, [visible]);
+  const onScrollLayout = useFieldOverKeyboard(visible, () => {
+    scroll.current?.scrollToEnd({ animated: true });
+  });
   // «Інше» takes a comment, so the field says so rather than «необовʼязково» (QA 10.12).
   const commentLabel = type === 'other' ? sheet.commentRequired : sheet.comment;
 
@@ -122,13 +113,12 @@ export function MistakeReportSheet(
     <BottomSheet visible={visible} onClose={onClose} testID={testID}>
       {/* Above the scroll, so the title stays in sight while the keyboard is up, and on one line
           on every phone: «ПОВІДОМИТИ ПРО ПОМИЛКУ» wrapped even on the largest (QA 10.12). */}
-      <SheetTitle numberOfLines={1}>
-        {about === 'options' ? sheet.roundTitle : sheet.action}
-      </SheetTitle>
+      <SheetTitle oneLine>{about === 'options' ? sheet.roundTitle : sheet.action}</SheetTitle>
       <ScrollView
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         ref={scroll}
+        onLayout={onScrollLayout}
         testID={`${testID}-content`}
         bounces={false}
         keyboardDismissMode="on-drag"
@@ -184,7 +174,11 @@ export function MistakeReportSheet(
               {...roleTextSize('fieldLabel')}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
-              style={[typeStyle('fieldLabel', tokens), { color: colors.muted }]}
+              style={[
+                typeStyle('fieldLabel', tokens),
+                styles.commentLabel,
+                { color: colors.muted },
+              ]}
             >
               {commentLabel}
             </Text>
@@ -267,6 +261,8 @@ const styles = StyleSheet.create({
   // With no types above it, the field starts right under the title.
   commentAlone: { marginTop: 0 },
   commentHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: space[3] },
+  // At the largest text size the label wraps, so the counter beside it stays whole.
+  commentLabel: { flexShrink: 1 },
   field: {
     minHeight: minTouchTarget * 2,
     borderWidth: mistakeReportField.border,

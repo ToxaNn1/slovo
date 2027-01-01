@@ -1,4 +1,8 @@
-import { ALL_EDITIONS, type AnalyticsReaders } from '@slovo/contracts/admin-api';
+import {
+  ALL_EDITIONS,
+  type AnalyticsPlatform,
+  type AnalyticsReaders,
+} from '@slovo/contracts/admin-api';
 import type {
   AdminAnalytics,
   AnalyticsScope,
@@ -58,13 +62,20 @@ export function analyticsProcedures({
 
   /** The events a PostHog-backed Аналітика read counts, from its input. */
   function scopeOf(
-    input: { editionId: string; from: string; to: string; readers: AnalyticsReaders },
+    input: {
+      editionId: string;
+      from: string;
+      to: string;
+      readers: AnalyticsReaders;
+      platform: AnalyticsPlatform;
+    },
     errors: { NOT_FOUND: () => Error },
   ): AnalyticsScope {
     return {
       editionIds: editionIdsOf(input.editionId, errors),
       period: periodOf(input),
       readers: input.readers,
+      platform: input.platform,
     };
   }
 
@@ -216,7 +227,11 @@ export function analyticsProcedures({
       postHogTab(
         () =>
           analytics.variants(
-            { editionIds: editionIdsOf(input.editionId, errors), readers: input.readers },
+            {
+              editionIds: editionIdsOf(input.editionId, errors),
+              readers: input.readers,
+              platform: input.platform,
+            },
             input.feature,
           ),
         { context, errors },

@@ -6,7 +6,7 @@ import type {
   Weekday,
   WordSource,
 } from '@slovo/core';
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 
 import { useComposition } from '../composition';
@@ -14,6 +14,7 @@ import { logError } from '../diagnostics/log';
 import { edition, editionStrings } from '../edition/edition';
 import { keep } from '../keep';
 import { useSubscribed } from '../opening';
+import { useShell } from '../shell-value';
 import { notificationsSummary } from './notifications-summary';
 
 /** The Notification times and the sound as they stand, kept up to date. */
@@ -35,6 +36,29 @@ export function openNotificationSettings(): void {
   Linking.openSettings().catch((error: unknown) => {
     logError("Could not open the app's iOS settings", error);
   });
+}
+
+/** Stays unsubscribed where there is no exact-alarm permission. */
+const noSubscription = () => () => undefined;
+
+/**
+ * What the «Точний час» row opens, or undefined when it doesn't show: it shows
+ * on Android 12+ while the switch «Сповіщення» shows on and the reader hasn't
+ * allowed the exact time, read again on each return to the app (#2888).
+ */
+export function useExactTimeOffer(): (() => void) | undefined {
+  const { exactAlarm } = useShell();
+  const shownOn = useNotificationsShownOn();
+  const allowed = useSyncExternalStore(
+    exactAlarm?.subscribe ?? noSubscription,
+    () => exactAlarm?.allowed() ?? true,
+  );
+  if (exactAlarm === undefined || !shownOn || allowed) return undefined;
+  return () => {
+    exactAlarm.openSettings().catch((error: unknown) => {
+      logError('Could not open the page of exact alarms', error);
+    });
+  };
 }
 
 /** The value of the «Сповіщення» row of Settings: the Word's and the Reminder's times, or «Вимкнено». */

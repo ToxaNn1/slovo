@@ -6,6 +6,7 @@ import { useTokens } from '../providers/TokensProvider';
 import {
   oneLineBreakMode,
   minTouchTarget,
+  paddedTypeStyle,
   searchFieldDrawing,
   typeStyle,
   roleTextSize,
@@ -62,7 +63,7 @@ export function SearchField({
         spellCheck={false}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
-        style={[typeStyle('searchText', tokens), styles.input, { color: colors.ink }]}
+        style={[paddedTypeStyle('searchText', tokens), styles.input, { color: colors.ink }]}
       />
       {value.length > 0 && (
         <Pressable
@@ -174,6 +175,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     alignSelf: 'stretch',
+    // Android's own padding would move the text off the middle of the box.
+    paddingVertical: 0,
   },
   placeholder: { flex: 1, minWidth: 0 },
   clear: {

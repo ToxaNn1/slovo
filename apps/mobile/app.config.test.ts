@@ -6,12 +6,13 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
 import {
@@ -23,6 +24,7 @@ import {
   REPO_DIR,
   type EditionFolder,
 } from '@slovo/language-pack/edition';
+import { designTokens, typeRoles } from '@slovo/ui/tokens';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { compileModsAsync } from 'expo/config-plugins';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -120,6 +122,14 @@ function editJson(file: string, edit: (json: Record<string, unknown>) => unknown
     file,
     JSON.stringify(edit(JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>)),
   );
+}
+
+/** The options the config passes to `expo-font`. */
+interface FontOptions {
+  ios: { fonts: string[] };
+  android: {
+    fonts: { fontFamily: string; fontDefinitions: { path?: string; weight: number }[] }[];
+  };
 }
 
 /** The options the config passes to the named config plugin. */
@@ -239,11 +249,16 @@ function fontWithNames(
     table.writeUInt16BE(offset, record + 10);
     offset += texts[index]?.length ?? 0;
   });
-  const header = Buffer.alloc(12 + 16);
-  header.writeUInt16BE(1, 4);
-  header.write('name', 12, 'latin1');
+  // An OS/2 table that names the Black weight, as the font the test replaces does.
+  const os2 = Buffer.alloc(6);
+  os2.writeUInt16BE(900, 4);
+  const header = Buffer.alloc(12 + 2 * 16);
+  header.writeUInt16BE(2, 4);
+  header.write('OS/2', 12, 'latin1');
   header.writeUInt32BE(header.length, 12 + 8);
-  return Buffer.concat([header, table, ...texts]);
+  header.write('name', 12 + 16, 'latin1');
+  header.writeUInt32BE(header.length + os2.length, 12 + 16 + 8);
+  return Buffer.concat([header, os2, table, ...texts]);
 }
 
 describe('app config', () => {
@@ -282,6 +297,135 @@ describe('app config', () => {
     expect(config.ios?.bundleIdentifier).toBe('app.slovo.uk');
     expect(config.icon).toMatch(/editions\/uk\/assets\/icon\.png$/);
     expect(config.ios?.infoPlist?.['CFBundleDevelopmentRegion']).toBe('uk');
+  });
+
+  describe('Android (ADR 0249)', () => {
+    it('names the Android package by the bundle id, one id in both stores', () => {
+      expect(appConfig(context).android?.package).toBe(app.config.bundleId);
+    });
+
+    it('draws the adaptive icon from the AppConfig: the wedge on its red, and a monochrome layer for a themed icon', () => {
+      const { adaptiveIcon } = appConfig(context).android ?? {};
+
+      expect(adaptiveIcon).toEqual({
+        foregroundImage: '../../editions/uk/assets/android-icon-foreground.png',
+        backgroundColor: '#FF3B2F',
+        monochromeImage: '../../editions/uk/assets/android-icon-monochrome.png',
+      });
+    });
+
+    it('fails clearly when a layer of the adaptive icon is missing', () => {
+      const missing = repoWithEdition(() => undefined, {
+        editApp: (config) => {
+          config['adaptiveIcon'] = {
+            ...(config['adaptiveIcon'] as Record<string, unknown>),
+            monochrome: 'editions/uk/assets/missing.png',
+          };
+        },
+      });
+
+      expect(() => appConfig(missing)).toThrow(
+        /adaptive icon.*editions\/uk\/assets\/missing\.png/s,
+      );
+    });
+
+    it("opens each Edition's Collection Links of the app's domain in the app, verified against the domain", () => {
+      const otherDomain = repoWithEdition(() => undefined, {
+        editApp: (config) => {
+          config['domain'] = 'links.slovo.test';
+        },
+      });
+
+      expect(appConfig(otherDomain).android?.intentFilters).toEqual([
+        {
+          action: 'VIEW',
+          autoVerify: true,
+          data: [{ scheme: 'https', host: 'links.slovo.test', pathPrefix: '/uk/c/' }],
+          category: ['BROWSABLE', 'DEFAULT'],
+        },
+      ]);
+    });
+
+    it('resizes the screen above the keyboard', () => {
+      expect(appConfig(context).android?.softwareKeyboardLayoutMode).toBe('resize');
+    });
+
+    it('keeps what the app stores on the phone out of the system backup', () => {
+      expect(appConfig(context).android?.allowBackup).toBe(false);
+    });
+
+    it('asks only for what the app uses: the network, notifications, their return after a restart, vibration and their exact time', () => {
+      expect(appConfig(context).android?.permissions).toEqual([
+        'android.permission.INTERNET',
+        'android.permission.POST_NOTIFICATIONS',
+        'android.permission.RECEIVE_BOOT_COMPLETED',
+        'android.permission.VIBRATE',
+        'android.permission.SCHEDULE_EXACT_ALARM',
+      ]);
+    });
+
+    it("drops the storage, overlay and microphone permissions its libraries would bring, and the alarm clocks' exact alarm", () => {
+      expect(appConfig(context).android?.blockedPermissions).toEqual([
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.RECORD_AUDIO',
+        'android.permission.USE_EXACT_ALARM',
+        'android.permission.USE_BIOMETRIC',
+        'android.permission.USE_FINGERPRINT',
+        'android.permission.READ_APP_BADGE',
+        'com.android.launcher.permission.INSTALL_SHORTCUT',
+        'com.android.launcher.permission.UNINSTALL_SHORTCUT',
+        'com.android.launcher.permission.READ_SETTINGS',
+        'com.android.launcher.permission.WRITE_SETTINGS',
+        'com.anddoes.launcher.permission.UPDATE_COUNT',
+        'com.htc.launcher.permission.READ_SETTINGS',
+        'com.htc.launcher.permission.UPDATE_SHORTCUT',
+        'com.huawei.android.launcher.permission.CHANGE_BADGE',
+        'com.huawei.android.launcher.permission.READ_SETTINGS',
+        'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+        'com.majeur.launcher.permission.UPDATE_BADGE',
+        'com.oppo.launcher.permission.READ_SETTINGS',
+        'com.oppo.launcher.permission.WRITE_SETTINGS',
+        'com.sec.android.provider.badge.permission.READ',
+        'com.sec.android.provider.badge.permission.WRITE',
+        'com.sonyericsson.home.permission.BROADCAST_BADGE',
+        'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+        'me.everything.badger.permission.BADGE_COUNT_READ',
+        'me.everything.badger.permission.BADGE_COUNT_WRITE',
+      ]);
+    });
+
+    it('gives the widget extension the Team ID, so the Apple targets plugin has nothing to warn about on an Android prebuild', () => {
+      expect(pluginOptions(appConfig(context), '@bacons/apple-targets')).toMatchObject({
+        appleTeamId: app.config.appleTeamId,
+      });
+    });
+
+    it('refuses a release build for Android of an app with the placeholder domain and no Team ID, as for iOS', () => {
+      vi.stubEnv('EAS_BUILD_PLATFORM', 'android');
+      vi.stubEnv('EAS_BUILD_PROFILE', 'production');
+      vi.stubEnv('EXPO_PUBLIC_SLOVO_API_URL', 'https://api.example.com');
+
+      expect(() =>
+        appConfig(
+          repoWithEdition(() => undefined, {
+            editApp: (config) => {
+              config['domain'] = 'slovo.example';
+              config['appleTeamId'] = '';
+            },
+          }),
+        ),
+      ).toThrow(/app\/app\.json › domain.*app\/app\.json › appleTeamId/s);
+    });
+
+    it('refuses a notification sound whose name is not an Android resource name', () => {
+      const named = repoWithEdition((config) => {
+        config['notificationSound'] = 'Notification-Sound.wav';
+      });
+
+      expect(() => appConfig(named)).toThrow(/notificationSound.*lower-case/s);
+    });
   });
 
   it('carries the version of the milestone the code belongs to (ADR 0044)', () => {
@@ -368,21 +512,130 @@ describe('app config', () => {
     expect(appConfig(repoWithEdition(() => undefined)).ios?.bundleIdentifier).toBe('app.slovo.uk');
   });
 
-  it("embeds the Edition's fonts in the native app", () => {
-    const { fonts } = pluginOptions(appConfig(context), 'expo-font') as { fonts: string[] };
+  it("embeds the Edition's fonts in the iOS app, which knows each by the family in its file", () => {
+    const { fonts } = (pluginOptions(appConfig(context), 'expo-font') as FontOptions).ios;
 
     expect(fonts).toEqual(
       [
         'Onest-Bold.ttf',
+        'Onest-ExtraBold.ttf',
         'Onest-Medium.ttf',
         'Onest-Regular.ttf',
         'Onest-SemiBold.ttf',
         'Unbounded-Black.ttf',
+        'Unbounded-Bold.ttf',
         'Unbounded-ExtraBold.ttf',
+        'Unbounded-Medium.ttf',
         'Unbounded-Regular.ttf',
         'Unbounded-SemiBold.ttf',
       ].map((file) => `../../editions/uk/assets/fonts/${file}`),
     );
+  });
+
+  describe('Android fonts', () => {
+    /** The Android families the config declares, each as its weights and the file drawn at each. */
+    function androidFamilies(repo: ConfigContext = context) {
+      const { android } = pluginOptions(appConfig(repo), 'expo-font') as FontOptions;
+      return Object.fromEntries(
+        android.fonts.map(({ fontFamily, fontDefinitions }) => [
+          fontFamily,
+          Object.fromEntries(
+            fontDefinitions.map(({ weight, path }) => [weight, basename(path ?? '')]),
+          ),
+        ]),
+      );
+    }
+
+    it('declares every family of the tokens and the Word of the Day font, each weight drawn by its own file', () => {
+      const families = androidFamilies();
+      const tokens = designTokens(ukrainian.readIfPresent('tokens') ?? {});
+
+      expect(Object.keys(families).toSorted()).toEqual(
+        [...new Set([tokens.fontFamilies.word, tokens.fontFamilies.ui, 'Unbounded'])].toSorted(),
+      );
+      expect(families).toEqual({
+        Onest: {
+          400: 'Onest-Regular.ttf',
+          500: 'Onest-Medium.ttf',
+          600: 'Onest-SemiBold.ttf',
+          700: 'Onest-Bold.ttf',
+          800: 'Onest-ExtraBold.ttf',
+        },
+        Unbounded: {
+          400: 'Unbounded-Regular.ttf',
+          500: 'Unbounded-Medium.ttf',
+          600: 'Unbounded-SemiBold.ttf',
+          700: 'Unbounded-Bold.ttf',
+          800: 'Unbounded-ExtraBold.ttf',
+          900: 'Unbounded-Black.ttf',
+        },
+      });
+    });
+
+    it('has a face of its own at every weight a type role sets in its family', () => {
+      const families = androidFamilies();
+      const tokens = designTokens(ukrainian.readIfPresent('tokens') ?? {});
+
+      for (const { family, weight } of Object.values(typeRoles)) {
+        const drawn = tokens.fontFamilies[family];
+        const faces = (typeof drawn === 'string' ? families[drawn] : undefined) ?? {};
+        expect(Object.keys(faces), `${family} ${weight}`).toContain(weight);
+      }
+    });
+
+    it('takes the family and the weight from the font file, not from its name', () => {
+      const repo = repoWithEdition(() => undefined, {
+        change: (edition) => {
+          const fonts = join(edition.dir, FONTS_DIR);
+          renameSync(join(fonts, 'Onest-Bold.ttf'), join(fonts, 'Plain.ttf'));
+        },
+      });
+
+      expect(androidFamilies(repo)['Onest']).toMatchObject({ 700: 'Plain.ttf' });
+    });
+
+    it('declares each font file once, drawn from its Android copy where the Edition brings one', () => {
+      const { android, ios } = pluginOptions(appConfig(context), 'expo-font') as FontOptions;
+      const paths = android.fonts.flatMap(({ fontDefinitions }) =>
+        fontDefinitions.map(({ path }) => path ?? ''),
+      );
+      const androidCopy = (font: string) => {
+        const copy = join(dirname(font), 'android', basename(font));
+        return existsSync(join(context.projectRoot, copy)) ? copy : font;
+      };
+
+      expect(paths.toSorted()).toEqual(ios.fonts.map(androidCopy).toSorted());
+    });
+
+    // Onest has no anchor for the Stress mark over а, є, і, о, у, А, Є and О, and Android's
+    // shaping then draws the mark after its vowel (#2861): Android takes copies with the anchors.
+    it("draws Onest from the Edition's Android copies and Unbounded from its own files", () => {
+      const { android, ios } = pluginOptions(appConfig(context), 'expo-font') as FontOptions;
+      const pathOf = (family: string, weight: number) =>
+        android.fonts
+          .find(({ fontFamily }) => fontFamily === family)
+          ?.fontDefinitions.find((face) => face.weight === weight)?.path;
+
+      expect(pathOf('Onest', 600)).toBe(
+        '../../editions/uk/assets/fonts/android/Onest-SemiBold.ttf',
+      );
+      expect(pathOf('Unbounded', 900)).toBe('../../editions/uk/assets/fonts/Unbounded-Black.ttf');
+      expect(ios.fonts).toContain('../../editions/uk/assets/fonts/Onest-SemiBold.ttf');
+      expect(ios.fonts.some((font) => font.includes('/android/'))).toBe(false);
+    });
+
+    it('fails clearly when two font files of one family have the same weight', () => {
+      const repo = repoWithEdition(() => undefined, {
+        change: (edition) => {
+          const fonts = join(edition.dir, FONTS_DIR);
+          cpSync(join(fonts, 'Onest-Bold.ttf'), join(fonts, 'Onest-Heavy.ttf'));
+        },
+      });
+
+      expect(() => appConfig(repo)).toThrow(
+        /Onest-Bold\.ttf and .*Onest-Heavy\.ttf are both the family Onest at weight 700/,
+      );
+    });
   });
 
   it('refuses an Edition that brings no fonts, since its Word of the Day font is then missing', () => {
@@ -397,7 +650,7 @@ describe('app config', () => {
 
   it('embeds the Word of the Day font and passes its family on to the app, naming no Edition', () => {
     const config = appConfig(context);
-    const { fonts } = pluginOptions(config, 'expo-font') as { fonts: string[] };
+    const { fonts } = (pluginOptions(config, 'expo-font') as FontOptions).ios;
 
     expect(fonts).toContain('../../editions/uk/assets/fonts/Unbounded-Black.ttf');
     // The app learns its active Edition at launch (ADR 0065), not from the build.
@@ -497,10 +750,24 @@ describe('app config', () => {
     );
   });
 
-  it('bundles the notification sound of the Edition through expo-notifications', () => {
+  it("bundles the Edition's notification sound and Android's small icon in the accent through expo-notifications", () => {
     expect(pluginOptions(appConfig(context), 'expo-notifications')).toEqual({
+      icon: '../../editions/uk/assets/notification-icon.png',
+      color: '#FF3B2F',
       sounds: ['../../editions/uk/assets/notification.wav'],
     });
+  });
+
+  it('fails clearly when the notification icon is missing', () => {
+    const missing = repoWithEdition(() => undefined, {
+      editApp: (config) => {
+        config['notificationIcon'] = 'editions/uk/assets/missing.png';
+      },
+    });
+
+    expect(() => appConfig(missing)).toThrow(
+      /notification icon.*editions\/uk\/assets\/missing\.png/s,
+    );
   });
 
   it('links the audio of the Interface sounds without the microphone or background playback', () => {
@@ -516,7 +783,9 @@ describe('app config', () => {
       delete config['notificationSound'];
     });
 
-    expect(pluginOptions(appConfig(withoutSound), 'expo-notifications')).toEqual({ sounds: [] });
+    expect(pluginOptions(appConfig(withoutSound), 'expo-notifications')).toMatchObject({
+      sounds: [],
+    });
   });
 
   it('shares the App Group derived from the bundle id between the app and the widget', () => {
@@ -545,7 +814,7 @@ describe('app config', () => {
   });
 
   it('adds the widget extension from apps/widget', () => {
-    expect(pluginOptions(appConfig(context), '@bacons/apple-targets')).toEqual({
+    expect(pluginOptions(appConfig(context), '@bacons/apple-targets')).toMatchObject({
       root: '..',
       match: 'widget',
     });
@@ -568,7 +837,9 @@ describe('app config', () => {
     const generated = join(repo.projectRoot, '../widget/Generated');
     expect(readdirSync(generated).filter((file) => file.endsWith('.ttf'))).toEqual([
       'Unbounded-Black.ttf',
+      'Unbounded-Bold.ttf',
       'Unbounded-ExtraBold.ttf',
+      'Unbounded-Medium.ttf',
       'Unbounded-Regular.ttf',
       'Unbounded-SemiBold.ttf',
     ]);
@@ -888,6 +1159,16 @@ describe('app config', () => {
     );
   });
 
+  /** What Sentry's Android Gradle plugin uploads of a store build beside the source map. */
+  const ANDROID_SYMBOLS = {
+    enableAndroidGradlePlugin: true,
+    includeProguardMapping: true,
+    autoUploadProguardMapping: true,
+    uploadNativeSymbols: true,
+    autoUploadNativeSymbols: true,
+    includeNativeSources: true,
+  };
+
   it("uploads the build's dSYM and source map to the Sentry project the environment names", () => {
     vi.stubEnv('SENTRY_ORG', 'slovo-org');
     vi.stubEnv('SENTRY_PROJECT', 'slovo-app');
@@ -897,6 +1178,7 @@ describe('app config', () => {
       organization: 'slovo-org',
       project: 'slovo-app',
       disableAutoUpload: false,
+      experimental_android: ANDROID_SYMBOLS,
     });
   });
 
@@ -917,6 +1199,7 @@ describe('app config', () => {
 
     expect(pluginOptions(appConfig(context), '@sentry/react-native/expo')).toEqual({
       disableAutoUpload: true,
+      experimental_android: ANDROID_SYMBOLS,
     });
   });
 

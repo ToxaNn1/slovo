@@ -20,9 +20,18 @@ import * as homeLayout from '../app/(home)/_layout';
 import * as mixLayout from '../app/mix/_layout';
 import * as settingsLayout from '../app/settings/_layout';
 import { EditionTabs } from './edition-tabs';
+import { Onboarding } from '../onboarding/onboarding';
 import { StatsPillAndSheet } from '../progress/progress';
 import { layOutSheets } from './test-render';
 import { opened, settingsAt, switchedTo, testShell } from './test-support';
+import { createFakeDeviceBack } from '../device/fake-device-back';
+
+let mockBack = createFakeDeviceBack();
+jest.mock('../device/device-back', () => ({
+  get deviceBack() {
+    return mockBack;
+  },
+}));
 
 /** The home indicator of an iPhone with Face ID. */
 const insets = { top: 0, left: 0, right: 0, bottom: 34 };
@@ -32,16 +41,24 @@ async function renderTabs(
   url: string,
   editionInEffect: Edition = edition,
   screens: Record<string, () => ReactNode> = {},
-  settings: Partial<UserSettings> = {},
+  { over = null, settings = {} }: { over?: ReactNode; settings?: Partial<UserSettings> } = {},
 ) {
+  const composition = await testShell().composition.opened();
+  // A reader past the onboarding, unless the test draws it over the tabs.
+  if (over === null) await composition.onboarding.finish();
   const shell = testShell({
-    composition: opened(await testShell().composition.opened()),
+    composition: opened(composition),
     settings: await settingsAt(settings),
     remoteSwitches: switchedTo(editionInEffect),
   });
   return renderApp(
     {
-      _layout: () => <EditionTabs screenOptions={{ headerShown: false }} />,
+      _layout: () => (
+        <>
+          <EditionTabs screenOptions={{ headerShown: false }} />
+          {over}
+        </>
+      ),
       '(home)/_layout': homeLayout,
       '(home)/index': () => <Text>Feed</Text>,
       '(home)/curated-collection/[collectionId]': () => <Text>Curated Collection</Text>,
@@ -82,6 +99,7 @@ const tabs = editionStrings.tabs;
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockBack = createFakeDeviceBack();
 });
 
 afterEach(() => {
@@ -470,7 +488,14 @@ describe('the «Стрічка» tab', () => {
 
   it('draws its bar see-through in the dark look over a Feed Background, and as the Theme elsewhere', async () => {
     const { light, dark } = editionTokens.colors;
-    await renderTabs('/feed', edition, {}, { theme: 'light', feedBackground: 'osin' });
+    await renderTabs(
+      '/feed',
+      edition,
+      {},
+      {
+        settings: { theme: 'light', feedBackground: 'osin' },
+      },
+    );
     expect(screen.getByText(tabs.home)).toHaveStyle({ color: dark.ink });
     const { brightest = 0 } =
       editionTokenFile.feedBackgrounds?.find(({ id }) => id === 'osin') ?? {};
@@ -906,6 +931,98 @@ describe('a tab out of sight (memory pass, 19.11)', () => {
     await settle(() => fireEvent.press(screen.getByText(tabs.profile)));
 
     expect(seen.at(-1)).toBe(false);
+  });
+});
+
+describe("Android's Back on a tab's first screen (owner, 25.12)", () => {
+  /** Presses Back, and lets the navigators finish what it does. */
+  async function pressBack() {
+    await settle(() => {
+      mockBack.press();
+    });
+  }
+
+  it('goes to the tab opened before, and leaves the app from the first tab of the history', async () => {
+    await renderTabs('/');
+    await settle(() => fireEvent.press(screen.getByText(tabs.game)));
+    await settle(() => fireEvent.press(screen.getByText(tabs.saved)));
+    expect(await screen.findByText('Saved')).toBeVisible();
+
+    await pressBack();
+    expect(screen.getByText('Games')).toBeVisible();
+    expect(mockBack.left).toBe(0);
+
+    await pressBack();
+    expect(screen.getByText('Feed')).toBeVisible();
+    expect(mockBack.left).toBe(0);
+
+    await pressBack();
+    expect(mockBack.left).toBe(1);
+  });
+
+  it.each(['/feed', '/settings'])(
+    'goes back from the Game to the Feed opened by its link over %s',
+    async (start) => {
+      await renderTabs(start);
+      await settle(() => {
+        router.navigate('/feed');
+      });
+      await settle(() => fireEvent.press(screen.getByText(tabs.game)));
+      await settle(() => fireEvent.press(screen.getByText(tabs.saved)));
+
+      await pressBack();
+      expect(screen.getByText('Games')).toBeVisible();
+      await pressBack();
+
+      expect(screen.getByText('Feed opened')).toBeVisible();
+      expect(mockBack.left).toBe(0);
+    },
+  );
+
+  it('leaves the app from a tab with no tab opened before it', async () => {
+    await renderTabs('/saved');
+
+    await pressBack();
+
+    expect(mockBack.left).toBe(1);
+    expect(screen.getByText('Saved')).toBeOnTheScreen();
+  });
+});
+
+describe("Android's Back over the onboarding (review 26.12)", () => {
+  /** Presses Back, and lets the navigators finish what it does. */
+  async function pressBack() {
+    await settle(() => {
+      mockBack.press();
+    });
+  }
+  const step = (number: number) => screen.queryByLabelText(new RegExp(`^Крок ${String(number)} з`));
+
+  it('goes one step back after the navigation changed under the onboarding, and never leaves the app', async () => {
+    await renderTabs('/', edition, {}, { over: <Onboarding /> });
+    await settle(() => fireEvent.press(screen.getByTestId('onboarding-start')));
+    expect(step(2)).toBeTruthy();
+
+    // A link or a late Feature Switch changes the navigation under the onboarding.
+    await settle(() => {
+      router.navigate('/saved');
+    });
+    await pressBack();
+
+    expect(step(1)).toBeTruthy();
+    expect(mockBack.left).toBe(0);
+  });
+
+  it('leaves the app from the first step, whatever the tabs hold', async () => {
+    await renderTabs('/', edition, {}, { over: <Onboarding /> });
+    await settle(() => {
+      router.navigate('/saved');
+    });
+
+    await pressBack();
+
+    expect(step(1)).toBeTruthy();
+    expect(mockBack.left).toBe(1);
   });
 });
 

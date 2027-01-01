@@ -372,6 +372,7 @@ export const FIXTURES: AdminApiOutputs = {
         lastSeenAt: '2026-11-08T18:45:00.000Z',
         visits: 14,
         events: 386,
+        platform: 'ios',
       },
     ],
     total: 1,
@@ -386,6 +387,7 @@ export const FIXTURES: AdminApiOutputs = {
       lastSeenAt: '2026-11-08T18:45:00.000Z',
       visits: 14,
       events: 386,
+      platform: 'ios',
       visitPage: {
         visits: [
           { beganAt: '2026-11-08T18:30:00.000Z', seconds: 900 },
@@ -653,7 +655,13 @@ export const FIXTURES: AdminApiOutputs = {
     ],
     fetchedAt: ANALYTICS_FETCHED_AT,
   },
-  readerCounts: { registered: 312, unregisteredAtLeast: 845, statisticsOff: 27, syncing: 198 },
+  readerCounts: {
+    registered: 312,
+    unregisteredAtLeast: 845,
+    activeByPlatform: { ios: 1021, android: 136 },
+    statisticsOff: 27,
+    syncing: 198,
+  },
   landingVisits: {
     state: 'ready',
     visits: 50,
@@ -907,6 +915,7 @@ export const FIXTURES: AdminApiOutputs = {
       source: [
         { id: 'tiktok', label: 'TikTok' },
         { id: 'friends', label: 'Від друзів' },
+        { id: 'app-store', label: 'З App Store' },
       ],
       selfRating: [{ id: 'few', label: 'Знаю мало рідкісних слів', offerRarityTest: false }],
     },

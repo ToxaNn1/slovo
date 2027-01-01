@@ -3,7 +3,7 @@ import {
   ANALYTICS_PROPERTY as P,
   ANALYTICS_VARIANT_PREFIX,
 } from '@slovo/contracts';
-import type { AnalyticsReaders } from '@slovo/contracts/admin-api';
+import type { AnalyticsPlatform, AnalyticsReaders } from '@slovo/contracts/admin-api';
 import {
   LONGEST_SECONDS,
   markKey,
@@ -38,6 +38,18 @@ const OF_READERS: Readonly<Record<AnalyticsReaders, string>> = {
   signedIn: `toString(properties.${P.signedIn}) = 'true'`,
   signedOut: `toString(properties.${P.signedIn}) = 'false'`,
 };
+/**
+ * An event's platform, `ios` or `android`: its own `platform`, or for an event
+ * sent before it existed PostHog's `$os_name` (`iOS`, `Android`), which the
+ * React Native SDK sends, or else `$os`, which posthog-js sends.
+ */
+const PLATFORM_OF_EVENT = `lower(coalesce(nullIf(toString(properties.${P.platform}), ''), nullIf(toString(properties.$os_name), ''), toString(properties.$os)))`;
+/** The events of the platform an Аналітика read counts: every event for `all`. */
+const OF_PLATFORM: Readonly<Record<AnalyticsPlatform, string>> = {
+  all: 'true',
+  ios: `${PLATFORM_OF_EVENT} = 'ios'`,
+  android: `${PLATFORM_OF_EVENT} = 'android'`,
+};
 /** An event's duration in seconds; none, which no aggregate counts, for one outside 0 to a day. */
 const SECONDS = `if(toFloat(properties.${P.durationSeconds}) >= 0 AND toFloat(properties.${P.durationSeconds}) <= ${String(LONGEST_SECONDS)}, toFloat(properties.${P.durationSeconds}), NULL)`;
 /** A Feature Switch's name, so it is safe inside a property's name. */
@@ -67,6 +79,15 @@ const OF_READER = `distinct_id = {installId} AND properties.${P.edition} IN {edi
 /** A read of one reader's page, but its Variants. */
 type ReaderQuery = Extract<AnalyticsQuery, { readonly limit: number; readonly installId: string }>;
 
+/**
+ * A reader's key as `anonymousReaderKey` builds it: the Install id, the
+ * Editions, the first and last event, the Відвідини, and the platform of the
+ * newest event that names one, by its own `platform` or else PostHog's
+ * `$os_name` or `$os` for the events sent before it, lowercased (`ios`,
+ * `android`).
+ */
+const READER_KEY = `concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.${P.edition}))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = '${E.sessionStarted}')), ' ', lower(coalesce(nullIf(argMaxIf(toString(properties.${P.platform}), timestamp, properties.${P.platform} IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os_name), timestamp, properties.$os_name IS NOT NULL), ''), nullIf(argMaxIf(toString(properties.$os), timestamp, properties.$os IS NOT NULL), ''), '')))`;
+
 /** The HogQL of a read of one reader's page, each a key and a count per row. */
 function readerHogQl(
   { kind }: ReaderQuery,
@@ -78,7 +99,7 @@ function readerHogQl(
     case 'readerSeen':
       // The key as `anonymousReaderKey` builds it, as the list's.
       return {
-        sql: `SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.${P.edition}))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = '${E.sessionStarted}'))) AS key, count() FROM events WHERE ${OF_READER} GROUP BY distinct_id LIMIT {limit}`,
+        sql: `SELECT ${READER_KEY} AS key, count() FROM events WHERE ${OF_READER} GROUP BY distinct_id LIMIT {limit}`,
         values,
       };
     case 'readerVisits':
@@ -158,7 +179,7 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     if (!FEATURE.test(query.feature)) throw new Error(`not a Feature Switch: ${query.feature}`);
     const variant = `properties.${ANALYTICS_VARIANT_PREFIX}${query.feature}`;
     return {
-      sql: `SELECT toString(${variant}) AS key, count(DISTINCT distinct_id) FROM events WHERE properties.${P.edition} IN {editions} AND ${OF_READERS[query.readers]} AND ${variant} IS NOT NULL GROUP BY key ORDER BY key`,
+      sql: `SELECT toString(${variant}) AS key, count(DISTINCT distinct_id) FROM events WHERE properties.${P.edition} IN {editions} AND ${OF_READERS[query.readers]} AND ${OF_PLATFORM[query.platform]} AND ${variant} IS NOT NULL GROUP BY key ORDER BY key`,
       values: { editions },
     };
   }
@@ -166,7 +187,7 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     // Each reader by the Install id, the key built as `anonymousReaderKey`
     // builds it; past the limit, the readers least lately seen are left out.
     return {
-      sql: `SELECT concat(toString(distinct_id), ' ', arrayStringConcat(arraySort(groupUniqArray(toString(properties.${P.edition}))), ','), ' ', toString(toUnixTimestamp(min(timestamp))), ' ', toString(toUnixTimestamp(max(timestamp))), ' ', toString(countIf(event = '${E.sessionStarted}'))) AS key, count() FROM events WHERE properties.${P.edition} IN {editions} GROUP BY distinct_id ORDER BY max(timestamp) DESC LIMIT {limit}`,
+      sql: `SELECT ${READER_KEY} AS key, count() FROM events WHERE properties.${P.edition} IN {editions} GROUP BY distinct_id ORDER BY max(timestamp) DESC LIMIT {limit}`,
       values: { editions, limit: ANONYMOUS_READERS_LIMIT },
     };
   }
@@ -193,8 +214,8 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
     return readerHogQl(query, { editions, installId: query.installId, limit: query.limit });
   }
   const values = { editions, from: query.period.from, to: query.period.to };
-  // The one readers filter of every read over a period.
-  const readers = OF_READERS[query.readers];
+  // The one readers and platform filter of every read over a period.
+  const readers = `${OF_READERS[query.readers]} AND ${OF_PLATFORM[query.platform]}`;
   const inPeriod = `${IN_PERIOD} AND ${readers}`;
   /** The people active per key. */
   const peopleBy = (key: string) =>

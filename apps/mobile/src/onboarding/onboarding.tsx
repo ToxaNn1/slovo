@@ -12,6 +12,7 @@ import {
   LaterButton,
   OnboardingStep,
   OnboardingSteps,
+  OnboardingTitle,
   OnboardingVoiceList,
   OnboardingWelcome,
   Button,
@@ -46,7 +47,10 @@ import { useOpenScreen } from '../use-open-screen';
 import { rarityTestQuestionOf, useApplyRarityTest } from '../mix/rarity-test';
 import { deviceClock } from '../device/device-clock';
 import { dateOfTime, timeOfDay } from '../notifications/notification-scheduler';
+import { deviceBack } from '../device/device-back';
+import { devicePlatform } from '../device/device-platform';
 import { TimePickerSheet, timePickerAvailable } from '../notifications/time-picker';
+import { StatusBarOver } from '../status-bar';
 import { useOnboardingOpen } from '../use-onboarding-open';
 
 const { onboarding: strings } = editionStrings;
@@ -77,6 +81,18 @@ export function Onboarding() {
   const { onboarding } = useComposition();
   const state = useSubscribed(onboarding, (module) => module.state);
   const { colors } = useTokens();
+  const stepNumber = state.status === 'open' ? state.step.number : undefined;
+  // Android's Back goes one step back, and leaves the app from the first step;
+  // the tabs leave every press to it while it is open (review 26.12).
+  // Taken anew on each step, so it comes before the navigation's own.
+  useEffect(() => {
+    if (stepNumber === undefined) return undefined;
+    return deviceBack.onPress(() => {
+      if (stepNumber === 1) deviceBack.leave();
+      else void keep('the onboarding', onboarding.back());
+      return true;
+    });
+  }, [stepNumber, onboarding]);
   if (state.status === 'finished') return null;
   const { step } = state;
   const next = () => {
@@ -191,7 +207,7 @@ export function Onboarding() {
         step={step}
         title={strings[step.kind].title}
         shout={strings[step.kind].shout}
-        options={step.options}
+        options={step.kind === 'source' ? step.options.map(ownStore) : step.options}
         mascot={mascot}
         onAnswer={(answerId) => {
           void keep('the onboarding', onboarding.answer(answerId));
@@ -209,6 +225,8 @@ export function Onboarding() {
       style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
       accessibilityViewIsModal
     >
+      {/* The panel is dark in both Themes; on iOS the stack under it says so (`ScreenStack`). */}
+      <StatusBarOver style="light" />
       <OnboardingSteps>{shown}</OnboardingSteps>
     </View>
   );
@@ -229,23 +247,6 @@ const mascotState: Readonly<Record<Step['kind'], MascotState>> = {
   notificationTime: 'waits',
   widgetStep: 'happy',
 };
-
-/** A step's title, read as its header. */
-function Title({ children }: { children: string }) {
-  const tokens = useTokens();
-  const { colors } = tokens;
-  const { voice } = useEdition();
-  return (
-    <Text
-      accessibilityRole="header"
-      {...voice}
-      {...roleTextSize('stepTitle')}
-      style={[typeStyle('stepTitle', tokens), { color: colors.ink }]}
-    >
-      {children}
-    </Text>
-  );
-}
 
 /** Today's Word of the Day on its card, with its Pronunciation, and «Далі». */
 function FirstWord({
@@ -278,7 +279,7 @@ function FirstWord({
       intro
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.firstWord.title}</Title>
+        <OnboardingTitle>{strings.firstWord.title}</OnboardingTitle>
       </View>
       {/* A bare sample: no Self-check, a still Stress mark, the sources in their tabs. */}
       <CardFeaturesProvider value={noCardFeatures}>
@@ -359,7 +360,7 @@ function VoiceStep({
       framed
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.voiceStep.title}</Title>
+        <OnboardingTitle>{strings.voiceStep.title}</OnboardingTitle>
         <Subtitle>{strings.voiceStep.subtitle}</Subtitle>
       </View>
       <OnboardingVoiceList
@@ -405,7 +406,7 @@ function PlayStep({
       footer={<Button testID="onboarding-next" label={strings.playStep.next} onPress={onNext} />}
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.playStep.title}</Title>
+        <OnboardingTitle>{strings.playStep.title}</OnboardingTitle>
         <Subtitle>{strings.playStep.subtitle}</Subtitle>
       </View>
     </OnboardingStep>
@@ -493,6 +494,13 @@ function RarityTestStep({
   );
 }
 
+/** The store option under the name of this phone's own store; its id, which the analytics count, stays. */
+function ownStore(option: QuestionnaireOption): QuestionnaireOption {
+  return devicePlatform === 'android' && option.id === 'app-store'
+    ? { ...option, label: strings.source.googlePlay }
+    : option;
+}
+
 /**
  * «Рівень», «Навіщо» or «Звідки?»: one button per option, and «Пізніше», which
  * keeps the defaults. On a short window (iPhone SE) more options than one
@@ -529,8 +537,8 @@ function Question({
       key={id}
       testID={`onboarding-answer-${id}`}
       label={label}
-      // Half a row is narrow: a label shrinks to fit it rather than wrap.
-      oneLine={paired}
+      // Half a row is narrow: the labels shrink to fit it, all to the one size of the widest.
+      sharedLabels={paired ? options.map((option) => option.label) : undefined}
       onPress={() => {
         onAnswer(id);
       }}
@@ -554,7 +562,7 @@ function Question({
       }
     >
       <View style={stepStyles.heading}>
-        <Title>{title}</Title>
+        <OnboardingTitle>{title}</OnboardingTitle>
       </View>
     </OnboardingStep>
   );
@@ -623,7 +631,7 @@ function StatisticsConsentStep({
       ))}
     >
       <View style={stepStyles.heading}>
-        <Title>{texts.title}</Title>
+        <OnboardingTitle>{texts.title}</OnboardingTitle>
         <Subtitle>{texts.subtitle}</Subtitle>
       </View>
     </OnboardingStep>
@@ -711,7 +719,7 @@ function NotificationTimeStep({
       }
     >
       <View style={stepStyles.heading}>
-        <Title>{texts.title}</Title>
+        <OnboardingTitle>{texts.title}</OnboardingTitle>
       </View>
       <SettingsGroup>
         <NavigationRow
@@ -818,7 +826,7 @@ function WidgetStep({
       }
     >
       <View style={stepStyles.heading}>
-        <Title>{texts.title}</Title>
+        <OnboardingTitle>{texts.title}</OnboardingTitle>
         <Subtitle>{texts.line}</Subtitle>
       </View>
       {/* A picture of the widget: VoiceOver reads it as one image, its Word and Definition. */}
@@ -882,7 +890,7 @@ function DailyGoalStep({
       }
     >
       <View style={stepStyles.heading}>
-        <Title>{strings.dailyGoal.title}</Title>
+        <OnboardingTitle>{strings.dailyGoal.title}</OnboardingTitle>
         <Subtitle>{strings.dailyGoal.subtitle}</Subtitle>
       </View>
       <View style={styles.goals}>

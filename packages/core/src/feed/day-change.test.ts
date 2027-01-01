@@ -321,6 +321,79 @@ describe('the day change', () => {
     });
   });
 
+  it.each([
+    { on: 'the same day', back: '2026-10-14T20:00:00+03:00' },
+    { on: 'a new day', back: '2026-10-15T09:05:00+03:00' },
+  ])(
+    'gives the card of a Word opened from outside as the app comes back on $on, while the return still makes its plan',
+    async ({ back }) => {
+      const time = fakeClock('2026-10-14T08:00:00+03:00');
+      const fake = createFakeNotificationScheduler();
+      let hold = false;
+      let held = 0;
+      const scheduler: FakeNotificationScheduler = {
+        ...fake,
+        get plan() {
+          return fake.plan;
+        },
+        replacePlan(plan) {
+          if (!hold) return fake.replacePlan(plan);
+          held += 1;
+          return new Promise(() => undefined);
+        },
+      };
+      const { app } = await run({ clock: time.clock, scheduler });
+      const [first, second] = [
+        wordAt(planOf(scheduler), '2026-10-14T09:00'),
+        wordAt(planOf(scheduler), '2026-10-15T09:00'),
+      ];
+      hold = true;
+      time.set(back);
+
+      // The return comes first and its plan hangs on the device's scheduler.
+      void app.resume();
+      const atOnce = await app.widget.opened(first);
+      await vi.waitFor(() => {
+        expect(held).toBe(1);
+      });
+      const later = await app.widget.opened(second);
+
+      expect(atOnce?.entryId).toBe(first);
+      expect(later?.entryId).toBe(second);
+      expect(app.history.list.slice(0, 2).map(({ entryId }) => entryId)).toEqual([second, first]);
+    },
+  );
+
+  it('keeps the morning Word tapped after midnight in its own day, while the day before still turns', async () => {
+    const time = fakeClock('2026-10-14T20:00:00+03:00');
+    const scheduler = createFakeNotificationScheduler();
+    let tap: (() => void) | undefined;
+    const { app } = await run({
+      clock: time.clock,
+      scheduler,
+      refuses: (changes) => {
+        if (changes.has('activeDays.2026-10-15')) tap?.();
+        return false;
+      },
+    });
+    const morning = wordAt(planOf(scheduler), '2026-10-16T09:00');
+    let opening: Promise<unknown> = Promise.resolve();
+    // The phone sleeps through the night in the middle of the return's write.
+    tap = () => {
+      tap = undefined;
+      time.set('2026-10-16T09:05:00+03:00');
+      opening = app.openedFromNotification(morning);
+    };
+
+    time.set('2026-10-15T20:00:00+03:00');
+    await app.resume();
+    await opening;
+
+    expect(app.history.list.map(({ entryId, wordOfTheDay }) => [entryId, wordOfTheDay])).toEqual([
+      [morning, true],
+    ]);
+  });
+
   describe('with a notification tapped from the background on a new day', () => {
     /**
      * An app run that went to the background in the evening; the next
@@ -391,17 +464,14 @@ describe('the day change', () => {
       expect(together).toEqual(returnFirst);
     });
 
-    it('runs the two at once one after the other, so today is written as an Active Day once', async () => {
+    it('keeps the Word tapped as the app returns in the one write that makes today an Active Day', async () => {
       const { madeWrites: together } = await tapNextMorning((app, morning) =>
         Promise.all([app.resume(), app.openedFromNotification(morning)]),
       );
-      const { madeWrites: oneAfterTheOther } = await tapNextMorning(async (app, morning) => {
-        await app.resume();
-        await app.openedFromNotification(morning);
-      });
 
-      expect(together).toEqual(oneAfterTheOther);
-      expect(together.flat().filter((key) => key === 'activeDays.2026-10-15')).toHaveLength(1);
+      const dayWrites = together.filter((keys) => keys.includes('activeDays.2026-10-15'));
+      expect(dayWrites).toHaveLength(1);
+      expect(dayWrites[0]).toContainEqual(expect.stringMatching(/^history\./));
     });
   });
 });

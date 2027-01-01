@@ -3,6 +3,8 @@ import { ChoiceRow, SettingsGroup, SettingsRow, space, useHaptics } from '@slovo
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { nativeModules } from '@/device/device-native-modules';
+import { devicePlatform } from '@/device/device-platform';
 import { editionStrings } from '@/edition/edition';
 import { useAppIcon } from '@/settings/app-icon';
 import { colorsOnOffer, colorsRowValue } from '@/settings/colors';
@@ -11,6 +13,8 @@ import type { SettingsListBase } from '@/settings/settings-list-state';
 
 const strings = editionStrings.settings;
 const subtitles = strings.rowSubtitles;
+/** Android's widget has a module of its own and is on the home screen alone. */
+const onAndroid = devicePlatform === 'android';
 
 /** The Themes in the board's order, Світла · Темна · Системна; the stored values and the default stay as they are. */
 const THEME_ORDER = ['light', 'dark', 'system'] as const satisfies readonly Theme[];
@@ -143,7 +147,10 @@ export function LookGroup({ current, update, edition, openScreen }: SettingsList
   );
 }
 
-/** «Звук»: the sounds, the narrator's voice, the vibration, the notifications and the widgets. */
+/**
+ * «Звук»: the sounds, the narrator's voice, the vibration, the notifications
+ * and the widgets, where the binary has the widget.
+ */
 export function SoundGroup({
   current,
   update,
@@ -210,18 +217,21 @@ export function SoundGroup({
             },
           }}
         />
-        <SettingsRow
-          testID="settings-row-widgets"
-          icon="widgets"
-          label={strings.rows.widgets}
-          subtitle={subtitles.widgets}
-          end={{
-            kind: 'chevron',
-            onPress: () => {
-              openScreen('/settings/widgets');
-            },
-          }}
-        />
+        {/* A binary without the widget's modules has no row to it. */}
+        {nativeModules.has(onAndroid ? 'androidWidget' : 'widget') && (
+          <SettingsRow
+            testID="settings-row-widgets"
+            icon="widgets"
+            label={strings.rows.widgets}
+            subtitle={onAndroid ? subtitles.androidWidgets : subtitles.widgets}
+            end={{
+              kind: 'chevron',
+              onPress: () => {
+                openScreen('/settings/widgets');
+              },
+            }}
+          />
+        )}
       </SettingsGroup>
     </SettingsSection>
   );

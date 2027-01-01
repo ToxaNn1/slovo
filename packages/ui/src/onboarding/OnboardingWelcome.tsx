@@ -7,6 +7,7 @@ import { WholeWordsText } from '../primitives/WholeWordsText';
 import { space, typeStyle, roleTextSize } from '../tokens';
 import { useTokens } from '../providers/TokensProvider';
 import { OnboardingStep } from './OnboardingStep';
+import { OnboardingTitle } from './OnboardingTitle';
 
 /** The Word the welcome shows large. */
 export interface HeroWord {
@@ -81,14 +82,7 @@ export function OnboardingWelcome({
           </Text>
         </View>
       )}
-      <Text
-        {...roleTextSize('stepTitle')}
-        accessibilityRole="header"
-        {...voice}
-        style={[typeStyle('stepTitle', tokens), { color: colors.ink }]}
-      >
-        {welcome.title}
-      </Text>
+      <OnboardingTitle>{welcome.title}</OnboardingTitle>
       <Text
         {...roleTextSize('stepText')}
         {...voice}

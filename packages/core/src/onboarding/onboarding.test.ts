@@ -769,6 +769,42 @@ describe('«Звідки ви дізналися?»', () => {
   });
 });
 
+// Ticket #2841: Android's Back goes one step back in the onboarding.
+describe('a step back', () => {
+  it('shows the step before, numbered as before, and from the Rarity Test «Рівень»', async () => {
+    const { app } = await run();
+    await app.onboarding.next();
+    await app.onboarding.next();
+    await app.onboarding.answer('dont-know');
+
+    await app.onboarding.back();
+    expect(stepOf(app)).toMatchObject({ kind: 'level', number: 3, total: 6 });
+    await app.onboarding.back();
+    expect(stepOf(app)).toMatchObject({ kind: 'firstWord', number: 2, total: 6 });
+    await app.onboarding.back();
+    expect(stepOf(app)).toMatchObject({ kind: 'welcome', number: 1, total: 6 });
+  });
+
+  it('stays on the first step, and does nothing once finished', async () => {
+    const { app } = await run();
+    await app.onboarding.back();
+    expect(stepOf(app)).toMatchObject({ kind: 'welcome', number: 1 });
+
+    await app.onboarding.finish();
+    await app.onboarding.back();
+    expect(app.onboarding.state.status).toBe('finished');
+  });
+
+  it('goes on again from the step it went back to', async () => {
+    const { app } = await run();
+    await app.onboarding.next();
+    await app.onboarding.next();
+    await app.onboarding.back();
+    await app.onboarding.next();
+    expect(stepOf(app)).toMatchObject({ kind: 'level', number: 3 });
+  });
+});
+
 describe('the onboarding, step by step', () => {
   it('leaves out the first Word while there is no Word of the Day', async () => {
     const { app } = await run({ pack: createMemoryContentPort({ words: [] }) });
@@ -837,6 +873,37 @@ describe('the onboarding, step by step', () => {
     });
     await app.onboarding.next();
     expect(kinds(app)).toBe('level');
+  });
+
+  it('goes on from the first Word at once, while the write that it was Seen still waits', async () => {
+    const records = new Map<string, string>();
+    const memory = createMemoryUserStatePort(records);
+    let release: (() => void) | undefined;
+    let held = false;
+    const free = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const port: UserStatePort = {
+      ...memory,
+      write: async (changes) => {
+        if (held) await free;
+        await memory.write(changes);
+      },
+    };
+    const { app } = await run({ records, port });
+    await app.onboarding.next();
+    expect(kinds(app)).toBe('firstWord');
+    held = true;
+
+    const taken = app.onboarding.next();
+    await vi.waitFor(() => {
+      expect(kinds(app)).toBe('level');
+    });
+    expect(app.history.list).toEqual([]);
+
+    release?.();
+    await taken;
+    expect(app.history.list).toHaveLength(1);
   });
 
   it('does nothing for a call once finished', async () => {

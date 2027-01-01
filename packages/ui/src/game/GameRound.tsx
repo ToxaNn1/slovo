@@ -71,6 +71,7 @@ export function GameRound({
   countdownLeft,
   mascot,
   onWaitFor = noWait,
+  backPresses,
 }: {
   game: CurrentGame;
   /** The Game Mode's title, which the Round's header shows in caps. */
@@ -93,6 +94,12 @@ export function GameRound({
   mascot?: ((look: { state: MascotState; width: number }) => ReactNode) | undefined;
   /** Hands the Game what the banner waits for besides its delay: VoiceOver reading it. */
   onWaitFor?: (done: Promise<unknown>) => void;
+  /**
+   * The device's Back presses (Android's): each asks «Вийти з гри?» as the ✕
+   * does. Subscribes a taker that returns true when it took the press, and
+   * returns the call that stops it. None on a device without Back.
+   */
+  backPresses?: ((take: () => boolean) => () => void) | undefined;
 }) {
   const { strings } = useEdition();
   const mascotShown = useMascotShown();
@@ -106,6 +113,11 @@ export function GameRound({
     setAskingState(now);
     onExitAsked?.(now);
   };
+  const askOnBack = useEffectEvent(() => {
+    setAsking(true);
+    return true;
+  });
+  useEffect(() => backPresses?.(() => askOnBack()), [backPresses]);
   // The countdown before the first Round, in a mode with one: no Round shows until it ends.
   const counting = game.status === 'playing' ? game.countdown : undefined;
   // The options of a new Round take no tap while they rise in, so a fast tap meant for the Round

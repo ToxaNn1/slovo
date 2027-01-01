@@ -10,6 +10,7 @@ import {
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import * as Speech from 'expo-speech';
+import { Dimensions } from 'react-native';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
@@ -36,6 +37,14 @@ jest.mock('../device/device-native-modules', () => ({
 // The device's clock reads 20:35, as on the app pass.
 jest.mock('../device/device-clock', () => ({
   deviceClock: { now: () => new Date(2026, 10, 27, 20, 35), timeZone: () => 'Europe/Kyiv' },
+}));
+
+/** The platform the app runs on, an iPhone unless a test turns it. */
+let mockPlatform: 'ios' | 'android' = 'ios';
+jest.mock('../device/device-platform', () => ({
+  get devicePlatform() {
+    return mockPlatform;
+  },
 }));
 
 const clock = { now: () => new Date('2026-10-28T09:00:00Z'), timeZone: () => 'Europe/Kyiv' };
@@ -116,10 +125,50 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.useRealTimers();
+  mockPlatform = 'ios';
 });
 
 // Spec #1358, ticket #1379: the onboarding of 1.0.
 describe('the onboarding', () => {
+  it('names Google Play, not the App Store, among the sources on Android, under the same answer id', async () => {
+    mockPlatform = 'android';
+    await renderOnboarding();
+    await press('onboarding-start');
+    for (const step of ['next', 'next', 'next', 'later', 'later'])
+      await press(`onboarding-${step}`);
+
+    expect(screen.getByText(strings.source.title)).toBeTruthy();
+    expect(screen.getByTestId('onboarding-answer-app-store').props['accessibilityLabel']).toBe(
+      'Google Play',
+    );
+    expect(screen.queryByText('З App Store')).toBeNull();
+  });
+
+  it('draws the sources at one size on a short window, where they go two to a row', async () => {
+    const window = Dimensions.get('window');
+    try {
+      Dimensions.set({ window: { ...window, width: 375, height: 667 } });
+      await renderOnboarding();
+      await press('onboarding-start');
+      for (const step of ['next', 'next', 'next', 'later', 'later'])
+        await press(`onboarding-${step}`);
+
+      // Each one measures all eight, so each is drawn at the size of the widest.
+      const measured = screen.getAllByTestId(/^onboarding-answer-.*-label-words$/, {
+        includeHiddenElements: true,
+      });
+      expect(measured).toHaveLength(8);
+      for (const words of measured) {
+        expect(words).toHaveTextContent(/TikTok/);
+        expect(words).toHaveTextContent(/З App Store/);
+      }
+    } finally {
+      await act(() => {
+        Dimensions.set({ window });
+      });
+    }
+  });
+
   it('goes from the welcome to the first Word, «ГОЛОС», «ГРАЙ!», «Рівень», «Навіщо», «Звідки?», the Daily Goal and «Коли нагадати?», then the Feed', async () => {
     await renderOnboarding();
     expect(screen.getByText(strings.welcome.title)).toBeTruthy();

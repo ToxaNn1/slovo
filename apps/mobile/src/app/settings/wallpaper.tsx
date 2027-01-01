@@ -1,7 +1,7 @@
 import { UndoToastProvider, useUndoToast, WallpaperGuide } from '@slovo/ui';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { deviceClock } from '@/device/device-clock';
 import { editionStrings } from '@/edition/edition';
@@ -16,6 +16,8 @@ const SHORTCUTS_LINK = 'shortcuts://';
  * hands over today's picture from the App Group. When Shortcuts does not open, a toast says so.
  */
 export default function WallpaperScreen() {
+  // Shortcuts is iOS's alone: on Android a link here lands on Settings.
+  if (Platform.OS !== 'ios') return <Redirect href="/settings" />;
   return (
     <UndoToastProvider>
       <Guide />

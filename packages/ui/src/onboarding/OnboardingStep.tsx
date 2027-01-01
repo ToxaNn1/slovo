@@ -99,7 +99,8 @@ export function OnboardingStep({
   )
     setLaidOn({ width, hero });
   const laid = laidOn.width === width ? laidOn.hero : hero;
-  const inset = shoutEndInset(useShoutBesideMascot(laid, mascot));
+  const besideMascot = useShoutBesideMascot(laid, mascot);
+  const inset = shoutEndInset(besideMascot);
   const follow = useDerivedValue(() =>
     artFollowOn(drawn.height.value, { width, skipBottom, shoutRoom, laid, inset, shoutHeight }),
   );
@@ -127,6 +128,7 @@ export function OnboardingStep({
   const art = (
     <OnboardingStepArt
       at={laid}
+      besideMascot={besideMascot}
       shout={shout}
       mascot={mascot}
       flyIn={entrance.flyIn}

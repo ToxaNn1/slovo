@@ -11,6 +11,7 @@ import {
   STACK_AT_FONT_SCALE,
   typeStyle,
   roleTextSize,
+  hardShadow,
 } from '../tokens';
 import { useTextScale } from '../text-scale';
 import { DigitText } from '../primitives/DigitText';
@@ -124,7 +125,7 @@ export function CrosswordDayCard({
                 backgroundColor:
                   tokens.colorScheme === 'dark' ? colors.surfaceSunken : colors.surface,
                 borderColor: tokens.colorScheme === 'dark' ? colors.tile : colors.tileEdge,
-                shadowColor: colors.tileEdge,
+                ...hardShadow({ depth: hub.depth, color: colors.tileEdge }),
               },
             ],
         { opacity: pressed ? pressedFade : 1 },
@@ -168,16 +169,15 @@ function HubBody({
                 {kicker}
               </Text>
             </View>
-            <Text
-              {...roleTextSize('crosswordHubTitle')}
-              style={[
-                typeStyle('crosswordHubTitle', tokens),
-                styles.slanted,
-                { color: colors.ink },
-              ]}
-            >
-              {title}
-            </Text>
+            {/* Whole words: beside the grid on a 360 pt phone «Кросворд» broke inside itself. */}
+            <View style={styles.slanted}>
+              <WholeWordsText
+                {...roleTextSize('crosswordHubTitle')}
+                text={title}
+                typeRole="crosswordHubTitle"
+                style={[typeStyle('crosswordHubTitle', tokens), { color: colors.ink }]}
+              />
+            </View>
             <Text
               {...roleTextSize('crosswordDayLine')}
               style={[typeStyle('crosswordDayLine', tokens), { color: colors.muted }]}
@@ -203,13 +203,16 @@ function HubBody({
               styles.hubButton,
               {
                 backgroundColor: colors.accent,
-                shadowColor: colors.accentEdge,
+                ...hardShadow({ depth: hub.button.depth, color: colors.accentEdge }),
                 borderRadius: tokens.radii.button,
               },
             ]}
           >
             <DigitText
               {...roleTextSize('hubButton')}
+              // One line, shrunk beside the grid: «Розгада / ти» broke at a large text size.
+              numberOfLines={1}
+              adjustsFontSizeToFit
               style={[typeStyle('hubButton', tokens), { color: colors.onAccent }]}
             >
               {state.action}
@@ -326,9 +329,6 @@ const styles = StyleSheet.create({
     padding: hub.padding,
     borderRadius: hub.radius,
     borderWidth: StyleSheet.hairlineWidth,
-    shadowOffset: { width: 0, height: hub.depth },
-    shadowOpacity: 1,
-    shadowRadius: 0,
   },
   stripe: {
     position: 'absolute',
@@ -361,9 +361,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: hub.button.paddingHorizontal,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOffset: { width: 0, height: hub.button.depth },
-    shadowOpacity: 1,
-    shadowRadius: 0,
   },
   hubGrid: { alignSelf: 'center', gap: hub.mini.gap, transform: [{ rotate: hub.mini.tilt }] },
   hubGridRow: { flexDirection: 'row', gap: hub.mini.gap },

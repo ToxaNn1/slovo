@@ -1,6 +1,7 @@
 import type { TextRange } from '@slovo/core';
 import { useState } from 'react';
 import {
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -11,13 +12,20 @@ import {
 
 import { WholeLinesText } from './WholeLines';
 import { shortWordsHeld } from './unwidowed';
-import { UnseenMeasure, useTextFit, useWaitingText } from './TextFit';
+import {
+  fontPixelsPerPoint,
+  shrunkFontSize,
+  UnseenMeasure,
+  useTextFit,
+  useWaitingText,
+} from './TextFit';
 import { useTitleFactor, type TextSize } from '../providers/FontSizeProvider';
 import { clearMarks, FallingMarks, withMarks, type FallingMarksOf } from './FallingMarks';
 import { FlyingText, type FlyingTextOf } from './FlyingText';
 import { useTokens } from '../providers/TokensProvider';
 import {
   capitalMarkRoom,
+  descentStyle,
   roleSize,
   titleScale,
   trackingScale,
@@ -70,6 +78,7 @@ export function WholeWordsText({
   leastScale,
   sharedWords,
   hyphenBreaks = false,
+  numbersHeld = true,
   ...given
 }: Omit<TextProps, 'children' | 'style' | 'ellipsizeMode'> & {
   text: string;
@@ -78,6 +87,8 @@ export function WholeWordsText({
    * name does, rather than shrink to fit whole on one line (QA 10.12). A Lemma keeps it whole.
    */
   hyphenBreaks?: boolean | undefined;
+  /** Whether a number stays on the line of the word after it (`shortWordsHeld`). */
+  numbersHeld?: boolean | undefined;
   /** The most lines a phrase takes, a stepped one above its smallest step; a single word takes one. */
   lines?: number | undefined;
   /**
@@ -124,7 +135,7 @@ export function WholeWordsText({
       }
   )) {
   // A one-letter word is held to the next one, so «Людина і / тіло» never leaves it at a line's end (QA 10.12).
-  const text = shortWordsHeld(raw);
+  const text = shortWordsHeld(raw, numbersHeld);
   const tokens = useTokens();
   const family = tokens.fontFamilies[typeRoles[typeRole].family];
   const factor = useTitleFactor();
@@ -236,14 +247,19 @@ export function WholeWordsText({
           }),
     ...(ellipsis || floored ? { ellipsizeMode: 'tail' as const } : {}),
   };
+  const pixelsPerPoint = fontPixelsPerPoint(props);
   const sized = (at: number) => {
-    const drawn = { fontSize: size.fontSize * at, lineHeight: size.lineHeight * at };
+    const drawn = {
+      fontSize: shrunkFontSize(size.fontSize, at, pixelsPerPoint),
+      lineHeight: size.lineHeight * at,
+    };
     const room = capitalMarkRoom(typeRole, tokens, drawn);
     return {
       ...drawn,
       letterSpacing: drawn.fontSize * tracking,
       paddingTop: room,
       marginTop: 0 - room,
+      ...descentStyle(typeRole, drawn),
     };
   };
 
@@ -257,16 +273,25 @@ export function WholeWordsText({
     maxFontSizeMultiplier: props.maxFontSizeMultiplier,
   };
 
+  // On Android a mark drawn apart from its letter would stand after it (#2861), so the marks stay
+  // in place there and do not fall.
+  const falls = Platform.OS === 'android' ? undefined : falling;
+  // Android breaks no line after a hyphen before a letter, as iOS does: a zero-width space there
+  // lets it (#2869), or «Слова-хамелеони» broke inside its second word.
+  const broken =
+    hyphenBreaks && Platform.OS === 'android' ? text.replace(/-(?=\p{L})/gu, '-\u200B') : text;
   // The text as drawn: marks that fall on their own left clear, stressed letters in their style.
   // Under a flying text every part is clear: a stressed letter in its own colour stood in place
   // while the flying Lemma brought a second one (owner's video, 26.12).
   const partsOver = (over: StyleProp<TextStyle>) =>
-    falling !== undefined ? (
-      withMarks(text, falling.mark, clearMarks, [stressed?.style, over])
+    falls !== undefined ? (
+      withMarks(text, falls.mark, clearMarks, [stressed?.style, over])
+    ) : falling !== undefined && stressed === undefined ? (
+      text
     ) : stressed !== undefined ? (
       withMarks(text, stressed.mark, [stressed.style, over], [stressed.style, over])
     ) : highlight === undefined ? (
-      text
+      broken
     ) : (
       <>
         {text.slice(0, highlight.range.start)}
@@ -286,10 +311,10 @@ export function WholeWordsText({
       >
         {flying === undefined ? shown : partsOver(styles.clear)}
       </WholeLinesText>
-      {falling === undefined ? null : (
+      {falls === undefined ? null : (
         <FallingMarks
           text={text}
-          falling={falling}
+          falling={falls}
           fontSize={size.fontSize * ratio}
           textProps={textProps}
           style={textStyle}
@@ -335,7 +360,7 @@ export function WholeWordsText({
             }}
             style={[style, sized(stepped ? stepRatio : ratio)]}
           >
-            {text}
+            {broken}
           </Text>
         </UnseenMeasure>
       )}

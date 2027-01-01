@@ -1,7 +1,7 @@
 'use no memo';
 // Reanimated code: the React Compiler skips this module.
 
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -128,11 +128,16 @@ function CurrentDot() {
  */
 export function useShoutBesideMascot(at: OnboardingStepArtPlace, mascot: ReactNode): boolean {
   const mascotShown = useMascotShown();
-  return (
+  const reachesMascot =
     mascotShown &&
     mascot !== undefined &&
-    at.shoutTop + typeRoles.stepShout.lineHeight > onboardingLayout.mascot.top
-  );
+    at.shoutTop + typeRoles.stepShout.lineHeight > onboardingLayout.mascot.top;
+  // Once beside the Mascot, the word stays there: narrowed, it shrinks, its marks take less room
+  // over it and it rises clear of the horn, which would widen it again, and on a tall Android
+  // phone it went back and forth for good, a frame at a time broken («СЛО / ВО», #2869).
+  const [beside, setBeside] = useState(false);
+  if (reachesMascot && !beside) setBeside(true);
+  return mascotShown && mascot !== undefined && (reachesMascot || beside);
 }
 
 /**
@@ -144,6 +149,7 @@ export function useShoutBesideMascot(at: OnboardingStepArtPlace, mascot: ReactNo
  */
 export function OnboardingStepArt({
   at,
+  besideMascot,
   shout,
   mascot,
   flyIn,
@@ -152,6 +158,8 @@ export function OnboardingStepArt({
   onShoutHeight,
 }: {
   at: OnboardingStepArtPlace;
+  /** Whether the shout word ends before the Mascot (`useShoutBesideMascot`). */
+  besideMascot: boolean;
   shout: string;
   mascot: ReactNode;
   flyIn: AnimatedViewStyle;
@@ -161,7 +169,6 @@ export function OnboardingStepArt({
 }) {
   const { colors, fontFamilies } = useTokens();
   const mascotShown = useMascotShown();
-  const clearOfMascot = useShoutBesideMascot(at, mascot);
   return (
     <Animated.View
       testID="onboarding-art"
@@ -176,7 +183,7 @@ export function OnboardingStepArt({
         onLayout={({ nativeEvent }) => {
           if (nativeEvent.layout.height > 0) onShoutHeight(nativeEvent.layout.height);
         }}
-        style={[styles.shout, { top: at.shoutTop }, clearOfMascot && styles.shoutBeside, flyIn]}
+        style={[styles.shout, { top: at.shoutTop }, besideMascot && styles.shoutBeside, flyIn]}
       >
         {/* Scaled down until the whole shout fits across the top on one line, never cut: a
             second line of «НА ВИДУ!» ran under the wedge on the smallest phone. */}

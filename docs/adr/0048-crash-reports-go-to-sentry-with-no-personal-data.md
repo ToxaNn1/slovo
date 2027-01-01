@@ -14,11 +14,12 @@ A crash on a reader's phone or a failure of the backend used to reach nobody. A 
 - **The app keeps the SDK's crash handlers and strips the event.** It reports crashes and the errors it logs, capped per launch, and keeps the stack, the device's model, the release and the environment. No breadcrumbs, screenshots, view hierarchy or session replay.
 - **A native crash never passes through our code**, so the Sentry projects themselves are set to store no IP address and to scrub emails and tokens. Keep those settings.
 - **The environment is the build's Update channel**, so a beta crash does not count against the App Store.
+- **Each platform has its own release, and every report is tagged with its platform.** Android shares the iOS app's id, so its release is named `app.slovo.uk.android@…`; the name comes from the binary's version and build, never the OTA update's (#2858).
 - **Release-health sessions are on** for the KPI «crash-free users ≥ 99,5 %». They carry a random install id of the SDK and name no one.
 - **Performance is only the app start and the served requests, sampled.** A request is named by its route's pattern and status. No data reads as no data, never 0.
 - **One scrub removes emails, tokens, IP addresses and codes from every message**, on both sides. It is a safety net, not a licence to put personal data in an error.
 - **The app logs through one logger**, scrubbed the same way, since anyone with the unlocked phone and a Mac can read the device's log. ESLint refuses `console` elsewhere.
-- **Source maps are uploaded for every build and OTA update**; without the token the upload is skipped and the build goes on.
+- **Source maps, and Android's R8 mapping and native symbols, are uploaded for every build, and source maps for every OTA update**; without the token the upload is skipped and the build goes on.
 
 The sample rates and caps live in the code. No test calls Sentry.
 

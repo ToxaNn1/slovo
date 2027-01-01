@@ -8,8 +8,8 @@ import {
   space,
   useTokens,
 } from '@slovo/ui';
-import { Redirect, useRouter } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -46,7 +46,21 @@ export default function DailyCrosswordScreen() {
   const opening = useDailyCrossword();
   if (opening === undefined) return <CrosswordFrame />;
   if (opening.kind === 'open') return <CrossingCrosswordScreen opened={opening.crossword} />;
-  return <Redirect href="/game" />;
+  return <BackToGame />;
+}
+
+/**
+ * Goes back to the Game under the screen rather than putting a new one in its
+ * place, so the Game tab's stack holds one Game and Back on it leaves the tab.
+ */
+function BackToGame() {
+  const router = useRouter();
+  useFocusEffect(
+    useCallback(() => {
+      router.dismissTo('/game');
+    }, [router]),
+  );
+  return <CrosswordFrame />;
 }
 
 /**

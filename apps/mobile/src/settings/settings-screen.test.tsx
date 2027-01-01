@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import {
   type AnalyticsPort,
   type Composition,
@@ -32,7 +32,13 @@ const { config } = activeEditionFiles;
 jest.mock('../account/account', () => ({ useAccountInEffect: () => undefined }));
 jest.mock('../mix/hidden', () => ({ useHiddenSummary: () => '' }));
 jest.mock('../notifications/notifications', () => ({ useNotificationsSummary: () => '09:00' }));
-// The installed build «Про SLOVO» names (ADR 0044).
+/**
+ * The binary a test runs on: the iPhone's carries the widget's native modules,
+ * Android's lacks them (the Apple targets are iOS only).
+ */
+type Binary = 'ios' | 'android';
+let mockBinary: Binary = 'ios';
+// The installed build «Про SLOVO» names (ADR 0044), on the binary of the test.
 jest.mock('../device/device-native-modules', () => {
   const { nativeModules } = jest.requireActual<typeof import('../device/device-native-modules')>(
     '../device/device-native-modules',
@@ -40,6 +46,8 @@ jest.mock('../device/device-native-modules', () => {
   return {
     nativeModules: {
       ...nativeModules,
+      has: (name: Parameters<typeof nativeModules.has>[0]) =>
+        name === 'widget' ? mockBinary === 'ios' : nativeModules.has(name),
       load: <T,>(name: Parameters<typeof nativeModules.load>[0], require: () => T) =>
         name === 'application' || name === 'updates'
           ? require()
@@ -149,6 +157,7 @@ async function renderSettings(
   analytics?: AnalyticsPort,
   composition?: Composition,
   shareFile?: ShareFile,
+  initialUrl = '/settings',
 ) {
   // A screen an earlier test opened would hold back the next tap's.
   screenSettled();
@@ -173,7 +182,7 @@ async function renderSettings(
       'settings/privacy': PrivacyScreen,
       'settings/help': HelpScreen,
     },
-    { shell, initialUrl: '/settings' },
+    { shell, initialUrl },
   );
   return (await settings.opened()).settings;
 }
@@ -387,6 +396,38 @@ describe('Settings › Віджети', () => {
         `${String(index + 1)}${step.title}${step.hint}`,
       );
     }
+  });
+});
+
+describe.each<[Binary, string[]]>([
+  [
+    'ios',
+    ['settings-sounds', 'settings-vibration', 'settings-row-notifications', 'settings-row-widgets'],
+  ],
+  ['android', ['settings-sounds', 'settings-vibration', 'settings-row-notifications']],
+])('Settings › ЗВУК І СПОВІЩЕННЯ on the %s binary', (binary, rows) => {
+  afterEach(() => {
+    mockBinary = 'ios';
+  });
+
+  it('lists «Віджети» only where the binary has the widget', async () => {
+    mockBinary = binary;
+    await renderSettings({ sounds: true, narratorVoice: false });
+
+    const group = screen.getByTestId('settings-group-sound');
+    const shown = rows.filter((id) => within(group).queryByTestId(id) !== null);
+    expect(shown).toEqual(rows);
+    expect(within(group).queryByTestId('settings-row-widgets') !== null).toBe(
+      rows.includes('settings-row-widgets'),
+    );
+  });
+
+  it('opens the widget guide from a link only where the binary has the widget', async () => {
+    mockBinary = binary;
+    await renderSettings({}, undefined, undefined, undefined, '/settings/widgets');
+
+    expect(screen.queryByTestId('widget-guide') !== null).toBe(binary === 'ios');
+    expect(screen.queryByTestId('settings-group-sound') !== null).toBe(binary === 'android');
   });
 });
 

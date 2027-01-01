@@ -11,6 +11,7 @@ import {
 } from '../primitives/TileShape';
 import { useEdition } from '../providers/EditionProvider';
 import { useSchemeColors, useTokens } from '../providers/TokensProvider';
+import { useTextScale } from '../text-scale';
 import { capitalMarkRoom, categoryTile, typeStyle, type TypeRole, roleTextSize } from '../tokens';
 
 /** One shape of a Category tile's pictogram. */
@@ -92,6 +93,14 @@ export function CategoryTile({
     },
     tile: { ground: colors.surfaceSunken, text: colors.ink, big: colors.accent, small: colors.ink },
   }[tone];
+  // The text grows with the phone's text size and the tile does not: the shapes draw back into
+  // their corner by as much, or the name and the mark would lie over them.
+  const textScale = Math.max(1, useTextScale());
+  const drawnBack = ({ side, right, top }: TileShapePlace): TileShapePlace => ({
+    side: side / textScale,
+    right: right / textScale,
+    top: top / textScale,
+  });
   return (
     <View style={{ width: box.width }}>
       <PressedTile
@@ -108,8 +117,8 @@ export function CategoryTile({
       >
         {shapes !== undefined && (
           <>
-            <TileShape shape={shapes[0]} color={look.big} place={box.big} />
-            <TileShape shape={shapes[1]} color={look.small} place={box.small} />
+            <TileShape shape={shapes[0]} color={look.big} place={drawnBack(box.big)} />
+            <TileShape shape={shapes[1]} color={look.small} place={drawnBack(box.small)} />
           </>
         )}
         {mark !== undefined && (

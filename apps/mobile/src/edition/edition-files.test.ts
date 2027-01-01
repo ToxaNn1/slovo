@@ -1033,6 +1033,7 @@ describe('the board 11 strings', () => {
     expect(parsed.settings.widgets).toEqual({
       title: 'Віджети',
       subtitle: 'Рідкісні слова на головному екрані та екрані блокування.',
+      androidSubtitle: 'Рідкісні слова на головному екрані.',
       previews: {
         small: 'Малий',
         medium: 'Середній',
