@@ -138,7 +138,7 @@ describe('the onboarding', () => {
 
     expect(screen.getByText(strings.source.title)).toBeTruthy();
     expect(screen.getByTestId('onboarding-answer-app-store').props['accessibilityLabel']).toBe(
-      'З Google Play',
+      'Google Play',
     );
     expect(screen.queryByText('З App Store')).toBeNull();
   });
