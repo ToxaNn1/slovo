@@ -28,7 +28,7 @@ import type { UserState } from '../user-state/user-state';
 import { userStateRecords } from '../user-state-schema';
 import { readCountersShown } from '../settings/counters-shown';
 import type { Clock, Random } from '../ports';
-import type { TextComparisonEdition } from '../text/text-comparison';
+import type { TextComparison } from '../text/text-comparison';
 import { withoutStress } from '../entries/stress';
 import { drawn, drawnByCategory, WIDGET_ALL_ENTRIES_LIMIT } from './widget-draw';
 import { widgetQuizOf } from './widget-quiz';
@@ -225,6 +225,7 @@ function dailyGoalOf({
  */
 export function createWidget({
   edition,
+  comparison,
   entries,
   favorites,
   collections,
@@ -239,7 +240,8 @@ export function createWidget({
   random,
   opened,
 }: {
-  edition: Pick<Edition, 'id' | 'isFeatureEnabled'> & TextComparisonEdition;
+  edition: Pick<Edition, 'id' | 'isFeatureEnabled'>;
+  comparison: TextComparison;
   entries: Entries;
   favorites: Favorites;
   collections: Collections;
@@ -306,7 +308,7 @@ export function createWidget({
       ]);
       const eligible = await rows((id) => shownIds.has(id));
       const quiz = edition.isFeatureEnabled('widgetQuiz')
-        ? widgetQuizOf({ words, shown: (id) => shownIds.has(id), edition, random })
+        ? widgetQuizOf({ words, shown: (id) => shownIds.has(id), comparison, random })
         : undefined;
       const seenOn = edition.isFeatureEnabled('wordOfTheDay')
         ? wordOfTheDaySeenOn(history, clock)
