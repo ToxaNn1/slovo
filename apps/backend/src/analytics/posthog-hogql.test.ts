@@ -167,9 +167,16 @@ async function queriesOfFigures() {
   await client.admin.analyticsContentUse(over);
   await client.admin.analyticsOnboardingChoices(over);
   await client.admin.analyticsPickChoices(over);
-  return new Map(
-    app.posthog.queries.flatMap((query) => ('figure' in query ? [[query.figure, query]] : [])),
-  );
+  const figures = new Map<string, AnalyticsQuery>();
+  for (const query of app.posthog.queries) {
+    if (!('figure' in query)) continue;
+    // One name for two questions would keep one of them out of the golden file.
+    const named = figures.get(query.figure);
+    if (named !== undefined && JSON.stringify(named) !== JSON.stringify(query))
+      throw new Error(`two figures are named ${query.figure}`);
+    figures.set(query.figure, query);
+  }
+  return figures;
 }
 
 describe('the HogQL of every read', () => {
