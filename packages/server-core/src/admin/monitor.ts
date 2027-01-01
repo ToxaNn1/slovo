@@ -1,5 +1,6 @@
 import { nearLimit } from '@slovo/contracts/admin-api';
 
+import { visitsByDay } from '../analytics/figures/overview';
 import type { CiRunStore, Clock, PostHogPort, SentryReader } from '../ports';
 import type { ServiceUsage } from '../services/service-usage';
 import {
@@ -287,7 +288,7 @@ export function createMonitor({
 
   async function digestOf(now: Date, yesterday: string): Promise<Digest> {
     const visits = await posthog.query({
-      kind: 'visitsByDay',
+      ...visitsByDay,
       editionIds,
       period: { from: yesterday, to: yesterday },
       readers: 'all',

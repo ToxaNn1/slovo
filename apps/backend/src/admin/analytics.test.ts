@@ -1135,6 +1135,19 @@ describe('the reader counts', () => {
     await expect(unregistered()).resolves.toBe(0);
   });
 
+  it('read the readers active yesterday once for «Огляд» over that day and for the unregistered readers', async () => {
+    vi.setSystemTime(new Date('2026-11-08T12:00:00Z'));
+    const { app, client, ids } = await readersBackend();
+    await client.admin.analyticsOverview({
+      editionId: ids[0],
+      from: '2026-11-07',
+      to: '2026-11-07',
+    });
+    await client.admin.readerCounts({ editionId: ids[0], ...PERIOD });
+
+    expect(app.posthog.asked.filter(({ kind }) => kind === 'activeByDay')).toHaveLength(1);
+  });
+
   it('count the Accounts with Sync records in the Edition filter, a tombstone alone not one', async () => {
     const { client, ids, register } = await readersBackend();
     // Long past, so the server's own time never caps it.

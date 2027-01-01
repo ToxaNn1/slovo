@@ -2,19 +2,16 @@ import {
   ANALYTICS_EVENT as E,
   ANALYTICS_PROPERTY as P,
   ANALYTICS_VARIANT_PREFIX,
-  type AnalyticsEventName,
-  type AnalyticsPropertyName,
 } from '@slovo/contracts';
 import type { AnalyticsPlatform, AnalyticsReaders } from '@slovo/contracts/admin-api';
 import {
   LONGEST_SECONDS,
   markKey,
   notificationHourKey,
-  pickChoiceKey,
-  pickModeKey,
   pickOptionKey,
+  propertiesInHogQl,
   retentionKey,
-  settingKey,
+  type AnalyticsKey,
   type AnalyticsQuery,
   type AnalyticsRow,
   type PostHogPort,
@@ -154,6 +151,24 @@ function readerHogQl(
   }
 }
 
+/** The HogQL of a question's key. */
+function keyOf(by: AnalyticsKey): string {
+  if (typeof by === 'string') return `properties.${by}`;
+  if ('joined' in by) return propertiesInHogQl(by.joined);
+  return `coalesce(toString(properties.${by.property}), '${by.absent}')`;
+}
+
+/** The HogQL of a question's key as text. */
+const keyText = (by: AnalyticsKey) =>
+  typeof by === 'string' ? `toString(${keyOf(by)})` : keyOf(by);
+
+/** What a question by Game Mode counts of its events. */
+const GAMES_COUNT = {
+  events: 'count()',
+  medianSeconds: `median(${SECONDS})`,
+  totalSeconds: `sum(${SECONDS})`,
+} as const;
+
 /**
  * The HogQL of a query and its values. Each answers a key and a count per
  * row: people are only ever counted, never selected.
@@ -202,211 +217,77 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
   // The one readers and platform filter of every read over a period.
   const readers = `${OF_READERS[query.readers]} AND ${OF_PLATFORM[query.platform]}`;
   const inPeriod = `${IN_PERIOD} AND ${readers}`;
-  const byPeople = (key: string, where = 'true') => ({
-    sql: `SELECT toString(${key}) AS key, count(DISTINCT distinct_id) FROM events WHERE ${inPeriod} AND ${where} GROUP BY key ORDER BY key`,
-    values,
-  });
-  /** PostHog's people counted per key, of the events with the key set. */
-  const personsBy = (key: string, where = `${key} IS NOT NULL`) => ({
-    sql: `SELECT toString(${key}) AS key, count(DISTINCT person_id) FROM events WHERE ${inPeriod} AND ${where} GROUP BY key ORDER BY key`,
-    values,
-  });
-  /** An aggregate of the events of one name per Game Mode. */
-  const byMode = (event: AnalyticsEventName, aggregate: string, where = 'true') => ({
-    sql: `SELECT toString(properties.${P.mode}) AS key, ${aggregate} FROM events WHERE event = '${event}' AND ${inPeriod} AND ${where} GROUP BY key ORDER BY key`,
-    values,
-  });
-  /** The most frequent values of a property of one event, the most first. */
-  const mostOf = (event: AnalyticsEventName, property: string, limit: number) => ({
-    sql: `SELECT toString(${property}) AS key, count() AS times FROM events WHERE event = '${event}' AND ${inPeriod} GROUP BY key ORDER BY times DESC, key LIMIT {limit}`,
-    values: { ...values, limit },
-  });
-  /** The events of one name on each day. */
-  const eventsByDay = (event: AnalyticsEventName) => ({
-    sql: `SELECT ${DAY} AS key, count() FROM events WHERE event = '${event}' AND ${inPeriod} GROUP BY key ORDER BY key`,
-    values,
-  });
-  /** The events of one name, or the readers (PostHog's persons) who sent it, per value of a key. */
-  const eventsOrReadersBy = (
-    event: AnalyticsEventName,
-    key: string,
-    aggregate: 'count()' | 'readers',
-  ) => ({
-    sql: `SELECT ${key} AS key, ${aggregate === 'readers' ? 'count(DISTINCT person_id)' : 'count()'} FROM events WHERE event = '${event}' AND ${inPeriod} GROUP BY key ORDER BY key`,
-    values,
-  });
-  /** The readers of one event per value of a property, counted by PostHog's person. */
-  const byPerson = (event: AnalyticsEventName, property: string) => ({
-    sql: `SELECT toString(${property}) AS key, count(DISTINCT person_id) FROM events WHERE event = '${event}' AND ${inPeriod} GROUP BY key ORDER BY key`,
-    values,
-  });
-  /** The Known and Unknown marks by a property of the Entry, the mark and its value one space apart. */
-  const marksBy = (property: AnalyticsPropertyName) => ({
-    sql: `SELECT ${markKey.hogQl(property)} AS key, count() FROM events WHERE event IN ('${E.known}', '${E.unknown}') AND ${inPeriod} GROUP BY key ORDER BY key`,
-    values,
-  });
-  /** The events of one name by one of their properties, an event without it under an empty key. */
-  const eventsBy = (event: AnalyticsEventName, property: AnalyticsPropertyName) => ({
-    sql: `SELECT coalesce(toString(properties.${property}), '') AS key, count() FROM events WHERE event = '${event}' AND ${inPeriod} GROUP BY key ORDER BY key`,
-    values,
-  });
-  /** The readers, by PostHog's person, by a number of their newest weekly snapshot in the period. */
-  const newestSnapshotBy = (property: AnalyticsPropertyName) => ({
-    sql: `SELECT toString(value) AS key, count() FROM (SELECT person_id, argMax(properties.${property}, timestamp) AS value FROM events WHERE event = '${E.weeklySnapshot}' AND ${inPeriod} GROUP BY person_id) WHERE value IS NOT NULL GROUP BY key ORDER BY key`,
-    values,
-  });
+  /** The people active per key. */
+  const peopleBy = (key: string) =>
+    `SELECT toString(${key}) AS key, count(DISTINCT distinct_id) FROM events WHERE ${inPeriod} AND true GROUP BY key ORDER BY key`;
+  /** PostHog's persons per key. */
+  const personsBy = (key: string, where: string) =>
+    `SELECT toString(${key}) AS key, count(DISTINCT person_id) FROM events WHERE ${inPeriod} AND ${where} GROUP BY key ORDER BY key`;
   switch (query.kind) {
-    case 'snapshotStreak':
-      return newestSnapshotBy(P.streak);
-    case 'snapshotFavorites':
-      return newestSnapshotBy(P.favorites);
-    case 'snapshotCollections':
-      return newestSnapshotBy(P.collections);
-    case 'snapshotKnown':
-      return newestSnapshotBy(P.known);
-    case 'dailyGoalsChosen':
-      return eventsOrReadersBy(
-        E.dailyGoalChanged,
-        `coalesce(toString(properties.${P.goal}), 'none')`,
-        'readers',
-      );
-    case 'dailyGoalsMetByDay':
-      return eventsByDay(E.dailyGoalMet);
-    case 'streaksBrokenByDay':
-      return eventsByDay(E.streakBroken);
-    case 'freezesUsedByDay':
-      return eventsByDay(E.freezeUsed);
-    case 'breaksStartedByDay':
-      return eventsByDay(E.breakStarted);
-    case 'levelsReached':
-      return eventsOrReadersBy(E.levelReached, `toString(properties.${P.level})`, 'readers');
-    case 'badgesEarned':
-      return eventsOrReadersBy(E.badgeEarned, `toString(properties.${P.badge})`, 'readers');
-    case 'dailyCrosswordsByDay':
-      return eventsByDay(E.dailyCrosswordSolved);
-    case 'reviewAnswers':
-      return eventsOrReadersBy(E.reviewAnswered, `toString(properties.${P.mark})`, 'count()');
-    case 'quickQuestionAnswers':
-      return eventsOrReadersBy(
-        E.quickQuestionAnswered,
-        `toString(properties.${P.right})`,
-        'count()',
-      );
-    case 'moodsChosen':
-      return eventsOrReadersBy(E.moodChosen, `toString(properties.${P.mood})`, 'count()');
-    case 'moodsUnpickedByDay':
-      return eventsByDay(E.moodUnpicked);
-    case 'moodsSkippedByDay':
-      return eventsByDay(E.moodSkipped);
-    case 'activeByDay':
-      return byPeople(DAY);
-    case 'devices':
-      return byPeople('properties.$os');
-    case 'appVersions':
-      return byPeople('properties.$app_version');
-    case 'visitsByDay':
+    case 'eventsByDay':
       return {
-        sql: `SELECT ${DAY} AS key, count() FROM events WHERE event = '${E.sessionStarted}' AND ${inPeriod} GROUP BY key ORDER BY key`,
+        sql: `SELECT ${DAY} AS key, ${query.count === 'seconds' ? `sum(${SECONDS})` : 'count()'} FROM events WHERE event = '${query.event}' AND ${inPeriod} GROUP BY key ORDER BY key`,
         values,
       };
+    case 'eventsBy':
+      return {
+        sql: `SELECT ${keyText(query.by)} AS key, ${query.count === 'readers' ? 'count(DISTINCT person_id)' : 'count()'} FROM events WHERE event = '${query.event}' AND ${inPeriod} GROUP BY key ORDER BY key`,
+        values,
+      };
+    case 'mostFrequent':
+      return {
+        sql: `SELECT toString(${keyOf(query.by)}) AS key, count() AS times FROM events WHERE event = '${query.event}' AND ${inPeriod} GROUP BY key ORDER BY times DESC, key LIMIT {limit}`,
+        values: { ...values, limit: query.limit },
+      };
+    case 'marksBy':
+      return {
+        sql: `SELECT ${markKey.hogQl(query.property)} AS key, count() FROM events WHERE event IN ('${E.known}', '${E.unknown}') AND ${inPeriod} GROUP BY key ORDER BY key`,
+        values,
+      };
+    case 'gamesByMode':
+      return {
+        sql: `SELECT toString(properties.${P.mode}) AS key, ${GAMES_COUNT[query.count]} FROM events WHERE event = '${query.event}' AND ${inPeriod} AND ${query.games === 'won' ? `properties.${P.status} = 'won'` : 'true'} GROUP BY key ORDER BY key`,
+        values,
+      };
+    case 'peopleBy':
+      return { sql: peopleBy(keyOf(query.by)), values };
+    case 'personsBy':
+      return {
+        sql: personsBy(
+          keyOf(query.by),
+          'event' in query.among
+            ? `event = '${query.among.event}'`
+            : `properties.${query.among.with} IS NOT NULL`,
+        ),
+        values,
+      };
+    case 'newestSnapshotBy':
+      return {
+        sql: `SELECT toString(value) AS key, count() FROM (SELECT person_id, argMax(properties.${query.property}, timestamp) AS value FROM events WHERE event = '${E.weeklySnapshot}' AND ${inPeriod} GROUP BY person_id) WHERE value IS NOT NULL GROUP BY key ORDER BY key`,
+        values,
+      };
+    case 'activeByDay':
+      return { sql: peopleBy(DAY), values };
     case 'visitSeconds':
       return {
         sql: `SELECT 'median' AS key, coalesce(median(${SECONDS}), 0) FROM events WHERE event = '${E.sessionEnded}' AND ${inPeriod}`,
         values,
       };
-    case 'secondsByDay':
-      return {
-        sql: `SELECT ${DAY} AS key, sum(${SECONDS}) FROM events WHERE event = '${E.sessionEnded}' AND ${inPeriod} GROUP BY key ORDER BY key`,
-        values,
-      };
-    case 'seenByDay':
-      return {
-        sql: `SELECT ${DAY} AS key, count() FROM events WHERE event = '${E.seen}' AND ${inPeriod} GROUP BY key ORDER BY key`,
-        values,
-      };
     case 'retention':
       return { sql: retentionOf(readers), values };
-    case 'gamesStarted':
-      return byMode(E.gameStarted, 'count()');
-    case 'gamesFinished':
-      return byMode(E.gameFinished, 'count()');
-    case 'gamesWon':
-      return byMode(E.gameFinished, 'count()', `properties.${P.status} = 'won'`);
-    case 'gameMedianSeconds':
-      return byMode(E.gameFinished, `median(${SECONDS})`);
-    case 'gameTotalSeconds':
-      return byMode(E.gameFinished, `sum(${SECONDS})`);
-    case 'gameAbandonedSeconds':
-      return byMode(E.gameAbandoned, `sum(${SECONDS})`);
-    case 'taps':
-      return mostOf(
-        E.controlTapped,
-        `concat(toString(properties.${P.screen}), ' ', toString(properties.${P.control}))`,
-        query.limit,
-      );
-    case 'screens':
-      return mostOf(E.screenViewed, `properties.${P.screen}`, query.limit);
-    case 'features':
-      return mostOf(E.featureUsed, `properties.${P.feature}`, query.limit);
-    case 'languages':
-      return personsBy('properties.$locale');
-    case 'timeZones':
-      return personsBy('properties.$timezone');
-    case 'osVersions':
-      return personsBy(
-        "concat(toString(properties.$os_name), ' ', toString(properties.$os_version))",
-        'properties.$os_version IS NOT NULL',
-      );
     case 'screenSizes':
-      return personsBy(
-        "concat(toString(round(toFloat(properties.$screen_width))), '×', toString(round(toFloat(properties.$screen_height))))",
-        'properties.$screen_width IS NOT NULL',
-      );
-    case 'signIns':
-      return personsBy(`properties.${P.method}`, `event = '${E.signedIn}'`);
+      return {
+        sql: personsBy(
+          "concat(toString(round(toFloat(properties.$screen_width))), '×', toString(round(toFloat(properties.$screen_height))))",
+          'properties.$screen_width IS NOT NULL',
+        ),
+        values,
+      };
     case 'notificationPermission':
       return {
         sql: `SELECT answer AS key, count() FROM (SELECT person_id, argMax(toString(properties.${P.granted}), timestamp) AS answer FROM events WHERE event = '${E.notificationPermissionAnswered}' AND ${inPeriod} GROUP BY person_id) GROUP BY key ORDER BY key`,
         values,
       };
-    case 'notificationsOpened':
-      return {
-        sql: `SELECT toString(properties.${P.kind}) AS key, count() FROM events WHERE event = '${E.notificationOpened}' AND ${inPeriod} GROUP BY key ORDER BY key`,
-        values,
-      };
-    case 'appOpenings':
-      return {
-        sql: `SELECT toString(properties.${P.entryPoint}) AS key, count() FROM events WHERE event = '${E.appOpened}' AND ${inPeriod} GROUP BY key ORDER BY key`,
-        values,
-      };
-    case 'onboardingSteps':
-      return byPerson(E.onboardingStepViewed, `properties.${P.step}`);
-    case 'onboardingFinished':
-      return byPerson(E.onboardingFinished, `properties.${P.skipped}`);
-    case 'settingChoices':
-      return mostOf(E.settingChanged, settingKey.hogQl(), query.limit);
-    case 'npsScores':
-      return byPerson(E.npsAnswered, `properties.${P.score}`);
-    case 'marksByRarity':
-      return marksBy(P.rarity);
-    case 'marksByCategory':
-      return marksBy(P.categoryId);
-    case 'marksByEntryKind':
-      return marksBy(P.entryKind);
-    case 'pronunciationsByEntryKind':
-      return eventsBy(E.pronunciationPlayed, P.entryKind);
-    case 'historyOpensByEntryKind':
-      return eventsBy(E.wordHistoryOpened, P.entryKind);
-    case 'favoritesAddedByEntryKind':
-      return eventsBy(E.favoriteAdded, P.entryKind);
-    case 'favoritesRemovedByEntryKind':
-      return eventsBy(E.favoriteRemoved, P.entryKind);
-    case 'sharesByCard':
-      return eventsBy(E.shareCardShared, P.card);
-    case 'searchesWithoutResultByLength':
-      return eventsBy(E.searchNoResult, P.queryLength);
-    case 'pronunciationsByNarratorVoice':
-      return eventsBy(E.pronunciationPlayed, P.narratorVoice);
     case 'dailyCrosswordSeconds': {
       // One row per figure of the solves with a Solve time of 0 to a day; none while there were none.
       const solved = `FROM events WHERE event = '${E.dailyCrosswordSolved}' AND ${inPeriod} AND ${SECONDS} IS NOT NULL HAVING count() > 0`;
@@ -425,13 +306,6 @@ function hogQlOf(query: AnalyticsQuery): { sql: string; values: Record<string, u
       return {
         sql: `SELECT ${pickOptionKey.hogQl('option')} AS key, count() AS times FROM events ARRAY JOIN JSONExtract(ifNull(toString(properties.${P.options}), '[]'), 'Array(String)') AS option WHERE event = '${E.pickAnswered}' AND ${inPeriod} GROUP BY key ORDER BY times DESC, key LIMIT {limit}`,
         values: { ...values, limit: query.limit },
-      };
-    case 'pickChoices':
-      return mostOf(E.pickAnswered, pickChoiceKey.hogQl(), query.limit);
-    case 'pickRounds':
-      return {
-        sql: `SELECT ${pickModeKey.hogQl()} AS key, count() FROM events WHERE event = '${E.pickAnswered}' AND ${inPeriod} GROUP BY key ORDER BY key`,
-        values,
       };
     case 'notificationHours':
       return {

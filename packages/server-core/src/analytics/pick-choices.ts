@@ -1,4 +1,7 @@
+import { ANALYTICS_EVENT as E } from '@slovo/contracts';
+
 import type { AnalyticsRow } from '../ports';
+import { eventsBy, figureOf, type Figure } from './figures/figure';
 import {
   pickChoiceKey,
   pickModeKey,
@@ -163,3 +166,22 @@ export function pickChoicesOf({
       .sort((a, b) => b.shows - a.shows || a.picks - b.picks),
   };
 }
+
+/** How many option rows each read of the pick Rounds' choices reads from PostHog, the most first. */
+const PICK_ROWS = 10_000;
+
+/** «Вибір відповіді»: one figure, as every part of it reads the shows and the choices together. */
+export const PICK_CHOICES: Figure<PickChoices> = figureOf(
+  {
+    shows: { kind: 'pickOptionShows', limit: PICK_ROWS },
+    choices: {
+      figure: 'pickChoices',
+      kind: 'mostFrequent',
+      event: E.pickAnswered,
+      by: { joined: pickChoiceKey.properties },
+      limit: PICK_ROWS,
+    },
+    rounds: eventsBy('pickRounds', E.pickAnswered, { joined: pickModeKey.properties }),
+  },
+  pickChoicesOf,
+);

@@ -6,6 +6,7 @@ import {
   pickChoicesOf,
   pickModeKey,
   pickOptionKey,
+  propertiesInHogQl,
 } from '@slovo/server-core';
 
 /** A wrong option's tally: everything fine unless a test says otherwise. */
@@ -136,10 +137,10 @@ describe('the pick keys', () => {
     expect(pickOptionKey.hogQl('option')).toBe(
       "concat(toString(properties.edition), ' ', toString(properties.mode), ' ', toString(properties.entryId), ' ', option)",
     );
-    expect(pickChoiceKey.hogQl()).toBe(
+    expect(propertiesInHogQl(pickChoiceKey.properties)).toBe(
       "concat(toString(properties.edition), ' ', toString(properties.mode), ' ', toString(properties.entryId), ' ', toString(properties.right), ' ', toString(properties.chosen))",
     );
-    expect(pickModeKey.hogQl()).toBe(
+    expect(propertiesInHogQl(pickModeKey.properties)).toBe(
       "concat(toString(properties.mode), ' ', toString(properties.right))",
     );
   });
