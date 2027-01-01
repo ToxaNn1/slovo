@@ -626,7 +626,10 @@ const styles = StyleSheet.create({
     paddingTop: tabTitleTop,
     paddingBottom: profileScreen.headBottom,
   },
-  settings: { marginTop: (roleSize('screenTitle').lineHeight - iconButton.side) / 2 },
+  settings: {
+    // Never over the head's own top, where the scroll view would cut the tile's corners.
+    marginTop: Math.max(-tabTitleTop, (roleSize('screenTitle').lineHeight - iconButton.side) / 2),
+  },
   totalXp: { paddingTop: space[3] },
   tabs: { paddingTop: profileScreen.tabsTop },
   tab: { paddingTop: profileScreen.tabTop },
