@@ -86,7 +86,7 @@ describe('the Game screen', () => {
     expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Влучно!');
   });
 
-  it('asks «Вгадай слово»’s Rounds 11–15 by a Definition for the Word typed, with no blanks, to the result screen', async () => {
+  it('asks «Вгадай слово»’s Rounds 11–15 by a Definition with Words to pick from and no field to type in, to the result screen', async () => {
     await renderScreen();
 
     await startGuessWordAtRound11();
@@ -99,10 +99,8 @@ describe('the Game screen', () => {
       expect(screen.getByTestId('game-prompt').props['accessibilityLabel']).toMatch(
         /^Визначення\. The meaning of test\d+\.$/,
       );
-      expect(screen.queryByTestId('game-typed-blanks')).not.toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: 'Відкрити літеру' })).not.toBeOnTheScreen();
-      await fireEvent.changeText(screen.getByLabelText('Твоя відповідь'), theWordOfThePrompt());
-      await fireEvent.press(screen.getByRole('button', { name: 'Перевірити' }));
+      expect(screen.queryByLabelText('Твоя відповідь')).not.toBeOnTheScreen();
+      await pickTheWordOfThePrompt();
       expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Влучно!');
       await fireEvent.press(screen.getByTestId('game-next'));
     }
@@ -110,24 +108,6 @@ describe('the Game screen', () => {
     await waitFor(() => {
       expect(screen.getByTestId('game-end-finished')).toBeOnTheScreen();
     });
-  });
-
-  it('takes a Life for a Word of «Вгадай слово» typed wrong in Round 11 and shows its Definition on the answer card', async () => {
-    await renderScreen();
-
-    await startGuessWordAtRound11();
-    await waitFor(() => {
-      expect(screen.getByLabelText('Твоя відповідь')).toBeOnTheScreen();
-    });
-    const word = theWordOfThePrompt();
-    await fireEvent.changeText(screen.getByLabelText('Твоя відповідь'), 'слово');
-    await fireEvent(screen.getByLabelText('Твоя відповідь'), 'submitEditing');
-
-    expect(screen.getByTestId('game-answer-card-title')).toHaveTextContent('Мимо!');
-    expect(screen.getByTestId('game-answer-card-line')).toHaveTextContent(
-      `The meaning of test${word.slice('слово'.length)}.`,
-    );
-    expect(screen.getByTestId('game-lives')).toHaveAccessibleName('Життів: 2 з 3');
   });
 
   it('starts «Пари» from its card and plays four grids of 4, 4, 4 and 3 pairs to the result screen', async () => {

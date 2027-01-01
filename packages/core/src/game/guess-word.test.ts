@@ -100,15 +100,19 @@ describe('a Word Round of «Вгадай слово»', () => {
     },
   );
 
-  it('asks a Word typed from Round 11, but one whose primary Definition another Word shares as a pick', () => {
-    const [filler] = fillers;
-    if (filler === undefined) throw new Error('No filler');
+  it.each([11, 12, 13, 14, 15])(
+    'asks a Word by its Definition with four Lemmas to pick from in Round %i, never typed',
+    (round) => {
+      const [filler] = fillers;
+      if (filler === undefined) throw new Error('No filler');
+      const content = pickOf(roundFor(filler, eligible, { round }));
 
-    expect(roundFor(filler, eligible, { round: 10 })?.form).toBe('pick');
-    expect(roundFor(filler, eligible, { round: 11 })?.form).toBe('typed');
-    expect(roundFor(bandura, eligible, { round: 11 })?.form).toBe('pick');
-    expect(roundFor(kobza, eligible, { round: 15 })?.form).toBe('pick');
-  });
+      expect(content.prompt).toBe(filler.primaryDefinition);
+      expect(content.highlight).toBeUndefined();
+      expect(content.options).toHaveLength(4);
+      expect(content.keys[content.correct]).toBe(filler.id);
+    },
+  );
 
   it("never offers a homonym's Lemma beside the answer's", () => {
     const braid = word('w_коса1', { lemma: 'коса', primaryDefinition: 'A braid.' });

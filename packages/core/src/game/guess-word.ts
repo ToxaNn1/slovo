@@ -39,8 +39,8 @@ import type { TextComparison } from '../text/text-comparison';
 
 /**
  * A primary Definition as the reader tells it apart: its Comparison Key as a
- * Definition. Kept apart from the whole reading, as a typed Round reads it of
- * every eligible Word, and nothing else of them.
+ * Definition. Kept apart from the whole reading, as a Word Meaning Round reads
+ * it of its Distractors, and nothing else of them.
  */
 export const definitionOfEntry = keptPerEntry(
   (comparison: TextComparison, entry: Word | Idiom): string =>
@@ -96,28 +96,12 @@ export const fitsDefinitionOf = (comparison: TextComparison, word: Word, other: 
   readAsFitting(readingOf(comparison, word), readingOf(comparison, other));
 
 /**
- * The eligible Words, and whether another of them than a Word has its
- * primary Definition: read once for the list, as every Round of a plan is
+ * The eligible Words: read once for the list, as every Round of a plan is
  * built over the same eligible Entries, so a Round never walks them all.
  */
 export const eligibleWordsOf = keptPerEntry(
-  (comparison: TextComparison, eligible: readonly AskableEntry[]) => {
-    const words = eligible.filter((entry): entry is Word => entry.kind === 'word');
-    /** The one Word with each primary Definition, or that several have it; read on the first typed Round. */
-    let byDefinition: Map<string, Word | 'several'> | undefined;
-    function sharesDefinition(answer: Word): boolean {
-      if (byDefinition === undefined) {
-        byDefinition = new Map();
-        for (const word of words) {
-          const definition = definitionOfEntry(comparison, word);
-          byDefinition.set(definition, byDefinition.has(definition) ? 'several' : word);
-        }
-      }
-      const has = byDefinition.get(definitionOfEntry(comparison, answer));
-      return has === 'several' || (has !== undefined && has.id !== answer.id);
-    }
-    return { words, sharesDefinition };
-  },
+  (_comparison: TextComparison, eligible: readonly AskableEntry[]): readonly Word[] =>
+    eligible.filter((entry) => entry.kind === 'word'),
 );
 
 /**
@@ -167,24 +151,6 @@ const isIdiomProper = (entry: Entry): entry is Idiom =>
 
 /** The Rounds of a Game that ask a Word in an Example with a gap, when one has its Lemma (spec #772, L10). */
 const GAP_ROUNDS = { first: 6, last: 10 };
-
-/**
- * The first Round of a Game that asks a Word's Definition for the Word typed
- * (spec #772, L10), unless another eligible Word has the same Definition.
- */
-const FIRST_TYPED_ROUND = 11;
-
-/**
- * The Round that asks the Word's primary Definition for the Word typed, with
- * no blanks; its sheet shows the Lemma with its Stress and its first Example,
- * if it has one.
- */
-const typedRound = (word: Word): RoundContent => ({
-  form: 'typed',
-  prompt: word.primaryDefinition,
-  expected: word.lemma,
-  sheet: { answer: wordOptions.optionOf(word), example: word.examples[0] },
-});
 
 /** What stands for the Lemma in an Example with a gap. */
 const GAP = '…';
@@ -280,7 +246,7 @@ export function lemmaPickRound({
   comparison: TextComparison;
   gap: ExampleGap | undefined;
 }): RoundContent | undefined {
-  const { words } = eligibleWordsOf(comparison, eligible);
+  const words = eligibleWordsOf(comparison, eligible);
   const asked = readingOf(comparison, answer);
   // A Word that fits where the answer stands, itself too, is no Distractor.
   const fits = (word: Word) => readAsFitting(asked, readingOf(comparison, word));
@@ -433,8 +399,6 @@ export function guessRound(
   round: number,
 ): RoundContent | undefined {
   if (answer.kind === 'word') {
-    const { sharesDefinition } = eligibleWordsOf(comparison, eligible);
-    if (round >= FIRST_TYPED_ROUND && !sharesDefinition(answer)) return typedRound(answer);
     const inGapRounds = round >= GAP_ROUNDS.first && round <= GAP_ROUNDS.last;
     return lemmaPickRound({
       answer,
@@ -472,11 +436,8 @@ export function guessRound(
  * Example holds another word of its root (`holdsRootOf`). Only when nothing
  * else is left does a pick offer a Lemma that shares a root with the answer's,
  * another option's or a word of the sentence asked, or an idiom whose meaning
- * reads as another option's (QA 10.12). From Round
- * 11 a Word's Round asks its Definition for the Word typed, compared by its
- * Comparison Key as a typed answer, and its sheet shows the Lemma with its Stress; a
- * Word whose Definition another eligible Word shares is asked by a pick
- * instead, so the Round keeps one right answer. A pick of a Word offers four
+ * reads as another option's (QA 10.12). No Round asks for a Word typed
+ * (owner, 01.01.2027). A Word's Round offers four
  * Lemmas with their Stress, the three Distractors of the answer's part of
  * speech only, its gender first, then those that end most like it (see
  * `distractorOrder`), no two with the same Lemma, so homonyms never share a Round. An idiom's Round offers four idioms, the
