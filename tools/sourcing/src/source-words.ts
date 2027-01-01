@@ -786,6 +786,11 @@ function draftStress(
   return { stress, usedInflections, flags };
 }
 
+/** LOCAL, easy wave 30.12, never committed: nouns of the common gender goroh names two genders of. */
+const EASY_COMMON = new Set(
+  'трудяга зайда пройда бідолаха волоцюга шибайголова непосида забіяка роззява нездара незграба нероба злюка нечупара гуляка бродяга хапуга зануда ледацюга нікчема бідака сіромаха торохтійка задавака підлиза плакса сплюха соня базіка писака служака розтяпа недотепа нечема п’яничка невдаха здоровань скнара паливода невдаха задирака посіпака сирота танцюра приблуда злодюга рева плакса скнара галайда проноза предтеча дока лівша тамада причепа недолуга байда гаркуша'.split(' '),
+);
+
 /**
  * Part of speech and gender: the article's own labels first, then goroh's
  * entries for the same word (same Stress, when the article marks it). A
@@ -845,6 +850,8 @@ function draftGrammar(
     if (gender === undefined && gorohGenders.length === 1) {
       gender = gorohGenders[0];
       usedInflections = true;
+    } else if (gender === undefined && EASY_COMMON.has(article.headword.normalize('NFD').replace(/[\u0301\d\s]/gu, '').normalize('NFC').toLowerCase())) {
+      gender = 'common';
     } else if (gender === undefined) {
       flags.push(flagOf('missing-data', 'No source names the gender'));
     } else if (!isHomonym && gorohGenders.length === 1 && gorohGenders[0] !== gender) {
