@@ -153,10 +153,6 @@ const optionWordsOf = (round: Round) =>
     return option;
   });
 
-/** The Words a Round shows: the options of a pick, the Word asked in a typed Round. */
-const shownWordsOf = (round: Round) =>
-  round.form === 'pick' ? optionWordsOf(round) : [answerOf(round)];
-
 /** The option that names the answer. */
 const rightOf = (round: Round) =>
   optionsOf(round).findIndex(({ text }) => text === renderStress(answerOf(round)));
@@ -278,24 +274,17 @@ function current(app: Composition): CurrentGame {
 const picksOf = <T extends Round | PlayedRound>(rounds: readonly T[]): T[] =>
   rounds.filter(({ form }) => form === 'pick');
 
-/** The right answer to a Round of «Вгадай слово» about a Word: the right option, or its Lemma typed. */
-const rightAnswerTo = (round: Round) =>
-  round.form === 'typed'
-    ? ({ form: 'typed', text: answerOf(round).lemma } as const)
-    : ({ form: 'pick', option: rightOf(round) } as const);
+/** The right answer to a Round of «Вгадай слово» about a Word: the right option. */
+const rightAnswerTo = (round: Round) => ({ form: 'pick', option: rightOf(round) }) as const;
 
 /** Answers the current Round right or wrong and taps «Далі». */
 async function play(app: Composition, right: boolean, rightOption = rightOf): Promise<void> {
   const { round } = current(app);
-  if (round.form === 'typed') {
-    void app.game.answer({ form: 'typed', text: right ? answerOf(round).lemma : 'no such word' });
-  } else {
-    const option = rightOption(round);
-    void app.game.answer({
-      form: 'pick',
-      option: right ? option : (option + 1) % optionsOf(round).length,
-    });
-  }
+  const option = rightOption(round);
+  void app.game.answer({
+    form: 'pick',
+    option: right ? option : (option + 1) % optionsOf(round).length,
+  });
   await app.game.next();
 }
 
@@ -629,7 +618,7 @@ describe('a Round of «Вгадай слово»', () => {
       const app = await run({ seed, pack });
 
       const shown = (await playGame(app))
-        .flatMap((round) => shownWordsOf(round))
+        .flatMap((round) => optionWordsOf(round))
         .map(({ id }) => id);
       expect(shown.length).toBeGreaterThan(0);
       expect(shown.filter((id) => keptOut.includes(id))).toEqual([]);
@@ -1368,7 +1357,7 @@ describe('the Tips «Вгадай слово» asks about', () => {
   });
 
   it('marks the Tip of a wrong answer «Не знаю», and leaves a Tip answered right unmarked', async () => {
-    const app = await runWith({ seed: 1 });
+    const app = await runWith({ seed: 2 });
 
     const played = await playAll(app, ['t_time', 't_greet', 't_comma']);
 
@@ -1651,7 +1640,7 @@ describe('the Words a Game asks about', () => {
       await app.hide({ kind: 'category', categoryId: 'crafts' });
 
       for (const round of await playGame(app)) {
-        const shown = shownWordsOf(round).map((option) => option.id);
+        const shown = optionWordsOf(round).map((option) => option.id);
         expect(shown.filter((id) => left.includes(id))).toEqual([]);
       }
     }
@@ -1671,13 +1660,6 @@ describe('the Words a Game asks about', () => {
       await app.game.start('guess-word');
       while (current(app).status === 'playing') {
         const { round } = current(app);
-        if (round.form === 'typed') {
-          const asked = common.find(({ primaryDefinition }) => primaryDefinition === round.prompt);
-          expect(asked).toBeDefined();
-          void app.game.answer({ form: 'typed', text: asked?.lemma ?? '' });
-          await app.game.next();
-          continue;
-        }
         expect(optionsOf(round).every(({ text }) => commonReading(text) !== undefined)).toBe(true);
         const right = optionsOf(round).findIndex(
           ({ text }) => commonReading(text)?.primaryDefinition === round.prompt,
@@ -1706,7 +1688,7 @@ describe('the Words a Game asks about', () => {
 
       expect(later).toHaveLength(GAME_ROUNDS - 2);
       for (const round of later) {
-        const shown = shownWordsOf(round);
+        const shown = optionWordsOf(round);
         expect(shown.filter((w) => w.categoryId === 'speech' || w.id === hiddenWord)).toEqual([]);
       }
     }
@@ -1770,8 +1752,10 @@ describe('the Rounds about Entries marked «Не знаю» or due', () => {
       const rounds = await playGame(app);
 
       expect(rounds).toHaveLength(GAME_ROUNDS);
-      expect(rounds.slice(0, 5).every(({ form }) => form === 'pick')).toBe(true);
-      expect(rounds.slice(10).map(({ form }) => form)).toEqual(Array(5).fill('typed'));
+      expect(rounds.map(({ form }) => form)).toEqual(Array(GAME_ROUNDS).fill('pick'));
+      for (const { highlight } of [...rounds.slice(0, 5), ...rounds.slice(10)]) {
+        expect(highlight).toBeUndefined();
+      }
     }
   });
 
@@ -3223,14 +3207,6 @@ describe('«Вгадай слово» harder as it goes (L10)', () => {
       });
     await app.game.start('guess-word');
     while (current(app).status === 'playing') {
-      const { round } = current(app);
-      const asked = askedIn(round);
-      if (round.form === 'typed') {
-        if (asked?.kind !== 'word') throw new Error(`No Word answers «${round.prompt}»`);
-        void app.game.answer({ form: 'typed', text: asked.lemma });
-        await app.game.next();
-        continue;
-      }
       await play(app, true, (round) => {
         const asked = askedIn(round);
         // An idiom's option opens with a capital.
@@ -3245,31 +3221,6 @@ describe('«Вгадай слово» harder as it goes (L10)', () => {
     }
     expect(current(app).status).toBe('won');
     return current(app).played;
-  }
-
-  /** Starts «Вгадай слово» over the Words, none in an Example with a gap, and answers Rounds 1–10 right. */
-  async function atRound11() {
-    const entries = [...trees, ...herbs].map((lemma) =>
-      nounIn(lemma, 'Nothing like it grew here.'),
-    );
-    const app = await run({ pack: createMemoryContentPort({ categories, words: entries }) });
-    /** The Word whose Definition the Round asks. */
-    const askedIn = ({ prompt }: Round) => {
-      const asked = entries.find((entry) => entry.primaryDefinition === prompt);
-      if (asked === undefined) throw new Error(`No Word answers «${prompt}»`);
-      return asked;
-    };
-    await app.game.start('guess-word');
-    while (current(app).round.number < 11) {
-      const { round } = current(app);
-      const text = renderStress(askedIn(round));
-      void app.game.answer({
-        form: 'pick',
-        option: optionsOf(round).findIndex((option) => option.text === text),
-      });
-      await app.game.next();
-    }
-    return { app, askedIn };
   }
 
   it('asks Rounds 1–5 a Definition and Rounds 6–10 an Example with the Lemma, in any case and with its Stress, left as a gap', async () => {
@@ -3349,44 +3300,18 @@ describe('«Вгадай слово» harder as it goes (L10)', () => {
     }
   });
 
-  it('asks Rounds 11–15 a Definition and takes the Word typed, its case and Stress set aside', async () => {
-    const { app, askedIn } = await atRound11();
+  it('asks Rounds 11–15 a Definition and offers four Words to pick from, even with an Example for a gap', async () => {
+    const played = await playRight([...trees, ...herbs].map(inUse));
 
-    for (let number = 11; number <= 15; number += 1) {
-      const { round } = current(app);
-      const asked = askedIn(round);
-      expect(round).toMatchObject({ number, form: 'typed', blanks: undefined });
+    expect(played.slice(10)).toHaveLength(5);
+    for (const round of played.slice(10)) {
+      expect(round.prompt).toBe(definitionOf(round.entry));
       expect(round.highlight).toBeUndefined();
-      await app.game.answer({ form: 'typed', text: renderStress(asked).toUpperCase() });
-      expect(current(app)).toMatchObject({ status: 'answered', lives: GAME_LIVES });
-      expect(current(app).round.answer).toMatchObject({
-        form: 'typed',
-        right: true,
-        expected: asked.lemma,
-        sheet: { answer: { text: renderStress(asked) } },
-      });
-      await app.game.next();
+      expect(pickPlayed(round).options).toHaveLength(4);
     }
-    expect(current(app)).toMatchObject({ status: 'won', roundsPassed: 15 });
-  });
-
-  it('takes a Life for a wrong typed Word and shows the Word on the sheet', async () => {
-    const { app, askedIn } = await atRound11();
-    const asked = askedIn(current(app).round);
-
-    await app.game.answer({ form: 'typed', text: asked.lemma.slice(1) });
-
-    expect(current(app)).toMatchObject({ status: 'answered', lives: GAME_LIVES - 1 });
-    expect(current(app).round.answer).toMatchObject({
-      form: 'typed',
-      typed: asked.lemma.slice(1),
-      right: false,
-      sheet: { answer: { text: renderStress(asked) } },
-    });
   });
 
   it('asks a pick in Rounds 11–15 for a Word whose Definition another eligible Word shares', async () => {
-    // Every Definition is two Words', so no typed Round would have one right answer.
     const entries = [...trees, ...herbs].map((lemma, place) =>
       word(`w_${lemma}`, 'nature', {
         lemma,

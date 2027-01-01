@@ -123,15 +123,11 @@ function current(app: Composition): CurrentGame {
 /** Answers the current Round right or wrong and taps «Далі». */
 async function play(app: Composition, right: boolean): Promise<void> {
   const { round } = current(app);
-  if (round.form === 'typed') {
-    await app.game.answer({ form: 'typed', text: right ? answerOf(round).lemma : 'no such word' });
-  } else {
-    const option = rightOf(round);
-    await app.game.answer({
-      form: 'pick',
-      option: right ? option : (option + 1) % optionsOf(round).length,
-    });
-  }
+  const option = rightOf(round);
+  await app.game.answer({
+    form: 'pick',
+    option: right ? option : (option + 1) % optionsOf(round).length,
+  });
   await app.game.next();
 }
 

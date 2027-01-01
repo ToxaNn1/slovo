@@ -168,7 +168,7 @@ function current(app: Composition): CurrentGame {
   return game;
 }
 
-/** A Round as it was asked: the Word it asks about and the Words it offers, none when typed. */
+/** A Round as it was asked: the Word it asks about and the Words it offers. */
 interface Asked {
   readonly answer: Word;
   readonly options: readonly Word[];
@@ -208,18 +208,6 @@ async function playGame(app: Composition, list?: readonly string[]): Promise<Ask
   const asked: Asked[] = [];
   while (current(app).status === 'playing') {
     const { round } = current(app);
-    if (round.form === 'typed') {
-      // A typed Round asks a Definition no other eligible Word has, so the pack's one Word with it.
-      const typed = words.filter((word) => asks(word, round));
-      const [answer] = typed;
-      if (answer === undefined || typed.length > 1) {
-        throw new Error(`No one Word answers «${round.prompt}»`);
-      }
-      await app.game.answer({ form: 'typed', text: answer.lemma });
-      asked.push({ answer, options: [], round: current(app).round });
-      await app.game.next();
-      continue;
-    }
     const options = optionsOf(round).map(({ text }) => {
       const reading = wordsReading(text);
       const word = reading.find((candidate) => asks(candidate, round)) ?? reading[0];
@@ -275,8 +263,7 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
     // One composition plays three Games: opening one plans the Game over the whole pack, the slow part.
     const app = await runWords(1);
     for (let game = 0; game < 3; game += 1) {
-      for (const { answer, options, round } of await playGame(app)) {
-        if (round.form === 'typed') continue;
+      for (const { answer, options } of await playGame(app)) {
         expect(
           options.filter((option) => option.partOfSpeech === answer.partOfSpeech),
         ).toHaveLength(Math.min(4, wordsOf(answer.partOfSpeech)));
@@ -321,19 +308,21 @@ describe('«Вгадай слово» over the Ukrainian Language Pack', () => {
     }
   });
 
-  it('tops the Distractors up with other Words for the only verb of a one-Category Mix', async () => {
+  it('never asks the only verb of a one-Category Mix, which has no three other verbs to stand beside it', async () => {
+    const verbs = words.filter(
+      (word) => word.categoryId === 'human-body' && word.partOfSpeech === 'verb',
+    );
+    expect(verbs).toHaveLength(1);
     const app = await humanBodyOnly(1);
-    const verbRounds: Asked[] = [];
-    for (let game = 1; verbRounds.length === 0 && game <= 40; game += 1) {
+    for (let game = 0; game < 3; game += 1) {
       const asked = await playGame(app);
-      expect(asked.every(({ answer }) => answer.categoryId === 'human-body')).toBe(true);
-      verbRounds.push(...asked.filter(({ answer }) => answer.partOfSpeech === 'verb'));
-    }
 
-    expect(verbRounds.length).toBeGreaterThan(0);
-    for (const { options } of verbRounds.filter(({ round }) => round.form === 'pick')) {
-      expect(options.filter((option) => option.partOfSpeech === 'verb')).toHaveLength(1);
-      expect(options.every((option) => option.categoryId === 'human-body')).toBe(true);
+      expect(asked).toHaveLength(GAME_ROUNDS);
+      for (const { answer, options } of asked) {
+        expect(answer.categoryId).toBe('human-body');
+        expect(answer.partOfSpeech).not.toBe('verb');
+        expect(options.every((option) => option.categoryId === 'human-body')).toBe(true);
+      }
     }
   });
 
@@ -430,25 +419,20 @@ describe('the idioms «Вгадай слово» asks about in the Ukrainian Lan
       await app.game.start('guess-word');
       while (current(app).status === 'playing') {
         const { round } = current(app);
-        const typed = words.find((entry) => asks(entry, round));
-        void app.game.answer(
-          round.form === 'typed'
-            ? { form: 'typed', text: typed?.lemma ?? '' }
-            : { form: 'pick', option: offered(round).findIndex((entry) => asks(entry, round)) },
-        );
+        void app.game.answer({
+          form: 'pick',
+          option: offered(round).findIndex((entry) => asks(entry, round)),
+        });
         await app.game.next();
       }
       expect(current(app)).toMatchObject({ roundsPassed: GAME_ROUNDS, status: 'won' });
       played.push(...current(app).played);
     }
 
-    for (const round of played.filter(({ form }) => form === 'pick')) {
+    for (const round of played) {
       expect(offered(round).map(({ kind }) => kind)).toEqual(Array(4).fill(round.entry.kind));
     }
-    const shown = played.flatMap((round) => [
-      round.entry,
-      ...(round.form === 'pick' ? offered(round) : []),
-    ]);
+    const shown = played.flatMap((round) => [round.entry, ...offered(round)]);
     expect(shown.filter((entry) => entry.kind === 'idiom' && entry.idiomType !== 'idiom')).toEqual(
       [],
     );

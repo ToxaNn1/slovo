@@ -19,7 +19,7 @@ export const wordDefinitionMode: GameMode = {
   asks: (entry) => entry.kind === 'word' && picksAsk(entry),
   buildRound({ answer, eligible, random, comparison }) {
     if (answer.kind !== 'word' || !asksWordMeaning(answer, comparison)) return undefined;
-    const { words } = eligibleWordsOf(comparison, eligible);
+    const words = eligibleWordsOf(comparison, eligible);
     return wordMeaningRound({ answer, eligible: words, random, comparison });
   },
 };
