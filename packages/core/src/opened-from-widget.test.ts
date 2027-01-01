@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { openComposition, type Clock, type Composition, type UserStatePort } from './index';
 import { type UserStateChanges } from './ports';
@@ -89,10 +89,15 @@ describe('opening an Entry from the widget', () => {
     expect(card).toMatchObject({ kind: 'correction' });
     expect(card?.entryId).toBe('c_one');
     // A Seen Correction is «розібрано» too, whatever the `correctionTypes` switch.
-    expect(keysSince(writes, before)).toEqual([
-      ['activeDays.2026-10-12', 'feed.seen.c_one', 'history.c_one'],
-      ['correctionsWorkedThrough.c_one'],
+    expect(keysSince(writes, before)[0]).toEqual([
+      'activeDays.2026-10-12',
+      'feed.seen.c_one',
+      'history.c_one',
     ]);
+    // The card does not wait for what follows the Seen mark.
+    await vi.waitFor(() => {
+      expect(keysSince(writes, before)).toContainEqual(['correctionsWorkedThrough.c_one']);
+    });
     expect(app.history.list.map(({ entryId, wordOfTheDay }) => [entryId, wordOfTheDay])).toEqual([
       ['c_one', false],
     ]);
@@ -174,6 +179,10 @@ describe('opening an Entry from the widget', () => {
   it('writes nothing new when the same Entry is opened again', async () => {
     const { app, writes } = await run();
     await app.widget.opened('c_one');
+    // What follows an Entry that became Seen is written after its card is given.
+    await vi.waitFor(() => {
+      expect(writes.at(-1)?.has('correctionsWorkedThrough.c_one')).toBe(true);
+    });
     const before = writes.length;
     const history = app.history.list;
 

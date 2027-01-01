@@ -38,6 +38,13 @@ export interface FeedSeen {
    */
   inTurnTelling(change: () => Promise<string | undefined>): Promise<void>;
   /**
+   * Keeps an Entry opened from outside the app as `markOpened` does, in turn,
+   * and resolves then: the Entry it made Seen is published without waiting, so
+   * the notification plan never holds its card back. A follower that fails
+   * leaves the Entry open.
+   */
+  keepOpened(entryId: string, activeDay: StagedPiece): Promise<void>;
+  /**
    * Makes an Entry opened outside the Feed Seen, with the `activeDay` changes
    * in the same write: on the Word of the Day's card only if it is the Word
    * of the Day chosen, and only the changes for an Entry the Cycle doesn't
@@ -108,6 +115,11 @@ export function createFeedSeen({
     return keep(kept ? opened : undefined, [activeDay]);
   }
 
+  async function keepOpened(entryId: string, activeDay: StagedPiece): Promise<void> {
+    const seenId = await inTurn(() => markOpened(entryId, activeDay));
+    if (seenId !== undefined) seen.publish(seenId).catch(() => undefined);
+  }
+
   /** The card of a Category's Feed on screen, and since when, or nothing while none is. */
   let categoryCard: { readonly entryId: string; readonly since: number } | undefined;
 
@@ -123,5 +135,5 @@ export function createFeedSeen({
     );
   }
 
-  return { keep, inTurnTelling, markOpened, showInCategoryFeed };
+  return { keep, inTurnTelling, keepOpened, markOpened, showInCategoryFeed };
 }
