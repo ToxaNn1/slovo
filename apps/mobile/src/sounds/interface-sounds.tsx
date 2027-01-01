@@ -1,6 +1,7 @@
 import { createInterfaceSounds } from '@slovo/core';
 import { InterfaceSoundsProvider } from '@slovo/ui';
 import { useEffect, useMemo, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import { nativeModules } from '@/device/device-native-modules';
 import { activeEditionFiles } from '@/edition/edition';
@@ -34,6 +35,9 @@ export const feedMusicPlayer = createFeedMusicPlayer(audio, (tick, ms) => {
   return () => {
     clearInterval(timer);
   };
+});
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') feedMusicPlayer.settle();
 });
 
 /**

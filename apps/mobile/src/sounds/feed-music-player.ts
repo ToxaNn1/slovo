@@ -28,6 +28,12 @@ export interface FeedMusicPlayer {
   hold(piece: number): () => void;
   /** Makes the music quieter while a Word is read aloud. */
   duck(reading: boolean): void;
+  /**
+   * Stops a piece no one asks for. `expo-audio` starts what played as the app
+   * left the foreground again when it comes back, also one faded out since,
+   * which would play on unheard.
+   */
+  settle(): void;
 }
 
 /** How loud the music plays at most: under a voice, never over it. */
@@ -49,7 +55,8 @@ export function createFeedMusicPlayer(
   module: FeedMusicAudioModule | undefined,
   every: Every,
 ): FeedMusicPlayer {
-  if (module === undefined) return { hold: () => () => undefined, duck: () => undefined };
+  if (module === undefined)
+    return { hold: () => () => undefined, duck: () => undefined, settle: () => undefined };
   const audio = module;
   /** Who asks for music now, the last one last. */
   let holders: readonly { readonly piece: number }[] = [];
@@ -122,6 +129,13 @@ export function createFeedMusicPlayer(
     duck(reading) {
       ducked = reading;
       fade();
+    },
+    settle() {
+      try {
+        if (holders.length === 0 && level === 0) loaded?.player.pause();
+      } catch {
+        // A player that fails is left as it is.
+      }
     },
   };
 }

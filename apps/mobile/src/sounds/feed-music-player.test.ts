@@ -129,6 +129,21 @@ describe('createFeedMusicPlayer', () => {
     ]);
   });
 
+  it('stops again a piece the system started as the app came back, unless someone asks for it', () => {
+    const { audio, every, players, pass } = device();
+    const music = createFeedMusicPlayer(audio, every);
+    const release = music.hold(7);
+    pass(FADE);
+    music.settle();
+    expect(players[0]).toMatchObject({ playing: true });
+
+    release();
+    pass(FADE);
+    Object.assign(players[0] ?? {}, { playing: true });
+    music.settle();
+    expect(players[0]).toMatchObject({ playing: false });
+  });
+
   it('goes quieter while a Word is read, and stays silent if no one asks for music', () => {
     const { audio, every, players, pass } = device();
     const music = createFeedMusicPlayer(audio, every);
