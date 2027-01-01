@@ -1,5 +1,5 @@
 // The check of the parts dump.mts wrote, by a model that did not write the texts, 10 Words a question: part-NN.json -> verdict-NN.tsv.
-//   cd tools/content && npx tsx ../../scripts/content-wave/words-0101/check.mts [NN,NN]   (resumable; then apply.mts)
+//   cd tools/content && npx tsx ../../scripts/content-wave/words-0102/check.mts [NN,NN]   (resumable; then apply.mts)
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 const HERE = fileURLToPath(new URL('.', import.meta.url)), C = HERE + 'check/'; delete process.env['ANTHROPIC_API_KEY'];
 const { subscriptionModel } = await import('../../../tools/content/src/backends.ts'); const model = subscriptionModel('claude-opus-5-6');

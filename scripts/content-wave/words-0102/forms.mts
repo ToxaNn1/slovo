@@ -1,5 +1,5 @@
-// Held words-0101 Words: keep only pool options of the asked Word's form; fewer than 3 left: write a new pool from fitting Words only.
-//   cd tools/content && npx tsx ../../scripts/content-wave/words-0101/forms.mts [--models] [--write]
+// Held words-0102 Words: keep only pool options of the asked Word's form; fewer than 3 left: write a new pool from fitting Words only.
+//   cd tools/content && npx tsx ../../scripts/content-wave/words-0102/forms.mts [--models] [--write]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'; import { parseEnv } from 'node:util'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = fileURLToPath(new URL('.', import.meta.url)), R = fileURLToPath(new URL('../../../', import.meta.url)), O = HERE + 'check/', AUTHOR = process.env['WAVE_AUTHOR'] ?? 'cloud-content', C = R + 'tools/content/src/';
 const req = createRequire(R + 'tools/content/package.json'), dep = (n: string) => import(pathToFileURL(req.resolve(n)).href);
@@ -7,6 +7,7 @@ const { apiFromEnv, refusalLines } = await import(C + 'api.ts'); const P = await
 const core = await dep('@slovo/core'); const { WordSchema } = await dep('@slovo/contracts'); const { openedEdition } = await import(C + 'cli-shared.ts');
 if (existsSync(R + '.env')) for (const [k, v] of Object.entries(parseEnv(readFileSync(R + '.env', 'utf8')))) if (/^SLOVO_(AGENT_TOKEN|API_URL)$/.test(k)) process.env[k] ??= v as string;
 delete process.env['ANTHROPIC_API_KEY'];
+const LIST = process.env['WAVE_LIST']; if (!LIST) throw new Error('WAVE_LIST=<letter> is needed: other sessions hold Words too');
 const write = process.argv.includes('--write'), models = process.argv.includes('--models');
 const api = apiFromEnv(console.error)!; const edition: any = openedEdition('uk');
 const comparison = core.inEffectWithoutRules(core.loadShippedEdition(JSON.parse(readFileSync(edition.path('config'), 'utf8'))));
@@ -22,7 +23,7 @@ export const fits = (a: any, c: any): boolean => {
 };
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const { batches } = await api.admin.contentQueue.batches({ editionId: 'uk' }); const held: any[] = [];
-for (const b of batches) if (b.author === AUTHOR && b.description?.startsWith('words-0101')) for (const r of (await api.admin.contentQueue.batchRecords({ batchId: b.id })).records as any[]) if (r.outcome === 'held' && r.kind === 'word') held.push({ id: r.id, batchId: b.id, f: r.fields });
+for (const b of batches) if (b.author === AUTHOR && new RegExp(`^words-0102 ${LIST}[ :]`).test(b.description ?? '')) for (const r of (await api.admin.contentQueue.batchRecords({ batchId: b.id })).records as any[]) if (r.outcome === 'held' && r.kind === 'word') held.push({ id: r.id, batchId: b.id, f: r.fields });
 const todo: any[] = [], rewrite: any[] = []; let fine = 0;
 for (const h of held) { const now = h.f.distractorIds ?? [], good = now.filter((i: string) => by.has(i) && fits(h.f, by.get(i))); if (good.length === now.length && good.length >= 3) fine++; else if (good.length >= 3) todo.push({ ...h, ids: good }); else rewrite.push(h); }
 console.log({ held: held.length, fine, cut: todo.length, rewrite: rewrite.length }); console.log('rewrite:', rewrite.map((h) => h.f.lemma).join(', '));
@@ -30,8 +31,8 @@ const lem = new Map<string, any[]>(); for (const h of held) lem.set(h.f.lemma, [
 const bare = (f: any) => Object.fromEntries(Object.entries(f).filter(([k, v]) => !['id', 'kind', 'retired'].includes(k) && v !== null && !(Array.isArray(v) && v.length === 0)));
 const none: any[] = [], cacheFile = O + 'newpools.json', cache: Record<string, string[] | null> = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {};
 if (models && rewrite.length > 0) {
-  const pool = live.filter((w) => w.rarity <= 3), words = rewrite.filter((h) => cache[h.id] === undefined).map((h) => WordSchema.parse({ ...bare(h.f), id: h.id, kind: 'word', retired: false, distractorIds: undefined }));
-  const fitting = new Map<string, any[]>(); const listOf = (a: any) => { let l = fitting.get(a.id); if (!l) fitting.set(a.id, (l = core.poolCandidates({ asked: a, entries: [...pool, a], edition: comparison, random: { next: seeded(1) }, skip: 0, count: 100000 }).filter((c: any) => fits(a, c)))); return l!; };
+  const pool = (a: any) => live.filter((w) => w.rarity <= (a.rarity >= 4 ? 5 : 3)), words = rewrite.filter((h) => cache[h.id] === undefined).map((h) => WordSchema.parse({ ...bare(h.f), id: h.id, kind: 'word', retired: false, distractorIds: undefined }));
+  const fitting = new Map<string, any[]>(); const listOf = (a: any) => { let l = fitting.get(a.id); if (!l) fitting.set(a.id, (l = core.poolCandidates({ asked: a, entries: [...pool(a), a], edition: comparison, random: { next: seeded(1) }, skip: 0, count: 100000 }).filter((c: any) => fits(a, c)))); return l!; };
   for (let t = 0; t < 2; t++) { const left = words.filter((w: any) => !cache[w.id]); if (left.length === 0) break;
     for (const r of await P.writePools(left, { writer: P.poolWriterOn(subscriptionModel('claude-opus-5-6')), solver: P.poolSolverOn(subscriptionModel('claude-sonnet-5-6')), concurrency: 6, group: 6, candidates: (a: any, skip: number, count: number) => listOf(a).slice(skip, skip + count) })) cache[r.asked.id] = r.verdict === 'pass' ? r.pool.map((e: any) => e.id) : null;
     writeFileSync(cacheFile, JSON.stringify(cache)); }
@@ -42,7 +43,7 @@ if (models) for (const h of todo.filter((t) => cache[t.id]).slice(0, 12)) consol
 if (write) {
   writeFileSync(`${O}backup-pools-${Date.now()}.json`, JSON.stringify([...todo, ...none])); let ok = 0, bad = 0;
   const why = 'Вирівняно форми варіантів: іде новою пачкою'; const groups = Array.from({ length: Math.ceil(todo.length / 50) }, (_, i) => todo.slice(i * 50, i * 50 + 50));
-  const put = async (g: any[], n: number) => { const { batchId } = await api.admin.content.openBatch({ editionId: 'uk', description: `words-0101 forms: ${n + 1}` });
+  const put = async (g: any[], n: number) => { const { batchId } = await api.admin.content.openBatch({ editionId: 'uk', description: `words-0102 ${LIST} forms: ${n + 1}` });
     for (const h of g) { const fields = { ...bare(h.f), distractorIds: h.ids };
       const gone = await api.admin.contentQueue.withdrawDrafts({ batchId: h.batchId, records: [{ kind: 'word', id: h.id }], reason: why }); if (gone.returned.length === 0) continue;
       try { await api.admin.content.create({ editionId: 'uk', kind: 'word', batchId, fields }); ok++; } catch (e) { bad++; console.log('FAILED', h.f.lemma, refusalLines(h.id, e).join(' | ')); if (bad > 5) throw new Error('too many failures, see the backup'); } } };

@@ -1,5 +1,5 @@
 // Apply verdict-NN.tsv (and syn-NN.tsv) to the held Drafts: fix = editDraft, drop = withdrawDrafts. `--write` writes; without it only prints.
-//   cd tools/content && npx tsx ../../scripts/content-wave/words-0101/apply.mts <NN,NN,...> [--write]
+//   cd tools/content && npx tsx ../../scripts/content-wave/words-0102/apply.mts <NN,NN,...> [--write]
 import { existsSync, readFileSync, appendFileSync, writeFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +54,7 @@ for (const [id, list] of fixes) {
 }
 if (todo.length > 0) {
   const at = Date.now(); writeFileSync(`${C}backup-${process.argv[2]!.replaceAll(',', '_')}-${at}.json`, JSON.stringify(todo, null, 1));
-  const batchId = (await api.admin.content.openBatch({ editionId: 'uk', description: `words-0101 checked: parts ${process.argv[2]}` })).batchId; console.log('new batch', batchId);
+  const batchId = (await api.admin.content.openBatch({ editionId: 'uk', description: `words-0102 ${process.env['WAVE_LIST'] ?? ''} checked: parts ${process.argv[2]}` })).batchId; console.log('new batch', batchId);
   for (const w of todo) {
     const gone = await api.admin.contentQueue.withdrawDrafts({ batchId: w.batchId, records: [{ kind: 'word', id: w.id }], reason: 'Виправлено після перевірки: іде новою пачкою' });
     if (gone.returned.length === 0) { console.log('not held any more', w.lemma); continue; }
@@ -69,7 +69,7 @@ const byBatch = new Map<string, Row[]>(); for (const r of drops.values()) if (re
 let withdrawn = 0;
 for (const [batchId, list] of byBatch) {
   if (!write) { for (const r of list) console.log('DROP', r.lemma, r.text); continue; }
-  const a = await api.admin.contentQueue.withdrawDrafts({ batchId, records: list.map((r) => ({ kind: 'word', id: r.id })), reason: 'words-0101 check: ' + list.map((r) => r.lemma).join(', ') });
+  const a = await api.admin.contentQueue.withdrawDrafts({ batchId, records: list.map((r) => ({ kind: 'word', id: r.id })), reason: 'words-0102 check: ' + list.map((r) => r.lemma).join(', ') });
   withdrawn += a.returned.length;
 }
 console.log({ edited, failed, withdrawn }); if (write) appendFileSync(C + 'apply.log', `${new Date().toISOString()} ${process.argv[2]} ${JSON.stringify({ edited, failed, withdrawn })}\n`);

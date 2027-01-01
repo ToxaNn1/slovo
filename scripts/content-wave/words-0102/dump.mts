@@ -1,5 +1,5 @@
 // Read-only: the held new Words of list <letter> with their pools in words, 50 a part, for the checking agents.
-//   cd tools/content && npx tsx ../../scripts/content-wave/words-0101/dump.mts <letter>
+//   cd tools/content && npx tsx ../../scripts/content-wave/words-0102/dump.mts <letter>
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ const byId = new Map<string, any>((snap.words ?? snap).map((w: any) => [w.id, w]
 const { batches } = await api!.admin.contentQueue.batches({ editionId: 'uk' });
 const seen = new Set(readdirSync(C).filter((f) => /^part-\d+\.json$/.test(f)).flatMap((f) => JSON.parse(readFileSync(C + f, 'utf8')).map((w: any) => w.recordId)));
 const rows: any[] = []; let missing = 0, keys = '';
-for (const { id, description } of batches) if (description?.startsWith(`words-0101 ${letter}:`)) for (const r of (await api!.admin.contentQueue.batchRecords({ batchId: id })).records) {
+for (const { id, description } of batches) if (description?.startsWith(`words-0102 ${letter}:`)) for (const r of (await api!.admin.contentQueue.batchRecords({ batchId: id })).records) {
   if (r.kind !== 'word' || r.outcome !== 'held' || r.change !== 'added') continue;
   keys ||= Object.keys(r).join() + ' | ' + Object.keys(r.fields).join();
   const recordId = r.recordId ?? r.entryId ?? r.id; if (seen.has(recordId)) continue;

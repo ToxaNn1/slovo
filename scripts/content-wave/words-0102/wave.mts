@@ -1,6 +1,6 @@
 /**
- * The Word conveyor over one graded list (list-<x>.tsv), rarity 1–3, each Word held with its own Distractor pool.
- *   cd tools/content && npx tsx ../../scripts/content-wave/words-0101/wave.mts <list letter> <target> [chunk]
+ * The Word conveyor over one graded list (list-<x>.tsv), rarity 1–5, each Word held with its own Distractor pool.
+ *   cd tools/content && npx tsx ../../scripts/content-wave/words-0102/wave.mts <list letter> <target> [chunk]
  * The same command resumes. Publishes nothing. This branch is never merged.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -25,8 +25,8 @@ const { readDraftFiles } = await import(C + 'input.ts');
 const P = await import(C + 'write-pools.ts');
 const { heldWordLemmas: heldLemmas } = await import(C + 'dedupe.ts');
 
-// WAVE_MAX_RARITY=5 (24.12) opens the wave to rarity 4–5; without it the wave takes 1–3.
-const maxRarity = Number(process.env['WAVE_MAX_RARITY'] ?? 3);
+// WAVE_MAX_RARITY=5 (24.12) opens the wave to rarity 4–5; the default of this wave.
+const maxRarity = Number(process.env['WAVE_MAX_RARITY'] ?? 5);
 const [letter, targetText, chunkText] = process.argv.slice(2) as string[];
 delete process.env['ANTHROPIC_API_KEY'];
 if (existsSync(ROOT + '.env')) for (const [k, v] of Object.entries(parseEnv(readFileSync(ROOT + '.env', 'utf8')))) if (/^SLOVO_(AGENT_TOKEN|API_URL)$/.test(k)) process.env[k] ??= v;
@@ -40,7 +40,7 @@ mkdirSync(reviewDir, { recursive: true });
 const opus = subscriptionModel('claude-opus-5-6');
 const { OBVIOUS_SYSTEM } = await import(C + 'checks.ts');
 const EASY_SYSTEM = 'Ти редактор застосунку про красиві українські слова. Добираєш прості слова: такі, що їх звичайний дорослий і підліток розуміє одразу, але сам каже чи пише рідко, бо замість них бере буденніше слово; живі, образні, влучні. ' +
-  'Не пасують: слова, які всі кажуть щодня; канцеляризми й сухі терміни; механічні похідні без власного обличчя; слова рідкості 1–2, які підліток не зрозуміє без словника (слово рідкості 3 може бути менш відоме, якщо воно живе, гарне й варте картки); лайка, сексуальне, радянське, росіянізми, назви національностей, імена. Відповідай лише JSON, кожну причину одним коротким реченням.';
+  'Не пасують: слова, які всі кажуть щодня; канцеляризми й сухі терміни; механічні похідні без власного обличчя; слова рідкості 1–2, які підліток не зрозуміє без словника (слово рідкості 3–5 може бути менш відоме чи й невідоме, якщо воно живе, гарне й варте картки; таке пасує); лайка, сексуальне, радянське, росіянізми, назви національностей, імена. Відповідай лише JSON, кожну причину одним коротким реченням.';
 // The conveyor's obvious check, turned round: true drops what is not an easy, seldom used Word.
 const writer = { ...opus, complete: (call: any) => opus.complete(call.system === OBVIOUS_SYSTEM ? { ...call, system: EASY_SYSTEM, prompt: call.prompt.replace(/^[^\n]*/, 'Для кожного слова скажи, чи воно НЕ пасує добірці простих, але рідко вживаних слів (obvious: true), чи пасує (obvious: false).') } : call) };
 const solver = subscriptionModel('claude-sonnet-5-6');
@@ -60,7 +60,7 @@ const fits = (a: any, c: any): boolean => {
   if (a.partOfSpeech === 'adjective') return a.lemma.at(-1) === c.lemma.at(-1);
   return true;
 };
-const fitting = new Map<string, any[]>(), livePool = live.filter((w: any) => w.rarity <= 3);
+const fitting = new Map<string, any[]>(), livePool = (asked: any) => live.filter((w: any) => w.rarity <= (asked.rarity >= 4 ? 5 : 3)); // a hard Word stands among hard ones, or it gives itself away
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const key = (f: any) => `${f.lemma}\n${f.primaryDefinition}`;
 
@@ -84,7 +84,7 @@ async function poolOf(fields: any): Promise<{ ids?: string[]; why?: string }> {
       const results = await P.writePools(todo, {
         writer: P.poolWriterOn(writer), solver: P.poolSolverOn(solver), concurrency: 4, group: 6,
         candidates: (asked: any, skip: number, count: number) => {
-          const k = key(asked); if (!fitting.has(k)) fitting.set(k, core.poolCandidates({ asked, entries: [...livePool, asked], edition: comparison, random: { next: seeded(1) }, skip: 0, count: 100000 }).filter((c: any) => fits(asked, c)));
+          const k = key(asked); if (!fitting.has(k)) fitting.set(k, core.poolCandidates({ asked, entries: [...livePool(asked), asked], edition: comparison, random: { next: seeded(1) }, skip: 0, count: 100000 }).filter((c: any) => fits(asked, c)));
           return fitting.get(k)!.slice(skip, skip + count);
         },
       });
@@ -100,12 +100,15 @@ async function poolOf(fields: any): Promise<{ ids?: string[]; why?: string }> {
   return { why: 'its draft was not found' };
 }
 const refuse = (message: string) => new ORPCError('REFUSED', { status: 422, message, data: { refusals: [{ rule: 'wave', message }] } });
+// 50 MB a read, three reads a chunk, ten sessions: one read serves 20 minutes (the queue's Lemmas are read apart, always fresh).
+let kept: { at: number; value: Promise<any> } | undefined;
+const snapshotOnce = (i: any) => { if (kept === undefined || Date.now() - kept.at > 20 * 60_000) { const mine = { at: Date.now(), value: api.content.snapshot(i) }; kept = mine; mine.value.catch(() => { if (kept === mine) kept = undefined; }); } return kept.value; };
 const wrapped = {
-  content: api.content,
+  content: { snapshot: snapshotOnce },
   admin: {
     contentQueue: api.admin.contentQueue,
     content: {
-      openBatch: (i: any) => api.admin.content.openBatch({ ...i, description: `words-0101 ${letter}: ${i.description ?? ''}` }),
+      openBatch: (i: any) => api.admin.content.openBatch({ ...i, description: `words-0102 ${letter}: ${i.description ?? ''}` }),
       create: async (i: any) => {
         if (i.fields.rarity > maxRarity) throw refuse(`rarity ${i.fields.rarity}, the wave takes 1–${maxRarity}`);
         const pool = await poolOf(i.fields);
@@ -144,7 +147,7 @@ if (process.env['WAVE_DRY'] !== undefined) {
 }
 const plain = (l: string) => l.normalize('NFD').replace(/́/g, '').normalize('NFC').toLowerCase();
 const result = await conveyWords({
-  editionId: 'uk', target: Number(targetText), chunk: Number(chunkText ?? 30), rounds: 2, pos: undefined, rarity: '1:1,2:1,3:1', reviewDir,
+  editionId: 'uk', target: Number(targetText), chunk: Number(chunkText ?? 30), rounds: 2, pos: undefined, rarity: '1:1,2:1,3:1,4:1,5:1', reviewDir,
   ports: {
     clock: S.systemClock, fetch: counted.fetch, requests: counted.counts, cacheDir: S.defaultCacheDir(), minIntervalMs: S.POLITE_INTERVAL_MS,
     // The conveyor's own obvious check stays on: a second, stricter model reads the graded list.
