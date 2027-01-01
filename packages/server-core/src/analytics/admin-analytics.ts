@@ -154,6 +154,18 @@ export interface AdminAnalytics {
 /** PostHog answered that it can't answer now. */
 class Unavailable extends Error {}
 
+/**
+ * The cache's name of a question: the same for the same question, whatever
+ * order its fields and its Editions were written in, so a figure of a tab and
+ * a read outside the tabs that ask the same share one answer.
+ */
+const cacheKeyOf = (query: AnalyticsQuery): string =>
+  JSON.stringify({ ...query, editionIds: [...query.editionIds].sort() }, (_name, value: unknown) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : value,
+  );
+
 export function createAdminAnalytics({
   posthog,
   counters,
@@ -189,7 +201,7 @@ export function createAdminAnalytics({
   });
 
   const read = (query: AnalyticsQuery) =>
-    cache.read(JSON.stringify({ ...query, editionIds: [...query.editionIds].sort() }), async () => {
+    cache.read(cacheKeyOf(query), async () => {
       const answer = await queue.run(() => posthog.query(query));
       if (!answer.ok) throw new Unavailable();
       return answer.rows;
