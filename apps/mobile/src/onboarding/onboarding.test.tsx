@@ -10,6 +10,7 @@ import {
 } from '@slovo/core';
 import { createMemoryContentPort, seedUserState, loadEdition } from '@slovo/core/testing';
 import * as Speech from 'expo-speech';
+import { Dimensions } from 'react-native';
 import { renderApp } from '../shell/test-app';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
@@ -141,6 +142,31 @@ describe('the onboarding', () => {
       'Google Play',
     );
     expect(screen.queryByText('З App Store')).toBeNull();
+  });
+
+  it('draws the sources at one size on a short window, where they go two to a row', async () => {
+    const window = Dimensions.get('window');
+    try {
+      Dimensions.set({ window: { ...window, width: 375, height: 667 } });
+      await renderOnboarding();
+      await press('onboarding-start');
+      for (const step of ['next', 'next', 'next', 'later', 'later'])
+        await press(`onboarding-${step}`);
+
+      // Each one measures all eight, so each is drawn at the size of the widest.
+      const measured = screen.getAllByTestId(/^onboarding-answer-.*-label-words$/, {
+        includeHiddenElements: true,
+      });
+      expect(measured).toHaveLength(8);
+      for (const words of measured) {
+        expect(words).toHaveTextContent(/TikTok/);
+        expect(words).toHaveTextContent(/З App Store/);
+      }
+    } finally {
+      await act(() => {
+        Dimensions.set({ window });
+      });
+    }
   });
 
   it('goes from the welcome to the first Word, «ГОЛОС», «ГРАЙ!», «Рівень», «Навіщо», «Звідки?», the Daily Goal and «Коли нагадати?», then the Feed', async () => {
