@@ -6,10 +6,11 @@ import { fontScaleCap } from './tokens/type-role';
 /**
  * The scale text is drawn at for the OS text size `fontScale`: the system's,
  * taken only up to `fontScaleCap.text`, the largest size short of the
- * accessibility ones, so no word breaks in the middle on any phone.
+ * accessibility ones, so no word breaks in the middle on any phone. Android
+ * gives 1.3 as 1.2999999, under the thresholds it stands for: to a hundredth.
  */
 export function textScale(fontScale: number): number {
-  return Math.min(fontScale, fontScaleCap.text);
+  return Math.min(Math.round(fontScale * 100) / 100, fontScaleCap.text);
 }
 
 /** The scale text is drawn at now: what a layout that follows the text size reads. */

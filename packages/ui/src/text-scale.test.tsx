@@ -28,6 +28,8 @@ describe('text scale', () => {
   it.each([
     [1, 1],
     [1.3, 1.3],
+    // Android's own 1.3, a 32-bit number.
+    [1.2999999523162842, 1.3],
     [fontScaleCap.text, fontScaleCap.text],
     [2, fontScaleCap.text],
     [LARGEST_SE, fontScaleCap.text],
