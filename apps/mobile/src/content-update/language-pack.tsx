@@ -57,6 +57,8 @@ async function evictRetiredMedia(
  * Gives the app its turn between two parts of a long read. Not a timer: Android
  * fires none while the app is in the background, so a read under way as the
  * reader leaves would stop, and the widget would wait for it.
+ * The timeout is no limit of 50 ms: React Native adds its 10 s for low-priority
+ * work to it, in place of the 5 minutes an idle task may wait without one.
  */
 const turnOfTheApp = () =>
   new Promise<void>((resolve) => {
