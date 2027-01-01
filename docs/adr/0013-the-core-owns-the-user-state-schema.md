@@ -26,6 +26,7 @@ The user state lives behind a narrow Core port: get a text record by key, list t
 
 - The Cycle, the Word of the Day, History and the Game read their records once and keep them, so the Feed never waits for a read. The shell opens one of each per session; a second instance would miss the first one's changes.
 - **Memory changes only after the write succeeds.** A change returns its records and a commit step, so a caller can write them with its own records at once.
+- **One exception: a phone that takes no write, such as with a full disk, can still be read.** What the composition writes as it opens, and what the Feed writes as the reader reads and a local day starts (the Word of the Day, the Cycle, an Entry Seen with its History, XP and archive day, the Reader's Place, the Active Day, the Feed Notices), is reported when refused and held in memory for the app run. It is tried again ahead of each later write, with the time it was made at, and a record someone else wrote meanwhile stays as they wrote it. A choice the reader makes (a Favorite, a Setting, a mark) is still refused, and a read that fails still fails. An app that quits before there is room loses what was held. `user-state/held-writes.ts` holds it.
 - An Entry joins History in the same write as its Seen mark. History has a cap, and the oldest goes in the write that passes it.
 - The Word of the Day also looks at the Reserved Words during the session: only they say which Word the morning notification carries.
 
@@ -39,4 +40,6 @@ The user state lives behind a narrow Core port: get a text record by key, list t
 - **Writing a Category back into an empty Mix**: both devices would do it and race.
 - **Tracking changes only while signed in, or in each module**: a change would lose its time, or be forgotten.
 - **The Cycle writing its own changes**: callers need them in one write with theirs.
+- **Holding every refused write**: a reader's choice would look kept and be gone after a relaunch.
+- **Going on without the write, holding nothing**: what was read would be lost even when room comes a minute later.
 - **Reading the user state on every question**: the Feed asks on every card.

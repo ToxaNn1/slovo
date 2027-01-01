@@ -38,6 +38,8 @@ async function run({
     userState: await openUserState({ port }),
     clock,
     random: { next: () => 0.25 },
+    // A refused write is reported; these tests look at what it leaves.
+    reportError: () => undefined,
   });
 }
 
@@ -283,7 +285,7 @@ describe('History', () => {
     ]);
   });
 
-  it('records nothing in memory when keeping the Seen mark fails, as on disk', async () => {
+  it('records the Entry for the run when keeping the Seen mark fails, and nothing on disk', async () => {
     const records = new Map<string, string>();
     let failing = false;
     const port = createMemoryUserStatePort(records);
@@ -298,9 +300,9 @@ describe('History', () => {
     });
     failing = true;
 
-    await expect(look(app, time, 0)).rejects.toThrow('The disk is full');
+    await look(app, time, 0);
 
-    expect(app.history.list).toEqual([]);
+    expect(idsOf(app)).toEqual([idAt(app, 0)]);
     expect(idsUnder(records, 'history.')).toEqual([]);
     expect(idsUnder(records, 'feed.seen.')).toEqual([]);
   });

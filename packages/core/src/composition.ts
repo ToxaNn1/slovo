@@ -44,7 +44,7 @@ import { createReservedWords } from './feed/reserved-words';
 import { createDailyWallpaper } from './share/daily-wallpaper';
 import { createSpotlight } from './spotlight/spotlight';
 import { createTextComparison } from './text/text-comparison';
-import { holdWritesWhileOpening } from './user-state/held-writes';
+import { holdRefusedWrites } from './user-state/held-writes';
 import { createWidget } from './widget/widget';
 
 export type { Composition } from './composition-interface';
@@ -63,7 +63,8 @@ export type { CompositionDependencies } from './composition-dependencies';
  * offers again by `schedule`, and on each `resume`; without `schedule`, as in
  * tests of other features, only on `resume`. A device that takes no write,
  * such as one with a full disk, holds no opening up: what the opening writes
- * is then reported and held in memory for the app run. Close it with `close`
+ * is then reported and held in memory for the app run, and so is what the Feed
+ * writes as the reader reads on. Close it with `close`
  * once another opens over the same user state.
  */
 export async function openComposition({
@@ -88,10 +89,11 @@ export async function openComposition({
   dueQuizPicks = createMemoryDueQuizPicks(),
   ...ports
 }: CompositionDependencies): Promise<Composition> {
-  const opening = holdWritesWhileOpening(ports.userState, reportError);
-  const { userState, neverHeld, scheduling, schedule, stopped, close } = closable({
+  const opening = holdRefusedWrites({ userState: ports.userState, clock, reportError });
+  const { userState, alwaysHeld, neverHeld, scheduling, schedule, stopped, close } = closable({
     ...ports,
     userState: opening.userState,
+    alwaysHeld: opening.alwaysHeld,
     neverHeld: opening.neverHeld,
     ...(written === undefined ? {} : { written }),
   });
@@ -155,6 +157,7 @@ export async function openComposition({
   const session = {
     edition,
     userState,
+    alwaysHeld,
     clock,
     random,
     comparison,

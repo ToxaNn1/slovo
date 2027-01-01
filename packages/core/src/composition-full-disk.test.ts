@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { openComposition, type ContentReadPort, type FeatureSwitch } from './index';
-import { createFakeNotificationScheduler, createMemoryContentPort } from './testing';
+import { openComposition, type Backend, type ContentReadPort, type FeatureSwitch } from './index';
+import {
+  createFakeBackend,
+  createFakeNotificationScheduler,
+  createMemoryContentPort,
+} from './testing';
 import { fakeClock, seededRandom, settle, testEdition, word } from './test-support';
+import { createSyncExchange } from './sync/exchange';
+import { userStateRecords } from './user-state-schema';
 import { openTrackedUserState } from './user-state/tracked-user-state';
 import { createMemoryUserStatePort } from './user-state/user-state';
 
@@ -32,7 +38,11 @@ function phone() {
   /** One app run at `at`: its one user state, over which the composition opens and reopens. */
   async function launch(
     at: string,
-    { pack = content, off = [] }: { pack?: ContentReadPort; off?: readonly FeatureSwitch[] } = {},
+    {
+      pack = content,
+      off = [],
+      backend,
+    }: { pack?: ContentReadPort; off?: readonly FeatureSwitch[]; backend?: Backend } = {},
   ) {
     const time = fakeClock(at);
     // Each run draws other numbers, as on a device, so a choice made twice shows.
@@ -43,6 +53,7 @@ function phone() {
     const open = () =>
       openComposition({
         content: pack,
+        ...(backend === undefined ? {} : { backend }),
         edition: testEdition({
           isFeatureEnabled: (feature) => !off.includes(feature),
           userSettingDefaults: { notificationTimes: ['09:00'], mix: { categoryIds: ['test'] } },
@@ -265,5 +276,256 @@ describe('the composition opened on a full disk', () => {
     disk.readsFail = true;
 
     await expect(open()).rejects.toThrow('disk I/O error');
+  });
+});
+
+/** The hero of the Dashboard's Word of the Day. */
+function heroOf(app: App) {
+  const block = app.dashboard.blocks.find((each) => each.kind === 'wordOfTheDay');
+  if (block?.kind !== 'wordOfTheDay') throw new Error('No Word of the Day on the Dashboard');
+  return block.hero;
+}
+
+/** The reader swipes through the Feed as the pager lets them: only to a card that is there. */
+async function swipe(app: App, time: ReturnType<typeof fakeClock>, times: number) {
+  await app.feed.show(app.feed.position);
+  for (let swiped = 0; swiped < times; swiped += 1) {
+    time.advance(3000);
+    const next = app.feed.position + 1;
+    if (next < app.feed.cards.length) await app.feed.show(next);
+  }
+}
+
+const seenAt = (at: string) => JSON.stringify({ seenAt: at, wordOfTheDay: false });
+
+describe('the Feed read on a full disk', () => {
+  it('reveals the Word of the Day', async () => {
+    const { launch, records } = await fullOnDayTwo();
+    const { open } = await launch(DAY_TWO);
+    const app = await open();
+    const before = new Map(records);
+
+    await app.dashboard.reveal();
+
+    expect(heroOf(app)).toMatchObject({ state: 'revealed', wordId: wordOfTheDayIn(app) });
+    expect(app.history.list[0]?.entryId).toBe(wordOfTheDayIn(app));
+    expect(records).toEqual(before);
+  });
+
+  it('goes on past the first card on a day whose later question was not offered yet', async () => {
+    const { records, launch } = await fullOnDayTwo();
+    for (const [key, value] of userStateRecords.onboardingFinished.change(
+      '2026-10-01T09:00:00.000Z',
+    ))
+      if (value !== undefined) records.set(key, value);
+    const { open, time } = await launch(DAY_TWO);
+    const app = await open();
+
+    await swipe(app, time, 5);
+
+    expect(app.feed.position).toBe(5);
+    expect(app.feed.cards.filter((card) => card.kind === 'notice').length).toBeGreaterThan(0);
+  });
+
+  it('goes on past the first card on a Monday that reads the Community Word', async () => {
+    const { disk, launch } = phone();
+    const api = createFakeBackend();
+    api.counters.answerCommunityWord({ entryId: 'w_07', adds: 12 });
+    const { open, time } = await launch('2026-10-19T08:00:00+03:00', { backend: api.backend });
+    disk.full = true;
+    const app = await open();
+
+    await swipe(app, time, 5);
+
+    expect(app.feed.position).toBe(5);
+    expect(
+      app.feed.cards.filter((card) => card.kind === 'notice' && card.notice === 'communityWord'),
+    ).toHaveLength(1);
+  });
+
+  it('goes on into a new Cycle once every Word is Seen', async () => {
+    const { disk, launch } = phone();
+    const few = createMemoryContentPort({ categories: [...categories], words: words.slice(0, 3) });
+    const { open, time } = await launch(DAY_ONE, { pack: few });
+    disk.full = true;
+    const app = await open();
+
+    await swipe(app, time, 5);
+
+    expect(app.feed.position).toBe(5);
+    expect(app.feed.cards.map(({ kind }) => kind)).toContain('end-of-cycle');
+  });
+
+  it('opens the next local day in the same run on its own Word of the Day, which can be revealed', async () => {
+    const { disk, launch } = phone();
+    const { open, time } = await launch(DAY_ONE, { off: ['xpLog'] });
+    const app = await open();
+    await seeFirstCard(app, time);
+    const yesterday = wordOfTheDayIn(app);
+    disk.full = true;
+
+    time.set(DAY_TWO);
+    await app.resume();
+    await app.dashboard.reveal();
+
+    const hero = heroOf(app);
+    expect(hero).toMatchObject({ state: 'revealed', date: { day: 15 } });
+    expect(hero.wordId).not.toBe(yesterday);
+    expect(app.feed.cards[app.feed.position]?.entryId).toBe(hero.wordId);
+    expect(app.progress.state.streak).toBe(2);
+  });
+
+  it('keeps what was read once there is room, and goes on with no relaunch', async () => {
+    const { records, disk, launch } = await fullOnDayTwo();
+    const { open, time } = await launch(DAY_TWO);
+    const app = await open();
+    await swipe(app, time, 3);
+    const read = app.feed.cards.slice(0, 3).flatMap(({ entryId }) => entryId ?? []);
+    expect(read.length).toBeGreaterThan(1);
+    expect(records.has(`history.${String(read.at(-1))}`)).toBe(false);
+
+    disk.full = false;
+    await swipe(app, time, 1);
+
+    expect(app.feed.position).toBe(4);
+    for (const id of read) {
+      expect(records.has(`history.${id}`)).toBe(true);
+      expect(records.has(`feed.seen.${id}`)).toBe(true);
+    }
+    const next = await (await launch(DAY_TWO)).open();
+    expect(next.feed.cards[next.feed.position]?.entryId).toBe(
+      app.feed.cards[app.feed.position]?.entryId,
+    );
+  });
+
+  it('keeps what it read with the time it was read at, so a later change of another device wins', async () => {
+    const { records, disk, launch } = await fullOnDayTwo();
+    const run = await launch(DAY_TWO);
+    const app = await run.open();
+    const chosen = wordOfTheDayIn(app);
+    await seeFirstCard(app, run.time);
+    const readAt = run.time.clock.now();
+
+    run.time.advance(60 * 60 * 1000);
+    disk.full = false;
+    await app.favorites.add('w_03');
+
+    const pending = await run.userState.pendingChanges();
+    expect(pending.get(`history.${chosen}`)?.changedAt).toEqual(readAt);
+    expect(pending.get('favorites.w_03')?.changedAt).toEqual(run.time.clock.now());
+    expect(records.has(`history.${chosen}`)).toBe(true);
+  });
+
+  /** Another device's change of the Entry's History record, made at `at`, meets one read and held here at 08:00. */
+  async function syncedAfter(at: string, value: string | null) {
+    const { records, disk, launch } = await fullOnDayTwo();
+    const run = await launch(DAY_TWO);
+    const app = await run.open();
+    const key = `history.${wordOfTheDayIn(app)}`;
+    await seeFirstCard(app, run.time);
+    run.time.set('2026-10-15T12:00:00+03:00');
+    const pushed: string[] = [];
+    const backend: Pick<Backend, 'sync'> = {
+      sync: {
+        pull: () =>
+          Promise.resolve({
+            records: [{ key, value, changedAt: new Date(at).getTime() }],
+            cursor: 1,
+            more: false,
+          }),
+        push: ({ changes }) => {
+          pushed.push(...changes.map((change) => change.key));
+          return Promise.resolve({});
+        },
+      },
+    };
+    const exchange = createSyncExchange({ userState: run.userState, backend, editionId: 'test' });
+    const sync = () => exchange.sync('token', 'reader@example.com');
+    return { records, disk, key, pushed, sync, app };
+  }
+
+  it('lets a later deletion of another device win over what it held', async () => {
+    const { records, disk, key, pushed, sync, app } = await syncedAfter(
+      '2026-10-15T11:00:00+03:00',
+      null,
+    );
+    disk.full = false;
+    await sync();
+    await app.favorites.add('w_03');
+
+    expect(records.has(key)).toBe(false);
+    expect(pushed).not.toContain(key);
+  });
+
+  it('keeps what it held over an earlier record of another device', async () => {
+    const { records, disk, key, pushed, sync } = await syncedAfter(
+      '2026-10-14T11:00:00+03:00',
+      seenAt('2026-10-14T08:00:00.000Z'),
+    );
+    disk.full = false;
+    await sync();
+
+    expect(records.get(key)).toContain('2026-10-15');
+    expect(pushed).toContain(key);
+  });
+
+  it('does not sync while what it held cannot be kept', async () => {
+    const { pushed, sync } = await syncedAfter('2026-10-15T11:00:00+03:00', null);
+
+    await expect(sync()).rejects.toThrow(FULL);
+    expect(pushed).toEqual([]);
+  });
+
+  it('never writes what it read over a record Sync wrote since', async () => {
+    const { records, disk, launch } = await fullOnDayTwo();
+    const run = await launch(DAY_TWO);
+    const app = await run.open();
+    const chosen = wordOfTheDayIn(app);
+    await seeFirstCard(app, run.time);
+    disk.full = false;
+
+    const pulled = seenAt('2026-10-15T09:00:00.000Z');
+    await run.userState.merge(() =>
+      Promise.resolve({
+        untracked: new Map([[`history.${chosen}`, pulled]]),
+        tracked: new Map(),
+      }),
+    );
+    await app.favorites.add('w_03');
+
+    expect(records.get(`history.${chosen}`)).toBe(pulled);
+    expect(records.has(`feed.seen.${chosen}`)).toBe(true);
+  });
+
+  it('keeps each of the writes refused together', async () => {
+    const { records, disk, launch } = await fullOnDayTwo();
+    const { open, time } = await launch(DAY_TWO);
+    const app = await open();
+    await app.feed.show(0);
+    time.advance(3000);
+    // The Day's Active Day, the Feed and a choice of the reader at once.
+    await Promise.all([
+      app.resume(),
+      app.feed.show(undefined),
+      app.favorites.add('w_03').catch(() => undefined),
+    ]);
+
+    disk.full = false;
+    await app.favorites.add('w_04');
+
+    expect(records.has(`history.${wordOfTheDayIn(app)}`)).toBe(true);
+    expect(records.has('favorites.w_03')).toBe(false);
+  });
+
+  it('still rejects clearing History, which stays as it was', async () => {
+    const { launch } = await fullOnDayTwo();
+    const { open } = await launch(DAY_TWO);
+    const app = await open();
+    const before = app.history.list;
+
+    await expect(app.history.clear()).rejects.toThrow(FULL);
+
+    expect(before).not.toHaveLength(0);
+    expect(app.history.list).toBe(before);
   });
 });
