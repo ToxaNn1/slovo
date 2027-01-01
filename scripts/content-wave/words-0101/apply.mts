@@ -21,6 +21,9 @@ for (const n of process.argv[2]!.split(',')) {
 const drops = new Map(rows.filter((r) => r.verdict === 'drop').map((r) => [r.id, r]));
 const fixes = new Map<string, Row[]>(); for (const r of rows) if (r.verdict === 'fix' && !drops.has(r.id)) fixes.set(r.id, [...(fixes.get(r.id) ?? []), r]);
 const records = new Map<string, any>();
+// Another Агент's Batch answers NOT_FOUND to a withdrawal: its records are named for the owner and left as they are.
+const foreign = new Set((await api.admin.contentQueue.batches({ editionId: 'uk' })).batches.filter((b: any) => b.author !== (process.env['WAVE_AUTHOR'] ?? 'cloud-content')).map((b: any) => b.id));
+for (const m of [drops, fixes] as Map<string, unknown>[]) for (const id of [...m.keys()]) if (foreign.has(batchOf.get(id)!)) { console.log('NOT OURS', id, rows.filter((r) => r.id === id).map((r) => [r.lemma, r.verdict, r.field].join(' ')).join('; ')); m.delete(id); }
 for (const b of new Set([...drops.keys(), ...fixes.keys()].map((i) => batchOf.get(i)!))) for (const r of (await api.admin.contentQueue.batchRecords({ batchId: b })).records) if (r.outcome === 'held') records.set(r.id, r);
 const todo: { id: string; batchId: string; lemma: string; fields: any }[] = [];
 let edited = 0, failed = 0;
@@ -42,7 +45,8 @@ for (const [id, list] of fixes) {
   }
   for (const [key, i] of del.sort((a, b) => b[1] - a[1])) f[key].splice(i, 1);
   for (const key of ['extraDefinitions']) if (f[key]?.length === 0) delete f[key];
-  const counts = `examples ${f.examples.length}, pool ${f.distractorIds.length}, synonyms ${f.synonyms?.length ?? 0}`;
+  if ((f.distractorIds?.length ?? 0) < 3) { delete f.distractorIds; delete f.distractorsCheckedOn; } // forms.mts writes it a new pool
+  const counts = `examples ${f.examples.length}, pool ${f.distractorIds?.length ?? 0}, synonyms ${f.synonyms?.length ?? 0}`;
   if (!write) { console.log('FIX', list[0]!.lemma, list.map((r) => r.field).join(), '→', counts); continue; }
   // An Агент may not edit a Draft (editDraft is the Admin's): it is withdrawn and created again in a new held Batch.
   const { id: _i, kind: _k, retired: _r, ...rest } = f;
