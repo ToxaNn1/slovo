@@ -1,8 +1,14 @@
 import { fill, inMixPlace, type EditionStrings, type MixPlace } from '@slovo/contracts';
-import { GAME_HUB_GROUPS, insteadOf, type GameModeOffer, type OfferedBest } from '@slovo/core';
+import {
+  FLASHCARDS_ROW,
+  GAME_HUB_GROUPS,
+  type GameHubToast,
+  type GameModeOffer,
+  type OfferedBest,
+} from '@slovo/core';
 import type { GameHubMark, GameRule } from '@slovo/ui';
 
-import { FLASHCARDS_ROW, NEW_GAMES } from './new-games';
+import { NEW_GAMES } from './new-games';
 
 /** The Edition's texts of the Game. */
 type GameStrings = EditionStrings['game'];
@@ -50,6 +56,10 @@ const rulePictures = (
   ],
 });
 
+/** Whether the Edition has rules for the Game Mode. */
+export const hasGameRules = (modeId: string, strings: GameStrings): boolean =>
+  gameModeStrings(strings.modes, modeId).rules !== undefined;
+
 /** The rules of the Game Mode, each line with its picture; `undefined` for a mode without rules. */
 export function gameRules(modeId: string, strings: GameStrings): readonly GameRule[] | undefined {
   const pictures = rulePictures(strings)[modeId];
@@ -84,6 +94,18 @@ export function gameHubMode(
   return { ...base, note, mark: 'played' };
 }
 
+/** Flashcards' row on the hub: fresh while they can start, else locked with how many Words they need. */
+export const flashcardsHubRow = (
+  canStart: boolean,
+  { flashcards: { glyph, title, oneLiner, tooFew } }: GameStrings,
+): GameHubModeContent => ({
+  glyph,
+  title,
+  line: oneLiner,
+  note: canStart ? undefined : tooFew,
+  mark: canStart ? 'fresh' : 'locked',
+});
+
 /** Why the mode can't start, in the Edition's texts, or «Ще розминається» while no reason is known. */
 function refusalText(
   modeId: string,
@@ -110,50 +132,28 @@ function recordText(best: OfferedBest, texts: GameStrings['hubRow']): string {
 }
 
 /**
- * The mode chosen on the hub at first: the first on offer that can start, else
- * the first on offer.
+ * The toast on «Грати» of a row that did not start, in the Edition's texts over
+ * the Core's answer. Flashcards say how many Words they need. When the reader
+ * took the mode's kind out of their Mix, it names that reason in the mode's
+ * own text («Виправлення вимкнено. …»), its version for `mixPlace`. Otherwise
+ * it names the mode to suggest instead: «Пари» ще розминається. Влучай поки в
+ * «Наголос»! for the one the Core suggests first, and in other words
+ * («Спробуй поки „Пари“!») for any other.
  */
-export function firstChosenMode(offers: readonly GameModeOffer[]): string | undefined {
-  return (offers.find(({ canStart }) => canStart) ?? offers[0])?.modeId;
-}
-
-/**
- * The mode chosen on the hub: the one picked on this visit while on offer;
- * else the one kept from an earlier visit while on offer and able to start;
- * else the first chosen.
- */
-export function chosenGameMode(
-  offers: readonly GameModeOffer[],
-  { picked, kept }: { readonly picked: string | undefined; readonly kept: string | undefined },
-): string | undefined {
-  if (offers.some(({ modeId }) => modeId === picked)) return picked;
-  if (offers.some(({ modeId, canStart }) => modeId === kept && canStart)) return kept;
-  return firstChosenMode(offers);
-}
-
-/**
- * The toast on a tap of a mode that can't start, in the Edition's texts over
- * the Core's verdict (`insteadOf`). When the reader took the mode's kind out
- * of their Mix, it names that reason in the mode's own text («Виправлення
- * вимкнено. …»), its version for `mixPlace`. Otherwise it names the mode to
- * suggest instead: «Пари» ще розминається. Влучай поки в «Наголос»! for the
- * one the Core suggests first, and in other words («Спробуй поки „Пари“!»)
- * for any other.
- */
-export function gameModeToast(
-  offer: GameModeOffer,
-  offers: readonly GameModeOffer[],
+export function gameHubToast(
+  toast: GameHubToast,
   strings: GameStrings,
   mixPlace: MixPlace,
 ): string {
-  const { mixRefusal, suggested } = insteadOf(offer, offers);
+  if (toast.of === 'flashcards') return strings.flashcards.tooFew;
+  const { modeId, mixRefusal, suggested } = toast;
   if (mixRefusal !== undefined) {
-    const refusal = gameModeStrings(strings.modes, offer.modeId).refusals[mixRefusal];
+    const refusal = gameModeStrings(strings.modes, modeId).refusals[mixRefusal];
     if (refusal !== undefined) return inMixPlace(refusal, mixPlace);
   }
-  const titleOf = (modeId: string) => gameModeStrings(strings.modes, modeId).title;
+  const titleOf = (id: string) => gameModeStrings(strings.modes, id).title;
   return fill(suggested.first ? strings.hubToast : strings.hubToastFallback, {
-    mode: titleOf(offer.modeId),
+    mode: titleOf(modeId),
     other: titleOf(suggested.modeId),
   });
 }

@@ -1,13 +1,16 @@
-import type { Composition, FlashcardsDeck, KnowledgeMark, WordCardModel } from '@slovo/core';
+import {
+  FLASHCARDS_ROW,
+  type Composition,
+  type FlashcardsDeck,
+  type KnowledgeMark,
+  type WordCardModel,
+} from '@slovo/core';
 import { flashcard, useReduceMotion } from '@slovo/ui';
 import { useCallback, useState } from 'react';
 
 import { useComposition, useCompositionRead } from '../composition';
-import { useEditionInEffect } from '../edition/remote-switches';
 import { keep } from '../keep';
 import { useSubscribed, type OpeningState, type Source } from '../opening';
-
-const canStart = ({ flashcards }: Composition) => flashcards.canStart();
 
 /** What decides which Entries can be asked: the hidden ones, the Mix and the Rarity Range. */
 export const eligibility = ({ hiddenEntries, mix, rarityRange }: Composition): Source => ({
@@ -29,17 +32,15 @@ export function useStartFlashcards(): (list?: readonly string[]) => Promise<bool
   };
 }
 
-/**
- * Flashcards on the Games hub; nothing with their Feature Switch off in
- * effect. Until it is known they can't start, they are taken to.
- */
-export function useFlashcardsOffer():
-  { readonly canStart: boolean; readonly start: () => Promise<boolean> } | undefined {
-  const on = useEditionInEffect().isFeatureEnabled('flashcards');
-  const read = useCompositionRead(canStart, 'Could not count the Flashcards', eligibility);
-  const start = useStartFlashcards();
-  if (!on) return undefined;
-  return { canStart: read.status !== 'ready' || read.value, start: () => start() };
+/** Flashcards' guide, which shows before the first deal on the device: whether it was read, and its end. */
+export function useFlashcardsGuide(): { readonly read: boolean; readonly onRead: () => void } {
+  const { gameHub } = useComposition();
+  return {
+    read: useSubscribed(gameHub, ({ state }) => state.rulesSeen.has(FLASHCARDS_ROW)),
+    onRead: () => {
+      void keep('the Flashcards guide read', gameHub.seeRules(FLASHCARDS_ROW));
+    },
+  };
 }
 
 /** The deal of Flashcards on show, kept up to date. */

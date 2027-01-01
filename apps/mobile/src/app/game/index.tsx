@@ -13,13 +13,12 @@ import {
   tightLineDrop,
   UndoToastProvider,
   useTokens,
-  useUndoToast,
   XpPill,
   useRevealInScroll,
   VocabularySizeCard,
 } from '@slovo/ui';
 import { Redirect } from 'expo-router';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import {
   type HostInstance,
   Platform,
@@ -33,24 +32,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { editionStrings } from '@/edition/edition';
 import { useOpenScreen } from '@/use-open-screen';
 import { useDailyCrosswordCard } from '@/game/daily-crossword';
-import { useFlashcardsOffer } from '@/game/flashcards';
 import { useGameActions, useGameState } from '@/game/game';
+import { useGameHub } from '@/game/game-hub';
 import { GamePlay } from '@/game/game-play';
 import {
-  chosenGameMode,
-  gameHubGroups,
+  flashcardsHubRow,
   gameHubMode,
-  gameModeStrings,
-  gameModeToast,
-  gameRules,
+  hasGameRules,
   type GameHubModeContent,
 } from '@/game/game-modes';
-import { gameRulesSeen, seeGameRules } from '@/game/game-rules-seen';
-import { keepGameMode, keptGameMode } from '@/game/kept-game-mode';
-import { FLASHCARDS_ROW } from '@/game/new-games';
 import { useXpLogState } from '@/progress/xp-log';
 import { useShown } from '@/shown-in-effect';
-import { useEditionInEffect } from '@/edition/remote-switches';
 import { useVocabularySizeCard } from '@/vocabulary-size/vocabulary-size';
 
 const { game: strings, settings: settingsStrings } = editionStrings;
@@ -86,7 +78,7 @@ function Game() {
     >
       {current === undefined ? (
         <UndoToastProvider>
-          <ModeScreen modes={state.modes} onStart={actions.start} />
+          <ModeScreen />
         </UndoToastProvider>
       ) : (
         <GamePlay
@@ -106,81 +98,19 @@ function Game() {
  * The mode screen, as board «Таймлайн + клини» draws it: the big title with
  * the XP, the Vocabulary Size Test's card and the Daily Crossword's while
  * each is on, which open their screens, then the modes on offer in slanted
- * bands by group, each a node on the timeline with its name and line. A tap on a row chooses its mode, which
- * opens into a red card; its «Грати» starts a Game. The mode picked last is
- * kept on the device, so the hub opens on it after a Game, another tab or a
- * new app run while it can start; otherwise the first mode that can start is
- * chosen. Behind `gameModeToast`, «Грати» on a mode that
- * can't start shows a toast instead. A mode with rules shows them before its
- * first Game on the device, once; after that its chosen card's «i» opens them,
- * and their one button starts a Game. The new games
- * (`NEW_GAMES`) stand in the first band. Flashcards, while on in effect, are a
- * row like a mode's, and open on their own screen.
+ * bands by group, each a node on the timeline with its name and line. A tap on a row chooses it, which
+ * opens it into a red card with its «Грати» and, for a mode with rules, the «i» that opens them.
+ * Which row is chosen and what «Грати» does are the Core's (`GameHub`), read
+ * through `useGameHub`. The new games (`NEW_GAMES`) stand in the first band,
+ * and Flashcards are a row like a mode's.
  */
-function ModeScreen({
-  modes,
-  onStart,
-}: {
-  modes: readonly GameModeOffer[];
-  /** Starts a Game of the mode, and says whether one started. */
-  onStart: (modeId: string) => Promise<boolean>;
-}) {
+function ModeScreen() {
   const crossword = useDailyCrosswordCard();
   const vocabularySize = useVocabularySizeCard();
   const openScreen = useOpenScreen();
-  const showToast = useUndoToast();
-  const toast = useEditionInEffect().isFeatureEnabled('gameModeToast');
   const { mixPlace } = useShown();
-  const [kept] = useState(() => keptGameMode());
-  const [picked, setPicked] = useState<string | undefined>(undefined);
-  const flashcards = useFlashcardsOffer();
-  const flashcardsChosen =
-    flashcards !== undefined &&
-    (picked === FLASHCARDS_ROW ||
-      (picked === undefined && kept === FLASHCARDS_ROW && flashcards.canStart));
-  const chosen = flashcardsChosen ? FLASHCARDS_ROW : chosenGameMode(modes, { picked, kept });
-  // The mode whose rules show, before its first Game or from its card's «i»; kept while their
-  // sheet slides away, so it leaves with its lines.
-  const [rulesOf, setRulesOf] = useState<GameModeOffer | undefined>(undefined);
-  const [rulesOpen, setRulesOpen] = useState(false);
-  // The mode «Почати» starts once the sheet is off the screen, which goes with this one.
-  const starting = useRef<GameModeOffer>(undefined);
-  const rules = rulesOf === undefined ? undefined : gameRules(rulesOf.modeId, strings);
-  const start = useCallback(
-    (offer: GameModeOffer) => {
-      const warmingUp = () => {
-        showToast({ message: gameModeToast(offer, modes, strings, mixPlace), brief: true });
-      };
-      if (!offer.canStart) {
-        if (toast) warmingUp();
-        return;
-      }
-      // An offer planned before the Entries went short starts no Game: the toast says so.
-      void onStart(offer.modeId).then((started) => {
-        if (toast && !started) warmingUp();
-      });
-    },
-    [modes, mixPlace, onStart, showToast, toast],
-  );
-  const openRules = useCallback((offer: GameModeOffer) => {
-    setRulesOf(offer);
-    setRulesOpen(true);
-  }, []);
-  const play = useCallback(
-    (offer: GameModeOffer) => {
-      const unseen =
-        offer.canStart &&
-        gameModeStrings(strings.modes, offer.modeId).rules !== undefined &&
-        !gameRulesSeen(offer.modeId);
-      if (unseen) openRules(offer);
-      else start(offer);
-    },
-    [openRules, start],
-  );
-  const pick = useCallback((modeId: string) => {
-    setPicked(modeId);
-    keepGameMode(modeId);
-  }, []);
+  const { groups, chosen, picked, flashcardsCanStart, choose, play, openRules, rules } =
+    useGameHub();
   // A mode picked near the screen's edge opens its card past it: the list follows (B-14).
   const { ref, onScroll, reveal } = useRevealInScroll();
   let place = 0;
@@ -223,78 +153,39 @@ function ModeScreen({
           </View>
         )}
         <View style={styles.bands}>
-          {gameHubGroups(modes, strings, { flashcards: flashcards !== undefined }).map(
-            ({ group, title, rows }, index) => (
-              <GameHubBand key={group} index={index} title={title}>
-                {rows.map((row) => {
-                  if (row.kind === 'mode') {
-                    const { id, offer } = row;
-                    return (
-                      <HubModeRow
-                        key={id}
-                        offer={offer}
-                        chosen={id === chosen}
-                        revealed={id === chosen && id === picked}
-                        onReveal={reveal}
-                        mixPlace={mixPlace}
-                        cascadeIndex={place++}
-                        onPick={pick}
-                        onPlay={play}
-                        onRules={openRules}
-                      />
-                    );
-                  }
-                  if (flashcards === undefined) return null;
-                  return (
-                    <HubRow
-                      key={row.id}
-                      id={row.id}
-                      row={{
-                        glyph: strings.flashcards.glyph,
-                        title: strings.flashcards.title,
-                        line: strings.flashcards.oneLiner,
-                        note: flashcards.canStart ? undefined : strings.flashcards.tooFew,
-                        mark: flashcards.canStart ? 'fresh' : 'locked',
-                      }}
-                      chosen={flashcardsChosen}
-                      revealed={flashcardsChosen && picked === FLASHCARDS_ROW}
-                      onReveal={reveal}
-                      cascadeIndex={place++}
-                      onPick={pick}
-                      onPlay={() => {
-                        void flashcards.start().then((started) => {
-                          if (started) openScreen('/game/flashcards');
-                          else showToast({ message: strings.flashcards.tooFew, brief: true });
-                        });
-                      }}
-                    />
-                  );
-                })}
-              </GameHubBand>
-            ),
-          )}
+          {groups.map(({ group, title, rows }, index) => (
+            <GameHubBand key={group} index={index} title={title}>
+              {rows.map((row) => {
+                const shared = {
+                  chosen: row.id === chosen,
+                  revealed: row.id === chosen && picked,
+                  onReveal: reveal,
+                  cascadeIndex: place++,
+                  onPick: choose,
+                  onPlay: play,
+                };
+                return row.kind === 'mode' ? (
+                  <HubModeRow
+                    key={row.id}
+                    {...shared}
+                    offer={row.offer}
+                    mixPlace={mixPlace}
+                    onRules={openRules}
+                  />
+                ) : (
+                  <HubRow
+                    key={row.id}
+                    {...shared}
+                    id={row.id}
+                    row={flashcardsHubRow(flashcardsCanStart, strings)}
+                  />
+                );
+              })}
+            </GameHubBand>
+          ))}
         </View>
       </ScrollView>
-      <GameRulesSheet
-        visible={rulesOpen && rules !== undefined}
-        title={strings.rules.title}
-        rules={rules ?? []}
-        start={strings.rules.start}
-        onStart={() => {
-          if (rulesOf === undefined) return;
-          seeGameRules(rulesOf.modeId);
-          starting.current = rulesOf;
-          setRulesOpen(false);
-        }}
-        onClose={() => {
-          setRulesOpen(false);
-        }}
-        onDismissed={() => {
-          const offer = starting.current;
-          starting.current = undefined;
-          if (offer !== undefined) start(offer);
-        }}
-      />
+      <GameRulesSheet title={strings.rules.title} start={strings.rules.start} {...rules} />
     </View>
   );
 }
@@ -307,31 +198,19 @@ function ModeScreen({
 const HubModeRow = memo(function HubModeRow({
   offer,
   mixPlace,
-  onPlay,
   onRules,
   ...row
-}: Omit<HubRowProps, 'id' | 'row' | 'onPlay' | 'onRules'> & {
+}: Omit<HubRowProps, 'id' | 'row' | 'onRules'> & {
   offer: GameModeOffer;
   mixPlace: ReturnType<typeof useShown>['mixPlace'];
-  onPlay: (offer: GameModeOffer) => void;
-  onRules: (offer: GameModeOffer) => void;
+  onRules: (modeId: string) => void;
 }) {
-  const hasRules = gameModeStrings(strings.modes, offer.modeId).rules !== undefined;
   return (
     <HubRow
       {...row}
       id={offer.modeId}
       row={gameHubMode(offer, strings, mixPlace)}
-      onPlay={() => {
-        onPlay(offer);
-      }}
-      onRules={
-        hasRules
-          ? () => {
-              onRules(offer);
-            }
-          : undefined
-      }
+      onRules={hasGameRules(offer.modeId, strings) ? onRules : undefined}
     />
   );
 });
@@ -346,9 +225,9 @@ interface HubRowProps {
   onReveal: (row: HostInstance | null) => void;
   cascadeIndex: number;
   onPick: (id: string) => void;
-  onPlay: () => void;
+  onPlay: (id: string) => void;
   /** Opens the mode's rules, from its chosen card's «i»; none for a row with no rules. */
-  onRules?: (() => void) | undefined;
+  onRules?: ((id: string) => void) | undefined;
 }
 
 /** A row of the hub, a mode's or Flashcards': a tap picks it, and once picked by a tap it scrolls into sight. */
@@ -378,8 +257,19 @@ function HubRow({
         onChoose={() => {
           onPick(id);
         }}
-        onPlay={onPlay}
-        rules={onRules === undefined ? undefined : { label: strings.rules.open, onOpen: onRules }}
+        onPlay={() => {
+          onPlay(id);
+        }}
+        rules={
+          onRules === undefined
+            ? undefined
+            : {
+                label: strings.rules.open,
+                onOpen: () => {
+                  onRules(id);
+                },
+              }
+        }
       />
     </View>
   );

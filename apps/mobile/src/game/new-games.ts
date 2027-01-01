@@ -1,5 +1,4 @@
-/** What the hub keeps when the reader picks Flashcards, beside the ids of the Game Modes. */
-export const FLASHCARDS_ROW = 'flashcards';
+import { FLASHCARDS_ROW } from '@slovo/core';
 
 /**
  * The games that are new to the reader: they stand at the top of the Games tab

@@ -3,6 +3,8 @@ import { openDatabaseAsync } from 'expo-sqlite';
 
 import { deviceClock } from '../device/device-clock';
 import { logError } from '../diagnostics/log';
+import { deviceAppStore } from '../edition/device-app-store';
+import { moveHubChoices } from '../game/move-hub-choices';
 import { openOnce, type Opening } from '../opening';
 import { deviceFullDisk, type FullDisk } from './full-disk';
 import {
@@ -63,7 +65,9 @@ async function openStoredUserState(
   // Reads go on while a write commits on its own connection.
   await db.execAsync('PRAGMA journal_mode = WAL');
   const port = tellingFullDisk(await openSqliteUserState(db), fullDisk);
-  return { kind: 'stored', userState: await openTrackedUserState({ port, clock: deviceClock }) };
+  const userState = await openTrackedUserState({ port, clock: deviceClock });
+  await moveHubChoices({ editionId, appStore: deviceAppStore, port });
+  return { kind: 'stored', userState };
 }
 
 /**

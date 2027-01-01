@@ -7,15 +7,18 @@ import {
   useTokens,
 } from '@slovo/ui';
 import { Stack, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useComposition } from '@/composition';
 import { editionStrings } from '@/edition/edition';
-import { useDealtCards, useFlashcardsDeck, useFlashcardsPlay } from '@/game/flashcards';
-import { gameRulesSeen, seeGameRules } from '@/game/game-rules-seen';
-import { FLASHCARDS_ROW } from '@/game/new-games';
+import {
+  useDealtCards,
+  useFlashcardsDeck,
+  useFlashcardsGuide,
+  useFlashcardsPlay,
+} from '@/game/flashcards';
 import { usePlayScreen } from '@/game/play-screen';
 import { MascotAs } from '@/mascot-as';
 import { ReadFailed } from '@/read-failed';
@@ -32,7 +35,7 @@ export function FlashcardsScreen({ from }: { from: 'hub' | 'list' }) {
   const { colors } = useTokens();
   const { flashcards } = useComposition();
   const deck = useFlashcardsDeck();
-  const [guided, setGuided] = useState(() => gameRulesSeen(FLASHCARDS_ROW));
+  const { read: guided, onRead } = useFlashcardsGuide();
   const leave = useCallback(() => {
     flashcards.leave();
   }, [flashcards]);
@@ -54,14 +57,7 @@ export function FlashcardsScreen({ from }: { from: 'hub' | 'list' }) {
         </UndoToastProvider>
       </SafeAreaView>
       {/* Outside the safe area, as its scrim covers the status bar too. */}
-      {deck !== undefined && !guided && (
-        <FlashcardsGuide
-          onDone={() => {
-            seeGameRules(FLASHCARDS_ROW);
-            setGuided(true);
-          }}
-        />
-      )}
+      {deck !== undefined && !guided && <FlashcardsGuide onDone={onRead} />}
     </>
   );
 }

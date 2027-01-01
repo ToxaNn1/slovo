@@ -16,7 +16,6 @@ import {
   buildGameReview,
   createGameHaptics,
   createHaptics,
-  insteadOf,
   openComposition,
   withoutStress,
   type AnalyticsPort,
@@ -37,7 +36,7 @@ import { askedId } from './answer-form';
 import { type GameMode } from './game-mode';
 import { type UserStateChanges } from '../ports';
 import { GAME_LIVES } from './game';
-import { GAME_ROUNDS, createMemoryContentPort } from '../testing';
+import { GAME_ROUNDS, createMemoryContentPort, insteadOf } from '../testing';
 import {
   fakeClock,
   idiom,
