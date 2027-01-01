@@ -1145,7 +1145,11 @@ describe('the reader counts', () => {
     });
     await client.admin.readerCounts({ editionId: ids[0], ...PERIOD });
 
-    expect(app.posthog.asked.filter(({ kind }) => kind === 'activeByDay')).toHaveLength(1);
+    // The read of every platform is shared; iOS and Android each have one of their own.
+    const platforms = app.posthog.asked.flatMap((query) =>
+      query.kind === 'activeByDay' && 'platform' in query ? [query.platform] : [],
+    );
+    expect(platforms.toSorted()).toEqual(['all', 'android', 'ios']);
   });
 
   it('count the Accounts with Sync records in the Edition filter, a tombstone alone not one', async () => {
