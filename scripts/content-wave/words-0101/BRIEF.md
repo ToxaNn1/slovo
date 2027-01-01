@@ -8,6 +8,7 @@ Check for each Word:
 4. An ordinary speaker knows it (rarity 1–2), or it is worth knowing (rarity 3). Drop dialect, dictionary-only or bookish Words, Russianisms, obscene or offensive Words, plain everyday Words with nothing to them only if truly banal (дім, йти); simple Words are wanted.
 5. SYN: a Word has 0–4 synonyms: keep only the most apt, clear, literary ones that fit DEF (same part of speech, base form); no dialect, no surzhyk, no loose or wrong word. When the list has over 4 or holds a wrong one, write a `fix` line with field `syn` and the kept ones, comma-separated, copied exactly from the list (or `-` for none), with no reason.
 6. ETY, when present, is no evident nonsense; when it is wrong, `drop` the record.
+7. Drop a mere spelling or sound variant of a word everyone knows, and a dry technical homonym (лан as a weight, ген in biology).
 Write `verdict-NN.tsv` beside each part: one line per record, in order, tab-separated: `recordId  lemma  verdict  field  reason/new text`.
 - `ok` (last two columns empty);
 - `fix`: small certain correction; field = def | extra:<n> | example:<n> | pool:<n> | syn (n from 1); last column = the full new text (for pool, or to delete an example or extra: `-`), then ` // ` and the reason. Several fixes = several lines;
