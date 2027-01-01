@@ -32,6 +32,8 @@ const TAKE_NEW_LINK = `
 export function withLaunchLink(config: ExpoConfig): ExpoConfig {
   return withMainActivity(config, (mod) => {
     const { contents } = mod.modResults;
+    // A prebuild over the folder of the last one finds the change already made.
+    if (contents.includes(TAKE_NEW_LINK)) return mod;
     if (!contents.includes(ON_CREATE)) {
       throw new Error('MainActivity.kt no longer ends onCreate with super.onCreate(null)');
     }

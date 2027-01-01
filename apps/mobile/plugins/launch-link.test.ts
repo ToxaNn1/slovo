@@ -44,9 +44,8 @@ describe('the link an Android launch opens', () => {
     const activity = await prebuild(ACTIVITY);
 
     expect(activity).toContain('import android.content.Intent\n');
-    expect(activity.indexOf('savedInstanceState != null')).toBeGreaterThan(0);
-    expect(activity.indexOf('intent = Intent(')).toBeLessThan(
-      activity.indexOf('super.onCreate(null)'),
+    expect(activity).toMatch(
+      /savedInstanceState != null \|\|\s+intent\.flags and Intent\.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0\) \{\s+intent = Intent\([^\n]+\n\s+\}\n\s+super\.onCreate\(null\)/,
     );
   });
 
@@ -54,6 +53,12 @@ describe('the link an Android launch opens', () => {
     expect(await prebuild(ACTIVITY)).toMatch(
       /override fun onNewIntent\(intent: Intent\) \{\s+setIntent\(intent\)\s+super\.onNewIntent\(intent\)/,
     );
+  });
+
+  it('is left as it was by a second prebuild over the same folder', async () => {
+    const once = await prebuild(ACTIVITY);
+
+    expect(await prebuild(once)).toBe(once);
   });
 
   it('fails the prebuild rather than leave an activity it does not know as it was', async () => {

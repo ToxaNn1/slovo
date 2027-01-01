@@ -546,7 +546,7 @@ describe('UndoToast', () => {
   });
 
   it('leaves by itself with TalkBack, which has no gesture to close it, after time to reach undo', async () => {
-    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    jest.replaceProperty(Platform, 'OS', 'android');
     jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
     await renderOpeners({ message: 'Hidden', onUndo: jest.fn() });
 
@@ -557,7 +557,6 @@ describe('UndoToast', () => {
     await passTime(700);
 
     expect(screen.queryByTestId('undo-toast')).toBeNull();
-    os.restore();
   });
 
   it('says a message with no undo and leaves after 4 s', async () => {
