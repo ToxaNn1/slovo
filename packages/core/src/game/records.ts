@@ -107,4 +107,16 @@ export const gameRecords = {
     }),
     { sync: 'device-only' },
   ),
+  /**
+   * The row last chosen on the Game hub on this device: a Game Mode's id, or
+   * Flashcards'. Without the record, none was chosen yet. Device-only, with
+   * no Sync; a new key needs no migration.
+   */
+  gameHubChoice: declareRecord('game.hubChoice', z.string().min(1), { sync: 'device-only' }),
+  /**
+   * That the rules of a row of the Game hub, or Flashcards' guide, were read
+   * on this device, one record per row, by its id: they come before its first
+   * Game, once. Device-only, with no Sync; a new key needs no migration.
+   */
+  gameRulesSeen: declareRecords('game.rulesSeen.', z.literal(true), { sync: 'device-only' }),
 };

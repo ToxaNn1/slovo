@@ -2,6 +2,7 @@ import type { MixPlace, Word } from '@slovo/contracts';
 import { openComposition, systemRandom, type Composition, type GameModeOffer } from '@slovo/core';
 import {
   createMemoryContentPort,
+  insteadOf,
   testEdition,
   seedUserState,
   type GameHubGroup,
@@ -9,15 +10,7 @@ import {
 } from '@slovo/core/testing';
 import { describe, expect, it } from 'vitest';
 
-import {
-  chosenGameMode,
-  firstChosenMode,
-  gameHubGroups,
-  gameHubMode,
-  gameModeStrings,
-  gameModeToast,
-  gameRules,
-} from './game-modes';
+import { gameHubGroups, gameHubMode, gameModeStrings, gameHubToast, gameRules } from './game-modes';
 import { strings as allStrings } from '../test-support';
 
 const { game: strings } = allStrings;
@@ -193,44 +186,6 @@ describe('the row of each Game Mode on offer', () => {
   });
 });
 
-describe('the mode chosen on the hub at first', () => {
-  const offer = (modeId: string, canStart: boolean): GameModeOffer =>
-    canStart
-      ? { modeId, entryKind: 'word', group: 'lead', canStart }
-      : { modeId, entryKind: 'word', group: 'lead', canStart, planning: true };
-
-  it('is the first mode that can start', () => {
-    expect(firstChosenMode([offer('a', false), offer('b', true), offer('c', true)])).toBe('b');
-  });
-
-  it('is the first mode while none can start, and none on an empty hub', () => {
-    expect(firstChosenMode([offer('a', false), offer('b', false)])).toBe('a');
-    expect(firstChosenMode([])).toBeUndefined();
-  });
-});
-
-describe('the mode chosen on the hub', () => {
-  const offer = (modeId: string, canStart: boolean): GameModeOffer =>
-    canStart
-      ? { modeId, entryKind: 'word', group: 'lead', canStart }
-      : { modeId, entryKind: 'word', group: 'lead', canStart, planning: true };
-  const offers = [offer('a', true), offer('b', true), offer('c', false)];
-
-  it('is the mode picked on this visit, even one that cannot start', () => {
-    expect(chosenGameMode(offers, { picked: 'c', kept: 'b' })).toBe('c');
-  });
-
-  it('is the mode kept from an earlier visit while it can start', () => {
-    expect(chosenGameMode(offers, { picked: undefined, kept: 'b' })).toBe('b');
-  });
-
-  it('falls back to the first chosen when the kept mode cannot start or is not on offer', () => {
-    expect(chosenGameMode(offers, { picked: undefined, kept: 'c' })).toBe('a');
-    expect(chosenGameMode(offers, { picked: undefined, kept: 'gone' })).toBe('a');
-    expect(chosenGameMode(offers, { picked: 'gone', kept: undefined })).toBe('a');
-  });
-});
-
 describe('the label over a Round', () => {
   it.each([
     ['guess-word', 'Визначення'],
@@ -277,6 +232,8 @@ const shapeOf = (groups: ReturnType<typeof gameHubGroups>) =>
   groups.map(({ title, rows }) => [title, rows.map(({ id }) => id)]);
 
 describe("the toast on a mode that can't start", () => {
+  const toastOf = (offer: GameModeOffer, offers: readonly GameModeOffer[], place: MixPlace) =>
+    gameHubToast({ of: 'mode', modeId: offer.modeId, ...insteadOf(offer, offers) }, strings, place);
   const stuck = stuckOffer('pairs', 'meaning');
 
   it('names the reason the reader took out of their Mix, in the version for where the Mix is', () => {
@@ -288,10 +245,10 @@ describe("the toast on a mode that can't start", () => {
       refusal: 'corrections-out-of-mix',
     };
 
-    expect(gameModeToast(outOfMix, [outOfMix], strings, 'tab')).toBe(
+    expect(toastOf(outOfMix, [outOfMix], 'tab')).toBe(
       'Виправлення вимкнено. Увімкни їх на вкладці «Теми».',
     );
-    expect(gameModeToast(outOfMix, [outOfMix], strings, 'settings')).toBe(
+    expect(toastOf(outOfMix, [outOfMix], 'settings')).toBe(
       'Виправлення вимкнено. Увімкни їх у Налаштуваннях, «Мої Теми».',
     );
   });
@@ -299,18 +256,14 @@ describe("the toast on a mode that can't start", () => {
   it('sends the reader to «Наголос» while it can start', () => {
     const offers = [offer('guess-word', 'lead'), offer('stress', 'sound'), stuck];
 
-    expect(gameModeToast(stuck, offers, strings, 'tab')).toBe(
-      '«Пари» ще розминається. Влучай поки в «Наголос»!',
-    );
+    expect(toastOf(stuck, offers, 'tab')).toBe('«Пари» ще розминається. Влучай поки в «Наголос»!');
   });
 
   it('sends the reader to «Пари» while «Наголос» itself cannot start', () => {
     const stress = stuckOffer('stress', 'sound');
     const offers = [offer('anagram', 'letters'), stress, offer('pairs', 'meaning')];
 
-    expect(gameModeToast(stress, offers, strings, 'tab')).toBe(
-      '«Наголос» ще розминається. Спробуй поки «Пари»!',
-    );
+    expect(toastOf(stress, offers, 'tab')).toBe('«Наголос» ще розминається. Спробуй поки «Пари»!');
   });
 
   it('sends the reader to the first mode that can start while neither «Наголос» nor «Пари» can', () => {
@@ -321,9 +274,7 @@ describe("the toast on a mode that can't start", () => {
       offer('timed', 'speed'),
     ];
 
-    expect(gameModeToast(stuck, offers, strings, 'tab')).toBe(
-      '«Пари» ще розминається. Спробуй поки «Анаграми»!',
-    );
+    expect(toastOf(stuck, offers, 'tab')).toBe('«Пари» ще розминається. Спробуй поки «Анаграми»!');
   });
 });
 

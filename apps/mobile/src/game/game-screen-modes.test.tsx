@@ -25,7 +25,6 @@ import {
   resetGameScreen,
   startMode,
   startTimed,
-  neverSawTheRules,
 } from './test-support';
 
 /** The number of the Word a Round of «Звідки слово» shows: «слово{n}» is the Entry of «test{n}». */
@@ -731,7 +730,13 @@ describe('the Game screen', () => {
     });
 
     describe('its rules', () => {
-      beforeEach(neverSawTheRules);
+      beforeEach(() =>
+        open({
+          clock: { now: () => new Date(), timeZone: () => 'Europe/Kyiv' },
+          schedule: systemSchedule,
+          rulesSeen: [],
+        }),
+      );
 
       const tapPlay = () => fireEvent.press(screen.getByTestId('game-mode-timed-play'));
       const rulesShow = async () => {

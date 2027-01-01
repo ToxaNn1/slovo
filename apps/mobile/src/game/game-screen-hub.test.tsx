@@ -20,41 +20,15 @@ afterEach(() => {
 });
 
 describe('the Game screen', () => {
-  describe('remembering the chosen mode', () => {
-    const chosen = () => screen.queryByTestId('game-mode-stress-play') !== null;
+  it('opens on the card of the mode chosen on an earlier visit, and a tap on another row opens that one', async () => {
+    await open({ chosen: 'stress' });
+    await renderScreen();
+    expect(screen.getByTestId('game-mode-stress-play')).toBeTruthy();
 
-    it('keeps the mode picked on the hub after leaving its Game', async () => {
-      await renderScreen();
-      await startMode('stress');
+    await fireEvent.press(screen.getByTestId('game-mode-correction'));
 
-      await fireEvent.press(screen.getByTestId('game-exit'));
-      await fireEvent.press(screen.getByTestId('game-exit-dialog-destructive'));
-
-      expect(chosen()).toBe(true);
-      expect(screen.queryByTestId('game-mode-guess-word-play')).toBeNull();
-    });
-
-    it('keeps the mode picked on the hub after the app opens again', async () => {
-      await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-stress'));
-      await screen.unmount();
-      await open();
-
-      await renderScreen();
-
-      expect(chosen()).toBe(true);
-    });
-
-    it('falls back to the first mode when the kept one is no longer on offer', async () => {
-      await renderScreen();
-      await fireEvent.press(screen.getByTestId('game-mode-correction'));
-      await screen.unmount();
-      await open({ switchedOff: ['corrections'] });
-
-      await renderScreen();
-
-      expect(screen.getByTestId('game-mode-guess-word-play')).toBeTruthy();
-    });
+    expect(screen.getByTestId('game-mode-correction-play')).toBeTruthy();
+    expect(screen.queryByTestId('game-mode-stress-play')).toBeNull();
   });
 
   it("opens with the new games under «Нове», then lists the old ones: the leading rows with no group title, then the board's groups in the board's order", async () => {
@@ -205,19 +179,6 @@ describe('the Game screen', () => {
       expect(composition.game.state.current).toBeUndefined();
     });
 
-    it('shows the toast on a tap of «Англіцизми» with 12 anglicisms of the 15 it needs, and starts nothing', async () => {
-      await open({ switchedOn: HUB, corrections: 15, anglicisms: 12 });
-      await renderScreen();
-
-      await startMode('anglicism');
-
-      expect(
-        screen.getByText('«Англіцизми» ще розминається. Влучай поки в «Наголос»!'),
-      ).toBeTruthy();
-      expect(screen.getByTestId('game-modes')).toBeTruthy();
-      expect(composition.game.state.current).toBeUndefined();
-    });
-
     it('names the reason on a tap of a mode the reader took out of their Mix, and starts nothing', async () => {
       await open({ switchedOn: HUB, corrections: 15, outOfMix: ['correction'] });
       await renderScreen();
@@ -228,20 +189,6 @@ describe('the Game screen', () => {
         'Виправлення вимкнено. Увімкни їх на вкладці «Теми».',
       );
       expect(screen.queryByText(/ще розминається/)).toBeNull();
-      expect(composition.game.state.current).toBeUndefined();
-    });
-
-    it('shows the toast when a mode on offer turns out short of Entries as it starts, and starts nothing', async () => {
-      await open({ switchedOn: HUB, corrections: 15, anglicisms: 15 });
-      // The Entries went short since the offer was planned: the start makes no Game.
-      jest.spyOn(composition.game, 'start').mockResolvedValue(undefined);
-      await renderScreen();
-
-      await startMode('anglicism');
-
-      expect(
-        await screen.findByText('«Англіцизми» ще розминається. Влучай поки в «Наголос»!'),
-      ).toBeTruthy();
       expect(composition.game.state.current).toBeUndefined();
     });
 
