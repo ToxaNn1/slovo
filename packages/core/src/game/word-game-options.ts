@@ -1,7 +1,11 @@
 import type { Word } from '@slovo/contracts';
 
 import type { Random } from '../ports';
-import { createTextComparison, type TextComparisonEdition } from '../text/text-comparison';
+import {
+  createTextComparison,
+  type TextComparison,
+  type TextComparisonEdition,
+} from '../text/text-comparison';
 import { distractorOrder } from './distractors';
 import { poolFirst } from './distractors/pool';
 import { areSynonyms } from './guess-word';
@@ -19,18 +23,25 @@ interface OptionsAsk {
   readonly word: Word;
   /** Every Eligible Word, the Word among them. */
   readonly eligible: readonly Word[];
-  readonly edition: TextComparisonEdition;
   readonly random: Random;
 }
 
-/** The Lemmas «Вгадай слово» draws beside the Word: `WordGameOptions.guessWord` alone. */
-export function guessWordOptions({ word, eligible, edition, random }: OptionsAsk): string[] {
-  const comparison = createTextComparison(edition);
+/**
+ * The Lemmas «Вгадай слово» draws beside the Word: `WordGameOptions.guessWord`
+ * alone. A caller that asks for many Words passes one `comparison`, which keeps
+ * what it has read of each Word.
+ */
+export function guessWordOptions({
+  word,
+  eligible,
+  comparison,
+  random,
+}: OptionsAsk & { readonly comparison: TextComparison }): string[] {
   const offered = (other: Word): other is Word =>
     other.id !== word.id &&
     !comparison.same(other.lemma, word.lemma, 'typedAnswer') &&
     !areSynonyms(comparison, word, other);
-  const order = distractorOrder(word, eligible.filter(offered), random, comparison);
+  const order = distractorOrder(word, eligible, random, comparison, (other) => !offered(other));
   const guessWord: string[] = [];
   for (const other of poolFirst(word, eligible, offered, order, random)) {
     if (!guessWord.includes(other.lemma)) guessWord.push(other.lemma);
@@ -46,10 +57,14 @@ export function guessWordOptions({ word, eligible, edition, random }: OptionsAsk
  * part of speech. A new Word that would stand
  * among options with the wrong endings, or as a silly answer, shows here.
  */
-export function wordGameOptions(ask: OptionsAsk): WordGameOptions {
-  const { word, eligible, edition, random } = ask;
-  const guessWord = guessWordOptions(ask);
+export function wordGameOptions({
+  word,
+  eligible,
+  edition,
+  random,
+}: OptionsAsk & { readonly edition: TextComparisonEdition }): WordGameOptions {
   const comparison = createTextComparison(edition);
+  const guessWord = guessWordOptions({ word, eligible, comparison, random });
   const meaning = wordMeaningRound({ answer: word, eligible, random, comparison });
   const wordMeaning = meaning?.options
     .filter((_, index) => index !== meaning.correct)
