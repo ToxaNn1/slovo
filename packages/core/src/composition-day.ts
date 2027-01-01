@@ -32,6 +32,7 @@ export async function openDayParts({
   session: {
     edition,
     userState,
+    alwaysHeld,
     clock,
     random,
     analytics,
@@ -50,10 +51,15 @@ export async function openDayParts({
   const cycle = await openCycle({ entries, userState, random, starterWords });
   // The Cycle reads the eligible Entries first; the Feed, the plan and the Game follow it.
   eligibility.subscribe(() => cycle.readEligibleAgain());
-  const wordOfTheDay = await openWordOfTheDay({ cycle, entries, userState, clock });
+  const wordOfTheDay = await openWordOfTheDay({
+    cycle,
+    entries,
+    userState: alwaysHeld,
+    clock,
+  });
   // After the Cycle, before the Feed: a Word of the Day it keeps keeps its card.
   eligibility.subscribe(() => wordOfTheDay.followEligibility());
-  const { history, recorder } = await openHistory({ rows, userState, clock });
+  const { history, recorder } = await openHistory({ rows, userState, alwaysHeld, clock });
   const xpLog = await openXpLog({
     edition,
     userState,
@@ -67,7 +73,13 @@ export async function openDayParts({
     reportError,
   });
   const readerName = await openReaderName({ userState });
-  const activeDays = await openActiveDays({ edition, userState, clock, xpLog, analytics });
+  const activeDays = await openActiveDays({
+    edition,
+    userState: alwaysHeld,
+    clock,
+    xpLog,
+    analytics,
+  });
   const day = createDayChange({
     clock,
     wordOfTheDay,

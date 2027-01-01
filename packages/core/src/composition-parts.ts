@@ -42,6 +42,11 @@ export interface CompositionSession {
   readonly edition: Edition;
   /** The user state, its writes stopped once the composition closes. */
   readonly userState: UserState;
+  /**
+   * The user state for what the Feed writes as the reader reads and as a local
+   * day starts: a write the device refuses is held for the app run (ADR 0013).
+   */
+  readonly alwaysHeld: UserState;
   readonly clock: Clock;
   readonly random: Random;
   /** The Edition's text comparison, built once and handed to every module that compares text. */

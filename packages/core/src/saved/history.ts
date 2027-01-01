@@ -94,10 +94,13 @@ const newestKept = newestFirst<Kept>(
 export async function openHistory({
   rows,
   userState,
+  alwaysHeld,
   clock,
 }: {
   rows: EntryRows;
   userState: UserState;
+  /** The user state an Entry Seen is recorded through (`CompositionSession`). */
+  alwaysHeld: UserState;
   clock: Clock;
 }): Promise<{ history: History & ReadsAgain; recorder: HistoryRecorder }> {
   /** Every record, newest first, also one whose Entry the Language Pack doesn't have: each counts towards the cap. */
@@ -154,7 +157,7 @@ export async function openHistory({
         changeKept(all.slice(0, HISTORY_CAP));
       },
     );
-    await writeStaged(userState, [joined, ...pieces]);
+    await writeStaged(alwaysHeld, [joined, ...pieces]);
   }
 
   async function clear(): Promise<void> {

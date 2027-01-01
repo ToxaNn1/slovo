@@ -97,6 +97,8 @@ async function run({
     userState: userState ?? (await openUserState({ port })),
     clock: time.clock,
     random: seededRandom(7),
+    // A refused write is reported; these tests look at what it leaves.
+    reportError: () => undefined,
     ...(analytics === undefined ? {} : { analytics: analyticsInto(analytics) }),
   });
   const planning = () => app.game.state.modes.some((offer) => 'planning' in offer);
@@ -1043,10 +1045,9 @@ describe('the Seen-Word XP', () => {
     };
     const { app, time } = await run({ on, records, port });
     await app.xpLog.setDailyGoal(10);
-    await look(app, time).catch(() => undefined);
-    // The write that failed kept nothing: the Word is not Seen and nothing is earned.
+    await look(app, time);
+    // The write that failed kept neither on disk, so an app killed now loses both.
     expect([...records.keys()].filter((key) => key.startsWith('history.'))).toEqual([]);
-    expect(app.xpLog.state).toMatchObject({ today: 0, dailyGoal: { seen: 0 } });
 
     const again = await run({ on, records, time });
     await look(again.app, time);
