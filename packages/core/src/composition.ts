@@ -23,6 +23,7 @@ import { noFeedNotices } from './feed/feed-notices';
 import { openDailyCrossword } from './game/daily-crossword';
 import { openFlashcards } from './game/flashcards';
 import { openGame } from './game/game';
+import { openGameHub } from './game/game-hub';
 import { seededRandomOf } from './game/seeded-random';
 import { openDueQuiz } from './due-quiz/due-quiz';
 import { createMemoryDueQuizPicks } from './due-quiz/held-picks';
@@ -264,6 +265,15 @@ export async function openComposition({
     returned,
     analytics,
   });
+  const flashcards = openFlashcards({ edition, entries, history, knowledge, random });
+  const gameHub = await openGameHub({
+    edition,
+    game,
+    flashcards,
+    userState,
+    eligibility,
+    reportError,
+  });
   const { favorites, collections, badges, progress, weeklyRecap } = await openProgressParts({
     session,
     rows,
@@ -408,7 +418,8 @@ export async function openComposition({
     resume: () => day.resume(),
     notifications,
     game,
-    flashcards: openFlashcards({ edition, entries, history, knowledge, random }),
+    flashcards,
+    gameHub,
     onboarding,
     questionnaire: later.questionnaire,
     search,
@@ -479,6 +490,7 @@ export async function openComposition({
         progress,
         wordOfTheDayArchive,
         readerName,
+        gameHub,
       ],
       game,
       onboarding,

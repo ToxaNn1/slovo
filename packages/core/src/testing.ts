@@ -48,6 +48,7 @@ export { createEntries, EVERYTHING_IN, type Entries } from './entries/entries';
 export { buildEntryCard, SEEN_DWELL_MS, type Feed } from './feed/feed';
 export { type IdiomFeedCard, type WordFeedCard } from './feed/feed-card';
 export { type PlayingGame } from './game/game';
+export { insteadOf } from './game/game-offers';
 export { type GameHubGroup, type GameMode } from './game/game-mode';
 export { anagramMode } from './game/anagram-mode';
 export { anglicismMode } from './game/anglicism-mode';

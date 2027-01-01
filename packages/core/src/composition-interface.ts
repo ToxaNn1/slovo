@@ -15,6 +15,7 @@ import type { WeeklyRecap } from './feed/weekly-recap';
 import type { DailyCrossword } from './game/daily-crossword';
 import type { Flashcards } from './game/flashcards';
 import type { Game } from './game/game';
+import type { GameHub } from './game/game-hub';
 import type { DueQuiz } from './due-quiz/due-quiz';
 import type { Knowledge } from './knowledge/knowledge';
 import type { ChosenMix } from './mix/chosen-mix';
@@ -151,6 +152,11 @@ export interface Composition extends Hiding {
   readonly game: Game;
   /** Flashcards: a deal of Words answered with Knowledge Marks, kept in memory for the session. */
   readonly flashcards: Flashcards;
+  /**
+   * The hub of the Games: the row chosen among the modes on offer and
+   * Flashcards, and what «Грати» on it does, a mode's rules first included.
+   */
+  readonly gameHub: GameHub;
   /**
    * The onboarding, which opens on launch until the reader finishes it: its
    * steps, with SLOVO ID last when the Edition has the Account, the ask for

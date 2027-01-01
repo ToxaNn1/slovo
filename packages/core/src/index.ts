@@ -100,6 +100,7 @@ export {
   type RoundBlank,
 } from './game/game';
 export { type FlashcardsDeck } from './game/flashcards';
+export { FLASHCARDS_ROW, type GameHubPlay, type GameHubToast } from './game/game-hub';
 export {
   GAME_HUB_GROUPS,
   type AnswerSheet,
@@ -210,7 +211,6 @@ export { totalFor, type LevelState } from './progress/levels';
 export type { CalendarDay, CalendarWeek } from './progress/calendar';
 export { type WeeklyRecapModel } from './feed/weekly-recap';
 export { featureOfKind, type CategoryKind, type MixKind } from './entries/entry-kinds';
-export { insteadOf } from './game/game-offers';
 export {
   categoryTarget,
   kindsShown,

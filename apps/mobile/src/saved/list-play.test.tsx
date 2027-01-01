@@ -14,7 +14,6 @@ import HistoryScreen from '../app/saved/history';
 import SavedLayout from '../app/saved/_layout';
 import ListGameScreen from '../app/saved/play';
 import { activeEditionFiles } from '../edition/edition';
-import { gameRulesSeen, seeGameRules } from '../game/game-rules-seen';
 import { opened, testShell } from '../shell/test-support';
 import { layOutSheets } from '../shell/test-render';
 import { screenSettled } from '../use-open-screen';
@@ -279,12 +278,12 @@ describe('«Грати» on a list', () => {
     await settle(() => fireEvent.press(screen.getByTestId('flashcards-guide-skip')));
     expect(screen.queryByTestId('flashcards-guide')).toBeNull();
     expect(screen.getByTestId('flashcards-front')).toBeTruthy();
-    expect(gameRulesSeen('flashcards')).toBe(true);
+    expect(composition.gameHub.state.rulesSeen.has('flashcards')).toBe(true);
   });
 
   it('deals Flashcards of the list, keeps the answer of a card left at once, and leaves the deal', async () => {
     const app = await openFavorites(6);
-    seeGameRules('flashcards');
+    await settle(() => composition.gameHub.seeRules('flashcards'));
     await play('flashcards');
     expect(app.getPathname()).toBe('/saved/flashcards');
     const first = composition.flashcards.state?.cards[0]?.id ?? '';
@@ -306,7 +305,7 @@ describe('«Грати» on a list', () => {
 
   it('goes from card to card by «Знаю» alone, with no flip, to the end screen', async () => {
     await openFavorites(5);
-    seeGameRules('flashcards');
+    await settle(() => composition.gameHub.seeRules('flashcards'));
     await play('flashcards');
     // The deal takes no tap in its first moment on show.
     await settle();
@@ -333,6 +332,7 @@ describe('«Грати» on a list', () => {
 
   it('ends Flashcards on what was known and unknown, and deals the unknown again', async () => {
     const app = await openFavorites(5);
+    await settle(() => composition.gameHub.seeRules('flashcards'));
     await play('flashcards');
 
     for (let card = 0; card < 5; card += 1) {
