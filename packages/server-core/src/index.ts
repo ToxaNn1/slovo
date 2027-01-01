@@ -32,8 +32,8 @@ export {
   POSTHOG_FRESH_FOR_MS,
   type AdminAnalytics,
   type PostHogRead,
-  type Tab,
 } from './analytics/admin-analytics';
+export type { Tab } from './analytics/figures/figure';
 export type { OnboardingChoices } from './analytics/onboarding-choices';
 export {
   distractorVerdict,
@@ -47,6 +47,7 @@ export {
   type PickModeTotal,
   type SuspectDistractor,
 } from './analytics/pick-choices';
+export { propertiesInHogQl } from './analytics/keys/composite-key';
 export {
   pickChoiceKey,
   pickModeKey,
@@ -105,6 +106,7 @@ export {
   type SessionTimes,
   type RecordedSignInMethod,
   type AnalyticsAnswer,
+  type AnalyticsKey,
   type AnalyticsPeriod,
   type AnalyticsScope,
   type AnalyticsQuery,

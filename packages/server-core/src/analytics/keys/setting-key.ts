@@ -1,6 +1,6 @@
 import { ANALYTICS_PROPERTY } from '@slovo/contracts';
 
-import { headOf, joined, joinedInHogQl } from './composite-key';
+import { headOf, joined } from './composite-key';
 
 /** A setting of a `settingChanged` event and the value it was changed to: `theme dark`. */
 export interface SettingKey {
@@ -9,12 +9,8 @@ export interface SettingKey {
 }
 
 export const settingKey = {
-  /** The HogQL of the key, of a `settingChanged` event. */
-  hogQl: (): string =>
-    joinedInHogQl(
-      `toString(properties.${ANALYTICS_PROPERTY.setting})`,
-      `toString(properties.${ANALYTICS_PROPERTY.value})`,
-    ),
+  /** The properties of a `settingChanged` event the key joins. */
+  properties: [ANALYTICS_PROPERTY.setting, ANALYTICS_PROPERTY.value],
   encode: ({ setting, value }: SettingKey): string => joined(setting, value),
   /** The setting and value of a key; none for a key without a setting before its value. */
   parse(key: string): SettingKey | undefined {

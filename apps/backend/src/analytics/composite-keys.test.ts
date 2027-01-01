@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { markKey, notificationHourKey, retentionKey, settingKey } from '@slovo/server-core';
+import {
+  markKey,
+  notificationHourKey,
+  propertiesInHogQl,
+  retentionKey,
+  settingKey,
+} from '@slovo/server-core';
 
 /**
  * Each composite key's HogQL and its parser agree: the key `concat` builds of
@@ -34,7 +40,7 @@ describe('composite keys', () => {
   });
 
   it('reads back the setting and its value, a value with a space included', () => {
-    expect(settingKey.hogQl()).toBe(
+    expect(propertiesInHogQl(settingKey.properties)).toBe(
       "concat(toString(properties.setting), ' ', toString(properties.value))",
     );
     for (const key of [
