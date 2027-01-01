@@ -48,9 +48,8 @@ export interface PickChoiceKey extends PickRoundKey {
 }
 
 export const pickChoiceKey = {
-  /** The HogQL of the key, of a `pickAnswered` event. */
-  hogQl: (): string =>
-    joinedInHogQl(text(P.edition), text(P.mode), text(P.entryId), text(P.right), text(P.chosen)),
+  /** The properties of a `pickAnswered` event the key joins. */
+  properties: [P.edition, P.mode, P.entryId, P.right, P.chosen],
   encode: ({ editionId, mode, entryId, right, chosen }: PickChoiceKey): string =>
     joined(editionId, mode, entryId, String(right), chosen),
   /** The parts of a key; none for a key of fewer parts or a `right` neither true nor false. */
@@ -70,8 +69,8 @@ export interface PickModeKey {
 }
 
 export const pickModeKey = {
-  /** The HogQL of the key, of a `pickAnswered` event. */
-  hogQl: (): string => joinedInHogQl(text(P.mode), text(P.right)),
+  /** The properties of a `pickAnswered` event the key joins. */
+  properties: [P.mode, P.right],
   encode: ({ mode, right }: PickModeKey): string => joined(mode, String(right)),
   /** The parts of a key; none for a key without a `right` of true or false. */
   parse(key: string): PickModeKey | undefined {

@@ -1,7 +1,8 @@
-import { ONBOARDING_STEPS } from '@slovo/contracts';
+import { ANALYTICS_EVENT as E, ANALYTICS_PROPERTY as P, ONBOARDING_STEPS } from '@slovo/contracts';
 import type { AnalyticsOnboardingChoices } from '@slovo/contracts/admin-api';
 
 import type { AnalyticsRow } from '../ports';
+import { figure, figureOf, readersBy, type TabFigures } from './figures/figure';
 import { notificationHourKey } from './keys/notification-hour-key';
 import { settingKey } from './keys/setting-key';
 
@@ -12,7 +13,7 @@ export type OnboardingChoices = Omit<AnalyticsOnboardingChoices, 'fetchedAt'>;
 export type NotificationHour = OnboardingChoices['notificationHours'][number];
 
 /** The hours of the rows of slot and hour pairs, the earliest first; a row of another slot is dropped. */
-export function notificationHoursOf(rows: readonly AnalyticsRow[]): NotificationHour[] {
+function notificationHoursOf(rows: readonly AnalyticsRow[]): NotificationHour[] {
   const hours = new Map<number, { word: number; reminder: number }>();
   for (const { key, count } of rows) {
     const parsed = notificationHourKey.parse(key);
@@ -48,7 +49,7 @@ export const SHOWN_SETTINGS = [
 ] as const;
 
 /** How many setting and value pairs are read from PostHog. */
-export const SETTING_ROWS = 500;
+const SETTING_ROWS = 500;
 
 /** A step one may take on the way from one step to the next, so no one is lost on it. */
 const SIDE_STEPS: ReadonlyMap<string, string> = new Map([['rarityTest', 'level']]);
@@ -63,7 +64,7 @@ const percentOf = (part: number, whole: number) =>
  * step are those not seen at the next step on the line, or not finished past
  * the last one.
  */
-export function funnelOf(
+function funnelOf(
   steps: readonly AnalyticsRow[],
   finished: readonly AnalyticsRow[],
 ): OnboardingFunnel | null {
@@ -108,7 +109,7 @@ export function funnelOf(
 }
 
 /** The values of each shown setting from the rows of setting and value pairs, the most first. */
-export function settingsOf(rows: readonly AnalyticsRow[]): SettingChoices[] {
+function settingsOf(rows: readonly AnalyticsRow[]): SettingChoices[] {
   const values = new Map<string, AnalyticsRow[]>();
   for (const { key, count } of rows) {
     const parsed = settingKey.parse(key);
@@ -125,7 +126,7 @@ export function settingsOf(rows: readonly AnalyticsRow[]): SettingChoices[] {
 }
 
 /** Every score from 0 to 10 and the NPS; none without an answer. A key not a score is dropped. */
-export function npsOf(rows: readonly AnalyticsRow[]): NpsScores | null {
+function npsOf(rows: readonly AnalyticsRow[]): NpsScores | null {
   const counts = new Map(rows.map(({ key, count }) => [key, count]));
   const scores = Array.from({ length: 11 }, (_, score) => ({
     key: String(score),
@@ -141,3 +142,27 @@ export function npsOf(rows: readonly AnalyticsRow[]): NpsScores | null {
     score: Math.round(((among(9, 10) - among(0, 6)) / answers) * 100),
   };
 }
+
+/** «Онбординг і налаштування» from PostHog. */
+export const ONBOARDING_CHOICES: TabFigures<OnboardingChoices> = {
+  // Who finished: `true` when they skipped the onboarding, `false` past its last step.
+  funnel: figureOf(
+    {
+      steps: readersBy('onboardingSteps', E.onboardingStepViewed, P.step),
+      finished: readersBy('onboardingFinished', E.onboardingFinished, P.skipped),
+    },
+    ({ steps, finished }) => funnelOf(steps, finished),
+  ),
+  settings: figure(
+    {
+      figure: 'settingChoices',
+      kind: 'mostFrequent',
+      event: E.settingChanged,
+      by: { joined: settingKey.properties },
+      limit: SETTING_ROWS,
+    },
+    settingsOf,
+  ),
+  nps: figure(readersBy('npsScores', E.npsAnswered, P.score), npsOf),
+  notificationHours: figure({ kind: 'notificationHours' }, notificationHoursOf),
+};

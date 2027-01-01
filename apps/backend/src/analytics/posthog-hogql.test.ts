@@ -2,6 +2,7 @@ import type { AnalyticsReaders } from '@slovo/contracts/admin-api';
 import type { AnalyticsQuery } from '@slovo/server-core';
 import { describe, expect, it } from 'vitest';
 
+import { signedInAdmin, testApp } from '../test-support';
 import { createPostHogClient, unavailablePostHog } from './posthog-client';
 
 const settings = { apiKey: 'secret-key', projectId: '42', host: 'https://posthog.test' };
@@ -67,69 +68,75 @@ const scope = {
   platform: 'all',
 } as const;
 
-/** Every read, each kind once. */
-const everyQuery: AnalyticsQuery[] = [
-  { ...scope, kind: 'snapshotStreak' },
-  { ...scope, kind: 'snapshotFavorites' },
-  { ...scope, kind: 'snapshotCollections' },
-  { ...scope, kind: 'snapshotKnown' },
-  { ...scope, kind: 'dailyGoalsChosen' },
-  { ...scope, kind: 'dailyGoalsMetByDay' },
-  { ...scope, kind: 'streaksBrokenByDay' },
-  { ...scope, kind: 'freezesUsedByDay' },
-  { ...scope, kind: 'breaksStartedByDay' },
-  { ...scope, kind: 'levelsReached' },
-  { ...scope, kind: 'badgesEarned' },
-  { ...scope, kind: 'dailyCrosswordsByDay' },
-  { ...scope, kind: 'reviewAnswers' },
-  { ...scope, kind: 'quickQuestionAnswers' },
-  { ...scope, kind: 'moodsChosen' },
-  { ...scope, kind: 'moodsUnpickedByDay' },
-  { ...scope, kind: 'moodsSkippedByDay' },
+/** A figure's own query, asked over `scope` and, where it has a limit, with this one. */
+interface FigureQuery {
+  readonly figure: string;
+  readonly limit?: number;
+}
+
+/** Every read, each figure and each special kind once. */
+const everyQuery: (AnalyticsQuery | FigureQuery)[] = [
+  { figure: 'snapshotStreak' },
+  { figure: 'snapshotFavorites' },
+  { figure: 'snapshotCollections' },
+  { figure: 'snapshotKnown' },
+  { figure: 'dailyGoalsChosen' },
+  { figure: 'dailyGoalsMetByDay' },
+  { figure: 'streaksBrokenByDay' },
+  { figure: 'freezesUsedByDay' },
+  { figure: 'breaksStartedByDay' },
+  { figure: 'levelsReached' },
+  { figure: 'badgesEarned' },
+  { figure: 'dailyCrosswordsByDay' },
+  { figure: 'reviewAnswers' },
+  { figure: 'quickQuestionAnswers' },
+  { figure: 'moodsChosen' },
+  { figure: 'moodsUnpickedByDay' },
+  { figure: 'moodsSkippedByDay' },
   { ...scope, kind: 'activeByDay' },
-  { ...scope, kind: 'devices' },
-  { ...scope, kind: 'appVersions' },
-  { ...scope, kind: 'visitsByDay' },
+  { figure: 'devices' },
+  { figure: 'appVersions' },
+  { figure: 'visitsByDay' },
   { ...scope, kind: 'visitSeconds' },
-  { ...scope, kind: 'secondsByDay' },
-  { ...scope, kind: 'seenByDay' },
+  { figure: 'secondsByDay' },
+  { figure: 'seenByDay' },
   { ...scope, kind: 'retention' },
-  { ...scope, kind: 'gamesStarted' },
-  { ...scope, kind: 'gamesFinished' },
-  { ...scope, kind: 'gamesWon' },
-  { ...scope, kind: 'gameMedianSeconds' },
-  { ...scope, kind: 'gameTotalSeconds' },
-  { ...scope, kind: 'gameAbandonedSeconds' },
-  { ...scope, kind: 'languages' },
-  { ...scope, kind: 'timeZones' },
-  { ...scope, kind: 'osVersions' },
+  { figure: 'gamesStarted' },
+  { figure: 'gamesFinished' },
+  { figure: 'gamesWon' },
+  { figure: 'gameMedianSeconds' },
+  { figure: 'gameTotalSeconds' },
+  { figure: 'gameAbandonedSeconds' },
+  { figure: 'languages' },
+  { figure: 'timeZones' },
+  { figure: 'osVersions' },
   { ...scope, kind: 'screenSizes' },
-  { ...scope, kind: 'signIns' },
+  { figure: 'signIns' },
   { ...scope, kind: 'notificationPermission' },
-  { ...scope, kind: 'notificationsOpened' },
-  { ...scope, kind: 'appOpenings' },
-  { ...scope, kind: 'onboardingSteps' },
-  { ...scope, kind: 'onboardingFinished' },
-  { ...scope, kind: 'npsScores' },
-  { ...scope, kind: 'marksByRarity' },
-  { ...scope, kind: 'marksByCategory' },
-  { ...scope, kind: 'marksByEntryKind' },
-  { ...scope, kind: 'pronunciationsByEntryKind' },
-  { ...scope, kind: 'historyOpensByEntryKind' },
-  { ...scope, kind: 'favoritesAddedByEntryKind' },
-  { ...scope, kind: 'favoritesRemovedByEntryKind' },
-  { ...scope, kind: 'sharesByCard' },
-  { ...scope, kind: 'searchesWithoutResultByLength' },
-  { ...scope, kind: 'pronunciationsByNarratorVoice' },
+  { figure: 'notificationsOpened' },
+  { figure: 'appOpenings' },
+  { figure: 'onboardingSteps' },
+  { figure: 'onboardingFinished' },
+  { figure: 'npsScores' },
+  { figure: 'marksByRarity' },
+  { figure: 'marksByCategory' },
+  { figure: 'marksByEntryKind' },
+  { figure: 'pronunciationsByEntryKind' },
+  { figure: 'historyOpensByEntryKind' },
+  { figure: 'favoritesAddedByEntryKind' },
+  { figure: 'favoritesRemovedByEntryKind' },
+  { figure: 'sharesByCard' },
+  { figure: 'searchesWithoutResultByLength' },
+  { figure: 'pronunciationsByNarratorVoice' },
   { ...scope, kind: 'dailyCrosswordSeconds' },
-  { ...scope, kind: 'pickRounds' },
+  { figure: 'pickRounds' },
   { ...scope, kind: 'notificationHours' },
-  { ...scope, kind: 'taps', limit: 7 },
-  { ...scope, kind: 'screens', limit: 7 },
-  { ...scope, kind: 'features', limit: 7 },
-  { ...scope, kind: 'settingChoices', limit: 7 },
+  { figure: 'taps', limit: 7 },
+  { figure: 'screens', limit: 7 },
+  { figure: 'features', limit: 7 },
+  { figure: 'settingChoices', limit: 7 },
   { ...scope, kind: 'pickOptionShows', limit: 7 },
-  { ...scope, kind: 'pickChoices', limit: 7 },
+  { figure: 'pickChoices', limit: 7 },
   { kind: 'readerSeen', editionIds: ['uk'], installId: 'install-1', limit: 9 },
   { kind: 'readerVisits', editionIds: ['uk'], installId: 'install-1', limit: 9 },
   { kind: 'readerScreens', editionIds: ['uk'], installId: 'install-1', limit: 9 },
@@ -147,17 +154,52 @@ const everyQuery: AnalyticsQuery[] = [
   { kind: 'anonymousReaders', editionIds: ['uk'] },
 ];
 
+/** The queries the figures of every tab of Аналітика ask, by the figure, as the admin's reads send them. */
+async function queriesOfFigures() {
+  const app = testApp();
+  const { client } = await signedInAdmin(app, 'owner');
+  const over = { editionId: 'all', ...scope.period };
+  await client.admin.analyticsOverview(over);
+  await client.admin.analyticsAudience(over);
+  await client.admin.analyticsGames(over);
+  await client.admin.analyticsScreens(over);
+  await client.admin.analyticsHabits(over);
+  await client.admin.analyticsSnapshots(over);
+  await client.admin.analyticsContentUse(over);
+  await client.admin.analyticsOnboardingChoices(over);
+  await client.admin.analyticsPickChoices(over);
+  const figures = new Map<string, AnalyticsQuery>();
+  for (const query of app.posthog.queries) {
+    if (!('figure' in query)) continue;
+    // One name for two questions would keep one of them out of the golden file.
+    const named = figures.get(query.figure);
+    if (named !== undefined && JSON.stringify(named) !== JSON.stringify(query))
+      throw new Error(`two figures are named ${query.figure}`);
+    figures.set(query.figure, query);
+  }
+  return figures;
+}
+
 describe('the HogQL of every read', () => {
   it('is the one each read has always sent', async () => {
     const { client, sent } = recording();
+    const figures = await queriesOfFigures();
+    const queries = everyQuery.map((query): AnalyticsQuery => {
+      if ('kind' in query) return query;
+      const asked = figures.get(query.figure);
+      if (asked === undefined) throw new Error(`no tab asks ${query.figure}`);
+      return { ...asked, ...scope, ...query };
+    });
+    const named = everyQuery.flatMap((query) => ('kind' in query ? [] : [query.figure]));
+    expect([...figures.keys()].sort()).toEqual(named.sort());
 
-    for (const query of everyQuery)
+    for (const query of queries)
       await expect(client.query(query)).resolves.toEqual({ ok: true, rows: [] });
 
-    const golden = everyQuery
+    const golden = queries
       .map((query, index) => {
         const { sql, values } = sent[index] ?? { sql: '', values: {} };
-        return `## ${query.kind}\n${sql}\n${JSON.stringify(values)}\n`;
+        return `## ${'figure' in query ? query.figure : query.kind}\n${sql}\n${JSON.stringify(values)}\n`;
       })
       .join('\n');
     await expect(golden).toMatchFileSnapshot('./__snapshots__/posthog-hogql.txt');
@@ -218,7 +260,7 @@ describe('a read sent to PostHog', () => {
   it("posts the HogQL to the project's query API with the key", async () => {
     const { client, sent } = recording();
 
-    await client.query({ ...scope, kind: 'devices' });
+    await client.query({ ...scope, kind: 'activeByDay' });
 
     expect(sent).toHaveLength(1);
     const [request] = sent;
@@ -243,7 +285,7 @@ describe('a read sent to PostHog', () => {
       }),
     );
 
-    await expect(client.query({ ...scope, kind: 'devices' })).resolves.toEqual({
+    await expect(client.query({ ...scope, kind: 'activeByDay' })).resolves.toEqual({
       ok: true,
       rows: [
         { key: 'ios', count: 3 },
@@ -264,7 +306,7 @@ describe('a read sent to PostHog', () => {
       }),
     );
 
-    await expect(client.query({ ...scope, kind: 'devices' })).resolves.toEqual({
+    await expect(client.query({ ...scope, kind: 'activeByDay' })).resolves.toEqual({
       ok: true,
       rows: [{ key: 'ios', count: 1e11 }],
     });
@@ -279,11 +321,11 @@ describe('a read sent to PostHog', () => {
   ])('answers that it cannot on %s', async (_name, answer) => {
     const { client } = recording(answer);
 
-    await expect(client.query({ ...scope, kind: 'devices' })).resolves.toEqual({ ok: false });
+    await expect(client.query({ ...scope, kind: 'activeByDay' })).resolves.toEqual({ ok: false });
   });
 
   it('cannot answer while no key is set', async () => {
-    await expect(unavailablePostHog.query({ ...scope, kind: 'devices' })).resolves.toEqual({
+    await expect(unavailablePostHog.query({ ...scope, kind: 'activeByDay' })).resolves.toEqual({
       ok: false,
     });
   });
