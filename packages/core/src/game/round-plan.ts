@@ -144,8 +144,9 @@ function checkedRound(mode: GameMode, round: RoundContent, upTo: number): RoundC
  * place name makes none), else every eligible one; should the pool
  * make too few fair Rounds, the other eligible Entries fill in, the weak ones
  * left over last. The Rounds grow harder: the first third of a Game asks
- * Entries of rarity 1 and 2, the second up to 3, the last any in two Rounds of
- * every five and up to 3 in the others, and a reader
+ * Entries of rarity 1 and 2, the second up to 3, the last up to 4 in two
+ * Rounds of every five, any at the last Round planned when it is one of them,
+ * and up to 3 in the others, and a reader
  * below Level 5 none of rarity 4 or 5 at all, weak ones included; an Entry in
  * the wanted rarity but not in History goes before a rarer one that is in it.
  * Only when too few such Entries are left, the weak ones past their five
