@@ -171,7 +171,7 @@ A photo the reader picks under «Фон Стрічки» to stand behind the who
 _Avoid_: Wallpaper, theme, Feed image
 
 **Feed Music**:
-A piece of music the reader picks under «Музика Стрічки» to play quietly, round and round, while the Feed is in sight, the Feeds of a Category and a Curated Collection too, or «Без музики», the default. It fades out as the reader leaves the Feed or the app, goes quieter while a Word is read aloud, and keeps silent in the phone's silent mode. A button in the Feed's header silences it until the app starts again. «Звуки» does not govern it. The Edition supplies the pieces, each with its author.
+A piece of music the reader picks under «Музика Стрічки» to play quietly, round and round, while the Feed is in sight, the Feeds of a Category and a Curated Collection too, or «Без музики», the default. It fades out as the reader leaves the Feed or the app, goes quieter while a Word is read aloud, and keeps silent in the phone's silent mode. A button in the Feed's header silences it until the app starts again or the reader picks a piece; it shows the music silenced too when the phone stopped it, as when the headphones are pulled out. «Звуки» does not govern it. The Edition supplies the pieces, each with its author.
 _Avoid_: Sound, Interface sound, soundtrack, Recording
 
 **Season**:

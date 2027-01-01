@@ -15,7 +15,8 @@ const strings = editionStrings.settings.feedMusic;
 
 /**
  * Settings › «Музика Стрічки»: «Без музики» and the pieces of the Edition.
- * The chosen one plays while the screen is open, so a tap lets it be heard at once.
+ * The chosen one plays while the screen is open, unless the
+ * reader silenced it from a Feed; a tap lets it be heard at once.
  */
 export default function FeedMusicScreen() {
   const { colors } = useTokens();

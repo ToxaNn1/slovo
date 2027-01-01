@@ -98,6 +98,7 @@ export const settingsRecords = {
    * without reading it.
    */
   feedBackground: declareRecord('settings.feedBackground', z.string().min(1)),
+  /** The Feed Music the user picked, by id, or `NO_FEED_MUSIC`; kept by an older app like the background. */
   feedMusic: declareRecord('settings.feedMusic', z.string().min(1)),
   /**
    * The Rarity Range the user chose (ADR 0156), «від 1 до 5» to «лише 3», the

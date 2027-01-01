@@ -72,6 +72,7 @@ jest.mock('../sounds/interface-sounds', () => ({
     },
   },
   feedMusicPlayer: {
+    onStopped: () => undefined,
     hold: () => () => undefined,
     duck: (reading: boolean) => {
       mockDucked.push(reading);

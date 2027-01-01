@@ -4,6 +4,8 @@ import { APP_AUDIO_MODE, type AudioModule } from './sound-engine';
 export interface FeedMusicAudioPlayer {
   loop: boolean;
   volume: number;
+  /** Whether it sounds now: false also once the system paused it. */
+  readonly playing: boolean;
   play(): void;
   pause(): void;
   remove(): void;
@@ -34,6 +36,11 @@ export interface FeedMusicPlayer {
    * which would play on unheard.
    */
   settle(): void;
+  /**
+   * Calls the listener when music someone asks for does not play: an Android
+   * phone set to vibrate, or headphones pulled out of an iPhone.
+   */
+  readonly onStopped: (listener: () => void) => void;
 }
 
 /** How loud the music plays at most: under a voice, never over it. */
@@ -42,7 +49,11 @@ export const FEED_MUSIC_VOLUME = 0.5;
 export const DUCKED = 0.15;
 /** How long the music takes from silence to its full volume and back. */
 export const FADE = 800;
+/** How long it takes to go quieter for a Word, which may itself last half a second. */
+export const DUCK_FADE = 150;
 const TICK = 50;
+/** How often the player checks that the music it was asked for plays. */
+export const WATCH = 1000;
 
 /**
  * The Feed Music over the device's audio. It fades in and out, and goes on
@@ -56,7 +67,12 @@ export function createFeedMusicPlayer(
   every: Every,
 ): FeedMusicPlayer {
   if (module === undefined)
-    return { hold: () => () => undefined, duck: () => undefined, settle: () => undefined };
+    return {
+      hold: () => () => undefined,
+      duck: () => undefined,
+      settle: () => undefined,
+      onStopped: () => undefined,
+    };
   const audio = module;
   /** Who asks for music now, the last one last. */
   let holders: readonly { readonly piece: number }[] = [];
@@ -65,8 +81,17 @@ export function createFeedMusicPlayer(
   let level = 0;
   let ducked = false;
   let stopFade: (() => void) | undefined;
+  let stopWatch: (() => void) | undefined;
+  /** How many checks in a row found the music not playing. */
+  let missed = 0;
+  let tellStopped: () => void = () => undefined;
+  /**
+   * Whether the audio mode is set. Until then `play` would take the audio
+   * from the reader's own music instead of mixing with it.
+   */
+  let mode: 'unset' | 'setting' | 'set' = 'unset';
 
-  const target = () => (holders.length === 0 ? 0 : ducked ? DUCKED : 1);
+  const target = () => (holders.length === 0 || mode !== 'set' ? 0 : ducked ? DUCKED : 1);
 
   function load(piece: number): FeedMusicAudioPlayer {
     if (loaded?.piece === piece) return loaded.player;
@@ -75,12 +100,33 @@ export function createFeedMusicPlayer(
     level = 0;
     old?.pause();
     old?.remove();
-    audio.setAudioModeAsync(APP_AUDIO_MODE).catch(() => undefined);
     const player = audio.createAudioPlayer(piece);
     loaded = { piece, player };
     player.loop = true;
     player.volume = 0;
     return player;
+  }
+
+  function setMode() {
+    if (mode !== 'unset') return;
+    mode = 'setting';
+    const ready = () => {
+      mode = 'set';
+      follow();
+    };
+    audio.setAudioModeAsync(APP_AUDIO_MODE).then(ready, ready);
+  }
+
+  /** Two checks in a row, for a piece still loading is not playing yet either. */
+  function watch() {
+    let playing = false;
+    try {
+      playing = loaded?.player.playing ?? false;
+    } catch {
+      // A player that fails does not play.
+    }
+    missed = playing ? 0 : missed + 1;
+    if (missed === 2) tellStopped();
   }
 
   function endFade() {
@@ -90,7 +136,8 @@ export function createFeedMusicPlayer(
 
   function step() {
     const to = target();
-    const by = TICK / FADE;
+    // Quieter for a Word at once; every other change is slow.
+    const by = TICK / (ducked && to === DUCKED && level > to ? DUCK_FADE : FADE);
     level = level < to ? Math.min(to, level + by) : Math.max(to, level - by);
     try {
       if (loaded !== undefined) loaded.player.volume = level * FEED_MUSIC_VOLUME;
@@ -108,10 +155,19 @@ export function createFeedMusicPlayer(
   /** Plays the piece of the last who asks, or fades the music out when no one does. */
   function follow() {
     const wanted = holders.at(-1);
-    try {
-      if (wanted !== undefined) load(wanted.piece).play();
-    } catch {
-      // Music that fails to play stays silent.
+    if (wanted === undefined) {
+      stopWatch?.();
+      stopWatch = undefined;
+      missed = 0;
+    } else if (mode === 'set') {
+      try {
+        load(wanted.piece).play();
+      } catch {
+        // Music that fails to play stays silent.
+      }
+      stopWatch ??= every(watch, WATCH);
+    } else {
+      setMode();
     }
     fade();
   }
@@ -136,6 +192,9 @@ export function createFeedMusicPlayer(
       } catch {
         // A player that fails is left as it is.
       }
+    },
+    onStopped(listener) {
+      tellStopped = listener;
     },
   };
 }

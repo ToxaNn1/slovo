@@ -13,6 +13,7 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 import HomeScreen from '../app/feed';
 import { opened, switchedTo, testShell } from '../shell/test-support';
 import { activeEditionFiles } from '../edition/edition';
+import { feedMusicPlayer } from '../sounds/interface-sounds';
 import { screenSettled } from '../use-open-screen';
 
 const config = activeEditionFiles.config as { featureSwitches: Record<string, string> };
@@ -51,10 +52,14 @@ jest.mock('../sounds/interface-sounds', () => ({
       return () => mockHeardMusic.splice(mockHeardMusic.indexOf(piece), 1);
     },
     duck: () => undefined,
+    onStopped: jest.fn(),
   },
 }));
 /** The Feed Music asked for now. */
 const mockHeardMusic: number[] = [];
+
+/** What the Feed asked to be told when the system stops the music. */
+const tellStopped = jest.mocked(feedMusicPlayer.onStopped).mock.calls[0]?.[0];
 
 /** The notch and the home indicator of an iPhone with Face ID. */
 const insets = { top: 47, left: 0, right: 0, bottom: 34 };
@@ -148,6 +153,17 @@ describe('the Feed Music in the Feed', () => {
     expect(mockHeardMusic).toEqual([301]);
 
     await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Вимкнути музику' })));
+    expect(mockHeardMusic).toEqual([]);
+
+    await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Увімкнути музику' })));
+    expect(mockHeardMusic).toEqual([301]);
+  });
+
+  it('shows the music as silenced once the system stopped it, and a tap plays it again', async () => {
+    await renderFeed('proba');
+    await settle(() => {
+      tellStopped?.();
+    });
     expect(mockHeardMusic).toEqual([]);
 
     await settle(() => fireEvent.press(screen.getByRole('button', { name: 'Увімкнути музику' })));

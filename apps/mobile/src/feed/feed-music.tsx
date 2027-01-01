@@ -23,9 +23,20 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Plays a piece while `wanted`, as a Feed or the «Музика Стрічки» screen is in sight; no piece, no music. */
+// Music the system stopped is silent, and the note says so; a tap on it plays it again.
+feedMusicPlayer.onStopped(() => {
+  setMuted(true);
+});
+
+const useMuted = () => useSyncExternalStore(subscribe, () => muted);
+
+/**
+ * Plays a piece while `wanted`, as a Feed or the «Музика Стрічки» screen is in sight
+ * and the music is not silenced; no piece, no music.
+ */
 export function useMusicWhile(piece: number | undefined, wanted: boolean) {
-  const heard = wanted ? piece : undefined;
+  const silent = useMuted();
+  const heard = wanted && !silent ? piece : undefined;
   useEffect(() => (heard === undefined ? undefined : feedMusicPlayer.hold(heard)), [heard]);
 }
 
@@ -41,8 +52,8 @@ export const unmuteFeedMusic = () => {
  */
 export function FeedMusic({ inSight }: { inSight: boolean }) {
   const piece = useFeedMusicPiece();
-  const silent = useSyncExternalStore(subscribe, () => muted);
-  useMusicWhile(piece, inSight && !silent);
+  const silent = useMuted();
+  useMusicWhile(piece, inSight);
   if (piece === undefined) return null;
   return (
     <FeedMusicButton

@@ -24,6 +24,7 @@ jest.mock('../foreground/in-foreground', () => ({
 jest.mock('../sounds/interface-sounds', () => ({
   ...jest.requireActual<object>('../sounds/interface-sounds'),
   feedMusicPlayer: {
+    onStopped: () => undefined,
     hold: (piece: number) => {
       mockHeardMusic.push(piece);
       return () => mockHeardMusic.splice(mockHeardMusic.indexOf(piece), 1);

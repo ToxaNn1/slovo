@@ -142,6 +142,7 @@ jest.mock('../sounds/interface-sounds', () => ({
     stop: () => undefined,
   },
   feedMusicPlayer: {
+    onStopped: () => undefined,
     hold: (piece: number) => {
       mockHeardMusic.push(piece);
       return () => mockHeardMusic.splice(mockHeardMusic.indexOf(piece), 1);

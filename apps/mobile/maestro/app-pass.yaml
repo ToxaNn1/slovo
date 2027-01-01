@@ -530,6 +530,12 @@ appId: ${APP_ID || 'app.slovo.uk'}
 - runFlow:
     file: app-pass/open.yaml
     env:
+      ROUTE: '/settings/feed-music'
+      LINK_PATH: 'settings/feed-music'
+      SCREEN: feed-music-screen
+- runFlow:
+    file: app-pass/open.yaml
+    env:
       ROUTE: '/settings/daily-goal'
       LINK_PATH: 'settings/daily-goal'
       SCREEN: daily-goal-screen
