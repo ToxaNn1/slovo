@@ -114,16 +114,12 @@ async function answer(app: Composition, right: boolean): Promise<string> {
   if (game === undefined) throw new Error('No Game in play');
   const { round } = game;
   const asked = askedOf(round);
-  if (round.form === 'typed') {
-    await app.game.answer({ form: 'typed', text: right ? asked.lemma : 'no such word' });
-  } else {
-    const options = optionsOf(round);
-    const rightOption = options.findIndex(({ text }) => text === renderStress(asked));
-    await app.game.answer({
-      form: 'pick',
-      option: right ? rightOption : (rightOption + 1) % options.length,
-    });
-  }
+  const options = optionsOf(round);
+  const rightOption = options.findIndex(({ text }) => text === renderStress(asked));
+  await app.game.answer({
+    form: 'pick',
+    option: right ? rightOption : (rightOption + 1) % options.length,
+  });
   return asked.id;
 }
 

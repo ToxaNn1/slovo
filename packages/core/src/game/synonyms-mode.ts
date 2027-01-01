@@ -151,7 +151,7 @@ function wordSynonymRound(
     });
   const [right] = shuffled(fit, random);
   if (right === undefined) return undefined;
-  const { words } = eligibleWordsOf(comparison, eligible);
+  const words = eligibleWordsOf(comparison, eligible);
   const rightWords = wordsOf(right);
   // A Round shows Lemmas alone, so what fits a homonym reads as right too.
   const asked = [answer, ...wordsOf(answer.lemma)];
