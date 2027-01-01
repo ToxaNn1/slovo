@@ -341,7 +341,12 @@ const styles = StyleSheet.create({
     paddingBottom: place.titleGap,
   },
   // Room for the last letter's overhang, pulled back so the count keeps its place.
-  titleText: { paddingRight: place.titleTail, marginRight: -place.titleTail },
+  // It gives way to the count: on Android a title of two lines took the whole row (font 1.3).
+  titleText: {
+    flexShrink: 1,
+    paddingRight: place.titleTail,
+    marginRight: -place.titleTail,
+  },
   largeTitle: { flex: 1 },
   cell: { padding: place.gap / 2 },
   // The cells' own padding is the gap, pulled out at the edges to the list's side.

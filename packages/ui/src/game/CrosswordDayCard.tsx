@@ -210,6 +210,9 @@ function HubBody({
           >
             <DigitText
               {...roleTextSize('hubButton')}
+              // One line, shrunk beside the grid: «Розгада / ти» broke at a large text size.
+              numberOfLines={1}
+              adjustsFontSizeToFit
               style={[typeStyle('hubButton', tokens), { color: colors.onAccent }]}
             >
               {state.action}
