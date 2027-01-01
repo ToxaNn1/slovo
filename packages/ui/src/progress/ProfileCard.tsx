@@ -9,9 +9,11 @@ import {
   profileCard,
   profileScreen,
   roleTextSize,
+  STACK_AT_FONT_SCALE,
   tightLineDrop,
   typeStyle,
 } from '../tokens';
+import { useTextScale } from '../text-scale';
 import { EmphasisedText } from './EmphasisedText';
 import { useProfileCompact, useRaised } from './raised';
 import { SlantedSegments } from './SlantedBar';
@@ -186,7 +188,9 @@ function Streak({ streak }: { streak: ProfileCardStreak }) {
   const compact = useProfileCompact();
   const raised = useRaised();
   const long = streak.days >= 100;
-  const stacked = (compact && streak.days >= 10) || streak.days >= 1000;
+  // Large text leaves the words no room beside the number either: they shrank out of reading.
+  const large = useTextScale() >= STACK_AT_FONT_SCALE;
+  const stacked = (compact && (large || streak.days >= 10)) || streak.days >= 1000;
   const role =
     compact && long
       ? 'profileStreakSmall'
