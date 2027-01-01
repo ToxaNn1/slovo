@@ -160,7 +160,12 @@ export function PressedTile({
       }}
       style={[{ paddingBottom: edge.depth }, disabled && styles.disabled]}
     >
-      <View style={[styles.edge, shape, { top: edge.depth, backgroundColor: look.edge }]} />
+      {/* Kept as a view of its own: Android drops a clear one and, once the tone gives it
+          a colour, brings it back without its corners. */}
+      <View
+        collapsable={false}
+        style={[styles.edge, shape, { top: edge.depth, backgroundColor: look.edge }]}
+      />
       <Animated.View
         testID={testID === undefined ? undefined : `${testID}-face`}
         style={[shape, { backgroundColor: look.face }, faceStyle, faceMotion]}

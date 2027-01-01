@@ -204,3 +204,17 @@ describe('PressedTile inert', () => {
     expect(tile).toBeEnabled();
   });
 });
+
+describe("a tile's edge", () => {
+  it('stays a view of its own while it is clear, so Android keeps its corners', async () => {
+    await renderWith(
+      false,
+      <PressedTile testID="it" tone="none" accessibilityLabel="Go" onPress={jest.fn()}>
+        <Text>Go</Text>
+      </PressedTile>,
+    );
+    const edge = screen.getByTestId('it').children[0];
+    expect(edge).toHaveProp('collapsable', false);
+    expect(edge).toHaveStyle({ position: 'absolute', backgroundColor: 'transparent' });
+  });
+});
