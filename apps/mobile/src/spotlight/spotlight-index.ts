@@ -31,16 +31,11 @@ export interface SpotlightIndex {
 }
 
 /**
- * The index over the native module, or one that writes nothing where the
- * binary lacks it: a dev client built before 0.8.15, another platform, a test.
+ * The index over the native module.
  * Each item's route, its id in the index, names the active Edition
  * (`edition=<id>`, ADR 0065), so a tap opens it in that Edition.
  */
-export function createSpotlightIndex(
-  native: SpotlightModule | undefined,
-  editionId: string,
-): SpotlightIndex {
-  if (native === undefined) return { replace: () => Promise.resolve() };
+export function createSpotlightIndex(native: SpotlightModule, editionId: string): SpotlightIndex {
   return {
     replace: ({ entries, collections }) =>
       native.replaceIndex([

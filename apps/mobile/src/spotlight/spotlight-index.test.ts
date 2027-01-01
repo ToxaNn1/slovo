@@ -64,8 +64,4 @@ describe('the Spotlight index', () => {
 
     expect(native.writes).toEqual([[]]);
   });
-
-  it('writes nothing, and does not fail, without the native module', async () => {
-    await expect(createSpotlightIndex(undefined, 'uk').replace(snapshot)).resolves.toBeUndefined();
-  });
 });

@@ -264,8 +264,8 @@ export function createWidget({
   return {
     async snapshot(strings) {
       if (!edition.isFeatureEnabled('widget')) return undefined;
-      const { words, shown: eligible } = await eligibleShown(entries, strings);
-      const eligibleIds = new Set(eligible.map(({ id }) => id));
+      const { words, ids, rows } = await eligibleForWidget(entries, strings);
+      const eligibleIds = new Set(ids);
       const onlyEligible = (kept: readonly { entryId: string }[]) =>
         kept.map(({ entryId }) => entryId).filter((id) => eligibleIds.has(id));
       const seed = weekNumber(todayDate(clock));
@@ -275,7 +275,6 @@ export function createWidget({
         seed,
         WIDGET_OWN_WORDS_LIMIT,
       );
-      const ids = eligible.map(({ id }) => id);
       const limit = WIDGET_ALL_ENTRIES_LIMIT - drawnOwn.length;
       const byCategory = edition.isFeatureEnabled('widgetCategoryMode')
         ? drawnByCategory({ ids, words, categories: await entries.categories(), seed, limit })
@@ -305,6 +304,7 @@ export function createWidget({
         ...keptCollections.flatMap(({ entryIds }) => entryIds),
         ...(keptPin === undefined ? [] : [keptPin.entryId]),
       ]);
+      const eligible = await rows((id) => shownIds.has(id));
       const quiz = edition.isFeatureEnabled('widgetQuiz')
         ? widgetQuizOf({ words, shown: (id) => shownIds.has(id), edition, random })
         : undefined;
@@ -320,7 +320,7 @@ export function createWidget({
         editionId: edition.id,
         writtenAt: clock.now().toISOString(),
         onboardingFinished: onboarding.state.status === 'finished',
-        entries: [...eligible, ...pinnedShown, ...own].filter(({ id }) => shownIds.has(id)),
+        entries: [...eligible, ...pinnedShown, ...own.filter(({ id }) => shownIds.has(id))],
         allEntries,
         favorites: keptFavorites,
         collections: keptCollections,
@@ -363,41 +363,60 @@ export function createWidget({
   };
 }
 
-/** Every Eligible Word, and every Eligible Entry as `eligibleWidgetEntries` gives them. */
-async function eligibleShown(
+/** The Eligible Entries the widget draws from, before any is written as the widget shows it. */
+interface EligibleForWidget {
+  /** Every Eligible Word. */
+  readonly words: readonly Word[];
+  /** The id of every Eligible Entry, in the order `eligibleWidgetEntries` tells. */
+  readonly ids: readonly string[];
+  /**
+   * The Eligible Entries whose ids `shown` takes, as the widget shows them, in
+   * the order of `ids`. Writing all of them, to show a thousand, held a slow
+   * phone for half a second each time the app went to the background.
+   */
+  readonly rows: (shown: (id: string) => boolean) => Promise<WidgetEntry[]>;
+}
+
+async function eligibleForWidget(
   entries: Entries,
   strings: EditionStrings['notificationBody'],
-): Promise<{ words: readonly Word[]; shown: WidgetEntry[] }> {
+): Promise<EligibleForWidget> {
   const [words, corrections, idioms, { synonymRows, tips }] = await Promise.all([
     entries.eligibleOfKind('word'),
     entries.eligibleOfKind('correction'),
     entries.eligibleOfKind('idiom'),
     entries.eligible(),
   ]);
+  const read = [...entriesOf(words), ...entriesOf(corrections), ...entriesOf(idioms)];
   const rowOrTipIds = [...synonymRows, ...tips];
-  const read = await entries.getManyOfAnyKind(rowOrTipIds);
-  // In the order `eligible` gives, whatever order the Language Pack reads them in.
-  const rowsAndTips = rowOrTipIds.flatMap((id) => {
-    const entry = read.get(id);
-    return entry !== undefined && isRowOrTip(entry) ? [entry] : [];
-  });
   return {
     words: entriesOf(words).filter(isWord),
-    shown: [
-      ...[...entriesOf(words), ...entriesOf(corrections), ...entriesOf(idioms)].map(widgetEntry),
-      ...rowsAndTips.map((entry) => widgetRowOrTip(entry, strings)),
-    ],
+    ids: [...read.map(({ id }) => id), ...rowOrTipIds],
+    async rows(shown) {
+      const shownIds = rowOrTipIds.filter(shown);
+      const rowsAndTips = await entries.getManyOfAnyKind(shownIds);
+      return [
+        ...read.filter(({ id }) => shown(id)).map(widgetEntry),
+        // In the order `eligible` gives, whatever order the Language Pack reads them in.
+        ...shownIds.flatMap((id) => {
+          const entry = rowsAndTips.get(id);
+          return entry !== undefined && isRowOrTip(entry) ? [widgetRowOrTip(entry, strings)] : [];
+        }),
+      ];
+    },
   };
 }
 
 /**
- * Every Eligible Entry as the widget shows it, each once, Words, Corrections
- * and Idioms first, then Synonym Rows and Tips, each kind in the order
- * `eligible` gives. The Spotlight Snapshot shows its Entries the same way.
+ * The Eligible Entries whose ids `shown` takes as the widget shows them, each
+ * once, Words, Corrections and Idioms first, then Synonym Rows and Tips, each
+ * kind in the order `eligible` gives. The Spotlight Snapshot shows its Entries
+ * the same way.
  */
 export async function eligibleWidgetEntries(
   entries: Entries,
   strings: EditionStrings['notificationBody'],
+  shown: (id: string) => boolean,
 ): Promise<WidgetEntry[]> {
-  return (await eligibleShown(entries, strings)).shown;
+  return (await eligibleForWidget(entries, strings)).rows(shown);
 }

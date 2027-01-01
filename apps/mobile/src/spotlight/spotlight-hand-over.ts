@@ -14,7 +14,8 @@ import type { SpotlightIndex } from './spotlight-index';
  * follows its changes instead, so with `spotlight` off in effect the empty
  * snapshot empties the index. Hand-overs run one after the other, each
  * building its snapshot in its turn, so an older snapshot never lands last;
- * a failed one is logged and the next tries again. Returns the call that
+ * a failed one is logged and the next tries again. Without `index`, as on
+ * Android, no snapshot is ever built: building one holds the app. Returns the call that
  * stops following the composition; the background stops with `reports`.
  */
 export function handOverSpotlight({
@@ -25,9 +26,11 @@ export function handOverSpotlight({
 }: {
   reports: ForegroundReports;
   composition: Opening<Composition>;
-  index: SpotlightIndex;
+  index: SpotlightIndex | undefined;
   strings: Pick<EditionStrings, 'notificationBody' | 'spotlight'>;
 }): () => void {
+  if (index === undefined) return () => undefined;
+  const into = index;
   let handing = Promise.resolve();
   let stopped = false;
 
@@ -35,7 +38,7 @@ export function handOverSpotlight({
     if (stopped) return;
     handing = handing.then(async () => {
       try {
-        await index.replace(await spotlight.snapshot(strings));
+        await into.replace(await spotlight.snapshot(strings));
       } catch (error) {
         logWarning(
           'Could not hand over the Spotlight Snapshot; the next hand-over tries again',
