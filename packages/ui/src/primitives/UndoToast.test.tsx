@@ -16,7 +16,7 @@ import { createRef, useEffect, type ComponentRef } from 'react';
 import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getAnimatedStyle } from 'react-native-reanimated';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { SafeAreaFrameContext, SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { testStrings } from '../test-strings';
 import { coreTokens, roleSize, space } from '../tokens';
 import { layOutRoom, measureLines } from './text-fit.testing';
@@ -561,24 +561,64 @@ describe('UndoToast', () => {
   });
 
   it.each([
-    ['android', 48, 56],
-    ['android', 24, 40],
-    ['ios', 34, 40],
-  ] as const)('stands on %s with a bar %s high at %s from the bottom', async (os, bar, bottom) => {
-    jest.replaceProperty(Platform, 'OS', os);
-    await render(
-      <SafeAreaInsetsContext value={{ top: 0, left: 0, right: 0, bottom: bar }}>
-        <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
-          <UndoToastProvider>
+    { os: 'android', bar: 48, foot: 800, over: 'screen', bottom: 56 },
+    { os: 'android', bar: 24, foot: 800, over: 'screen', bottom: 40 },
+    // The screen ends above the tab bar, which stands over the three buttons.
+    { os: 'android', bar: 48, foot: 690, over: 'screen', bottom: 40 },
+    { os: 'android', bar: 48, foot: 800, over: 'card', bottom: 56 },
+    { os: 'android', bar: 48, foot: 690, over: 'card', bottom: 8 },
+    { os: 'ios', bar: 34, foot: 800, over: 'screen', bottom: 40 },
+    { os: 'ios', bar: 34, foot: 800, over: 'card', bottom: 8 },
+  ] as const)(
+    'stands $bottom from the foot of a $over at $foot of 800 on $os with a bar $bar high',
+    async ({ os, bar, foot, over, bottom }) => {
+      jest.replaceProperty(Platform, 'OS', os);
+      jest
+        .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureInWindow')
+        .mockImplementation((measured) => {
+          measured(0, 0, 360, foot);
+        });
+      // The card fills the screen's width; it names no bar of its own.
+      jest
+        .spyOn(Text.prototype as ComponentRef<typeof Text>, 'measureLayout')
+        .mockImplementation((_host, measured) => {
+          measured(0, 0, 360, foot);
+        });
+      function Card() {
+        return (
+          <View ref={useOverCardFrameRef()}>
             <Opener message="Thanks" />
-          </UndoToastProvider>
-        </EditionProvider>
-      </SafeAreaInsetsContext>,
-    );
-    await fireEvent.press(screen.getByTestId('open-Thanks'));
+          </View>
+        );
+      }
+      await render(
+        <SafeAreaFrameContext value={{ x: 0, y: 0, width: 360, height: 800 }}>
+          <SafeAreaInsetsContext value={{ top: 0, left: 0, right: 0, bottom: bar }}>
+            <EditionProvider edition={{ locale: 'en' }} strings={testStrings({})}>
+              <UndoToastProvider>
+                {over === 'card' ? (
+                  <GestureHandlerRootView>
+                    <HapticsProvider haptics={haptics}>
+                      <VerticalPager testID="pager" items={['entry']} renderPage={() => <Card />} />
+                    </HapticsProvider>
+                  </GestureHandlerRootView>
+                ) : (
+                  <Opener message="Thanks" />
+                )}
+              </UndoToastProvider>
+            </EditionProvider>
+          </SafeAreaInsetsContext>
+        </SafeAreaFrameContext>,
+      );
+      if (over === 'card')
+        await fireEvent(screen.getByTestId('pager'), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 360, height: foot } },
+        });
+      await fireEvent.press(screen.getByTestId('open-Thanks'));
 
-    expect(screen.getByTestId('undo-toast')).toHaveStyle({ bottom });
-  });
+      expect(screen.getByTestId('undo-toast')).toHaveStyle({ bottom });
+    },
+  );
 
   it('says a message with no undo and leaves after 4 s', async () => {
     await renderOpeners({ message: 'Thanks' });
