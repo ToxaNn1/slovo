@@ -38,7 +38,7 @@ import { useOpenScreen } from '@/use-open-screen';
 import { useOpenEntry } from '@/entry-ahead';
 import { deviceClock } from '@/device/device-clock';
 import { useFeed } from '@/feed/feed';
-import { FeedMusic } from '@/feed/feed-music';
+import { FeedMusic } from '@/feed-music/feed-music';
 import { LightStatusBar } from '@/shell/light-status-bar';
 import { useShell } from '@/shell-value';
 import { useFeedPhoto } from '@/settings/feed-background';

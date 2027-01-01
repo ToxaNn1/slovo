@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { editionStrings } from '@/edition/edition';
 import { useEditionInEffect } from '@/edition/remote-switches';
-import { unmuteFeedMusic, useMusicWhile } from '@/feed/feed-music';
+import { unmuteFeedMusic, useMusicWhile } from '@/feed-music/feed-music';
 import { useInForeground } from '@/foreground/in-foreground';
 import { chosenFeedMusic, feedMusicOptions } from '@/settings/feed-music';
 import { useSettings } from '@/settings/settings';

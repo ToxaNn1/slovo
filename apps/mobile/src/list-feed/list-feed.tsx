@@ -23,7 +23,7 @@ import { editionStrings } from '../edition/edition';
 import { ShownCardFeatures } from '../entries/card-features';
 import { useEntrySlots } from '../entries/entry-actions';
 import { useOpenEntry } from '../entry-ahead';
-import { FeedMusic } from '../feed/feed-music';
+import { FeedMusic } from '../feed-music/feed-music';
 import { useInForeground } from '../foreground/in-foreground';
 import { keep } from '../keep';
 import { ReadFailed } from '../read-failed';
