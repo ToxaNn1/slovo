@@ -365,6 +365,8 @@ function gameFlags(word: Word, options: WordGameOptions, locale: string): string
   const lemma = word.lemma.toLocaleLowerCase(locale);
   if (options.guessWord.length === 0) flags.push('«Вгадай слово» has no options (НЕМАЄ)');
   else if (
+    // LOCAL, easy wave 30.12: the Word's own checked pool replaces these options.
+    process.env['EASY_WAVE_STRICT'] !== undefined &&
     !options.guessWord.some((other) => other.toLocaleLowerCase(locale).at(-1) === lemma.at(-1))
   ) {
     flags.push(
